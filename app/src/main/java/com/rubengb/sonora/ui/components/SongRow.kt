@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
@@ -70,7 +71,10 @@ fun SongRow(
     subtitle: String = song.artistLine,
     onQueue: (() -> Unit)? = null,
     onToggleFavorite: (() -> Unit)? = null,
+    /** Denser row (smaller artwork, less padding) for the "compact list" view mode. */
+    compact: Boolean = false,
 ) {
+    val downloaded = song.id in LocalDownloadedIds.current
     val haptics = LocalHapticFeedback.current
     val colors = Sonora.colors
     val content: @Composable () -> Unit = {
@@ -79,7 +83,7 @@ fun SongRow(
                 .fillMaxWidth()
                 .background(colors.background)
                 .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .padding(horizontal = 20.dp, vertical = if (compact) 4.dp else 8.dp)
                 .semantics(mergeDescendants = true) {
                     customActions = listOfNotNull(
                         onQueue?.let { CustomAccessibilityAction("Añadir a la cola") { it(); true } },
@@ -91,7 +95,7 @@ fun SongRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             when {
-                showArtwork -> Box(Modifier.size(52.dp)) {
+                showArtwork -> Box(Modifier.size(if (compact) 40.dp else 52.dp)) {
                     Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                     if (isCurrent) {
                         Box(
@@ -124,6 +128,10 @@ fun SongRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (downloaded) {
+                Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = colors.textSecondary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
             }
             if (isFavorite) {
                 Icon(Icons.Rounded.Favorite, contentDescription = "Favorito", tint = colors.accent, modifier = Modifier.size(16.dp))

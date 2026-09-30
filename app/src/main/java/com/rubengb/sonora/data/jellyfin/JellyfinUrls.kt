@@ -30,5 +30,14 @@ object JellyfinUrls {
             "?mediaSourceId=$itemId&audioCodec=aac&audioBitRate=$bitrate&maxAudioChannels=2" +
             "&transcodingMaxAudioChannels=2&segmentContainer=ts&playSessionId=$playSessionId&deviceId=$deviceId"
 
+    /**
+     * Whole-file conversion done by Jellyfin (used for downloads below "Original"): constant
+     * bitrate MP3, which every Android version can play and seek.
+     */
+    fun progressiveMp3(itemId: String, bitrate: Int, deviceId: String): String =
+        "${VirtualHost.BASE_URL}Audio/$itemId/stream.mp3" +
+            "?mediaSourceId=$itemId&container=mp3&audioCodec=mp3&audioBitRate=$bitrate&maxAudioChannels=2" +
+            "&static=false&deviceId=$deviceId"
+
     const val SOCKET_URL = "ws://${VirtualHost.HOST}/socket"
 }

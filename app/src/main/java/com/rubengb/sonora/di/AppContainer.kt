@@ -115,7 +115,11 @@ class AppContainer(private val app: Application) {
     val favorites = FavoritesStore()
     val library = LibraryRepository(api, sessionManager, cache, favorites, settings)
     val playlists = PlaylistRepository(app, api, sessionManager, cache, settings)
-    val lyrics = LyricsRepository(api, bareClient, json, settings)
+    val lyrics = LyricsRepository(
+        api, bareClient, json, settings,
+        cacheStore = JsonDiskCache(File(app.cacheDir, "lyrics"), json),
+        offlineStore = JsonDiskCache(File(app.filesDir, "offline/lyrics"), json),
+    )
     val users = UserRepository(app, api, sessionManager, settings)
 
     val sync = SyncManager(appScope, httpClient, json, sessionManager, endpoints, favorites) {
@@ -139,9 +143,16 @@ class AppContainer(private val app: Application) {
 
     // ---- Playback
     val playerState = PlayerSharedState()
-    val playerFactory = PlayerFactory(app, httpClient)
+    val mediaCaches = com.rubengb.sonora.player.cache.MediaCaches(app, settings, appScope)
+    val playerFactory = PlayerFactory(app, httpClient) { cachingSources.playback }
+    val cachingSources by lazy {
+        com.rubengb.sonora.player.cache.CachingDataSources(mediaCaches, settings, playerFactory.networkDataSourceFactory)
+    }
+    val offline by lazy {
+        com.rubengb.sonora.offline.OfflineManager(app, mediaCaches, playerFactory.networkDataSourceFactory, httpClient, settings, networkMonitor, lyrics, identity, json, appScope)
+    }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
-    val streamResolver = StreamResolver(settings, networkMonitor, library, identity)
+    val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches)
     val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings)
 
     init {
@@ -155,6 +166,7 @@ class AppContainer(private val app: Application) {
             File(app.filesDir, "avatar.jpg").delete()
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
         }
+        com.rubengb.sonora.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
         appScope.launch { pruneArtworkCache() }
         appScope.launch {

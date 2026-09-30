@@ -22,6 +22,7 @@ interface Navigator {
     fun openEqualizer()
     fun openPlayer()
     fun openLibrary(search: String? = null)
+    fun openOffline()
     fun back()
 }
 

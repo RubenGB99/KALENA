@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         container.player.connect()
+        container.offline.resumeIfPending()
     }
 
     override fun onStop() {

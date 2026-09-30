@@ -1,0 +1,250 @@
+package com.rubengb.sonora.ui.offline
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.sonora.domain.model.ContextType
+import com.rubengb.sonora.domain.model.PlaybackContext
+import com.rubengb.sonora.domain.model.Song
+import com.rubengb.sonora.offline.OfflineCollection
+import com.rubengb.sonora.ui.components.ArtSize
+import com.rubengb.sonora.ui.components.Artwork
+import com.rubengb.sonora.ui.components.EmptyState
+import com.rubengb.sonora.ui.components.SongActionsSheet
+import com.rubengb.sonora.ui.components.SongRow
+import com.rubengb.sonora.ui.navigation.LocalAppContainer
+import com.rubengb.sonora.ui.navigation.LocalNavigator
+import com.rubengb.sonora.ui.theme.Sonora
+
+private enum class OfflineTab(val label: String) { SONGS("Canciones"), ALBUMS("Álbumes"), PLAYLISTS("Playlists") }
+
+/**
+ * "Disponible sin conexión": everything the user downloaded, playable without Jellyfin.
+ * The list comes from the local download index, so it works in airplane mode too.
+ */
+@Composable
+fun OfflineScreen(contentPadding: PaddingValues) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val all by container.offline.songs.collectAsStateWithLifecycle()
+    val collections by container.offline.collections.collectAsStateWithLifecycle()
+    val player by container.player.state.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var sheetSong by remember { mutableStateOf<Song?>(null) }
+    sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
+
+    val completed = remember(all) { container.offline.completedSongs() }
+    val pending = all.values.filter { it.pending }
+    val failed = all.values.count { it.failed }
+    val totalBytes = all.values.filter { it.completed }.sumOf { it.bytes }
+    val albums = collections.filter { it.type == OfflineCollection.Type.ALBUM }
+    val playlists = collections.filter { it.type == OfflineCollection.Type.PLAYLIST }
+    val context = PlaybackContext(ContextType.LIBRARY, title = "Sin conexión")
+
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
+            Text("Sin conexión", style = MaterialTheme.typography.headlineLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(
+                "${com.rubengb.sonora.core.pluralEs(completed.size, "canción", "canciones")} · ${formatBytes(totalBytes)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Sonora.colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
+            if (pending.isNotEmpty()) {
+                val waiting = container.offline.isWaitingForWifi()
+                val progress = pending.map { it.percent }.average().toFloat() / 100f
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    Text(
+                        if (waiting) "${pending.size} pendientes · esperando una red Wi-Fi" else "Descargando ${pending.size}…",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Sonora.colors.accent,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = { progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Sonora.colors.accent,
+                        trackColor = Sonora.colors.divider,
+                    )
+                }
+            }
+            if (failed > 0) {
+                Text(
+                    "${com.rubengb.sonora.core.pluralEs(failed, "descarga ha fallado", "descargas han fallado")}. Vuelve a intentarlo desde el menú de la canción.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Sonora.colors.danger,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                )
+            }
+            ScrollableTabRow(
+                selectedTabIndex = tab,
+                containerColor = Color.Transparent,
+                contentColor = Sonora.colors.textPrimary,
+                edgePadding = 12.dp,
+                divider = {},
+                indicator = { positions ->
+                    if (tab < positions.size) {
+                        TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = Sonora.colors.accent, width = 28.dp)
+                    }
+                },
+            ) {
+                OfflineTab.entries.forEachIndexed { i, t ->
+                    val count = when (t) {
+                        OfflineTab.SONGS -> completed.size
+                        OfflineTab.ALBUMS -> albums.size
+                        OfflineTab.PLAYLISTS -> playlists.size
+                    }
+                    Tab(
+                        selected = tab == i,
+                        onClick = { tab = i },
+                        text = { Text("${t.label} ($count)", style = MaterialTheme.typography.titleSmall) },
+                        selectedContentColor = Sonora.colors.textPrimary,
+                        unselectedContentColor = Sonora.colors.textTertiary,
+                    )
+                }
+            }
+        }
+        when (OfflineTab.entries[tab]) {
+            OfflineTab.SONGS -> if (completed.isEmpty()) {
+                EmptyState(
+                    "Nada descargado todavía",
+                    "En cualquier canción, álbum o playlist elige «Descargar para escuchar sin conexión».",
+                )
+            } else {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                    item(key = "actions") {
+                        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            FilledTonalButton(onClick = { container.player.play(completed, 0, context) }) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Reproducir")
+                            }
+                            FilledTonalButton(onClick = { container.player.play(completed, 0, context, shuffle = true) }) {
+                                Icon(Icons.Rounded.Shuffle, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Aleatorio")
+                            }
+                        }
+                    }
+                    items(completed, key = { it.id }) { song ->
+                        SongRow(
+                            song = song,
+                            onClick = { container.player.play(completed, completed.indexOf(song), context) },
+                            onMore = { sheetSong = song },
+                            isCurrent = player.current?.id == song.id,
+                            isPlaying = player.isPlaying,
+                            subtitle = listOfNotNull(song.artistLine, song.album).joinToString(" · "),
+                            onQueue = { container.player.addToQueue(listOf(song)) },
+                        )
+                    }
+                }
+            }
+            OfflineTab.ALBUMS -> CollectionList(albums, contentPadding, "Sin álbumes descargados", onOpen = { navigator.openAlbum(it.id) }) { c ->
+                container.player.play(container.offline.completedSongs(c.songIds), 0, PlaybackContext(ContextType.ALBUM, c.id, c.title))
+            }
+            OfflineTab.PLAYLISTS -> CollectionList(playlists, contentPadding, "Sin playlists descargadas", onOpen = { navigator.openPlaylist(it.id) }) { c ->
+                container.player.play(container.offline.completedSongs(c.songIds), 0, PlaybackContext(ContextType.PLAYLIST, c.id, c.title))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CollectionList(
+    items: List<OfflineCollection>,
+    contentPadding: PaddingValues,
+    emptyTitle: String,
+    onOpen: (OfflineCollection) -> Unit,
+    onPlay: (OfflineCollection) -> Unit,
+) {
+    val downloaded = com.rubengb.sonora.ui.components.LocalDownloadedIds.current
+    if (items.isEmpty()) {
+        EmptyState(emptyTitle, "Ábrelo y elige «Descargar para escuchar sin conexión» en el menú «…».")
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        items(items, key = { it.id }) { c ->
+            val done = c.songIds.count { it in downloaded }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { onOpen(c) }
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Artwork(
+                    c.artwork,
+                    localPath = c.localCover,
+                    contentDescription = null,
+                    modifier = Modifier.size(58.dp),
+                    size = ArtSize.SMALL,
+                    shape = RoundedCornerShape(10.dp),
+                    placeholderIcon = if (c.type == OfflineCollection.Type.ALBUM) Icons.Rounded.Album else Icons.AutoMirrored.Rounded.QueueMusic,
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(c.title, style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(c.subtitle, if (done < c.songIds.size) "$done/${c.songIds.size} descargadas" else com.rubengb.sonora.core.pluralEs(done, "canción", "canciones"))
+                            .joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Sonora.colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton(onClick = { onPlay(c) }, enabled = done > 0) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir ${c.title} sin conexión", tint = Sonora.colors.accent)
+                }
+            }
+        }
+    }
+}
+
+fun formatBytes(bytes: Long): String = when {
+    bytes >= 1L shl 30 -> String.format(java.util.Locale("es", "ES"), "%.1f GB", bytes / (1L shl 30).toDouble())
+    bytes >= 1L shl 20 -> "${bytes / (1L shl 20)} MB"
+    else -> "${bytes / 1024} KB"
+}

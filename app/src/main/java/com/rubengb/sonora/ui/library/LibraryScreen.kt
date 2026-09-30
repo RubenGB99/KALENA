@@ -20,7 +20,20 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.runtime.rememberCoroutineScope
+import com.rubengb.sonora.data.settings.ViewConfig
+import com.rubengb.sonora.data.settings.ViewMode
+import com.rubengb.sonora.data.settings.ViewSection
+import com.rubengb.sonora.ui.components.LocalDownloadedCollections
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -105,67 +118,105 @@ fun LibraryScreen(
     initialSearch: String?,
     onOpen: (LibraryTarget) -> Unit,
     modifier: Modifier = Modifier,
+    title: String = "Biblioteca",
+    /** Tabs shown; a single tab hides the tab row (library sections pinned to the tab bar). */
+    tabs: List<LibraryTab> = LibraryTab.entries,
+    initialTab: LibraryTab? = null,
+    lockFavorites: Boolean = false,
 ) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
-    val vm: LibraryViewModel = viewModel(key = "library_" + initialSearch.orEmpty()) {
-        LibraryViewModel(container.library, container.playlists, container.sync, container.player, initialSearch)
+    val navigator = com.rubengb.sonora.ui.navigation.LocalNavigator.current
+    val scope = rememberCoroutineScope()
+    val vmKey = "library_" + title + "_" + initialSearch.orEmpty()
+    val vm: LibraryViewModel = viewModel(key = vmKey) {
+        LibraryViewModel(container.library, container.playlists, container.sync, container.player, initialSearch, initialTab ?: tabs.first().takeIf { tabs.size == 1 }, lockFavorites)
     }
     val state by vm.state.collectAsStateWithLifecycle()
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val tab = if (state.tab in tabs) state.tab else tabs.first()
+    val section = tab.viewSection
+    val config = settings.viewConfig(section)
+    var viewSheet by remember { mutableStateOf(false) }
+    if (viewSheet) {
+        ViewOptionsSheet(section, config, onChange = { c ->
+            scope.launch { container.settings.update { it.copy(viewConfigs = it.viewConfigs + (section to c)) } }
+        }, onDismiss = { viewSheet = false })
+    }
 
     Column(modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-            Text(
-                "Biblioteca",
-                style = MaterialTheme.typography.headlineLarge,
-                color = Sonora.colors.textPrimary,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(10.dp))
-            SearchField(state.filter.search, vm::setSearch, placeholder = "Buscar en ${state.tab.label.lowercase()}")
-            ScrollableTabRow(
-                selectedTabIndex = state.tab.ordinal,
-                containerColor = Color.Transparent,
-                contentColor = Sonora.colors.textPrimary,
-                edgePadding = 12.dp,
-                divider = {},
-                indicator = { positions ->
-                    if (state.tab.ordinal < positions.size) {
-                        TabRowDefaults.PrimaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(positions[state.tab.ordinal]),
-                            color = Sonora.colors.accent,
-                            width = 28.dp,
-                        )
-                    }
-                },
-            ) {
-                LibraryTab.entries.forEach { tab ->
-                    Tab(
-                        selected = state.tab == tab,
-                        onClick = { vm.selectTab(tab) },
-                        text = { Text(tab.label, style = MaterialTheme.typography.titleSmall) },
-                        selectedContentColor = Sonora.colors.textPrimary,
-                        unselectedContentColor = Sonora.colors.textTertiary,
-                    )
+            Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = Sonora.colors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { navigator.openOffline() }) {
+                    Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = Sonora.colors.textSecondary)
+                }
+                IconButton(onClick = { viewSheet = true }) {
+                    Icon(Icons.Rounded.GridView, contentDescription = "Visualización de ${section.label.lowercase()}", tint = Sonora.colors.textSecondary)
                 }
             }
-            if (state.tab != LibraryTab.PLAYLISTS && state.tab != LibraryTab.GENRES) {
-                FilterBar(state, vm)
+            Spacer(Modifier.height(10.dp))
+            SearchField(state.filter.search, vm::setSearch, placeholder = "Buscar en ${tab.label.lowercase()}")
+            if (tabs.size > 1) {
+                val selectedIndex = tabs.indexOf(tab)
+                ScrollableTabRow(
+                    selectedTabIndex = selectedIndex,
+                    containerColor = Color.Transparent,
+                    contentColor = Sonora.colors.textPrimary,
+                    edgePadding = 12.dp,
+                    divider = {},
+                    indicator = { positions ->
+                        if (selectedIndex < positions.size) {
+                            TabRowDefaults.PrimaryIndicator(
+                                modifier = Modifier.tabIndicatorOffset(positions[selectedIndex]),
+                                color = Sonora.colors.accent,
+                                width = 28.dp,
+                            )
+                        }
+                    },
+                ) {
+                    tabs.forEach { t ->
+                        Tab(
+                            selected = tab == t,
+                            onClick = { vm.selectTab(t) },
+                            text = { Text(t.label, style = MaterialTheme.typography.titleSmall) },
+                            selectedContentColor = Sonora.colors.textPrimary,
+                            unselectedContentColor = Sonora.colors.textTertiary,
+                        )
+                    }
+                }
+            }
+            if (tab != LibraryTab.PLAYLISTS && tab != LibraryTab.GENRES) {
+                FilterBar(state.copy(tab = tab), vm)
             }
         }
         Box(Modifier.weight(1f)) {
-            when (state.tab) {
-                LibraryTab.SONGS -> SongsTab(vm, contentPadding, onError = messenger::show)
-                LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, onOpen)
-                LibraryTab.ARTISTS -> ArtistsTab(vm, contentPadding, onOpen)
-                LibraryTab.GENRES -> GenresTab(vm, contentPadding, onOpen)
-                LibraryTab.PLAYLISTS -> PlaylistsTab(state.playlists, state.playlistsError, contentPadding, onOpen, vm::loadPlaylists) { name ->
+            when (tab) {
+                LibraryTab.SONGS -> SongsTab(vm, contentPadding, config, onError = messenger::show)
+                LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, config, onOpen)
+                LibraryTab.ARTISTS -> ArtistsTab(vm, contentPadding, config, onOpen)
+                LibraryTab.GENRES -> GenresTab(vm, contentPadding, config, onOpen)
+                LibraryTab.PLAYLISTS -> PlaylistsTab(state.playlists, state.playlistsError, contentPadding, config, onOpen, vm::loadPlaylists) { name ->
                     vm.createPlaylist(name, messenger::show)
                 }
             }
         }
     }
 }
+
+private val LibraryTab.viewSection: ViewSection
+    get() = when (this) {
+        LibraryTab.SONGS -> ViewSection.SONGS
+        LibraryTab.ALBUMS -> ViewSection.ALBUMS
+        LibraryTab.ARTISTS -> ViewSection.ARTISTS
+        LibraryTab.GENRES -> ViewSection.GENRES
+        LibraryTab.PLAYLISTS -> ViewSection.PLAYLISTS
+    }
 
 @Composable
 fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
@@ -245,7 +296,7 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
                 }
             }
         }
-        FilterChip(
+        if (!state.favoritesLocked) FilterChip(
             selected = state.filter.favoritesOnly,
             onClick = vm::toggleFavoritesOnly,
             label = { Text("Favoritos") },
@@ -338,7 +389,7 @@ private fun <T : Any> PagedState(paged: LazyPagingItems<T>, emptyTitle: String, 
 }
 
 @Composable
-private fun SongsTab(vm: LibraryViewModel, contentPadding: PaddingValues, onError: (String) -> Unit) {
+private fun SongsTab(vm: LibraryViewModel, contentPadding: PaddingValues, config: ViewConfig, onError: (String) -> Unit) {
     val container = LocalAppContainer.current
     val paged = vm.songs.collectAsLazyPagingItems()
     val player by container.player.state.collectAsStateWithLifecycle()
@@ -376,74 +427,92 @@ private fun SongsTab(vm: LibraryViewModel, contentPadding: PaddingValues, onErro
                 subtitle = listOfNotNull(song.artistLine, song.album).joinToString(" · "),
                 onQueue = { container.player.addToQueue(listOf(song)) },
                 onToggleFavorite = { toggleFavorite(song.id, fav) },
+                showArtwork = config.mode != ViewMode.TEXT,
+                compact = config.mode == ViewMode.COMPACT_LIST,
             )
         }
     }
 }
 
 @Composable
-private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, onOpen: (LibraryTarget) -> Unit) {
-    val paged = vm.albums.collectAsLazyPagingItems()
-    if (PagedState(paged, "No hay álbumes", "Prueba a cambiar la búsqueda o los filtros.")) return
+private fun <T : Any> ModeGrid(
+    paged: LazyPagingItems<T>,
+    config: ViewConfig,
+    contentPadding: PaddingValues,
+    key: (T) -> String,
+    toItem: (T) -> LibItem,
+) {
+    val m = gridMetrics(config)
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(150.dp),
+        columns = gridCells(config),
         contentPadding = PaddingValues(
-            start = 20.dp, end = 20.dp, top = 8.dp,
+            start = m.horizontal, end = m.horizontal, top = 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 16.dp,
         ),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(m.spacing),
+        verticalArrangement = Arrangement.spacedBy(m.rowSpacing),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(count = paged.itemCount, key = paged.itemKey { "a_" + it.id }) { index ->
-            val album = paged[index] ?: return@items
-            AlbumCard(album, onClick = { onOpen(LibraryTarget.Album(album.id)) }, width = 400.dp, modifier = Modifier.fillMaxWidth())
+        items(count = paged.itemCount, key = paged.itemKey { key(it) }) { index ->
+            val value = paged[index] ?: return@items
+            LibItemView(toItem(value), config.mode)
         }
     }
 }
 
 @Composable
-private fun ArtistsTab(vm: LibraryViewModel, contentPadding: PaddingValues, onOpen: (LibraryTarget) -> Unit) {
+private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, config: ViewConfig, onOpen: (LibraryTarget) -> Unit) {
+    val paged = vm.albums.collectAsLazyPagingItems()
+    val offline = LocalDownloadedCollections.current
+    if (PagedState(paged, "No hay álbumes", "Prueba a cambiar la búsqueda o los filtros.")) return
+    ModeGrid(paged, config, contentPadding, key = { "a_" + it.id }) { album ->
+        LibItem(
+            title = album.title,
+            subtitle = listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · ").ifBlank { null },
+            artwork = album.artwork,
+            placeholder = Icons.Rounded.Album,
+            onClick = { onOpen(LibraryTarget.Album(album.id)) },
+            offline = album.id in offline,
+        )
+    }
+}
+
+@Composable
+private fun ArtistsTab(vm: LibraryViewModel, contentPadding: PaddingValues, config: ViewConfig, onOpen: (LibraryTarget) -> Unit) {
     val paged = vm.artists.collectAsLazyPagingItems()
     if (PagedState(paged, "No hay artistas", "Prueba a cambiar la búsqueda o los filtros.")) return
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(120.dp),
-        contentPadding = PaddingValues(
-            start = 20.dp, end = 20.dp, top = 8.dp,
-            bottom = contentPadding.calculateBottomPadding() + 16.dp,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(count = paged.itemCount, key = paged.itemKey { "r_" + it.id }) { index ->
-            val artist = paged[index] ?: return@items
-            ArtistCard(artist, onClick = { onOpen(LibraryTarget.Artist(artist.id)) }, width = 400.dp, modifier = Modifier.fillMaxWidth())
-        }
+    ModeGrid(paged, config, contentPadding, key = { "r_" + it.id }) { artist ->
+        LibItem(
+            title = artist.name,
+            subtitle = if (config.mode.isGrid) null else "Artista",
+            artwork = artist.artwork,
+            placeholder = Icons.Rounded.Person,
+            onClick = { onOpen(LibraryTarget.Artist(artist.id)) },
+            round = true,
+        )
     }
 }
 
+private val GenrePalette = listOf(
+    Color(0xFFFF4F7B), Color(0xFF7C4DFF), Color(0xFF00B8D4), Color(0xFFFF9A62),
+    Color(0xFF43A047), Color(0xFFF2C94C), Color(0xFFE040FB), Color(0xFF1E88E5),
+)
+
 @Composable
-private fun GenresTab(vm: LibraryViewModel, contentPadding: PaddingValues, onOpen: (LibraryTarget) -> Unit) {
+private fun GenresTab(vm: LibraryViewModel, contentPadding: PaddingValues, config: ViewConfig, onOpen: (LibraryTarget) -> Unit) {
     val paged = vm.genres.collectAsLazyPagingItems()
     if (PagedState(paged, "No hay géneros", "Jellyfin no tiene géneros para tu música.")) return
-    val palette = listOf(
-        Color(0xFFFF4F7B), Color(0xFF7C4DFF), Color(0xFF00B8D4), Color(0xFFFF9A62),
-        Color(0xFF43A047), Color(0xFFF2C94C), Color(0xFFE040FB), Color(0xFF1E88E5),
-    )
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(160.dp),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(count = paged.itemCount, key = paged.itemKey { "g_" + it.id }) { index ->
-            val genre = paged[index] ?: return@items
-            GenreTile(genre, palette[(genre.name.hashCode() and 0x7fffffff) % palette.size]) {
-                onOpen(LibraryTarget.Genre(genre.id, genre.name))
-            }
-        }
+    ModeGrid(paged, config, contentPadding, key = { "g_" + it.id }) { genre ->
+        val color = GenrePalette[(genre.name.hashCode() and 0x7fffffff) % GenrePalette.size]
+        LibItem(
+            title = genre.name,
+            subtitle = null,
+            // Coloured tiles keep their original look; other modes show the genre image if any.
+            artwork = if (config.mode == ViewMode.GRID_CARDS) null else genre.artwork,
+            placeholder = Icons.Rounded.Category,
+            onClick = { onOpen(LibraryTarget.Genre(genre.id, genre.name)) },
+            color = color,
+        )
     }
 }
 
@@ -474,59 +543,60 @@ private fun PlaylistsTab(
     playlists: List<Playlist>?,
     error: AppError?,
     contentPadding: PaddingValues,
+    config: ViewConfig,
     onOpen: (LibraryTarget) -> Unit,
     onRetry: () -> Unit,
     onCreate: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
+    val offline = LocalDownloadedCollections.current
     if (creating) {
         CreatePlaylistDialog(onDismiss = { creating = false }, onCreate = { onCreate(it); creating = false })
     }
     when {
         playlists == null && error != null -> ErrorState(error, onRetry)
         playlists == null -> LoadingState()
-        else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-            item(key = "new") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { creating = true }
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(60.dp).glass(RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.Add, contentDescription = null, tint = Sonora.colors.accent) }
-                    Spacer(Modifier.width(14.dp))
-                    Text("Nueva playlist", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.accent)
-                }
-            }
-            if (playlists.isEmpty()) {
-                item(key = "empty") { EmptyState("Sin playlists", "Crea tu primera playlist; se guardará en Jellyfin.") }
-            }
-            items(playlists, key = { it.id }) { playlist ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { onOpen(LibraryTarget.Playlist(playlist.id)) }
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Artwork(
-                        playlist.artwork,
-                        localPath = playlist.localCoverPath,
-                        contentDescription = null,
-                        modifier = Modifier.size(60.dp),
-                        size = ArtSize.SMALL,
-                        shape = RoundedCornerShape(12.dp),
-                        placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-                    )
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        playlist.songCount?.let { Text(com.rubengb.sonora.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
+        else -> {
+            val m = gridMetrics(config)
+            LazyVerticalGrid(
+                columns = gridCells(config),
+                contentPadding = PaddingValues(start = m.horizontal, end = m.horizontal, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(m.spacing),
+                verticalArrangement = Arrangement.spacedBy(m.rowSpacing),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "new", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) { creating = true }
+                            .padding(horizontal = if (config.mode.isGrid) 0.dp else 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.size(if (config.mode == ViewMode.TEXT) 36.dp else 60.dp).glass(RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.Add, contentDescription = null, tint = Sonora.colors.accent) }
+                        Spacer(Modifier.width(14.dp))
+                        Text("Nueva playlist", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.accent)
                     }
+                }
+                if (playlists.isEmpty()) {
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState("Sin playlists", "Crea tu primera playlist; se guardará en Jellyfin.") }
+                }
+                gridItems(playlists, key = { it.id }) { playlist ->
+                    LibItemView(
+                        LibItem(
+                            title = playlist.name,
+                            subtitle = playlist.songCount?.let { com.rubengb.sonora.core.pluralEs(it, "canción", "canciones") },
+                            artwork = playlist.artwork,
+                            localPath = playlist.localCoverPath,
+                            placeholder = Icons.AutoMirrored.Rounded.QueueMusic,
+                            onClick = { onOpen(LibraryTarget.Playlist(playlist.id)) },
+                            offline = playlist.id in offline,
+                        ),
+                        config.mode,
+                    )
                 }
             }
         }

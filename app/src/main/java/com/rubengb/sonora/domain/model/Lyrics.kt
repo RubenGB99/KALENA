@@ -2,13 +2,18 @@ package com.rubengb.sonora.domain.model
 
 import com.rubengb.sonora.core.ticksToMs
 import com.rubengb.sonora.data.jellyfin.dto.LyricDto
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class LyricsSync { NONE, LINE, WORD }
 
+@Serializable
 data class LyricCue(val startChar: Int, val endChar: Int, val startMs: Long, val endMs: Long?)
 
+@Serializable
 data class LyricLine(val text: String, val startMs: Long?, val cues: List<LyricCue>)
 
+@Serializable
 data class Lyrics(
     val lines: List<LyricLine>,
     val sync: LyricsSync,

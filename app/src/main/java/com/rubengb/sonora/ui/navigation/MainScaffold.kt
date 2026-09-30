@@ -82,6 +82,15 @@ import com.rubengb.sonora.ui.genre.GenreScreen
 import com.rubengb.sonora.ui.home.HomeScreen
 import com.rubengb.sonora.ui.library.LibraryScreen
 import com.rubengb.sonora.ui.library.LibraryTarget
+import com.rubengb.sonora.ui.library.LibraryTab
+import com.rubengb.sonora.data.settings.NavSection
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
 import com.rubengb.sonora.ui.player.FullPlayer
 import com.rubengb.sonora.ui.player.MiniPlayer
 import com.rubengb.sonora.ui.playlist.PlaylistScreen
@@ -95,12 +104,30 @@ import kotlinx.coroutines.flow.StateFlow
 
 private data class TopLevel(val route: Any, val label: String, val icon: ImageVector, val matches: (androidx.navigation.NavDestination) -> Boolean)
 
-private val topLevels = listOf(
-    TopLevel(HomeRoute, "Inicio", Icons.Rounded.Home) { it.hasRoute(HomeRoute::class) },
-    TopLevel(SearchRoute, "Buscar", Icons.Rounded.Search) { it.hasRoute(SearchRoute::class) },
-    TopLevel(LibraryRoute(), "Biblioteca", Icons.Rounded.LibraryMusic) { it.hasRoute(LibraryRoute::class) },
-    TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person) { it.hasRoute(ProfileRoute::class) },
-)
+private val ProfileTab = TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person) { it.hasRoute(ProfileRoute::class) }
+
+/** Tab for a configurable slot. Every section maps to a real screen. */
+private fun tabFor(section: NavSection): TopLevel = when (section) {
+    NavSection.HOME -> TopLevel(HomeRoute, section.label, Icons.Rounded.Home) { it.hasRoute(HomeRoute::class) }
+    NavSection.SEARCH -> TopLevel(SearchRoute, section.label, Icons.Rounded.Search) { it.hasRoute(SearchRoute::class) }
+    NavSection.LIBRARY -> TopLevel(LibraryRoute(), section.label, Icons.Rounded.LibraryMusic) { it.hasRoute(LibraryRoute::class) }
+    NavSection.SONGS -> TopLevel(SongsRoute, section.label, Icons.Rounded.MusicNote) { it.hasRoute(SongsRoute::class) }
+    NavSection.ALBUMS -> TopLevel(AlbumsRoute, section.label, Icons.Rounded.Album) { it.hasRoute(AlbumsRoute::class) }
+    NavSection.ARTISTS -> TopLevel(ArtistsRoute, section.label, Icons.Rounded.Mic) { it.hasRoute(ArtistsRoute::class) }
+    NavSection.GENRES -> TopLevel(GenresRoute, section.label, Icons.Rounded.Category) { it.hasRoute(GenresRoute::class) }
+    NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, Icons.AutoMirrored.Rounded.QueueMusic) { it.hasRoute(PlaylistsRoute::class) }
+    NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
+    NavSection.OFFLINE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
+}
+
+private fun startRouteFor(section: NavSection): Any = tabFor(section).route
+
+/** The four tabs: three chosen by the user + Profile (fixed, always last). */
+@Composable
+private fun rememberTopLevels(): List<TopLevel> {
+    val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
+    return remember(settings.navSlots) { NavSection.sanitize(settings.navSlots).map(::tabFor) + ProfileTab }
+}
 
 /**
  * Adaptive shell. Phone: a floating "liquid glass" tab bar with the mini-player floating above
@@ -128,10 +155,16 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
     val hazeState = remember { HazeState() }
     val miniSpace by animateDpAsState(if (showMini) MINI_HEIGHT + 10.dp else 0.dp, label = "miniSpace")
 
+    val downloadedIds by container.offline.downloadedIds.collectAsStateWithLifecycle()
+    val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
+    val offlineCollectionIds = remember(offlineCollections) { offlineCollections.map { it.id }.toSet() }
+
     CompositionLocalProvider(
         LocalNavigator provides navigator,
         LocalLayoutClass provides layout,
         LocalHazeState provides hazeState,
+        com.rubengb.sonora.ui.components.LocalDownloadedIds provides downloadedIds,
+        com.rubengb.sonora.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
         Box(Modifier.fillMaxSize().background(Sonora.colors.background)) {
             if (layout == LayoutClass.COMPACT) {
@@ -199,6 +232,7 @@ private val MINI_HEIGHT = 60.dp
 @Composable
 private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, navigator: AppNavigator) {
     val colors = Sonora.colors
+    val topLevels = rememberTopLevels()
     Row(
         Modifier
             .fillMaxWidth()
@@ -233,6 +267,7 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
 
 @Composable
 private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
+    val topLevels = rememberTopLevels()
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     NavigationRail(
@@ -269,9 +304,11 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popEnter: EnterTransition = fadeIn(tween(220))
     val popExit: ExitTransition = if (reduceMotion) fadeOut(tween(150)) else fadeOut(tween(180)) + slideOutHorizontally(tween(240)) { it / 10 }
 
+    val startSettings = LocalAppContainer.current.settings.current
     NavHost(
         navController = nav,
-        startDestination = HomeRoute,
+        // The first configured tab is where the app opens (read once per session).
+        startDestination = remember { startRouteFor(NavSection.sanitize(startSettings.navSlots).first()) },
         enterTransition = { enter },
         exitTransition = { exit },
         popEnterTransition = { popEnter },
@@ -298,6 +335,32 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             GenreScreen(r.id, r.name, padding)
         }
         composable<SongRoute> { SongScreen(it.toRoute<SongRoute>().id, padding) }
+        composable<SongsRoute> { LibrarySection(layout, padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
+        composable<AlbumsRoute> { LibrarySection(layout, padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
+        composable<ArtistsRoute> { LibrarySection(layout, padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
+        composable<GenresRoute> { LibrarySection(layout, padding, navigator, "Géneros", listOf(LibraryTab.GENRES)) }
+        composable<PlaylistsRoute> { LibrarySection(layout, padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
+        composable<FavoritesRoute> {
+            LibrarySection(layout, padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
+        }
+        composable<OfflineRoute> { com.rubengb.sonora.ui.offline.OfflineScreen(padding) }
+    }
+}
+
+/** A library section pinned to the tab bar (two panes on large tablets, like the library). */
+@Composable
+private fun LibrarySection(
+    layout: LayoutClass,
+    padding: PaddingValues,
+    navigator: AppNavigator,
+    title: String,
+    tabs: List<LibraryTab>,
+    lockFavorites: Boolean = false,
+) {
+    if (layout == LayoutClass.EXPANDED) {
+        LibraryTwoPane(null, padding, title, tabs, lockFavorites)
+    } else {
+        LibraryScreen(padding, null, onOpen = navigator::open, title = title, tabs = tabs, lockFavorites = lockFavorites)
     }
 }
 
@@ -306,7 +369,13 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
  * without navigating away from the list.
  */
 @Composable
-private fun LibraryTwoPane(search: String?, padding: PaddingValues) {
+private fun LibraryTwoPane(
+    search: String?,
+    padding: PaddingValues,
+    title: String = "Biblioteca",
+    tabs: List<LibraryTab> = LibraryTab.entries,
+    lockFavorites: Boolean = false,
+) {
     var selectedKey by rememberSaveable { mutableStateOf<String?>(null) }
     val selected: LibraryTarget? = selectedKey?.let { decodeTarget(it) }
     Row(Modifier.fillMaxSize()) {
@@ -315,6 +384,9 @@ private fun LibraryTwoPane(search: String?, padding: PaddingValues) {
             initialSearch = search,
             onOpen = { selectedKey = encodeTarget(it) },
             modifier = Modifier.weight(0.45f),
+            title = title,
+            tabs = tabs,
+            lockFavorites = lockFavorites,
         )
         VerticalDivider(color = Sonora.colors.divider)
         Box(Modifier.weight(0.55f).fillMaxHeight()) {

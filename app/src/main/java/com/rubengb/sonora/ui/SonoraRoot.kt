@@ -62,6 +62,10 @@ fun SonoraRoot(
             listOf(art.vibrant, lerp(art.vibrant, art.dominant, 0.45f).copy(alpha = 1f), lerp(art.dominant, Color.White, 0.35f))
         }
         AccentPalette.CUSTOM -> settings.customColors.map { Color(it) }
+        AccentPalette.WALLPAPER -> if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val scheme = androidx.compose.material3.dynamicDarkColorScheme(context)
+            listOf(scheme.primary, scheme.tertiary, scheme.secondary)
+        } else AccentPalette.SUNSET.colors.map { Color(it) }
         else -> settings.palette.colors.map { Color(it) }
     }
     SonoraTheme(

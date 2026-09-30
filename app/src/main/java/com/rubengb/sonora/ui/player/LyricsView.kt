@@ -82,7 +82,8 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
         is LyricsResult.Found -> SyncedLyrics(
             lyrics = r.lyrics,
             textScale = settings.lyricsTextScale,
-            reduceMotion = settings.reduceMotion,
+            reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
+            highlight = settings.lyricsHighlight,
             positionNow = { container.player.currentPositionNow() },
             isPlaying = { container.player.state.value.isPlaying },
             onSeek = { container.player.seekTo(it) },
@@ -97,6 +98,7 @@ private fun SyncedLyrics(
     lyrics: Lyrics,
     textScale: Float,
     reduceMotion: Boolean,
+    highlight: Boolean,
     positionNow: () -> Long,
     isPlaying: () -> Boolean,
     onSeek: (Long) -> Unit,
@@ -148,8 +150,9 @@ private fun SyncedLyrics(
                         modifier = Modifier.padding(vertical = 2.dp),
                     )
                 } else {
-                    val isActive = index == activeIndex
-                    val isPast = index < activeIndex
+                    // With highlighting off every line looks the same (the view still follows the song).
+                    val isActive = highlight && index == activeIndex
+                    val isPast = highlight && index < activeIndex
                     SyncedLine(
                         line = line,
                         isActive = isActive,
@@ -159,6 +162,7 @@ private fun SyncedLyrics(
                         fontSize = baseSize,
                         reduceMotion = reduceMotion,
                         onClick = { line.startMs?.let(onSeek) },
+                        uniform = !highlight,
                     )
                 }
             }
@@ -191,12 +195,13 @@ private fun SyncedLine(
     fontSize: androidx.compose.ui.unit.TextUnit,
     reduceMotion: Boolean,
     onClick: () -> Unit,
+    uniform: Boolean = false,
 ) {
     val targetAlpha = when {
         isActive -> 1f
         isPast -> 0.35f
         else -> 0.45f
-    }
+    }.let { if (uniform) 0.85f else it }
     val color by animateColorAsState(Color.White.copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")
     val scale by animateFloatAsState(if (isActive && !reduceMotion) 1.04f else 1f, tween(350), label = "lineScale")
     val text: AnnotatedString = if (isActive && wordSync && line.cues.isNotEmpty()) {

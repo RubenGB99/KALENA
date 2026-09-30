@@ -16,7 +16,16 @@ enum class NormalizationMode(val label: String, val description: String) {
     SMART("Inteligente", "Por álbum al escuchar un álbum en orden; por pista en el resto."),
 }
 
-enum class ThemeMode(val label: String) { SYSTEM("Según el sistema"), DARK("Oscuro"), LIGHT("Claro") }
+enum class ThemeMode(val label: String) { SYSTEM("Según el sistema"), DARK("Oscuro"), BLACK("Negro (AMOLED)"), LIGHT("Claro") }
+
+// ---- Full player look
+enum class ArtworkSize(val label: String, val factor: Float) { SMALL("Pequeña", 0.72f), MEDIUM("Mediana", 0.86f), LARGE("Grande", 1f) }
+enum class ArtworkShape(val label: String) { SQUARE("Rectangular"), ROUNDED("Redondeada"), CIRCLE("Circular") }
+enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Encoger al pausar"), SPIN("Girar como un vinilo") }
+enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
+enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños", 0.82f), NORMAL("Normales", 1f), LARGE("Grandes", 1.16f) }
+enum class LyricsSize(val label: String, val scale: Float) { SMALL("Pequeño", 0.8f), NORMAL("Normal", 1f), LARGE("Grande", 1.25f) }
+enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la izquierda") }
 
 /** Home sections, in display order. Every one is built from real Jellyfin data. */
 enum class HomeSection(val title: String, val description: String? = null) {
@@ -49,6 +58,8 @@ enum class AccentPalette(val label: String, val colors: List<Long>) {
     GRAPHITE("Grafito", listOf(0xFFD4D4DC, 0xFF8E8E98, 0xFF5E5E6A)),
     /** Colours of the cover that is playing. */
     ARTWORK("Según la portada", listOf(0xFFFF4F7B, 0xFFFF9A62, 0xFFB04DFF)),
+    /** Material You colours from the wallpaper (Android 12+). */
+    WALLPAPER("Color dinámico", listOf(0xFFFF4F7B, 0xFFFF9A62, 0xFFB04DFF)),
     /** Colours chosen by the user. */
     CUSTOM("Personalizada", emptyList()),
 }
@@ -61,6 +72,45 @@ enum class FontChoice(val label: String, val description: String) {
     MANROPE("Manrope", "Semi-condensada y técnica"),
     SYSTEM("Del sistema", "La fuente de tu dispositivo"),
     CUSTOM("Importada", "Tus propios archivos de fuente (p. ej. TT Norms Pro)"),
+}
+
+/**
+ * Quality of offline downloads. Anything below "Original" is converted by Jellyfin itself to
+ * MP3 at a constant bitrate (seekable everywhere); nothing is re-encoded on the phone.
+ */
+enum class DownloadQuality(val label: String, val bitrate: Int?) {
+    ORIGINAL("Original (sin conversión)", null),
+    K320("320 kbps", 320_000),
+    K256("256 kbps", 256_000),
+    K192("192 kbps", 192_000),
+    K160("160 kbps", 160_000),
+    K128("128 kbps", 128_000),
+    K96("96 kbps", 96_000),
+}
+
+/** Destinations that can be placed in the three configurable tab-bar slots (Profile is fixed). */
+enum class NavSection(val label: String) {
+    HOME("Inicio"),
+    SEARCH("Buscar"),
+    LIBRARY("Biblioteca"),
+    SONGS("Canciones"),
+    ALBUMS("Álbumes"),
+    ARTISTS("Artistas"),
+    GENRES("Géneros"),
+    PLAYLISTS("Playlists"),
+    FAVORITES("Favoritos"),
+    OFFLINE("Sin conexión");
+
+    companion object {
+        val DEFAULT = listOf(HOME, SEARCH, LIBRARY)
+
+        /** Always three different sections; invalid or missing values fall back to the defaults. */
+        fun sanitize(slots: List<NavSection>): List<NavSection> {
+            val distinct = slots.distinct().take(3).toMutableList()
+            for (d in DEFAULT + entries) if (distinct.size < 3 && d !in distinct) distinct += d
+            return distinct
+        }
+    }
 }
 
 data class AppSettings(
@@ -84,6 +134,39 @@ data class AppSettings(
     /** ARGB colours of the CUSTOM palette (1–3). */
     val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),
     val font: FontChoice = FontChoice.FIGTREE,
+    /** The three configurable tab-bar slots, in order. */
+    val navSlots: List<NavSection> = NavSection.DEFAULT,
+    /** Per-section view mode, columns and spacing (sections not present use their default). */
+    val viewConfigs: Map<ViewSection, ViewConfig> = emptyMap(),
+    // ---- Cache & offline
+    /** Keep recently played songs on the device (evicted automatically, oldest first). */
+    val autoCacheEnabled: Boolean = true,
+    val autoCacheLimitMb: Int = 2048,
+    /** Fetch the next song of the queue while the current one plays. */
+    val preloadNext: Boolean = true,
+    /** Allow the preload on mobile data (independent from "downloads only on Wi-Fi"). */
+    val preloadOnMobile: Boolean = true,
+    val downloadQuality: DownloadQuality = DownloadQuality.ORIGINAL,
+    val downloadWifiOnly: Boolean = true,
+    // ---- Player
+    val artworkSize: ArtworkSize = ArtworkSize.LARGE,
+    val artworkShape: ArtworkShape = ArtworkShape.ROUNDED,
+    val artworkShadow: Boolean = true,
+    val artworkMotion: ArtworkMotion = ArtworkMotion.PULSE,
+    val playerBackground: PlayerBackground = PlayerBackground.BLURRED,
+    /** 0 = soft, 1 = very blurred. */
+    val backgroundBlur: Float = 0.5f,
+    val controlsSize: ControlsSize = ControlsSize.NORMAL,
+    val showShuffleRepeat: Boolean = true,
+    val showFavoriteButton: Boolean = true,
+    val showOutputChip: Boolean = true,
+    val showTechInfo: Boolean = true,
+    val showProgressBar: Boolean = true,
+    // ---- Lyrics
+    val showLyrics: Boolean = true,
+    val lyricsPosition: LyricsPosition = LyricsPosition.RIGHT,
+    val lyricsHighlight: Boolean = true,
+    val lyricsSmoothScroll: Boolean = true,
     val externalLyrics: Boolean = false,
     val lyricsTextScale: Float = 1f,
     val continueWithInstantMix: Boolean = true,
@@ -94,4 +177,8 @@ data class AppSettings(
     val equalizerCapabilitiesJson: String? = null,
 ) {
     val crossfadeEnabled: Boolean get() = crossfadeSeconds > 0
+
+    val lyricsSize: LyricsSize get() = LyricsSize.entries.minBy { kotlin.math.abs(it.scale - lyricsTextScale) }
+
+    fun viewConfig(section: ViewSection): ViewConfig = section.sanitize(viewConfigs[section])
 }

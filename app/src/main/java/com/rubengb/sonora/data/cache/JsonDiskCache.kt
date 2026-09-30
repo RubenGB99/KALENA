@@ -47,6 +47,12 @@ class JsonDiskCache(private val dir: File, private val json: Json) {
         Unit
     }
 
+    suspend fun remove(key: String): Unit = withContext(Dispatchers.IO) {
+        memory.remove(key)
+        fileFor(key).delete()
+        Unit
+    }
+
     suspend fun clear(): Unit = withContext(Dispatchers.IO) {
         memory.evictAll()
         dir.listFiles()?.forEach { it.delete() }

@@ -2,6 +2,7 @@ package com.rubengb.sonora.data.repository
 
 import android.util.LruCache
 import com.rubengb.sonora.core.AppError
+import com.rubengb.sonora.data.cache.JsonDiskCache
 import com.rubengb.sonora.data.jellyfin.JellyfinApi
 import com.rubengb.sonora.data.settings.SettingsRepository
 import com.rubengb.sonora.domain.model.Lyrics
@@ -34,21 +35,49 @@ class LyricsRepository(
     private val externalClient: OkHttpClient,
     private val json: Json,
     private val settings: SettingsRepository,
+    /** Lyrics already seen (cleared with "Borrar caché"). */
+    private val cacheStore: JsonDiskCache? = null,
+    /** Lyrics of downloaded songs: kept until the download is removed. */
+    private val offlineStore: JsonDiskCache? = null,
 ) {
     private val memory = LruCache<String, LyricsResult>(40)
 
     suspend fun lyricsFor(song: Song): LyricsResult {
         memory.get(song.id)?.let { return it }
+        stored(song.id)?.let { lyrics ->
+            return LyricsResult.Found(lyrics).also { memory.put(song.id, it) }
+        }
         val result = fromJellyfin(song).let { r ->
             if (r is LyricsResult.Found || !settings.current.externalLyrics) r
             else fromLrcLib(song) ?: r
         }
         if (result !is LyricsResult.Error) memory.put(song.id, result)
+        if (result is LyricsResult.Found) cacheStore?.put(song.id, Lyrics.serializer(), result.lyrics)
         return result
+    }
+
+    private suspend fun stored(id: String): Lyrics? =
+        offlineStore?.get(id, Lyrics.serializer()) ?: cacheStore?.get(id, Lyrics.serializer())
+
+    /** Keeps the lyrics of a downloaded song available without connection. */
+    suspend fun pinForOffline(song: Song) {
+        if (offlineStore == null) return
+        val result = lyricsFor(song)
+        if (result is LyricsResult.Found) offlineStore.put(song.id, Lyrics.serializer(), result.lyrics)
+    }
+
+    suspend fun unpinOffline(songId: String) {
+        offlineStore?.remove(songId)
     }
 
     fun invalidate(songId: String? = null) {
         if (songId == null) memory.evictAll() else memory.remove(songId)
+    }
+
+    /** "Borrar caché": forgets cached lyrics but keeps those of downloaded songs. */
+    suspend fun clearCache() {
+        memory.evictAll()
+        cacheStore?.clear()
     }
 
     private suspend fun fromJellyfin(song: Song): LyricsResult {

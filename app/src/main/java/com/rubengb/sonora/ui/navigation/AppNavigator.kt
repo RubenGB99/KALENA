@@ -40,6 +40,7 @@ class AppNavigator(
     override fun openEqualizer() = go(EqualizerRoute)
     override fun openPlayer() = setPlayerExpanded(true)
     override fun openLibrary(search: String?) = openTab(LibraryRoute(search))
+    override fun openOffline() = go(OfflineRoute)
 
     override fun back() {
         nav.popBackStack()

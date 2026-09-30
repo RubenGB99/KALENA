@@ -13,3 +13,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class PlaylistRoute(val id: String)
 @Serializable data class GenreRoute(val id: String, val name: String)
 @Serializable data class SongRoute(val id: String)
+
+// Library sections that can be pinned to the tab bar.
+@Serializable data object SongsRoute
+@Serializable data object AlbumsRoute
+@Serializable data object ArtistsRoute
+@Serializable data object GenresRoute
+@Serializable data object PlaylistsRoute
+@Serializable data object FavoritesRoute
+@Serializable data object OfflineRoute

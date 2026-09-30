@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -135,22 +136,27 @@ fun TransportControls(
     onRepeat: () -> Unit,
     modifier: Modifier = Modifier,
     large: Boolean = true,
+    /** Size setting of the player controls (1 = normal). */
+    scale: Float = 1f,
+    showShuffleRepeat: Boolean = true,
 ) {
-    val main = if (large) 76.dp else 60.dp
+    val main = (if (large) 76.dp else 60.dp) * scale
+    val skip = 56.dp * scale
+    val skipIcon = 40.dp * scale
     Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onShuffle) {
+        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else IconButton(onClick = onShuffle) {
             Icon(
                 Icons.Rounded.Shuffle,
                 contentDescription = if (state.shuffle) "Desactivar aleatorio" else "Activar aleatorio",
                 tint = if (state.shuffle) Color.White else Color.White.copy(alpha = 0.5f),
             )
         }
-        IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
-            Icon(Icons.Rounded.SkipPrevious, contentDescription = "Anterior", tint = Color.White, modifier = Modifier.size(40.dp))
+        IconButton(onClick = onPrevious, modifier = Modifier.size(skip)) {
+            Icon(Icons.Rounded.SkipPrevious, contentDescription = "Anterior", tint = Color.White, modifier = Modifier.size(skipIcon))
         }
         Box(
             Modifier
@@ -164,17 +170,17 @@ fun TransportControls(
                     if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
                     tint = Color.Black,
-                    modifier = Modifier.size(if (large) 42.dp else 34.dp),
+                    modifier = Modifier.size((if (large) 42.dp else 34.dp) * scale),
                 )
             }
             if (state.isBuffering && state.playWhenReady) {
                 CircularProgressIndicator(color = Color.Black.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
             }
         }
-        IconButton(onClick = onNext, modifier = Modifier.size(56.dp), enabled = state.hasNext) {
-            Icon(Icons.Rounded.SkipNext, contentDescription = "Siguiente", tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(40.dp))
+        IconButton(onClick = onNext, modifier = Modifier.size(skip), enabled = state.hasNext) {
+            Icon(Icons.Rounded.SkipNext, contentDescription = "Siguiente", tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(skipIcon))
         }
-        IconButton(onClick = onRepeat) {
+        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else IconButton(onClick = onRepeat) {
             val (icon, label) = when (state.repeatMode) {
                 Player.REPEAT_MODE_ONE -> Icons.Rounded.RepeatOne to "Repetir una (pulsa para desactivar)"
                 Player.REPEAT_MODE_ALL -> Icons.Rounded.Repeat to "Repetir todo (pulsa para repetir una)"

@@ -3,6 +3,7 @@ package com.rubengb.sonora.player
 import android.content.Context
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -23,16 +24,24 @@ import java.util.concurrent.TimeUnit
  * - network errors are retried patiently instead of failing the track,
  * - gapless playback is ExoPlayer's default for playlists (encoder delay/padding honoured).
  */
-class PlayerFactory(private val context: Context, httpClient: OkHttpClient) {
+class PlayerFactory(
+    private val context: Context,
+    httpClient: OkHttpClient,
+    wrap: (DataSource.Factory) -> DataSource.Factory = { it },
+) {
 
     private val streamingClient = httpClient.newBuilder()
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    private val dataSourceFactory = DefaultDataSource.Factory(
+    /** Plain network access to Jellyfin (auth + LAN/WAN switching come from the OkHttp client). */
+    val networkDataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(
         context,
         OkHttpDataSource.Factory(streamingClient),
     )
+
+    /** What the player reads from: downloads and cache first when available (see CachingDataSources). */
+    private val dataSourceFactory: DataSource.Factory by lazy { wrap(networkDataSourceFactory) }
 
     private val audioAttributes = AudioAttributes.Builder()
         .setUsage(C.USAGE_MEDIA)

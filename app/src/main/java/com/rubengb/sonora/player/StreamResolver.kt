@@ -30,6 +30,8 @@ class StreamResolver(
     private val network: NetworkStatusSource,
     private val library: LibraryRepository,
     private val identity: DeviceIdentity,
+    private val offline: () -> com.rubengb.sonora.offline.OfflineManager? = { null },
+    private val caches: com.rubengb.sonora.player.cache.MediaCaches? = null,
 ) {
 
     fun currentQuality(): StreamQuality {
@@ -39,11 +41,47 @@ class StreamResolver(
 
     suspend fun resolve(items: List<MediaItem>, forceTranscode: Boolean = false): List<MediaItem> {
         val quality = currentQuality()
+        // Songs on the device are played from there, whatever the streaming quality: no data used.
+        val local = if (forceTranscode) emptyMap() else items.mapNotNull { item -> localItem(item)?.let { item.mediaId to it } }.toMap()
         val needsFileInfo = forceTranscode || quality != StreamQuality.ORIGINAL
         val infos: Map<String, FileAudioInfo?> = if (needsFileInfo && !forceTranscode) {
-            safeFileInfos(items.map { it.mediaId })
+            safeFileInfos(items.map { it.mediaId }.filterNot { it in local })
         } else emptyMap()
-        return items.map { item -> resolveOne(item, quality, infos[item.mediaId], forceTranscode) }
+        return items.map { item -> local[item.mediaId] ?: resolveOne(item, quality, infos[item.mediaId], forceTranscode) }
+    }
+
+    /** Downloaded song, or a song fully kept in the automatic cache (untouched original). */
+    private fun localItem(item: MediaItem): MediaItem? {
+        val id = item.mediaId
+        val download = try {
+            offline()?.localSource(id)
+        } catch (_: Exception) {
+            null
+        }
+        if (download != null) {
+            val bitrate = download.quality.bitrate
+            return withDelivery(
+                item,
+                if (bitrate == null) DeliveryMethod.ORIGINAL else DeliveryMethod.TRANSCODED,
+                bitrate,
+                if (bitrate == null) "Descargada en el dispositivo (archivo original)" else "Descargada en el dispositivo (convertida por Jellyfin a MP3 ${bitrate / 1000} kbps)",
+            ).buildUpon().setUri(download.uri).setMimeType(null).setCustomCacheKey(download.cacheKey).build()
+        }
+        val key = "orig:$id"
+        if (caches?.isAvailableLocally(key) == true) {
+            return withDelivery(item, DeliveryMethod.ORIGINAL, null, "En la caché del dispositivo (archivo original)")
+                .buildUpon().setUri(JellyfinUrls.staticStream(id)).setMimeType(null).setCustomCacheKey(key).build()
+        }
+        return null
+    }
+
+    private fun withDelivery(item: MediaItem, method: DeliveryMethod, bitrate: Int?, reason: String?): MediaItem {
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle()).apply {
+            putString(MediaItems.EXTRA_DELIVERY, method.name)
+            if (bitrate != null) putInt(MediaItems.EXTRA_TRANSCODE_BITRATE, bitrate) else remove(MediaItems.EXTRA_TRANSCODE_BITRATE)
+            if (reason != null) putString(MediaItems.EXTRA_DELIVERY_REASON, reason) else remove(MediaItems.EXTRA_DELIVERY_REASON)
+        }
+        return item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build()).build()
     }
 
     private suspend fun safeFileInfos(ids: List<String>): Map<String, FileAudioInfo?> = try {

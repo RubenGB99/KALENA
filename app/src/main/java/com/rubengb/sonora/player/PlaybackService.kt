@@ -80,6 +80,9 @@ class PlaybackService : MediaLibraryService() {
     private var recoveryJob: Job? = null
     private var recoveryAttempts = 0
     private var lastRecoveryAt = 0L
+    private lateinit var preloader: com.rubengb.sonora.player.cache.Preloader
+    /** Times of recent automatic skips: guards against a cascade of skipped songs. */
+    private val recentSkips = ArrayDeque<Long>()
     private val searchResults = HashMap<String, List<MediaItem>>()
 
     override fun onCreate() {
@@ -119,6 +122,9 @@ class PlaybackService : MediaLibraryService() {
             },
         )
 
+        preloader = com.rubengb.sonora.player.cache.Preloader(
+            player, container.mediaCaches, container.cachingSources, container.settings, container.networkMonitor, scope,
+        )
         player.addListener(PlayerEvents())
         player.addAnalyticsListener(inspector)
         inspector.onDevicesChanged = ::onOutputDevicesAdded
@@ -146,6 +152,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        preloader.cancel()
         saveNow()
         reporter.stop()
         crossfade.stop()
@@ -487,7 +494,9 @@ class PlaybackService : MediaLibraryService() {
         recoveryJob = scope.launch {
             if (recoveryAttempts == 1) container.playerState.notify("Conexión perdida. Reconectando…")
             container.endpoints.refresh()
-            val connected = container.endpoints.awaitConnected(120_000)
+            var connected = container.endpoints.awaitConnected(15_000)
+            if (connected == null && playNextAvailableOffline(resume)) return@launch
+            if (connected == null) connected = container.endpoints.awaitConnected(105_000)
             if (connected == null) {
                 container.playerState.notify("No se puede conectar con tu servidor Jellyfin. Reproducción en pausa.")
                 return@launch
@@ -495,6 +504,29 @@ class PlaybackService : MediaLibraryService() {
             player.prepare() // keeps current item and position
             if (resume) player.play()
         }
+    }
+
+    /**
+     * Jellyfin unreachable and the current song is not on the device: if the next song is
+     * (downloaded or cached), continue with it instead of waiting. Never skips more than to
+     * the first song available locally.
+     */
+    private fun playNextAvailableOffline(resume: Boolean): Boolean {
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET) return false
+        if (container.mediaCaches.isAvailableLocally(player.currentMediaItem?.localConfiguration?.customCacheKey)) return false
+        val count = player.mediaItemCount
+        for (i in current + 1 until count) {
+            val key = player.getMediaItemAt(i).localConfiguration?.customCacheKey
+            if (container.mediaCaches.isAvailableLocally(key)) {
+                container.playerState.notify("Sin conexión con Jellyfin: sigue sonando la música guardada en el dispositivo.")
+                player.seekTo(i, 0)
+                player.prepare()
+                if (resume) player.play()
+                return true
+            }
+        }
+        return false
     }
 
     private fun retryTranscoded(item: MediaItem) {
@@ -521,6 +553,17 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun skipAfterError() {
+        val now = System.currentTimeMillis()
+        while (recentSkips.isNotEmpty() && now - recentSkips.first() > 60_000) recentSkips.removeFirst()
+        if (recentSkips.size >= 2) {
+            // Several songs failing in a row is not a problem with one song: stop instead of
+            // running through the whole queue.
+            recentSkips.clear()
+            container.playerState.notify("Varias canciones seguidas no se pueden reproducir. Reproducción en pausa.")
+            player.pause()
+            return
+        }
+        recentSkips.addLast(now)
         if (player.hasNextMediaItem()) {
             player.seekToNextMediaItem()
             player.prepare()
@@ -534,10 +577,12 @@ class PlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             onCurrentItemChanged(mediaItem)
             schedulePersist()
+            preloader.update()
         }
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
             schedulePersist()
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) preloader.update()
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) applyNormalization()
         }
 
@@ -551,7 +596,10 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             schedulePersist()
-            if (isPlaying) recoveryAttempts = 0
+            if (isPlaying) {
+                recoveryAttempts = 0
+                preloader.update()
+            }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {

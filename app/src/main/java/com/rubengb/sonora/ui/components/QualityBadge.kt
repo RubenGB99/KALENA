@@ -27,7 +27,13 @@ import com.rubengb.sonora.ui.theme.Sonora
  * verified labels; tapping opens the detailed panel.
  */
 @Composable
-fun QualityBadge(label: String, modifier: Modifier = Modifier, tint: Color? = null, onClick: (() -> Unit)? = null) {
+fun QualityBadge(
+    label: String,
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
+    onClick: (() -> Unit)? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Rounded.GraphicEq,
+) {
     val hiRes = label.contains("Hi-Res") || label.contains("Atmos")
     val color = tint ?: if (hiRes) Sonora.colors.hiRes else Sonora.colors.textSecondary
     Row(
@@ -38,7 +44,7 @@ fun QualityBadge(label: String, modifier: Modifier = Modifier, tint: Color? = nu
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
     }

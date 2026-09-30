@@ -55,6 +55,7 @@ data class LibraryUiState(
     val playlists: List<Playlist>? = null,
     val playlistsError: AppError? = null,
     val busy: Boolean = false,
+    val favoritesLocked: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -64,12 +65,16 @@ class LibraryViewModel(
     private val sync: SyncManager,
     private val player: PlayerConnection,
     initialSearch: String?,
+    initialTab: LibraryTab? = null,
+    /** Favourites section: the "favourites only" filter is always on. */
+    private val lockFavorites: Boolean = false,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
         LibraryUiState(
-            filter = LibraryFilter(search = initialSearch.orEmpty()),
-            tab = if (initialSearch.isNullOrBlank()) LibraryTab.ALBUMS else LibraryTab.SONGS,
+            filter = LibraryFilter(search = initialSearch.orEmpty(), favoritesOnly = lockFavorites),
+            tab = initialTab ?: if (initialSearch.isNullOrBlank()) LibraryTab.ALBUMS else LibraryTab.SONGS,
+            favoritesLocked = lockFavorites,
         )
     )
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
@@ -121,10 +126,13 @@ class LibraryViewModel(
     fun setSongSort(s: SongSort) = _state.update { it.copy(songSort = s) }
     fun setAlbumSort(s: AlbumSort) = _state.update { it.copy(albumSort = s) }
     fun setArtistSort(s: ArtistSort) = _state.update { it.copy(artistSort = s) }
-    fun toggleFavoritesOnly() = _state.update { it.copy(filter = it.filter.copy(favoritesOnly = !it.filter.favoritesOnly)) }
+    fun toggleFavoritesOnly() {
+        if (lockFavorites) return
+        _state.update { it.copy(filter = it.filter.copy(favoritesOnly = !it.filter.favoritesOnly)) }
+    }
     fun setGenre(g: Genre?) = _state.update { it.copy(filter = it.filter.copy(genre = g)) }
     fun setYear(y: Int?) = _state.update { it.copy(filter = it.filter.copy(year = y)) }
-    fun clearFilters() = _state.update { it.copy(filter = LibraryFilter(search = it.filter.search)) }
+    fun clearFilters() = _state.update { it.copy(filter = LibraryFilter(search = it.filter.search, favoritesOnly = lockFavorites)) }
 
     fun loadPlaylists() {
         viewModelScope.launch {
@@ -138,7 +146,8 @@ class LibraryViewModel(
     /** Plays the library list from [index] in the current order (up to 500 songs ahead). */
     fun playSongsFrom(index: Int, visible: List<Song>, onError: (String) -> Unit) {
         val s = _state.value
-        val context = PlaybackContext(ContextType.LIBRARY, title = "Canciones")
+        val context = if (lockFavorites) PlaybackContext(ContextType.FAVORITES, title = "Favoritos")
+        else PlaybackContext(ContextType.LIBRARY, title = "Canciones")
         if (s.songSort == SongSort.RANDOM) {
             player.play(visible.drop(index), 0, context)
             return

@@ -54,6 +54,13 @@ val DarkSonoraColors = SonoraColors(
     hiRes = Color(0xFFF2C94C),
 )
 
+/** Pure black for OLED screens. */
+val BlackSonoraColors = DarkSonoraColors.copy(
+    background = Color(0xFF000000),
+    backgroundElevated = Color(0xFF0E0E12),
+    divider = Color(0x17FFFFFF),
+)
+
 val LightSonoraColors = SonoraColors(
     isDark = false,
     accent = Color(0xFFE0245E),
@@ -100,11 +107,15 @@ fun SonoraTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
-        ThemeMode.DARK -> true
+        ThemeMode.DARK, ThemeMode.BLACK -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    val base = if (dark) DarkSonoraColors else LightSonoraColors
+    val base = when {
+        themeMode == ThemeMode.BLACK -> BlackSonoraColors
+        dark -> DarkSonoraColors
+        else -> LightSonoraColors
+    }
     val colors = if (accents.isNullOrEmpty()) base else {
         val a = accents.map { readableAccent(it, dark) }
         base.copy(
@@ -126,8 +137,8 @@ fun SonoraTheme(
             surfaceVariant = colors.backgroundElevated,
             onSurfaceVariant = colors.textSecondary,
             surfaceContainer = colors.backgroundElevated,
-            surfaceContainerHigh = Color(0xFF1C1C25),
-            surfaceContainerHighest = Color(0xFF24242E),
+            surfaceContainerHigh = if (themeMode == ThemeMode.BLACK) Color(0xFF121216) else Color(0xFF1C1C25),
+            surfaceContainerHighest = if (themeMode == ThemeMode.BLACK) Color(0xFF1A1A20) else Color(0xFF24242E),
             outline = colors.textTertiary,
             outlineVariant = colors.divider,
             error = colors.danger,

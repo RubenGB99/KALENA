@@ -237,6 +237,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                         ).joinToString(" · "),
                         onBack = if (showBack) navigator::back else null,
                         placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+                        badges = { com.rubengb.sonora.ui.components.OfflineBadge(detail.songs.map { it.id }, playlist.id) },
                         topActions = {
                         Box {
                             IconButton(onClick = { menu = true }, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
@@ -271,6 +272,17 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                         },
                                     )
                                 }
+                                com.rubengb.sonora.ui.components.OfflineCollectionMenuItem(
+                                    com.rubengb.sonora.offline.OfflineCollection(
+                                        id = playlist.id,
+                                        type = com.rubengb.sonora.offline.OfflineCollection.Type.PLAYLIST,
+                                        title = playlist.name,
+                                        subtitle = "Playlist",
+                                        artwork = playlist.artwork,
+                                        localCover = playlist.localCoverPath,
+                                    ),
+                                    detail.songs,
+                                ) { menu = false }
                                 DropdownMenuItem(
                                     text = { Text("Eliminar playlist", color = Sonora.colors.danger) },
                                     leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Sonora.colors.danger) },

@@ -85,7 +85,7 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
         )
         Spacer(Modifier.height(12.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(AccentPalette.entries) { palette ->
+            items(AccentPalette.entries.filter { it != AccentPalette.WALLPAPER || android.os.Build.VERSION.SDK_INT >= 31 }) { palette ->
                 val colors = when (palette) {
                     AccentPalette.CUSTOM -> s.customColors
                     else -> palette.colors
@@ -102,7 +102,10 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
                             .size(52.dp)
                             .clip(CircleShape)
                             .background(
-                                if (palette == AccentPalette.ARTWORK) Brush.sweepGradient(listOf(Color(0xFFFF4F7B), Color(0xFFFFB020), Color(0xFF22C55E), Color(0xFF3B82F6), Color(0xFFA855F7), Color(0xFFFF4F7B)))
+                                if (palette == AccentPalette.WALLPAPER && android.os.Build.VERSION.SDK_INT >= 31) {
+                                    val scheme = androidx.compose.material3.dynamicDarkColorScheme(androidx.compose.ui.platform.LocalContext.current)
+                                    Brush.linearGradient(listOf(scheme.primary, scheme.tertiary, scheme.secondary))
+                                } else if (palette == AccentPalette.ARTWORK) Brush.sweepGradient(listOf(Color(0xFFFF4F7B), Color(0xFFFFB020), Color(0xFF22C55E), Color(0xFF3B82F6), Color(0xFFA855F7), Color(0xFFFF4F7B)))
                                 else Brush.linearGradient(colors.ifEmpty { listOf(Color.Gray, Color.DarkGray) })
                             )
                             .border(if (selected) 3.dp else 1.dp, if (selected) Sonora.colors.textPrimary else Sonora.colors.divider, CircleShape),
@@ -154,9 +157,10 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
                 }
             }
         }
-        if (s.palette == AccentPalette.ARTWORK) {
+        if (s.palette == AccentPalette.ARTWORK || s.palette == AccentPalette.WALLPAPER) {
             Text(
-                "Los colores cambian con la portada de la canción que suena.",
+                if (s.palette == AccentPalette.ARTWORK) "Los colores cambian con la portada de la canción que suena."
+                else "Colores del sistema según tu fondo de pantalla (Material You).",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textTertiary,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
@@ -287,6 +291,37 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
                 }
             },
             confirmButton = { TextButton(onClick = { open = false }) { Text("Cerrar") } },
+        )
+    }
+}
+
+/** Three configurable tab-bar slots; Profile is fixed in the fourth position. */
+@Composable
+fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
+    val slots = com.rubengb.sonora.data.settings.NavSection.sanitize(s.navSlots)
+    var editing by remember { mutableIntStateOf(-1) }
+    slots.forEachIndexed { i, section ->
+        SettingClick("Posición ${i + 1}", section.label, onClick = { editing = i })
+        androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
+    }
+    SettingClick("Posición 4", "Perfil (fija)", onClick = {}, enabled = false)
+    SettingNote("Los cambios se ven al momento en la barra. La app se abre en la sección de la posición 1.")
+    if (editing >= 0) {
+        val others = slots.filterIndexed { i, _ -> i != editing }.toSet()
+        ChoiceDialog(
+            title = "Posición ${editing + 1}",
+            options = com.rubengb.sonora.data.settings.NavSection.entries.filter { it !in others },
+            selected = slots[editing],
+            label = { it.label },
+            onSelect = { chosen ->
+                val index = editing
+                update { st ->
+                    val list = com.rubengb.sonora.data.settings.NavSection.sanitize(st.navSlots).toMutableList()
+                    list[index] = chosen
+                    st.copy(navSlots = list)
+                }
+            },
+            onDismiss = { editing = -1 },
         )
     }
 }

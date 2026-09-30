@@ -19,6 +19,9 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -60,6 +63,9 @@ import com.rubengb.sonora.ui.navigation.rememberFavoriteToggler
 import com.rubengb.sonora.ui.navigation.rememberIsFavorite
 import com.rubengb.sonora.ui.theme.Sonora
 import kotlinx.coroutines.launch
+
+fun downloadStartedMessage(wifiOnly: Boolean): String =
+    if (wifiOnly) "Descarga añadida (se hará con Wi-Fi)" else "Descarga añadida"
 
 /** Extra action shown in the song sheet by a specific screen (e.g. "remove from playlist"). */
 data class ExtraSongAction(val label: String, val icon: ImageVector, val action: () -> Unit)
@@ -123,6 +129,28 @@ fun SongActionsSheet(
                 }
             }
             SheetAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Añadir a una playlist") { showPlaylistPicker = true }
+            val offlineSongs by container.offline.songs.collectAsStateWithLifecycle()
+            val offlineState = offlineSongs[song.id]
+            if (offlineState != null) {
+                SheetAction(
+                    Icons.Rounded.DeleteOutline,
+                    if (offlineState.completed) "Eliminar descarga" else "Cancelar descarga",
+                ) {
+                    scope.launch {
+                        container.offline.removeSong(song.id)
+                        messenger.show("Descarga eliminada")
+                    }
+                    onDismiss()
+                }
+            } else {
+                SheetAction(Icons.Rounded.Download, "Descargar para escuchar sin conexión") {
+                    scope.launch {
+                        container.offline.downloadSongs(listOf(song))
+                        messenger.show(downloadStartedMessage(container.settings.current.downloadWifiOnly))
+                    }
+                    onDismiss()
+                }
+            }
             SheetAction(
                 if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",

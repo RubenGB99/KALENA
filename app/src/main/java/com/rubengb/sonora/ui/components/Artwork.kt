@@ -47,6 +47,7 @@ fun Artwork(
 ) {
     val context = LocalContext.current
     val data: Any? = localPath?.let { File(it.substringBefore('?')) }
+        ?: com.rubengb.sonora.offline.OfflineArtwork.pathFor(ref)?.let { File(it) }
         ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) }
     val colors = Sonora.colors
     Box(
@@ -97,12 +98,18 @@ fun ArtworkBackdrop(
     height: Dp? = null,
     fadeTo: Color = Sonora.colors.background,
     localPath: String? = null,
+    /** Blur of the cover image; null = default. */
+    blur: Dp? = null,
+    /** false = only the colour gradient taken from the cover. */
+    showImage: Boolean = true,
 ) {
     val context = LocalContext.current
-    val dynamic = Sonora.visual.dynamicBackground
+    val dynamic = Sonora.visual.dynamicBackground && showImage
     val sized = if (height != null) modifier.fillMaxWidth().height(height) else modifier.fillMaxSize()
     Box(sized.background(Brush.verticalGradient(listOf(colors.dominant, colors.dark, fadeTo)))) {
-        val data: Any? = localPath?.let { File(it.substringBefore('?')) } ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, 64, it.type) }
+        val data: Any? = localPath?.let { File(it.substringBefore('?')) }
+            ?: com.rubengb.sonora.offline.OfflineArtwork.pathFor(ref)?.let { File(it) }
+            ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, 64, it.type) }
         if (dynamic && data != null) {
             AsyncImage(
                 model = ImageRequest.Builder(context).data(data).size(64).crossfade(true).build(),
@@ -111,7 +118,7 @@ fun ArtworkBackdrop(
                 modifier = Modifier
                     .fillMaxSize()
                     .alpha(0.55f)
-                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(48.dp) else Modifier),
+                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(blur ?: 48.dp) else Modifier),
             )
         }
         Box(

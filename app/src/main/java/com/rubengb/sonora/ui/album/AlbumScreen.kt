@@ -139,6 +139,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         placeholderIcon = Icons.Rounded.Album,
                         badges = {
                             detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }
+                            com.rubengb.sonora.ui.components.OfflineBadge(detail.songs.map { it.id }, album.id)
                         },
                         topActions = {
                             FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) })
@@ -163,6 +164,16 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
                                     onClick = { addAllToPlaylist = true; menu = false },
                                 )
+                                com.rubengb.sonora.ui.components.OfflineCollectionMenuItem(
+                                    com.rubengb.sonora.offline.OfflineCollection(
+                                        id = album.id,
+                                        type = com.rubengb.sonora.offline.OfflineCollection.Type.ALBUM,
+                                        title = album.title,
+                                        subtitle = album.artistLine,
+                                        artwork = album.artwork,
+                                    ),
+                                    detail.songs,
+                                ) { menu = false }
                             }
                         }
                         },

@@ -149,6 +149,10 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             SettingNote("La calidad se decide al añadir canciones a la cola. «Original» envía el archivo tal cual, sin pérdida y con gapless.")
         }
 
+        SettingsGroup("Caché y descargas") {
+            CacheSettings(s) { t -> update(t) }
+        }
+
         SettingsGroup("Reproducción") {
             SettingClick("Normalización de volumen", s.normalization.label, onClick = { dialog = Dialog.NORMALIZATION })
             SettingNote("Usa la ganancia que Jellyfin calcula o lee de las etiquetas ReplayGain. Solo reduce el volumen (Jellyfin no aporta picos, así que no se amplifica para evitar distorsión). Los archivos no se modifican.")
@@ -208,27 +212,6 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             }
         }
 
-        SettingsGroup("Letras") {
-            SettingSwitch(
-                "Buscar letras en LRCLIB",
-                "Si Jellyfin no tiene la letra, se consulta lrclib.net enviando título, artista, álbum y duración (nunca tus credenciales).",
-                s.externalLyrics,
-                { v ->
-                    update { it.copy(externalLyrics = v) }
-                    container.lyrics.invalidate()
-                },
-            )
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingSlider(
-                title = "Tamaño de la letra",
-                valueLabel = "${(s.lyricsTextScale * 100).toInt()} %",
-                value = s.lyricsTextScale,
-                range = 0.8f..1.4f,
-                steps = 5,
-                onChange = { v -> update { it.copy(lyricsTextScale = v) } },
-            )
-        }
-
         SettingsGroup("Apariencia") {
             SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME })
             HorizontalDivider(color = Sonora.colors.divider)
@@ -250,6 +233,10 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
         }
 
+        SettingsGroup("Barra de navegación") {
+            NavBarSetting(s) { t -> update(t) }
+        }
+
         SettingsGroup("Secciones de Inicio") {
             HomeSection.entries.forEachIndexed { i, section ->
                 if (i > 0) HorizontalDivider(color = Sonora.colors.divider)
@@ -259,11 +246,29 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             }
         }
 
+        SettingsGroup("Reproductor") {
+            PlayerLookSettings(s) { t -> update(t) }
+        }
+
+        SettingsGroup("Letras") {
+            SettingSwitch(
+                "Buscar letras en LRCLIB",
+                "Si Jellyfin no tiene la letra, se consulta lrclib.net enviando título, artista, álbum y duración (nunca tus credenciales).",
+                s.externalLyrics,
+                { v ->
+                    update { it.copy(externalLyrics = v) }
+                    container.lyrics.invalidate()
+                },
+            )
+            HorizontalDivider(color = Sonora.colors.divider)
+            LyricsLookSettings(s) { t -> update(t) }
+        }
+
         SettingsGroup("Almacenamiento") {
-            SettingClick("Borrar caché", null, onClick = {
+            SettingClick("Borrar caché de portadas y datos", null, onClick = {
                 scope.launch {
                     container.library.invalidate()
-                    container.lyrics.invalidate()
+                    container.lyrics.clearCache()
                     container.imageLoader.memoryCache?.clear()
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         container.imageLoader.diskCache?.clear()
@@ -278,6 +283,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             SettingClick("Versión", "${BuildConfig.VERSION_NAME} (compilación ${BuildConfig.VERSION_CODE})", onClick = {})
             SettingClick("Servidor", (session as? com.rubengb.sonora.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
         }
+
         Spacer(Modifier.height(16.dp))
     }
 }
