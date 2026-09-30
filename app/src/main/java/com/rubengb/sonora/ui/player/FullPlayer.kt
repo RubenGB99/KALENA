@@ -140,7 +140,9 @@ fun FullPlayer(onCollapse: () -> Unit) {
             null
         }
     }
+    var showDevices by remember { mutableStateOf(false) }
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
+    if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false }, onAudioDetails = { showQuality = true })
     if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
 
     val dragState = rememberDraggableState { delta -> dragY = (dragY + delta).coerceAtLeast(0f) }
@@ -182,7 +184,7 @@ fun FullPlayer(onCollapse: () -> Unit) {
                             }
                             NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                             Spacer(Modifier.height(8.dp))
-                            BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showQuality = true }, showPanelToggles = false)
+                            BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showDevices = true }, showPanelToggles = false)
                         }
                     }
                     val side: @Composable (Modifier) -> Unit = { m -> SidePanel(state, song, m.fillMaxSize(), look.showLyrics) }
@@ -228,7 +230,7 @@ fun FullPlayer(onCollapse: () -> Unit) {
                     BottomActions(
                         panel = panel,
                         onPanel = { panel = if (panel == it) PlayerPanel.NONE else it },
-                        onQuality = { showQuality = true },
+                        onQuality = { showDevices = true },
                     )
                     Spacer(Modifier.height(8.dp))
                 }
@@ -416,15 +418,21 @@ private fun PlaybackBlock(state: PlayerUiState, song: Song, file: FileAudioInfo?
     val look by container.settings.settings.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp))
-        if (look.showProgressBar) {
-            SeekBar(positionMs = position, durationMs = state.durationMs.takeIf { it > 0 } ?: song.durationMs, onSeek = container.player::seekTo)
-        }
         val label = AudioQualityFormatter.compactLabel(file, state.delivery)
-        if (look.showTechInfo) {
-            Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) {
-                if (label != null) QualityBadge(label, onClick = onQuality, tint = if (label.contains("Hi-Res") || label.contains("Atmos")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.75f))
-            }
+        val badge: @Composable () -> Unit = {
+            if (label != null) QualityBadge(label, onClick = onQuality, tint = if (label.contains("Hi-Res") || label.contains("Atmos")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.75f))
         }
+        if (look.showProgressBar) {
+            SeekBar(
+                positionMs = position,
+                durationMs = state.durationMs.takeIf { it > 0 } ?: song.durationMs,
+                onSeek = container.player::seekTo,
+                center = if (look.showTechInfo) badge else null,
+            )
+        } else if (look.showTechInfo) {
+            Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
+        }
+        Spacer(Modifier.height(10.dp))
         Spacer(Modifier.height(4.dp))
         TransportControls(
             scale = look.controlsSize.factor,
@@ -462,7 +470,7 @@ private fun BottomActions(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, on
         val (icon, label) = outputChip(device?.kind, device?.name)
         if (look.showOutputChip) Row(
             Modifier
-                .clickable(role = Role.Button, onClickLabel = "Ver ruta de audio", onClick = onQuality)
+                .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onQuality)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

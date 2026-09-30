@@ -507,6 +507,17 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
+     * Routes playback to a connected output (speaker, Bluetooth, USB, wired…) chosen in the
+     * device picker; -1 goes back to Android's automatic routing.
+     */
+    private fun setOutputDevice(id: Int) {
+        val audioManager = getSystemService(android.media.AudioManager::class.java)
+        val device = if (id < 0) null else audioManager.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == id }
+        player.setPreferredAudioDevice(device)
+        container.playerState.setPreferredOutput(device?.id)
+    }
+
+    /**
      * Jellyfin unreachable and the current song is not on the device: if the next song is
      * (downloaded or cached), continue with it instead of waiting. Never skips more than to
      * the first song available locally.
@@ -620,6 +631,7 @@ class PlaybackService : MediaLibraryService() {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                 .add(SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_ENQUEUE, Bundle.EMPTY))
+                .add(SessionCommand(ACTION_SET_OUTPUT, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands)
@@ -634,6 +646,10 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<SessionResult> {
             if (customCommand.customAction == ACTION_TOGGLE_FAVORITE) {
                 toggleFavorite()
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == ACTION_SET_OUTPUT) {
+                setOutputDevice(args.getInt(EXTRA_DEVICE_ID, -1))
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             if (customCommand.customAction == ACTION_ENQUEUE) {
@@ -776,6 +792,8 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         const val ACTION_TOGGLE_FAVORITE = "sonora.TOGGLE_FAVORITE"
         const val ACTION_ENQUEUE = "sonora.ENQUEUE"
+        const val ACTION_SET_OUTPUT = "sonora.SET_OUTPUT"
+        const val EXTRA_DEVICE_ID = "device_id"
         const val ARG_SONGS = "songs"
         const val ARG_CONTEXT = "context"
         const val ARG_NEXT = "next"

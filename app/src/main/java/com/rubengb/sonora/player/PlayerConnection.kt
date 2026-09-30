@@ -265,6 +265,12 @@ class PlayerConnection(
         }
     }
 
+    /** Plays through a connected output device (AudioDeviceInfo id), or automatic routing with null. */
+    fun setOutputDevice(deviceId: Int?) = withController { c ->
+        val args = Bundle().apply { putInt(PlaybackService.EXTRA_DEVICE_ID, deviceId ?: -1) }
+        c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_SET_OUTPUT, Bundle.EMPTY), args)
+    }
+
     fun next() = withController { it.seekToNext() }
     fun previous() = withController { it.seekToPrevious() }
     fun seekTo(positionMs: Long) = withController { it.seekTo(positionMs.coerceAtLeast(0)) }

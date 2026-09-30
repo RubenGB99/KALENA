@@ -116,7 +116,6 @@ fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
     Column(
         Modifier
             .width(156.dp)
-            .clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
     ) {

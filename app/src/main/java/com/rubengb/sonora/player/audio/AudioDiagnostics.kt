@@ -146,4 +146,12 @@ class PlayerSharedState {
     fun notify(message: String) {
         _notices.tryEmit(PlaybackNotice(message))
     }
+
+    /** Output chosen in the device picker (AudioDeviceInfo id), null = automatic. */
+    private val _preferredOutput = MutableStateFlow<Int?>(null)
+    val preferredOutput: StateFlow<Int?> = _preferredOutput.asStateFlow()
+
+    fun setPreferredOutput(id: Int?) {
+        _preferredOutput.value = id
+    }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -62,6 +63,8 @@ fun SeekBar(
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
     color: Color = Color.White,
+    /** Shown centred between the elapsed and remaining times (e.g. the quality badge). */
+    center: (@Composable () -> Unit)? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -114,9 +117,9 @@ fun SeekBar(
                 if (dragging) drawCircle(color, radius = h * 1.6f, center = Offset(size.width * fraction, size.height / 2))
             }
         }
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(formatDuration(shownPosition), style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.7f))
-            Box(Modifier.weight(1f))
+            Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { center?.invoke() }
             Text(
                 "-" + formatDuration((durationMs - shownPosition).coerceAtLeast(0)),
                 style = MaterialTheme.typography.labelSmall,

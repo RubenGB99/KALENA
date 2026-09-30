@@ -109,7 +109,6 @@ fun AlbumCard(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(14.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
@@ -141,7 +140,6 @@ fun ArtistCard(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(14.dp))
             .combinedClickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -175,7 +173,6 @@ fun PlaylistCard(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(14.dp))
             .combinedClickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
@@ -207,7 +204,6 @@ fun SongCard(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(14.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
@@ -225,33 +221,24 @@ fun SongCard(
 
 /** Large "mix" tile with the artist image and a glass label. */
 @Composable
-fun MixCard(mix: MixSeed, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 180.dp) {
-    Box(
+fun MixCard(mix: MixSeed, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 156.dp) {
+    Column(
         modifier = modifier
             .width(width)
-            .aspectRatio(0.82f)
-            .clip(RoundedCornerShape(20.dp))
             .combinedClickable(onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = "${mix.title}. ${mix.subtitle}" },
+            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
     ) {
         Artwork(
             ref = mix.artwork,
             contentDescription = null,
-            modifier = Modifier.matchParentSizeCompat(),
-            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            shape = RoundedCornerShape(14.dp),
             placeholderIcon = Icons.Rounded.AutoAwesome,
             size = ArtSize.MEDIUM,
         )
-        Column(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(10.dp)
-                .glass(RoundedCornerShape(14.dp), strength = 1.4f)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            Text(mix.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-            Text(mix.subtitle, style = MaterialTheme.typography.labelSmall, maxLines = 1, color = Sonora.colors.textSecondary)
-        }
+        Spacer(Modifier.height(8.dp))
+        Text(mix.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+        Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary)
     }
 }
 

@@ -137,7 +137,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         ViewMode.GRID, ViewMode.GRID_ROUND -> {
             val round = mode == ViewMode.GRID_ROUND
             Column(
-                modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).then(clickable).semantics(mergeDescendants = true) {},
+                modifier.fillMaxWidth().then(clickable).semantics(mergeDescendants = true) {},
                 horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
             ) {
                 Art(Modifier.fillMaxWidth().aspectRatio(1f), if (round) CircleShape else RoundedCornerShape(14.dp))
