@@ -27,7 +27,9 @@ sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost 
 echo "Installing $IMAGE" | tee -a "$OUT/diag.txt"
 yes | "$SDKMANAGER" --install "emulator" "platform-tools" "$IMAGE" > "$OUT/sdkmanager.log" 2>&1 || true
 echo "no" | "$AVDMANAGER" create avd -n e2e -k "$IMAGE" -d pixel_6 --force >> "$OUT/diag.txt" 2>&1
-printf 'hw.ramSize=3072\nhw.cpu.ncore=2\ndisk.dataPartition.size=3G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/e2e.avd/config.ini"
+CFG="$ANDROID_AVD_HOME/e2e.avd/config.ini"
+sed -i -e '/^hw.ramSize/d' -e '/^hw.cpu.ncore/d' -e '/^disk.dataPartition.size/d' -e '/^hw.keyboard/d' "$CFG"
+printf 'hw.ramSize=3072\nhw.cpu.ncore=2\ndisk.dataPartition.size=3G\nhw.keyboard=yes\n' >> "$CFG"
 
 emulator -avd e2e -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none \
   -camera-front none -accel on -no-metrics > "$OUT/emulator.log" 2>&1 &
