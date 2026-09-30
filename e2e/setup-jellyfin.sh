@@ -60,16 +60,23 @@ post "$BASE/Startup/Complete"
 TOKEN=$(post "$BASE/Users/AuthenticateByName" -d "{\"Username\":\"$USER_NAME\",\"Pw\":\"$USER_PASS\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["AccessToken"])')
 TAUTH="$AUTH, Token=\"$TOKEN\""
 
+# `paths` query parameter + PathInfos body: accepted by Jellyfin 10.x and 12.x.
 curl -sS --fail-with-body --retry 10 --retry-all-errors --retry-delay 2 -X POST -H "Authorization: $TAUTH" -H "Content-Type: application/json" \
-  "$BASE/Library/VirtualFolders?name=Music&collectionType=music&refreshLibrary=true" \
+  "$BASE/Library/VirtualFolders?name=Music&collectionType=music&paths=%2Fmedia%2Fmusic&refreshLibrary=true" \
   -d '{"LibraryOptions":{"PathInfos":[{"Path":"/media/music"}]}}'
+echo "Libraries:"
+curl -sS -H "Authorization: $TAUTH" "$BASE/Library/VirtualFolders"; echo
+ls -laR "$MEDIA" | head -20
+curl -sS -X POST -H "Authorization: $TAUTH" "$BASE/Library/Refresh" || true
 
 echo "Waiting for the library scan…"
 for i in $(seq 1 90); do
   COUNT=$(curl -sf -H "Authorization: $TAUTH" "$BASE/Items?recursive=true&includeItemTypes=Audio" | python3 -c 'import json,sys; print(json.load(sys.stdin)["TotalRecordCount"])' || echo 0)
   if [ "$COUNT" -ge 4 ]; then echo "Songs indexed: $COUNT"; break; fi
+  if [ "$i" = 30 ]; then curl -sS -X POST -H "Authorization: $TAUTH" "$BASE/Library/Refresh" || true; fi
   sleep 3
 done
+if [ "${COUNT:-0}" -lt 4 ]; then echo "Library scan did not index the test files (count=${COUNT:-0})"; exit 1; fi
 
 # "LAN" endpoint = TCP proxy on 8098 (the test can compare it with the direct "WAN" endpoint on 8096)
 nohup socat TCP-LISTEN:8098,fork,reuseaddr TCP:localhost:8096 >/dev/null 2>&1 &

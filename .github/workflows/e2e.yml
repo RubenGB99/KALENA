@@ -37,11 +37,14 @@ jobs:
       - name: Run instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 33
+          target: default
           arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          emulator-boot-timeout: 1200
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.jellyfinLan=http://10.0.2.2:8098 -Pandroid.testInstrumentationRunnerArguments.jellyfinWan=http://10.0.2.2:8096 > e2e.log 2>&1; echo $? > e2e.status
             mkdir -p shots; for f in $(adb shell ls /data/local/tmp | grep sonora_ | tr -d '\r'); do adb pull /data/local/tmp/$f shots/ || true; done
