@@ -34,6 +34,14 @@ android {
     }
 
     signingConfigs {
+        // Shared, non-secret key so that every build (local or GitHub Actions) can update the
+        // previous one. For a private key, see README → "Firmar la app".
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/sonora-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(releaseStoreFile!!)

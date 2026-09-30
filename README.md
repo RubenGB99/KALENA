@@ -187,8 +187,12 @@ keyPassword=********
 
 Para GitHub Actions añade estos *secrets* al repositorio: `SONORA_KEYSTORE_BASE64`
 (el `.jks` en base64: `base64 -w0 sonora.jks`), `SONORA_KEYSTORE_PASSWORD`, `SONORA_KEY_ALIAS`,
-`SONORA_KEY_PASSWORD`. Sin clave propia, la versión release se firma con una clave de depuración
-(instalable, pero cada compilación de GitHub puede usar una distinta).
+`SONORA_KEY_PASSWORD`.
+
+Sin clave propia, las versiones se firman con `keystore/sonora-debug.keystore`, una clave **no
+secreta** incluida en el repositorio para que cualquier compilación (tuya o de GitHub) pueda
+actualizar la anterior. Es suficiente para uso personal con el repositorio privado; si algún día
+publicas la app, cambia a una clave propia (tendrás que desinstalar una vez).
 
 ---
 
