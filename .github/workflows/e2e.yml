@@ -35,32 +35,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run instrumented tests on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          target: default
-          arch: x86_64
-          cores: 4
-          ram-size: 4096M
-          emulator-boot-timeout: 1200
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: |
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.jellyfinLan=http://10.0.2.2:8098 -Pandroid.testInstrumentationRunnerArguments.jellyfinWan=http://10.0.2.2:8096 > e2e.log 2>&1; echo $? > e2e.status
-            mkdir -p shots; for f in $(adb shell ls /data/local/tmp | grep sonora_ | tr -d '\r'); do adb pull /data/local/tmp/$f shots/ || true; done
-            adb logcat -d '*:W' > logcat.txt || true
-            adb logcat -d -s SonoraE2E > e2e-steps.txt || true
-            exit $(cat e2e.status)
+        run: ./e2e/run-emulator-tests.sh
 
       - name: Publish logs
         if: always()
         shell: bash
         run: |
           mkdir -p /tmp/e2e-logs
-          cp *.log logcat.txt /tmp/e2e-logs/ 2>/dev/null || true
-          cp -r app/build/outputs/androidTest-results /tmp/e2e-logs/ 2>/dev/null || true
-          cp -r shots /tmp/e2e-logs/ 2>/dev/null || true
-          cp e2e-steps.txt /tmp/e2e-logs/ 2>/dev/null || true
+          cp *.log /tmp/e2e-logs/ 2>/dev/null || true
+          cp -r e2e-out/. /tmp/e2e-logs/ 2>/dev/null || true
           docker logs jellyfin > /tmp/e2e-logs/jellyfin.log 2>&1 || true
           echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/e2e-logs/RUN.txt
           cd /tmp/e2e-logs
