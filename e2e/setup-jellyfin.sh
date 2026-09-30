@@ -34,7 +34,7 @@ ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=880:duration=30" \
 docker run -d --name jellyfin -p 8096:8096 -v "$PWD/e2e/media:/media:ro" "$IMAGE"
 
 echo "Waiting for Jellyfin…"
-for i in $(seq 1 90); do
+for i in $(seq 1 240); do
   if curl -sf "$BASE/System/Info/Public" >/dev/null; then break; fi
   sleep 2
 done
