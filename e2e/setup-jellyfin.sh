@@ -43,11 +43,13 @@ for attempt in 1 2; do
   echo "Jellyfin did not start, restarting the container (attempt $attempt)"
   docker restart jellyfin
 done
-curl -sf "$BASE/System/Info/Public"; echo
+# Jellyfin 12 answers /System/Info/Public from a temporary "setup server" while it migrates
+# the database, then restarts its web server: wait for the real server (wizard endpoints).
+curl -s -m 5 "$BASE/System/Info/Public" || true; echo
 # /System/Info/Public answers while the server is still finishing its start-up; the wizard
 # endpoints may refuse requests for a few more seconds, so every call retries.
-for i in $(seq 1 60); do
-  if curl -sf "$BASE/Startup/Configuration" -H "Authorization: $AUTH" >/dev/null; then break; fi
+for i in $(seq 1 150); do
+  if curl -sf -m 5 "$BASE/Startup/Configuration" -H "Authorization: $AUTH" >/dev/null; then echo "Jellyfin ready"; break; fi
   sleep 2
 done
 
