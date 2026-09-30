@@ -4,6 +4,7 @@ import com.rubengb.sonora.data.jellyfin.ItemQuery
 import com.rubengb.sonora.domain.model.Album
 import com.rubengb.sonora.domain.model.Artist
 import com.rubengb.sonora.domain.model.ArtworkRef
+import com.rubengb.sonora.domain.model.ContextType
 import com.rubengb.sonora.domain.model.FileAudioInfo
 import com.rubengb.sonora.domain.model.Genre
 import com.rubengb.sonora.domain.model.Playlist
@@ -46,7 +47,69 @@ data class LibraryFilter(
 
 data class MixSeed(val itemId: String, val title: String, val subtitle: String, val artwork: ArtworkRef?)
 
+/** A shortcut in the home "quick access" grid. */
+data class QuickItem(
+    val id: String,
+    val kind: ContextType,
+    val title: String,
+    val subtitle: String?,
+    val artwork: ArtworkRef?,
+    val localCover: String? = null,
+)
+
+/** Where the songs of a Sonora mix come from. Every source is a plain Jellyfin query. */
+sealed interface MixSource {
+    /** Random songs from the whole library. */
+    data object Daily : MixSource
+    /** Random songs among the user's favourites. */
+    data object Favorites : MixSource
+    /** Random songs from one or more genres (OR). */
+    data class Genres(val ids: List<String>) : MixSource
+    /** Random songs released in a decade. */
+    data class Decade(val startYear: Int) : MixSource
+}
+
+/** A mix built on the fly from the user's own library (no invented recommendations). */
+data class SmartMix(
+    val key: String,
+    val title: String,
+    val subtitle: String,
+    val source: MixSource,
+    val covers: List<ArtworkRef> = emptyList(),
+    val mood: Mood? = null,
+)
+
+/**
+ * Moods are a transparent mapping of the genre tags found in the library; a mood only appears
+ * when the library has matching genres, and it plays random songs from exactly those genres.
+ */
+enum class Mood(val title: String, val keywords: List<String>) {
+    ENERGY("Con energía", listOf("rock", "metal", "punk", "hardcore", "grunge", "drum and bass", "drum & bass", "dnb", "techno", "trance", "edm", "electro", "dubstep", "hip hop", "hip-hop", "rap", "trap", "hard")),
+    PARTY("Fiesta", listOf("dance", "pop", "house", "disco", "reggaeton", "reggaetón", "latin", "latino", "urbano", "funk", "salsa", "cumbia", "bachata", "merengue", "dembow", "k-pop")),
+    CHILL("Relax", listOf("ambient", "chill", "lo-fi", "lofi", "downtempo", "acoustic", "acústic", "new age", "bossa", "easy listening", "trip hop", "trip-hop")),
+    FOCUS("Concentración", listOf("classical", "clásica", "clasica", "instrumental", "soundtrack", "banda sonora", "score", "piano", "post-rock", "post rock", "minimal", "neoclassical", "neoclásica")),
+    NOSTALGIA("Nostalgia", listOf("oldies", "60s", "70s", "80s", "90s", "classic rock", "rock clásico", "motown", "doo wop", "rock and roll", "rock & roll", "retro", "synthpop", "synth-pop", "new wave")),
+    MELANCHOLY("Melancolía", listOf("blues", "indie", "folk", "singer-songwriter", "singer/songwriter", "cantautor", "emo", "slowcore", "shoegaze", "dream pop", "sadcore")),
+    ROMANTIC("Romántico", listOf("r&b", "rnb", "soul", "romantic", "romántic", "balada", "ballad", "bolero", "love")),
+    NIGHT("De noche", listOf("jazz", "lounge", "neo soul", "neo-soul", "synthwave", "darkwave", "deep house", "nu jazz", "trip hop"));
+
+    fun matches(genre: String): Boolean {
+        val g = genre.lowercase()
+        return keywords.any { g.contains(it) }
+    }
+}
+
+data class DecadePick(val startYear: Int, val albums: List<Album>) {
+    val label: String get() = if (startYear >= 2000) "Los ${startYear}" else "Los ${startYear % 100}"
+}
+
 data class HomeFeed(
+    val quickAccess: List<QuickItem> = emptyList(),
+    val smartMixes: List<SmartMix> = emptyList(),
+    val moods: List<SmartMix> = emptyList(),
+    val forgotten: List<Album> = emptyList(),
+    val undiscovered: List<Album> = emptyList(),
+    val decade: DecadePick? = null,
     val recentSongs: List<Song> = emptyList(),
     val recentAlbums: List<Album> = emptyList(),
     val recentArtists: List<Artist> = emptyList(),

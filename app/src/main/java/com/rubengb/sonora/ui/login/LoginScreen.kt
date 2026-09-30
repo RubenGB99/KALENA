@@ -72,22 +72,7 @@ fun LoginScreen(expired: StoredSession?) {
     val colors = Sonora.colors
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
-        // Soft coloured orbs behind the glass panel.
-        Box(
-            Modifier
-                .size(320.dp)
-                .offset((-80).dp, (-60).dp)
-                .blur(90.dp)
-                .background(Brush.radialGradient(listOf(colors.accent.copy(alpha = 0.55f), Color.Transparent)), CircleShape)
-        )
-        Box(
-            Modifier
-                .size(360.dp)
-                .align(Alignment.BottomEnd)
-                .offset(100.dp, 60.dp)
-                .blur(100.dp)
-                .background(Brush.radialGradient(listOf(colors.accentSecondary.copy(alpha = 0.45f), Color.Transparent)), CircleShape)
-        )
+        com.rubengb.sonora.ui.components.AuroraBackground(Modifier.fillMaxSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -98,7 +83,8 @@ fun LoginScreen(expired: StoredSession?) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Sonora", style = MaterialTheme.typography.displaySmall, color = colors.textPrimary)
+            com.rubengb.sonora.ui.components.SonoraWordmark(large = true)
+            Spacer(Modifier.height(10.dp))
             Text(
                 "Tu música de Jellyfin, a tu manera",
                 style = MaterialTheme.typography.bodyLarge,
@@ -109,7 +95,7 @@ fun LoginScreen(expired: StoredSession?) {
                 modifier = Modifier
                     .widthIn(max = 460.dp)
                     .fillMaxWidth()
-                    .glass(RoundedCornerShape(28.dp), strength = 1.3f)
+                    .glass(RoundedCornerShape(28.dp), strength = 1.6f)
                     .padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

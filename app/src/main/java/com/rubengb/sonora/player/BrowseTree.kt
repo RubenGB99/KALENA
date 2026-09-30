@@ -31,7 +31,7 @@ class BrowseTree(private val library: LibraryRepository) {
         parentId == RECENT -> songsIn(RECENT, recentSongs())
         parentId == FAVORITES -> songsIn(FAVORITES, library.favoriteSongs(shuffle = false).take(200))
         parentId == PLAYLISTS -> library.playlists().map {
-            folder("$PLAYLIST_PREFIX${it.id}", it.name, MediaMetadata.MEDIA_TYPE_PLAYLIST, it.artwork, subtitle = it.songCount?.let { n -> "$n canciones" })
+            folder("$PLAYLIST_PREFIX${it.id}", it.name, MediaMetadata.MEDIA_TYPE_PLAYLIST, it.artwork, subtitle = it.songCount?.let { n -> com.rubengb.sonora.core.pluralEs(n, "canción", "canciones") })
         }
         parentId == ALBUMS -> recentAlbums().map { (id, title, subtitle, art) ->
             folder("$ALBUM_PREFIX$id", title, MediaMetadata.MEDIA_TYPE_ALBUM, art, subtitle)

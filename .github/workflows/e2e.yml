@@ -43,8 +43,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           script: |
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.jellyfinLan=http://10.0.2.2:8098 -Pandroid.testInstrumentationRunnerArguments.jellyfinWan=http://10.0.2.2:8096 > e2e.log 2>&1 || (adb logcat -d '*:W' > logcat.txt; exit 1)
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.jellyfinLan=http://10.0.2.2:8098 -Pandroid.testInstrumentationRunnerArguments.jellyfinWan=http://10.0.2.2:8096 > e2e.log 2>&1; echo $? > e2e.status
+            mkdir -p shots; for f in $(adb shell ls /data/local/tmp | grep sonora_ | tr -d '\r'); do adb pull /data/local/tmp/$f shots/ || true; done
             adb logcat -d '*:W' > logcat.txt || true
+            adb logcat -d -s SonoraE2E > e2e-steps.txt || true
+            exit $(cat e2e.status)
 
       - name: Publish logs
         if: always()
@@ -53,6 +56,8 @@ jobs:
           mkdir -p /tmp/e2e-logs
           cp *.log logcat.txt /tmp/e2e-logs/ 2>/dev/null || true
           cp -r app/build/outputs/androidTest-results /tmp/e2e-logs/ 2>/dev/null || true
+          cp -r shots /tmp/e2e-logs/ 2>/dev/null || true
+          cp e2e-steps.txt /tmp/e2e-logs/ 2>/dev/null || true
           docker logs jellyfin > /tmp/e2e-logs/jellyfin.log 2>&1 || true
           echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/e2e-logs/RUN.txt
           cd /tmp/e2e-logs

@@ -20,7 +20,8 @@ class ItemQuery(userId: String) {
     fun artistIds(vararg ids: String) = apply { params["artistIds"] = ids.joinToString(",") }
     fun albumArtistIds(vararg ids: String) = apply { params["albumArtistIds"] = ids.joinToString(",") }
     fun albumIds(vararg ids: String) = apply { params["albumIds"] = ids.joinToString(",") }
-    fun genreIds(vararg ids: String) = apply { params["genreIds"] = ids.joinToString(",") }
+    /** Jellyfin binds `genreIds` as a pipe-delimited list (OR). */
+    fun genreIds(vararg ids: String) = apply { params["genreIds"] = ids.joinToString("|") }
     fun ids(ids: Collection<String>) = apply { params["ids"] = ids.joinToString(",") }
     fun years(vararg years: Int) = apply { params["years"] = years.joinToString(",") }
     fun favoritesOnly() = apply { params["isFavorite"] = "true" }

@@ -253,7 +253,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(playlist.name, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1)
                                 playlist.songCount?.let {
-                                    Text("$it canciones", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+                                    Text(com.rubengb.sonora.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
                                 }
                             }
                         }

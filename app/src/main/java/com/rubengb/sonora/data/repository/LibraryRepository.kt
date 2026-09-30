@@ -25,6 +25,7 @@ import com.rubengb.sonora.domain.model.Artist
 import com.rubengb.sonora.domain.model.ArtistRef
 import com.rubengb.sonora.domain.model.ArtworkRef
 import com.rubengb.sonora.domain.model.AudioQualityFormatter
+import com.rubengb.sonora.domain.model.ContextType
 import com.rubengb.sonora.domain.model.FileAudioInfo
 import com.rubengb.sonora.domain.model.Genre
 import com.rubengb.sonora.domain.model.LibraryCounts
@@ -48,6 +49,11 @@ internal data class HomeCache(
     val playlists: List<BaseItemDto> = emptyList(),
     val mostPlayed: List<BaseItemDto> = emptyList(),
     val rediscover: List<BaseItemDto> = emptyList(),
+    val genres: List<BaseItemDto> = emptyList(),
+    /** Played songs, oldest play first (source of "Hace tiempo que no suenan"). */
+    val forgotten: List<BaseItemDto> = emptyList(),
+    /** Random never-played songs (source of "Aún por descubrir"). */
+    val undiscovered: List<BaseItemDto> = emptyList(),
 )
 
 /**
@@ -120,8 +126,15 @@ class LibraryRepository(
         }
         val rediscover = async {
             safe {
-                api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.RANDOM).limit(16).images().build()).items
+                api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.RANDOM).limit(60).images().build()).items
             }
+        }
+        val genres = async { safe { api.musicGenres(query().sort(ItemQuery.SORT_NAME).limit(500).build()).items } }
+        val forgotten = async {
+            safe { api.items(songQuery().sort(ItemQuery.DATE_PLAYED).filters("IsPlayed").limit(200).build()).items }
+        }
+        val undiscovered = async {
+            safe { api.items(songQuery().sort(ItemQuery.RANDOM).filters("IsUnplayed").limit(150).build()).items }
         }
         val recentItems = recent.await()
         val artistIds = recentItems.asSequence()
@@ -146,6 +159,9 @@ class LibraryRepository(
             playlists = all[4],
             mostPlayed = all[5],
             rediscover = all[6],
+            genres = genres.await(),
+            forgotten = forgotten.await(),
+            undiscovered = undiscovered.await(),
         )
     }
 
@@ -164,38 +180,120 @@ class LibraryRepository(
     private fun HomeCache.toFeed(): HomeFeed {
         val covers = settings.current.localPlaylistCovers
         val recentSongs = recent.map { it.toSong() }
-        val recentAlbums = recentSongs.asSequence()
-            .filter { it.albumId != null }
-            .distinctBy { it.albumId }
-            .take(16)
-            .map { song ->
-                Album(
-                    id = song.albumId!!,
-                    title = song.album ?: "",
-                    artists = listOfNotNull(song.albumArtist?.let { ArtistRef(null, it) }).ifEmpty { song.artists.take(1) },
-                    year = song.year,
-                    genres = emptyList(),
-                    songCount = null,
-                    durationMs = null,
-                    artwork = song.artwork,
-                    isFavorite = false,
-                    dateAdded = null,
-                )
-            }.toList()
+        val recentAlbums = albumsOf(recentSongs, 16)
         val artists = recentArtists.map { it.toArtist() }
         val mixSeeds = artists.take(4).map { MixSeed(it.id, "Mezcla: ${it.name}", "Mezcla instantánea de Jellyfin", it.artwork) }
+        val playlistModels = playlists.map { it.toPlaylist(covers) }
+        val randomAlbums = rediscover.map { it.toAlbum() }
+        val favoriteSongModels = favoriteSongs.map { it.toSong() }
+        val favoriteAlbumModels = favoriteAlbums.map { it.toAlbum() }
+        val mostPlayedSongs = mostPlayed.map { it.toSong() }
+        val genreByName = genres.mapNotNull { g -> g.name?.let { it.lowercase() to g } }.toMap()
+
+        // Quick access: what was played last (albums first, then artists and playlists).
+        val quick = buildList {
+            recentAlbums.take(6).forEach { add(QuickItem(it.id, ContextType.ALBUM, it.title, it.artistLine.ifBlank { null }, it.artwork)) }
+            artists.forEach { if (size < 7) add(QuickItem(it.id, ContextType.ARTIST, it.name, "Artista", it.artwork)) }
+            playlistModels.forEach { if (size < 8) add(QuickItem(it.id, ContextType.PLAYLIST, it.name, "Playlist", it.artwork, it.localCoverPath)) }
+            recentAlbums.drop(6).forEach { if (size < 8) add(QuickItem(it.id, ContextType.ALBUM, it.title, it.artistLine.ifBlank { null }, it.artwork)) }
+        }
+
+        // Sonora mixes: random songs picked by Jellyfin from the user's own library.
+        val smart = buildList {
+            if (randomAlbums.isNotEmpty()) {
+                add(SmartMix("daily", "Mezcla del día", "Canciones al azar de toda tu biblioteca", MixSource.Daily, randomAlbums.mapNotNull { it.artwork }.take(4)))
+            }
+            if (favoriteSongModels.isNotEmpty() || favoriteAlbumModels.isNotEmpty()) {
+                val art = (favoriteAlbumModels.mapNotNull { it.artwork } + favoriteSongModels.mapNotNull { it.artwork }).distinct().take(4)
+                add(SmartMix("favorites", "Tus favoritas al azar", "Tus canciones con corazón, mezcladas", MixSource.Favorites, art))
+            }
+            // Genres the user actually listens to (recent + most played), most frequent first.
+            val listened = (recentSongs + mostPlayedSongs)
+            listened.flatMap { it.genres }
+                .groupingBy { it.lowercase() }.eachCount()
+                .entries.sortedByDescending { it.value }
+                .mapNotNull { (name, _) -> genreByName[name] }
+                .take(4)
+                .forEach { g ->
+                    val name = g.name ?: return@forEach
+                    val art = listened.filter { s -> s.genres.any { it.equals(name, true) } }.mapNotNull { it.artwork }.distinct().take(4)
+                    add(SmartMix("genre_${g.id}", "Mezcla $name", "Lo mejor de $name en tu biblioteca", MixSource.Genres(listOf(g.id)), art))
+                }
+        }
+
+        val moods = Mood.entries.mapNotNull { mood ->
+            val matched = genres.filter { g -> g.name?.let(mood::matches) == true }
+            if (matched.isEmpty()) null
+            else SmartMix(
+                key = "mood_${mood.name}",
+                title = mood.title,
+                subtitle = matched.mapNotNull { it.name }.take(3).joinToString(" · "),
+                source = MixSource.Genres(matched.map { it.id }.take(40)),
+                mood = mood,
+            )
+        }
+
+        val recentAlbumIds = recentAlbums.map { it.id }.toSet()
+        val forgottenAlbums = albumsOf(forgotten.map { it.toSong() }, 40).filter { it.id !in recentAlbumIds }.take(16)
+        val undiscoveredAlbums = albumsOf(undiscovered.map { it.toSong() }, 16)
+
+        val decade = randomAlbums.filter { (it.year ?: 0) >= 1900 }
+            .groupBy { it.year!! / 10 * 10 }
+            .filterValues { it.size >= 3 }
+            .entries.shuffled().firstOrNull()
+            ?.let { (start, albums) -> DecadePick(start, albums) }
+        val decadeMix = decade?.let {
+            SmartMix("decade_${it.startYear}", "Viaje a ${it.label.lowercase()}", "Canciones al azar de ${it.startYear} a ${it.startYear + 9}", MixSource.Decade(it.startYear), it.albums.mapNotNull { a -> a.artwork }.take(4))
+        }
+
         return HomeFeed(
+            quickAccess = quick,
+            smartMixes = smart + listOfNotNull(decadeMix),
+            moods = moods,
+            forgotten = forgottenAlbums,
+            undiscovered = undiscoveredAlbums,
+            decade = decade,
             recentSongs = recentSongs.take(20),
             recentAlbums = recentAlbums,
             recentArtists = artists,
             recentlyAdded = added.map { it.toAlbum() },
-            favoriteSongs = favoriteSongs.map { it.toSong() },
-            favoriteAlbums = favoriteAlbums.map { it.toAlbum() },
-            playlists = playlists.map { it.toPlaylist(covers) },
-            mostPlayed = mostPlayed.map { it.toSong() },
-            rediscover = rediscover.map { it.toAlbum() },
+            favoriteSongs = favoriteSongModels,
+            favoriteAlbums = favoriteAlbumModels,
+            playlists = playlistModels,
+            mostPlayed = mostPlayedSongs,
+            rediscover = randomAlbums.take(16),
             mixes = mixSeeds,
         )
+    }
+
+    /** Distinct albums of a song list, in order, as lightweight [Album] models. */
+    private fun albumsOf(songs: List<Song>, limit: Int): List<Album> = songs.asSequence()
+        .filter { it.albumId != null }
+        .distinctBy { it.albumId }
+        .take(limit)
+        .map { song ->
+            Album(
+                id = song.albumId!!,
+                title = song.album ?: "",
+                artists = listOfNotNull(song.albumArtist?.let { ArtistRef(null, it) }).ifEmpty { song.artists.take(1) },
+                year = song.year,
+                genres = emptyList(),
+                songCount = null,
+                durationMs = null,
+                artwork = song.artwork,
+                isFavorite = false,
+                dateAdded = null,
+            )
+        }.toList()
+
+    /** Songs of a Sonora mix; Jellyfin does the random selection server-side. */
+    suspend fun mixSongs(source: MixSource): List<Song> = when (source) {
+        MixSource.Daily -> api.items(songQuery().sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
+        MixSource.Favorites -> favoriteSongs(shuffle = true)
+        is MixSource.Genres -> api.items(songQuery().genreIds(*source.ids.toTypedArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
+        is MixSource.Decade -> api.items(
+            songQuery().years(*(source.startYear until source.startYear + 10).toList().toIntArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()
+        ).items.map { it.toSong() }
     }
 
     // ---------------------------------------------------------------- Library lists (paged)
@@ -584,6 +682,7 @@ class LibraryRepository(
 
     companion object {
         const val MAX_QUEUE = 500
+        const val MIX_SIZE = 100
         private const val HOME_KEY = "home"
         private const val MORE_MARKER = "__more__"
 

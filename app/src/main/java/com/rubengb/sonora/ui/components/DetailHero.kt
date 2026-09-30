@@ -67,13 +67,15 @@ fun DetailHero(
     placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
     onSubtitleClick: (() -> Unit)? = null,
     badges: @Composable RowScope.() -> Unit = {},
+    /** Secondary actions shown at the top-right of the header (e.g. an overflow menu). */
+    topActions: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
     Box(modifier.fillMaxWidth()) {
         ArtworkBackdrop(artwork, colors, height = if (wide) 400.dp else 520.dp, localPath = localCover)
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
                     IconButton(onClick = onBack, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = Color.White)
@@ -81,6 +83,8 @@ fun DetailHero(
                 } else {
                     Spacer(Modifier.height(48.dp))
                 }
+                Spacer(Modifier.weight(1f))
+                topActions()
             }
             val art: @Composable (Modifier) -> Unit = { m ->
                 Artwork(
@@ -112,7 +116,12 @@ fun DetailHero(
                     Spacer(Modifier.height(20.dp))
                     HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges)
                     Spacer(Modifier.height(16.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                        content = actions,
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -173,7 +182,7 @@ fun PlayButton(onClick: () -> Unit, label: String = "Reproducir", enabled: Boole
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
         shape = RoundedCornerShape(50),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
         Icon(Icons.Rounded.PlayArrow, contentDescription = null)
         Spacer(Modifier.width(6.dp))
@@ -188,7 +197,7 @@ fun ShuffleButton(onClick: () -> Unit, enabled: Boolean = true) {
         enabled = enabled,
         shape = RoundedCornerShape(50),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.16f), contentColor = Color.White),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     ) {
         Icon(Icons.Rounded.Shuffle, contentDescription = null)
         Spacer(Modifier.width(6.dp))

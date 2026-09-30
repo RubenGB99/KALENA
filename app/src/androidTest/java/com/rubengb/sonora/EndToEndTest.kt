@@ -4,7 +4,11 @@ import android.Manifest
 import android.os.Build
 import android.util.Log
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -66,7 +70,33 @@ class EndToEndTest {
     }
 
     private fun shell(cmd: String) {
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd).close()
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+        // Reading to the end waits until the command has finished.
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+    }
+
+    /** Screenshot saved to /data/local/tmp (outlives the app uninstall); CI publishes them. */
+    private fun screenshot(name: String) {
+        try {
+            Thread.sleep(1_200)
+            shell("screencap -p /data/local/tmp/sonora_$name.png")
+            Log.i("SonoraE2E", "screenshot $name")
+        } catch (e: Exception) {
+            Log.w("SonoraE2E", "screenshot $name failed", e)
+        }
+    }
+
+    /** UI-only steps: failures are logged but never fail the functional test. */
+    private fun ui(name: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            Log.w("SonoraE2E", "UI step '$name' failed", e)
+        }
+    }
+
+    private fun clickLabel(label: String) = SemanticsMatcher("onClick label = $label") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == label
     }
 
     private fun endpointKind(): EndpointKind? = (container.endpoints.state.value as? ConnectionState.Connected)?.endpoint?.kind
@@ -76,6 +106,7 @@ class EndToEndTest {
         // ---- Login through the real UI
         step("login")
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("login_lan")).fetchSemanticsNodes().isNotEmpty() }
+        screenshot("01_login")
         compose.onNodeWithTag("login_lan").performTextInput(lan)
         compose.onNodeWithTag("login_wan").performTextInput(wan)
         compose.onNodeWithTag("login_user").performTextInput("tester")
@@ -84,6 +115,9 @@ class EndToEndTest {
         waitFor("active session") { container.sessionManager.state.value is SessionState.Active }
         waitFor("LAN endpoint on Wi-Fi") { endpointKind() == EndpointKind.LAN }
 
+        ui("home") { compose.waitUntil(30_000) { compose.onAllNodesWithText("Tus mezclas").fetchSemanticsNodes().isNotEmpty() } }
+        screenshot("02_home")
+
         // ---- Navigate: Library → album → play
         step("library")
         compose.waitUntil(20_000) { compose.onAllNodes(hasText("Biblioteca")).fetchSemanticsNodes().isNotEmpty() }
@@ -91,6 +125,7 @@ class EndToEndTest {
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Test Album").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("Test Album")[0].performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Track 2").fetchSemanticsNodes().isNotEmpty() }
+        screenshot("03_album")
         step("play album")
         compose.onNodeWithText("Reproducir").performClick()
         waitFor("playback starts", 45_000) { container.player.state.value.isPlaying }
@@ -98,6 +133,25 @@ class EndToEndTest {
         val p0 = container.player.position.value
         Thread.sleep(3_000)
         assertTrue("position must advance", container.player.position.value > p0 + 1_500)
+        screenshot("04_album_playing")
+
+        // ---- Full player, lyrics, profile (visual checks, published as screenshots)
+        ui("full player") {
+            compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Mostrar letra").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("05_player")
+            compose.onAllNodesWithContentDescription("Mostrar letra")[0].performClick()
+            screenshot("06_lyrics")
+            compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
+        }
+        ui("profile") {
+            compose.onAllNodesWithText("Perfil")[0].performClick()
+            screenshot("07_profile")
+        }
+        ui("home again") {
+            compose.onAllNodesWithText("Inicio")[0].performClick()
+            screenshot("08_home_playing")
+        }
 
         // ---- Verified technical metadata
         step("quality")

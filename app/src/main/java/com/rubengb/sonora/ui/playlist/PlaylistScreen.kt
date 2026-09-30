@@ -232,14 +232,12 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                         title = playlist.name,
                         subtitle = "Playlist",
                         meta = listOfNotNull(
-                            "${detail.songs.size} canciones",
+                            com.rubengb.sonora.core.pluralEs(detail.songs.size, "canción", "canciones"),
                             playlist.durationMs?.takeIf { it > 0 }?.let { formatLongDuration(it) },
                         ).joinToString(" · "),
                         onBack = if (showBack) navigator::back else null,
                         placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-                    ) {
-                        PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
-                        ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
+                        topActions = {
                         Box {
                             IconButton(onClick = { menu = true }, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
                                 Icon(Icons.Rounded.MoreHoriz, contentDescription = "Opciones de la playlist", tint = Color.White)
@@ -280,6 +278,10 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                 )
                             }
                         }
+                        },
+                    ) {
+                        PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
+                        ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
                     }
                 }
                 if (detail.songs.isEmpty()) {

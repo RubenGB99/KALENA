@@ -32,6 +32,11 @@ import com.rubengb.sonora.ui.navigation.Messenger
 import com.rubengb.sonora.ui.theme.Sonora
 import com.rubengb.sonora.ui.theme.SonoraTheme
 import com.rubengb.sonora.ui.theme.VisualPrefs
+import com.rubengb.sonora.ui.theme.fontFamilyFor
+import com.rubengb.sonora.ui.theme.rememberArtworkColors
+import com.rubengb.sonora.data.settings.AccentPalette
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -48,6 +53,17 @@ fun SonoraRoot(
     val systemReduceMotion = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
+    val importedFonts by container.fonts.fonts.collectAsStateWithLifecycle()
+    val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
+    val accents: List<Color> = when (settings.palette) {
+        AccentPalette.ARTWORK -> {
+            val playing by container.player.state.collectAsStateWithLifecycle()
+            val art = rememberArtworkColors(playing.current?.artwork)
+            listOf(art.vibrant, lerp(art.vibrant, art.dominant, 0.45f).copy(alpha = 1f), lerp(art.dominant, Color.White, 0.35f))
+        }
+        AccentPalette.CUSTOM -> settings.customColors.map { Color(it) }
+        else -> settings.palette.colors.map { Color(it) }
+    }
     SonoraTheme(
         themeMode = settings.theme,
         visual = VisualPrefs(
@@ -55,6 +71,8 @@ fun SonoraRoot(
             dynamicBackground = settings.dynamicBackground,
             reduceMotion = settings.reduceMotion || systemReduceMotion,
         ),
+        accents = accents,
+        fontFamily = fontFamily,
     ) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }
@@ -84,7 +102,7 @@ fun SonoraRoot(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = if (session is SessionState.Active) 150.dp else 16.dp),
+                        .padding(bottom = if (session is SessionState.Active) 160.dp else 16.dp),
                 )
             }
         }
@@ -94,6 +112,7 @@ fun SonoraRoot(
 @Composable
 private fun Splash() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("Sonora", style = MaterialTheme.typography.displaySmall, color = Sonora.colors.textPrimary)
+        com.rubengb.sonora.ui.components.AuroraBackground(Modifier.fillMaxSize())
+        com.rubengb.sonora.ui.components.SonoraWordmark(large = true)
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -130,7 +131,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             "Álbum",
                             album.year?.toString(),
                             album.genres.firstOrNull(),
-                            "${detail.songs.size} canciones",
+                            com.rubengb.sonora.core.pluralEs(detail.songs.size, "canción", "canciones"),
                             album.durationMs?.let { formatLongDuration(it) },
                         ).joinToString(" · "),
                         onBack = if (showBack) navigator::back else null,
@@ -139,11 +140,10 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         badges = {
                             detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }
                         },
-                    ) {
-                        PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
-                        ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
-                        FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) })
-                        androidx.compose.foundation.layout.Box {
+                        topActions = {
+                            FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) })
+                            Spacer(Modifier.width(8.dp))
+                            androidx.compose.foundation.layout.Box {
                             IconButton(onClick = { menu = true }, modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f)) {
                                 Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del álbum", tint = Color.White)
                             }
@@ -165,6 +165,10 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 )
                             }
                         }
+                        },
+                    ) {
+                        PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
+                        ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
                     }
                 }
                 state.error?.let { err ->

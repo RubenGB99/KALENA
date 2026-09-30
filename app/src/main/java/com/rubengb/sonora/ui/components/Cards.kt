@@ -190,7 +190,7 @@ fun PlaylistCard(
         Spacer(Modifier.height(8.dp))
         Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
         playlist.songCount?.let {
-            Text("$it canciones", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+            Text(com.rubengb.sonora.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
         }
     }
 }

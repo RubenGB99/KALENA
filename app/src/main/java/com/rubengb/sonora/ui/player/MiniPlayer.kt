@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,7 +49,7 @@ import com.rubengb.sonora.ui.components.SongActionsSheet
 import com.rubengb.sonora.ui.navigation.LocalAppContainer
 import com.rubengb.sonora.ui.navigation.LocalNavigator
 import com.rubengb.sonora.ui.theme.Sonora
-import com.rubengb.sonora.ui.theme.glass
+import com.rubengb.sonora.ui.theme.liquidGlass
 import com.rubengb.sonora.ui.theme.rememberArtworkColors
 
 /**
@@ -67,12 +68,12 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
     var drag by remember { mutableStateOf(Offset.Zero) }
     if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
 
+    val shape = RoundedCornerShape(50)
     Box(
         modifier
-            .padding(horizontal = 10.dp, vertical = 6.dp)
             .fillMaxWidth()
-            .glass(RoundedCornerShape(18.dp), strength = 1.5f)
-            .background(colors.dark.copy(alpha = 0.35f))
+            .height(60.dp)
+            .liquidGlass(shape, elevation = 14.dp)
             .pointerInput(song.id) {
                 detectDragGestures(
                     onDragEnd = {
@@ -104,47 +105,50 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
                 )
             },
     ) {
-        Column {
-            Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(46.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
-                Spacer(Modifier.width(12.dp))
-                AnimatedContent(
-                    targetState = song,
-                    transitionSpec = { (slideInHorizontally { it / 3 } + fadeIn()) togetherWith fadeOut() },
-                    modifier = Modifier.weight(1f),
-                    label = "miniSong",
-                    contentKey = { it.id },
-                ) { s ->
-                    Column {
-                        Text(s.title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                IconButton(onClick = container.player::togglePlayPause) {
-                    Icon(
-                        if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
-                        tint = Sonora.colors.textPrimary,
-                        modifier = Modifier.size(30.dp),
-                    )
-                }
-                IconButton(onClick = container.player::next, enabled = state.hasNext) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = "Siguiente", tint = Sonora.colors.textPrimary, modifier = Modifier.size(28.dp))
+        Row(
+            Modifier.fillMaxSize().padding(start = 8.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(50))
+            Spacer(Modifier.width(12.dp))
+            AnimatedContent(
+                targetState = song,
+                transitionSpec = { (slideInHorizontally { it / 3 } + fadeIn()) togetherWith fadeOut() },
+                modifier = Modifier.weight(1f),
+                label = "miniSong",
+                contentKey = { it.id },
+            ) { s ->
+                Column {
+                    Text(s.title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
-            val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-            Box(
-                Modifier
-                    .padding(horizontal = 14.dp)
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .clip(RoundedCornerShape(1.dp))
-                    .background(Sonora.colors.textPrimary.copy(alpha = 0.15f))
-            ) {
-                Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(colors.vibrant))
+            IconButton(onClick = container.player::togglePlayPause) {
+                Icon(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
+                    tint = Sonora.colors.textPrimary,
+                    modifier = Modifier.size(30.dp),
+                )
             }
-            Spacer(Modifier.height(6.dp))
+            IconButton(onClick = container.player::next, enabled = state.hasNext) {
+                Icon(Icons.Rounded.SkipNext, contentDescription = "Siguiente", tint = Sonora.colors.textPrimary, modifier = Modifier.size(28.dp))
+            }
+        }
+        // Thin progress line along the bottom edge of the capsule.
+        val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
+        val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 30.dp)
+                .padding(bottom = 3.dp)
+                .fillMaxWidth()
+                .height(2.dp)
+                .clip(RoundedCornerShape(1.dp))
+                .background(Sonora.colors.textPrimary.copy(alpha = 0.12f))
+        ) {
+            Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(colors.vibrant))
         }
     }
 }

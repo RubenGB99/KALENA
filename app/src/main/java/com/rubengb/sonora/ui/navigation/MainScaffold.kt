@@ -10,7 +10,20 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import com.rubengb.sonora.ui.theme.LocalHazeState
+import com.rubengb.sonora.ui.theme.liquidGlass
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -90,8 +103,9 @@ private val topLevels = listOf(
 )
 
 /**
- * Adaptive shell: bottom navigation on phones, navigation rail on tablets / landscape, a
- * persistent mini-player and the full-screen player overlay.
+ * Adaptive shell. Phone: a floating "liquid glass" tab bar with the mini-player floating above
+ * it (Apple Music style). Tablet / landscape: navigation rail and a floating mini-player. The
+ * screens are the blur source for every floating surface.
  */
 @Composable
 fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
@@ -102,35 +116,66 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
     val player by container.player.state.collectAsStateWithLifecycle()
     val requests by openPlayerRequests.collectAsStateWithLifecycle()
     LaunchedEffect(requests) { if (requests > 0 && player.hasMedia) playerExpanded = true }
+    val entry by nav.currentBackStackEntryAsState()
+    val destination = entry?.destination
+    // Profile and settings are "about you / the app" screens: no mini-player there.
+    val miniAllowed = destination?.hierarchy?.none {
+        it.hasRoute(ProfileRoute::class) || it.hasRoute(SettingsRoute::class) || it.hasRoute(EqualizerRoute::class)
+    } ?: true
+    val showMini = player.hasMedia && miniAllowed
 
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
-    val miniHeight = if (player.hasMedia) 78.dp else 0.dp
+    val hazeState = remember { HazeState() }
+    val miniSpace by animateDpAsState(if (showMini) MINI_HEIGHT + 10.dp else 0.dp, label = "miniSpace")
 
-    CompositionLocalProvider(LocalNavigator provides navigator, LocalLayoutClass provides layout) {
+    CompositionLocalProvider(
+        LocalNavigator provides navigator,
+        LocalLayoutClass provides layout,
+        LocalHazeState provides hazeState,
+    ) {
         Box(Modifier.fillMaxSize().background(Sonora.colors.background)) {
             if (layout == LayoutClass.COMPACT) {
-                val bottomPadding = PaddingValues(bottom = miniHeight + 80.dp + navInsets.calculateBottomPadding())
-                AppNavHost(nav, navigator, layout, bottomPadding)
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    if (player.hasMedia) MiniPlayer(onExpand = { playerExpanded = true })
-                    BottomBar(nav, navigator)
+                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + BAR_HEIGHT + miniSpace + 16.dp)
+                Box(Modifier.fillMaxSize().haze(hazeState)) {
+                    AppNavHost(nav, navigator, layout, bottomPadding)
+                }
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(start = 14.dp, end = 14.dp, bottom = BAR_MARGIN),
+                ) {
+                    AnimatedVisibility(
+                        visible = showMini,
+                        enter = fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 2 },
+                        exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 2 },
+                    ) {
+                        MiniPlayer(onExpand = { playerExpanded = true }, modifier = Modifier.padding(bottom = 10.dp))
+                    }
+                    FloatingTabBar(destination, navigator)
                 }
             } else {
                 Row(Modifier.fillMaxSize()) {
                     SideRail(nav, navigator)
                     VerticalDivider(color = Sonora.colors.divider)
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                        val bottomPadding = PaddingValues(bottom = miniHeight + navInsets.calculateBottomPadding() + 8.dp)
-                        AppNavHost(nav, navigator, layout, bottomPadding)
-                        if (player.hasMedia) {
-                            MiniPlayer(
-                                onExpand = { playerExpanded = true },
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .navigationBarsPadding()
-                                    .widthIn(max = 720.dp)
-                                    .fillMaxWidth(),
-                            )
+                        val bottomPadding = PaddingValues(bottom = miniSpace + navInsets.calculateBottomPadding() + 16.dp)
+                        Box(Modifier.fillMaxSize().haze(hazeState)) {
+                            AppNavHost(nav, navigator, layout, bottomPadding)
+                        }
+                        AnimatedVisibility(
+                            visible = showMini,
+                            enter = fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 2 },
+                            exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 2 },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(horizontal = 24.dp, vertical = 12.dp)
+                                .widthIn(max = 560.dp)
+                                .fillMaxWidth(),
+                        ) {
+                            MiniPlayer(onExpand = { playerExpanded = true })
                         }
                     }
                 }
@@ -146,26 +191,42 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
     }
 }
 
+private val BAR_HEIGHT = 64.dp
+private val BAR_MARGIN = 10.dp
+private val MINI_HEIGHT = 60.dp
+
+/** Floating capsule tab bar; the selected tab sits on a tinted glass "bubble". */
 @Composable
-private fun BottomBar(nav: NavHostController, navigator: AppNavigator) {
-    val entry by nav.currentBackStackEntryAsState()
-    val destination = entry?.destination
-    NavigationBar(containerColor = Sonora.colors.background.copy(alpha = 0.94f), tonalElevation = 0.dp) {
+private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, navigator: AppNavigator) {
+    val colors = Sonora.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(BAR_HEIGHT)
+            .liquidGlass(RoundedCornerShape(50), elevation = 18.dp)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         topLevels.forEach { item ->
             val selected = destination?.hierarchy?.any { item.matches(it) } == true
-            NavigationBarItem(
-                selected = selected,
-                onClick = { navigator.openTab(item.route) },
-                icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(item.label) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Sonora.colors.accent,
-                    selectedTextColor = Sonora.colors.accent,
-                    indicatorColor = Sonora.colors.accent.copy(alpha = 0.14f),
-                    unselectedIconColor = Sonora.colors.textSecondary,
-                    unselectedTextColor = Sonora.colors.textSecondary,
-                ),
+            val bubble by animateColorAsState(
+                if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
+                label = "tabBubble",
             )
+            val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(bubble)
+                    .selectable(selected = selected, role = Role.Tab, onClick = { navigator.openTab(item.route) }),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                Text(item.label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1)
+            }
         }
     }
 }
@@ -177,12 +238,7 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
     NavigationRail(
         containerColor = Sonora.colors.background,
         header = {
-            Text(
-                "Sonora",
-                style = MaterialTheme.typography.titleLarge,
-                color = Sonora.colors.accent,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
+            com.rubengb.sonora.ui.components.SonoraLogo(size = 40.dp, modifier = Modifier.padding(vertical = 16.dp))
         },
     ) {
         Spacer(Modifier.height(8.dp))

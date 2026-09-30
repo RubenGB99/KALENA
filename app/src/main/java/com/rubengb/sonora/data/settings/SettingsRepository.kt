@@ -58,8 +58,12 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             dynamicBackground = this[DYNAMIC_BG] ?: d.dynamicBackground,
             glassIntensity = this[GLASS] ?: d.glassIntensity,
             reduceMotion = this[REDUCE_MOTION] ?: d.reduceMotion,
-            homeSections = this[HOME_SECTIONS]?.mapNotNull { name -> HomeSection.entries.firstOrNull { it.name == name } }?.toSet()
+            homeSections = this[HOME_HIDDEN]?.let { hidden -> HomeSection.entries.filter { it.name !in hidden }.toSet() }
                 ?: d.homeSections,
+            palette = enumOr(this[PALETTE], d.palette),
+            customColors = this[CUSTOM_COLORS]?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.takeIf { it.isNotEmpty() }
+                ?: d.customColors,
+            font = enumOr(this[FONT], d.font),
             externalLyrics = this[EXTERNAL_LYRICS] ?: d.externalLyrics,
             lyricsTextScale = this[LYRICS_SCALE] ?: d.lyricsTextScale,
             continueWithInstantMix = this[INSTANT_MIX] ?: d.continueWithInstantMix,
@@ -88,7 +92,11 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[DYNAMIC_BG] = s.dynamicBackground
         this[GLASS] = s.glassIntensity
         this[REDUCE_MOTION] = s.reduceMotion
-        this[HOME_SECTIONS] = s.homeSections.map { it.name }.toSet()
+        remove(LEGACY_HOME_SECTIONS)
+        this[HOME_HIDDEN] = HomeSection.entries.filter { it !in s.homeSections }.map { it.name }.toSet()
+        this[PALETTE] = s.palette.name
+        this[CUSTOM_COLORS] = s.customColors.joinToString(",")
+        this[FONT] = s.font.name
         this[EXTERNAL_LYRICS] = s.externalLyrics
         this[LYRICS_SCALE] = s.lyricsTextScale
         this[INSTANT_MIX] = s.continueWithInstantMix
@@ -120,7 +128,12 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val DYNAMIC_BG = booleanPreferencesKey("dynamic_background")
         val GLASS = floatPreferencesKey("glass_intensity")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
-        val HOME_SECTIONS = stringSetPreferencesKey("home_sections")
+        /** Old format (enabled sections); replaced by HOME_HIDDEN so new sections appear by default. */
+        val LEGACY_HOME_SECTIONS = stringSetPreferencesKey("home_sections")
+        val HOME_HIDDEN = stringSetPreferencesKey("home_hidden")
+        val PALETTE = stringPreferencesKey("accent_palette")
+        val CUSTOM_COLORS = stringPreferencesKey("custom_colors")
+        val FONT = stringPreferencesKey("font")
         val EXTERNAL_LYRICS = booleanPreferencesKey("external_lyrics")
         val LYRICS_SCALE = floatPreferencesKey("lyrics_scale")
         val INSTANT_MIX = booleanPreferencesKey("instant_mix")

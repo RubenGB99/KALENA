@@ -130,10 +130,10 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         onBack = if (showBack) navigator::back else null,
                         circular = true,
                         placeholderIcon = Icons.Rounded.Person,
+                        topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
                     ) {
                         PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                         ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
-                        FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) })
                     }
                 }
                 if (detail.topSongs.isNotEmpty()) {

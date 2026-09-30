@@ -525,7 +525,7 @@ private fun PlaylistsTab(
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        playlist.songCount?.let { Text("$it canciones", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
+                        playlist.songCount?.let { Text(com.rubengb.sonora.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
                     }
                 }
             }

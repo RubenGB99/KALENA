@@ -9,7 +9,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontFamily
 import com.rubengb.sonora.data.settings.ThemeMode
 
 /** Sonora's own palette on top of Material 3. */
@@ -18,6 +22,8 @@ data class SonoraColors(
     val isDark: Boolean,
     val accent: Color,
     val accentSecondary: Color,
+    /** Third palette colour, used in gradients and animated backgrounds. */
+    val accentTertiary: Color,
     val background: Color,
     val backgroundElevated: Color,
     val textPrimary: Color,
@@ -35,6 +41,7 @@ val DarkSonoraColors = SonoraColors(
     isDark = true,
     accent = Color(0xFFFF4F7B),
     accentSecondary = Color(0xFFFF9A62),
+    accentTertiary = Color(0xFFB04DFF),
     background = Color(0xFF0B0B10),
     backgroundElevated = Color(0xFF15151C),
     textPrimary = Color(0xFFF5F5F7),
@@ -51,6 +58,7 @@ val LightSonoraColors = SonoraColors(
     isDark = false,
     accent = Color(0xFFE0245E),
     accentSecondary = Color(0xFFF26B38),
+    accentTertiary = Color(0xFF8B3DDB),
     background = Color(0xFFF6F5F8),
     backgroundElevated = Color(0xFFFFFFFF),
     textPrimary = Color(0xFF111116),
@@ -80,10 +88,15 @@ object Sonora {
         @Composable get() = LocalVisualPrefs.current
 }
 
+/**
+ * @param accents palette colours (1–3) chosen in Settings; null keeps the default palette.
+ */
 @Composable
 fun SonoraTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
     visual: VisualPrefs = VisualPrefs(),
+    accents: List<Color>? = null,
+    fontFamily: FontFamily = FontFamily.Default,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -91,7 +104,16 @@ fun SonoraTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    val colors = if (dark) DarkSonoraColors else LightSonoraColors
+    val base = if (dark) DarkSonoraColors else LightSonoraColors
+    val colors = if (accents.isNullOrEmpty()) base else {
+        val a = accents.map { readableAccent(it, dark) }
+        base.copy(
+            accent = a[0],
+            accentSecondary = a.getOrElse(1) { lerp(a[0], Color.White, 0.25f) },
+            accentTertiary = a.getOrElse(2) { a.getOrElse(1) { lerp(a[0], Color.Black, 0.25f) } },
+        )
+    }
+    val typography = remember(fontFamily) { sonoraTypography(fontFamily) }
     val scheme = if (dark) {
         darkColorScheme(
             primary = colors.accent,
@@ -131,6 +153,16 @@ fun SonoraTheme(
         LocalSonoraColors provides colors,
         LocalVisualPrefs provides visual,
     ) {
-        MaterialTheme(colorScheme = scheme, typography = SonoraTypography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+    }
+}
+
+/** Keeps accents legible: very light accents are darkened on the light theme and vice versa. */
+fun readableAccent(color: Color, dark: Boolean): Color {
+    val l = color.luminance()
+    return when {
+        !dark && l > 0.45f -> lerp(color, Color.Black, ((l - 0.45f) * 1.2f).coerceIn(0.15f, 0.55f))
+        dark && l < 0.08f -> lerp(color, Color.White, 0.35f)
+        else -> color
     }
 }

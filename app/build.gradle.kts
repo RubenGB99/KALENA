@@ -78,6 +78,7 @@ android {
             "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
             "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
             "-opt-in=androidx.media3.common.util.UnstableApi",
+            "-opt-in=androidx.compose.ui.text.ExperimentalTextApi",
         )
     }
     buildFeatures {
@@ -127,6 +128,7 @@ dependencies {
     implementation(libs.androidx.palette)
 
     implementation(libs.coil.compose)
+    implementation(libs.haze)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)

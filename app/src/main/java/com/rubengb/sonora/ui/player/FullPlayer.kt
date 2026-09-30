@@ -158,8 +158,10 @@ fun FullPlayer(onCollapse: () -> Unit) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
                     Column(Modifier.weight(1f).fillMaxSize().then(dragModifier), horizontalAlignment = Alignment.CenterHorizontally) {
                         TopBar(state, onCollapse, onMore = { showActions = true })
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            ArtworkView(song, state.isPlaying, Modifier.widthIn(max = 520.dp).fillMaxWidth(0.9f))
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                            // Fit the square cover inside the free space, leaving air around it.
+                            val side = minOf(maxWidth * 0.78f, maxHeight * 0.9f, 420.dp)
+                            ArtworkView(song, state.isPlaying, Modifier.size(side))
                         }
                         NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                         Spacer(Modifier.height(8.dp))
@@ -178,8 +180,9 @@ fun FullPlayer(onCollapse: () -> Unit) {
                         label = "panel",
                     ) { current ->
                         when (current) {
-                            PlayerPanel.NONE -> Box(Modifier.fillMaxSize().then(dragModifier), contentAlignment = Alignment.Center) {
-                                ArtworkView(song, state.isPlaying, Modifier.fillMaxWidth())
+                            PlayerPanel.NONE -> BoxWithConstraints(Modifier.fillMaxSize().then(dragModifier).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                val side = minOf(maxWidth, maxHeight, 460.dp)
+                                ArtworkView(song, state.isPlaying, Modifier.size(side))
                             }
                             PlayerPanel.LYRICS -> Column {
                                 MiniHeader(song)

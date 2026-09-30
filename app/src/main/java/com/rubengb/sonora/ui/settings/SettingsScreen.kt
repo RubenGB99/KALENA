@@ -232,10 +232,14 @@ fun SettingsScreen(contentPadding: PaddingValues) {
         SettingsGroup("Apariencia") {
             SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME })
             HorizontalDivider(color = Sonora.colors.divider)
+            PaletteSetting(s) { t -> update(t) }
+            HorizontalDivider(color = Sonora.colors.divider)
+            FontSetting(s) { t -> update(t) }
+            HorizontalDivider(color = Sonora.colors.divider)
             SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
             HorizontalDivider(color = Sonora.colors.divider)
             SettingSlider(
-                title = "Intensidad del efecto cristal",
+                title = "Transparencia del cristal",
                 valueLabel = "${(s.glassIntensity * 100).toInt()} %",
                 value = s.glassIntensity,
                 range = 0f..1f,
@@ -249,7 +253,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
         SettingsGroup("Secciones de Inicio") {
             HomeSection.entries.forEachIndexed { i, section ->
                 if (i > 0) HorizontalDivider(color = Sonora.colors.divider)
-                SettingSwitch(section.title, null, section in s.homeSections, { on ->
+                SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
                     update { it.copy(homeSections = if (on) it.homeSections + section else it.homeSections - section) }
                 })
             }
