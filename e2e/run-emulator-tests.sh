@@ -11,6 +11,9 @@ SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
 SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
 AVDMANAGER="$SDK/cmdline-tools/latest/bin/avdmanager"
 export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
+# avdmanager and the emulator must look for AVDs in the same place.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 
 {
   echo "== diagnostics"
@@ -21,7 +24,7 @@ export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
 echo "Installing $IMAGE" | tee -a "$OUT/diag.txt"
 yes | "$SDKMANAGER" --install "emulator" "platform-tools" "$IMAGE" > "$OUT/sdkmanager.log" 2>&1 || true
 echo "no" | "$AVDMANAGER" create avd -n e2e -k "$IMAGE" -d pixel_6 --force >> "$OUT/diag.txt" 2>&1
-printf 'hw.ramSize=4096\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$HOME/.android/avd/e2e.avd/config.ini"
+printf 'hw.ramSize=4096\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/e2e.avd/config.ini"
 
 emulator -avd e2e -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none \
   -camera-front none -accel on > "$OUT/emulator.log" 2>&1 &

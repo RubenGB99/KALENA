@@ -275,7 +275,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
         }
 
         SettingsGroup("Acerca de") {
-            SettingClick("Versión", BuildConfig.VERSION_NAME, onClick = {})
+            SettingClick("Versión", "${BuildConfig.VERSION_NAME} (compilación ${BuildConfig.VERSION_CODE})", onClick = {})
             SettingClick("Servidor", (session as? com.rubengb.sonora.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
         }
         Spacer(Modifier.height(16.dp))

@@ -88,12 +88,16 @@ jobs:
 
       # Every successful build on main is published as a release so the APK can be downloaded
       # directly from the phone (Releases page of the repository).
+      - name: Read app version
+        id: version
+        run: echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('Sonora build {0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('Sonora {0} (build {1})', steps.version.outputs.name, github.run_number) }}
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |

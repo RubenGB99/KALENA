@@ -101,3 +101,9 @@ ver la lista de comprobación manual más abajo.
 6. Android Auto (o *Desktop Head Unit*): navegar por playlists/álbumes/artistas y reproducir.
 7. Marcar un favorito desde la web de Jellyfin → se refleja en la app sin reiniciar.
 8. Cerrar la app por completo y abrirla → la cola y la posición siguen ahí.
+
+## Versionado
+
+- `versionName` (en `app/build.gradle.kts`) sigue MAJOR.MINOR.PATCH y se incrementa con cada entrega de cambios: MINOR para funciones o rediseños, PATCH para correcciones.
+- `versionCode` lo pone CI con el número de compilación (`SONORA_VERSION_CODE`), así cada APK puede instalarse encima del anterior.
+- Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras.

@@ -1,8 +1,8 @@
 name: End-to-end (emulator + real Jellyfin)
 
+# Manual only: GitHub's 2-core runners boot the Android emulator very slowly, so this is run on
+# demand (Actions → "End-to-end" → Run workflow) instead of on every push.
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:
