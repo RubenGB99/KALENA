@@ -1,0 +1,186 @@
+package com.rubengb.sonora.ui.player
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
+import com.rubengb.sonora.core.formatDuration
+import com.rubengb.sonora.player.PlayerUiState
+
+/**
+ * Seek bar with a thin track that grows while dragging. Supports tap-to-seek, drag and
+ * TalkBack's "set progress" action.
+ */
+@Composable
+fun SeekBar(
+    positionMs: Long,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = Color.White,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+    val fraction = if (durationMs <= 0) 0f else if (dragging) dragFraction else (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
+    val thickness by animateFloatAsState(if (dragging) 10f else 5f, label = "thickness")
+    val shownPosition = if (dragging) (dragFraction * durationMs).toLong() else positionMs
+
+    Column(modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .semantics {
+                    contentDescription = "Posición de reproducción"
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+                    setProgress { target ->
+                        onSeek((target.coerceIn(0f, 1f) * durationMs).toLong())
+                        true
+                    }
+                }
+                .pointerInput(durationMs) {
+                    detectTapGestures { offset ->
+                        if (durationMs > 0) onSeek(((offset.x / size.width).coerceIn(0f, 1f) * durationMs).toLong())
+                    }
+                }
+                .pointerInput(durationMs) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            dragging = true
+                            dragFraction = (offset.x / size.width).coerceIn(0f, 1f)
+                        },
+                        onDragEnd = {
+                            if (durationMs > 0) onSeek((dragFraction * durationMs).toLong())
+                            dragging = false
+                        },
+                        onDragCancel = { dragging = false },
+                        onHorizontalDrag = { change, dx ->
+                            change.consume()
+                            dragFraction = (dragFraction + dx / size.width).coerceIn(0f, 1f)
+                        },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+                val h = thickness.dp.toPx() / 2
+                val y = (size.height - h) / 2
+                drawRoundRect(color.copy(alpha = 0.25f), Offset(0f, y), Size(size.width, h), CornerRadius(h, h))
+                drawRoundRect(color, Offset(0f, y), Size(size.width * fraction, h), CornerRadius(h, h))
+                if (dragging) drawCircle(color, radius = h * 1.6f, center = Offset(size.width * fraction, size.height / 2))
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Text(formatDuration(shownPosition), style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.7f))
+            Box(Modifier.weight(1f))
+            Text(
+                "-" + formatDuration((durationMs - shownPosition).coerceAtLeast(0)),
+                style = MaterialTheme.typography.labelSmall,
+                color = color.copy(alpha = 0.7f),
+            )
+        }
+    }
+}
+
+@Composable
+fun TransportControls(
+    state: PlayerUiState,
+    onShuffle: () -> Unit,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onRepeat: () -> Unit,
+    modifier: Modifier = Modifier,
+    large: Boolean = true,
+) {
+    val main = if (large) 76.dp else 60.dp
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onShuffle) {
+            Icon(
+                Icons.Rounded.Shuffle,
+                contentDescription = if (state.shuffle) "Desactivar aleatorio" else "Activar aleatorio",
+                tint = if (state.shuffle) Color.White else Color.White.copy(alpha = 0.5f),
+            )
+        }
+        IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
+            Icon(Icons.Rounded.SkipPrevious, contentDescription = "Anterior", tint = Color.White, modifier = Modifier.size(40.dp))
+        }
+        Box(
+            Modifier
+                .size(main)
+                .clip(CircleShape)
+                .background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) {
+            IconButton(onClick = onPlayPause, modifier = Modifier.size(main)) {
+                Icon(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
+                    tint = Color.Black,
+                    modifier = Modifier.size(if (large) 42.dp else 34.dp),
+                )
+            }
+            if (state.isBuffering && state.playWhenReady) {
+                CircularProgressIndicator(color = Color.Black.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
+            }
+        }
+        IconButton(onClick = onNext, modifier = Modifier.size(56.dp), enabled = state.hasNext) {
+            Icon(Icons.Rounded.SkipNext, contentDescription = "Siguiente", tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(40.dp))
+        }
+        IconButton(onClick = onRepeat) {
+            val (icon, label) = when (state.repeatMode) {
+                Player.REPEAT_MODE_ONE -> Icons.Rounded.RepeatOne to "Repetir una (pulsa para desactivar)"
+                Player.REPEAT_MODE_ALL -> Icons.Rounded.Repeat to "Repetir todo (pulsa para repetir una)"
+                else -> Icons.Rounded.Repeat to "Repetir desactivado (pulsa para repetir todo)"
+            }
+            Icon(icon, contentDescription = label, tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) Color.White else Color.White.copy(alpha = 0.5f))
+        }
+    }
+}

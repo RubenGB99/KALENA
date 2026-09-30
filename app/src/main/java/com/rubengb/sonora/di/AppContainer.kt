@@ -1,0 +1,176 @@
+package com.rubengb.sonora.di
+
+import android.app.Application
+import coil.ImageLoader
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
+import com.rubengb.sonora.data.cache.JsonDiskCache
+import com.rubengb.sonora.data.jellyfin.DeviceIdentity
+import com.rubengb.sonora.data.jellyfin.JellyfinApi
+import com.rubengb.sonora.data.jellyfin.JellyfinJson
+import com.rubengb.sonora.data.network.AuthInterceptor
+import com.rubengb.sonora.data.network.EndpointConfig
+import com.rubengb.sonora.data.network.EndpointInterceptor
+import com.rubengb.sonora.data.network.EndpointManager
+import com.rubengb.sonora.data.network.EndpointPolicy
+import com.rubengb.sonora.data.network.HttpEndpointProber
+import com.rubengb.sonora.data.network.NetworkMonitor
+import com.rubengb.sonora.data.network.VirtualHost
+import com.rubengb.sonora.data.repository.FavoritesStore
+import com.rubengb.sonora.data.repository.LibraryRepository
+import com.rubengb.sonora.data.repository.LyricsRepository
+import com.rubengb.sonora.data.repository.PlaylistRepository
+import com.rubengb.sonora.data.repository.UserRepository
+import com.rubengb.sonora.data.session.KeystoreCipher
+import com.rubengb.sonora.data.session.SessionManager
+import com.rubengb.sonora.data.session.SessionState
+import com.rubengb.sonora.data.session.SessionStore
+import com.rubengb.sonora.data.settings.SettingsRepository
+import com.rubengb.sonora.data.sync.SyncManager
+import com.rubengb.sonora.player.PlayerConnection
+import com.rubengb.sonora.player.PlayerFactory
+import com.rubengb.sonora.player.QueuePersistence
+import com.rubengb.sonora.player.StreamResolver
+import com.rubengb.sonora.player.audio.PlayerSharedState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * Manual dependency injection: one instance of each service for the whole process, shared by
+ * the UI and the playback service. Kept explicit on purpose — the graph is small and this avoids
+ * annotation processing while staying easy to follow and to replace in tests.
+ */
+class AppContainer(private val app: Application) {
+
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val cacheDir: File get() = app.cacheDir
+    val json: Json = JellyfinJson.instance
+
+    val identity = DeviceIdentity(app)
+    val settings = SettingsRepository(app, appScope, json)
+    val networkMonitor = NetworkMonitor(app)
+
+    /** Client without our interceptors: used for probing endpoints, login and external services. */
+    val bareClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    private val prober = HttpEndpointProber(bareClient, json)
+    private val sessionStore = SessionStore(app, KeystoreCipher())
+
+    val sessionManager = SessionManager(
+        scope = appScope,
+        store = sessionStore,
+        identity = identity,
+        prober = prober,
+        network = networkMonitor,
+        bareClient = bareClient,
+        json = json,
+    )
+
+    val endpoints = EndpointManager(
+        scope = appScope,
+        networkSource = networkMonitor,
+        prober = prober,
+        configFlow = combine(sessionManager.state, settings.settings) { state, s ->
+            val stored = when (state) {
+                is SessionState.Active -> state.session
+                else -> null
+            }
+            stored?.let {
+                val lan = it.lanUrl?.let(VirtualHost::normalizeUserUrl)
+                val wan = it.wanUrl?.let(VirtualHost::normalizeUserUrl)
+                EndpointConfig(it.serverId, lan, wan, EndpointPolicy.effectiveMode(s.networkMode, lan, wan))
+            }
+        },
+    )
+
+    /** Main client: every request to the virtual host gets the auth header and the active endpoint. */
+    val httpClient: OkHttpClient = bareClient.newBuilder()
+        .addInterceptor(AuthInterceptor({ sessionManager.authorizationHeader() }, { sessionManager.onUnauthorized() }))
+        .addInterceptor(EndpointInterceptor(endpoints))
+        .pingInterval(30, TimeUnit.SECONDS)
+        .build()
+
+    val api: JellyfinApi = Retrofit.Builder()
+        .baseUrl(VirtualHost.BASE_URL)
+        .client(httpClient)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(JellyfinApi::class.java)
+
+    val cache = JsonDiskCache(File(app.cacheDir, "metadata"), json)
+    val favorites = FavoritesStore()
+    val library = LibraryRepository(api, sessionManager, cache, favorites, settings)
+    val playlists = PlaylistRepository(app, api, sessionManager, cache, settings)
+    val lyrics = LyricsRepository(api, bareClient, json, settings)
+    val users = UserRepository(app, api, sessionManager, settings)
+
+    val sync = SyncManager(appScope, httpClient, json, sessionManager, endpoints, favorites) {
+        library.invalidate()
+        lyrics.invalidate()
+    }
+
+    val imageLoader: ImageLoader = ImageLoader.Builder(app)
+        .okHttpClient(httpClient)
+        .memoryCache { MemoryCache.Builder(app).maxSizePercent(0.20).build() }
+        .diskCache {
+            DiskCache.Builder()
+                .directory(File(app.cacheDir, "images"))
+                .maxSizeBytes(300L * 1024 * 1024)
+                .build()
+        }
+        // Jellyfin image URLs carry a content tag, so they are safe to cache regardless of headers.
+        .respectCacheHeaders(false)
+        .crossfade(true)
+        .build()
+
+    // ---- Playback
+    val playerState = PlayerSharedState()
+    val playerFactory = PlayerFactory(app, httpClient)
+    val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
+    val streamResolver = StreamResolver(settings, networkMonitor, library, identity)
+    val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings)
+
+    init {
+        sessionManager.addLogoutListener {
+            cache.clear()
+            favorites.clear()
+            users.clear()
+            lyrics.invalidate()
+            queuePersistence.clear()
+            File(app.filesDir, "covers").deleteRecursively()
+            File(app.filesDir, "avatar.jpg").delete()
+            settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
+        }
+        sync.start()
+        appScope.launch { pruneArtworkCache() }
+        appScope.launch {
+            sessionManager.state.collect { state ->
+                if (state is SessionState.Active) {
+                    users.refresh()
+                    users.reportCapabilities()
+                }
+            }
+        }
+    }
+
+    private fun pruneArtworkCache() {
+        val dir = File(app.cacheDir, "artwork")
+        val files = dir.listFiles() ?: return
+        val maxAge = 30L * 24 * 3600 * 1000
+        val now = System.currentTimeMillis()
+        files.filter { now - it.lastModified() > maxAge }.forEach { it.delete() }
+    }
+}

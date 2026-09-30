@@ -1,0 +1,751 @@
+package com.rubengb.sonora.player
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.media.AudioDeviceInfo
+import android.os.Build
+import android.os.Bundle
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultShuffleOrder
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.rubengb.sonora.MainActivity
+import com.rubengb.sonora.R
+import com.rubengb.sonora.SonoraApp
+import com.rubengb.sonora.di.AppContainer
+import com.rubengb.sonora.core.AppException
+import com.rubengb.sonora.data.jellyfin.JellyfinJson
+import com.rubengb.sonora.data.session.SessionState
+import com.rubengb.sonora.domain.model.DeliveryMethod
+import com.rubengb.sonora.domain.model.PlaybackContext
+import com.rubengb.sonora.domain.model.Song
+import com.rubengb.sonora.player.audio.AudioOutputInspector
+import com.rubengb.sonora.player.audio.CrossfadeController
+import com.rubengb.sonora.player.audio.EqualizerCapabilities
+import com.rubengb.sonora.player.audio.EqualizerController
+import com.rubengb.sonora.player.audio.Normalization
+import com.rubengb.sonora.player.audio.VolumeMixer
+import com.rubengb.sonora.player.scrobble.JellyfinPlaybackSink
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+
+/**
+ * Background playback: owns the ExoPlayer and the MediaLibrarySession used by the app UI,
+ * the media notification, lock screen, Bluetooth/headset buttons and Android Auto.
+ */
+class PlaybackService : MediaLibraryService() {
+
+    private lateinit var container: AppContainer
+    private val scope = MainScope()
+
+    private lateinit var player: ExoPlayer
+    private lateinit var session: MediaLibrarySession
+    private lateinit var mixer: VolumeMixer
+    private lateinit var reporter: PlaybackReporter
+    private lateinit var crossfade: CrossfadeController
+    private lateinit var equalizer: EqualizerController
+    private lateinit var inspector: AudioOutputInspector
+    private lateinit var persistence: QueuePersistence
+    private lateinit var browseTree: BrowseTree
+
+    private var floatOutput = false
+    private var bitPerfectNoticeShown = false
+    private var pausedByNoisy = false
+    private var persistJob: Job? = null
+    private var recoveryJob: Job? = null
+    private var recoveryAttempts = 0
+    private var lastRecoveryAt = 0L
+    private val searchResults = HashMap<String, List<MediaItem>>()
+
+    override fun onCreate() {
+        super.onCreate()
+        container = (application as SonoraApp).container
+        val settings = container.settings.current
+        floatOutput = settings.bitPerfect && Build.VERSION.SDK_INT >= 34
+
+        player = container.playerFactory.createMain(floatOutput)
+        mixer = VolumeMixer(player)
+        persistence = container.queuePersistence
+        browseTree = BrowseTree(container.library)
+        equalizer = EqualizerController(container.playerState)
+        inspector = AudioOutputInspector(this, container.playerState)
+        container.playerState.updateDiagnostics { it.copy(floatOutput = floatOutput) }
+
+        session = MediaLibrarySession.Builder(this, player, LibraryCallback())
+            .setSessionActivity(sessionActivity())
+            .build()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) }
+        )
+
+        reporter = PlaybackReporter(player, scope, container.appScope, listOf(JellyfinPlaybackSink(container.api)))
+        crossfade = CrossfadeController(
+            main = player,
+            mixer = mixer,
+            scope = scope,
+            createSecondary = {
+                container.playerFactory.createSecondary(floatOutput).also { it.setAudioSessionId(player.audioSessionId) }
+            },
+            settings = { container.settings.current },
+            normalizationFor = { item -> normalizationFactor(item) },
+            onFadingChanged = { fading ->
+                container.playerState.updateDiagnostics { it.copy(crossfadeActive = fading) }
+                updateProcessingFlag()
+            },
+        )
+
+        player.addListener(PlayerEvents())
+        player.addAnalyticsListener(inspector)
+        inspector.onDevicesChanged = ::onOutputDevicesAdded
+        inspector.start()
+        reporter.start()
+        crossfade.start()
+        equalizer.attach(player.audioSessionId, settings)
+
+        observeSettings()
+        observeEqualizerCapabilities()
+        observeSession()
+        observeFavorites()
+        restoreQueue()
+        periodicSave()
+        updateFavoriteButton()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!player.playWhenReady || player.mediaItemCount == 0) {
+            saveNow()
+            stopSelf()
+        }
+    }
+
+    override fun onDestroy() {
+        saveNow()
+        reporter.stop()
+        crossfade.stop()
+        inspector.stop()
+        equalizer.release()
+        scope.cancel()
+        session.release()
+        player.release()
+        container.playerState.updateDiagnostics { it.copy(output = null, stream = null) }
+        super.onDestroy()
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Settings / session / favourites observers
+
+    private fun observeSettings() {
+        scope.launch {
+            container.settings.settings.collect { s ->
+                equalizer.apply(s)
+                container.playerState.updateDiagnostics { it.copy(equalizerActive = equalizer.isActive) }
+                inspector.bitPerfectRequested = s.bitPerfect
+                applyNormalization()
+                val wantFloat = s.bitPerfect && Build.VERSION.SDK_INT >= 34
+                if (wantFloat != floatOutput && !bitPerfectNoticeShown) {
+                    bitPerfectNoticeShown = true
+                    container.playerState.notify("El modo bit-perfect se aplicará la próxima vez que se inicie la reproducción.")
+                }
+            }
+        }
+    }
+
+    /** Remembers the device's equalizer capabilities so Settings can show them without playback. */
+    private fun observeEqualizerCapabilities() {
+        scope.launch {
+            container.playerState.equalizer.collect { caps ->
+                if (caps == null) return@collect
+                val encoded = JellyfinJson.instance.encodeToString(EqualizerCapabilities.serializer(), caps)
+                if (container.settings.current.equalizerCapabilitiesJson != encoded) {
+                    container.settings.update { it.copy(equalizerCapabilitiesJson = encoded) }
+                }
+            }
+        }
+    }
+
+    private fun observeSession() {
+        scope.launch {
+            container.sessionManager.state
+                .map { it is SessionState.LoggedOut }
+                .distinctUntilChanged()
+                .collect { loggedOut ->
+                    if (loggedOut) {
+                        player.stop()
+                        player.clearMediaItems()
+                        persistence.clear()
+                    }
+                }
+        }
+    }
+
+    private fun observeFavorites() {
+        scope.launch {
+            container.favorites.overrides.collect { overrides ->
+                val item = player.currentMediaItem ?: return@collect
+                val song = MediaItems.song(item) ?: return@collect
+                val fav = overrides[song.id] ?: return@collect
+                if (fav != song.isFavorite) {
+                    player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.withFavorite(item, fav))
+                }
+                updateFavoriteButton()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Queue persistence & restore
+
+    private fun restoreQueue() {
+        scope.launch {
+            if (player.mediaItemCount > 0) return@launch
+            val state = container.sessionManager.state.first { it !is SessionState.Loading }
+            if (state !is SessionState.Active && state !is SessionState.Expired) return@launch
+            val saved = persistence.load() ?: return@launch
+            if (player.mediaItemCount > 0) return@launch // something started meanwhile
+            val items = container.streamResolver.resolve(persistence.toMediaItems(saved))
+            if (items.isEmpty()) return@launch
+            player.setMediaItems(items, saved.index.coerceIn(0, items.size - 1), saved.positionMs)
+            player.shuffleModeEnabled = saved.shuffle
+            player.repeatMode = saved.repeatMode
+            validateRestoredQueue()
+        }
+    }
+
+    /** Removes songs that were deleted from Jellyfin while the app was closed. */
+    private suspend fun validateRestoredQueue() {
+        if (container.endpoints.awaitConnected(10_000) == null) return
+        val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        val existing = try {
+            container.library.songsByIds(ids).map { it.id }.toSet()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            return
+        }
+        val missing = (0 until player.mediaItemCount).filter { player.getMediaItemAt(it).mediaId !in existing }
+        if (missing.isEmpty()) return
+        missing.sortedDescending().forEach { player.removeMediaItem(it) }
+        container.playerState.notify(
+            if (missing.size == 1) "Una canción de tu cola ya no existe en Jellyfin y se ha quitado."
+            else "${missing.size} canciones de tu cola ya no existen en Jellyfin y se han quitado."
+        )
+    }
+
+    private fun schedulePersist() {
+        persistJob?.cancel()
+        persistJob = scope.launch {
+            delay(1_000)
+            saveNow()
+        }
+    }
+
+    private fun saveNow() {
+        if (!::player.isInitialized) return
+        val snapshot = persistence.snapshot(player) ?: return
+        container.appScope.launch(Dispatchers.IO) { persistence.save(snapshot) }
+    }
+
+    private fun periodicSave() {
+        scope.launch {
+            while (isActive) {
+                delay(20_000)
+                if (player.isPlaying) saveNow()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Normalisation / processing flags
+
+    private fun normalizationFactor(item: MediaItem?): Float {
+        val gain = Normalization.gainDb(
+            container.settings.current.normalization,
+            MediaItems.song(item),
+            Normalization.isAlbumContinuous(player, item),
+        )
+        return Normalization.linear(gain)
+    }
+
+    private fun applyNormalization() {
+        val item = player.currentMediaItem
+        val gain = Normalization.gainDb(container.settings.current.normalization, MediaItems.song(item), Normalization.isAlbumContinuous(player, item))
+        mixer.normalization = Normalization.linear(gain)
+        container.playerState.updateDiagnostics { it.copy(normalizationDb = gain?.takeIf { g -> g < 0f }) }
+        updateProcessingFlag()
+    }
+
+    private fun updateProcessingFlag() {
+        val transcoded = MediaItems.delivery(player.currentMediaItem)?.method == DeliveryMethod.TRANSCODED
+        inspector.processingActive = mixer.normalization < 1f || equalizer.isActive || crossfade.isFading || transcoded
+    }
+
+    private fun onCurrentItemChanged(item: MediaItem?) {
+        applyNormalization()
+        updateFavoriteButton()
+        val delivery = MediaItems.delivery(item)
+        container.playerState.updateDiagnostics { it.copy(delivery = delivery) }
+        inspector.onDeliveryChanged(delivery?.method)
+        inspector.currentFile = null
+        val id = item?.mediaId ?: return
+        scope.launch {
+            val info = try {
+                container.library.fileInfo(id)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+            if (player.currentMediaItem?.mediaId == id) inspector.currentFile = info
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Notification favourite button
+
+    private fun updateFavoriteButton() {
+        val song = MediaItems.song(player.currentMediaItem)
+        val favorite = song?.let { container.favorites.isFavorite(it.id, it.isFavorite) } ?: false
+        val button = CommandButton.Builder()
+            .setDisplayName(if (favorite) "Quitar de favoritos" else "Añadir a favoritos")
+            .setIconResId(if (favorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border)
+            .setSessionCommand(SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY))
+            .build()
+        session.setCustomLayout(ImmutableList.of(button))
+    }
+
+    private fun toggleFavorite() {
+        val song = MediaItems.song(player.currentMediaItem) ?: return
+        val current = container.favorites.isFavorite(song.id, song.isFavorite)
+        scope.launch {
+            container.library.setFavorite(song.id, !current)
+            updateFavoriteButton()
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Queue insertion & shuffle order
+
+    private suspend fun enqueue(args: Bundle) {
+        val json = JellyfinJson.instance
+        val songs = try {
+            json.decodeFromString(ListSerializer(Song.serializer()), args.getString(ARG_SONGS) ?: return)
+        } catch (_: Exception) {
+            return
+        }
+        val context = args.getString(ARG_CONTEXT)?.let {
+            try { json.decodeFromString(PlaybackContext.serializer(), it) } catch (_: Exception) { null }
+        }
+        val next = args.getBoolean(ARG_NEXT, false)
+        val items = container.streamResolver.resolve(songs.map { MediaItems.fromSong(it, context) })
+        if (items.isEmpty()) return
+        if (player.mediaItemCount == 0) {
+            player.setMediaItems(items)
+            player.prepare()
+            player.play()
+            return
+        }
+        val insertAt = if (next) player.currentMediaItemIndex + 1 else player.mediaItemCount
+        player.addMediaItems(insertAt, items)
+        if (player.shuffleModeEnabled) placeInShuffleOrder(insertAt, items.size, next)
+        container.playerState.notify(
+            if (next) "Se reproducirá a continuación" else "Añadido a la cola"
+        )
+    }
+
+    /** Current shuffle sequence as a list of playlist indices. */
+    private fun shuffleSequence(): MutableList<Int> {
+        val timeline = player.currentTimeline
+        val order = mutableListOf<Int>()
+        var index = timeline.getFirstWindowIndex(true)
+        while (index != C.INDEX_UNSET && order.size < timeline.windowCount) {
+            order += index
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+        }
+        return order
+    }
+
+    /** "Play next" / "Add to queue" must also behave as expected while shuffling. */
+    private fun placeInShuffleOrder(start: Int, count: Int, next: Boolean) {
+        val inserted = (start until start + count).toList()
+        val order = shuffleSequence().filter { it !in inserted }.toMutableList()
+        if (next) {
+            val pos = order.indexOf(player.currentMediaItemIndex)
+            order.addAll(if (pos < 0) 0 else pos + 1, inserted)
+        } else {
+            order.addAll(inserted)
+        }
+        applyShuffleOrder(order)
+    }
+
+    /** When shuffle is switched on (or a new shuffled queue starts) the current song goes first. */
+    private fun shuffleWithCurrentFirst() {
+        val count = player.mediaItemCount
+        if (count <= 1) return
+        val current = player.currentMediaItemIndex.coerceAtLeast(0)
+        val others = (0 until count).filter { it != current }.shuffled()
+        applyShuffleOrder(listOf(current) + others)
+    }
+
+    private fun applyShuffleOrder(order: List<Int>) {
+        if (order.size != player.mediaItemCount) return
+        player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), System.nanoTime()))
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Headsets / Bluetooth
+
+    private fun onOutputDevicesAdded(added: List<AudioDeviceInfo>) {
+        if (!pausedByNoisy || !container.settings.current.resumeOnHeadsetReconnect) return
+        val headphones = added.any {
+            it.isSink && it.type in setOf(
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+            )
+        }
+        if (headphones) {
+            pausedByNoisy = false
+            // Give Bluetooth a moment to finish routing before resuming.
+            scope.launch {
+                delay(1_500)
+                player.play()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Error handling & network recovery
+
+    private fun handleError(error: PlaybackException) {
+        val http = generateSequence(error.cause) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+        val item = player.currentMediaItem
+        val title = MediaItems.song(item)?.title ?: "la canción"
+        when {
+            http?.responseCode == 401 -> {
+                container.sessionManager.onUnauthorized()
+                container.playerState.notify("Tu sesión de Jellyfin ha caducado. Vuelve a iniciar sesión para seguir escuchando.")
+            }
+            http?.responseCode == 404 || http?.responseCode == 410 -> {
+                container.playerState.notify("«$title» ya no existe en Jellyfin; se ha saltado.")
+                removeCurrentAndContinue()
+            }
+            error.errorCode in FORMAT_ERRORS -> {
+                if (MediaItems.delivery(item)?.method == DeliveryMethod.ORIGINAL && item != null) {
+                    container.playerState.notify("Tu dispositivo no puede decodificar el formato original de «$title». Se reproduce transcodificado.")
+                    retryTranscoded(item)
+                } else {
+                    container.playerState.notify("No se puede reproducir «$title» en este dispositivo.")
+                    skipAfterError()
+                }
+            }
+            error.errorCode in NETWORK_ERRORS || generateSequence(error.cause) { it.cause }.any { it is AppException } ->
+                recoverAfterNetworkLoss()
+            else -> {
+                container.playerState.notify("Error al reproducir «$title».")
+                skipAfterError()
+            }
+        }
+    }
+
+    /** Waits for the endpoint manager to find a working LAN/WAN endpoint and resumes in place. */
+    private fun recoverAfterNetworkLoss() {
+        val now = System.currentTimeMillis()
+        recoveryAttempts = if (now - lastRecoveryAt < 30_000) recoveryAttempts + 1 else 1
+        lastRecoveryAt = now
+        if (recoveryAttempts > 6) {
+            container.playerState.notify("No se puede conectar con tu servidor Jellyfin. Reproducción en pausa.")
+            return
+        }
+        val resume = player.playWhenReady
+        recoveryJob?.cancel()
+        recoveryJob = scope.launch {
+            if (recoveryAttempts == 1) container.playerState.notify("Conexión perdida. Reconectando…")
+            container.endpoints.refresh()
+            val connected = container.endpoints.awaitConnected(120_000)
+            if (connected == null) {
+                container.playerState.notify("No se puede conectar con tu servidor Jellyfin. Reproducción en pausa.")
+                return@launch
+            }
+            player.prepare() // keeps current item and position
+            if (resume) player.play()
+        }
+    }
+
+    private fun retryTranscoded(item: MediaItem) {
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        scope.launch {
+            val replacement = container.streamResolver.resolve(listOf(item), forceTranscode = true).first()
+            player.replaceMediaItem(index, replacement)
+            player.seekTo(index, position)
+            player.prepare()
+            player.play()
+        }
+    }
+
+    private fun removeCurrentAndContinue() {
+        val index = player.currentMediaItemIndex
+        if (index == C.INDEX_UNSET) return
+        val resume = player.playWhenReady
+        player.removeMediaItem(index)
+        if (player.mediaItemCount > 0) {
+            player.prepare()
+            if (resume) player.play()
+        }
+    }
+
+    private fun skipAfterError() {
+        if (player.hasNextMediaItem()) {
+            player.seekToNextMediaItem()
+            player.prepare()
+            player.play()
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------
+
+    private inner class PlayerEvents : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            onCurrentItemChanged(mediaItem)
+            schedulePersist()
+        }
+
+        override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+            schedulePersist()
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) applyNormalization()
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            if (shuffleModeEnabled) shuffleWithCurrentFirst()
+            schedulePersist()
+            applyNormalization()
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) = schedulePersist()
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            schedulePersist()
+            if (isPlaying) recoveryAttempts = 0
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            pausedByNoisy = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+        }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            equalizer.attach(audioSessionId, container.settings.current)
+            container.playerState.updateDiagnostics { it.copy(equalizerActive = equalizer.isActive) }
+        }
+
+        override fun onPlayerError(error: PlaybackException) = handleError(error)
+    }
+
+    private inner class LibraryCallback : MediaLibrarySession.Callback {
+
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                .add(SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY))
+                .add(SessionCommand(ACTION_ENQUEUE, Bundle.EMPTY))
+                .build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(commands)
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction == ACTION_TOGGLE_FAVORITE) {
+                toggleFavorite()
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == ACTION_ENQUEUE) {
+                return scope.future {
+                    enqueue(args)
+                    SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+        }
+
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> = scope.future {
+            container.streamResolver.resolve(normalize(mediaItems)).toMutableList()
+        }
+
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
+            val single = mediaItems.singleOrNull()
+            val expanded = single?.let { browseTree.expand(it.mediaId) }
+            if (expanded != null) {
+                val (items, start) = expanded
+                MediaSession.MediaItemsWithStartPosition(container.streamResolver.resolve(items), start, C.TIME_UNSET)
+            } else {
+                MediaSession.MediaItemsWithStartPosition(
+                    container.streamResolver.resolve(normalize(mediaItems)),
+                    startIndex,
+                    startPositionMs,
+                )
+            }
+        }
+
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
+            val saved = persistence.load()?.takeIf { it.songs.isNotEmpty() } ?: throw UnsupportedOperationException("Nothing to resume")
+            val items = container.streamResolver.resolve(persistence.toMediaItems(saved))
+            MediaSession.MediaItemsWithStartPosition(items, saved.index.coerceIn(0, items.size - 1), saved.positionMs)
+        }
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> = Futures.immediateFuture(LibraryResult.ofItem(browseTree.root(), params))
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
+            try {
+                val children = browseTree.children(parentId)
+                LibraryResult.ofItemList(paged(children, page, pageSize), params)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                LibraryResult.ofError<ImmutableList<MediaItem>>(LibraryResult.RESULT_ERROR_IO)
+            }
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> = scope.future {
+            val songId = mediaId.substringAfterLast('|')
+            val song = try {
+                container.library.songsByIds(listOf(songId)).firstOrNull()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+            if (song != null) LibraryResult.ofItem(MediaItems.fromSong(song), null)
+            else LibraryResult.ofError<MediaItem>(LibraryResult.RESULT_ERROR_BAD_VALUE)
+        }
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<Void>> {
+            scope.launch {
+                val results = try {
+                    browseTree.search(query)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    emptyList()
+                }
+                searchResults[query] = results
+                session.notifySearchResultChanged(browser, query, results.size, params)
+            }
+            return Futures.immediateFuture(LibraryResult.ofVoid())
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val results = searchResults[query].orEmpty()
+            return Futures.immediateFuture(LibraryResult.ofItemList(paged(results, page, pageSize), params))
+        }
+
+        /** Items from Android Auto browse lists carry "ctx|…" ids; strip them to song ids. */
+        private fun normalize(items: List<MediaItem>): List<MediaItem> = items.map { item ->
+            if (item.mediaId.startsWith("ctx|")) item.buildUpon().setMediaId(item.mediaId.substringAfterLast('|')).build() else item
+        }
+
+        private fun <T> paged(list: List<T>, page: Int, pageSize: Int): List<T> {
+            if (pageSize <= 0 || pageSize == Int.MAX_VALUE) return list
+            val from = (page * pageSize).coerceAtMost(list.size)
+            val to = (from + pageSize).coerceAtMost(list.size)
+            return list.subList(from, to)
+        }
+    }
+
+    private fun sessionActivity(): PendingIntent {
+        val intent = Intent(this, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_OPEN_PLAYER, true)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    companion object {
+        const val ACTION_TOGGLE_FAVORITE = "sonora.TOGGLE_FAVORITE"
+        const val ACTION_ENQUEUE = "sonora.ENQUEUE"
+        const val ARG_SONGS = "songs"
+        const val ARG_CONTEXT = "context"
+        const val ARG_NEXT = "next"
+
+        private val NETWORK_ERRORS = setOf(
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+            PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+            PlaybackException.ERROR_CODE_TIMEOUT,
+        )
+
+        private val FORMAT_ERRORS = setOf(
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+        )
+    }
+}

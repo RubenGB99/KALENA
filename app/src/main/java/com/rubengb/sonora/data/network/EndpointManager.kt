@@ -1,0 +1,211 @@
+package com.rubengb.sonora.data.network
+
+import com.rubengb.sonora.core.AppError
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl
+import java.util.concurrent.atomic.AtomicLong
+
+data class ActiveEndpoint(
+    val kind: EndpointKind,
+    val url: HttpUrl,
+    val latencyMs: Long,
+    val serverName: String?,
+    val serverVersion: String?,
+)
+
+sealed interface ConnectionState {
+    /** No session yet. */
+    data object NotConfigured : ConnectionState
+
+    /** The phone has no network at all. */
+    data object Offline : ConnectionState
+
+    data class Resolving(val network: NetworkType) : ConnectionState
+
+    data class Connected(
+        val endpoint: ActiveEndpoint,
+        val network: NetworkType,
+        /** Increases on every successful resolution; used to wait for a *new* resolution. */
+        val generation: Long,
+    ) : ConnectionState
+
+    data class Unreachable(
+        val network: NetworkType,
+        val tried: List<EndpointKind>,
+        val error: AppError,
+    ) : ConnectionState
+}
+
+/**
+ * Chooses and continuously validates the endpoint (LAN or WAN) used for *all* traffic.
+ *
+ * Triggers a new resolution when: the configuration changes, the default network changes
+ * (Wi-Fi <-> mobile data, Wi-Fi A -> Wi-Fi B), a request fails with a connectivity error
+ * ([reportFailure]) or the user asks to reconnect ([refresh]). Every candidate is verified with
+ * the server id so a different Jellyfin (or any other device) at the same address is rejected.
+ */
+class EndpointManager(
+    private val scope: CoroutineScope,
+    networkSource: NetworkStatusSource,
+    private val prober: EndpointProber,
+    configFlow: Flow<EndpointConfig?>,
+    private val debounceMs: Long = 600,
+) {
+    private val _state = MutableStateFlow<ConnectionState>(ConnectionState.NotConfigured)
+    val state: StateFlow<ConnectionState> = _state.asStateFlow()
+
+    private val refreshTick = MutableStateFlow(0)
+    private val generation = AtomicLong(0)
+    @Volatile private var failureReportedForGeneration = -1L
+    @Volatile private var lastConfig: EndpointConfig? = null
+
+    /** Emits only when the active endpoint URL actually changes. */
+    val activeEndpoint: Flow<ActiveEndpoint?> = state
+        .map { (it as? ConnectionState.Connected)?.endpoint }
+        .distinctUntilChanged { a, b -> a?.url == b?.url }
+
+    init {
+        val networkKey = networkSource.status
+            .map { it.type to it.networkHandle }
+            .distinctUntilChanged()
+        scope.launch {
+            var first = true
+            combine(configFlow.distinctUntilChanged(), networkKey, refreshTick) { config, network, _ ->
+                config to network.first
+            }.collectLatest { (config, networkType) ->
+                lastConfig = config
+                if (!first) delay(debounceMs) // let the network settle (DHCP, captive portal…)
+                first = false
+                runResolutionLoop(config, networkType)
+            }
+        }
+    }
+
+    private suspend fun runResolutionLoop(config: EndpointConfig?, network: NetworkType) {
+        if (config == null) {
+            _state.value = ConnectionState.NotConfigured
+            return
+        }
+        if (network == NetworkType.NONE) {
+            _state.value = ConnectionState.Offline
+            return
+        }
+        var retryDelay = 5_000L
+        while (true) {
+            val keepCurrent = (_state.value as? ConnectionState.Connected)
+            if (keepCurrent == null) _state.value = ConnectionState.Resolving(network)
+            val result = resolveOnce(config, network)
+            if (result is ConnectionState.Connected) {
+                _state.value = result
+                // While on WAN at home, keep checking whether the LAN endpoint came back.
+                if (EndpointPolicy.shouldTryUpgradeToLan(config, network, result.endpoint.kind)) {
+                    upgradeLoop(config, network)
+                }
+                return
+            }
+            _state.value = result
+            delay(retryDelay)
+            retryDelay = (retryDelay * 2).coerceAtMost(60_000L)
+        }
+    }
+
+    private suspend fun upgradeLoop(config: EndpointConfig, network: NetworkType) {
+        val lan = config.lan ?: return
+        while (true) {
+            delay(60_000L)
+            val probe = prober.probe(lan, EndpointPolicy.probeTimeoutMs(EndpointKind.LAN))
+            if (probe is ProbeResult.Reachable && EndpointPolicy.sameServer(probe.info.id, config.serverId)) {
+                _state.value = connected(EndpointKind.LAN, lan, probe, network)
+                return
+            }
+        }
+    }
+
+    private suspend fun resolveOnce(config: EndpointConfig, network: NetworkType): ConnectionState {
+        val candidates = EndpointPolicy.candidates(config, network)
+        if (candidates.isEmpty()) {
+            return ConnectionState.Unreachable(network, emptyList(), AppError.ServerUnreachable)
+        }
+        var lastError: AppError = AppError.ServerUnreachable
+        for (candidate in candidates) {
+            when (val probe = prober.probe(candidate.url, EndpointPolicy.probeTimeoutMs(candidate.kind))) {
+                is ProbeResult.Reachable -> {
+                    if (EndpointPolicy.sameServer(probe.info.id, config.serverId)) {
+                        return connected(candidate.kind, candidate.url, probe, network)
+                    }
+                    lastError = AppError.WrongServer
+                }
+                is ProbeResult.Failed -> lastError = probe.error
+            }
+        }
+        return ConnectionState.Unreachable(network, candidates.map { it.kind }, lastError)
+    }
+
+    private fun connected(kind: EndpointKind, url: HttpUrl, probe: ProbeResult.Reachable, network: NetworkType) =
+        ConnectionState.Connected(
+            endpoint = ActiveEndpoint(kind, url, probe.latencyMs, probe.info.serverName, probe.info.version),
+            network = network,
+            generation = generation.incrementAndGet(),
+        )
+
+    fun currentEndpoint(): HttpUrl? = (state.value as? ConnectionState.Connected)?.endpoint?.url
+
+    fun currentGeneration(): Long = (state.value as? ConnectionState.Connected)?.generation ?: -1L
+
+    /** Manual "reconnect". */
+    fun refresh() {
+        refreshTick.value = refreshTick.value + 1
+    }
+
+    /**
+     * Called by the HTTP layer when a request to [url] failed with a connectivity error.
+     * Re-resolves once per generation, so a burst of failures triggers a single probe round.
+     */
+    fun reportFailure(url: HttpUrl) {
+        val current = state.value as? ConnectionState.Connected ?: return
+        if (current.endpoint.url != url) return
+        if (failureReportedForGeneration == current.generation) return
+        failureReportedForGeneration = current.generation
+        _state.value = ConnectionState.Resolving(current.network)
+        refresh()
+    }
+
+    /** Waits (blocking, for OkHttp threads) until an endpoint is available. */
+    fun awaitEndpointBlocking(timeoutMs: Long): HttpUrl? {
+        currentEndpoint()?.let { return it }
+        if (state.value == ConnectionState.NotConfigured) return null
+        return runBlocking {
+            withTimeoutOrNull(timeoutMs) {
+                (state.first { it is ConnectionState.Connected } as ConnectionState.Connected).endpoint.url
+            }
+        }
+    }
+
+    /** Waits for a resolution newer than [afterGeneration] (used to retry a failed request). */
+    fun awaitNewerEndpointBlocking(afterGeneration: Long, timeoutMs: Long): HttpUrl? = runBlocking {
+        withTimeoutOrNull(timeoutMs) {
+            (state.first { it is ConnectionState.Connected && it.generation > afterGeneration }
+                as ConnectionState.Connected).endpoint.url
+        }
+    }
+
+    /** Suspending variant for coroutines (e.g. the player waiting to resume after a network change). */
+    suspend fun awaitConnected(timeoutMs: Long): ConnectionState.Connected? = withTimeoutOrNull(timeoutMs) {
+        state.first { it is ConnectionState.Connected } as ConnectionState.Connected
+    }
+
+    fun lastKnownConfig(): EndpointConfig? = lastConfig
+}

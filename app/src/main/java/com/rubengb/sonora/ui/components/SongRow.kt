@@ -1,0 +1,227 @@
+package com.rubengb.sonora.ui.components
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.rubengb.sonora.core.formatDuration
+import com.rubengb.sonora.domain.model.Song
+import com.rubengb.sonora.ui.theme.Sonora
+
+/**
+ * Song row used in every list. Swipe right → add to queue, swipe left → favourite (with haptic
+ * feedback); the same actions are available in the "…" menu and as TalkBack custom actions so
+ * gestures are never the only way to reach them.
+ */
+@Composable
+fun SongRow(
+    song: Song,
+    onClick: () -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+    isCurrent: Boolean = false,
+    isPlaying: Boolean = false,
+    isFavorite: Boolean = song.isFavorite,
+    showArtwork: Boolean = true,
+    leadingNumber: Int? = null,
+    subtitle: String = song.artistLine,
+    onQueue: (() -> Unit)? = null,
+    onToggleFavorite: (() -> Unit)? = null,
+) {
+    val haptics = LocalHapticFeedback.current
+    val colors = Sonora.colors
+    val content: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.background)
+                .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .semantics(mergeDescendants = true) {
+                    customActions = listOfNotNull(
+                        onQueue?.let { CustomAccessibilityAction("Añadir a la cola") { it(); true } },
+                        onToggleFavorite?.let {
+                            CustomAccessibilityAction(if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos") { it(); true }
+                        },
+                    )
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            when {
+                showArtwork -> Box(Modifier.size(52.dp)) {
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                    if (isCurrent) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color.Black.copy(alpha = 0.45f)),
+                            contentAlignment = Alignment.Center,
+                        ) { PlayingIndicator(isPlaying, color = Color.White) }
+                    }
+                }
+                leadingNumber != null -> Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
+                    if (isCurrent) PlayingIndicator(isPlaying, color = colors.accent)
+                    else Text(leadingNumber.toString(), style = MaterialTheme.typography.bodyMedium, color = colors.textTertiary)
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    song.title,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    color = if (isCurrent) colors.accent else colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isFavorite) {
+                Icon(Icons.Rounded.Favorite, contentDescription = "Favorito", tint = colors.accent, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            if (song.durationMs > 0) {
+                Text(formatDuration(song.durationMs), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary)
+            }
+            IconButton(onClick = onMore) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones para ${song.title}", tint = colors.textSecondary)
+            }
+        }
+    }
+
+    if (onQueue == null && onToggleFavorite == null) {
+        Box(modifier) { content() }
+        return
+    }
+
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onQueue?.invoke()
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onToggleFavorite?.invoke()
+                }
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            false // always snap back: these are actions, not dismissals
+        },
+        positionalThreshold = { distance -> distance * 0.35f },
+    )
+    SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        enableDismissFromStartToEnd = onQueue != null,
+        enableDismissFromEndToStart = onToggleFavorite != null,
+        backgroundContent = {
+            val direction = state.dismissDirection
+            val (bg, icon, label, alignment) = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> Quad(colors.accentSecondary, Icons.AutoMirrored.Rounded.PlaylistAdd, "A la cola", Alignment.CenterStart)
+                SwipeToDismissBoxValue.EndToStart -> Quad(
+                    colors.accent,
+                    if (isFavorite) Icons.Rounded.FavoriteBorder else Icons.Rounded.Favorite,
+                    if (isFavorite) "Quitar" else "Favorito",
+                    Alignment.CenterEnd,
+                )
+                else -> Quad(Color.Transparent, null, "", Alignment.Center)
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(bg)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = alignment,
+            ) {
+                if (icon != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(icon, contentDescription = null, tint = Color.White)
+                        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        },
+    ) { content() }
+}
+
+private data class Quad(val a: Color, val b: ImageVector?, val c: String, val d: Alignment)
+
+/** Animated equalizer bars shown next to the song that is playing. */
+@Composable
+fun PlayingIndicator(isPlaying: Boolean, color: Color, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "bars")
+    val reduce = Sonora.visual.reduceMotion
+    Row(
+        modifier = modifier.height(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        listOf(420, 300, 520).forEachIndexed { i, duration ->
+            val fraction by transition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(duration + i * 40), RepeatMode.Reverse),
+                label = "bar$i",
+            )
+            val h = if (isPlaying && !reduce) fraction else 0.35f + 0.2f * i
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .fillMaxHeight(h.coerceIn(0.1f, 1f))
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(color)
+            )
+        }
+    }
+}

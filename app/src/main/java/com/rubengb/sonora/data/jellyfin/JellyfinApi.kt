@@ -1,0 +1,149 @@
+package com.rubengb.sonora.data.jellyfin
+
+import com.rubengb.sonora.data.jellyfin.dto.AuthenticateByNameRequest
+import com.rubengb.sonora.data.jellyfin.dto.AuthenticationResult
+import com.rubengb.sonora.data.jellyfin.dto.BaseItemDto
+import com.rubengb.sonora.data.jellyfin.dto.ClientCapabilitiesDto
+import com.rubengb.sonora.data.jellyfin.dto.CreatePlaylistRequest
+import com.rubengb.sonora.data.jellyfin.dto.ItemCountsDto
+import com.rubengb.sonora.data.jellyfin.dto.ItemsResult
+import com.rubengb.sonora.data.jellyfin.dto.LyricDto
+import com.rubengb.sonora.data.jellyfin.dto.PlaybackProgressInfoDto
+import com.rubengb.sonora.data.jellyfin.dto.PlaybackStopInfoDto
+import com.rubengb.sonora.data.jellyfin.dto.PlaylistCreationResult
+import com.rubengb.sonora.data.jellyfin.dto.PublicSystemInfo
+import com.rubengb.sonora.data.jellyfin.dto.UpdatePlaylistRequest
+import com.rubengb.sonora.data.jellyfin.dto.UserDto
+import com.rubengb.sonora.data.jellyfin.dto.UserItemDataDto
+import okhttp3.RequestBody
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+import retrofit2.http.QueryMap
+
+/**
+ * Jellyfin REST API (routes available since 10.9, verified against 12.1).
+ * Base URL is the virtual host; [com.rubengb.sonora.data.network.EndpointInterceptor]
+ * rewrites every call to the currently active LAN/WAN endpoint.
+ */
+interface JellyfinApi {
+
+    @GET("System/Info/Public")
+    suspend fun publicInfo(): PublicSystemInfo
+
+    @POST("Users/AuthenticateByName")
+    suspend fun authenticateByName(@Body body: AuthenticateByNameRequest): AuthenticationResult
+
+    @GET("Users/Me")
+    suspend fun me(): UserDto
+
+    @POST("Sessions/Logout")
+    suspend fun logout(): Response<Unit>
+
+    @POST("Sessions/Capabilities/Full")
+    suspend fun reportCapabilities(@Body body: ClientCapabilitiesDto): Response<Unit>
+
+    @GET("Items")
+    suspend fun items(@QueryMap query: Map<String, String>): ItemsResult
+
+    @GET("Items/{id}")
+    suspend fun item(
+        @Path("id") id: String,
+        @Query("userId") userId: String,
+    ): BaseItemDto
+
+    @GET("Items/Counts")
+    suspend fun itemCounts(@Query("userId") userId: String): ItemCountsDto
+
+    @GET("Artists/AlbumArtists")
+    suspend fun albumArtists(@QueryMap query: Map<String, String>): ItemsResult
+
+    @GET("Artists")
+    suspend fun artists(@QueryMap query: Map<String, String>): ItemsResult
+
+    @GET("MusicGenres")
+    suspend fun musicGenres(@QueryMap query: Map<String, String>): ItemsResult
+
+    @GET("Items/{id}/Similar")
+    suspend fun similar(
+        @Path("id") id: String,
+        @QueryMap query: Map<String, String>,
+    ): ItemsResult
+
+    @GET("Items/{id}/InstantMix")
+    suspend fun instantMix(
+        @Path("id") id: String,
+        @QueryMap query: Map<String, String>,
+    ): ItemsResult
+
+    @POST("UserFavoriteItems/{id}")
+    suspend fun markFavorite(@Path("id") id: String, @Query("userId") userId: String): UserItemDataDto
+
+    @DELETE("UserFavoriteItems/{id}")
+    suspend fun unmarkFavorite(@Path("id") id: String, @Query("userId") userId: String): UserItemDataDto
+
+    // ---- Playlists ----
+
+    @GET("Playlists/{id}/Items")
+    suspend fun playlistItems(
+        @Path("id") id: String,
+        @QueryMap query: Map<String, String>,
+    ): ItemsResult
+
+    @POST("Playlists")
+    suspend fun createPlaylist(@Body body: CreatePlaylistRequest): PlaylistCreationResult
+
+    @POST("Playlists/{id}")
+    suspend fun updatePlaylist(@Path("id") id: String, @Body body: UpdatePlaylistRequest): Response<Unit>
+
+    @POST("Playlists/{id}/Items")
+    suspend fun addToPlaylist(
+        @Path("id") id: String,
+        @Query("ids") ids: String,
+        @Query("userId") userId: String,
+    ): Response<Unit>
+
+    @DELETE("Playlists/{id}/Items")
+    suspend fun removeFromPlaylist(
+        @Path("id") id: String,
+        @Query("entryIds") entryIds: String,
+    ): Response<Unit>
+
+    @POST("Playlists/{id}/Items/{entryId}/Move/{newIndex}")
+    suspend fun movePlaylistItem(
+        @Path("id") id: String,
+        @Path("entryId") entryId: String,
+        @Path("newIndex") newIndex: Int,
+    ): Response<Unit>
+
+    @DELETE("Items/{id}")
+    suspend fun deleteItem(@Path("id") id: String): Response<Unit>
+
+    /** Requires administrator rights on the server. Body: base64 encoded image. */
+    @POST("Items/{id}/Images/Primary")
+    suspend fun uploadPrimaryImage(@Path("id") id: String, @Body base64Image: RequestBody): Response<Unit>
+
+    /** A user may update their own profile picture. Body: base64 encoded image. */
+    @POST("UserImage")
+    suspend fun uploadUserImage(@Query("userId") userId: String, @Body base64Image: RequestBody): Response<Unit>
+
+    // ---- Lyrics ----
+
+    @GET("Audio/{id}/Lyrics")
+    suspend fun lyrics(@Path("id") id: String): LyricDto
+
+    // ---- Playstate ----
+
+    @POST("Sessions/Playing")
+    suspend fun reportPlaybackStart(@Body body: PlaybackProgressInfoDto): Response<Unit>
+
+    @POST("Sessions/Playing/Progress")
+    suspend fun reportPlaybackProgress(@Body body: PlaybackProgressInfoDto): Response<Unit>
+
+    @POST("Sessions/Playing/Stopped")
+    suspend fun reportPlaybackStopped(@Body body: PlaybackStopInfoDto): Response<Unit>
+}

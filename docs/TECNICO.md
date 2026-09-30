@@ -1,0 +1,103 @@
+# Sonora — documentación técnica
+
+## Arquitectura
+
+```
+app/src/main/java/com/rubengb/sonora/
+├── SonoraApp.kt / MainActivity.kt
+├── di/AppContainer.kt          ← inyección de dependencias manual (un grafo por proceso)
+├── core/                       ← errores comprensibles (AppError), utilidades de tiempo
+├── domain/
+│   ├── model/                  ← Song, Album, Artist, Playlist, Lyrics, FileAudioInfo…
+│   └── mapper/                 ← DTO de Jellyfin → modelos de dominio
+├── data/
+│   ├── jellyfin/               ← API REST (Retrofit + kotlinx.serialization), DTOs, URLs, cabecera de auth
+│   ├── network/                ← host virtual, interceptores, monitor de red, EndpointManager (LAN/WAN)
+│   ├── session/                ← login, token cifrado con Android Keystore (AES-GCM)
+│   ├── settings/               ← ajustes (DataStore)
+│   ├── cache/                  ← caché JSON en disco (stale-while-revalidate)
+│   ├── repository/             ← biblioteca, playlists, letras, usuario, favoritos, paginación
+│   └── sync/                   ← WebSocket de Jellyfin (LibraryChanged, UserDataChanged)
+├── player/
+│   ├── PlaybackService.kt      ← MediaLibraryService: ExoPlayer + MediaSession + Android Auto
+│   ├── PlayerConnection.kt     ← MediaController para la UI (StateFlow)
+│   ├── StreamResolver.kt       ← original vs transcodificado (HLS)
+│   ├── BrowseTree.kt           ← árbol de navegación de Android Auto
+│   ├── ArtworkProvider.kt      ← portadas como content:// (notificación, Auto)
+│   ├── QueuePersistence.kt, PlaybackReporter.kt
+│   ├── audio/                  ← crossfade, normalización, EQ, diagnóstico de salida y bit-perfect
+│   └── scrobble/               ← punto de extensión para scrobbling
+└── ui/                         ← Compose: theme, components, navigation y una carpeta por pantalla
+```
+
+Patrón: pantallas Compose + ViewModel + `StateFlow`; repositorios como única fuente de datos;
+la UI nunca toca ExoPlayer (usa `MediaController`), así app, notificación, Bluetooth y Android Auto
+controlan el mismo reproductor.
+
+## API de Jellyfin utilizada (verificada contra el código de Jellyfin 12.1)
+
+| Uso | Endpoint |
+| --- | --- |
+| Descubrir/verificar servidor | `GET /System/Info/Public` (Id del servidor) |
+| Login | `POST /Users/AuthenticateByName` `{Username, Pw}` → `AccessToken` |
+| Auth en cada petición | `Authorization: MediaBrowser Client=…, Device=…, DeviceId=…, Version=…, Token=…` |
+| Usuario | `GET /Users/Me`, `POST /UserImage` (foto) |
+| Biblioteca | `GET /Items` (`includeItemTypes`, `sortBy`, `filters`, `genreIds`, `years`, `searchTerm`, paginación) |
+| Artistas / géneros | `GET /Artists/AlbumArtists`, `GET /Artists`, `GET /MusicGenres` |
+| Relacionados | `GET /Items/{id}/Similar`, `GET /Items/{id}/InstantMix` |
+| Favoritos | `POST/DELETE /UserFavoriteItems/{id}` |
+| Playlists | `POST /Playlists`, `GET/POST/DELETE /Playlists/{id}/Items`, `POST /Playlists/{id}/Items/{entryId}/Move/{index}`, `POST /Playlists/{id}` |
+| Portadas | `GET /Items/{id}/Images/Primary?tag=…`; subida `POST /Items/{id}/Images/Primary` (admin) |
+| Streaming original | `GET /Audio/{id}/stream?static=true` |
+| Transcodificación | `GET /Audio/{id}/master.m3u8` (HLS, AAC) |
+| Letras | `GET /Audio/{id}/Lyrics` → `Lyrics[].Start` (ticks) y `Cues[]` por palabra (10.11+) |
+| Reproducción | `POST /Sessions/Playing`, `/Sessions/Playing/Progress`, `/Sessions/Playing/Stopped` |
+| Tiempo real | WebSocket `/socket` (`ForceKeepAlive` ↔ `KeepAlive`, `LibraryChanged`, `UserDataChanged`) |
+
+Metadata técnica: `MediaSources[].MediaStreams[Type=Audio]` → `Codec`, `Profile`, `BitRate`,
+`BitDepth`, `SampleRate`, `Channels`, `ChannelLayout`, `AudioSpatialFormat` (Jellyfin lo deriva del
+perfil de ffprobe: «Dolby Atmos» / «DTS:X»). Normalización: `NormalizationGain` (pista, de
+REPLAYGAIN_TRACK_GAIN o `-18 − LUFS`) y `AlbumNormalizationGain` (álbum, Jellyfin 12).
+
+## Red: LAN/WAN sin reiniciar nada
+
+Todas las URLs de la app (API, audio, imágenes, WebSocket) usan el host virtual
+`sonora-server.invalid`. `EndpointInterceptor` lo sustituye por el endpoint activo (incluido un
+prefijo de ruta como `/jellyfin`). `EndpointManager`:
+
+1. Escucha la red por defecto (`ConnectivityManager.registerDefaultNetworkCallback`).
+2. Ordena candidatos según red y modo (`EndpointPolicy`).
+3. Verifica cada candidato con `/System/Info/Public` **y compara el Id del servidor**.
+4. Si una petición falla por conectividad, re-resuelve una sola vez por generación y el
+   interceptor reintenta la petición idempotente en el nuevo endpoint.
+5. Estando en WAN con Wi-Fi, comprueba cada 60 s si la LAN vuelve.
+
+El reproductor usa un búfer de hasta 120 s / 48 MB y una política de reintentos de ~40 s; si aun así
+falla por red, el servicio espera a que haya endpoint y hace `prepare()` en la misma posición.
+
+## Tests
+
+`./gradlew testDebugUnitTest`
+
+- `EndpointPolicyTest`, `EndpointManagerTest`: Wi-Fi → datos, datos → Wi-Fi, servidor LAN caído,
+  otro servidor en la misma IP, pérdida y recuperación de conexión, reintentos, vuelta a LAN.
+- `InterceptorFailoverTest` (MockWebServer): una petición que falla en LAN se reintenta en WAN con el
+  prefijo y la cabecera de auth; el token nunca se envía a otros hosts; detección de 401.
+- `JellyfinApiContractTest`: rutas y parámetros de biblioteca, favoritos, playlists, letras, informes.
+- `AudioQualityTest`, `LyricsTest`, `MappersAndAudioTest`: etiquetas de calidad verificables,
+  Atmos ≠ multicanal, sincronización de letras, normalización sin amplificación, reglas de crossfade,
+  persistencia de la cola, decisión original/transcodificado.
+
+Las pruebas de reproducción real, MediaSession, Bluetooth y Android Auto necesitan un dispositivo;
+ver la lista de comprobación manual más abajo.
+
+## Lista de comprobación manual (dispositivo real)
+
+1. Login con LAN y WAN → ambas verificadas.
+2. Reproducir un álbum FLAC; comprobar gapless entre pistas de un directo.
+3. Durante una canción: apagar el Wi-Fi → sigue sonando (WAN). Volver a encenderlo → vuelve a LAN.
+4. Bloquear pantalla, usar la notificación y los botones de unos auriculares Bluetooth.
+5. Desconectar auriculares → pausa. Reconectar (con la opción activada) → continúa.
+6. Android Auto (o *Desktop Head Unit*): navegar por playlists/álbumes/artistas y reproducir.
+7. Marcar un favorito desde la web de Jellyfin → se refleja en la app sin reiniciar.
+8. Cerrar la app por completo y abrirla → la cola y la posición siguen ahí.

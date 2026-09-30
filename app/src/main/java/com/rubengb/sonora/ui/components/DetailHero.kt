@@ -1,0 +1,208 @@
+package com.rubengb.sonora.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.rubengb.sonora.domain.model.ArtworkRef
+import com.rubengb.sonora.ui.navigation.LayoutClass
+import com.rubengb.sonora.ui.navigation.LocalLayoutClass
+import com.rubengb.sonora.ui.theme.ArtworkColors
+import com.rubengb.sonora.ui.theme.Sonora
+import com.rubengb.sonora.ui.theme.glass
+
+/**
+ * Immersive header for album / artist / playlist / genre pages: large artwork over a backdrop
+ * derived from it, title, contextual subtitle and the primary actions.
+ */
+@Composable
+fun DetailHero(
+    artwork: ArtworkRef?,
+    colors: ArtworkColors,
+    title: String,
+    subtitle: String?,
+    meta: String?,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    localCover: String? = null,
+    circular: Boolean = false,
+    placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
+    onSubtitleClick: (() -> Unit)? = null,
+    badges: @Composable RowScope.() -> Unit = {},
+    actions: @Composable RowScope.() -> Unit,
+) {
+    val wide = LocalLayoutClass.current != LayoutClass.COMPACT
+    Box(modifier.fillMaxWidth()) {
+        ArtworkBackdrop(artwork, colors, height = if (wide) 400.dp else 520.dp, localPath = localCover)
+        Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = Color.White)
+                    }
+                } else {
+                    Spacer(Modifier.height(48.dp))
+                }
+            }
+            val art: @Composable (Modifier) -> Unit = { m ->
+                Artwork(
+                    ref = artwork,
+                    localPath = localCover,
+                    contentDescription = "Portada de $title",
+                    modifier = m.shadow(24.dp, if (circular) CircleShape else RoundedCornerShape(18.dp), ambientColor = colors.vibrant, spotColor = colors.vibrant),
+                    size = ArtSize.LARGE,
+                    shape = if (circular) CircleShape else RoundedCornerShape(18.dp),
+                    placeholderIcon = placeholderIcon,
+                )
+            }
+            if (wide) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    art(Modifier.size(260.dp))
+                    Spacer(Modifier.width(28.dp))
+                    Column(Modifier.weight(1f)) {
+                        HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges)
+                        Spacer(Modifier.height(16.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
+                    }
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    art(Modifier.size(248.dp))
+                    Spacer(Modifier.height(20.dp))
+                    HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges)
+                    Spacer(Modifier.height(16.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.HeroTexts(
+    title: String,
+    subtitle: String?,
+    meta: String?,
+    onSubtitleClick: (() -> Unit)?,
+    colors: ArtworkColors,
+    align: TextAlign,
+    badges: @Composable RowScope.() -> Unit,
+) {
+    val horizontal = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start
+    Text(
+        title,
+        style = MaterialTheme.typography.headlineMedium,
+        color = Color.White,
+        textAlign = align,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.align(horizontal).semantics { heading() },
+    )
+    if (!subtitle.isNullOrBlank()) {
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.vibrant,
+            textAlign = align,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(horizontal)
+                .padding(top = 4.dp)
+                .then(if (onSubtitleClick != null) Modifier.clickable(role = Role.Button, onClick = onSubtitleClick) else Modifier),
+        )
+    }
+    if (!meta.isNullOrBlank()) {
+        Text(
+            meta,
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.White.copy(alpha = 0.7f),
+            textAlign = align,
+            modifier = Modifier.align(horizontal).padding(top = 4.dp),
+        )
+    }
+    Row(Modifier.align(horizontal).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = badges)
+}
+
+@Composable
+fun PlayButton(onClick: () -> Unit, label: String = "Reproducir", enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+        shape = RoundedCornerShape(50),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+    ) {
+        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+@Composable
+fun ShuffleButton(onClick: () -> Unit, enabled: Boolean = true) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.16f), contentColor = Color.White),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        Icon(Icons.Rounded.Shuffle, contentDescription = null)
+        Spacer(Modifier.width(6.dp))
+        Text("Aleatorio", style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+@Composable
+fun FavoriteIconButton(isFavorite: Boolean, onToggle: () -> Unit, tint: Color = Color.White) {
+    IconButton(onClick = onToggle, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
+        Icon(
+            if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+            tint = if (isFavorite) Sonora.colors.accent else tint,
+        )
+    }
+}
