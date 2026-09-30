@@ -99,6 +99,13 @@ class EndToEndTest {
         it.config.getOrNull(SemanticsActions.OnClick)?.label == label
     }
 
+    private fun setPlaying(playing: Boolean) {
+        if (container.player.state.value.isPlaying != playing) {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { container.player.togglePlayPause() }
+        }
+        waitFor(if (playing) "playback resumed" else "playback paused", 20_000) { container.player.state.value.isPlaying == playing }
+    }
+
     private fun endpointKind(): EndpointKind? = (container.endpoints.state.value as? ConnectionState.Connected)?.endpoint?.kind
 
     @Test
@@ -134,24 +141,6 @@ class EndToEndTest {
         Thread.sleep(3_000)
         assertTrue("position must advance", container.player.position.value > p0 + 1_500)
         screenshot("04_album_playing")
-
-        // ---- Full player, lyrics, profile (visual checks, published as screenshots)
-        ui("full player") {
-            compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
-            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Mostrar letra").fetchSemanticsNodes().isNotEmpty() }
-            screenshot("05_player")
-            compose.onAllNodesWithContentDescription("Mostrar letra")[0].performClick()
-            screenshot("06_lyrics")
-            compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
-        }
-        ui("profile") {
-            compose.onAllNodesWithText("Perfil")[0].performClick()
-            screenshot("07_profile")
-        }
-        ui("home again") {
-            compose.onAllNodesWithText("Inicio")[0].performClick()
-            screenshot("08_home_playing")
-        }
 
         // ---- Verified technical metadata
         step("quality")
@@ -203,6 +192,27 @@ class EndToEndTest {
         runBlocking { container.offline.downloadSongs(listOf(albumSongs[2])) }
         waitFor("download completes", 90_000) { albumSongs[2].id in container.offline.downloadedIds.value }
         assertTrue("download is playable locally", container.offline.localSource(albumSongs[2].id) != null)
+        // ---- Visual tour, paused: on a 2-core emulator with software rendering the UI never
+        // reaches "idle" while the progress bar updates, which Compose tests require.
+        setPlaying(false)
+        // ---- Full player, lyrics, profile (visual checks, published as screenshots)
+        ui("full player") {
+            compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Mostrar letra").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("05_player")
+            compose.onAllNodesWithContentDescription("Mostrar letra")[0].performClick()
+            screenshot("06_lyrics")
+            compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
+        }
+        ui("profile") {
+            compose.onAllNodesWithText("Perfil")[0].performClick()
+            screenshot("07_profile")
+        }
+        ui("home again") {
+            compose.onAllNodesWithText("Inicio")[0].performClick()
+            screenshot("08_home_playing")
+        }
+
         ui("offline screen") {
             compose.onAllNodesWithText("Biblioteca")[0].performClick()
             compose.onAllNodesWithContentDescription("Disponible sin conexión")[0].performClick()
@@ -210,6 +220,8 @@ class EndToEndTest {
             screenshot("09_offline")
             compose.onAllNodesWithText("Inicio")[0].performClick()
         }
+
+        setPlaying(true)
 
         // ---- Wi-Fi → mobile data while a song is playing
         step("wifi off")

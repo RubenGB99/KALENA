@@ -124,8 +124,11 @@ class EndpointManager(
 
     private suspend fun upgradeLoop(config: EndpointConfig, network: NetworkType) {
         val lan = config.lan ?: return
+        // Just after joining a Wi-Fi the LAN often is not routable for a few seconds, so check
+        // again soon, then back off to once a minute.
+        var attempt = 0
         while (true) {
-            delay(60_000L)
+            delay(UPGRADE_DELAYS.getOrElse(attempt++) { 60_000L })
             val probe = prober.probe(lan, EndpointPolicy.probeTimeoutMs(EndpointKind.LAN))
             if (probe is ProbeResult.Reachable && EndpointPolicy.sameServer(probe.info.id, config.serverId)) {
                 _state.value = connected(EndpointKind.LAN, lan, probe, network)
@@ -208,4 +211,8 @@ class EndpointManager(
     }
 
     fun lastKnownConfig(): EndpointConfig? = lastConfig
+
+    private companion object {
+        val UPGRADE_DELAYS = listOf(8_000L, 15_000L, 30_000L)
+    }
 }
