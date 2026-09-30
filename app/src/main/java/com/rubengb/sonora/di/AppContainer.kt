@@ -144,11 +144,11 @@ class AppContainer(private val app: Application) {
     // ---- Playback
     val playerState = PlayerSharedState()
     val mediaCaches = com.rubengb.sonora.player.cache.MediaCaches(app, settings, appScope)
-    val playerFactory = PlayerFactory(app, httpClient) { cachingSources.playback }
-    val cachingSources by lazy {
+    val playerFactory: PlayerFactory = PlayerFactory(app, httpClient) { cachingSources.playback }
+    val cachingSources: com.rubengb.sonora.player.cache.CachingDataSources by lazy {
         com.rubengb.sonora.player.cache.CachingDataSources(mediaCaches, settings, playerFactory.networkDataSourceFactory)
     }
-    val offline by lazy {
+    val offline: com.rubengb.sonora.offline.OfflineManager by lazy {
         com.rubengb.sonora.offline.OfflineManager(app, mediaCaches, playerFactory.networkDataSourceFactory, httpClient, settings, networkMonitor, lyrics, identity, json, appScope)
     }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
