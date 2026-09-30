@@ -34,9 +34,14 @@ ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=880:duration=30" \
 docker run -d --name jellyfin -p 8096:8096 -v "$PWD/e2e/media:/media:ro" "$IMAGE"
 
 echo "Waiting for Jellyfin…"
-for i in $(seq 1 240); do
-  if curl -sf "$BASE/System/Info/Public" >/dev/null; then break; fi
-  sleep 2
+# On busy CI runners Jellyfin sometimes stalls during start-up: restart it once if needed.
+for attempt in 1 2; do
+  for i in $(seq 1 120); do
+    if curl -sf -m 5 "$BASE/System/Info/Public" >/dev/null; then break 2; fi
+    sleep 2
+  done
+  echo "Jellyfin did not start, restarting the container (attempt $attempt)"
+  docker restart jellyfin
 done
 curl -sf "$BASE/System/Info/Public"; echo
 # /System/Info/Public answers while the server is still finishing its start-up; the wizard
