@@ -15,6 +15,9 @@ export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 
+# GitHub runners are short of disk: remove toolchains the test does not need.
+sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$SDK/ndk" /usr/local/lib/android/sdk/ndk 2>/dev/null || true
+
 {
   echo "== diagnostics"
   ls -l /dev/kvm || echo "no /dev/kvm"
@@ -24,20 +27,20 @@ mkdir -p "$ANDROID_AVD_HOME"
 echo "Installing $IMAGE" | tee -a "$OUT/diag.txt"
 yes | "$SDKMANAGER" --install "emulator" "platform-tools" "$IMAGE" > "$OUT/sdkmanager.log" 2>&1 || true
 echo "no" | "$AVDMANAGER" create avd -n e2e -k "$IMAGE" -d pixel_6 --force >> "$OUT/diag.txt" 2>&1
-printf 'hw.ramSize=4096\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/e2e.avd/config.ini"
+printf 'hw.ramSize=3072\nhw.cpu.ncore=2\ndisk.dataPartition.size=3G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/e2e.avd/config.ini"
 
 emulator -avd e2e -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none \
-  -camera-front none -accel on > "$OUT/emulator.log" 2>&1 &
+  -camera-front none -accel on -no-metrics > "$OUT/emulator.log" 2>&1 &
 EMU_PID=$!
 
 echo "Waiting for boot…" | tee -a "$OUT/diag.txt"
-timeout 900 adb wait-for-device || echo "wait-for-device timed out" | tee -a "$OUT/diag.txt"
 BOOTED=0
-for i in $(seq 1 180); do
-  if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then BOOTED=1; break; fi
+for i in $(seq 1 240); do
   if ! kill -0 $EMU_PID 2>/dev/null; then echo "emulator process exited" | tee -a "$OUT/diag.txt"; break; fi
+  if [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then BOOTED=1; break; fi
   sleep 5
 done
+df -h . | tail -1 >> "$OUT/diag.txt"
 echo "booted=$BOOTED after ~$((i * 5)) s" | tee -a "$OUT/diag.txt"
 if [ "$BOOTED" != 1 ]; then
   adb logcat -d > "$OUT/logcat.txt" 2>&1 || true
