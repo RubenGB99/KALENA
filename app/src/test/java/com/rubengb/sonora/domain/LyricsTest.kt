@@ -53,6 +53,45 @@ class LyricsTest {
     }
 
     @Test
+    fun gluedWordCuesAreRespaced() {
+        // What Jellyfin returns for "<..>Gemstones <..>in <..>the <..>teeth, <..>and": text without spaces.
+        val text = "Gemstonesintheteeth,and"
+        val lyrics = parse(
+            """{"Lyrics":[{"Text":"$text","Start":10000000,"Cues":[
+                {"Position":0,"EndPosition":9,"Start":10000000},
+                {"Position":9,"EndPosition":11,"Start":11000000},
+                {"Position":11,"EndPosition":14,"Start":12000000},
+                {"Position":14,"EndPosition":19,"Start":13000000},
+                {"Position":20,"EndPosition":23,"Start":14000000}]}]}"""
+        )!!
+        val line = lyrics.lines[0]
+        assertEquals("Gemstones in the teeth, and", line.text)
+        assertEquals(listOf("Gemstones", "in", "the", "teeth", "and"), line.cues.map { line.text.substring(it.startChar, it.endChar) })
+        assertEquals(LyricsSync.WORD, lyrics.sync)
+    }
+
+    @Test
+    fun properlySpacedCuesAreUntouched() {
+        val lyrics = parse(
+            """{"Lyrics":[{"Text":"Hola mundo","Start":10000000,"Cues":[
+                {"Position":0,"EndPosition":5,"Start":10000000},
+                {"Position":5,"EndPosition":10,"Start":15000000}]}]}"""
+        )!!
+        assertEquals("Hola mundo", lyrics.lines[0].text)
+        assertEquals(5, lyrics.lines[0].cues[1].startChar)
+    }
+
+    @Test
+    fun cjkLyricsAreNotRespaced() {
+        val lyrics = parse(
+            """{"Lyrics":[{"Text":"君の名は","Start":10000000,"Cues":[
+                {"Position":0,"EndPosition":2,"Start":10000000},
+                {"Position":2,"EndPosition":4,"Start":15000000}]}]}"""
+        )!!
+        assertEquals("君の名は", lyrics.lines[0].text)
+    }
+
+    @Test
     fun emptyLyricsAreNull() {
         assertNull(parse("""{"Lyrics":[]}"""))
     }

@@ -39,8 +39,17 @@ for i in $(seq 1 90); do
   sleep 2
 done
 curl -sf "$BASE/System/Info/Public"; echo
+# /System/Info/Public answers while the server is still finishing its start-up; the wizard
+# endpoints may refuse requests for a few more seconds, so every call retries.
+for i in $(seq 1 60); do
+  if curl -sf "$BASE/Startup/Configuration" -H "Authorization: $AUTH" >/dev/null; then break; fi
+  sleep 2
+done
 
-post() { curl -sf -X POST -H "Authorization: $AUTH" -H "Content-Type: application/json" "$@"; }
+post() {
+  curl -sS --fail-with-body --retry 15 --retry-all-errors --retry-delay 2 \
+    -X POST -H "Authorization: $AUTH" -H "Content-Type: application/json" "$@"
+}
 
 post "$BASE/Startup/Configuration" -d '{"UICulture":"es-ES","MetadataCountryCode":"ES","PreferredMetadataLanguage":"es"}'
 curl -sf -H "Authorization: $AUTH" "$BASE/Startup/User" >/dev/null || true
@@ -51,7 +60,7 @@ post "$BASE/Startup/Complete"
 TOKEN=$(post "$BASE/Users/AuthenticateByName" -d "{\"Username\":\"$USER_NAME\",\"Pw\":\"$USER_PASS\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["AccessToken"])')
 TAUTH="$AUTH, Token=\"$TOKEN\""
 
-curl -sf -X POST -H "Authorization: $TAUTH" -H "Content-Type: application/json" \
+curl -sS --fail-with-body --retry 10 --retry-all-errors --retry-delay 2 -X POST -H "Authorization: $TAUTH" -H "Content-Type: application/json" \
   "$BASE/Library/VirtualFolders?name=Music&collectionType=music&refreshLibrary=true" \
   -d '{"LibraryOptions":{"PathInfos":[{"Path":"/media/music"}]}}'
 
