@@ -164,7 +164,7 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
                         Box(Modifier.fillMaxSize().haze(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding)
                         }
-                        AnimatedVisibility(
+                        androidx.compose.animation.AnimatedVisibility(
                             visible = showMini,
                             enter = fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 2 },
                             exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 2 },
