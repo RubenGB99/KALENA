@@ -132,8 +132,18 @@ Internet (Sonora te avisa en Ajustes). La WAN es opcional: sin ella la app funci
 
 ## 9. Cómo usar la app
 
-- **Inicio**: continuar escuchando, recientes, añadidos, mezclas de Jellyfin, favoritos, playlists…
-  (elige las secciones en Ajustes → Secciones de Inicio). Desliza hacia abajo para actualizar.
+- **Inicio**: accesos rápidos a lo último que has escuchado, tus mezclas (del día, favoritas, por
+  género, por década), estados de ánimo, «Vuelve a escuchar», «Hace tiempo que no suenan», «Aún por
+  descubrir», añadidos, playlists… Todo sale de tu servidor (elige las secciones en Ajustes →
+  Secciones de Inicio). Desliza hacia abajo para actualizar.
+- **Barra inferior**: Perfil siempre a la derecha; las otras tres posiciones se eligen en Ajustes →
+  Barra de navegación (Inicio, Buscar, Biblioteca, Canciones, Álbumes, Artistas, Géneros, Playlists,
+  Favoritos o Sin conexión). La app se abre en la posición 1.
+- **Visualización**: en la biblioteca, el botón de cuadrícula elige cómo se ve cada sección (lista,
+  lista compacta, solo texto, cuadrículas, tarjetas, apaisadas…), con columnas y espaciado propios.
+- **Sin conexión**: en una canción, álbum o playlist → «Descargar para escuchar sin conexión».
+  Lo descargado aparece en «Sin conexión» (icono ✓ de la biblioteca) y lleva una marca ✓.
+  Calidad de descarga, «solo Wi-Fi», caché automática y precarga en Ajustes → Caché y descargas.
 - **Buscar**: canciones, álbumes, artistas, playlists y géneros agrupados.
 - **Biblioteca**: pestañas Canciones / Álbumes / Artistas / Géneros / Playlists con búsqueda,
   ordenación y filtros (favoritos, género, año). En tablet, lista a la izquierda y detalle a la derecha.
@@ -215,5 +225,9 @@ Sonora sigue una regla: **nunca muestra como cierto algo que no puede verificar*
 | Singles y EPs | Jellyfin no guarda el tipo de lanzamiento: se deduce del título y del número de pistas. |
 | Scrobbling | Jellyfin registra las reproducciones; los plugins de Jellyfin (Last.fm, ListenBrainz) pueden enviarlas. La app tiene un punto de extensión para añadir otros servicios. |
 | Chromecast | No incluido (la arquitectura lo permite más adelante). No hay botones falsos. |
+| Caché automática | Guarda lo que suena (calidad «Original») hasta el límite elegido; al llenarse borra lo más antiguo. **Nunca** borra descargas: están en un almacén aparte. Las transcodificaciones HLS en streaming no se guardan (cada sesión es distinta). |
+| Precarga | Descarga la siguiente canción de la cola mientras suena la actual (solo calidad «Original»). Con datos móviles solo si lo permites. |
+| Descargas | «Original» guarda el archivo tal cual. 320–96 kbps: la conversión la hace **Jellyfin** (MP3 de bitrate constante); el móvil no recodifica nada. |
+| Sin conexión | Si Jellyfin deja de responder, no se saltan canciones: se reintenta y, si la siguiente está en el móvil, sigue sonando esa. Si fallan varias seguidas, se pausa en lugar de recorrer la cola. |
 
 Más detalles técnicos en [`docs/TECNICO.md`](docs/TECNICO.md).

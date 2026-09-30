@@ -107,3 +107,31 @@ ver la lista de comprobación manual más abajo.
 - `versionName` (en `app/build.gradle.kts`) sigue MAJOR.MINOR.PATCH y se incrementa con cada entrega de cambios: MINOR para funciones o rediseños, PATCH para correcciones.
 - `versionCode` lo pone CI con el número de compilación (`SONORA_VERSION_CODE`), así cada APK puede instalarse encima del anterior.
 - Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras.
+
+## Caché, precarga y descargas (1.2.0)
+
+- `player/cache/MediaCaches`: dos `SimpleCache` separados. `media-auto` (cacheDir, evictor LRU con
+  límite ajustable) y `media-offline` (filesDir, `NoOpCacheEvictor`: solo se borra a mano).
+- `player/cache/CachingDataSources`: descargas (solo lectura) → caché automática (escribe si está
+  activada) → Jellyfin. Solo pasan por la caché las claves estables (`orig:{id}`, `dl{bitrate}:{id}`);
+  el HLS transcodificado va directo a la red como antes. `FLAG_IGNORE_CACHE_ON_ERROR` garantiza que un
+  fallo de caché nunca impide reproducir.
+- `player/cache/Preloader`: `CacheWriter` de la siguiente pista (5 s después de empezar la actual).
+- `offline/OfflineManager` + `SonoraDownloadService`: `DownloadManager` de Media3. Requisito de red
+  `NETWORK_UNMETERED` con «solo Wi-Fi». Metadatos de cada descarga en `DownloadRequest.data`;
+  álbumes/playlists en `files/offline/collections.json`. Portadas en `files/offline/artwork`
+  (usadas automáticamente por `Artwork`) y letras en `files/offline/lyrics`.
+- `StreamResolver`: si una canción está descargada o entera en la caché, se reproduce desde el móvil
+  sea cual sea la calidad de streaming.
+- `PlaybackService`: ante un fallo de red espera 15 s a Jellyfin; si la canción actual no está en el
+  móvil y alguna posterior sí, continúa con esa. Máximo dos saltos automáticos por minuto; al tercero
+  pausa (evita cascadas).
+
+## Preferencias de interfaz (1.2.0)
+
+- Barra inferior: `NavSection` (3 posiciones + Perfil fijo), rutas `SongsRoute`, `AlbumsRoute`…
+  que reutilizan `LibraryScreen` con una sola pestaña.
+- Modos de visualización: `ViewSection` / `ViewMode` / `ViewConfig`, guardados por sección en
+  `view_configs`. Solo se ofrecen los modos compatibles con cada sección.
+- Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
+  y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).
