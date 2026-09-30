@@ -1,0 +1,166 @@
+package com.rubengb.sonora
+
+import android.Manifest
+import android.os.Build
+import android.util.Log
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import com.rubengb.sonora.core.Outcome
+import com.rubengb.sonora.data.network.ConnectionState
+import com.rubengb.sonora.data.network.EndpointKind
+import com.rubengb.sonora.data.repository.LyricsResult
+import com.rubengb.sonora.data.session.SessionState
+import com.rubengb.sonora.domain.model.AudioQualityFormatter
+import com.rubengb.sonora.domain.model.LyricsSync
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.RunWith
+
+/**
+ * End-to-end test against a real Jellyfin server (started by CI in Docker, see e2e/).
+ * LAN = TCP proxy on the host (10.0.2.2:8098), WAN = the server directly (10.0.2.2:8096).
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class EndToEndTest {
+
+    private val permissions: TestRule = if (Build.VERSION.SDK_INT >= 33) {
+        GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+    } else {
+        GrantPermissionRule.grant()
+    }
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(permissions).around(compose)
+
+    private val args = InstrumentationRegistry.getArguments()
+    private val lan = args.getString("jellyfinLan") ?: "http://10.0.2.2:8098"
+    private val wan = args.getString("jellyfinWan") ?: "http://10.0.2.2:8096"
+    private val container get() = (compose.activity.application as SonoraApp).container
+
+    private fun step(name: String) = Log.i("SonoraE2E", "STEP: $name")
+
+    private fun waitFor(what: String, timeoutMs: Long = 30_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            if (condition()) return
+            Thread.sleep(250)
+        }
+        throw AssertionError("Timed out waiting for: $what")
+    }
+
+    private fun shell(cmd: String) {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd).close()
+    }
+
+    private fun endpointKind(): EndpointKind? = (container.endpoints.state.value as? ConnectionState.Connected)?.endpoint?.kind
+
+    @Test
+    fun fullFlow() {
+        // ---- Login through the real UI
+        step("login")
+        compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("login_lan")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("login_lan").performTextInput(lan)
+        compose.onNodeWithTag("login_wan").performTextInput(wan)
+        compose.onNodeWithTag("login_user").performTextInput("tester")
+        compose.onNodeWithTag("login_password").performTextInput("sonora-e2e")
+        compose.onNodeWithTag("login_submit").performClick()
+        waitFor("active session") { container.sessionManager.state.value is SessionState.Active }
+        waitFor("LAN endpoint on Wi-Fi") { endpointKind() == EndpointKind.LAN }
+
+        // ---- Navigate: Library → album → play
+        step("library")
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Biblioteca")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Biblioteca")[0].performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Test Album").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Test Album")[0].performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Track 2").fetchSemanticsNodes().isNotEmpty() }
+        step("play album")
+        compose.onNodeWithText("Reproducir").performClick()
+        waitFor("playback starts", 45_000) { container.player.state.value.isPlaying }
+        assertEquals(3, container.player.state.value.queue.size)
+        val p0 = container.player.position.value
+        Thread.sleep(3_000)
+        assertTrue("position must advance", container.player.position.value > p0 + 1_500)
+
+        // ---- Verified technical metadata
+        step("quality")
+        runBlocking {
+            val hiRes = container.library.search("HiRes Tone").songs.first()
+            val info = container.library.fileInfo(hiRes.id)!!
+            assertEquals(24, info.bitDepth)
+            assertEquals(96_000, info.sampleRate)
+            assertEquals("FLAC • 24-bit/96 kHz • Hi-Res", AudioQualityFormatter.compactLabel(info, null))
+            val cd = container.library.search("Track 3").songs.first()
+            assertEquals("FLAC • 16-bit/44.1 kHz • Lossless", AudioQualityFormatter.compactLabel(container.library.fileInfo(cd.id), null))
+        }
+
+        // ---- Lyrics (word-level cues require Jellyfin 10.11+)
+        step("lyrics")
+        runBlocking {
+            val track1 = container.library.search("Track 1").songs.first { it.title == "Track 1" }
+            val result = container.lyrics.lyricsFor(track1)
+            assertTrue("lyrics found: $result", result is LyricsResult.Found)
+            val lyrics = (result as LyricsResult.Found).lyrics
+            Log.i("SonoraE2E", "lyrics sync = ${lyrics.sync}")
+            assertTrue(lyrics.sync == LyricsSync.WORD || lyrics.sync == LyricsSync.LINE)
+        }
+
+        // ---- Favourites and playlists are written to Jellyfin
+        step("favorites & playlists")
+        runBlocking {
+            val songs = container.library.albumSongs(container.library.search("Test Album").albums.first().id)
+            assertTrue(container.library.setFavorite(songs[0].id, true) is Outcome.Success)
+            assertTrue(container.library.favoriteSongs(false).any { it.id == songs[0].id })
+            assertTrue(container.library.setFavorite(songs[0].id, false) is Outcome.Success)
+
+            val created = container.playlists.create("E2E", songs.take(2).map { it.id })
+            assertTrue(created is Outcome.Success)
+            val id = (created as Outcome.Success).value
+            val items = container.library.playlistSongs(id)
+            assertEquals(2, items.size)
+            assertTrue(container.playlists.removeEntries(id, listOf(items[0].playlistItemId!!)) is Outcome.Success)
+            assertEquals(1, container.library.playlistSongs(id).size)
+            assertTrue(container.playlists.delete(id) is Outcome.Success)
+        }
+
+        // ---- Wi-Fi → mobile data while a song is playing
+        step("wifi off")
+        shell("cmd wifi set-wifi-enabled disabled")
+        waitFor("switch to WAN on mobile data", 45_000) { endpointKind() == EndpointKind.WAN }
+        val p1 = container.player.position.value
+        Thread.sleep(4_000)
+        assertTrue("still playing after Wi-Fi → data", container.player.state.value.isPlaying)
+        assertTrue("position advances after Wi-Fi → data", container.player.position.value > p1 + 2_000)
+
+        // ---- Mobile data → Wi-Fi
+        step("wifi on")
+        shell("cmd wifi set-wifi-enabled enabled")
+        waitFor("back to LAN on Wi-Fi", 60_000) { endpointKind() == EndpointKind.LAN }
+        val p2 = container.player.position.value
+        Thread.sleep(3_000)
+        assertTrue("position advances after data → Wi-Fi", container.player.position.value > p2 + 1_500)
+
+        // ---- Logout
+        step("logout")
+        runBlocking { container.sessionManager.logout { container.api.logout() } }
+        waitFor("logged out") { container.sessionManager.state.value is SessionState.LoggedOut }
+        step("done")
+    }
+}

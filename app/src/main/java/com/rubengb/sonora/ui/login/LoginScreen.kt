@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -129,6 +130,7 @@ fun LoginScreen(expired: StoredSession?) {
                         placeholder = "http://192.168.1.100:8096",
                         icon = Icons.Rounded.Home,
                         keyboardType = KeyboardType.Uri,
+                        tag = "login_lan",
                     )
                     Field(
                         value = state.wanUrl,
@@ -137,6 +139,7 @@ fun LoginScreen(expired: StoredSession?) {
                         placeholder = "https://midominio.example/jellyfin",
                         icon = Icons.Rounded.Cloud,
                         keyboardType = KeyboardType.Uri,
+                        tag = "login_wan",
                     )
                     Field(
                         value = state.username,
@@ -145,6 +148,7 @@ fun LoginScreen(expired: StoredSession?) {
                         placeholder = "",
                         icon = Icons.Rounded.Person,
                         keyboardType = KeyboardType.Text,
+                        tag = "login_user",
                     )
                 }
                 OutlinedTextField(
@@ -165,7 +169,7 @@ fun LoginScreen(expired: StoredSession?) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
                     keyboardActions = KeyboardActions(onDone = { vm.submit(messenger::show) }),
                     colors = fieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("login_password"),
                 )
                 state.error?.let {
                     Text(it, color = colors.danger, style = MaterialTheme.typography.bodyMedium)
@@ -174,7 +178,7 @@ fun LoginScreen(expired: StoredSession?) {
                     onClick = { vm.submit(messenger::show) },
                     enabled = state.canSubmit,
                     colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("login_submit"),
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     if (state.loading) {
@@ -208,6 +212,7 @@ private fun Field(
     placeholder: String,
     icon: ImageVector,
     keyboardType: KeyboardType,
+    tag: String,
 ) {
     OutlinedTextField(
         value = value,
@@ -218,7 +223,7 @@ private fun Field(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next, autoCorrectEnabled = false),
         colors = fieldColors(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
     )
 }
 
