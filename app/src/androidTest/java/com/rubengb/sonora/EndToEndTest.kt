@@ -194,6 +194,23 @@ class EndToEndTest {
             assertTrue(container.playlists.delete(id) is Outcome.Success)
         }
 
+        // ---- Cache, preload and offline downloads
+        step("cache & downloads")
+        val albumSongs = runBlocking { container.library.albumSongs(container.library.search("Test Album").albums.first().id) }
+        waitFor("next song preloaded into the automatic cache", 90_000) {
+            container.mediaCaches.isAvailableLocally("orig:" + albumSongs[1].id)
+        }
+        runBlocking { container.offline.downloadSongs(listOf(albumSongs[2])) }
+        waitFor("download completes", 90_000) { albumSongs[2].id in container.offline.downloadedIds.value }
+        assertTrue("download is playable locally", container.offline.localSource(albumSongs[2].id) != null)
+        ui("offline screen") {
+            compose.onAllNodesWithText("Biblioteca")[0].performClick()
+            compose.onAllNodesWithContentDescription("Disponible sin conexión")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Sin conexión").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("09_offline")
+            compose.onAllNodesWithText("Inicio")[0].performClick()
+        }
+
         // ---- Wi-Fi → mobile data while a song is playing
         step("wifi off")
         shell("cmd wifi set-wifi-enabled disabled")
