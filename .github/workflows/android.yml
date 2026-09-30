@@ -36,15 +36,21 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sonora.jks"
           echo "SONORA_KEYSTORE_PATH=$RUNNER_TEMP/sonora.jks" >> "$GITHUB_ENV"
 
-      - name: Unit tests
-        run: ./gradlew --stacktrace testDebugUnitTest
+      - name: Build debug APK
+        shell: bash
+        run: ./gradlew assembleDebug 2>&1 | tee build-debug.log
 
-      - name: Build debug APK, release APK and AAB
+      - name: Unit tests
+        shell: bash
+        run: ./gradlew testDebugUnitTest 2>&1 | tee unit-tests.log
+
+      - name: Build release APK and AAB
+        shell: bash
         env:
           SONORA_KEYSTORE_PASSWORD: ${{ secrets.SONORA_KEYSTORE_PASSWORD }}
           SONORA_KEY_ALIAS: ${{ secrets.SONORA_KEY_ALIAS }}
           SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
-        run: ./gradlew --stacktrace assembleDebug assembleRelease bundleRelease
+        run: ./gradlew assembleRelease bundleRelease 2>&1 | tee build-release.log
 
       - name: Collect outputs
         run: |
@@ -64,6 +70,21 @@ jobs:
         with:
           name: test-reports-${{ github.run_number }}
           path: app/build/reports/tests/
+
+      # Build logs are also pushed to the "ci-logs" branch so they can be read with plain git.
+      - name: Publish build logs
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/ci-logs
+          cp *.log /tmp/ci-logs/ 2>/dev/null || true
+          cp -r app/build/test-results /tmp/ci-logs/ 2>/dev/null || true
+          echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/ci-logs/RUN.txt
+          cd /tmp/ci-logs
+          git init -q -b ci-logs
+          git -c user.name=ci -c user.email=ci@example.invalid add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -q -m "CI logs run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-logs
 
       - name: Publish GitHub release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
