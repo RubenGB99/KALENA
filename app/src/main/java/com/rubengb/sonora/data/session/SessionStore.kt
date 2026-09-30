@@ -2,6 +2,7 @@ package com.rubengb.sonora.data.session
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -52,17 +53,25 @@ class SessionStore(context: Context, private val cipher: SecretCipher) {
             prefs[SERVER_ID] = session.serverId
             prefs[USER_ID] = session.userId
             prefs[USER_NAME] = session.userName
-            session.serverName?.let { prefs[SERVER_NAME] = it } ?: prefs.remove(SERVER_NAME)
-            session.lanUrl?.let { prefs[LAN_URL] = it } ?: prefs.remove(LAN_URL)
-            session.wanUrl?.let { prefs[WAN_URL] = it } ?: prefs.remove(WAN_URL)
-            if (encrypted != null) prefs[TOKEN] = encrypted else prefs.remove(TOKEN)
+            setOrRemove(prefs, SERVER_NAME, session.serverName)
+            setOrRemove(prefs, LAN_URL, session.lanUrl)
+            setOrRemove(prefs, WAN_URL, session.wanUrl)
+            setOrRemove(prefs, TOKEN, encrypted)
         }
     }
 
     suspend fun updateEndpoints(lanUrl: String?, wanUrl: String?) {
         dataStore.edit { prefs ->
-            lanUrl?.let { prefs[LAN_URL] = it } ?: prefs.remove(LAN_URL)
-            wanUrl?.let { prefs[WAN_URL] = it } ?: prefs.remove(WAN_URL)
+            setOrRemove(prefs, LAN_URL, lanUrl)
+            setOrRemove(prefs, WAN_URL, wanUrl)
+        }
+    }
+
+    private fun setOrRemove(prefs: MutablePreferences, key: Preferences.Key<String>, value: String?) {
+        if (value == null) {
+            prefs.remove(key)
+        } else {
+            prefs[key] = value
         }
     }
 

@@ -56,7 +56,7 @@ class EqualizerController(private val shared: PlayerSharedState) {
         }
         try {
             if (!settings.eqEnabled || settings.bitPerfect) {
-                eq.enabled = false
+                eq.setEnabled(false)
                 isActive = false
                 return
             }
@@ -70,7 +70,7 @@ class EqualizerController(private val shared: PlayerSharedState) {
                     eq.setBandLevel(i.toShort(), level.coerceIn(range[0].toInt(), range[1].toInt()).toShort())
                 }
             }
-            eq.enabled = true
+            eq.setEnabled(true)
             isActive = true
         } catch (_: Throwable) {
             isActive = false

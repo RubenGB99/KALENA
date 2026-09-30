@@ -93,10 +93,13 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[LYRICS_SCALE] = s.lyricsTextScale
         this[INSTANT_MIX] = s.continueWithInstantMix
         this[RESUME_RECONNECT] = s.resumeOnHeadsetReconnect
-        if (s.localDisplayName.isNullOrBlank()) remove(LOCAL_NAME) else this[LOCAL_NAME] = s.localDisplayName
-        if (s.localAvatarPath.isNullOrBlank()) remove(LOCAL_AVATAR) else this[LOCAL_AVATAR] = s.localAvatarPath
+        val name = s.localDisplayName
+        if (name.isNullOrBlank()) remove(LOCAL_NAME) else this[LOCAL_NAME] = name
+        val avatar = s.localAvatarPath
+        if (avatar.isNullOrBlank()) remove(LOCAL_AVATAR) else this[LOCAL_AVATAR] = avatar
         this[PLAYLIST_COVERS] = json.encodeToString(coversSerializer, s.localPlaylistCovers)
-        if (s.equalizerCapabilitiesJson == null) remove(EQ_CAPS) else this[EQ_CAPS] = s.equalizerCapabilitiesJson
+        val caps = s.equalizerCapabilitiesJson
+        if (caps == null) remove(EQ_CAPS) else this[EQ_CAPS] = caps
     }
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
