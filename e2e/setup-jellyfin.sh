@@ -12,7 +12,7 @@ AUTH='MediaBrowser Client="e2e", Device="ci", DeviceId="sonora-e2e-setup", Versi
 
 mkdir -p "$MEDIA/Test Artist/Test Album" "$MEDIA/Test Artist/HiRes Album"
 for i in 1 2 3; do
-  ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=$((300 + i * 110)):duration=45" \
+  ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=$((300 + i * 110)):duration=240" \
     -ar 44100 -sample_fmt s16 -c:a flac \
     -metadata title="Track $i" -metadata artist="Test Artist" -metadata album_artist="Test Artist" \
     -metadata album="Test Album" -metadata track="$i" -metadata genre="Electronic" -metadata date=2024 \

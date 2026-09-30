@@ -18,13 +18,25 @@ private val Weights = listOf(
     FontWeight.Black,
 )
 
-/** A bundled variable font: one file, instanced at every weight the app uses. */
-private fun variableFamily(res: Int): FontFamily = FontFamily(Weights.map { Font(res, weight = it) })
+/**
+ * Bundled fonts are static instances (regular → extra bold) generated from the open-source
+ * variable fonts: variable-font weights are not applied reliably to resource fonts on every
+ * Android version, static files always are. Light maps to regular and black to extra bold.
+ */
+private fun staticFamily(regular: Int, medium: Int, semibold: Int, bold: Int, extraBold: Int): FontFamily = FontFamily(
+    Font(regular, FontWeight.Light),
+    Font(regular, FontWeight.Normal),
+    Font(medium, FontWeight.Medium),
+    Font(semibold, FontWeight.SemiBold),
+    Font(bold, FontWeight.Bold),
+    Font(extraBold, FontWeight.ExtraBold),
+    Font(extraBold, FontWeight.Black),
+)
 
-private val Figtree by lazy { variableFamily(R.font.figtree) }
-private val Jakarta by lazy { variableFamily(R.font.plus_jakarta_sans) }
-private val Outfit by lazy { variableFamily(R.font.outfit) }
-private val Manrope by lazy { variableFamily(R.font.manrope) }
+private val Figtree by lazy { staticFamily(R.font.figtree_regular, R.font.figtree_medium, R.font.figtree_semibold, R.font.figtree_bold, R.font.figtree_extrabold) }
+private val Jakarta by lazy { staticFamily(R.font.jakarta_regular, R.font.jakarta_medium, R.font.jakarta_semibold, R.font.jakarta_bold, R.font.jakarta_extrabold) }
+private val Outfit by lazy { staticFamily(R.font.outfit_regular, R.font.outfit_medium, R.font.outfit_semibold, R.font.outfit_bold, R.font.outfit_extrabold) }
+private val Manrope by lazy { staticFamily(R.font.manrope_regular, R.font.manrope_medium, R.font.manrope_semibold, R.font.manrope_bold, R.font.manrope_extrabold) }
 
 /**
  * Resolves the typeface chosen in Settings. Imported fonts are used as they are: a variable
