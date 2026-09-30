@@ -52,12 +52,18 @@ jobs:
           SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease 2>&1 | tee build-release.log
 
+      - name: Read app version
+        id: version
+        run: echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+
+      # Files are named after the app and its version, e.g. Sonora-1.2.1.apk
       - name: Collect outputs
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/*.apk out/Sonora-debug.apk
-          cp app/build/outputs/apk/release/*.apk out/Sonora-release.apk
-          cp app/build/outputs/bundle/release/*.aab out/Sonora-release.aab
+          V="${{ steps.version.outputs.name }}"
+          cp app/build/outputs/apk/release/*.apk "out/Sonora-$V.apk"
+          cp app/build/outputs/apk/debug/*.apk "out/Sonora-$V-pruebas.apk"
+          cp app/build/outputs/bundle/release/*.aab "out/Sonora-$V.aab"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -88,10 +94,6 @@ jobs:
 
       # Every successful build on main is published as a release so the APK can be downloaded
       # directly from the phone (Releases page of the repository).
-      - name: Read app version
-        id: version
-        run: echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
-
       - name: Publish GitHub release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -102,7 +104,7 @@ jobs:
           make_latest: true
           body: |
             Compilación automática de `${{ github.sha }}`.
-            - **Sonora-release.apk**: la que debes instalar en el móvil.
-            - Sonora-debug.apk: versión de pruebas (se instala aparte, más lenta).
-            - Sonora-release.aab: formato para Google Play.
+            - **Sonora-${{ steps.version.outputs.name }}.apk**: la que debes instalar en el móvil.
+            - Sonora-${{ steps.version.outputs.name }}-pruebas.apk: versión de pruebas (se instala aparte, más lenta).
+            - Sonora-${{ steps.version.outputs.name }}.aab: formato para Google Play.
           files: out/*

@@ -53,9 +53,9 @@ Si creas una etiqueta `v1.0.0`, además se publica una *Release* con los archivo
 
 | Archivo | Ubicación |
 | --- | --- |
-| APK debug | `app/build/outputs/apk/debug/app-debug.apk` |
-| APK release | `app/build/outputs/apk/release/app-release.apk` |
-| AAB | `app/build/outputs/bundle/release/app-release.aab` |
+| APK de pruebas | `app/build/outputs/apk/debug/Sonora-VERSIÓN-debug.apk` |
+| APK para instalar | `app/build/outputs/apk/release/Sonora-VERSIÓN-release.apk` (en GitHub se publica como `Sonora-VERSIÓN.apk`) |
+| AAB | `app/build/outputs/bundle/release/Sonora-VERSIÓN-release.aab` |
 
 La versión *debug* se instala como una app separada («Sonora» con id `com.rubengb.sonora.debug`),
 así puedes tener ambas a la vez.
@@ -69,7 +69,7 @@ así puedes tener ambas a la vez.
    desde esa app: concédelo.
 3. Pulsa **Instalar**.
 
-Con cable y depuración USB activada también puedes usar: `adb install -r app-release.apk`
+Con cable y depuración USB activada también puedes usar: `adb install -r Sonora-1.2.1.apk`
 
 ### Cómo actualizar
 
