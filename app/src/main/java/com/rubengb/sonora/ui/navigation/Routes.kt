@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object SearchRoute
 @Serializable data class LibraryRoute(val search: String? = null)
 @Serializable data object ProfileRoute
-@Serializable data object SettingsRoute
+/** [category] = a [com.rubengb.sonora.ui.settings.SettingsCategory] name, or null for the list of categories. */
+@Serializable data class SettingsRoute(val category: String? = null)
 @Serializable data object EqualizerRoute
 @Serializable data class AlbumRoute(val id: String)
 @Serializable data class ArtistRoute(val id: String)

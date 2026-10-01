@@ -20,6 +20,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -31,37 +36,47 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rubengb.sonora.ui.theme.Sonora
 
-/** Width / height of the official KALENA logo artwork (transparent margins removed). */
+/** Width / height of the official Kalena logo artwork (transparent margins removed). */
 private const val LOGO_ASPECT = 940f / 1034f
 
 /**
- * Official KALENA logo, drawn from the supplied artwork as is (no recolouring or effects).
- * [white] selects the official white version for places where the purple one lacks contrast.
+ * Official Kalena logo, drawn from the supplied artwork (never redrawn or deformed).
+ * With [tint] the single official symbol (its white version, used as a shape mask) is painted
+ * in that colour — this is how the logo follows the active theme. Without it, the official
+ * purple ([white] = false) or white version is drawn as is.
  */
 @Composable
-fun KalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier, white: Boolean = false) {
+fun KalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier, white: Boolean = false, tint: Color? = null) {
     Image(
-        painter = painterResource(if (white) R.drawable.kalena_logo_white else R.drawable.kalena_logo),
+        painter = painterResource(if (white || tint != null) R.drawable.kalena_logo_white else R.drawable.kalena_logo),
         contentDescription = null,
         contentScale = ContentScale.Fit,
+        colorFilter = tint?.let { ColorFilter.tint(it, BlendMode.SrcIn) },
         modifier = modifier.height(size).aspectRatio(LOGO_ASPECT),
     )
 }
 
-/** Logo + "KALENA" in capitals. */
+/** The logo in the accent colour of the active palette (animated when the palette changes). */
+@Composable
+fun ThemedKalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier) {
+    val accent by animateColorAsState(Sonora.colors.accent, tween(450), label = "logoTint")
+    KalenaLogo(size = size, modifier = modifier, tint = accent)
+}
+
+/** Logo (in the theme accent) + "Kalena". */
 @Composable
 fun SonoraWordmark(modifier: Modifier = Modifier, large: Boolean = false) {
     Row(
-        modifier.clearAndSetSemantics { contentDescription = "KALENA"; heading() },
+        modifier.clearAndSetSemantics { contentDescription = "Kalena"; heading() },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (large) 14.dp else 10.dp),
     ) {
-        KalenaLogo(size = if (large) 52.dp else 30.dp)
+        ThemedKalenaLogo(size = if (large) 52.dp else 30.dp)
         Text(
-            "KALENA",
+            "Kalena",
             style = (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).copy(
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = if (large) 6.sp else 3.5.sp,
+                letterSpacing = if (large) 1.5.sp else 0.8.sp,
             ),
             color = Sonora.colors.textPrimary,
         )

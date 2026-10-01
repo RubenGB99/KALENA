@@ -15,6 +15,32 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import com.rubengb.sonora.data.settings.NavSection
+import com.rubengb.sonora.ui.offline.formatBytes
+import com.rubengb.sonora.core.pluralEs
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,10 +78,139 @@ import com.rubengb.sonora.ui.theme.Sonora
 import kotlinx.coroutines.launch
 import java.io.File
 
+/**
+ * Settings are grouped by category: the main screen lists the categories (with a short summary
+ * of their current values) and each one opens its own screen with only the related options.
+ */
+enum class SettingsCategory(val title: String, val icon: ImageVector) {
+    CONNECTION("Conexión", Icons.Rounded.Wifi),
+    PLAYBACK("Reproducción", Icons.Rounded.PlayArrow),
+    ADVANCED_AUDIO("Audio avanzado", Icons.Rounded.GraphicEq),
+    CACHE("Caché y descargas", Icons.Rounded.DownloadDone),
+    LYRICS("Letras", Icons.Rounded.FormatQuote),
+    APPEARANCE("Apariencia", Icons.Rounded.Palette),
+    PLAYER("Reproductor", Icons.Rounded.Album),
+    NAV_BAR("Barra de navegación", Icons.Rounded.Dashboard),
+    HOME("Pantalla de inicio", Icons.Rounded.Home),
+    ABOUT("Acerca de", Icons.Rounded.Info);
+
+    companion object {
+        fun from(key: String?): SettingsCategory? = entries.firstOrNull { it.name == key }
+    }
+}
+
 private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME }
 
 @Composable
-fun SettingsScreen(contentPadding: PaddingValues) {
+fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
+    val cat = SettingsCategory.from(category)
+    if (cat == null) SettingsHome(contentPadding) else SettingsCategoryScreen(cat, contentPadding)
+}
+
+/** Header with back arrow, shared by the main screen and every category. */
+@Composable
+private fun SettingsHeader(title: String) {
+    val navigator = LocalNavigator.current
+    Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = navigator::back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás") }
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = Sonora.colors.textPrimary)
+    }
+}
+
+@Composable
+private fun SettingsHome(contentPadding: PaddingValues) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val s by container.settings.settings.collectAsStateWithLifecycle()
+    val connection by container.endpoints.state.collectAsStateWithLifecycle()
+    val open: (SettingsCategory) -> Unit = { navigator.openSettings(it.name) }
+    val onOff: (Boolean) -> String = { if (it) "activada" else "desactivada" }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)
+    ) {
+        SettingsHeader("Ajustes")
+        SettingsGroup("General") {
+            CategoryRow(SettingsCategory.CONNECTION, connectionText(connection), open); Divider()
+            CategoryRow(
+                SettingsCategory.PLAYBACK,
+                "${s.wifiQuality.label} · Crossfade ${if (s.crossfadeEnabled) "${s.crossfadeSeconds} s" else "desactivado"}",
+                open,
+            ); Divider()
+            CategoryRow(
+                SettingsCategory.ADVANCED_AUDIO,
+                "Ecualizador ${if (s.eqEnabled) "activado" else "desactivado"}${if (s.bitPerfect) " · Bit-perfect" else ""}",
+                open,
+            ); Divider()
+            CategoryRow(
+                SettingsCategory.CACHE,
+                if (s.autoCacheEnabled) "Caché automática de ${cacheLabel(s.autoCacheLimitMb)} · descargas" else "Caché automática desactivada · descargas",
+                open,
+            ); Divider()
+            CategoryRow(SettingsCategory.LYRICS, "Letras sin conexión ${onOff(s.lyricsCacheEnabled)}", open)
+        }
+        SettingsGroup("Personalización") {
+            CategoryRow(SettingsCategory.APPEARANCE, "${s.theme.label} · ${s.palette.label} · ${s.font.label}", open); Divider()
+            CategoryRow(SettingsCategory.PLAYER, "${s.artworkMotion.label} · ${s.playerBackground.label}", open); Divider()
+            CategoryRow(
+                SettingsCategory.NAV_BAR,
+                (NavSection.sanitize(s.navSlots).map { it.label } + "Perfil").joinToString(" · "),
+                open,
+            ); Divider()
+            CategoryRow(
+                SettingsCategory.HOME,
+                "${s.homeSections.size} de ${com.rubengb.sonora.data.settings.HomeSection.entries.size} secciones visibles",
+                open,
+            )
+        }
+        SettingsGroup("Información") {
+            CategoryRow(SettingsCategory.ABOUT, "Versión ${BuildConfig.VERSION_NAME}", open)
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun Divider() = HorizontalDivider(color = Sonora.colors.divider)
+
+private fun cacheLabel(mb: Int) = if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"
+
+/** One category in the main list: icon, name, a summary of its current values and a chevron. */
+@Composable
+private fun CategoryRow(category: SettingsCategory, summary: String, onOpen: (SettingsCategory) -> Unit) {
+    val colors = Sonora.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { onOpen(category) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(category.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(category.title, style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.textTertiary)
+    }
+}
+
+@Composable
+private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
@@ -116,176 +271,235 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             .statusBarsPadding()
             .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)
     ) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = navigator::back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás") }
-            Text("Ajustes", style = MaterialTheme.typography.headlineMedium, color = Sonora.colors.textPrimary)
-        }
+        SettingsHeader(category.title)
 
-        SettingsGroup("Conexión") {
-            SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Pulsa para volver a comprobar")
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingClick(
-                "Direcciones del servidor",
-                null,
-                onClick = { dialog = Dialog.ENDPOINTS },
-                subtitle = "Casa: ${active?.lanUrl ?: "—"}\nExterior: ${active?.wanUrl ?: "—"}",
-            )
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingClick(
-                "Elegir dirección",
-                modeLabel(EndpointPolicy.effectiveMode(s.networkMode, lan, wan)),
-                onClick = { dialog = Dialog.MODE },
-                enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
-            )
-            if (wan != null && !wan.isHttps) {
-                SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
-            }
-        }
-
-        SettingsGroup("Calidad de streaming") {
-            SettingClick("Con Wi-Fi", s.wifiQuality.label, onClick = { dialog = Dialog.WIFI_Q })
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingClick("Con datos móviles", s.mobileQuality.label, onClick = { dialog = Dialog.MOBILE_Q })
-            SettingNote("La calidad se decide al añadir canciones a la cola. «Original» envía el archivo tal cual, sin pérdida y con gapless.")
-        }
-
-        SettingsGroup("Caché y descargas") {
-            CacheSettings(s) { t -> update(t) }
-        }
-
-        SettingsGroup("Reproducción") {
-            SettingClick("Normalización de volumen", s.normalization.label, onClick = { dialog = Dialog.NORMALIZATION })
-            SettingNote("Usa la ganancia que Jellyfin calcula o lee de las etiquetas ReplayGain. Solo reduce el volumen (Jellyfin no aporta picos, así que no se amplifica para evitar distorsión). Los archivos no se modifican.")
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingSlider(
-                title = "Crossfade",
-                valueLabel = if (s.crossfadeSeconds == 0) "Desactivado" else "${s.crossfadeSeconds} s",
-                value = s.crossfadeSeconds.toFloat(),
-                range = 0f..12f,
-                steps = 11,
-                onChange = { v -> update { it.copy(crossfadeSeconds = v.toInt()) } },
-                enabled = !s.bitPerfect,
-            )
-            SettingSwitch(
-                "Respetar álbumes continuos",
-                "Sin crossfade entre pistas seguidas del mismo álbum (conciertos, álbumes sin pausas): se reproducen gapless.",
-                s.crossfadeSkipContinuousAlbums,
-                { v -> update { it.copy(crossfadeSkipContinuousAlbums = v) } },
-                enabled = s.crossfadeEnabled,
-            )
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingSwitch(
-                "Continuar con mezcla de Jellyfin",
-                "Al reproducir una canción suelta, añade después la «Mezcla instantánea» que genera tu servidor.",
-                s.continueWithInstantMix,
-                { v -> update { it.copy(continueWithInstantMix = v) } },
-            )
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingSwitch(
-                "Reanudar al reconectar auriculares",
-                "Si la música se pausó al desconectar los auriculares, continúa cuando vuelvan a conectarse.",
-                s.resumeOnHeadsetReconnect,
-                { v -> update { it.copy(resumeOnHeadsetReconnect = v) } },
-            )
-            SettingNote("La reproducción gapless está siempre activa cuando se usa la calidad «Original».")
-        }
-
-        SettingsGroup("Audio avanzado") {
-            SettingClick(
-                "Ecualizador",
-                if (s.eqEnabled) "Activado" else "Desactivado",
-                onClick = navigator::openEqualizer,
-                enabled = !s.bitPerfect,
-                subtitle = if (s.bitPerfect) "No disponible en modo bit-perfect" else "Ecualizador del sistema Android",
-            )
-            HorizontalDivider(color = Sonora.colors.divider)
-            if (Build.VERSION.SDK_INT >= 34) {
-                SettingSwitch(
-                    "Modo bit-perfect USB (experimental)",
-                    "Con un DAC USB compatible, pide a Android que no mezcle ni remuestree. Desactiva normalización, EQ y crossfade. " +
-                        "Se aplica al iniciar la próxima reproducción; el estado real se muestra en el panel de calidad.",
-                    s.bitPerfect,
-                    { v -> update { it.copy(bitPerfect = v) } },
+        when (category) {
+            SettingsCategory.CONNECTION -> SettingsGroup("Servidor") {
+                SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Pulsa para volver a comprobar")
+                Divider()
+                SettingClick(
+                    "Direcciones del servidor",
+                    null,
+                    onClick = { dialog = Dialog.ENDPOINTS },
+                    subtitle = "Casa: ${active?.lanUrl ?: "—"}\nExterior: ${active?.wanUrl ?: "—"}",
                 )
-            } else {
-                SettingNote("Bit-perfect: requiere Android 14 o superior y un DAC USB. En esta versión de Android el sistema siempre procesa el audio.")
-            }
-        }
-
-        SettingsGroup("Apariencia") {
-            SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME })
-            HorizontalDivider(color = Sonora.colors.divider)
-            PaletteSetting(s) { t -> update(t) }
-            HorizontalDivider(color = Sonora.colors.divider)
-            FontSetting(s) { t -> update(t) }
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingSlider(
-                title = "Transparencia del cristal",
-                valueLabel = "${(s.glassIntensity * 100).toInt()} %",
-                value = s.glassIntensity,
-                range = 0f..1f,
-                steps = 9,
-                onChange = { v -> update { it.copy(glassIntensity = v) } },
-            )
-            HorizontalDivider(color = Sonora.colors.divider)
-            SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
-        }
-
-        SettingsGroup("Barra de navegación") {
-            NavBarSetting(s) { t -> update(t) }
-        }
-
-        SettingsGroup("Secciones de Inicio") {
-            HomeSection.entries.forEachIndexed { i, section ->
-                if (i > 0) HorizontalDivider(color = Sonora.colors.divider)
-                SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
-                    update { it.copy(homeSections = if (on) it.homeSections + section else it.homeSections - section) }
-                })
-            }
-        }
-
-        SettingsGroup("Reproductor") {
-            PlayerLookSettings(s) { t -> update(t) }
-        }
-
-        SettingsGroup("Letras") {
-            SettingSwitch(
-                "Buscar letras en LRCLIB",
-                "Si Jellyfin no tiene la letra, se consulta lrclib.net enviando título, artista, álbum y duración (nunca tus credenciales).",
-                s.externalLyrics,
-                { v ->
-                    update { it.copy(externalLyrics = v) }
-                    container.lyrics.invalidate()
-                },
-            )
-            HorizontalDivider(color = Sonora.colors.divider)
-            LyricsLookSettings(s) { t -> update(t) }
-        }
-
-        SettingsGroup("Almacenamiento") {
-            SettingClick("Borrar caché de portadas y datos", null, onClick = {
-                scope.launch {
-                    container.library.invalidate()
-                    container.lyrics.clearCache()
-                    container.imageLoader.memoryCache?.clear()
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        container.imageLoader.diskCache?.clear()
-                        File(container.cacheDir, "artwork").deleteRecursively()
-                    }
-                    messenger.show("Caché borrada")
+                Divider()
+                SettingClick(
+                    "Elegir dirección",
+                    modeLabel(EndpointPolicy.effectiveMode(s.networkMode, lan, wan)),
+                    onClick = { dialog = Dialog.MODE },
+                    enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
+                )
+                if (wan != null && !wan.isHttps) {
+                    SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
                 }
-            }, subtitle = "Portadas y datos guardados para cargar más rápido. No afecta a tu música ni a Jellyfin.")
-        }
+            }
 
-        SettingsGroup("Acerca de") {
-            SettingClick("Versión", "${BuildConfig.VERSION_NAME} (compilación ${BuildConfig.VERSION_CODE})", onClick = {})
-            SettingClick("Servidor", (session as? com.rubengb.sonora.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+            SettingsCategory.PLAYBACK -> {
+                SettingsGroup("Calidad de streaming") {
+                    SettingClick("Con Wi-Fi", s.wifiQuality.label, onClick = { dialog = Dialog.WIFI_Q })
+                    Divider()
+                    SettingClick("Con datos móviles", s.mobileQuality.label, onClick = { dialog = Dialog.MOBILE_Q })
+                    SettingNote("La calidad se decide al añadir canciones a la cola. «Original» envía el archivo tal cual, sin pérdida y con gapless.")
+                }
+                SettingsGroup("Volumen y transiciones") {
+                    SettingClick("Normalización de volumen", s.normalization.label, onClick = { dialog = Dialog.NORMALIZATION })
+                    SettingNote("Usa la ganancia que Jellyfin calcula o lee de las etiquetas ReplayGain. Solo reduce el volumen (Jellyfin no aporta picos, así que no se amplifica para evitar distorsión). Los archivos no se modifican.")
+                    Divider()
+                    SettingSlider(
+                        title = "Crossfade",
+                        valueLabel = if (s.crossfadeSeconds == 0) "Desactivado" else "${s.crossfadeSeconds} s",
+                        value = s.crossfadeSeconds.toFloat(),
+                        range = 0f..12f,
+                        steps = 11,
+                        onChange = { v -> update { it.copy(crossfadeSeconds = v.toInt()) } },
+                        enabled = !s.bitPerfect,
+                    )
+                    SettingSwitch(
+                        "Respetar álbumes continuos",
+                        "Sin crossfade entre pistas seguidas del mismo álbum (conciertos, álbumes sin pausas): se reproducen gapless.",
+                        s.crossfadeSkipContinuousAlbums,
+                        { v -> update { it.copy(crossfadeSkipContinuousAlbums = v) } },
+                        enabled = s.crossfadeEnabled,
+                    )
+                    SettingNote("La reproducción gapless está siempre activa cuando se usa la calidad «Original».")
+                }
+                SettingsGroup("Comportamiento") {
+                    SettingSwitch(
+                        "Continuar con mezcla de Jellyfin",
+                        "Al reproducir una canción suelta, añade después la «Mezcla instantánea» que genera tu servidor.",
+                        s.continueWithInstantMix,
+                        { v -> update { it.copy(continueWithInstantMix = v) } },
+                    )
+                    Divider()
+                    SettingSwitch(
+                        "Reanudar al reconectar auriculares",
+                        "Si la música se pausó al desconectar los auriculares, continúa cuando vuelvan a conectarse.",
+                        s.resumeOnHeadsetReconnect,
+                        { v -> update { it.copy(resumeOnHeadsetReconnect = v) } },
+                    )
+                }
+            }
+
+            SettingsCategory.ADVANCED_AUDIO -> SettingsGroup("Procesado de audio") {
+                SettingClick(
+                    "Ecualizador",
+                    if (s.eqEnabled) "Activado" else "Desactivado",
+                    onClick = navigator::openEqualizer,
+                    enabled = !s.bitPerfect,
+                    subtitle = if (s.bitPerfect) "No disponible en modo bit-perfect" else "Ecualizador del sistema Android",
+                )
+                Divider()
+                if (Build.VERSION.SDK_INT >= 34) {
+                    SettingSwitch(
+                        "Modo bit-perfect USB (experimental)",
+                        "Con un DAC USB compatible, pide a Android que no mezcle ni remuestree. Desactiva normalización, EQ y crossfade. " +
+                            "Se aplica al iniciar la próxima reproducción; el estado real se muestra en el panel de calidad.",
+                        s.bitPerfect,
+                        { v -> update { it.copy(bitPerfect = v) } },
+                    )
+                } else {
+                    SettingNote("Bit-perfect: requiere Android 14 o superior y un DAC USB. En esta versión de Android el sistema siempre procesa el audio.")
+                }
+            }
+
+            SettingsCategory.CACHE -> {
+                SettingsGroup("Canciones") {
+                    CacheSettings(s) { t -> update(t) }
+                }
+                SettingsGroup("Portadas y datos") {
+                    SettingClick("Borrar caché de portadas y datos", null, onClick = {
+                        scope.launch {
+                            container.library.invalidate()
+                            container.lyrics.clearCache()
+                            container.imageLoader.memoryCache?.clear()
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                container.imageLoader.diskCache?.clear()
+                                File(container.cacheDir, "artwork").deleteRecursively()
+                            }
+                            messenger.show("Caché borrada")
+                        }
+                    }, subtitle = "Portadas, datos y letras guardados para cargar más rápido. No afecta a tus descargas, a tu música ni a Jellyfin.")
+                }
+            }
+
+            SettingsCategory.LYRICS -> {
+                SettingsGroup("Fuente") {
+                    SettingSwitch(
+                        "Buscar letras en LRCLIB",
+                        "Si Jellyfin no tiene la letra, se consulta lrclib.net enviando título, artista, álbum y duración (nunca tus credenciales).",
+                        s.externalLyrics,
+                        { v ->
+                            update { it.copy(externalLyrics = v) }
+                            container.lyrics.invalidate()
+                        },
+                    )
+                }
+                SettingsGroup("Visualización") {
+                    LyricsLookSettings(s) { t -> update(t) }
+                }
+                SettingsGroup("Sin conexión") {
+                    LyricsOfflineSettings(s) { t -> update(t) }
+                }
+            }
+
+            SettingsCategory.APPEARANCE -> SettingsGroup("Tema y estilo") {
+                SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME })
+                Divider()
+                PaletteSetting(s) { t -> update(t) }
+                Divider()
+                FontSetting(s) { t -> update(t) }
+                Divider()
+                SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
+                Divider()
+                SettingSlider(
+                    title = "Transparencia del cristal",
+                    valueLabel = "${(s.glassIntensity * 100).toInt()} %",
+                    value = s.glassIntensity,
+                    range = 0f..1f,
+                    steps = 9,
+                    onChange = { v -> update { it.copy(glassIntensity = v) } },
+                )
+                Divider()
+                SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
+            }
+
+            SettingsCategory.PLAYER -> SettingsGroup("Aspecto del reproductor") {
+                PlayerLookSettings(s) { t -> update(t) }
+            }
+
+            SettingsCategory.NAV_BAR -> SettingsGroup("Posiciones") {
+                NavBarSetting(s) { t -> update(t) }
+            }
+
+            SettingsCategory.HOME -> SettingsGroup("Secciones de Inicio") {
+                HomeSection.entries.forEachIndexed { i, section ->
+                    if (i > 0) Divider()
+                    SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
+                        update { it.copy(homeSections = if (on) it.homeSections + section else it.homeSections - section) }
+                    })
+                }
+            }
+
+            SettingsCategory.ABOUT -> SettingsGroup("Kalena") {
+                SettingClick("Versión", "${BuildConfig.VERSION_NAME} (compilación ${BuildConfig.VERSION_CODE})", onClick = {})
+                SettingClick("Servidor", (session as? com.rubengb.sonora.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+            }
         }
 
         Spacer(Modifier.height(16.dp))
     }
+}
+
+/** "Letras → Sin conexión": saved lyrics, automatic saving and storage. */
+@Composable
+private fun LyricsOfflineSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
+    val container = LocalAppContainer.current
+    val messenger = LocalMessenger.current
+    val scope = rememberCoroutineScope()
+    var refresh by remember { mutableIntStateOf(0) }
+    var usage by remember { mutableStateOf((0 to 0L) to (0 to 0L)) }
+    LaunchedEffect(refresh, s.lyricsCacheEnabled) { usage = container.lyrics.usage() }
+    val (saved, pinned) = usage
+
+    SettingSwitch(
+        "Guardar letras en el dispositivo",
+        "Las letras que se cargan se guardan para poder verlas sin conexión y no volver a descargarlas.",
+        s.lyricsCacheEnabled,
+        { on ->
+            update { it.copy(lyricsCacheEnabled = on) }
+            if (!on) scope.launch {
+                container.lyrics.clearCache()
+                refresh++
+            }
+        },
+    )
+    Divider()
+    SettingSwitch(
+        "Guardar la letra de lo que suena",
+        "Al reproducir una canción se guarda su letra aunque no la abras (solo de tu servidor Jellyfin y una sola vez).",
+        s.lyricsAutoSave,
+        { v -> update { it.copy(lyricsAutoSave = v) } },
+        enabled = s.lyricsCacheEnabled,
+    )
+    Divider()
+    SettingClick(
+        "Borrar letras guardadas",
+        "${pluralEs(saved.first, "letra", "letras")} · ${formatBytes(saved.second)}",
+        onClick = {
+            scope.launch {
+                container.lyrics.clearCache()
+                refresh++
+                messenger.show("Letras guardadas borradas")
+            }
+        },
+        enabled = saved.first > 0,
+    )
+    SettingNote(
+        "Las letras de tus canciones descargadas siempre están disponibles sin conexión " +
+            "(${pluralEs(pinned.first, "letra", "letras")}) y se borran al eliminar la descarga. " +
+            "Se guardan como máximo ${com.rubengb.sonora.di.AppContainer.LYRICS_CACHE_MAX} letras más; al llegar al límite se borran las que llevan más tiempo sin usarse.",
+    )
 }
 
 private fun modeLabel(mode: NetworkMode) = when (mode) {

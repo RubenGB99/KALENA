@@ -117,7 +117,8 @@ class AppContainer(private val app: Application) {
     val playlists = PlaylistRepository(app, api, sessionManager, cache, settings)
     val lyrics = LyricsRepository(
         api, bareClient, json, settings,
-        cacheStore = JsonDiskCache(File(app.cacheDir, "lyrics"), json),
+        // In files (not cache) so Android does not purge it: these are what you can read offline.
+        cacheStore = JsonDiskCache(File(app.filesDir, "lyrics-cache"), json, maxEntries = LYRICS_CACHE_MAX),
         offlineStore = JsonDiskCache(File(app.filesDir, "offline/lyrics"), json),
     )
     val users = UserRepository(app, api, sessionManager, settings)
@@ -169,6 +170,8 @@ class AppContainer(private val app: Application) {
         com.rubengb.sonora.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
         appScope.launch { pruneArtworkCache() }
+        // Lyrics used to be kept in the purgeable cache dir (up to 1.5.0).
+        appScope.launch(Dispatchers.IO) { File(app.cacheDir, "lyrics").deleteRecursively() }
         appScope.launch {
             sessionManager.state.collect { state ->
                 if (state is SessionState.Active) {
@@ -185,5 +188,10 @@ class AppContainer(private val app: Application) {
         val maxAge = 30L * 24 * 3600 * 1000
         val now = System.currentTimeMillis()
         files.filter { now - it.lastModified() > maxAge }.forEach { it.delete() }
+    }
+
+    companion object {
+        /** About 2–5 KB each: a few MB at most. */
+        const val LYRICS_CACHE_MAX = 3000
     }
 }

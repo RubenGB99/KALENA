@@ -175,6 +175,10 @@ data class AppSettings(
     val lyricsHighlight: Boolean = true,
     val lyricsSmoothScroll: Boolean = true,
     val externalLyrics: Boolean = false,
+    /** Keep lyrics on the device once loaded, so they can be read without connection. */
+    val lyricsCacheEnabled: Boolean = true,
+    /** Save the lyrics (from Jellyfin) of each song that plays, even if the lyrics view is not opened. */
+    val lyricsAutoSave: Boolean = true,
     val lyricsTextScale: Float = 1f,
     val continueWithInstantMix: Boolean = true,
     val resumeOnHeadsetReconnect: Boolean = false,

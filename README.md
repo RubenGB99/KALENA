@@ -1,7 +1,7 @@
-# KALENA — tu música de Jellyfin, a tu manera
+# Kalena — tu música de Jellyfin, a tu manera
 
-KALENA es una app **Android nativa** (Kotlin + Jetpack Compose + Media3) para escuchar la música de tu
-servidor **Jellyfin**. Jellyfin es el backend; KALENA pone la experiencia: portadas grandes, fondos
+Kalena es una app **Android nativa** (Kotlin + Jetpack Compose + Media3) para escuchar la música de tu
+servidor **Jellyfin**. Jellyfin es el backend; Kalena pone la experiencia: portadas grandes, fondos
 generados a partir de la carátula, letras sincronizadas, información real de calidad de audio,
 cola, playlists, favoritos, Android Auto y cambio automático entre tu red de casa y los datos móviles.
 
@@ -53,11 +53,11 @@ Si creas una etiqueta `v1.0.0`, además se publica una *Release* con los archivo
 
 | Archivo | Ubicación |
 | --- | --- |
-| APK de pruebas | `app/build/outputs/apk/debug/KALENA-VERSIÓN-debug.apk` |
-| APK para instalar | `app/build/outputs/apk/release/KALENA-VERSIÓN-release.apk` (en GitHub se publica como `KALENA-VERSIÓN.apk`) |
-| AAB | `app/build/outputs/bundle/release/KALENA-VERSIÓN-release.aab` |
+| APK de pruebas | `app/build/outputs/apk/debug/Kalena-VERSIÓN-debug.apk` |
+| APK para instalar | `app/build/outputs/apk/release/Kalena-VERSIÓN-release.apk` (en GitHub se publica como `Kalena-VERSIÓN.apk`) |
+| AAB | `app/build/outputs/bundle/release/Kalena-VERSIÓN-release.aab` |
 
-La versión *debug* se instala como una app separada («KALENA» con id `com.rubengb.sonora.debug`),
+La versión *debug* se instala como una app separada («Kalena» con id `com.rubengb.sonora.debug`),
 así puedes tener ambas a la vez.
 
 ---
@@ -69,7 +69,7 @@ así puedes tener ambas a la vez.
    desde esa app: concédelo.
 3. Pulsa **Instalar**.
 
-Con cable y depuración USB activada también puedes usar: `adb install -r KALENA-1.5.0.apk`
+Con cable y depuración USB activada también puedes usar: `adb install -r Kalena-1.6.0.apk`
 
 ### Cómo actualizar
 
@@ -89,8 +89,8 @@ instalada»: desinstala la anterior e instala la nueva.
    *Panel → Plugins → Catálogo*. Los `.lrc` «mejorados» (con `<mm:ss.xx>` por palabra) activan
    la letra palabra por palabra (Jellyfin 10.11+).
 4. **Normalización de volumen**: Jellyfin lee las etiquetas ReplayGain de tus archivos o calcula el
-   volumen (LUFS) con la tarea programada de análisis de audio. KALENA usa ese dato si lo activas.
-5. Tras añadir música, lanza «Escanear biblioteca». KALENA recibe los cambios **en tiempo real**
+   volumen (LUFS) con la tarea programada de análisis de audio. Kalena usa ese dato si lo activas.
+5. Tras añadir música, lanza «Escanear biblioteca». Kalena recibe los cambios **en tiempo real**
    (no hace falta reiniciar la app).
 
 ---
@@ -116,9 +116,9 @@ https://midominio.example/jellyfin
 
 Necesitas exponer Jellyfin a Internet (proxy inverso como Nginx/Caddy con HTTPS, Cloudflare Tunnel,
 Tailscale…). **Usa HTTPS** para la dirección exterior: con HTTP tu token viajaría sin cifrar por
-Internet (KALENA te avisa en Ajustes). La WAN es opcional: sin ella la app funciona solo en casa.
+Internet (Kalena te avisa en Ajustes). La WAN es opcional: sin ella la app funciona solo en casa.
 
-### Cómo elige KALENA la dirección
+### Cómo elige Kalena la dirección
 
 - **Automático** (por defecto): con Wi-Fi prueba primero la de casa y, si no responde, la exterior;
   con datos móviles usa la exterior. Cada dirección se verifica pidiendo el identificador del
@@ -135,8 +135,8 @@ Internet (KALENA te avisa en Ajustes). La WAN es opcional: sin ella la app funci
 - **Inicio**: accesos rápidos a lo último que has escuchado, tus mezclas (del día, favoritas, por
   género, por década), estados de ánimo, «Vuelve a escuchar», «Hace tiempo que no suenan», «Aún por
   descubrir», añadidos, playlists… Todo sale de tu servidor (elige las secciones en Ajustes →
-  Secciones de Inicio). Desliza hacia abajo para actualizar.
-- **Barra inferior**: Perfil siempre a la derecha; las otras tres posiciones se eligen en Ajustes →
+  Pantalla de inicio). Desliza hacia abajo para actualizar.
+- **Barra inferior**: solo iconos; Perfil, con tu foto, siempre a la derecha; las otras tres posiciones se eligen en Ajustes →
   Barra de navegación (Inicio, Buscar, Biblioteca, Canciones, Álbumes, Artistas, Géneros, Playlists
   o Favoritos). La app se abre en la posición 1. Si Jellyfin deja de responder durante unos
   segundos, la barra muestra solo **Sin conexión** y **Perfil** (con lo guardado en el móvil) y vuelve
@@ -173,9 +173,9 @@ Internet (KALENA te avisa en Ajustes). La WAN es opcional: sin ella la app funci
 | Funciona en casa pero no fuera | Falta la dirección exterior o no es accesible desde Internet. Pruébala con los datos móviles en el navegador. |
 | «Tu sesión ha caducado» | Se cerró la sesión desde el panel de Jellyfin o se cambió la contraseña: vuelve a escribirla. |
 | No aparece la letra | Jellyfin no tiene letra para esa canción: añade `.lrc`, instala el plugin LrcLib o activa «Buscar letras en LRCLIB» en Ajustes. |
-| «No se puede decodificar el formato original» | Tu móvil no soporta ese códec (p. ej. DSD, APE). KALENA lo reproduce transcodificado automáticamente. |
+| «No se puede decodificar el formato original» | Tu móvil no soporta ese códec (p. ej. DSD, APE). Kalena lo reproduce transcodificado automáticamente. |
 | No se ven los cambios hechos en Jellyfin | Perfil → «Reconectar». Si la sincronización en tiempo real no está disponible, desliza hacia abajo en Inicio. |
-| La notificación no aparece (Android 13+) | Ajustes de Android → Apps → KALENA → Notificaciones → Permitir. |
+| La notificación no aparece (Android 13+) | Ajustes de Android → Apps → Kalena → Notificaciones → Permitir. |
 | La actualización no se instala | Firma distinta: ver «Cómo actualizar». |
 
 ---
@@ -210,9 +210,9 @@ publicas la app, cambia a una clave propia (tendrás que desinstalar una vez).
 
 ---
 
-## Qué hace KALENA de verdad (y qué no)
+## Qué hace Kalena de verdad (y qué no)
 
-KALENA sigue una regla: **nunca muestra como cierto algo que no puede verificar**.
+Kalena sigue una regla: **nunca muestra como cierto algo que no puede verificar**.
 
 | Función | Estado real |
 | --- | --- |
@@ -224,7 +224,7 @@ KALENA sigue una regla: **nunca muestra como cierto algo que no puede verificar*
 | Normalización | Usa `NormalizationGain` / `AlbumNormalizationGain` de Jellyfin. Solo atenúa (sin datos de pico no se amplifica). No modifica archivos. |
 | Crossfade | Con un segundo reproductor temporal. No se aplica entre pistas seguidas del mismo álbum (opcional), ni con «repetir una». Saltar/pausar cancela el fundido. |
 | Ecualizador | El del sistema Android (bandas y presets que reporta tu dispositivo). Si tu dispositivo no ofrece uno, se indica. |
-| Letras | Normales, por línea y palabra por palabra **solo** si Jellyfin devuelve tiempos por palabra. LRCLIB opcional (desactivado por defecto). |
+| Letras | Normales, por línea y palabra por palabra **solo** si Jellyfin devuelve tiempos por palabra. LRCLIB opcional (desactivado por defecto). Se guardan en el móvil para leerlas sin conexión (Ajustes → Letras). |
 | Recomendaciones | «Mezcla instantánea» de Jellyfin (por géneros). No se inventan recomendaciones. «Tus más escuchadas» usa tu contador de reproducciones. |
 | Singles y EPs | Jellyfin no guarda el tipo de lanzamiento: se deduce del título y del número de pistas. |
 | Scrobbling | Jellyfin registra las reproducciones; los plugins de Jellyfin (Last.fm, ListenBrainz) pueden enviarlas. La app tiene un punto de extensión para añadir otros servicios. |

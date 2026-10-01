@@ -56,14 +56,14 @@ jobs:
         id: version
         run: echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
 
-      # Files are named after the app and its version, e.g. KALENA-1.2.1.apk
+      # Files are named after the app and its version, e.g. Kalena-1.2.1.apk
       - name: Collect outputs
         run: |
           mkdir -p out
           V="${{ steps.version.outputs.name }}"
-          cp app/build/outputs/apk/release/*.apk "out/KALENA-$V.apk"
-          cp app/build/outputs/apk/debug/*.apk "out/KALENA-$V-pruebas.apk"
-          cp app/build/outputs/bundle/release/*.aab "out/KALENA-$V.aab"
+          cp app/build/outputs/apk/release/*.apk "out/Kalena-$V.apk"
+          cp app/build/outputs/apk/debug/*.apk "out/Kalena-$V-pruebas.apk"
+          cp app/build/outputs/bundle/release/*.aab "out/Kalena-$V.aab"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -99,12 +99,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('KALENA {0} (build {1})', steps.version.outputs.name, github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('Kalena {0} (build {1})', steps.version.outputs.name, github.run_number) }}
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
             Compilación automática de `${{ github.sha }}`.
-            - **KALENA-${{ steps.version.outputs.name }}.apk**: la que debes instalar en el móvil.
-            - KALENA-${{ steps.version.outputs.name }}-pruebas.apk: versión de pruebas (se instala aparte, más lenta).
-            - KALENA-${{ steps.version.outputs.name }}.aab: formato para Google Play.
+            - **Kalena-${{ steps.version.outputs.name }}.apk**: la que debes instalar en el móvil.
+            - Kalena-${{ steps.version.outputs.name }}-pruebas.apk: versión de pruebas (se instala aparte, más lenta).
+            - Kalena-${{ steps.version.outputs.name }}.aab: formato para Google Play.
           files: out/*

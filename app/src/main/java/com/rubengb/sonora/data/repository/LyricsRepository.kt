@@ -35,15 +35,18 @@ class LyricsRepository(
     private val externalClient: OkHttpClient,
     private val json: Json,
     private val settings: SettingsRepository,
-    /** Lyrics already seen (cleared with "Borrar caché"). */
+    /** Lyrics already loaded, kept for offline use (limited; cleared from Settings → Letras). */
     private val cacheStore: JsonDiskCache? = null,
     /** Lyrics of downloaded songs: kept until the download is removed. */
     private val offlineStore: JsonDiskCache? = null,
 ) {
     private val memory = LruCache<String, LyricsResult>(40)
 
+    private val cacheEnabled: Boolean get() = settings.current.lyricsCacheEnabled
+
     suspend fun lyricsFor(song: Song): LyricsResult {
         memory.get(song.id)?.let { return it }
+        // Stored lyrics first: no request at all if they are already on the device.
         stored(song.id)?.let { lyrics ->
             return LyricsResult.Found(lyrics).also { memory.put(song.id, it) }
         }
@@ -52,12 +55,30 @@ class LyricsRepository(
             else fromLrcLib(song) ?: r
         }
         if (result !is LyricsResult.Error) memory.put(song.id, result)
-        if (result is LyricsResult.Found) cacheStore?.put(song.id, Lyrics.serializer(), result.lyrics)
+        if (result is LyricsResult.Found && cacheEnabled) cacheStore?.put(song.id, Lyrics.serializer(), result.lyrics)
         return result
     }
 
     private suspend fun stored(id: String): Lyrics? =
-        offlineStore?.get(id, Lyrics.serializer()) ?: cacheStore?.get(id, Lyrics.serializer())
+        offlineStore?.get(id, Lyrics.serializer()) ?: if (cacheEnabled) cacheStore?.get(id, Lyrics.serializer()) else null
+
+    /**
+     * Saves the lyrics of a song that is playing (or about to) so they are available later
+     * without connection. Only Jellyfin is asked (the external source is used only when the
+     * user opens the lyrics), only when Jellyfin reports that the song has lyrics, and never
+     * again once they are stored.
+     */
+    suspend fun prefetch(song: Song) {
+        val s = settings.current
+        if (!s.lyricsCacheEnabled || !s.lyricsAutoSave || song.hasLyrics != true || cacheStore == null) return
+        if (memory.get(song.id) != null) return
+        if (offlineStore?.contains(song.id) == true || cacheStore.contains(song.id)) return
+        val result = fromJellyfin(song)
+        if (result is LyricsResult.Found) {
+            memory.put(song.id, result)
+            cacheStore.put(song.id, Lyrics.serializer(), result.lyrics)
+        }
+    }
 
     /** Keeps the lyrics of a downloaded song available without connection. */
     suspend fun pinForOffline(song: Song) {
@@ -74,11 +95,15 @@ class LyricsRepository(
         if (songId == null) memory.evictAll() else memory.remove(songId)
     }
 
-    /** "Borrar caché": forgets cached lyrics but keeps those of downloaded songs. */
+    /** Forgets the saved lyrics but keeps those of downloaded songs. */
     suspend fun clearCache() {
         memory.evictAll()
         cacheStore?.clear()
     }
+
+    /** Saved lyrics (count, bytes) and lyrics kept for downloads (count, bytes). */
+    suspend fun usage(): Pair<Pair<Int, Long>, Pair<Int, Long>> =
+        (cacheStore?.usage() ?: (0 to 0L)) to (offlineStore?.usage() ?: (0 to 0L))
 
     private suspend fun fromJellyfin(song: Song): LyricsResult {
         if (song.hasLyrics == false) return LyricsResult.NotFound
@@ -102,7 +127,7 @@ class LyricsRepository(
                 .apply { if (song.durationMs > 0) addQueryParameter("duration", (song.durationMs / 1000).toString()) }
                 .build()
             val request = Request.Builder().url(url)
-                .header("User-Agent", "KALENA (personal Jellyfin music player)")
+                .header("User-Agent", "Kalena (personal Jellyfin music player)")
                 .build()
             externalClient.newCall(request).execute().use { response ->
                 if (response.code == 404) return@withContext LyricsResult.NotFound

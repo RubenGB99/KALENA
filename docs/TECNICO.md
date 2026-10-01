@@ -1,6 +1,6 @@
-# KALENA — documentación técnica
+# Kalena — documentación técnica
 
-> La app se llamó «Sonora» hasta la 1.4.0. Desde la 1.5.0 la marca es **KALENA**. Los nombres
+> La app se llamó «Sonora» hasta la 1.4.0. Desde la 1.5.0 la marca es **Kalena**. Los nombres
 > internos (paquete `com.rubengb.sonora`, `applicationId`, clases `Sonora*`, alias del Keystore,
 > claves internas) se mantienen a propósito: cambiarlos haría que Android tratase la app como otra
 > distinta (perdiendo sesión, ajustes y descargas al actualizar) sin ningún efecto visible.
@@ -111,7 +111,7 @@ ver la lista de comprobación manual más abajo.
 
 - `versionName` (en `app/build.gradle.kts`) sigue MAJOR.MINOR.PATCH y se incrementa con cada entrega de cambios: MINOR para funciones o rediseños, PATCH para correcciones.
 - `versionCode` lo pone CI con el número de compilación (`SONORA_VERSION_CODE`), así cada APK puede instalarse encima del anterior.
-- Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras · 1.2.0 barra configurable, modos de visualización, caché y descargas, personalización · 1.2.1 los APK llevan nombre y versión · 1.2.2 vuelve antes a la dirección de casa al recuperar el Wi-Fi · 1.3.0 selector de dispositivos, textos de tarjetas sin cortar, calidad junto a los tiempos · 1.4.0 «Sin conexión» contextual, vinilo, búsqueda con lupa, «+» de nueva playlist · 1.5.0 nueva identidad: KALENA (nombre, logotipo e icono).
+- Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras · 1.2.0 barra configurable, modos de visualización, caché y descargas, personalización · 1.2.1 los APK llevan nombre y versión · 1.2.2 vuelve antes a la dirección de casa al recuperar el Wi-Fi · 1.3.0 selector de dispositivos, textos de tarjetas sin cortar, calidad junto a los tiempos · 1.4.0 «Sin conexión» contextual, vinilo, búsqueda con lupa, «+» de nueva playlist · 1.5.0 nueva identidad: Kalena (nombre, logotipo e icono) · 1.6.0 «Kalena», logo con el color del tema, barra solo con iconos y tu foto, Ajustes por categorías, letras sin conexión, portada del vinilo más grande.
 
 ## Caché, precarga y descargas (1.2.0)
 
@@ -126,6 +126,10 @@ ver la lista de comprobación manual más abajo.
   `NETWORK_UNMETERED` con «solo Wi-Fi». Metadatos de cada descarga en `DownloadRequest.data`;
   álbumes/playlists en `files/offline/collections.json`. Portadas en `files/offline/artwork`
   (usadas automáticamente por `Artwork`) y letras en `files/offline/lyrics`.
+- Letras sin conexión: `LyricsRepository` lee primero lo guardado (descargas → `files/offline/lyrics`,
+  resto → `files/lyrics-cache`, `JsonDiskCache` con límite de 3000 entradas, se borran las menos
+  usadas). `PlaybackService` guarda 4 s después de cada cambio de pista la letra de la actual y la
+  siguiente (`prefetch`: solo Jellyfin, solo si `HasLyrics`, nunca dos veces). Ajustes → Letras.
 - `StreamResolver`: si una canción está descargada o entera en la caché, se reproduce desde el móvil
   sea cual sea la calidad de streaming.
 - `PlaybackService`: ante un fallo de red espera 15 s a Jellyfin; si la canción actual no está en el

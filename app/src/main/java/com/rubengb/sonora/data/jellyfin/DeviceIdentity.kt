@@ -22,7 +22,7 @@ class DeviceIdentity(context: Context) {
         .joinToString(" ")
         .ifBlank { "Android" }
 
-    val clientName = "KALENA"
+    val clientName = "Kalena"
     val clientVersion: String = BuildConfig.VERSION_NAME
 
     /**

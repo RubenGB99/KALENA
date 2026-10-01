@@ -249,7 +249,7 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
                             Column(Modifier.weight(1f)) {
                                 Text(choice.label, style = TextStyle(fontFamily = family, fontSize = 17.sp), color = Sonora.colors.textPrimary)
                                 Text(
-                                    if (choice == FontChoice.CUSTOM && imported.isEmpty()) "Importa tus archivos .ttf/.otf primero" else "Sonora · Aa Bb Cc 0123",
+                                    if (choice == FontChoice.CUSTOM && imported.isEmpty()) "Importa tus archivos .ttf/.otf primero" else "Kalena · Aa Bb Cc 0123",
                                     style = TextStyle(fontFamily = family, fontSize = 13.sp),
                                     color = Sonora.colors.textSecondary,
                                 )
@@ -304,7 +304,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         SettingClick("Posición ${i + 1}", section.label, onClick = { editing = i })
         androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
     }
-    SettingClick("Posición 4", "Perfil (fija)", onClick = {}, enabled = false)
+    SettingClick("Posición 4", "Perfil · tu foto (fija)", onClick = {}, enabled = false)
     SettingNote("Los cambios se ven al momento en la barra. La app se abre en la sección de la posición 1. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión» y «Perfil» hasta que vuelva.")
     if (editing >= 0) {
         val others = slots.filterIndexed { i, _ -> i != editing }.toSet()

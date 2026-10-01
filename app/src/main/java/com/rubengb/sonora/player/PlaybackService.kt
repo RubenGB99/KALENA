@@ -584,11 +584,39 @@ class PlaybackService : MediaLibraryService() {
 
     // ------------------------------------------------------------------------------------------
 
+    private var lyricsJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Saves the lyrics of the song that starts (and of the next one) for offline use, a few
+     * seconds after the change so skipping quickly through the queue requests nothing.
+     */
+    private fun saveLyricsForOffline(current: MediaItem?) {
+        lyricsJob?.cancel()
+        val songs = listOfNotNull(
+            MediaItems.song(current),
+            player.nextMediaItemIndex.takeIf { it != androidx.media3.common.C.INDEX_UNSET }?.let { MediaItems.song(player.getMediaItemAt(it)) },
+        )
+        if (songs.isEmpty()) return
+        lyricsJob = container.appScope.launch {
+            delay(4_000)
+            songs.forEach { song ->
+                try {
+                    container.lyrics.prefetch(song)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Lyrics are optional: no connection, server error…
+                }
+            }
+        }
+    }
+
     private inner class PlayerEvents : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             onCurrentItemChanged(mediaItem)
             schedulePersist()
             preloader.update()
+            saveLyricsForOffline(mediaItem)
         }
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {

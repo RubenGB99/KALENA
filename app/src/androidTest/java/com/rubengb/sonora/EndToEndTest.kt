@@ -163,6 +163,10 @@ class EndToEndTest {
             val lyrics = (result as LyricsResult.Found).lyrics
             Log.i("SonoraE2E", "lyrics sync = ${lyrics.sync}")
             assertTrue(lyrics.sync == LyricsSync.WORD || lyrics.sync == LyricsSync.LINE)
+            // Saved on the device for offline reading.
+            val (saved, _) = container.lyrics.usage()
+            Log.i("SonoraE2E", "saved lyrics = $saved")
+            assertTrue("lyrics saved for offline: $saved", saved.first >= 1)
         }
 
         // ---- Favourites and playlists are written to Jellyfin
@@ -207,24 +211,32 @@ class EndToEndTest {
             compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
         }
         ui("profile") {
-            compose.onAllNodesWithText("Perfil")[0].performClick()
+            compose.onAllNodesWithContentDescription("Perfil")[0].performClick()
             screenshot("07_profile")
         }
+        ui("settings") {
+            compose.onAllNodesWithText("Ajustes")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Personalización", ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
+            screenshot("12_settings")
+            compose.onAllNodesWithText("Letras")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Guardar letras en el dispositivo").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("13_settings_lyrics")
+        }
         ui("home again") {
-            compose.onAllNodesWithText("Inicio")[0].performClick()
+            compose.onAllNodesWithContentDescription("Inicio")[0].performClick()
             screenshot("08_home_playing")
         }
 
         ui("offline screen") {
-            compose.onAllNodesWithText("Biblioteca")[0].performClick()
+            compose.onAllNodesWithContentDescription("Biblioteca")[0].performClick()
             screenshot("09a_library_header")
-            compose.onAllNodesWithContentDescription("Buscar en álbumes")[0].performClick()
+            compose.onAllNodesWithContentDescription("Buscar en", substring = true)[0].performClick()
             screenshot("09b_library_search")
             compose.onAllNodesWithContentDescription("Cerrar búsqueda")[0].performClick()
             compose.onAllNodesWithContentDescription("Descargas")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Descargas").fetchSemanticsNodes().isNotEmpty() }
             screenshot("09_offline")
-            compose.onAllNodesWithText("Inicio")[0].performClick()
+            compose.onAllNodesWithContentDescription("Inicio")[0].performClick()
         }
 
         setPlaying(true)
@@ -252,15 +264,15 @@ class EndToEndTest {
         shell("cmd connectivity airplane-mode enable")
         waitFor("connection lost", 30_000) { container.endpoints.state.value !is ConnectionState.Connected }
         ui("offline tabs") {
-            compose.waitUntil(20_000) { compose.onAllNodesWithText("Sin conexión").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(20_000) { compose.onAllNodesWithContentDescription("Sin conexión").fetchSemanticsNodes().isNotEmpty() }
             screenshot("10_offline_mode")
-            assertTrue("library tab hidden offline", compose.onAllNodesWithText("Biblioteca").fetchSemanticsNodes().isEmpty())
+            assertTrue("library tab hidden offline", compose.onAllNodesWithContentDescription("Biblioteca").fetchSemanticsNodes().isEmpty())
         }
         shell("cmd connectivity airplane-mode disable")
         shell("cmd wifi set-wifi-enabled enabled")
         waitFor("connection back", 90_000) { container.endpoints.state.value is ConnectionState.Connected }
         ui("normal tabs back") {
-            compose.waitUntil(20_000) { compose.onAllNodesWithText("Biblioteca").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(20_000) { compose.onAllNodesWithContentDescription("Biblioteca").fetchSemanticsNodes().isNotEmpty() }
             screenshot("11_back_online")
         }
 

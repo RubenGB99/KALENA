@@ -25,7 +25,7 @@ import com.rubengb.sonora.ui.components.Artwork
 import kotlin.math.max
 
 /** Part of the disc diameter covered by the album cover (the record label). */
-private const val LABEL_FRACTION = 0.40f
+private const val LABEL_FRACTION = 0.46f
 
 /**
  * The cover as a vinyl record: a black disc with fine grooves, the album art as the centre

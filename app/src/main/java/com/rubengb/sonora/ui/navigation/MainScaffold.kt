@@ -13,6 +13,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -104,9 +108,40 @@ import com.rubengb.sonora.ui.song.SongScreen
 import com.rubengb.sonora.ui.theme.Sonora
 import kotlinx.coroutines.flow.StateFlow
 
-private data class TopLevel(val route: Any, val label: String, val icon: ImageVector, val matches: (androidx.navigation.NavDestination) -> Boolean)
+private data class TopLevel(
+    val route: Any,
+    val label: String,
+    val icon: ImageVector,
+    /** Drawn with the user's real photo instead of [icon]. */
+    val isProfile: Boolean = false,
+    val matches: (androidx.navigation.NavDestination) -> Boolean,
+)
 
-private val ProfileTab = TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person) { it.hasRoute(ProfileRoute::class) }
+private val ProfileTab = TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person, isProfile = true) { it.hasRoute(ProfileRoute::class) }
+
+/**
+ * Icon of a tab (no text label: the name is only exposed to accessibility). The Profile tab
+ * shows the user's photo, ringed with the accent colour while selected.
+ */
+@Composable
+private fun TabIcon(item: TopLevel, selected: Boolean, tint: Color) {
+    if (item.isProfile) {
+        val colors = Sonora.colors
+        val ring by animateColorAsState(if (selected) colors.accent else colors.textSecondary.copy(alpha = 0.35f), label = "avatarRing")
+        val ringWidth by animateDpAsState(if (selected) 2.dp else 1.dp, label = "avatarRingWidth")
+        Box(
+            Modifier
+                .size(32.dp)
+                .border(ringWidth, ring, CircleShape)
+                .padding(3.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            com.rubengb.sonora.ui.profile.UserAvatar(size = 26.dp, decorative = true)
+        }
+    } else {
+        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
+    }
+}
 
 /** Tab for a configurable slot. Every section maps to a real screen. */
 private fun tabFor(section: NavSection): TopLevel = when (section) {
@@ -143,7 +178,7 @@ private fun rememberTopLevels(): List<TopLevel> {
 }
 
 /**
- * Offline mode follows the connection state SONORA already maintains (EndpointManager): it
+ * Offline mode follows the connection state Kalena already maintains (EndpointManager): it
  * turns on only after Jellyfin has been unreachable (or the phone without network) for a few
  * seconds in a row, so a short hiccup or a Wi-Fi ⇄ mobile handover never triggers it, and it
  * turns off as soon as a server endpoint is connected again.
@@ -310,12 +345,12 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(50))
                     .background(bubble)
-                    .selectable(selected = selected, role = Role.Tab, onClick = { navigator.openTab(item.route) }),
+                    .selectable(selected = selected, role = Role.Tab, onClick = { navigator.openTab(item.route) })
+                    .semantics { contentDescription = item.label },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-                Text(item.label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1)
+                TabIcon(item, selected, tint)
             }
         }
     }
@@ -329,7 +364,7 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
     NavigationRail(
         containerColor = Sonora.colors.background,
         header = {
-            com.rubengb.sonora.ui.components.KalenaLogo(size = 40.dp, modifier = Modifier.padding(vertical = 16.dp))
+            com.rubengb.sonora.ui.components.ThemedKalenaLogo(size = 40.dp, modifier = Modifier.padding(vertical = 16.dp))
         },
     ) {
         Spacer(Modifier.height(8.dp))
@@ -338,8 +373,8 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
             NavigationRailItem(
                 selected = selected,
                 onClick = { navigator.openTab(item.route) },
-                icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(item.label) },
+                icon = { TabIcon(item, selected, if (selected) Sonora.colors.accent else Sonora.colors.textSecondary) },
+                modifier = Modifier.semantics { contentDescription = item.label },
                 colors = NavigationRailItemDefaults.colors(
                     selectedIconColor = Sonora.colors.accent,
                     selectedTextColor = Sonora.colors.accent,
@@ -370,7 +405,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         popEnterTransition = { popEnter },
         popExitTransition = { popExit },
     ) {
-        composable<HomeRoute> { HomeScreen(onOpenProfile = { navigator.openTab(ProfileRoute) }, contentPadding = padding) }
+        composable<HomeRoute> { HomeScreen(contentPadding = padding) }
         composable<SearchRoute> { SearchScreen(padding) }
         composable<LibraryRoute> { entry ->
             val route = entry.toRoute<LibraryRoute>()
@@ -381,7 +416,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             }
         }
         composable<ProfileRoute> { ProfileScreen(padding) }
-        composable<SettingsRoute> { SettingsScreen(padding) }
+        composable<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         composable<EqualizerRoute> { EqualizerScreen(padding) }
         composable<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
         composable<ArtistRoute> { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }

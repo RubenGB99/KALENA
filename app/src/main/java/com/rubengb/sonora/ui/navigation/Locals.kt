@@ -18,7 +18,7 @@ interface Navigator {
     fun openPlaylist(id: String)
     fun openGenre(id: String, name: String)
     fun openSong(id: String)
-    fun openSettings()
+    fun openSettings(category: String? = null)
     fun openEqualizer()
     fun openPlayer()
     fun openLibrary(search: String? = null)

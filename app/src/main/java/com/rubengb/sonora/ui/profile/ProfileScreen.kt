@@ -76,7 +76,7 @@ import java.io.File
 
 /** Profile picture: local customisation first, then the Jellyfin user image, then the initial. */
 @Composable
-fun UserAvatar(size: Dp, modifier: Modifier = Modifier) {
+fun UserAvatar(size: Dp, modifier: Modifier = Modifier, decorative: Boolean = false) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val profile by container.users.profile.collectAsStateWithLifecycle()
@@ -100,7 +100,7 @@ fun UserAvatar(size: Dp, modifier: Modifier = Modifier) {
         if (data != null) {
             AsyncImage(
                 model = ImageRequest.Builder(context).data(data).memoryCacheKey(local ?: remote).crossfade(true).build(),
-                contentDescription = "Foto de perfil de $name",
+                contentDescription = if (decorative) null else "Foto de perfil de $name",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(size),
             )

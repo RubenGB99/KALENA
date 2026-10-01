@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -82,7 +83,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 @Composable
-fun HomeScreen(onOpenProfile: () -> Unit, contentPadding: PaddingValues) {
+fun HomeScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
@@ -123,11 +124,8 @@ fun HomeScreen(onOpenProfile: () -> Unit, contentPadding: PaddingValues) {
                         .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SonoraWordmark(Modifier.weight(1f))
-                    UserAvatar(
-                        size = 36.dp,
-                        modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Abrir perfil", onClick = onOpenProfile),
-                    )
+                    // Profile is reached from its tab (the user's photo in the bar), not from here.
+                    SonoraWordmark(Modifier.weight(1f).heightIn(min = 36.dp))
                 }
             }
 

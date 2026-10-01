@@ -91,7 +91,7 @@ fun DevicePickerSheet(onDismiss: () -> Unit, onAudioDetails: () -> Unit) {
     val notConnected = bonded.filter { name -> outputs.none { it.name.equals(name, ignoreCase = true) } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         btGranted = granted
-        if (!granted) messenger.show("Sin ese permiso KALENA no puede ver tus dispositivos Bluetooth vinculados")
+        if (!granted) messenger.show("Sin ese permiso Kalena no puede ver tus dispositivos Bluetooth vinculados")
     }
 
     DisposableEffect(Unit) {

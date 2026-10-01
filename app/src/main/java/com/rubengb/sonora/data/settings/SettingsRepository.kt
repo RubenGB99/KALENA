@@ -90,6 +90,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             lyricsHighlight = this[LYRICS_HIGHLIGHT] ?: d.lyricsHighlight,
             lyricsSmoothScroll = this[LYRICS_SMOOTH] ?: d.lyricsSmoothScroll,
             externalLyrics = this[EXTERNAL_LYRICS] ?: d.externalLyrics,
+            lyricsCacheEnabled = this[LYRICS_CACHE] ?: d.lyricsCacheEnabled,
+            lyricsAutoSave = this[LYRICS_AUTO_SAVE] ?: d.lyricsAutoSave,
             lyricsTextScale = this[LYRICS_SCALE] ?: d.lyricsTextScale,
             continueWithInstantMix = this[INSTANT_MIX] ?: d.continueWithInstantMix,
             resumeOnHeadsetReconnect = this[RESUME_RECONNECT] ?: d.resumeOnHeadsetReconnect,
@@ -147,6 +149,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[LYRICS_HIGHLIGHT] = s.lyricsHighlight
         this[LYRICS_SMOOTH] = s.lyricsSmoothScroll
         this[EXTERNAL_LYRICS] = s.externalLyrics
+        this[LYRICS_CACHE] = s.lyricsCacheEnabled
+        this[LYRICS_AUTO_SAVE] = s.lyricsAutoSave
         this[LYRICS_SCALE] = s.lyricsTextScale
         this[INSTANT_MIX] = s.continueWithInstantMix
         this[RESUME_RECONNECT] = s.resumeOnHeadsetReconnect
@@ -208,6 +212,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LYRICS_HIGHLIGHT = booleanPreferencesKey("lyrics_highlight")
         val LYRICS_SMOOTH = booleanPreferencesKey("lyrics_smooth")
         val EXTERNAL_LYRICS = booleanPreferencesKey("external_lyrics")
+        val LYRICS_CACHE = booleanPreferencesKey("lyrics_cache")
+        val LYRICS_AUTO_SAVE = booleanPreferencesKey("lyrics_auto_save")
         val LYRICS_SCALE = floatPreferencesKey("lyrics_scale")
         val INSTANT_MIX = booleanPreferencesKey("instant_mix")
         val RESUME_RECONNECT = booleanPreferencesKey("resume_on_reconnect")
