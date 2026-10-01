@@ -195,6 +195,8 @@ class EndToEndTest {
         // ---- Visual tour, paused: on a 2-core emulator with software rendering the UI never
         // reaches "idle" while the progress bar updates, which Compose tests require.
         setPlaying(false)
+        // Vinyl look for the player screenshots.
+        runBlocking { container.settings.update { it.copy(artworkMotion = com.rubengb.sonora.data.settings.ArtworkMotion.SPIN) } }
         // ---- Full player, lyrics, profile (visual checks, published as screenshots)
         ui("full player") {
             compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
@@ -215,6 +217,10 @@ class EndToEndTest {
 
         ui("offline screen") {
             compose.onAllNodesWithText("Biblioteca")[0].performClick()
+            screenshot("09a_library_header")
+            compose.onAllNodesWithContentDescription("Buscar en álbumes")[0].performClick()
+            screenshot("09b_library_search")
+            compose.onAllNodesWithContentDescription("Cerrar búsqueda")[0].performClick()
             compose.onAllNodesWithContentDescription("Descargas")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Descargas").fetchSemanticsNodes().isNotEmpty() }
             screenshot("09_offline")
