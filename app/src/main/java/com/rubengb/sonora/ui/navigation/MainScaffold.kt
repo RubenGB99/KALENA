@@ -284,6 +284,8 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
     } ?: true
     val showMini = player.hasMedia && miniAllowed
 
+    // Remember the tab in use before the automatic "Sin conexión" screen, to return to it.
+    var tabBeforeOffline by remember { mutableStateOf<Any?>(null) }
     val offlineMode = rememberOfflineMode()
     val showOfflineChip = rememberConnectionLost() &&
         destination?.hierarchy?.none { it.hasRoute(OfflineRoute::class) } != false
@@ -323,8 +325,6 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
             morph.progress.animateTo(target, com.rubengb.sonora.ui.player.PlayerMorph.Spec)
         }
     }
-    // Remember the tab in use before the automatic "Sin conexión" screen, to return to it.
-    var tabBeforeOffline by remember { mutableStateOf<Any?>(null) }
 
     val downloadedIds by container.offline.downloadedIds.collectAsStateWithLifecycle()
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()

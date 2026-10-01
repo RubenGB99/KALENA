@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
