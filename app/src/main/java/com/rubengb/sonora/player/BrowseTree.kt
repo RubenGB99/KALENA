@@ -18,7 +18,7 @@ import com.rubengb.sonora.domain.model.Song
  */
 class BrowseTree(private val library: LibraryRepository) {
 
-    fun root(): MediaItem = folder(ROOT, "Sonora", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+    fun root(): MediaItem = folder(ROOT, "KALENA", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
 
     suspend fun children(parentId: String): List<MediaItem> = when {
         parentId == ROOT -> listOf(

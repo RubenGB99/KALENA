@@ -1,4 +1,9 @@
-# Sonora — documentación técnica
+# KALENA — documentación técnica
+
+> La app se llamó «Sonora» hasta la 1.4.0. Desde la 1.5.0 la marca es **KALENA**. Los nombres
+> internos (paquete `com.rubengb.sonora`, `applicationId`, clases `Sonora*`, alias del Keystore,
+> claves internas) se mantienen a propósito: cambiarlos haría que Android tratase la app como otra
+> distinta (perdiendo sesión, ajustes y descargas al actualizar) sin ningún efecto visible.
 
 ## Arquitectura
 
@@ -106,7 +111,7 @@ ver la lista de comprobación manual más abajo.
 
 - `versionName` (en `app/build.gradle.kts`) sigue MAJOR.MINOR.PATCH y se incrementa con cada entrega de cambios: MINOR para funciones o rediseños, PATCH para correcciones.
 - `versionCode` lo pone CI con el número de compilación (`SONORA_VERSION_CODE`), así cada APK puede instalarse encima del anterior.
-- Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras · 1.2.0 barra configurable, modos de visualización, caché y descargas, personalización · 1.2.1 los APK llevan nombre y versión · 1.2.2 vuelve antes a la dirección de casa al recuperar el Wi-Fi · 1.3.0 selector de dispositivos, textos de tarjetas sin cortar, calidad junto a los tiempos · 1.4.0 «Sin conexión» contextual, vinilo, búsqueda con lupa, «+» de nueva playlist.
+- Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras · 1.2.0 barra configurable, modos de visualización, caché y descargas, personalización · 1.2.1 los APK llevan nombre y versión · 1.2.2 vuelve antes a la dirección de casa al recuperar el Wi-Fi · 1.3.0 selector de dispositivos, textos de tarjetas sin cortar, calidad junto a los tiempos · 1.4.0 «Sin conexión» contextual, vinilo, búsqueda con lupa, «+» de nueva playlist · 1.5.0 nueva identidad: KALENA (nombre, logotipo e icono).
 
 ## Caché, precarga y descargas (1.2.0)
 

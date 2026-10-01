@@ -102,7 +102,7 @@ class LyricsRepository(
                 .apply { if (song.durationMs > 0) addQueryParameter("duration", (song.durationMs / 1000).toString()) }
                 .build()
             val request = Request.Builder().url(url)
-                .header("User-Agent", "Sonora (personal Jellyfin music player)")
+                .header("User-Agent", "KALENA (personal Jellyfin music player)")
                 .build()
             externalClient.newCall(request).execute().use { response ->
                 if (response.code == 404) return@withContext LyricsResult.NotFound

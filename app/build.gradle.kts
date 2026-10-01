@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.4.0"
+        versionName = "1.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -97,9 +97,9 @@ android {
     }
 }
 
-// Output files carry the app name and version (Sonora-1.2.1-release.apk…).
+// Output files carry the app name and version (KALENA-1.5.0-release.apk…).
 base {
-    archivesName.set("Sonora-${android.defaultConfig.versionName}")
+    archivesName.set("KALENA-${android.defaultConfig.versionName}")
 }
 
 dependencies {

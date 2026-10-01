@@ -1,7 +1,7 @@
-# Sonora — tu música de Jellyfin, a tu manera
+# KALENA — tu música de Jellyfin, a tu manera
 
-Sonora es una app **Android nativa** (Kotlin + Jetpack Compose + Media3) para escuchar la música de tu
-servidor **Jellyfin**. Jellyfin es el backend; Sonora pone la experiencia: portadas grandes, fondos
+KALENA es una app **Android nativa** (Kotlin + Jetpack Compose + Media3) para escuchar la música de tu
+servidor **Jellyfin**. Jellyfin es el backend; KALENA pone la experiencia: portadas grandes, fondos
 generados a partir de la carátula, letras sincronizadas, información real de calidad de audio,
 cola, playlists, favoritos, Android Auto y cambio automático entre tu red de casa y los datos móviles.
 
@@ -53,11 +53,11 @@ Si creas una etiqueta `v1.0.0`, además se publica una *Release* con los archivo
 
 | Archivo | Ubicación |
 | --- | --- |
-| APK de pruebas | `app/build/outputs/apk/debug/Sonora-VERSIÓN-debug.apk` |
-| APK para instalar | `app/build/outputs/apk/release/Sonora-VERSIÓN-release.apk` (en GitHub se publica como `Sonora-VERSIÓN.apk`) |
-| AAB | `app/build/outputs/bundle/release/Sonora-VERSIÓN-release.aab` |
+| APK de pruebas | `app/build/outputs/apk/debug/KALENA-VERSIÓN-debug.apk` |
+| APK para instalar | `app/build/outputs/apk/release/KALENA-VERSIÓN-release.apk` (en GitHub se publica como `KALENA-VERSIÓN.apk`) |
+| AAB | `app/build/outputs/bundle/release/KALENA-VERSIÓN-release.aab` |
 
-La versión *debug* se instala como una app separada («Sonora» con id `com.rubengb.sonora.debug`),
+La versión *debug* se instala como una app separada («KALENA» con id `com.rubengb.sonora.debug`),
 así puedes tener ambas a la vez.
 
 ---
@@ -69,7 +69,7 @@ así puedes tener ambas a la vez.
    desde esa app: concédelo.
 3. Pulsa **Instalar**.
 
-Con cable y depuración USB activada también puedes usar: `adb install -r Sonora-1.2.1.apk`
+Con cable y depuración USB activada también puedes usar: `adb install -r KALENA-1.5.0.apk`
 
 ### Cómo actualizar
 
@@ -89,8 +89,8 @@ instalada»: desinstala la anterior e instala la nueva.
    *Panel → Plugins → Catálogo*. Los `.lrc` «mejorados» (con `<mm:ss.xx>` por palabra) activan
    la letra palabra por palabra (Jellyfin 10.11+).
 4. **Normalización de volumen**: Jellyfin lee las etiquetas ReplayGain de tus archivos o calcula el
-   volumen (LUFS) con la tarea programada de análisis de audio. Sonora usa ese dato si lo activas.
-5. Tras añadir música, lanza «Escanear biblioteca». Sonora recibe los cambios **en tiempo real**
+   volumen (LUFS) con la tarea programada de análisis de audio. KALENA usa ese dato si lo activas.
+5. Tras añadir música, lanza «Escanear biblioteca». KALENA recibe los cambios **en tiempo real**
    (no hace falta reiniciar la app).
 
 ---
@@ -116,9 +116,9 @@ https://midominio.example/jellyfin
 
 Necesitas exponer Jellyfin a Internet (proxy inverso como Nginx/Caddy con HTTPS, Cloudflare Tunnel,
 Tailscale…). **Usa HTTPS** para la dirección exterior: con HTTP tu token viajaría sin cifrar por
-Internet (Sonora te avisa en Ajustes). La WAN es opcional: sin ella la app funciona solo en casa.
+Internet (KALENA te avisa en Ajustes). La WAN es opcional: sin ella la app funciona solo en casa.
 
-### Cómo elige Sonora la dirección
+### Cómo elige KALENA la dirección
 
 - **Automático** (por defecto): con Wi-Fi prueba primero la de casa y, si no responde, la exterior;
   con datos móviles usa la exterior. Cada dirección se verifica pidiendo el identificador del
@@ -173,9 +173,9 @@ Internet (Sonora te avisa en Ajustes). La WAN es opcional: sin ella la app funci
 | Funciona en casa pero no fuera | Falta la dirección exterior o no es accesible desde Internet. Pruébala con los datos móviles en el navegador. |
 | «Tu sesión ha caducado» | Se cerró la sesión desde el panel de Jellyfin o se cambió la contraseña: vuelve a escribirla. |
 | No aparece la letra | Jellyfin no tiene letra para esa canción: añade `.lrc`, instala el plugin LrcLib o activa «Buscar letras en LRCLIB» en Ajustes. |
-| «No se puede decodificar el formato original» | Tu móvil no soporta ese códec (p. ej. DSD, APE). Sonora lo reproduce transcodificado automáticamente. |
+| «No se puede decodificar el formato original» | Tu móvil no soporta ese códec (p. ej. DSD, APE). KALENA lo reproduce transcodificado automáticamente. |
 | No se ven los cambios hechos en Jellyfin | Perfil → «Reconectar». Si la sincronización en tiempo real no está disponible, desliza hacia abajo en Inicio. |
-| La notificación no aparece (Android 13+) | Ajustes de Android → Apps → Sonora → Notificaciones → Permitir. |
+| La notificación no aparece (Android 13+) | Ajustes de Android → Apps → KALENA → Notificaciones → Permitir. |
 | La actualización no se instala | Firma distinta: ver «Cómo actualizar». |
 
 ---
@@ -210,9 +210,9 @@ publicas la app, cambia a una clave propia (tendrás que desinstalar una vez).
 
 ---
 
-## Qué hace Sonora de verdad (y qué no)
+## Qué hace KALENA de verdad (y qué no)
 
-Sonora sigue una regla: **nunca muestra como cierto algo que no puede verificar**.
+KALENA sigue una regla: **nunca muestra como cierto algo que no puede verificar**.
 
 | Función | Estado real |
 | --- | --- |

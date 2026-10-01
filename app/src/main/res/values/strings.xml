@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Sonora</string>
+    <string name="app_name">KALENA</string>
     <string name="download_channel_name">Descargas</string>
     <string name="download_channel_description">Progreso de las canciones que se descargan para escuchar sin conexión</string>
 </resources>

@@ -329,7 +329,7 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
     NavigationRail(
         containerColor = Sonora.colors.background,
         header = {
-            com.rubengb.sonora.ui.components.SonoraLogo(size = 40.dp, modifier = Modifier.padding(vertical = 16.dp))
+            com.rubengb.sonora.ui.components.KalenaLogo(size = 40.dp, modifier = Modifier.padding(vertical = 16.dp))
         },
     ) {
         Spacer(Modifier.height(8.dp))

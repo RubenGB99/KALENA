@@ -1,6 +1,11 @@
 package com.rubengb.sonora.ui.components
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.rubengb.sonora.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -26,44 +31,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rubengb.sonora.ui.theme.Sonora
 
-/** App mark: rounded tile in the current palette with a ring and five sound bars. */
+/** Width / height of the official KALENA logo artwork (transparent margins removed). */
+private const val LOGO_ASPECT = 940f / 1034f
+
+/**
+ * Official KALENA logo, drawn from the supplied artwork as is (no recolouring or effects).
+ * [white] selects the official white version for places where the purple one lacks contrast.
+ */
 @Composable
-fun SonoraLogo(size: Dp = 30.dp, modifier: Modifier = Modifier) {
-    val c = Sonora.colors
-    Canvas(modifier.size(size).clip(RoundedCornerShape(size * 0.28f))) {
-        drawRoundRect(
-            brush = Brush.linearGradient(listOf(c.accentTertiary, c.accent, c.accentSecondary), Offset.Zero, Offset(this.size.width, this.size.height)),
-            cornerRadius = CornerRadius(this.size.width * 0.28f),
-        )
-        val w = this.size.width
-        val center = Offset(w / 2, w / 2)
-        drawCircle(Color.White, radius = w * 0.30f, center = center, style = Stroke(width = w * 0.035f))
-        val heights = listOf(0.10f, 0.22f, 0.30f, 0.18f, 0.08f)
-        val step = w * 0.068f
-        heights.forEachIndexed { i, h ->
-            val x = center.x + (i - 2) * step
-            drawLine(
-                Color.White,
-                start = Offset(x, center.y - w * h / 2),
-                end = Offset(x, center.y + w * h / 2),
-                strokeWidth = w * 0.042f,
-                cap = StrokeCap.Round,
-            )
-        }
-    }
+fun KalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier, white: Boolean = false) {
+    Image(
+        painter = painterResource(if (white) R.drawable.kalena_logo_white else R.drawable.kalena_logo),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = modifier.height(size).aspectRatio(LOGO_ASPECT),
+    )
 }
 
-/** Logo + "SONORA" in capitals. */
+/** Logo + "KALENA" in capitals. */
 @Composable
 fun SonoraWordmark(modifier: Modifier = Modifier, large: Boolean = false) {
     Row(
-        modifier.clearAndSetSemantics { contentDescription = "Sonora"; heading() },
+        modifier.clearAndSetSemantics { contentDescription = "KALENA"; heading() },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (large) 14.dp else 10.dp),
     ) {
-        SonoraLogo(size = if (large) 52.dp else 30.dp)
+        KalenaLogo(size = if (large) 52.dp else 30.dp)
         Text(
-            "SONORA",
+            "KALENA",
             style = (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).copy(
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = if (large) 6.sp else 3.5.sp,
