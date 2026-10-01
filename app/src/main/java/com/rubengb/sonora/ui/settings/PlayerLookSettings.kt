@@ -78,6 +78,14 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         enabled = s.showLyrics,
     ); div()
     SettingSwitch("Resaltar la línea actual", null, s.lyricsHighlight, { v -> update { it.copy(lyricsHighlight = v) } }, enabled = s.showLyrics); div()
+    SettingSwitch(
+        "Modo karaoke",
+        "La línea que suena se ilumina palabra a palabra, en la letra completa y en la vista previa del reproductor. " +
+            "Exacto con letras sincronizadas palabra por palabra (Jellyfin 10.11+ o .lrc mejorado); con letras por líneas el avance es aproximado.",
+        s.lyricsKaraoke,
+        { v -> update { it.copy(lyricsKaraoke = v) } },
+        enabled = s.showLyrics,
+    ); div()
     SettingSwitch("Desplazamiento suave", "Anima el paso de una línea a otra.", s.lyricsSmoothScroll, { v -> update { it.copy(lyricsSmoothScroll = v) } }, enabled = s.showLyrics)
 
     when (dialog) {

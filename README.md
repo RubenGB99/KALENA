@@ -69,7 +69,7 @@ así puedes tener ambas a la vez.
    desde esa app: concédelo.
 3. Pulsa **Instalar**.
 
-Con cable y depuración USB activada también puedes usar: `adb install -r Kalena-1.8.1.apk`
+Con cable y depuración USB activada también puedes usar: `adb install -r Kalena-1.9.0.apk`
 
 ### Cómo actualizar
 
@@ -224,7 +224,7 @@ Kalena sigue una regla: **nunca muestra como cierto algo que no puede verificar*
 | Normalización | Usa `NormalizationGain` / `AlbumNormalizationGain` de Jellyfin. Solo atenúa (sin datos de pico no se amplifica). No modifica archivos. |
 | Crossfade | Con un segundo reproductor temporal. No se aplica entre pistas seguidas del mismo álbum (opcional), ni con «repetir una». Saltar/pausar cancela el fundido. |
 | Ecualizador | El del sistema Android (bandas y presets que reporta tu dispositivo). Si tu dispositivo no ofrece uno, se indica. |
-| Letras | Normales, por línea y palabra por palabra **solo** si Jellyfin devuelve tiempos por palabra. LRCLIB opcional (desactivado por defecto). Se guardan en el móvil para leerlas sin conexión (Ajustes → Letras). |
+| Letras | Normales, por línea y palabra por palabra **solo** si Jellyfin devuelve tiempos por palabra. LRCLIB opcional (desactivado por defecto). Se guardan en el móvil para leerlas sin conexión (Ajustes → Letras). Modo karaoke opcional: exacto con tiempos por palabra, aproximado con tiempos por línea. |
 | Recomendaciones | «Mezcla instantánea» de Jellyfin (por géneros). No se inventan recomendaciones. «Tus más escuchadas» usa tu contador de reproducciones. |
 | Singles y EPs | Jellyfin no guarda el tipo de lanzamiento: se deduce del título y del número de pistas. |
 | Scrobbling | Jellyfin registra las reproducciones; los plugins de Jellyfin (Last.fm, ListenBrainz) pueden enviarlas. La app tiene un punto de extensión para añadir otros servicios. |

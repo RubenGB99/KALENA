@@ -35,6 +35,8 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -88,6 +90,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             textScale = settings.lyricsTextScale,
             reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
             highlight = settings.lyricsHighlight,
+            karaoke = settings.lyricsKaraoke,
             positionNow = { container.player.currentPositionNow() },
             isPlaying = { container.player.state.value.isPlaying },
             onSeek = { container.player.seekTo(it) },
@@ -103,6 +106,7 @@ private fun SyncedLyrics(
     textScale: Float,
     reduceMotion: Boolean,
     highlight: Boolean,
+    karaoke: Boolean,
     positionNow: () -> Long,
     isPlaying: () -> Boolean,
     onSeek: (Long) -> Unit,
@@ -161,6 +165,7 @@ private fun SyncedLyrics(
                         line = line,
                         isActive = isActive,
                         isPast = isPast,
+                        karaokeWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.karaokeWords(index) } else null,
                         wordSync = lyrics.sync == LyricsSync.WORD,
                         positionProvider = { position },
                         fontSize = baseSize,
@@ -181,6 +186,7 @@ private fun SyncedLyrics(
                         LyricsSync.NONE -> " · sin sincronizar"
                     }
                 )
+                if (karaoke && lyrics.karaokeIsApproximate) append(" · karaoke aproximado")
             },
             style = MaterialTheme.typography.labelSmall,
             color = Color.White.copy(alpha = 0.5f),
@@ -194,6 +200,7 @@ private fun SyncedLine(
     line: LyricLine,
     isActive: Boolean,
     isPast: Boolean,
+    karaokeWords: List<com.rubengb.sonora.domain.model.KaraokeWord>?,
     wordSync: Boolean,
     positionProvider: () -> Long,
     fontSize: androidx.compose.ui.unit.TextUnit,
@@ -219,12 +226,24 @@ private fun SyncedLine(
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold),
-            color = if (isActive && wordSync && line.cues.isNotEmpty()) Color.Unspecified else color,
-            modifier = Modifier.scale(scale),
-        )
+        val lineStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold)
+        if (!karaokeWords.isNullOrEmpty()) {
+            // Karaoke: the line lights up word by word with the voice.
+            KaraokeText(
+                text = line.text,
+                sungChars = { Lyrics.sungChars(karaokeWords, line.text.length, positionProvider()) },
+                style = lineStyle,
+                modifier = Modifier.scale(scale),
+                dimColor = Color.White.copy(alpha = 0.42f),
+            )
+        } else {
+            Text(
+                text,
+                style = lineStyle,
+                color = if (isActive && wordSync && line.cues.isNotEmpty()) Color.Unspecified else color,
+                modifier = Modifier.scale(scale),
+            )
+        }
     }
     Spacer(Modifier.height(2.dp))
 }
@@ -255,14 +274,15 @@ private fun wordHighlighted(line: LyricLine, position: Long): AnnotatedString = 
 }
 
 /**
- * Small preview of the lyrics under the cover of the full player: the current line (or the
- * first ones when the lyrics are not synced) and the next one, in a soft glass card. Tapping it
- * opens the full lyrics. Uses the same lyrics (and offline cache) as the lyrics panel; nothing
- * is shown when the song has no lyrics.
+ * Small preview of the lyrics under the cover of the full player: just the line being sung
+ * (the first one when the lyrics are not synced), on the player background itself, lighting up
+ * word by word in karaoke mode. Tapping it opens the full lyrics. Uses the same lyrics (and
+ * offline cache) as the lyrics panel; nothing is shown when the song has no lyrics.
  */
 @Composable
 fun LyricsPreview(song: Song, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
     var lyrics by remember(song.id) { mutableStateOf<Lyrics?>(null) }
     LaunchedEffect(song.id) {
         lyrics = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
@@ -277,54 +297,145 @@ fun LyricsPreview(song: Song, onOpen: () -> Unit, modifier: Modifier = Modifier)
         modifier = modifier,
     ) {
         if (l == null) return@AnimatedVisibility
-        val position by container.player.position.collectAsStateWithLifecycle()
-        val texts = remember(l) { l.lines.map { it.text }.withIndex().filter { it.value.isNotBlank() } }
-        // Index (in [texts]) of the line to show first.
-        val first = if (l.sync == LyricsSync.NONE) 0 else {
-            val active = l.activeLineIndex(position)
-            texts.indexOfFirst { it.index >= active }.coerceAtLeast(0)
+        // Frame-accurate position while the preview is visible (smooth karaoke fill).
+        var position by remember { mutableLongStateOf(container.player.currentPositionNow()) }
+        LaunchedEffect(l) {
+            while (true) {
+                withFrameMillis { position = container.player.currentPositionNow() }
+                if (!container.player.state.value.isPlaying) kotlinx.coroutines.delay(250)
+            }
         }
-        val current = texts.getOrNull(first)?.value.orEmpty()
-        val next = texts.getOrNull(first + 1)?.value
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .androidxClip()
-                .background(Color.White.copy(alpha = 0.10f))
-                .clickable(role = Role.Button, onClickLabel = "Ver letra completa", onClick = onOpen)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        ) {
-            androidx.compose.animation.AnimatedContent(
-                targetState = current to next,
-                transitionSpec = {
-                    (androidx.compose.animation.fadeIn(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) +
-                        androidx.compose.animation.slideInVertically(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) { it / 2 }) togetherWith
-                        androidx.compose.animation.fadeOut(com.rubengb.sonora.ui.theme.KalenaMotion.exit(140))
-                },
-                label = "lyricsPreview",
-            ) { (line, following) ->
-                Column {
-                    Text(
-                        line,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White.copy(alpha = 0.92f),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    if (following != null) {
-                        Text(
-                            following,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.5f),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
+        val index by remember(l) {
+            derivedStateOf {
+                if (l.sync == LyricsSync.NONE) l.lines.indexOfFirst { it.text.isNotBlank() }
+                else {
+                    val active = l.activeLineIndex(position).coerceAtLeast(0)
+                    // Instrumental gaps (blank lines) keep showing the line that was sung.
+                    (active downTo 0).firstOrNull { l.lines[it].text.isNotBlank() }
+                        ?: l.lines.indexOfFirst { it.text.isNotBlank() }
                 }
+            }
+        }
+        val karaoke = settings.lyricsKaraoke && l.sync != LyricsSync.NONE
+        androidx.compose.animation.AnimatedContent(
+            targetState = index,
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) +
+                    androidx.compose.animation.slideInVertically(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) { it / 2 }) togetherWith
+                    (androidx.compose.animation.fadeOut(com.rubengb.sonora.ui.theme.KalenaMotion.exit(160)) +
+                        androidx.compose.animation.slideOutVertically(com.rubengb.sonora.ui.theme.KalenaMotion.exit(160)) { -it / 2 })
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = "Ver letra completa", onClick = onOpen)
+                .padding(top = 6.dp, bottom = 2.dp),
+            label = "lyricsPreview",
+        ) { i ->
+            val line = l.lines.getOrNull(i)?.text.orEmpty()
+            val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            if (karaoke) {
+                val words = remember(l, i) { l.karaokeWords(i) }
+                KaraokeText(
+                    text = line,
+                    sungChars = { Lyrics.sungChars(words, line.length, position) },
+                    style = style,
+                    maxLines = 1,
+                    dimColor = Color.White.copy(alpha = 0.45f),
+                )
+            } else {
+                Text(
+                    line,
+                    style = style,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
 
-private fun Modifier.androidxClip(): Modifier = this.then(Modifier.clip(com.rubengb.sonora.ui.theme.KalenaShapes.tile))
+/**
+ * Karaoke line: the words fill with light from left to right as they are sung (a soft-edged
+ * wipe that follows the voice inside each word, across wrapped lines). [sungChars] is read in
+ * the draw phase only, so the fill animates every frame without recomposing.
+ */
+@Composable
+fun KaraokeText(
+    text: String,
+    sungChars: () -> Float,
+    style: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier = Modifier,
+    dimColor: Color = Color.White.copy(alpha = 0.38f),
+    litColor: Color = Color.White,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    val feather = with(LocalDensity.current) { 10.dp.toPx() }
+    Box(modifier) {
+        Text(
+            text,
+            style = style,
+            color = dimColor,
+            maxLines = maxLines,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            onTextLayout = { layout = it },
+        )
+        Text(
+            text,
+            style = style,
+            color = litColor,
+            maxLines = maxLines,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    val l = layout ?: return@drawWithContent
+                    val f = sungChars()
+                    if (f <= 0f) return@drawWithContent
+                    drawContent()
+                    // Keep only the sung part: a mask per visual line, with a soft edge.
+                    for (i in 0 until l.lineCount) {
+                        val start = l.getLineStart(i)
+                        val end = l.getLineEnd(i, visibleEnd = true)
+                        val top = l.getLineTop(i)
+                        val bottom = l.getLineBottom(i)
+                        val left = l.getLineLeft(i)
+                        val right = l.getLineRight(i)
+                        val x = when {
+                            f >= end -> right + feather
+                            f <= start -> left - feather
+                            else -> {
+                                val c = f.toInt().coerceIn(start, (end - 1).coerceAtLeast(start))
+                                val x0 = l.getHorizontalPosition(c, usePrimaryDirection = true)
+                                val x1 = l.getHorizontalPosition((c + 1).coerceAtMost(text.length), usePrimaryDirection = true)
+                                x0 + (x1 - x0) * (f - c)
+                            }
+                        }
+                        // Opaque up to the fill point, fading over [feather], transparent after.
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                0f to Color.Black,
+                                1f to Color.Transparent,
+                                startX = x - feather / 2f,
+                                endX = x + feather / 2f,
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, top),
+                            size = androidx.compose.ui.geometry.Size(size.width, bottom - top),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    }
+                    // Anything outside the text lines (line spacing) is masked out too.
+                    val lastBottom = l.getLineBottom(l.lineCount - 1)
+                    if (lastBottom < size.height) {
+                        drawRect(
+                            Color.Transparent,
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, lastBottom),
+                            size = androidx.compose.ui.geometry.Size(size.width, size.height - lastBottom),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.Clear,
+                        )
+                    }
+                },
+        )
+    }
+}

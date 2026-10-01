@@ -183,6 +183,8 @@ data class AppSettings(
     val lyricsPosition: LyricsPosition = LyricsPosition.RIGHT,
     val lyricsHighlight: Boolean = true,
     val lyricsSmoothScroll: Boolean = true,
+    /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
+    val lyricsKaraoke: Boolean = true,
     val externalLyrics: Boolean = false,
     /** Keep lyrics on the device once loaded, so they can be read without connection. */
     val lyricsCacheEnabled: Boolean = true,

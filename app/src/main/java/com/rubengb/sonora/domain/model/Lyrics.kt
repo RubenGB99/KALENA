@@ -13,6 +13,9 @@ data class LyricCue(val startChar: Int, val endChar: Int, val startMs: Long, val
 @Serializable
 data class LyricLine(val text: String, val startMs: Long?, val cues: List<LyricCue>)
 
+/** A word of a lyric line and when it is sung. */
+data class KaraokeWord(val startChar: Int, val endChar: Int, val startMs: Long, val endMs: Long)
+
 @Serializable
 data class Lyrics(
     val lines: List<LyricLine>,
@@ -31,7 +34,62 @@ data class Lyrics(
         return result
     }
 
+    /** True when karaoke timings have to be estimated (lyrics synced by line only). */
+    val karaokeIsApproximate: Boolean get() = sync == LyricsSync.LINE
+
+    /**
+     * Words of line [index] with the time each one is sung, for the karaoke fill. Real per-word
+     * cues are used when the lyrics have them; with line sync only, the words are spread over
+     * the line by length (an estimate, see [karaokeIsApproximate]). Empty for unsynced lyrics.
+     */
+    fun karaokeWords(index: Int): List<KaraokeWord> {
+        val line = lines.getOrNull(index) ?: return emptyList()
+        val start = line.startMs ?: return emptyList()
+        val text = line.text
+        val nextStart = lines.drop(index + 1).firstNotNullOfOrNull { it.startMs }
+        if (sync == LyricsSync.WORD && line.cues.isNotEmpty()) {
+            val cues = line.cues.sortedBy { it.startChar }
+            return cues.mapIndexed { i, c ->
+                val end = c.endMs ?: cues.getOrNull(i + 1)?.startMs ?: nextStart ?: (c.startMs + 600)
+                KaraokeWord(c.startChar, c.endChar.coerceAtMost(text.length), c.startMs, end.coerceAtLeast(c.startMs + 1))
+            }
+        }
+        if (sync == LyricsSync.NONE) return emptyList()
+        val words = Regex("""\S+""").findAll(text).toList()
+        if (words.isEmpty()) return emptyList()
+        // Estimated singing time of the line: proportional to its length, never beyond the next line.
+        val gap = (nextStart ?: (start + 6_000)) - start
+        val chars = words.sumOf { it.value.length + 1 }
+        val duration = minOf((gap * 0.92).toLong(), chars * 85L + 600L).coerceAtLeast(minOf(gap, 800L)).coerceAtLeast(1)
+        var t = start.toDouble()
+        val perChar = duration.toDouble() / chars
+        return words.map { w ->
+            val d = (w.value.length + 1) * perChar
+            KaraokeWord(w.range.first, w.range.last + 1, t.toLong(), (t + d).toLong()).also { t += d }
+        }
+    }
+
     companion object {
+        /**
+         * How far into the line the singing is, in characters (fractional): every character
+         * before it is "sung". Used to paint the karaoke fill smoothly inside the current word.
+         */
+        fun sungChars(words: List<KaraokeWord>, textLength: Int, positionMs: Long): Float {
+            if (words.isEmpty()) return 0f
+            var sung = 0f
+            for (w in words) {
+                when {
+                    positionMs >= w.endMs -> sung = w.endChar.toFloat()
+                    positionMs < w.startMs -> return sung
+                    else -> {
+                        val p = (positionMs - w.startMs).toFloat() / (w.endMs - w.startMs).coerceAtLeast(1)
+                        return w.startChar + p.coerceIn(0f, 1f) * (w.endChar - w.startChar)
+                    }
+                }
+            }
+            return if (positionMs >= words.last().endMs) textLength.toFloat() else sung
+        }
+
         /**
          * Word-level sync is only claimed when the server actually returned per-word timings,
          * i.e. at least one line has two or more cues. A single cue per line spans the whole
