@@ -1,7 +1,13 @@
 package com.rubengb.sonora.ui.player
 
 import androidx.activity.compose.BackHandler
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import com.rubengb.sonora.ui.theme.KalenaMotion
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -153,8 +159,8 @@ fun FullPlayer(onCollapse: () -> Unit) {
         orientation = Orientation.Vertical,
         onDragStopped = { velocity ->
             if (dragY > 260f || velocity > 1800f) {
+                // Keep the offset: the exit animation continues from where the finger left it.
                 onCollapse()
-                dragY = 0f
             } else {
                 scope.launch { animate(dragY, 0f, animationSpec = spring()) { v, _ -> dragY = v } }
             }
@@ -164,7 +170,18 @@ fun FullPlayer(onCollapse: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .offset { IntOffset(0, dragY.roundToInt()) }
+            .graphicsLayer {
+                // Follows the finger and recedes slightly, like a card being put away.
+                translationY = dragY
+                val p = (dragY / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                val scale = 1f - 0.07f * p
+                scaleX = scale
+                scaleY = scale
+                if (p > 0f) {
+                    shape = RoundedCornerShape((40f * (p * 4f).coerceAtMost(1f)).dp)
+                    clip = true
+                }
+            }
     ) {
         when (look.playerBackground) {
             PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
@@ -310,30 +327,36 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
     }
     val shape = when (look.artworkShape) {
         ArtworkShape.SQUARE -> RoundedCornerShape(4.dp)
-        ArtworkShape.ROUNDED -> RoundedCornerShape(22.dp)
+        ArtworkShape.ROUNDED -> KalenaShapes.art
         ArtworkShape.CIRCLE -> CircleShape
     }
-    var swipe by remember { mutableFloatStateOf(0f) }
+    val swipe = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
     val gestures = Modifier
         .clickable(role = Role.Button, onClickLabel = "Ir al álbum") {
             song.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(song.id)
         }
-        .pointerInput(song.id) {
+        .pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragEnd = {
                     when {
-                        swipe < -120f -> container.player.next()
-                        swipe > 120f -> container.player.previous()
+                        swipe.value < -120f -> container.player.next()
+                        swipe.value > 120f -> container.player.previous()
                     }
-                    swipe = 0f
+                    scope.launch { swipe.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
                 },
-                onDragCancel = { swipe = 0f },
+                onDragCancel = { scope.launch { swipe.animateTo(0f, spring()) } },
                 onHorizontalDrag = { change, dx ->
                     change.consume()
-                    swipe = (swipe + dx).coerceIn(-300f, 300f)
+                    scope.launch { swipe.snapTo((swipe.value + dx).coerceIn(-300f, 300f)) }
                 },
             )
         }
+    // Horizontal drag: the cover follows the finger and fades a little.
+    val swipeLayer = Modifier.graphicsLayer {
+        translationX = swipe.value
+        alpha = 1f - (kotlin.math.abs(swipe.value) / 900f)
+    }
     if (look.artworkMotion == ArtworkMotion.SPIN) {
         // Vinyl mode: the record turns while playing, stops on pause and resumes where it was.
         val tint = rememberArtworkColors(song.artwork).dominant
@@ -344,30 +367,33 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
             shadow = look.artworkShadow,
             modifier = modifier
                 .aspectRatio(1f)
-                .offset { IntOffset(swipe.roundToInt(), 0) }
+                .then(swipeLayer)
                 .semantics { contentDescription = "Disco de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
                 .then(gestures),
         )
         return
     }
-    Artwork(
-        ref = song.artwork,
-        contentDescription = "Portada de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción",
-        size = ArtSize.XL,
-        shape = shape,
-        modifier = modifier
+    Box(
+        modifier
             .aspectRatio(1f)
             .scale(scale)
-            .offset { IntOffset(swipe.roundToInt(), 0) }
+            .then(swipeLayer)
             .then(if (look.artworkShadow) Modifier.shadow(32.dp, shape) else Modifier)
+            .clip(shape)
+            .semantics { contentDescription = "Portada de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
             .then(gestures),
-    )
+    ) {
+        // The new cover dissolves over the previous one instead of popping in.
+        Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(KalenaMotion.LONG), label = "cover") { ref ->
+            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize())
+        }
+    }
 }
 
 @Composable
 private fun MiniHeader(song: Song) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+        Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -385,35 +411,35 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
     val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    song.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .basicMarquee()
-                        .clickable(role = Role.Button, onClickLabel = "Ver canción") { navigator.openSong(song.id) },
-                )
-                Text(
-                    song.artistLine,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White.copy(alpha = 0.75f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable(enabled = song.primaryArtist?.id != null, role = Role.Button, onClickLabel = "Ir al artista") {
-                        song.primaryArtist?.id?.let { navigator.openArtist(it) }
-                    },
-                )
-                song.album?.let { album ->
+            // Only title and artists; the change of song slides the new text in softly.
+            AnimatedContent(
+                targetState = song,
+                contentKey = { it.id },
+                transitionSpec = {
+                    (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + slideInVertically(KalenaMotion.enter()) { it / 3 }) togetherWith
+                        fadeOut(KalenaMotion.exit(140))
+                },
+                modifier = Modifier.weight(1f),
+                label = "nowPlayingText",
+            ) { s ->
+                Column {
                     Text(
-                        album,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.55f),
+                        s.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .basicMarquee()
+                            .clickable(role = Role.Button, onClickLabel = "Ver canción") { navigator.openSong(s.id) },
+                    )
+                    Text(
+                        s.artistLine,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White.copy(alpha = 0.75f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable(enabled = song.albumId != null, role = Role.Button, onClickLabel = "Ir al álbum") {
-                            song.albumId?.let { navigator.openAlbum(it) }
+                        modifier = Modifier.clickable(enabled = s.primaryArtist?.id != null, role = Role.Button, onClickLabel = "Ir al artista") {
+                            s.primaryArtist?.id?.let { navigator.openArtist(it) }
                         },
                     )
                 }

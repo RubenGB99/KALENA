@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.components
 
 import androidx.compose.foundation.clickable
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -96,7 +97,7 @@ fun SongActionsSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Sonora.colors.backgroundElevated) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+                Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
@@ -274,7 +275,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 size = ArtSize.SMALL,
-                                shape = RoundedCornerShape(8.dp),
+                                shape = KalenaShapes.art,
                                 placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                             )
                             Spacer(Modifier.width(14.dp))

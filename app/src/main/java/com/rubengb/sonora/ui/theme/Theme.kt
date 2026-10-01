@@ -164,7 +164,7 @@ fun SonoraTheme(
         LocalSonoraColors provides colors,
         LocalVisualPrefs provides visual,
     ) {
-        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography, shapes = KalenaShapes.material, content = content)
     }
 }
 

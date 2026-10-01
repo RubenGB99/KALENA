@@ -86,13 +86,21 @@ fun VinylRecord(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Artwork(
-                ref = artwork,
-                contentDescription = null,
-                size = ArtSize.MEDIUM,
-                shape = CircleShape,
+            // The label changes with a soft crossfade while the record keeps turning.
+            androidx.compose.animation.Crossfade(
+                targetState = artwork,
+                animationSpec = com.rubengb.sonora.ui.theme.KalenaMotion.change(com.rubengb.sonora.ui.theme.KalenaMotion.LONG),
                 modifier = Modifier.fillMaxWidth(LABEL_FRACTION).aspectRatio(1f),
-            )
+                label = "vinylLabel",
+            ) { ref ->
+                Artwork(
+                    ref = ref,
+                    contentDescription = null,
+                    size = ArtSize.MEDIUM,
+                    shape = CircleShape,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         // Fixed reflections: two soft light wedges, as a lamp would draw on the vinyl.
         Canvas(Modifier.fillMaxSize()) {

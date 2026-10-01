@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.settings
 
 import androidx.compose.foundation.clickable
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,14 +31,15 @@ import com.rubengb.sonora.ui.theme.glass
 
 @Composable
 fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+    // Rounded group with a soft sentence-case caption above it.
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = Sonora.colors.textTertiary,
-            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+            title,
+            style = MaterialTheme.typography.labelLarge,
+            color = Sonora.colors.textSecondary,
+            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
         )
-        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp))) { content() }
+        Column(Modifier.fillMaxWidth().glass(KalenaShapes.container)) { content() }
     }
 }
 
@@ -47,7 +49,7 @@ fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: 
         Modifier
             .fillMaxWidth()
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -70,7 +72,7 @@ fun SettingClick(title: String, value: String?, onClick: () -> Unit, subtitle: S
         Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -95,7 +97,7 @@ fun SettingSlider(
     subtitle: String? = null,
     enabled: Boolean = true,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
             Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
@@ -118,7 +120,7 @@ fun SettingNote(text: String) {
         text,
         style = MaterialTheme.typography.bodySmall,
         color = Sonora.colors.textTertiary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
     )
 }
 

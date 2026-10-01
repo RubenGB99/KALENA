@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.components
 
 import android.os.Build
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +42,7 @@ fun Artwork(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     size: ArtSize = ArtSize.MEDIUM,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = KalenaShapes.art,
     localPath: String? = null,
     placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
 ) {

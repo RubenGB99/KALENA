@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,7 +117,7 @@ fun AlbumCard(
             ref = album.artwork,
             contentDescription = "Portada de ${album.title}",
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = RoundedCornerShape(14.dp),
+            shape = KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
         Text(album.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
@@ -181,7 +182,7 @@ fun PlaylistCard(
             localPath = playlist.localCoverPath,
             contentDescription = "Portada de la playlist ${playlist.name}",
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = RoundedCornerShape(14.dp),
+            shape = KalenaShapes.art,
             placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
         )
         Spacer(Modifier.height(8.dp))
@@ -211,7 +212,7 @@ fun SongCard(
             ref = song.artwork,
             contentDescription = null,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = RoundedCornerShape(14.dp),
+            shape = KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
         Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
@@ -232,7 +233,7 @@ fun MixCard(mix: MixSeed, onClick: () -> Unit, modifier: Modifier = Modifier, wi
             ref = mix.artwork,
             contentDescription = null,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = RoundedCornerShape(14.dp),
+            shape = KalenaShapes.art,
             placeholderIcon = Icons.Rounded.AutoAwesome,
             size = ArtSize.MEDIUM,
         )

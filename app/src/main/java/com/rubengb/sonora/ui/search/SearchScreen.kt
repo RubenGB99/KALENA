@@ -39,6 +39,7 @@ import com.rubengb.sonora.ui.components.Carousel
 import com.rubengb.sonora.ui.components.EmptyState
 import com.rubengb.sonora.ui.components.ErrorState
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.ListSkeleton
 import com.rubengb.sonora.ui.components.MessageState
 import com.rubengb.sonora.ui.components.PlaylistCard
 import com.rubengb.sonora.ui.components.SectionHeader
@@ -128,7 +129,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 null,
                 null,
             )
-            state.loading && results == null -> LoadingState()
+            state.loading && results == null -> ListSkeleton()
             state.error != null && results == null -> ErrorState(state.error!!, onRetry = vm::retry)
             results != null && results.isEmpty -> EmptyState("Sin resultados", "No hay nada que coincida con «${results.query}».")
             results != null -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {

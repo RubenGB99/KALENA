@@ -1,6 +1,18 @@
 package com.rubengb.sonora.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import com.rubengb.sonora.ui.theme.KalenaMotion
+import com.rubengb.sonora.ui.theme.KalenaShapes
+import kotlinx.coroutines.launch
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -68,11 +80,14 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
     var drag by remember { mutableStateOf(Offset.Zero) }
     if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
 
-    val shape = RoundedCornerShape(50)
+    val shape = KalenaShapes.pill
+    val scope = rememberCoroutineScope()
+    // Horizontal drag offset of the content (follows the finger, springs back).
+    val slide = remember { Animatable(0f) }
     Box(
         modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(MINI_PLAYER_HEIGHT)
             .liquidGlass(shape, elevation = 14.dp)
             .pointerInput(song.id) {
                 detectDragGestures(
@@ -83,11 +98,18 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
                             drag.x > 90f -> container.player.previous()
                         }
                         drag = Offset.Zero
+                        scope.launch { slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
                     },
-                    onDragCancel = { drag = Offset.Zero },
+                    onDragCancel = {
+                        drag = Offset.Zero
+                        scope.launch { slide.animateTo(0f, spring()) }
+                    },
                     onDrag = { change, amount ->
                         change.consume()
                         drag += amount
+                        if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) {
+                            scope.launch { slide.snapTo((drag.x * 0.45f).coerceIn(-120f, 120f)) }
+                        }
                     },
                 )
             }
@@ -106,29 +128,54 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
             },
     ) {
         Row(
-            Modifier.fillMaxSize().padding(start = 8.dp, end = 6.dp),
+            Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(50))
-            Spacer(Modifier.width(12.dp))
-            AnimatedContent(
-                targetState = song,
-                transitionSpec = { (slideInHorizontally { it / 3 } + fadeIn()) togetherWith fadeOut() },
-                modifier = Modifier.weight(1f),
-                label = "miniSong",
-                contentKey = { it.id },
-            ) { s ->
-                Column {
-                    Text(s.title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier
+                    .weight(1f)
+                    .graphicsLayer {
+                        translationX = slide.value
+                        alpha = 1f - kotlin.math.abs(slide.value) / 300f
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Cover with the same rounded shape as everywhere else; it dissolves on song change.
+                Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(), label = "miniCover") { ref ->
+                    Artwork(ref, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
+                }
+                Spacer(Modifier.width(12.dp))
+                AnimatedContent(
+                    targetState = song,
+                    transitionSpec = {
+                        (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 40)) + slideInVertically(KalenaMotion.enter()) { it / 2 }) togetherWith
+                            fadeOut(KalenaMotion.exit(120))
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "miniSong",
+                    contentKey = { it.id },
+                ) { s ->
+                    Column {
+                        Text(s.title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
-            IconButton(onClick = container.player::togglePlayPause) {
+            Spacer(Modifier.width(4.dp))
+            // Play / pause as a solid round control; "next" stays a plain icon.
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(Sonora.colors.textPrimary)
+                    .clickable(role = Role.Button, onClickLabel = if (state.isPlaying) "Pausar" else "Reproducir", onClick = container.player::togglePlayPause),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
                     if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
-                    tint = Sonora.colors.textPrimary,
-                    modifier = Modifier.size(30.dp),
+                    tint = Sonora.colors.background,
+                    modifier = Modifier.size(26.dp),
                 )
             }
             IconButton(onClick = container.player::next, enabled = state.hasNext) {
@@ -141,7 +188,7 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 30.dp)
+                .padding(horizontal = 32.dp)
                 .padding(bottom = 3.dp)
                 .fillMaxWidth()
                 .height(2.dp)
@@ -152,3 +199,6 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Height of the floating mini-player (the scaffold reserves this space). */
+val MINI_PLAYER_HEIGHT = 64.dp

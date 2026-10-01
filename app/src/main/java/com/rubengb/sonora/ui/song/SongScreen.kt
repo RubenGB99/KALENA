@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.song
 
 import androidx.compose.foundation.clickable
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +55,7 @@ import com.rubengb.sonora.ui.components.FileInfoRows
 import com.rubengb.sonora.ui.components.InfoRow
 import com.rubengb.sonora.ui.components.InfoSection
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.DetailSkeleton
 import com.rubengb.sonora.ui.components.PlayButton
 import com.rubengb.sonora.ui.components.QualityBadge
 import com.rubengb.sonora.ui.navigation.LocalAppContainer
@@ -95,7 +97,7 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
 
     val detail = state.data
     when {
-        detail == null && state.loading -> LoadingState()
+        detail == null && state.loading -> DetailSkeleton()
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val song = detail.song
@@ -151,7 +153,7 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                         Modifier
                             .padding(horizontal = 20.dp)
                             .fillMaxWidth()
-                            .glass(RoundedCornerShape(20.dp))
+                            .glass(KalenaShapes.container)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -184,7 +186,7 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                         Modifier
                             .padding(20.dp)
                             .fillMaxWidth()
-                            .glass(RoundedCornerShape(20.dp))
+                            .glass(KalenaShapes.container)
                             .padding(16.dp)
                     ) {
                         Text("Letra", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)

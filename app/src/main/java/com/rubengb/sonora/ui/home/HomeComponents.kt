@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.home
 
 import androidx.compose.foundation.background
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,7 +73,7 @@ fun QuickAccessGrid(items: List<QuickItem>, columns: Int, playingContextId: Stri
 @Composable
 private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val colors = Sonora.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = KalenaShapes.tile
     Row(
         modifier
             .height(56.dp)
@@ -86,9 +87,10 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
             ref = item.artwork,
             localPath = item.localCover,
             contentDescription = null,
-            modifier = Modifier.size(56.dp),
+            // Inset cover inside the rounded tile (like an icon inside a quick-settings tile).
+            modifier = Modifier.padding(start = 6.dp).size(44.dp),
             size = ArtSize.SMALL,
-            shape = if (item.kind == ContextType.ARTIST) CircleShape else RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp),
+            shape = if (item.kind == ContextType.ARTIST) CircleShape else KalenaShapes.art,
             placeholderIcon = when (item.kind) {
                 ContextType.ARTIST -> Icons.Rounded.Person
                 ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
@@ -119,7 +121,7 @@ fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp))) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(KalenaShapes.art)) {
             val covers = mix.covers
             if (covers.size >= 4) {
                 Column(Modifier.fillMaxSize()) {
@@ -166,7 +168,7 @@ fun MoodCard(mix: SmartMix, onClick: () -> Unit) {
         Modifier
             .width(164.dp)
             .height(104.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(KalenaShapes.tile)
             .background(Brush.linearGradient(listOf(c1, c2)))
             .clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "${mix.title}: ${mix.subtitle}" }

@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.components
 
 import androidx.compose.foundation.clickable
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,9 +92,9 @@ fun DetailHero(
                     ref = artwork,
                     localPath = localCover,
                     contentDescription = "Portada de $title",
-                    modifier = m.shadow(24.dp, if (circular) CircleShape else RoundedCornerShape(18.dp), ambientColor = colors.vibrant, spotColor = colors.vibrant),
+                    modifier = m.shadow(24.dp, if (circular) CircleShape else KalenaShapes.art, ambientColor = colors.vibrant, spotColor = colors.vibrant),
                     size = ArtSize.LARGE,
-                    shape = if (circular) CircleShape else RoundedCornerShape(18.dp),
+                    shape = if (circular) CircleShape else KalenaShapes.art,
                     placeholderIcon = placeholderIcon,
                 )
             }

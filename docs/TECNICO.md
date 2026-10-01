@@ -111,7 +111,7 @@ ver la lista de comprobación manual más abajo.
 
 - `versionName` (en `app/build.gradle.kts`) sigue MAJOR.MINOR.PATCH y se incrementa con cada entrega de cambios: MINOR para funciones o rediseños, PATCH para correcciones.
 - `versionCode` lo pone CI con el número de compilación (`SONORA_VERSION_CODE`), así cada APK puede instalarse encima del anterior.
-- Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras · 1.2.0 barra configurable, modos de visualización, caché y descargas, personalización · 1.2.1 los APK llevan nombre y versión · 1.2.2 vuelve antes a la dirección de casa al recuperar el Wi-Fi · 1.3.0 selector de dispositivos, textos de tarjetas sin cortar, calidad junto a los tiempos · 1.4.0 «Sin conexión» contextual, vinilo, búsqueda con lupa, «+» de nueva playlist · 1.5.0 nueva identidad: Kalena (nombre, logotipo e icono) · 1.6.0 «Kalena», logo con el color del tema, barra solo con iconos y tu foto, Ajustes por categorías, letras sin conexión, portada del vinilo más grande.
+- Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras · 1.2.0 barra configurable, modos de visualización, caché y descargas, personalización · 1.2.1 los APK llevan nombre y versión · 1.2.2 vuelve antes a la dirección de casa al recuperar el Wi-Fi · 1.3.0 selector de dispositivos, textos de tarjetas sin cortar, calidad junto a los tiempos · 1.4.0 «Sin conexión» contextual, vinilo, búsqueda con lupa, «+» de nueva playlist · 1.5.0 nueva identidad: Kalena (nombre, logotipo e icono) · 1.6.0 «Kalena», logo con el color del tema, barra solo con iconos y tu foto, Ajustes por categorías, letras sin conexión, portada del vinilo más grande · 1.7.0 lenguaje visual redondeado (formas centrales `KalenaShapes`, movimiento `KalenaMotion`), encabezado de Inicio configurable, transiciones del reproductor y de pantallas, skeletons de carga, indicador sin conexión, foto de perfil al iniciar.
 
 ## Caché, precarga y descargas (1.2.0)
 
@@ -126,6 +126,13 @@ ver la lista de comprobación manual más abajo.
   `NETWORK_UNMETERED` con «solo Wi-Fi». Metadatos de cada descarga en `DownloadRequest.data`;
   álbumes/playlists en `files/offline/collections.json`. Portadas en `files/offline/artwork`
   (usadas automáticamente por `Artwork`) y letras en `files/offline/lyrics`.
+- Diseño: `ui/theme/Shapes.kt` (radios: portadas con radio adaptativo al tamaño, contenedores 28 dp,
+  píldoras) y `ui/theme/Motion.kt` (curvas y duraciones). Las pantallas no definen radios propios.
+- Sin conexión: `EndpointManager.awaitEndpointBlocking` deja de esperar a los 1,5 s sin red o 3 s
+  con el servidor sin responder, así las pantallas muestran enseguida lo guardado (caché de
+  metadatos, descargas, letras). Un aviso discreto aparece tras 2 s sin conexión.
+- Perfil: `UserRepository` guarda el último perfil (`metadata`) y se refresca cada vez que la
+  conexión con Jellyfin queda lista, así la foto de la barra aparece al iniciar.
 - Letras sin conexión: `LyricsRepository` lee primero lo guardado (descargas → `files/offline/lyrics`,
   resto → `files/lyrics-cache`, `JsonDiskCache` con límite de 3000 entradas, se borran las menos
   usadas). `PlaybackService` guarda 4 s después de cada cambio de pista la letra de la actual y la

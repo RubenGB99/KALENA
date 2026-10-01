@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.profile
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -226,7 +227,7 @@ fun ProfileScreen(contentPadding: PaddingValues) {
 
         counts?.let { c ->
             Row(
-                Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(vertical = 16.dp),
+                Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 Stat(c.songs, "canciones")
@@ -236,7 +237,7 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             Spacer(Modifier.height(16.dp))
         }
 
-        Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(16.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(16.dp)) {
             Text("Servidor", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
             Spacer(Modifier.height(6.dp))
             val connected = connection as? ConnectionState.Connected
@@ -258,7 +259,7 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             }
         }
         Spacer(Modifier.height(16.dp))
-        Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp))) {
+        Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
             ProfileAction(Icons.Rounded.Edit, "Cambiar nombre visible") { editingName = true }
             HorizontalDivider(color = Sonora.colors.divider)
             ProfileAction(Icons.Rounded.Settings, "Ajustes") { navigator.openSettings() }

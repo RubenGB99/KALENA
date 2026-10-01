@@ -60,6 +60,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             reduceMotion = this[REDUCE_MOTION] ?: d.reduceMotion,
             homeSections = this[HOME_HIDDEN]?.let { hidden -> HomeSection.entries.filter { it.name !in hidden }.toSet() }
                 ?: d.homeSections,
+            homeHeader = enumOr(this[HOME_HEADER], d.homeHeader),
             palette = enumOr(this[PALETTE], d.palette),
             customColors = this[CUSTOM_COLORS]?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.takeIf { it.isNotEmpty() }
                 ?: d.customColors,
@@ -121,6 +122,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[REDUCE_MOTION] = s.reduceMotion
         remove(LEGACY_HOME_SECTIONS)
         this[HOME_HIDDEN] = HomeSection.entries.filter { it !in s.homeSections }.map { it.name }.toSet()
+        this[HOME_HEADER] = s.homeHeader.name
         this[PALETTE] = s.palette.name
         this[CUSTOM_COLORS] = s.customColors.joinToString(",")
         this[FONT] = s.font.name
@@ -184,6 +186,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         /** Old format (enabled sections); replaced by HOME_HIDDEN so new sections appear by default. */
         val LEGACY_HOME_SECTIONS = stringSetPreferencesKey("home_sections")
         val HOME_HIDDEN = stringSetPreferencesKey("home_hidden")
+        val HOME_HEADER = stringPreferencesKey("home_header")
         val PALETTE = stringPreferencesKey("accent_palette")
         val CUSTOM_COLORS = stringPreferencesKey("custom_colors")
         val FONT = stringPreferencesKey("font")

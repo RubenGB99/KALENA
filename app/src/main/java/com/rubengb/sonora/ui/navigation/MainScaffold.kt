@@ -1,6 +1,10 @@
 package com.rubengb.sonora.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
+import com.rubengb.sonora.ui.theme.KalenaMotion
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -41,6 +45,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
@@ -131,15 +136,15 @@ private fun TabIcon(item: TopLevel, selected: Boolean, tint: Color) {
         val ringWidth by animateDpAsState(if (selected) 2.dp else 1.dp, label = "avatarRingWidth")
         Box(
             Modifier
-                .size(32.dp)
+                .size(34.dp)
                 .border(ringWidth, ring, CircleShape)
                 .padding(3.dp),
             contentAlignment = Alignment.Center,
         ) {
-            com.rubengb.sonora.ui.profile.UserAvatar(size = 26.dp, decorative = true)
+            com.rubengb.sonora.ui.profile.UserAvatar(size = 28.dp, decorative = true)
         }
     } else {
-        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
+        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
     }
 }
 
@@ -206,6 +211,48 @@ private fun rememberOfflineMode(): Boolean {
 
 private const val OFFLINE_GRACE_MS = 6_000L
 
+/** True after Jellyfin has been unreachable for a couple of seconds (for the discreet chip). */
+@Composable
+private fun rememberConnectionLost(): Boolean {
+    val endpoints = LocalAppContainer.current.endpoints
+    val connection by endpoints.state.collectAsStateWithLifecycle()
+    var lost by remember { mutableStateOf(false) }
+    val down = connection is com.rubengb.sonora.data.network.ConnectionState.Offline ||
+        connection is com.rubengb.sonora.data.network.ConnectionState.Unreachable
+    LaunchedEffect(down) {
+        if (down) {
+            kotlinx.coroutines.delay(2_000)
+            lost = true
+        } else {
+            lost = false
+        }
+    }
+    return lost
+}
+
+/** Discreet "working offline" capsule: Kalena keeps showing what is saved on the phone. */
+@Composable
+private fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(KalenaMotion.enter()) + scaleIn(KalenaMotion.enter(), initialScale = 0.9f),
+        exit = fadeOut(KalenaMotion.exit()) + scaleOut(KalenaMotion.exit(), targetScale = 0.9f),
+        modifier = modifier,
+    ) {
+        Row(
+            Modifier
+                .liquidGlass(com.rubengb.sonora.ui.theme.KalenaShapes.pill, elevation = 8.dp)
+                .padding(horizontal = 14.dp, vertical = 7.dp)
+                .semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.size(8.dp))
+            Text("Sin conexión · usando lo guardado", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary)
+        }
+    }
+}
+
 /**
  * Adaptive shell. Phone: a floating "liquid glass" tab bar with the mini-player floating above
  * it (Apple Music style). Tablet / landscape: navigation rail and a floating mini-player. The
@@ -229,6 +276,8 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
     val showMini = player.hasMedia && miniAllowed
 
     val offlineMode = rememberOfflineMode()
+    val showOfflineChip = rememberConnectionLost() &&
+        destination?.hierarchy?.none { it.hasRoute(OfflineRoute::class) } != false
     // Enter / leave the contextual "Sin conexión" screen automatically (without closing the player).
     LaunchedEffect(offlineMode) {
         runCatching {
@@ -243,7 +292,9 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
 
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
     val hazeState = remember { HazeState() }
-    val miniSpace by animateDpAsState(if (showMini) MINI_HEIGHT + 10.dp else 0.dp, label = "miniSpace")
+    val miniSpace by animateDpAsState(if (showMini) com.rubengb.sonora.ui.player.MINI_PLAYER_HEIGHT + 10.dp else 0.dp, label = "miniSpace")
+    // The mini-player hands over to the full player (and comes back when it closes).
+    val miniVisible = showMini && !playerExpanded
 
     val downloadedIds by container.offline.downloadedIds.collectAsStateWithLifecycle()
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
@@ -270,10 +321,11 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
                         .navigationBarsPadding()
                         .padding(start = 14.dp, end = 14.dp, bottom = BAR_MARGIN),
                 ) {
+                    OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(
-                        visible = showMini,
-                        enter = fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 2 },
-                        exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 2 },
+                        visible = miniVisible,
+                        enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
+                        exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                     ) {
                         MiniPlayer(onExpand = { playerExpanded = true }, modifier = Modifier.padding(bottom = 10.dp))
                     }
@@ -288,10 +340,17 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
                         Box(Modifier.fillMaxSize().haze(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding)
                         }
+                        OfflineChip(
+                            showOfflineChip,
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .statusBarsPadding()
+                                .padding(top = 8.dp),
+                        )
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = showMini,
-                            enter = fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 2 },
-                            exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 2 },
+                            visible = miniVisible,
+                            enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
+                            exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .navigationBarsPadding()
@@ -304,10 +363,16 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
                     }
                 }
             }
+            // The full player grows out of the mini-player position (bottom) and settles softly;
+            // closing reverses it, continuing from wherever a swipe-down left it.
             AnimatedVisibility(
                 visible = playerExpanded && player.hasMedia,
-                enter = slideInVertically(tween(380)) { it } + fadeIn(tween(250)),
-                exit = slideOutVertically(tween(320)) { it } + fadeOut(tween(250)),
+                enter = slideInVertically(KalenaMotion.enter(KalenaMotion.LONG)) { it / 3 } +
+                    scaleIn(KalenaMotion.enter(KalenaMotion.LONG), initialScale = 0.9f, transformOrigin = TransformOrigin(0.5f, 1f)) +
+                    fadeIn(KalenaMotion.enter(KalenaMotion.SHORT)),
+                exit = slideOutVertically(KalenaMotion.exit(KalenaMotion.MEDIUM)) { it / 2 } +
+                    scaleOut(KalenaMotion.exit(KalenaMotion.MEDIUM), targetScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 1f)) +
+                    fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             ) {
                 FullPlayer(onCollapse = { playerExpanded = false })
             }
@@ -317,7 +382,6 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
 
 private val BAR_HEIGHT = 64.dp
 private val BAR_MARGIN = 10.dp
-private val MINI_HEIGHT = 60.dp
 
 /** Floating capsule tab bar; the selected tab sits on a tinted glass "bubble". */
 @Composable
@@ -389,21 +453,28 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
 
 @Composable
 private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: LayoutClass, padding: PaddingValues) {
+    // Screen transitions: tabs fade through with a slight zoom; pushed screens slide in a
+    // little from the side over a parallax of the previous one. Quick and soft, never showy.
     val reduceMotion = Sonora.visual.reduceMotion
-    val enter: EnterTransition = if (reduceMotion) fadeIn(tween(150)) else fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 10 }
-    val exit: ExitTransition = fadeOut(tween(160))
-    val popEnter: EnterTransition = fadeIn(tween(220))
-    val popExit: ExitTransition = if (reduceMotion) fadeOut(tween(150)) else fadeOut(tween(180)) + slideOutHorizontally(tween(240)) { it / 10 }
+    fun tab(dest: androidx.navigation.NavDestination) = isTopLevelDestination(dest)
+    val fadeThroughIn: EnterTransition = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + scaleIn(KalenaMotion.enter(), initialScale = 0.97f)
+    val fadeThroughOut: ExitTransition = fadeOut(KalenaMotion.exit(120))
+    val pushIn: EnterTransition = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 40)) + slideInHorizontally(KalenaMotion.enter(KalenaMotion.LONG)) { it / 8 }
+    val pushOut: ExitTransition = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)) + slideOutHorizontally(KalenaMotion.exit(KalenaMotion.MEDIUM)) { -it / 16 }
+    val popIn: EnterTransition = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 40)) + slideInHorizontally(KalenaMotion.enter(KalenaMotion.LONG)) { -it / 16 }
+    val popOut: ExitTransition = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)) + slideOutHorizontally(KalenaMotion.exit(KalenaMotion.MEDIUM)) { it / 8 }
+    val simpleIn: EnterTransition = fadeIn(tween(150))
+    val simpleOut: ExitTransition = fadeOut(tween(150))
 
     val startSettings = LocalAppContainer.current.settings.current
     NavHost(
         navController = nav,
         // The first configured tab is where the app opens (read once per session).
         startDestination = remember { startRouteFor(NavSection.sanitize(startSettings.navSlots).first()) },
-        enterTransition = { enter },
-        exitTransition = { exit },
-        popEnterTransition = { popEnter },
-        popExitTransition = { popExit },
+        enterTransition = { if (reduceMotion) simpleIn else if (tab(targetState.destination)) fadeThroughIn else pushIn },
+        exitTransition = { if (reduceMotion) simpleOut else if (tab(targetState.destination)) fadeThroughOut else pushOut },
+        popEnterTransition = { if (reduceMotion) simpleIn else if (tab(initialState.destination)) fadeThroughIn else popIn },
+        popExitTransition = { if (reduceMotion) simpleOut else if (tab(initialState.destination)) fadeThroughOut else popOut },
     ) {
         composable<HomeRoute> { HomeScreen(contentPadding = padding) }
         composable<SearchRoute> { SearchScreen(padding) }
@@ -511,4 +582,12 @@ private fun decodeTarget(s: String): LibraryTarget? {
         "genre" -> LibraryTarget.Genre(p[1], p.drop(2).joinToString("|"))
         else -> null
     }
+}
+
+/** Destinations that can be tabs: switching between them fades through instead of sliding. */
+private fun isTopLevelDestination(dest: androidx.navigation.NavDestination): Boolean = dest.hierarchy.any {
+    it.hasRoute(HomeRoute::class) || it.hasRoute(SearchRoute::class) || it.hasRoute(LibraryRoute::class) ||
+        it.hasRoute(ProfileRoute::class) || it.hasRoute(SongsRoute::class) || it.hasRoute(AlbumsRoute::class) ||
+        it.hasRoute(ArtistsRoute::class) || it.hasRoute(GenresRoute::class) || it.hasRoute(PlaylistsRoute::class) ||
+        it.hasRoute(FavoritesRoute::class) || it.hasRoute(OfflineRoute::class)
 }

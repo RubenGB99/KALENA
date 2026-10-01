@@ -27,6 +27,14 @@ enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños
 enum class LyricsSize(val label: String, val scale: Float) { SMALL("Pequeño", 0.8f), NORMAL("Normal", 1f), LARGE("Grande", 1.25f) }
 enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la izquierda") }
 
+/** How the Kalena logo is shown at the top of Home. */
+enum class HomeHeaderStyle(val label: String) {
+    LOGO_ONLY("Solo logo"),
+    LOGO_CENTERED("Logo centrado"),
+    CENTERED("Logo + texto centrados"),
+    LEFT("Logo + texto a la izquierda"),
+}
+
 /** Home sections, in display order. Every one is built from real Jellyfin data. */
 enum class HomeSection(val title: String, val description: String? = null) {
     QUICK_ACCESS("Accesos rápidos", "Lo último que has escuchado, en una rejilla"),
@@ -137,6 +145,7 @@ data class AppSettings(
     val glassIntensity: Float = 0.6f,
     val reduceMotion: Boolean = false,
     val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.RECENT_PLAYED,
+    val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
     val palette: AccentPalette = AccentPalette.SUNSET,
     /** ARGB colours of the CUSTOM palette (1–3). */
     val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),

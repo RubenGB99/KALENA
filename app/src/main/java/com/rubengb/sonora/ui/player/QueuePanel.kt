@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.player
 
 import androidx.compose.foundation.background
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -181,7 +182,7 @@ private fun QueueRow(
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+        Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(entry.song.title, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)

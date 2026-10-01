@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -186,13 +187,32 @@ class EndpointManager(
         refresh()
     }
 
-    /** Waits (blocking, for OkHttp threads) until an endpoint is available. */
+    /**
+     * Waits (blocking, for OkHttp threads) until an endpoint is available. Without network, or
+     * with the server not answering, it gives up after a short grace period instead of making
+     * every request wait the whole [timeoutMs]: screens then fall back to what is saved on the
+     * phone straight away. A Wi-Fi ⇄ mobile handover (a brief "offline" blip) is still covered.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun awaitEndpointBlocking(timeoutMs: Long): HttpUrl? {
         currentEndpoint()?.let { return it }
         if (state.value == ConnectionState.NotConfigured) return null
         return runBlocking {
             withTimeoutOrNull(timeoutMs) {
-                (state.first { it is ConnectionState.Connected } as ConnectionState.Connected).endpoint.url
+                state.transformLatest<ConnectionState, HttpUrl?> { st ->
+                    when (st) {
+                        is ConnectionState.Connected -> emit(st.endpoint.url)
+                        ConnectionState.Offline -> {
+                            delay(OFFLINE_GIVE_UP_MS)
+                            emit(null)
+                        }
+                        is ConnectionState.Unreachable -> {
+                            delay(UNREACHABLE_GIVE_UP_MS)
+                            emit(null)
+                        }
+                        else -> Unit
+                    }
+                }.first()
             }
         }
     }
@@ -213,6 +233,11 @@ class EndpointManager(
     fun lastKnownConfig(): EndpointConfig? = lastConfig
 
     private companion object {
+        /** No network at all for this long → requests fail at once (cached data is shown). */
+        const val OFFLINE_GIVE_UP_MS = 1_500L
+        /** Server not answering any address for this long → same. */
+        const val UNREACHABLE_GIVE_UP_MS = 3_000L
+
         val UPGRADE_DELAYS = listOf(8_000L, 15_000L, 30_000L)
     }
 }

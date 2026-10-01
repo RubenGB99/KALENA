@@ -61,6 +61,7 @@ import com.rubengb.sonora.ui.components.Carousel
 import com.rubengb.sonora.ui.components.EmptyState
 import com.rubengb.sonora.ui.components.ErrorState
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.HomeSkeleton
 import com.rubengb.sonora.ui.components.MixCard
 import com.rubengb.sonora.ui.components.PlaylistCard
 import com.rubengb.sonora.ui.components.SectionHeader
@@ -117,21 +118,13 @@ fun HomeScreen(contentPadding: PaddingValues) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
             item(key = "header") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Profile is reached from its tab (the user's photo in the bar), not from here.
-                    SonoraWordmark(Modifier.weight(1f).heightIn(min = 36.dp))
-                }
+                // Profile is reached from its tab (the user's photo in the bar), not from here.
+                HomeHeader(settings.homeHeader)
             }
 
             val feed = state.feed
             when {
-                feed == null && state.loading -> item(key = "loading") { LoadingState() }
+                feed == null && state.loading -> item(key = "loading") { HomeSkeleton() }
                 feed == null && state.error != null -> item(key = "error") { ErrorState(state.error!!, onRetry = vm::refresh) }
                 feed != null -> {
                     if (feed.isEmpty) {
@@ -355,6 +348,27 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     Spacer(Modifier.height(16.dp))
                 }
             }
+        }
+    }
+}
+
+/** Kalena header of Home, in the style chosen in Settings → Pantalla de inicio (fixed height). */
+@Composable
+private fun HomeHeader(style: com.rubengb.sonora.data.settings.HomeHeaderStyle) {
+    val centered = style == com.rubengb.sonora.data.settings.HomeHeaderStyle.LOGO_CENTERED ||
+        style == com.rubengb.sonora.data.settings.HomeHeaderStyle.CENTERED
+    val withText = style == com.rubengb.sonora.data.settings.HomeHeaderStyle.CENTERED ||
+        style == com.rubengb.sonora.data.settings.HomeHeaderStyle.LEFT
+    androidx.compose.animation.Crossfade(targetState = centered to withText, label = "homeHeader") { (c, t) ->
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 10.dp)
+                .height(44.dp),
+            contentAlignment = if (c) Alignment.Center else Alignment.CenterStart,
+        ) {
+            SonoraWordmark(home = true, showText = t)
         }
     }
 }

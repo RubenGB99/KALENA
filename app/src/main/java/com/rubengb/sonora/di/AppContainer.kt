@@ -36,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -121,7 +122,7 @@ class AppContainer(private val app: Application) {
         cacheStore = JsonDiskCache(File(app.filesDir, "lyrics-cache"), json, maxEntries = LYRICS_CACHE_MAX),
         offlineStore = JsonDiskCache(File(app.filesDir, "offline/lyrics"), json),
     )
-    val users = UserRepository(app, api, sessionManager, settings)
+    val users = UserRepository(app, api, sessionManager, settings, cache)
 
     val sync = SyncManager(appScope, httpClient, json, sessionManager, endpoints, favorites) {
         library.invalidate()
@@ -172,13 +173,23 @@ class AppContainer(private val app: Application) {
         appScope.launch { pruneArtworkCache() }
         // Lyrics used to be kept in the purgeable cache dir (up to 1.5.0).
         appScope.launch(Dispatchers.IO) { File(app.cacheDir, "lyrics").deleteRecursively() }
+        // Profile (name and photo shown in the tab bar): the last known one is restored at once
+        // from disk, and it is refreshed from Jellyfin as soon as the server is reachable — at
+        // start-up the endpoint is usually still being resolved, so asking only when the session
+        // becomes active could fail and leave the placeholder until Profile was opened.
         appScope.launch {
-            sessionManager.state.collect { state ->
-                if (state is SessionState.Active) {
-                    users.refresh()
-                    users.reportCapabilities()
-                }
+            combine(sessionManager.state, endpoints.state) { session, connection ->
+                (session is SessionState.Active) to (connection is com.rubengb.sonora.data.network.ConnectionState.Connected)
             }
+                .distinctUntilChanged()
+                .collect { (active, connected) ->
+                    if (!active) return@collect
+                    users.restore()
+                    if (connected) {
+                        users.refresh()
+                        users.reportCapabilities()
+                    }
+                }
         }
     }
 

@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.library
 
 import androidx.compose.foundation.background
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -100,6 +101,7 @@ import com.rubengb.sonora.ui.components.CreatePlaylistDialog
 import com.rubengb.sonora.ui.components.EmptyState
 import com.rubengb.sonora.ui.components.ErrorState
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.ListSkeleton
 import com.rubengb.sonora.ui.components.SongActionsSheet
 import com.rubengb.sonora.ui.components.SongRow
 import com.rubengb.sonora.ui.navigation.LocalAppContainer
@@ -290,7 +292,7 @@ fun SearchField(
         modifier = modifier
             .padding(horizontal = horizontalPadding, vertical = 4.dp)
             .fillMaxWidth()
-            .glass(RoundedCornerShape(16.dp))
+            .glass(KalenaShapes.tile)
             .padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -440,7 +442,7 @@ private fun <T : Any> PagedState(paged: LazyPagingItems<T>, emptyTitle: String, 
     val refresh = paged.loadState.refresh
     return when {
         refresh is LoadState.Loading && paged.itemCount == 0 -> {
-            LoadingState()
+            ListSkeleton()
             true
         }
         refresh is LoadState.Error && paged.itemCount == 0 -> {
@@ -618,7 +620,7 @@ private fun PlaylistsTab(
     val offline = LocalDownloadedCollections.current
     when {
         playlists == null && error != null -> ErrorState(error, onRetry)
-        playlists == null -> LoadingState()
+        playlists == null -> ListSkeleton()
         else -> {
             val m = gridMetrics(config)
             LazyVerticalGrid(

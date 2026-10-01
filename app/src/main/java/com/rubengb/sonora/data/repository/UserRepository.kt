@@ -7,6 +7,7 @@ import com.rubengb.sonora.core.AppError
 import com.rubengb.sonora.core.AppException
 import com.rubengb.sonora.core.Outcome
 import com.rubengb.sonora.core.outcome
+import com.rubengb.sonora.data.cache.JsonDiskCache
 import com.rubengb.sonora.data.jellyfin.JellyfinApi
 import com.rubengb.sonora.data.jellyfin.dto.ClientCapabilitiesDto
 import com.rubengb.sonora.data.session.SessionManager
@@ -27,12 +28,40 @@ class UserRepository(
     private val api: JellyfinApi,
     private val session: SessionManager,
     private val settings: SettingsRepository,
+    /** Keeps the last profile so the photo shows at start-up and offline (cleared on logout). */
+    private val cache: JsonDiskCache? = null,
 ) {
     private val _profile = MutableStateFlow<UserProfile?>(null)
     val profile: StateFlow<UserProfile?> = _profile.asStateFlow()
 
     suspend fun refresh(): Outcome<UserProfile> = outcome {
-        api.me().toProfile().also { _profile.value = it }
+        api.me().toProfile().also { p ->
+            _profile.value = p
+            cache?.put(CACHE_KEY, CachedProfile.serializer(), CachedProfile(p.id, p.name, p.imageTag, p.isAdministrator, p.lastLogin))
+        }
+    }
+
+    /** Shows the last known profile while Jellyfin answers (no network request). */
+    suspend fun restore() {
+        if (_profile.value != null) return
+        val saved = cache?.get(CACHE_KEY, CachedProfile.serializer()) ?: return
+        if (saved.id != session.activeSession()?.userId) return
+        if (_profile.value == null) {
+            _profile.value = UserProfile(saved.id, saved.name, saved.imageTag, saved.isAdministrator, saved.lastLogin)
+        }
+    }
+
+    @kotlinx.serialization.Serializable
+    private data class CachedProfile(
+        val id: String,
+        val name: String,
+        val imageTag: String? = null,
+        val isAdministrator: Boolean = false,
+        val lastLogin: String? = null,
+    )
+
+    private companion object {
+        const val CACHE_KEY = "me"
     }
 
     /** Registers this client as an audio-only session (visible in the Jellyfin dashboard). */

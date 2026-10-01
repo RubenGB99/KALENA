@@ -63,19 +63,23 @@ fun ThemedKalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier) {
     KalenaLogo(size = size, modifier = modifier, tint = accent)
 }
 
-/** Logo (in the theme accent) + "Kalena". */
+/**
+ * Logo (in the theme accent) + "Kalena". [large] is the login / splash size; [home] the
+ * header of Home. [showText] = false shows the symbol alone.
+ */
 @Composable
-fun SonoraWordmark(modifier: Modifier = Modifier, large: Boolean = false) {
+fun SonoraWordmark(modifier: Modifier = Modifier, large: Boolean = false, home: Boolean = false, showText: Boolean = true) {
     Row(
         modifier.clearAndSetSemantics { contentDescription = "Kalena"; heading() },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (large) 14.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (large) 14.dp else if (home) 11.dp else 10.dp),
     ) {
-        ThemedKalenaLogo(size = if (large) 52.dp else 30.dp)
-        Text(
+        ThemedKalenaLogo(size = if (large) 52.dp else if (home) 36.dp else 30.dp)
+        if (showText) Text(
             "Kalena",
             style = (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).copy(
                 fontWeight = FontWeight.ExtraBold,
+                fontSize = if (home) 24.sp else (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).fontSize,
                 letterSpacing = if (large) 1.5.sp else 0.8.sp,
             ),
             color = Sonora.colors.textPrimary,

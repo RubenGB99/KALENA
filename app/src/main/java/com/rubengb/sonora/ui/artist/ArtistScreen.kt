@@ -42,6 +42,7 @@ import com.rubengb.sonora.ui.components.DetailState
 import com.rubengb.sonora.ui.components.ErrorState
 import com.rubengb.sonora.ui.components.FavoriteIconButton
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.DetailSkeleton
 import com.rubengb.sonora.ui.components.PlayButton
 import com.rubengb.sonora.ui.components.SectionHeader
 import com.rubengb.sonora.ui.components.ShuffleButton
@@ -110,7 +111,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
 
     val detail = state.data
     when {
-        detail == null && state.loading -> LoadingState()
+        detail == null && state.loading -> DetailSkeleton(circular = true)
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val artist = detail.artist

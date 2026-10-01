@@ -5,6 +5,19 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,13 +103,117 @@ fun MessageState(
 /** Skeleton block for progressive loading. */
 @Composable
 fun Placeholder(width: Dp, height: Dp, modifier: Modifier = Modifier, radius: Dp = 12.dp) {
+    SkeletonBox(modifier.size(width, height), RoundedCornerShape(radius))
+}
+
+/**
+ * Soft shimmer shared by every skeleton on screen: a light band sweeps slowly across the
+ * placeholder colour (static when "reducir movimiento" is on).
+ */
+@Composable
+fun skeletonBrush(onDark: Boolean = false): Brush {
+    val colors = Sonora.colors
+    val base = if (onDark) Color.White.copy(alpha = 0.10f) else if (colors.isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f)
+    val highlight = if (onDark) Color.White.copy(alpha = 0.18f) else if (colors.isDark) Color.White.copy(alpha = 0.13f) else Color.Black.copy(alpha = 0.10f)
+    if (Sonora.visual.reduceMotion) return SolidColor(base)
     val transition = rememberInfiniteTransition(label = "shimmer")
-    val alpha by transition.animateFloat(0.35f, 0.7f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "alpha")
-    Box(
-        modifier
-            .size(width, height)
-            .alpha(alpha)
-            .clip(RoundedCornerShape(radius))
-            .background(Sonora.colors.backgroundElevated)
-    )
+    val x by transition.animateFloat(-600f, 1600f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "shimmerX")
+    return Brush.linearGradient(listOf(base, highlight, base), start = Offset(x, 0f), end = Offset(x + 500f, 260f))
+}
+
+@Composable
+fun SkeletonBox(modifier: Modifier, shape: Shape = KalenaShapes.art, brush: Brush = skeletonBrush()) {
+    Box(modifier.clip(shape).background(brush))
+}
+
+/** Text line placeholder. */
+@Composable
+private fun SkeletonLine(width: Dp, height: Dp = 12.dp, brush: Brush) =
+    SkeletonBox(Modifier.width(width).height(height), RoundedCornerShape(50), brush)
+
+/** Home while the first feed arrives: shortcuts grid and two carousels, in their real places. */
+@Composable
+fun HomeSkeleton(modifier: Modifier = Modifier) {
+    val brush = skeletonBrush()
+    Column(modifier.fillMaxWidth().semantics { contentDescription = "Cargando" }) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(3) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(2) { SkeletonBox(Modifier.weight(1f).height(56.dp), KalenaShapes.tile, brush) }
+                }
+            }
+        }
+        repeat(2) {
+            Spacer(Modifier.height(24.dp))
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                SkeletonLine(170.dp, 18.dp, brush)
+                Spacer(Modifier.height(8.dp))
+                SkeletonLine(120.dp, 10.dp, brush)
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                repeat(3) {
+                    Column {
+                        SkeletonBox(Modifier.size(156.dp), KalenaShapes.art, brush)
+                        Spacer(Modifier.height(10.dp))
+                        SkeletonLine(110.dp, 12.dp, brush)
+                        Spacer(Modifier.height(6.dp))
+                        SkeletonLine(70.dp, 10.dp, brush)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** List of songs/items while loading. */
+@Composable
+fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 8, circular: Boolean = false) {
+    val brush = skeletonBrush()
+    Column(modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { contentDescription = "Cargando" }) {
+        repeat(rows) { i ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SkeletonBox(Modifier.size(48.dp), if (circular) CircleShape else KalenaShapes.art, brush)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    SkeletonLine(if (i % 3 == 0) 180.dp else if (i % 3 == 1) 140.dp else 200.dp, 12.dp, brush)
+                    Spacer(Modifier.height(8.dp))
+                    SkeletonLine(if (i % 2 == 0) 100.dp else 130.dp, 10.dp, brush)
+                }
+            }
+        }
+    }
+}
+
+/** Album / artist / playlist / genre page while loading: hero cover, titles, buttons and rows. */
+@Composable
+fun DetailSkeleton(modifier: Modifier = Modifier, circular: Boolean = false) {
+    val brush = skeletonBrush()
+    Column(
+        modifier.fillMaxWidth().statusBarsPadding().padding(top = 56.dp).semantics { contentDescription = "Cargando" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SkeletonBox(Modifier.size(220.dp), if (circular) CircleShape else KalenaShapes.art, brush)
+        Spacer(Modifier.height(20.dp))
+        SkeletonLine(200.dp, 22.dp, brush)
+        Spacer(Modifier.height(10.dp))
+        SkeletonLine(140.dp, 14.dp, brush)
+        Spacer(Modifier.height(20.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SkeletonBox(Modifier.width(132.dp).height(48.dp), KalenaShapes.pill, brush)
+            SkeletonBox(Modifier.width(120.dp).height(48.dp), KalenaShapes.pill, brush)
+        }
+        Spacer(Modifier.height(12.dp))
+        ListSkeleton(rows = 5)
+    }
+}
+
+/** Lyrics lines while they load (drawn on the dark player background). */
+@Composable
+fun LyricsSkeleton(modifier: Modifier = Modifier) {
+    val brush = skeletonBrush(onDark = true)
+    val widths = listOf(0.82f, 0.64f, 0.9f, 0.55f, 0.75f, 0.68f, 0.86f)
+    Column(modifier.fillMaxWidth().padding(vertical = 24.dp).semantics { contentDescription = "Cargando letra" }, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        widths.forEach { w -> SkeletonBox(Modifier.fillMaxWidth(w).height(20.dp), RoundedCornerShape(50), brush) }
+    }
 }

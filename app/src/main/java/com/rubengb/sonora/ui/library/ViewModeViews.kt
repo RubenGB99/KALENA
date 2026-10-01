@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.library
 
 import androidx.compose.foundation.background
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,7 +96,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val colors = Sonora.colors
     val clickable = Modifier
         .combinedClickable(role = Role.Button, onClick = item.onClick, onLongClick = item.onLongClick)
-    val artShape = if (item.round) CircleShape else RoundedCornerShape(10.dp)
+    val artShape = if (item.round) CircleShape else KalenaShapes.art
     @Composable
     fun Art(m: Modifier, shape: androidx.compose.ui.graphics.Shape, size: ArtSize = ArtSize.MEDIUM) {
         if (item.color != null && item.artwork == null) {
@@ -140,7 +141,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 modifier.fillMaxWidth().then(clickable).semantics(mergeDescendants = true) {},
                 horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
             ) {
-                Art(Modifier.fillMaxWidth().aspectRatio(1f), if (round) CircleShape else RoundedCornerShape(14.dp))
+                Art(Modifier.fillMaxWidth().aspectRatio(1f), if (round) CircleShape else KalenaShapes.art)
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -162,7 +163,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             if (item.color != null && item.artwork == null) {
                 // Genres: coloured tile, as before.
                 Box(
-                    modifier.fillMaxWidth().aspectRatio(1.7f).clip(RoundedCornerShape(18.dp))
+                    modifier.fillMaxWidth().aspectRatio(1.7f).clip(KalenaShapes.art)
                         .background(Brush.linearGradient(listOf(item.color, item.color.copy(alpha = 0.55f), colors.backgroundElevated)))
                         .then(clickable).padding(14.dp),
                 ) {
@@ -170,9 +171,9 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 }
             } else {
                 Column(
-                    modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp)).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {},
+                    modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {},
                 ) {
-                    Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else RoundedCornerShape(12.dp))
+                    Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else KalenaShapes.art)
                     Spacer(Modifier.height(8.dp))
                     Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -183,19 +184,19 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             }
         }
         ViewMode.GRID_IMAGES -> Box(
-            modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(10.dp)).then(clickable)
+            modifier.fillMaxWidth().aspectRatio(1f).clip(KalenaShapes.art).then(clickable)
                 .semantics { contentDescription = item.title },
         ) {
-            Art(Modifier.fillMaxSize(), RoundedCornerShape(10.dp))
+            Art(Modifier.fillMaxSize(), KalenaShapes.art)
             if (item.offline) {
                 Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(16.dp))
             }
         }
         ViewMode.GRID_WIDE, ViewMode.GRID_WIDE_ROUND -> Row(
-            modifier.fillMaxWidth().glass(RoundedCornerShape(16.dp)).then(clickable).padding(8.dp),
+            modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Art(Modifier.size(72.dp), if (mode == ViewMode.GRID_WIDE_ROUND) CircleShape else RoundedCornerShape(10.dp), ArtSize.SMALL)
+            Art(Modifier.size(72.dp), if (mode == ViewMode.GRID_WIDE_ROUND) CircleShape else KalenaShapes.art, ArtSize.SMALL)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -204,10 +205,10 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             OfflineMark()
         }
         ViewMode.OVERLAY_WIDE -> Box(
-            modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)).then(clickable)
+            modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(KalenaShapes.art).then(clickable)
                 .semantics(mergeDescendants = true) {},
         ) {
-            Art(Modifier.fillMaxSize(), RoundedCornerShape(16.dp))
+            Art(Modifier.fillMaxSize(), KalenaShapes.art)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)

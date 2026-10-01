@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.components
 
 import androidx.compose.animation.core.RepeatMode
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -96,7 +97,7 @@ fun SongRow(
         ) {
             when {
                 showArtwork -> Box(Modifier.size(if (compact) 40.dp else 52.dp)) {
-                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = KalenaShapes.art)
                     if (isCurrent) {
                         Box(
                             Modifier

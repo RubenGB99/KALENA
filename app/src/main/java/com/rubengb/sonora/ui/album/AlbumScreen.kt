@@ -48,6 +48,7 @@ import com.rubengb.sonora.ui.components.DetailState
 import com.rubengb.sonora.ui.components.ErrorState
 import com.rubengb.sonora.ui.components.FavoriteIconButton
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.DetailSkeleton
 import com.rubengb.sonora.ui.components.PlayButton
 import com.rubengb.sonora.ui.components.QualityBadge
 import com.rubengb.sonora.ui.components.SectionHeader
@@ -113,7 +114,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
     }
 
     when {
-        detail == null && state.loading -> LoadingState()
+        detail == null && state.loading -> DetailSkeleton()
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val album = detail.album

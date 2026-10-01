@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME }
+private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -163,7 +163,7 @@ private fun SettingsHome(contentPadding: PaddingValues) {
             ); Divider()
             CategoryRow(
                 SettingsCategory.HOME,
-                "${s.homeSections.size} de ${com.rubengb.sonora.data.settings.HomeSection.entries.size} secciones visibles",
+                "${s.homeHeader.label} · ${s.homeSections.size} de ${com.rubengb.sonora.data.settings.HomeSection.entries.size} secciones",
                 open,
             )
         }
@@ -187,7 +187,7 @@ private fun CategoryRow(category: SettingsCategory, summary: String, onOpen: (Se
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) { onOpen(category) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -260,6 +260,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         Dialog.THEME -> ChoiceDialog(
             "Tema", ThemeMode.entries, s.theme, { it.label },
             onSelect = { t -> update { it.copy(theme = t) } }, onDismiss = { dialog = Dialog.NONE },
+        )
+        Dialog.HOME_HEADER -> ChoiceDialog(
+            "Encabezado de Inicio", com.rubengb.sonora.data.settings.HomeHeaderStyle.entries, s.homeHeader, { it.label },
+            onSelect = { h -> update { it.copy(homeHeader = h) } }, onDismiss = { dialog = Dialog.NONE },
         )
         Dialog.NONE -> Unit
     }
@@ -432,12 +436,17 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 NavBarSetting(s) { t -> update(t) }
             }
 
-            SettingsCategory.HOME -> SettingsGroup("Secciones de Inicio") {
-                HomeSection.entries.forEachIndexed { i, section ->
-                    if (i > 0) Divider()
-                    SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
-                        update { it.copy(homeSections = if (on) it.homeSections + section else it.homeSections - section) }
-                    })
+            SettingsCategory.HOME -> {
+                SettingsGroup("Encabezado") {
+                    SettingClick("Logo de Kalena", s.homeHeader.label, onClick = { dialog = Dialog.HOME_HEADER })
+                }
+                SettingsGroup("Secciones de Inicio") {
+                    HomeSection.entries.forEachIndexed { i, section ->
+                        if (i > 0) Divider()
+                        SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
+                            update { it.copy(homeSections = if (on) it.homeSections + section else it.homeSections - section) }
+                        })
+                    }
                 }
             }
 

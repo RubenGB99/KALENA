@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun Modifier.glass(
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = KalenaShapes.tile,
     strength: Float = 1f,
     borderWidth: Dp = 1.dp,
 ): Modifier {
@@ -51,7 +51,7 @@ fun Modifier.glass(
 @Composable
 fun GlassPanel(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = KalenaShapes.container,
     strength: Float = 1f,
     content: @Composable BoxScope.() -> Unit,
 ) {

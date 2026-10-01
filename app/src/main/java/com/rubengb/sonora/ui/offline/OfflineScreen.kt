@@ -1,6 +1,7 @@
 package com.rubengb.sonora.ui.offline
 
 import androidx.compose.foundation.clickable
+import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -238,7 +239,7 @@ private fun CollectionList(
                     contentDescription = null,
                     modifier = Modifier.size(58.dp),
                     size = ArtSize.SMALL,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = KalenaShapes.art,
                     placeholderIcon = if (c.type == OfflineCollection.Type.ALBUM) Icons.Rounded.Album else Icons.AutoMirrored.Rounded.QueueMusic,
                 )
                 Spacer(Modifier.width(14.dp))

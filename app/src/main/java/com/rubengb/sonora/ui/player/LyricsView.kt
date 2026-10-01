@@ -49,6 +49,7 @@ import com.rubengb.sonora.domain.model.Lyrics
 import com.rubengb.sonora.domain.model.LyricsSync
 import com.rubengb.sonora.domain.model.Song
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.LyricsSkeleton
 import com.rubengb.sonora.ui.components.MessageState
 import com.rubengb.sonora.ui.navigation.LocalAppContainer
 import com.rubengb.sonora.ui.theme.Sonora
@@ -65,7 +66,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
     val settings by container.settings.settings.collectAsStateWithLifecycle()
 
     when (val r = result) {
-        null -> LoadingState(modifier)
+        null -> LyricsSkeleton(modifier.padding(horizontal = 8.dp))
         is LyricsResult.NotFound -> MessageState(
             Icons.Rounded.FormatQuote,
             "Sin letra",

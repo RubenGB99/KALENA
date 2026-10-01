@@ -34,6 +34,7 @@ import com.rubengb.sonora.ui.components.DetailHero
 import com.rubengb.sonora.ui.components.DetailState
 import com.rubengb.sonora.ui.components.ErrorState
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.DetailSkeleton
 import com.rubengb.sonora.ui.components.PlayButton
 import com.rubengb.sonora.ui.components.SectionHeader
 import com.rubengb.sonora.ui.components.ShuffleButton
@@ -87,7 +88,7 @@ fun GenreScreen(genreId: String, name: String, contentPadding: PaddingValues, sh
 
     val detail = state.data
     when {
-        detail == null && state.loading -> LoadingState()
+        detail == null && state.loading -> DetailSkeleton()
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val art = detail.genre.artwork ?: detail.albums.firstOrNull()?.artwork

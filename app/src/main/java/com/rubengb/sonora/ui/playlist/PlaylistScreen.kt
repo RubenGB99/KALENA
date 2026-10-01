@@ -61,6 +61,7 @@ import com.rubengb.sonora.ui.components.EmptyState
 import com.rubengb.sonora.ui.components.ErrorState
 import com.rubengb.sonora.ui.components.ExtraSongAction
 import com.rubengb.sonora.ui.components.LoadingState
+import com.rubengb.sonora.ui.components.DetailSkeleton
 import com.rubengb.sonora.ui.components.PlayButton
 import com.rubengb.sonora.ui.components.ShuffleButton
 import com.rubengb.sonora.ui.components.SongActionsSheet
@@ -217,7 +218,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
     }
 
     when {
-        detail == null && state.loading -> LoadingState()
+        detail == null && state.loading -> DetailSkeleton()
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val playlist = detail.playlist
