@@ -78,8 +78,15 @@ class EndToEndTest {
     /** Screenshot saved to /data/local/tmp (outlives the app uninstall); CI publishes them. */
     private fun screenshot(name: String) {
         try {
-            // Let screen transitions settle before capturing (slow software-rendered emulator).
-            Thread.sleep(2_000)
+            // The test owns the Compose clock: frames only advance when the test syncs, so the
+            // screen would still show the previous state. Push the clock past any transition
+            // (without waiting for "idle", which never comes with infinite animations).
+            try {
+                compose.mainClock.advanceTimeBy(1_500)
+            } catch (e: Throwable) {
+                Log.w("SonoraE2E", "clock advance failed", e)
+            }
+            Thread.sleep(1_200)
             shell("screencap -p /data/local/tmp/sonora_$name.png")
             Log.i("SonoraE2E", "screenshot $name")
         } catch (e: Exception) {
