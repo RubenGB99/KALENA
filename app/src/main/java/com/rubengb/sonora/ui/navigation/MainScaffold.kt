@@ -691,12 +691,22 @@ private fun MorphingCover(morph: com.rubengb.sonora.ui.player.PlayerMorph, origi
                 shadowElevation = 16f * p
             },
     ) {
+        // The mini-player's image (already on the phone) shows at once; the sharp one used by
+        // the full player is layered on top as soon as it is decoded.
         com.rubengb.sonora.ui.components.Artwork(
             song.artwork,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            size = com.rubengb.sonora.ui.components.ArtSize.LARGE,
+            size = com.rubengb.sonora.ui.components.ArtSize.SMALL,
             shape = androidx.compose.ui.graphics.RectangleShape,
+        )
+        com.rubengb.sonora.ui.components.Artwork(
+            song.artwork,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            size = com.rubengb.sonora.ui.components.ArtSize.XL,
+            shape = androidx.compose.ui.graphics.RectangleShape,
+            transparentPlaceholder = true,
         )
         if (end.vinyl) {
             // Vinyl look: the record appears around the cover as it grows.

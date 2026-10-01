@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -84,7 +85,7 @@ class EndToEndTest {
             // screen would still show the previous state. Push the clock past any transition
             // (without waiting for "idle", which never comes with infinite animations).
             try {
-                compose.mainClock.advanceTimeBy(advanceMs)
+                if (advanceMs > 0) compose.mainClock.advanceTimeBy(advanceMs)
             } catch (e: Throwable) {
                 Log.w("SonoraE2E", "clock advance failed", e)
             }
@@ -218,7 +219,8 @@ class EndToEndTest {
             compose.mainClock.autoAdvance = false
             try {
                 compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
-                screenshot("05a_player_opening", advanceMs = 160)
+                repeat(12) { compose.mainClock.advanceTimeByFrame() }
+                screenshot("05a_player_opening", advanceMs = 0)
                 compose.mainClock.advanceTimeBy(2_000)
             } finally {
                 compose.mainClock.autoAdvance = true
@@ -257,7 +259,7 @@ class EndToEndTest {
 
         ui("home scroll kept") {
             // Scroll Home, open an album from it and come back: Home must be where it was.
-            compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("Añadido recientemente"))
+            compose.onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText("Tus mezclas"))).performScrollToNode(hasText("Añadido recientemente"))
             screenshot("14a_home_scrolled")
             compose.onAllNodesWithText("Test Album")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Track 2").fetchSemanticsNodes().isNotEmpty() }

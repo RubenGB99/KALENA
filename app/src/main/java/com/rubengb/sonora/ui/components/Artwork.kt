@@ -45,6 +45,8 @@ fun Artwork(
     shape: Shape = KalenaShapes.art,
     localPath: String? = null,
     placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
+    /** No background or icon while loading (for an image layered over another one). */
+    transparentPlaceholder: Boolean = false,
 ) {
     val context = LocalContext.current
     val data: Any? = localPath?.let { File(it.substringBefore('?')) }
@@ -54,18 +56,20 @@ fun Artwork(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        colors.accent.copy(alpha = 0.35f),
-                        colors.accentSecondary.copy(alpha = 0.20f),
-                        colors.backgroundElevated,
+            .then(
+                if (transparentPlaceholder) Modifier else Modifier.background(
+                    Brush.linearGradient(
+                        listOf(
+                            colors.accent.copy(alpha = 0.35f),
+                            colors.accentSecondary.copy(alpha = 0.20f),
+                            colors.backgroundElevated,
+                        )
                     )
                 )
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        if (!transparentPlaceholder) Icon(
             imageVector = placeholderIcon,
             contentDescription = null,
             tint = colors.textPrimary.copy(alpha = 0.35f),
