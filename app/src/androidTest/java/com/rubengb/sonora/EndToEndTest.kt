@@ -127,8 +127,9 @@ class EndToEndTest {
 
         // ---- Navigate: Library → album → play
         step("library")
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Biblioteca")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onAllNodesWithText("Biblioteca")[0].performClick()
+        // Tabs are icons only: their name is the content description.
+        compose.waitUntil(20_000) { compose.onAllNodesWithContentDescription("Biblioteca").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithContentDescription("Biblioteca")[0].performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Test Album").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("Test Album")[0].performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Track 2").fetchSemanticsNodes().isNotEmpty() }
