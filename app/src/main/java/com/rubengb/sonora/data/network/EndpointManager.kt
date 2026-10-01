@@ -104,11 +104,11 @@ class EndpointManager(
             _state.value = ConnectionState.Offline
             return
         }
-        var retryDelay = 5_000L
+        var retryDelay = 4_000L
         while (true) {
             val keepCurrent = (_state.value as? ConnectionState.Connected)
             if (keepCurrent == null) _state.value = ConnectionState.Resolving(network)
-            val result = resolveOnce(config, network)
+            val result = resolveTolerant(config, network)
             if (result is ConnectionState.Connected) {
                 _state.value = result
                 // While on WAN at home, keep checking whether the LAN endpoint came back.
@@ -119,8 +119,21 @@ class EndpointManager(
             }
             _state.value = result
             delay(retryDelay)
-            retryDelay = (retryDelay * 2).coerceAtMost(60_000L)
+            // Keep checking often: a server that was briefly busy should be back in seconds.
+            retryDelay = (retryDelay * 2).coerceAtMost(20_000L)
         }
+    }
+
+    /**
+     * One resolution that does not mistake a slow or momentary failure for "no connection":
+     * if no address answers, it waits a moment and tries again with more generous timeouts
+     * (a busy Raspberry Pi, a 5G cell handover, DNS warming up…) before reporting Unreachable.
+     */
+    private suspend fun resolveTolerant(config: EndpointConfig, network: NetworkType): ConnectionState {
+        val first = resolveOnce(config, network, timeoutFactor = 1)
+        if (first !is ConnectionState.Unreachable || first.tried.isEmpty()) return first
+        delay(RETRY_PAUSE_MS)
+        return resolveOnce(config, network, timeoutFactor = 2)
     }
 
     private suspend fun upgradeLoop(config: EndpointConfig, network: NetworkType) {
@@ -138,14 +151,14 @@ class EndpointManager(
         }
     }
 
-    private suspend fun resolveOnce(config: EndpointConfig, network: NetworkType): ConnectionState {
+    private suspend fun resolveOnce(config: EndpointConfig, network: NetworkType, timeoutFactor: Int = 1): ConnectionState {
         val candidates = EndpointPolicy.candidates(config, network)
         if (candidates.isEmpty()) {
             return ConnectionState.Unreachable(network, emptyList(), AppError.ServerUnreachable)
         }
         var lastError: AppError = AppError.ServerUnreachable
         for (candidate in candidates) {
-            when (val probe = prober.probe(candidate.url, EndpointPolicy.probeTimeoutMs(candidate.kind))) {
+            when (val probe = prober.probe(candidate.url, EndpointPolicy.probeTimeoutMs(candidate.kind) * timeoutFactor)) {
                 is ProbeResult.Reachable -> {
                     if (EndpointPolicy.sameServer(probe.info.id, config.serverId)) {
                         return connected(candidate.kind, candidate.url, probe, network)
@@ -177,13 +190,16 @@ class EndpointManager(
     /**
      * Called by the HTTP layer when a request to [url] failed with a connectivity error.
      * Re-resolves once per generation, so a burst of failures triggers a single probe round.
+     * [hard] = the address refused the connection or does not exist (it is certainly not usable
+     * from here, new requests wait for the new resolution). A timeout or reset is "soft": the
+     * server may just be slow, so the app stays connected while it checks in the background.
      */
-    fun reportFailure(url: HttpUrl) {
+    fun reportFailure(url: HttpUrl, hard: Boolean = true) {
         val current = state.value as? ConnectionState.Connected ?: return
         if (current.endpoint.url != url) return
         if (failureReportedForGeneration == current.generation) return
         failureReportedForGeneration = current.generation
-        _state.value = ConnectionState.Resolving(current.network)
+        if (hard) _state.value = ConnectionState.Resolving(current.network)
         refresh()
     }
 
@@ -237,6 +253,8 @@ class EndpointManager(
         const val OFFLINE_GIVE_UP_MS = 1_500L
         /** Server not answering any address for this long → same. */
         const val UNREACHABLE_GIVE_UP_MS = 3_000L
+        /** Pause before the second, more patient, probe round. */
+        const val RETRY_PAUSE_MS = 1_500L
 
         val UPGRADE_DELAYS = listOf(8_000L, 15_000L, 30_000L)
     }

@@ -69,7 +69,7 @@ así puedes tener ambas a la vez.
    desde esa app: concédelo.
 3. Pulsa **Instalar**.
 
-Con cable y depuración USB activada también puedes usar: `adb install -r Kalena-1.7.0.apk`
+Con cable y depuración USB activada también puedes usar: `adb install -r Kalena-1.8.0.apk`
 
 ### Cómo actualizar
 

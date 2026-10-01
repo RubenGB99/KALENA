@@ -78,7 +78,7 @@ private data class OutputOption(val id: Int, val name: String, val kind: OutputK
  * output switcher, which connects them in one tap.
  */
 @Composable
-fun DevicePickerSheet(onDismiss: () -> Unit, onAudioDetails: () -> Unit) {
+fun DevicePickerSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
@@ -156,15 +156,6 @@ fun DevicePickerSheet(onDismiss: () -> Unit, onAudioDetails: () -> Unit) {
                         onDismiss()
                     }
                 }
-            }
-            HorizontalDivider(color = Sonora.colors.divider, modifier = Modifier.padding(vertical = 8.dp))
-            DeviceRow(Icons.AutoMirrored.Rounded.OpenInNew, "Selector de salida de Android", "Conecta dispositivos Bluetooth y otros disponibles") {
-                openSystemOutputSwitcher(context)
-                onDismiss()
-            }
-            DeviceRow(Icons.Rounded.GraphicEq, "Detalles de audio", "Formato, stream, procesamiento y salida real") {
-                onDismiss()
-                onAudioDetails()
             }
         }
     }

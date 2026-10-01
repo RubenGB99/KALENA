@@ -116,7 +116,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
     }
 
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
                 // Profile is reached from its tab (the user's photo in the bar), not from here.
                 HomeHeader(settings.homeHeader)

@@ -4,6 +4,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -250,3 +253,78 @@ private fun wordHighlighted(line: LyricLine, position: Long): AnnotatedString = 
     }
     if (cursor < text.length) withStyle(dim) { append(text.substring(cursor)) }
 }
+
+/**
+ * Small preview of the lyrics under the cover of the full player: the current line (or the
+ * first ones when the lyrics are not synced) and the next one, in a soft glass card. Tapping it
+ * opens the full lyrics. Uses the same lyrics (and offline cache) as the lyrics panel; nothing
+ * is shown when the song has no lyrics.
+ */
+@Composable
+fun LyricsPreview(song: Song, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    var lyrics by remember(song.id) { mutableStateOf<Lyrics?>(null) }
+    LaunchedEffect(song.id) {
+        lyrics = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
+    }
+    val l = lyrics
+    androidx.compose.animation.AnimatedVisibility(
+        visible = l != null,
+        enter = androidx.compose.animation.fadeIn(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) +
+            androidx.compose.animation.expandVertically(com.rubengb.sonora.ui.theme.KalenaMotion.enter()),
+        exit = androidx.compose.animation.fadeOut(com.rubengb.sonora.ui.theme.KalenaMotion.exit()) +
+            androidx.compose.animation.shrinkVertically(com.rubengb.sonora.ui.theme.KalenaMotion.exit()),
+        modifier = modifier,
+    ) {
+        if (l == null) return@AnimatedVisibility
+        val position by container.player.position.collectAsStateWithLifecycle()
+        val texts = remember(l) { l.lines.map { it.text }.withIndex().filter { it.value.isNotBlank() } }
+        // Index (in [texts]) of the line to show first.
+        val first = if (l.sync == LyricsSync.NONE) 0 else {
+            val active = l.activeLineIndex(position)
+            texts.indexOfFirst { it.index >= active }.coerceAtLeast(0)
+        }
+        val current = texts.getOrNull(first)?.value.orEmpty()
+        val next = texts.getOrNull(first + 1)?.value
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .androidxClip()
+                .background(Color.White.copy(alpha = 0.10f))
+                .clickable(role = Role.Button, onClickLabel = "Ver letra completa", onClick = onOpen)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            androidx.compose.animation.AnimatedContent(
+                targetState = current to next,
+                transitionSpec = {
+                    (androidx.compose.animation.fadeIn(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) +
+                        androidx.compose.animation.slideInVertically(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) { it / 2 }) togetherWith
+                        androidx.compose.animation.fadeOut(com.rubengb.sonora.ui.theme.KalenaMotion.exit(140))
+                },
+                label = "lyricsPreview",
+            ) { (line, following) ->
+                Column {
+                    Text(
+                        line,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = Color.White.copy(alpha = 0.92f),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    if (following != null) {
+                        Text(
+                            following,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.5f),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.androidxClip(): Modifier = this.then(Modifier.clip(com.rubengb.sonora.ui.theme.KalenaShapes.tile))

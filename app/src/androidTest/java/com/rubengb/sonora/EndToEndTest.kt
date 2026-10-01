@@ -10,6 +10,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -76,13 +78,13 @@ class EndToEndTest {
     }
 
     /** Screenshot saved to /data/local/tmp (outlives the app uninstall); CI publishes them. */
-    private fun screenshot(name: String) {
+    private fun screenshot(name: String, advanceMs: Long = 1_500) {
         try {
             // The test owns the Compose clock: frames only advance when the test syncs, so the
             // screen would still show the previous state. Push the clock past any transition
             // (without waiting for "idle", which never comes with infinite animations).
             try {
-                compose.mainClock.advanceTimeBy(1_500)
+                compose.mainClock.advanceTimeBy(advanceMs)
             } catch (e: Throwable) {
                 Log.w("SonoraE2E", "clock advance failed", e)
             }
@@ -211,8 +213,21 @@ class EndToEndTest {
         // Vinyl look for the player screenshots.
         runBlocking { container.settings.update { it.copy(artworkMotion = com.rubengb.sonora.data.settings.ArtworkMotion.SPIN) } }
         // ---- Full player, lyrics, profile (visual checks, published as screenshots)
+        ui("player opening") {
+            // A frame in the middle of the mini-player → full player transformation.
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
+                screenshot("05a_player_opening", advanceMs = 160)
+                compose.mainClock.advanceTimeBy(2_000)
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+        }
         ui("full player") {
-            compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
+            if (compose.onAllNodesWithContentDescription("Mostrar letra").fetchSemanticsNodes().isEmpty()) {
+                compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
+            }
             compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Mostrar letra").fetchSemanticsNodes().isNotEmpty() }
             screenshot("05_player")
             compose.onAllNodesWithContentDescription("Mostrar letra")[0].performClick()
@@ -240,6 +255,18 @@ class EndToEndTest {
             runBlocking { container.settings.update { it.copy(homeHeader = com.rubengb.sonora.data.settings.HomeHeaderStyle.LEFT) } }
         }
 
+        ui("home scroll kept") {
+            // Scroll Home, open an album from it and come back: Home must be where it was.
+            compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("Añadido recientemente"))
+            screenshot("14a_home_scrolled")
+            compose.onAllNodesWithText("Test Album")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Track 2").fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodesWithContentDescription("Atrás")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Añadido recientemente").fetchSemanticsNodes().isNotEmpty() }
+            val kept = compose.onAllNodesWithText("Tus mezclas").fetchSemanticsNodes().isEmpty()
+            Log.i("SonoraE2E", "home scroll kept after back = $kept")
+            screenshot("14b_home_after_back")
+        }
         ui("offline screen") {
             compose.onAllNodesWithContentDescription("Biblioteca")[0].performClick()
             screenshot("09a_library_header")

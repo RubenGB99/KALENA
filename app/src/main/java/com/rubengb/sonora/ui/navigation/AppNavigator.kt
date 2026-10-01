@@ -2,6 +2,7 @@ package com.rubengb.sonora.ui.navigation
 
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.rubengb.sonora.ui.library.LibraryTarget
@@ -19,10 +20,20 @@ class AppNavigator(
 
     fun openTab(route: Any, collapsePlayer: Boolean = true) {
         if (collapsePlayer) setPlayerExpanded(false)
+        // Tapping the tab you are already in takes you back to its first screen.
+        val tab = currentTabEntry()
+        val plainTab = route !is LibraryRoute || route.search == null
+        if (plainTab && tab != null && tab.destination.hasRoute(route::class)) {
+            if (nav.currentBackStackEntry?.id != tab.id) nav.popBackStack(tab.destination.id, inclusive = false)
+            return
+        }
+        val start = nav.graph.findStartDestination()
         nav.navigate(route) {
-            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            popUpTo(start.id) { saveState = true }
             launchSingleTop = true
-            restoreState = true
+            // Other tabs come back as they were left; the first tab (usually Inicio) always
+            // shows its own main screen.
+            restoreState = !start.hasRoute(route::class)
         }
     }
 
@@ -58,4 +69,34 @@ class AppNavigator(
     override fun back() {
         nav.popBackStack()
     }
+
+    /** The entry of the tab the current screen belongs to (e.g. Home under an album opened from it). */
+    private fun currentTabEntry(): androidx.navigation.NavBackStackEntry? =
+        nav.currentBackStack.value.lastOrNull { isTopLevelDestination(it.destination) }
+
+    /** Route of the tab in use, to come back to it later. */
+    fun currentTabRoute(): Any? {
+        val d = currentTabEntry()?.destination ?: return null
+        return when {
+            d.hasRoute(HomeRoute::class) -> HomeRoute
+            d.hasRoute(SearchRoute::class) -> SearchRoute
+            d.hasRoute(LibraryRoute::class) -> LibraryRoute()
+            d.hasRoute(ProfileRoute::class) -> ProfileRoute
+            d.hasRoute(SongsRoute::class) -> SongsRoute
+            d.hasRoute(AlbumsRoute::class) -> AlbumsRoute
+            d.hasRoute(ArtistsRoute::class) -> ArtistsRoute
+            d.hasRoute(GenresRoute::class) -> GenresRoute
+            d.hasRoute(PlaylistsRoute::class) -> PlaylistsRoute
+            d.hasRoute(FavoritesRoute::class) -> FavoritesRoute
+            else -> null
+        }
+    }
+}
+
+/** Destinations that can be tabs: switching between them fades through instead of sliding. */
+internal fun isTopLevelDestination(dest: androidx.navigation.NavDestination): Boolean = dest.hierarchy.any {
+    it.hasRoute(HomeRoute::class) || it.hasRoute(SearchRoute::class) || it.hasRoute(LibraryRoute::class) ||
+        it.hasRoute(ProfileRoute::class) || it.hasRoute(SongsRoute::class) || it.hasRoute(AlbumsRoute::class) ||
+        it.hasRoute(ArtistsRoute::class) || it.hasRoute(GenresRoute::class) || it.hasRoute(PlaylistsRoute::class) ||
+        it.hasRoute(FavoritesRoute::class) || it.hasRoute(OfflineRoute::class)
 }

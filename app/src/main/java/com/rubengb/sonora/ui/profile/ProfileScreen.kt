@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,16 +76,33 @@ import com.rubengb.sonora.ui.theme.glass
 import kotlinx.coroutines.launch
 import java.io.File
 
-/** Profile picture: local customisation first, then the Jellyfin user image, then the initial. */
+/**
+ * Profile picture: local customisation first, then the Jellyfin user image, then the initial.
+ * The last known profile is restored from disk at start-up and the image comes from Coil's disk
+ * cache, so the photo is there from the first frame; if a load fails (server not reachable yet)
+ * it is retried automatically as soon as the connection is ready.
+ */
 @Composable
 fun UserAvatar(size: Dp, modifier: Modifier = Modifier, decorative: Boolean = false) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val connection by container.endpoints.state.collectAsStateWithLifecycle()
     val name = settings.localDisplayName ?: profile?.name ?: container.sessionManager.activeSession()?.userName.orEmpty()
     val local = settings.localAvatarPath
     val remote = profile?.let { p -> p.imageTag?.let { JellyfinUrls.userImage(p.id, it) } }
+    val data: Any? = local?.let { File(it.substringBefore('?')) } ?: remote
+    var failed by remember(data) { mutableStateOf(false) }
+    var loaded by remember(data) { mutableStateOf(false) }
+    var attempt by remember(data) { mutableIntStateOf(0) }
+    val connected = connection is com.rubengb.sonora.data.network.ConnectionState.Connected
+    LaunchedEffect(failed, connected) {
+        if (failed && connected) {
+            failed = false
+            attempt++
+        }
+    }
     Box(
         modifier
             .size(size)
@@ -92,17 +110,28 @@ fun UserAvatar(size: Dp, modifier: Modifier = Modifier, decorative: Boolean = fa
             .background(Brush.linearGradient(listOf(Sonora.colors.accent, Sonora.colors.accentSecondary))),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            name.take(1).uppercase(),
-            style = if (size > 60.dp) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleMedium,
-            color = Color.White,
-        )
-        val data: Any? = local?.let { File(it.substringBefore('?')) } ?: remote
+        // The initial only stands in when the user has no photo (never while it is loading or
+        // while the profile is still being restored).
+        if ((data == null && profile != null) || (failed && !loaded)) {
+            Text(
+                name.take(1).uppercase(),
+                style = if (size > 60.dp) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleMedium,
+                color = Color.White,
+            )
+        }
         if (data != null) {
             AsyncImage(
-                model = ImageRequest.Builder(context).data(data).memoryCacheKey(local ?: remote).crossfade(true).build(),
+                model = ImageRequest.Builder(context)
+                    .data(data)
+                    .apply { if (local != null) memoryCacheKey(local) }
+                    // A new attempt makes Coil load again; it does not change the cache key.
+                    .setParameter("attempt", attempt, memoryCacheKey = null)
+                    .crossfade(true)
+                    .build(),
                 contentDescription = if (decorative) null else "Foto de perfil de $name",
                 contentScale = ContentScale.Crop,
+                onSuccess = { loaded = true; failed = false },
+                onError = { failed = true },
                 modifier = Modifier.size(size),
             )
         }

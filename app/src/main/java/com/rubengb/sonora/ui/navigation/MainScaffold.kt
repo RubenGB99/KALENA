@@ -1,6 +1,14 @@
 package com.rubengb.sonora.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.ui.graphics.TransformOrigin
@@ -76,6 +84,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -136,15 +145,15 @@ private fun TabIcon(item: TopLevel, selected: Boolean, tint: Color) {
         val ringWidth by animateDpAsState(if (selected) 2.dp else 1.dp, label = "avatarRingWidth")
         Box(
             Modifier
-                .size(34.dp)
+                .size(36.dp)
                 .border(ringWidth, ring, CircleShape)
                 .padding(3.dp),
             contentAlignment = Alignment.Center,
         ) {
-            com.rubengb.sonora.ui.profile.UserAvatar(size = 28.dp, decorative = true)
+            com.rubengb.sonora.ui.profile.UserAvatar(size = 30.dp, decorative = true)
         }
     } else {
-        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(30.dp))
     }
 }
 
@@ -283,9 +292,13 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
         runCatching {
             val onOffline = nav.currentDestination?.hierarchy?.any { it.hasRoute(OfflineRoute::class) } == true
             if (offlineMode && !onOffline) {
+                tabBeforeOffline = navigator.currentTabRoute()
                 navigator.openTab(OfflineRoute, collapsePlayer = false)
             } else if (!offlineMode && onOffline) {
-                navigator.openTab(startRouteFor(NavSection.sanitize(container.settings.current.navSlots).first()), collapsePlayer = false)
+                // Back where the user was (that tab keeps its own screens, e.g. an open album).
+                val back = tabBeforeOffline ?: startRouteFor(NavSection.sanitize(container.settings.current.navSlots).first())
+                tabBeforeOffline = null
+                navigator.openTab(back, collapsePlayer = false)
             }
         }
     }
@@ -293,8 +306,25 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
     val hazeState = remember { HazeState() }
     val miniSpace by animateDpAsState(if (showMini) com.rubengb.sonora.ui.player.MINI_PLAYER_HEIGHT + 10.dp else 0.dp, label = "miniSpace")
-    // The mini-player hands over to the full player (and comes back when it closes).
-    val miniVisible = showMini && !playerExpanded
+    val miniVisible = showMini
+
+    // Mini-player ⇄ full player transformation, driven by animation or by the finger.
+    val morph = remember { com.rubengb.sonora.ui.player.PlayerMorph() }
+    val morphScope = androidx.compose.runtime.rememberCoroutineScope()
+    morph.settle = { expand, velocity ->
+        if (playerExpanded != expand) playerExpanded = expand
+        morphScope.launch {
+            morph.progress.animateTo(if (expand) 1f else 0f, com.rubengb.sonora.ui.player.PlayerMorph.Spec, velocity)
+        }
+    }
+    LaunchedEffect(playerExpanded) {
+        val target = if (playerExpanded) 1f else 0f
+        if (morph.progress.targetValue != target || !morph.progress.isRunning && morph.progress.value != target) {
+            morph.progress.animateTo(target, com.rubengb.sonora.ui.player.PlayerMorph.Spec)
+        }
+    }
+    // Remember the tab in use before the automatic "Sin conexión" screen, to return to it.
+    var tabBeforeOffline by remember { mutableStateOf<Any?>(null) }
 
     val downloadedIds by container.offline.downloadedIds.collectAsStateWithLifecycle()
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
@@ -305,10 +335,16 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
         LocalLayoutClass provides layout,
         LocalHazeState provides hazeState,
         LocalOfflineMode provides offlineMode,
+        com.rubengb.sonora.ui.player.LocalPlayerMorph provides morph,
         com.rubengb.sonora.ui.components.LocalDownloadedIds provides downloadedIds,
         com.rubengb.sonora.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
-        Box(Modifier.fillMaxSize().background(Sonora.colors.background)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Sonora.colors.background)
+                .onSizeChanged { morph.travelPx = it.height * 0.72f },
+        ) {
             if (layout == LayoutClass.COMPACT) {
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + BAR_HEIGHT + miniSpace + 16.dp)
                 Box(Modifier.fillMaxSize().haze(hazeState)) {
@@ -363,18 +399,11 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
                     }
                 }
             }
-            // The full player grows out of the mini-player position (bottom) and settles softly;
-            // closing reverses it, continuing from wherever a swipe-down left it.
-            AnimatedVisibility(
-                visible = playerExpanded && player.hasMedia,
-                enter = slideInVertically(KalenaMotion.enter(KalenaMotion.LONG)) { it / 3 } +
-                    scaleIn(KalenaMotion.enter(KalenaMotion.LONG), initialScale = 0.9f, transformOrigin = TransformOrigin(0.5f, 1f)) +
-                    fadeIn(KalenaMotion.enter(KalenaMotion.SHORT)),
-                exit = slideOutVertically(KalenaMotion.exit(KalenaMotion.MEDIUM)) { it / 2 } +
-                    scaleOut(KalenaMotion.exit(KalenaMotion.MEDIUM), targetScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 1f)) +
-                    fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
-            ) {
-                FullPlayer(onCollapse = { playerExpanded = false })
+            // The full player grows out of the mini-player: the panel expands from the capsule,
+            // the cover travels from the small round cover to the big one, and texts/controls
+            // cross-fade. Closing (button, back or swipe down) runs the same path in reverse.
+            if (morph.isOpen && player.hasMedia) {
+                PlayerOverlay(morph, onCollapse = { playerExpanded = false })
             }
         }
     }
@@ -453,16 +482,20 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
 
 @Composable
 private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: LayoutClass, padding: PaddingValues) {
-    // Screen transitions: tabs fade through with a slight zoom; pushed screens slide in a
-    // little from the side over a parallax of the previous one. Quick and soft, never showy.
+    // Screen transitions in the One UI way: a new screen slides in over the current one, which
+    // drifts a little to the side and dims; going back reverses it (and follows the predictive
+    // back gesture). Switching tabs is a quick cross-fade. Every screen is opaque, so the two
+    // never show through each other.
     val reduceMotion = Sonora.visual.reduceMotion
     fun tab(dest: androidx.navigation.NavDestination) = isTopLevelDestination(dest)
-    val fadeThroughIn: EnterTransition = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + scaleIn(KalenaMotion.enter(), initialScale = 0.97f)
-    val fadeThroughOut: ExitTransition = fadeOut(KalenaMotion.exit(120))
-    val pushIn: EnterTransition = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 40)) + slideInHorizontally(KalenaMotion.enter(KalenaMotion.LONG)) { it / 8 }
-    val pushOut: ExitTransition = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)) + slideOutHorizontally(KalenaMotion.exit(KalenaMotion.MEDIUM)) { -it / 16 }
-    val popIn: EnterTransition = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 40)) + slideInHorizontally(KalenaMotion.enter(KalenaMotion.LONG)) { -it / 16 }
-    val popOut: ExitTransition = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)) + slideOutHorizontally(KalenaMotion.exit(KalenaMotion.MEDIUM)) { it / 8 }
+    val slide = tween<IntOffset>(360, easing = KalenaMotion.Decelerate)
+    val fade = tween<Float>(360, easing = KalenaMotion.Decelerate)
+    val tabIn: EnterTransition = fadeIn(tween(220, delayMillis = 60, easing = KalenaMotion.Standard))
+    val tabOut: ExitTransition = fadeOut(tween(120, easing = KalenaMotion.Standard))
+    val pushIn: EnterTransition = slideInHorizontally(slide) { it }
+    val pushOut: ExitTransition = slideOutHorizontally(slide) { -it / 5 } + fadeOut(fade, targetAlpha = 0.5f)
+    val popIn: EnterTransition = slideInHorizontally(slide) { -it / 5 } + fadeIn(fade, initialAlpha = 0.5f)
+    val popOut: ExitTransition = slideOutHorizontally(slide) { it }
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
 
@@ -471,14 +504,14 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         navController = nav,
         // The first configured tab is where the app opens (read once per session).
         startDestination = remember { startRouteFor(NavSection.sanitize(startSettings.navSlots).first()) },
-        enterTransition = { if (reduceMotion) simpleIn else if (tab(targetState.destination)) fadeThroughIn else pushIn },
-        exitTransition = { if (reduceMotion) simpleOut else if (tab(targetState.destination)) fadeThroughOut else pushOut },
-        popEnterTransition = { if (reduceMotion) simpleIn else if (tab(initialState.destination)) fadeThroughIn else popIn },
-        popExitTransition = { if (reduceMotion) simpleOut else if (tab(initialState.destination)) fadeThroughOut else popOut },
+        enterTransition = { if (reduceMotion) simpleIn else if (tab(targetState.destination)) tabIn else pushIn },
+        exitTransition = { if (reduceMotion) simpleOut else if (tab(targetState.destination)) tabOut else pushOut },
+        popEnterTransition = { if (reduceMotion) simpleIn else if (tab(initialState.destination)) tabIn else popIn },
+        popExitTransition = { if (reduceMotion) simpleOut else if (tab(initialState.destination)) tabOut else popOut },
     ) {
-        composable<HomeRoute> { HomeScreen(contentPadding = padding) }
-        composable<SearchRoute> { SearchScreen(padding) }
-        composable<LibraryRoute> { entry ->
+        screen<HomeRoute> { HomeScreen(contentPadding = padding) }
+        screen<SearchRoute> { SearchScreen(padding) }
+        screen<LibraryRoute> { entry ->
             val route = entry.toRoute<LibraryRoute>()
             if (layout == LayoutClass.EXPANDED) {
                 LibraryTwoPane(route.search, padding)
@@ -486,26 +519,26 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 LibraryScreen(padding, route.search, onOpen = navigator::open)
             }
         }
-        composable<ProfileRoute> { ProfileScreen(padding) }
-        composable<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
-        composable<EqualizerRoute> { EqualizerScreen(padding) }
-        composable<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
-        composable<ArtistRoute> { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }
-        composable<PlaylistRoute> { PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding) }
-        composable<GenreRoute> {
+        screen<ProfileRoute> { ProfileScreen(padding) }
+        screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
+        screen<EqualizerRoute> { EqualizerScreen(padding) }
+        screen<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
+        screen<ArtistRoute> { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }
+        screen<PlaylistRoute> { PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding) }
+        screen<GenreRoute> {
             val r = it.toRoute<GenreRoute>()
             GenreScreen(r.id, r.name, padding)
         }
-        composable<SongRoute> { SongScreen(it.toRoute<SongRoute>().id, padding) }
-        composable<SongsRoute> { LibrarySection(layout, padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
-        composable<AlbumsRoute> { LibrarySection(layout, padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
-        composable<ArtistsRoute> { LibrarySection(layout, padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
-        composable<GenresRoute> { LibrarySection(layout, padding, navigator, "Géneros", listOf(LibraryTab.GENRES)) }
-        composable<PlaylistsRoute> { LibrarySection(layout, padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
-        composable<FavoritesRoute> {
+        screen<SongRoute> { SongScreen(it.toRoute<SongRoute>().id, padding) }
+        screen<SongsRoute> { LibrarySection(layout, padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
+        screen<AlbumsRoute> { LibrarySection(layout, padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
+        screen<ArtistsRoute> { LibrarySection(layout, padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
+        screen<GenresRoute> { LibrarySection(layout, padding, navigator, "Géneros", listOf(LibraryTab.GENRES)) }
+        screen<PlaylistsRoute> { LibrarySection(layout, padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
+        screen<FavoritesRoute> {
             LibrarySection(layout, padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
-        composable<OfflineRoute> { com.rubengb.sonora.ui.offline.OfflineScreen(padding) }
+        screen<OfflineRoute> { com.rubengb.sonora.ui.offline.OfflineScreen(padding) }
     }
 }
 
@@ -584,10 +617,107 @@ private fun decodeTarget(s: String): LibraryTarget? {
     }
 }
 
-/** Destinations that can be tabs: switching between them fades through instead of sliding. */
-private fun isTopLevelDestination(dest: androidx.navigation.NavDestination): Boolean = dest.hierarchy.any {
-    it.hasRoute(HomeRoute::class) || it.hasRoute(SearchRoute::class) || it.hasRoute(LibraryRoute::class) ||
-        it.hasRoute(ProfileRoute::class) || it.hasRoute(SongsRoute::class) || it.hasRoute(AlbumsRoute::class) ||
-        it.hasRoute(ArtistsRoute::class) || it.hasRoute(GenresRoute::class) || it.hasRoute(PlaylistsRoute::class) ||
-        it.hasRoute(FavoritesRoute::class) || it.hasRoute(OfflineRoute::class)
+
+/** The opening/closing full player, clipped to a panel that grows out of the mini-player. */
+@Composable
+private fun PlayerOverlay(morph: com.rubengb.sonora.ui.player.PlayerMorph, onCollapse: () -> Unit) {
+    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val miniRadius = with(density) { (com.rubengb.sonora.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .graphicsLayer {
+                val p = morph.progress.value.coerceIn(0f, 1f)
+                clip = p < 1f
+                shape = com.rubengb.sonora.ui.player.SheetShape(morph.miniBounds?.translate(-origin), miniRadius, p)
+            }
+            // The panel is opaque to touches: nothing behind it reacts while it is open.
+            .pointerInput(Unit) { detectTapGestures { } }
+    ) {
+        com.rubengb.sonora.ui.player.FullPlayer(onCollapse = onCollapse)
+        // The mini-player's texts and controls fade out inside the panel as it grows.
+        val showGhost by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value < 0.4f } }
+        val mini = morph.miniBounds
+        if (showGhost && mini != null) {
+            val r = mini.translate(-origin)
+            Box(
+                Modifier
+                    .offset { androidx.compose.ui.unit.IntOffset(r.left.toInt(), r.top.toInt()) }
+                    .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() })
+                    .graphicsLayer { alpha = (1f - morph.progress.value / 0.35f).coerceIn(0f, 1f) }
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    },
+            ) {
+                MiniPlayer(onExpand = {}, ghost = true)
+            }
+        }
+        MorphingCover(morph, origin)
+    }
+}
+
+/** The cover travelling between the mini-player (round) and the full player. */
+@Composable
+private fun MorphingCover(morph: com.rubengb.sonora.ui.player.PlayerMorph, origin: androidx.compose.ui.geometry.Offset) {
+    val container = LocalAppContainer.current
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val song = state.current ?: return
+    val start = morph.miniArt ?: return
+    val end = morph.fullArt ?: return
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val w = with(density) { end.rect.width.toDp() }
+    val h = with(density) { end.rect.height.toDp() }
+    val tint = com.rubengb.sonora.ui.theme.rememberArtworkColors(song.artwork).dominant
+    Box(
+        Modifier
+            .size(w, h)
+            .graphicsLayer {
+                val p = morph.progress.value.coerceIn(0f, 1f)
+                // Only while travelling: at rest the real covers (mini / full) are shown.
+                alpha = if (p <= 0f || p >= 1f) 0f else 1f
+                transformOrigin = TransformOrigin(0f, 0f)
+                val s = com.rubengb.sonora.ui.player.lerpF(start.width / end.rect.width, 1f, p)
+                scaleX = s
+                scaleY = s
+                translationX = com.rubengb.sonora.ui.player.lerpF(start.left, end.rect.left, p) - origin.x
+                translationY = com.rubengb.sonora.ui.player.lerpF(start.top, end.rect.top, p) - origin.y
+                // Round (mini) → the shape of the big cover.
+                shape = RoundedCornerShape(com.rubengb.sonora.ui.player.lerpF(end.rect.width / 2f, end.cornerPx, p))
+                clip = true
+                shadowElevation = 16f * p
+            },
+    ) {
+        com.rubengb.sonora.ui.components.Artwork(
+            song.artwork,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            size = com.rubengb.sonora.ui.components.ArtSize.LARGE,
+            shape = androidx.compose.ui.graphics.RectangleShape,
+        )
+        if (end.vinyl) {
+            // Vinyl look: the record appears around the cover as it grows.
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((morph.progress.value - 0.3f) / 0.6f).coerceIn(0f, 1f) }) {
+                com.rubengb.sonora.ui.player.VinylRecord(
+                    artwork = song.artwork,
+                    tint = tint,
+                    rotation = { 0f },
+                    shadow = false,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
+
+/** A destination drawn on an opaque background, so transitions never mix two screens. */
+private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
+    noinline content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry ->
+        Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
+    }
 }

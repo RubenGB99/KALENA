@@ -63,10 +63,7 @@ fun EqualizerScreen(contentPadding: PaddingValues) {
             .statusBarsPadding()
             .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)
     ) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = navigator::back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás") }
-            Text("Ecualizador", style = MaterialTheme.typography.headlineMedium, color = Sonora.colors.textPrimary)
-        }
+        SettingsTopBar("Ecualizador", onBack = navigator::back)
         if (caps == null) {
             SettingsGroup("Estado") {
                 SettingNote(

@@ -7,6 +7,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.rubengb.sonora.ui.theme.KalenaMotion
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -136,8 +137,8 @@ fun FullPlayer(onCollapse: () -> Unit) {
     if (!look.showLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
     var showQuality by remember { mutableStateOf(false) }
     var showActions by remember { mutableStateOf(false) }
-    var dragY by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
+    val morph = LocalPlayerMorph.current
 
     var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
     LaunchedEffect(song.id) {
@@ -150,46 +151,36 @@ fun FullPlayer(onCollapse: () -> Unit) {
     }
     var showDevices by remember { mutableStateOf(false) }
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
-    if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false }, onAudioDetails = { showQuality = true })
+    if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
 
-    val dragState = rememberDraggableState { delta -> dragY = (dragY + delta).coerceAtLeast(0f) }
+    // Swipe down: the player shrinks back into the mini-player while the finger moves
+    // (the panel, the travelling cover and the cross-fade all follow [PlayerMorph.progress]).
+    val dragState = rememberDraggableState { delta -> scope.launch { morph.dragBy(delta) } }
     val dragModifier = Modifier.draggable(
         state = dragState,
         orientation = Orientation.Vertical,
         onDragStopped = { velocity ->
-            if (dragY > 260f || velocity > 1800f) {
-                // Keep the offset: the exit animation continues from where the finger left it.
-                onCollapse()
-            } else {
-                scope.launch { animate(dragY, 0f, animationSpec = spring()) { v, _ -> dragY = v } }
-            }
+            val collapse = morph.progress.value < 0.8f || velocity > 1500f
+            morph.settle(!collapse, -velocity / morph.travelPx)
         },
     )
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                // Follows the finger and recedes slightly, like a card being put away.
-                translationY = dragY
-                val p = (dragY / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                val scale = 1f - 0.07f * p
-                scaleX = scale
-                scaleY = scale
-                if (p > 0f) {
-                    shape = RoundedCornerShape((40f * (p * 4f).coerceAtMost(1f)).dp)
-                    clip = true
-                }
-            }
-    ) {
+    Box(Modifier.fillMaxSize()) {
         when (look.playerBackground) {
             PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
             PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
             PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
         }
         val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
-        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                // Texts and controls appear in the second half of the opening (and leave first when closing).
+                .graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) }
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
             if (wide || landscape) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
@@ -242,6 +233,7 @@ fun FullPlayer(onCollapse: () -> Unit) {
                         }
                     }
                     if (panel == PlayerPanel.NONE) {
+                        if (look.showLyrics) LyricsPreview(song, onOpen = { panel = PlayerPanel.LYRICS })
                         NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                     } else {
                         PlaybackBlock(state, song, fileInfo, onQuality = { showQuality = true })
@@ -352,10 +344,23 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
                 },
             )
         }
-    // Horizontal drag: the cover follows the finger and fades a little.
+    // Horizontal drag: the cover follows the finger and fades a little. While the player is
+    // opening/closing the travelling copy drawn by the morph stands in for it.
+    val morph = LocalPlayerMorph.current
     val swipeLayer = Modifier.graphicsLayer {
         translationX = swipe.value
-        alpha = 1f - (kotlin.math.abs(swipe.value) / 900f)
+        alpha = if (morph.progress.value < 1f) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val vinyl = look.artworkMotion == ArtworkMotion.SPIN
+    val report = Modifier.onGloballyPositioned { c ->
+        val r = c.rectInRoot()
+        val corner = when {
+            vinyl || look.artworkShape == ArtworkShape.CIRCLE -> r.width / 2f
+            look.artworkShape == ArtworkShape.SQUARE -> with(density) { 4.dp.toPx() }
+            else -> minOf(r.width * 0.12f, with(density) { 28.dp.toPx() })
+        }
+        morph.fullArt = FullArtTarget(r, corner, vinyl)
     }
     if (look.artworkMotion == ArtworkMotion.SPIN) {
         // Vinyl mode: the record turns while playing, stops on pause and resumes where it was.
@@ -367,6 +372,7 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
             shadow = look.artworkShadow,
             modifier = modifier
                 .aspectRatio(1f)
+                .then(report)
                 .then(swipeLayer)
                 .semantics { contentDescription = "Disco de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
                 .then(gestures),
@@ -376,6 +382,7 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
     Box(
         modifier
             .aspectRatio(1f)
+            .then(report)
             .scale(scale)
             .then(swipeLayer)
             .then(if (look.artworkShadow) Modifier.shadow(32.dp, shape) else Modifier)
@@ -393,7 +400,18 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
 @Composable
 private fun MiniHeader(song: Song) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
+        val morph = LocalPlayerMorph.current
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        Artwork(
+            song.artwork,
+            contentDescription = null,
+            modifier = Modifier
+                .size(56.dp)
+                .onGloballyPositioned { c -> morph.fullArt = FullArtTarget(c.rectInRoot(), with(density) { 8.dp.toPx() }, vinyl = false) }
+                .graphicsLayer { alpha = if (morph.progress.value < 1f) 0f else 1f },
+            size = ArtSize.SMALL,
+            shape = KalenaShapes.art,
+        )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)

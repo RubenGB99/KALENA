@@ -163,3 +163,28 @@ fun <T> ChoiceDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
     )
 }
+
+/**
+ * Header of Settings and its inner screens: a clearly visible round back button (same glass
+ * style as the album/artist pages) and the title.
+ */
+@Composable
+fun SettingsTopBar(title: String, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.IconButton(
+            onClick = onBack,
+            modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.9f),
+        ) {
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Atrás",
+                tint = Sonora.colors.textPrimary,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = Sonora.colors.textPrimary)
+    }
+}

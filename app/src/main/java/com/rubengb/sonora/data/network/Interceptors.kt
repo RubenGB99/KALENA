@@ -56,7 +56,7 @@ class EndpointInterceptor(
             return chain.proceed(rewrite(request, endpoint))
         } catch (e: IOException) {
             if (chain.call().isCanceled() || !isConnectivityFailure(e)) throw e
-            endpoints.reportFailure(endpoint)
+            endpoints.reportFailure(endpoint, hard = isHardFailure(e))
             if (!request.isIdempotent()) throw e
             val next = endpoints.awaitNewerEndpointBlocking(generation, waitForEndpointMs) ?: throw e
             return chain.proceed(rewrite(request, next))
@@ -73,6 +73,10 @@ class EndpointInterceptor(
         request.newBuilder().url(VirtualHost.rewrite(request.url, endpoint)).build()
 
     private fun Request.isIdempotent() = method == "GET" || method == "HEAD"
+
+    /** The address is certainly not usable from this network (vs. a slow or reset connection). */
+    private fun isHardFailure(e: IOException): Boolean =
+        e is ConnectException || e is NoRouteToHostException || e is UnknownHostException
 
     private fun isConnectivityFailure(e: IOException): Boolean = when (e) {
         is ConnectException, is NoRouteToHostException, is UnknownHostException,

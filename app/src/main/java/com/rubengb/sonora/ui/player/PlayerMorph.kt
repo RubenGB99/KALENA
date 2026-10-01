@@ -1,0 +1,90 @@
+package com.rubengb.sonora.ui.player
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+
+/** Where the big cover of the full player sits (root coordinates) and how it is rounded. */
+data class FullArtTarget(val rect: Rect, val cornerPx: Float, val vinyl: Boolean)
+
+/**
+ * Shared state of the mini-player ⇄ full-player transformation. [progress] goes from 0 (only
+ * the mini-player) to 1 (full player). It is driven by an animation when the player is opened
+ * or closed, and directly by the finger while swiping, so the transformation always follows
+ * the gesture: the player panel grows out of the mini-player capsule, the cover travels and
+ * grows from the small round cover to the big one, and texts and controls cross-fade.
+ */
+@Stable
+class PlayerMorph {
+    val progress = Animatable(0f)
+
+    /** True while any part of the full player is on screen (read in composition). */
+    val isOpen: Boolean by derivedStateOf { progress.value > 0f }
+
+    /** Mini-player capsule and its cover, in root coordinates (last known). */
+    var miniBounds by mutableStateOf<Rect?>(null)
+    var miniArt by mutableStateOf<Rect?>(null)
+    var fullArt by mutableStateOf<FullArtTarget?>(null)
+
+    /** Distance (px) a full swipe covers. */
+    var travelPx by mutableFloatStateOf(1600f)
+
+    /** Opens / closes from wherever it is, keeping the release velocity (progress units per second). */
+    var settle: (expand: Boolean, velocity: Float) -> Unit = { _, _ -> }
+
+    suspend fun dragBy(deltaPx: Float) {
+        progress.snapTo((progress.value - deltaPx / travelPx).coerceIn(0f, 1f))
+    }
+
+    companion object {
+        /** Critically damped: quick, no bounce, continues smoothly from a released swipe. */
+        val Spec = spring<Float>(dampingRatio = 1f, stiffness = 320f)
+    }
+}
+
+val LocalPlayerMorph = staticCompositionLocalOf { PlayerMorph() }
+
+fun LayoutCoordinates.rectInRoot(): Rect {
+    val p = positionInRoot()
+    return Rect(p, Size(size.width.toFloat(), size.height.toFloat()))
+}
+
+fun lerpF(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+fun lerpRect(a: Rect, b: Rect, t: Float) = Rect(
+    lerpF(a.left, b.left, t),
+    lerpF(a.top, b.top, t),
+    lerpF(a.right, b.right, t),
+    lerpF(a.bottom, b.bottom, t),
+)
+
+/** The player panel: from the mini-player capsule ([start], local coordinates) to full screen. */
+class SheetShape(private val start: Rect?, private val startRadiusPx: Float, private val t: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val full = Rect(Offset.Zero, size)
+        val from = start ?: Rect(0f, size.height * 0.86f, size.width, size.height * 0.93f)
+        val r = lerpRect(from, full, t)
+        val radius = lerpF(startRadiusPx, 0f, t)
+        return Outline.Rounded(RoundRect(r, CornerRadius(radius)))
+    }
+
+    override fun equals(other: Any?) = other is SheetShape && other.start == start && other.t == t && other.startRadiusPx == startRadiusPx
+    override fun hashCode() = (start.hashCode() * 31 + t.hashCode()) * 31 + startRadiusPx.hashCode()
+}

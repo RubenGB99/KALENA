@@ -111,10 +111,7 @@ fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
 @Composable
 private fun SettingsHeader(title: String) {
     val navigator = LocalNavigator.current
-    Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = navigator::back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás") }
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = Sonora.colors.textPrimary)
-    }
+    SettingsTopBar(title, onBack = navigator::back)
 }
 
 @Composable
@@ -192,12 +189,12 @@ private fun CategoryRow(category: SettingsCategory, summary: String, onOpen: (Se
     ) {
         Box(
             Modifier
-                .size(38.dp)
+                .size(42.dp)
                 .clip(CircleShape)
                 .background(colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(category.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+            Icon(category.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(23.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -205,7 +202,7 @@ private fun CategoryRow(category: SettingsCategory, summary: String, onOpen: (Se
             Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
-        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.textTertiary)
+        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(26.dp))
     }
 }
 

@@ -52,6 +52,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,7 +71,15 @@ import com.rubengb.sonora.ui.theme.rememberArtworkColors
  * long-press → song actions (album, artist, song page…).
  */
 @Composable
-fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
+fun MiniPlayer(
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
+    /**
+     * Copy drawn inside the opening/closing player panel: only the texts and controls (no
+     * capsule, no cover, no touch), fading as the full player takes over.
+     */
+    ghost: Boolean = false,
+) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val state by container.player.state.collectAsStateWithLifecycle()
@@ -82,50 +92,63 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
 
     val shape = KalenaShapes.pill
     val scope = rememberCoroutineScope()
+    val morph = LocalPlayerMorph.current
     // Horizontal drag offset of the content (follows the finger, springs back).
     val slide = remember { Animatable(0f) }
+    val interactive = if (ghost) {
+        Modifier.clearAndSetSemantics {}
+    } else Modifier.then(Modifier
+        .liquidGlass(shape, elevation = 14.dp)
+        .onGloballyPositioned { morph.miniBounds = it.rectInRoot() }
+        .pointerInput(song.id) {
+            var vertical = false
+            detectDragGestures(
+                onDragStart = { vertical = false },
+                onDragEnd = {
+                    when {
+                        // Swipe up: the full player has been following the finger; finish or undo.
+                        vertical -> morph.settle(morph.progress.value > 0.15f, 0f)
+                        drag.x < -90f -> container.player.next()
+                        drag.x > 90f -> container.player.previous()
+                    }
+                    drag = Offset.Zero
+                    scope.launch { slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
+                },
+                onDragCancel = {
+                    if (vertical) morph.settle(false, 0f)
+                    drag = Offset.Zero
+                    scope.launch { slide.animateTo(0f, spring()) }
+                },
+                onDrag = { change, amount ->
+                    change.consume()
+                    drag += amount
+                    if (!vertical && drag.y < -24f && kotlin.math.abs(drag.y) > kotlin.math.abs(drag.x)) vertical = true
+                    if (vertical) {
+                        scope.launch { morph.dragBy(amount.y) }
+                    } else if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) {
+                        scope.launch { slide.snapTo((drag.x * 0.45f).coerceIn(-120f, 120f)) }
+                    }
+                },
+            )
+        }
+        .combinedClickable(
+            onClickLabel = "Abrir reproductor",
+            onClick = onExpand,
+            onLongClickLabel = "Opciones de la canción",
+            onLongClick = { showActions = true },
+        )
+        .semantics {
+            customActions = listOfNotNull(
+                song.albumId?.let { id -> CustomAccessibilityAction("Ir al álbum") { navigator.openAlbum(id); true } },
+                song.primaryArtist?.id?.let { id -> CustomAccessibilityAction("Ir al artista") { navigator.openArtist(id); true } },
+                CustomAccessibilityAction("Siguiente canción") { container.player.next(); true },
+            )
+        })
     Box(
         modifier
             .fillMaxWidth()
             .height(MINI_PLAYER_HEIGHT)
-            .liquidGlass(shape, elevation = 14.dp)
-            .pointerInput(song.id) {
-                detectDragGestures(
-                    onDragEnd = {
-                        when {
-                            drag.y < -60f && kotlin.math.abs(drag.y) > kotlin.math.abs(drag.x) -> onExpand()
-                            drag.x < -90f -> container.player.next()
-                            drag.x > 90f -> container.player.previous()
-                        }
-                        drag = Offset.Zero
-                        scope.launch { slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
-                    },
-                    onDragCancel = {
-                        drag = Offset.Zero
-                        scope.launch { slide.animateTo(0f, spring()) }
-                    },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        drag += amount
-                        if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) {
-                            scope.launch { slide.snapTo((drag.x * 0.45f).coerceIn(-120f, 120f)) }
-                        }
-                    },
-                )
-            }
-            .combinedClickable(
-                onClickLabel = "Abrir reproductor",
-                onClick = onExpand,
-                onLongClickLabel = "Opciones de la canción",
-                onLongClick = { showActions = true },
-            )
-            .semantics {
-                customActions = listOfNotNull(
-                    song.albumId?.let { id -> CustomAccessibilityAction("Ir al álbum") { navigator.openAlbum(id); true } },
-                    song.primaryArtist?.id?.let { id -> CustomAccessibilityAction("Ir al artista") { navigator.openArtist(id); true } },
-                    CustomAccessibilityAction("Siguiente canción") { container.player.next(); true },
-                )
-            },
+            .then(interactive),
     ) {
         Row(
             Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp),
@@ -140,9 +163,17 @@ fun MiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Cover with the same rounded shape as everywhere else; it dissolves on song change.
-                Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(), label = "miniCover") { ref ->
-                    Artwork(ref, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
+                // Round cover; it dissolves on song change.
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .then(if (ghost) Modifier else Modifier.onGloballyPositioned { morph.miniArt = it.rectInRoot() })
+                        // While the player opens or closes, the travelling cover is drawn by the morph.
+                        .graphicsLayer { alpha = if (ghost || morph.progress.value > 0f) 0f else 1f },
+                ) {
+                    Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(), label = "miniCover") { ref ->
+                        Artwork(ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = CircleShape)
+                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 AnimatedContent(

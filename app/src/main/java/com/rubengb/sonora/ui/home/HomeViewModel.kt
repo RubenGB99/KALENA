@@ -32,6 +32,12 @@ class HomeViewModel(
     private val persistence: QueuePersistence,
 ) : ViewModel() {
 
+    /**
+     * Scroll position of Home, kept here (it lives as long as Home is in the back stack) so
+     * coming back from an album, artist, playlist… shows Home exactly where it was left.
+     */
+    val listState = androidx.compose.foundation.lazy.LazyListState()
+
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
     private var loadJob: Job? = null

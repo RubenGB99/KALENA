@@ -118,12 +118,39 @@ class EndpointManagerTest {
     fun unreachableServerIsRetriedUntilItComesBack() = runTest {
         val prober = FakeProber()
         val m = manager(FakeNetwork(NetworkType.WIFI), prober)
-        settle()
+        settle(2_000) // two probe rounds (the second after a short pause)
         assertTrue(m.state.value is ConnectionState.Unreachable)
 
         prober.up(lan)
-        settle(6_000) // first retry after 5 s
+        settle(6_000) // next retry after 4 s
         assertEquals(EndpointKind.LAN, m.connectedKind())
+    }
+
+    @Test
+    fun momentaryFailureIsNotReportedAsUnreachable() = runTest {
+        val prober = FakeProber() // e.g. the server answers late for a moment
+        val m = manager(FakeNetwork(NetworkType.CELLULAR), prober)
+        settle(500)
+        assertTrue("still resolving, not offline: ${m.state.value}", m.state.value is ConnectionState.Resolving)
+
+        prober.up(wan)
+        settle(2_000)
+        assertEquals(EndpointKind.WAN, m.connectedKind())
+    }
+
+    @Test
+    fun slowRequestKeepsTheConnection() = runTest {
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(FakeNetwork(NetworkType.WIFI), prober)
+        settle()
+        val generation = m.currentGeneration()
+
+        m.reportFailure(lan, hard = false) // a timeout: the server may only be slow
+        runCurrent()
+        assertTrue("stays connected while re-checking", m.state.value is ConnectionState.Connected)
+        settle()
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+        assertTrue(m.currentGeneration() > generation)
     }
 
     @Test
