@@ -78,7 +78,8 @@ class EndToEndTest {
     /** Screenshot saved to /data/local/tmp (outlives the app uninstall); CI publishes them. */
     private fun screenshot(name: String) {
         try {
-            Thread.sleep(1_200)
+            // Let screen transitions settle before capturing (slow software-rendered emulator).
+            Thread.sleep(2_000)
             shell("screencap -p /data/local/tmp/sonora_$name.png")
             Log.i("SonoraE2E", "screenshot $name")
         } catch (e: Exception) {
@@ -226,6 +227,10 @@ class EndToEndTest {
         ui("home again") {
             compose.onAllNodesWithContentDescription("Inicio")[0].performClick()
             screenshot("08_home_playing")
+            // Header style "Logo + texto centrados".
+            runBlocking { container.settings.update { it.copy(homeHeader = com.rubengb.sonora.data.settings.HomeHeaderStyle.CENTERED) } }
+            screenshot("08b_home_header_centered")
+            runBlocking { container.settings.update { it.copy(homeHeader = com.rubengb.sonora.data.settings.HomeHeaderStyle.LEFT) } }
         }
 
         ui("offline screen") {
