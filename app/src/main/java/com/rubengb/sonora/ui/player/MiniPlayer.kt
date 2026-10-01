@@ -124,7 +124,7 @@ fun MiniPlayer(
                     drag += amount
                     if (!vertical && drag.y < -24f && kotlin.math.abs(drag.y) > kotlin.math.abs(drag.x)) vertical = true
                     if (vertical) {
-                        scope.launch { morph.dragBy(amount.y) }
+                        morph.dragByNow(scope, amount.y)
                     } else if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) {
                         scope.launch { slide.snapTo((drag.x * 0.45f).coerceIn(-120f, 120f)) }
                     }

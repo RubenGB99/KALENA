@@ -20,9 +20,10 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.launch
 
 /** Where the big cover of the full player sits (root coordinates) and how it is rounded. */
-data class FullArtTarget(val rect: Rect, val cornerPx: Float, val vinyl: Boolean)
+data class FullArtTarget(val rect: Rect, val cornerPx: Float, val vinyl: Boolean, val shadowPx: Float = 0f)
 
 /**
  * Shared state of the mini-player ⇄ full-player transformation. [progress] goes from 0 (only
@@ -43,11 +44,24 @@ class PlayerMorph {
     var miniArt by mutableStateOf<Rect?>(null)
     var fullArt by mutableStateOf<FullArtTarget?>(null)
 
+    /**
+     * Live look of the big cover, so the travelling copy ends exactly where and how the real
+     * one is drawn (no jump when the swipe crosses the end): its "pulse" scale (smaller while
+     * paused) and, in vinyl mode, the current turn of the record.
+     */
+    var fullArtScale by mutableFloatStateOf(1f)
+    var vinylRotation: () -> Float = { 0f }
+
     /** Distance (px) a full swipe covers. */
     var travelPx by mutableFloatStateOf(1600f)
 
     /** Opens / closes from wherever it is, keeping the release velocity (progress units per second). */
     var settle: (expand: Boolean, velocity: Float) -> Unit = { _, _ -> }
+
+    /** Follows the finger in the same frame (no coroutine dispatch delay between deltas). */
+    fun dragByNow(scope: kotlinx.coroutines.CoroutineScope, deltaPx: Float) {
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { dragBy(deltaPx) }
+    }
 
     suspend fun dragBy(deltaPx: Float) {
         progress.snapTo((progress.value - deltaPx / travelPx).coerceIn(0f, 1f))

@@ -156,7 +156,7 @@ fun FullPlayer(onCollapse: () -> Unit) {
 
     // Swipe down: the player shrinks back into the mini-player while the finger moves
     // (the panel, the travelling cover and the cross-fade all follow [PlayerMorph.progress]).
-    val dragState = rememberDraggableState { delta -> scope.launch { morph.dragBy(delta) } }
+    val dragState = rememberDraggableState { delta -> morph.dragByNow(scope, delta) }
     val dragModifier = Modifier.draggable(
         state = dragState,
         orientation = Orientation.Vertical,
@@ -353,6 +353,11 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val vinyl = look.artworkMotion == ArtworkMotion.SPIN
+    // The travelling copy mirrors the live scale and turn of this cover.
+    androidx.compose.runtime.SideEffect {
+        morph.fullArtScale = if (vinyl) 1f else scale
+        morph.vinylRotation = { rotation.value }
+    }
     val report = Modifier.onGloballyPositioned { c ->
         val r = c.rectInRoot()
         val corner = when {
@@ -360,7 +365,8 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
             look.artworkShape == ArtworkShape.SQUARE -> with(density) { 4.dp.toPx() }
             else -> minOf(r.width * 0.12f, with(density) { 28.dp.toPx() })
         }
-        morph.fullArt = FullArtTarget(r, corner, vinyl)
+        val shadow = if (!look.artworkShadow) 0f else with(density) { (if (vinyl) 28.dp else 32.dp).toPx() }
+        morph.fullArt = FullArtTarget(r, corner, vinyl, shadow)
     }
     if (look.artworkMotion == ArtworkMotion.SPIN) {
         // Vinyl mode: the record turns while playing, stops on pause and resumes where it was.
@@ -407,7 +413,10 @@ private fun MiniHeader(song: Song) {
             contentDescription = null,
             modifier = Modifier
                 .size(56.dp)
-                .onGloballyPositioned { c -> morph.fullArt = FullArtTarget(c.rectInRoot(), with(density) { 8.dp.toPx() }, vinyl = false) }
+                .onGloballyPositioned { c ->
+                    morph.fullArtScale = 1f
+                    morph.fullArt = FullArtTarget(c.rectInRoot(), with(density) { 8.dp.toPx() }, vinyl = false)
+                }
                 .graphicsLayer { alpha = if (morph.progress.value < 1f) 0f else 1f },
             size = ArtSize.SMALL,
             shape = KalenaShapes.art,

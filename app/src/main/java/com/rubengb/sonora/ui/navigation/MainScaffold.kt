@@ -677,18 +677,23 @@ private fun MorphingCover(morph: com.rubengb.sonora.ui.player.PlayerMorph, origi
             .size(w, h)
             .graphicsLayer {
                 val p = morph.progress.value.coerceIn(0f, 1f)
-                // Only while travelling: at rest the real covers (mini / full) are shown.
+                // Only while travelling: at rest the real covers (mini / full) are shown. The end
+                // state matches the real big cover exactly (position, live scale, corners,
+                // shadow), so handing over to it at the end is invisible.
                 alpha = if (p <= 0f || p >= 1f) 0f else 1f
                 transformOrigin = TransformOrigin(0f, 0f)
-                val s = com.rubengb.sonora.ui.player.lerpF(start.width / end.rect.width, 1f, p)
+                val k = morph.fullArtScale
+                val endLeft = end.rect.center.x - end.rect.width * k / 2f
+                val endTop = end.rect.center.y - end.rect.height * k / 2f
+                val s = com.rubengb.sonora.ui.player.lerpF(start.width / end.rect.width, k, p)
                 scaleX = s
                 scaleY = s
-                translationX = com.rubengb.sonora.ui.player.lerpF(start.left, end.rect.left, p) - origin.x
-                translationY = com.rubengb.sonora.ui.player.lerpF(start.top, end.rect.top, p) - origin.y
+                translationX = com.rubengb.sonora.ui.player.lerpF(start.left, endLeft, p) - origin.x
+                translationY = com.rubengb.sonora.ui.player.lerpF(start.top, endTop, p) - origin.y
                 // Round (mini) → the shape of the big cover.
                 shape = RoundedCornerShape(com.rubengb.sonora.ui.player.lerpF(end.rect.width / 2f, end.cornerPx, p))
                 clip = true
-                shadowElevation = 16f * p
+                shadowElevation = end.shadowPx * p
             },
     ) {
         // The mini-player's image (already on the phone) shows at once; the sharp one used by
@@ -714,7 +719,7 @@ private fun MorphingCover(morph: com.rubengb.sonora.ui.player.PlayerMorph, origi
                 com.rubengb.sonora.ui.player.VinylRecord(
                     artwork = song.artwork,
                     tint = tint,
-                    rotation = { 0f },
+                    rotation = { morph.vinylRotation() },
                     shadow = false,
                     modifier = Modifier.fillMaxSize(),
                 )
