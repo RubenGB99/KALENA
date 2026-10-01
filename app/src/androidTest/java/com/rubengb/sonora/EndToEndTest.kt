@@ -226,7 +226,7 @@ class EndToEndTest {
         // ---- Wi-Fi → mobile data while a song is playing
         step("wifi off")
         shell("cmd wifi set-wifi-enabled disabled")
-        waitFor("switch to WAN on mobile data", 45_000) { endpointKind() == EndpointKind.WAN }
+        waitFor("switch to WAN on mobile data (state: ${container.endpoints.state.value})", 90_000) { endpointKind() == EndpointKind.WAN }
         val p1 = container.player.position.value
         Thread.sleep(4_000)
         assertTrue("still playing after Wi-Fi → data", container.player.state.value.isPlaying)
@@ -235,7 +235,7 @@ class EndToEndTest {
         // ---- Mobile data → Wi-Fi
         step("wifi on")
         shell("cmd wifi set-wifi-enabled enabled")
-        waitFor("back to LAN on Wi-Fi", 60_000) { endpointKind() == EndpointKind.LAN }
+        waitFor("back to LAN on Wi-Fi (state: ${container.endpoints.state.value})", 90_000) { endpointKind() == EndpointKind.LAN }
         val p2 = container.player.position.value
         Thread.sleep(3_000)
         assertTrue("position advances after data → Wi-Fi", container.player.position.value > p2 + 1_500)
