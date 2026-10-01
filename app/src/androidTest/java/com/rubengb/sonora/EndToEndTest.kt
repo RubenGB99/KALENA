@@ -215,8 +215,8 @@ class EndToEndTest {
 
         ui("offline screen") {
             compose.onAllNodesWithText("Biblioteca")[0].performClick()
-            compose.onAllNodesWithContentDescription("Disponible sin conexión")[0].performClick()
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("Sin conexión").fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodesWithContentDescription("Descargas")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Descargas").fetchSemanticsNodes().isNotEmpty() }
             screenshot("09_offline")
             compose.onAllNodesWithText("Inicio")[0].performClick()
         }
@@ -239,6 +239,24 @@ class EndToEndTest {
         val p2 = container.player.position.value
         Thread.sleep(3_000)
         assertTrue("position advances after data → Wi-Fi", container.player.position.value > p2 + 1_500)
+
+        // ---- Contextual offline mode: airplane mode → only "Sin conexión" + "Perfil"
+        step("offline mode")
+        setPlaying(false)
+        shell("cmd connectivity airplane-mode enable")
+        waitFor("connection lost", 30_000) { container.endpoints.state.value !is ConnectionState.Connected }
+        ui("offline tabs") {
+            compose.waitUntil(20_000) { compose.onAllNodesWithText("Sin conexión").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("10_offline_mode")
+            assertTrue("library tab hidden offline", compose.onAllNodesWithText("Biblioteca").fetchSemanticsNodes().isEmpty())
+        }
+        shell("cmd connectivity airplane-mode disable")
+        shell("cmd wifi set-wifi-enabled enabled")
+        waitFor("connection back", 90_000) { container.endpoints.state.value is ConnectionState.Connected }
+        ui("normal tabs back") {
+            compose.waitUntil(20_000) { compose.onAllNodesWithText("Biblioteca").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("11_back_online")
+        }
 
         // ---- Logout
         step("logout")

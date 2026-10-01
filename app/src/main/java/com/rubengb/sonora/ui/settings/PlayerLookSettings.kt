@@ -53,7 +53,7 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         PlayerDialog.SHAPE -> ChoiceDialog("Bordes de la portada", ArtworkShape.entries, s.artworkShape, { it.label },
             onSelect = { v -> update { it.copy(artworkShape = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.MOTION -> ChoiceDialog("Animación de la portada", ArtworkMotion.entries, s.artworkMotion, { it.label },
-            description = { if (it == ArtworkMotion.SPIN) "Queda mejor con bordes circulares." else null },
+            description = { if (it == ArtworkMotion.SPIN) "La portada se convierte en la etiqueta de un vinilo que gira mientras suena." else null },
             onSelect = { v -> update { it.copy(artworkMotion = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.BACKGROUND -> ChoiceDialog("Fondo del reproductor", PlayerBackground.entries, s.playerBackground, { it.label },
             onSelect = { v -> update { it.copy(playerBackground = v) } }, onDismiss = { dialog = PlayerDialog.NONE })

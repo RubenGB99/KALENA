@@ -85,7 +85,25 @@ fun OfflineScreen(contentPadding: PaddingValues) {
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-            Text("Sin conexión", style = MaterialTheme.typography.headlineLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+            val connection by container.endpoints.state.collectAsStateWithLifecycle()
+            val online = connection is com.rubengb.sonora.data.network.ConnectionState.Connected
+            // Contextual screen: "Sin conexión" when Jellyfin is unreachable, "Descargas" when opened from the library.
+            Text(if (online) "Descargas" else "Sin conexión", style = MaterialTheme.typography.headlineLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+            if (!online) {
+                Row(
+                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (connection is com.rubengb.sonora.data.network.ConnectionState.Offline) "El móvil no tiene conexión. Puedes escuchar lo que está guardado en el dispositivo."
+                        else "No se puede conectar con Jellyfin. Puedes escuchar lo que está guardado en el dispositivo; se sigue intentando.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Sonora.colors.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.TextButton(onClick = { container.endpoints.refresh() }) { Text("Reintentar") }
+                }
+            }
             Text(
                 "${com.rubengb.sonora.core.pluralEs(completed.size, "canción", "canciones")} · ${formatBytes(totalBytes)}",
                 style = MaterialTheme.typography.bodyMedium,

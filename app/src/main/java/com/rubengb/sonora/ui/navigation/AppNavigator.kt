@@ -15,8 +15,8 @@ class AppNavigator(
         nav.navigate(route) { launchSingleTop = true }
     }
 
-    fun openTab(route: Any) {
-        setPlayerExpanded(false)
+    fun openTab(route: Any, collapsePlayer: Boolean = true) {
+        if (collapsePlayer) setPlayerExpanded(false)
         nav.navigate(route) {
             popUpTo(nav.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true

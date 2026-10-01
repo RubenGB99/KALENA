@@ -21,7 +21,7 @@ enum class ThemeMode(val label: String) { SYSTEM("Según el sistema"), DARK("Osc
 // ---- Full player look
 enum class ArtworkSize(val label: String, val factor: Float) { SMALL("Pequeña", 0.72f), MEDIUM("Mediana", 0.86f), LARGE("Grande", 1f) }
 enum class ArtworkShape(val label: String) { SQUARE("Rectangular"), ROUNDED("Redondeada"), CIRCLE("Circular") }
-enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Encoger al pausar"), SPIN("Girar como un vinilo") }
+enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Encoger al pausar"), SPIN("Disco de vinilo girando") }
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
 enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños", 0.82f), NORMAL("Normales", 1f), LARGE("Grandes", 1.16f) }
 enum class LyricsSize(val label: String, val scale: Float) { SMALL("Pequeño", 0.8f), NORMAL("Normal", 1f), LARGE("Grande", 1.25f) }
@@ -99,15 +99,22 @@ enum class NavSection(val label: String) {
     GENRES("Géneros"),
     PLAYLISTS("Playlists"),
     FAVORITES("Favoritos"),
+    /**
+     * Not selectable: "Sin conexión" is contextual and replaces the tabs only while Jellyfin is
+     * unreachable. Kept so older saved settings still load (it is dropped by [sanitize]).
+     */
     OFFLINE("Sin conexión");
 
     companion object {
         val DEFAULT = listOf(HOME, SEARCH, LIBRARY)
 
-        /** Always three different sections; invalid or missing values fall back to the defaults. */
+        /** Sections the user can place in the tab bar. */
+        val selectable: List<NavSection> get() = entries.filter { it != OFFLINE }
+
+        /** Always three different selectable sections; invalid or missing values fall back to the defaults. */
         fun sanitize(slots: List<NavSection>): List<NavSection> {
-            val distinct = slots.distinct().take(3).toMutableList()
-            for (d in DEFAULT + entries) if (distinct.size < 3 && d !in distinct) distinct += d
+            val distinct = slots.filter { it != OFFLINE }.distinct().take(3).toMutableList()
+            for (d in DEFAULT + selectable) if (distinct.size < 3 && d !in distinct) distinct += d
             return distinct
         }
     }

@@ -305,12 +305,12 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
     }
     SettingClick("Posición 4", "Perfil (fija)", onClick = {}, enabled = false)
-    SettingNote("Los cambios se ven al momento en la barra. La app se abre en la sección de la posición 1.")
+    SettingNote("Los cambios se ven al momento en la barra. La app se abre en la sección de la posición 1. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión» y «Perfil» hasta que vuelva.")
     if (editing >= 0) {
         val others = slots.filterIndexed { i, _ -> i != editing }.toSet()
         ChoiceDialog(
             title = "Posición ${editing + 1}",
-            options = com.rubengb.sonora.data.settings.NavSection.entries.filter { it !in others },
+            options = com.rubengb.sonora.data.settings.NavSection.selectable.filter { it !in others },
             selected = slots[editing],
             label = { it.label },
             onSelect = { chosen ->

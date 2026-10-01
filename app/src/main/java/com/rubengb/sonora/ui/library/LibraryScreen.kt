@@ -1,6 +1,10 @@
 package com.rubengb.sonora.ui.library
 
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -138,6 +142,23 @@ fun LibraryScreen(
     val section = tab.viewSection
     val config = settings.viewConfig(section)
     var viewSheet by remember { mutableStateOf(false) }
+    // Search opens from the magnifier in the header (no permanent search bar).
+    var searching by rememberSaveable { mutableStateOf(!initialSearch.isNullOrBlank()) }
+    val closeSearch = {
+        searching = false
+        vm.setSearch("")
+    }
+    BackHandler(enabled = searching, onBack = closeSearch)
+    var creatingPlaylist by remember { mutableStateOf(false) }
+    if (creatingPlaylist) {
+        CreatePlaylistDialog(
+            onDismiss = { creatingPlaylist = false },
+            onCreate = { name ->
+                vm.createPlaylist(name, messenger::show)
+                creatingPlaylist = false
+            },
+        )
+    }
     if (viewSheet) {
         ViewOptionsSheet(section, config, onChange = { c ->
             scope.launch { container.settings.update { it.copy(viewConfigs = it.viewConfigs + (section to c)) } }
@@ -146,22 +167,49 @@ fun LibraryScreen(
 
     Column(modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-            Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = Sonora.colors.textPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { navigator.openOffline() }) {
-                    Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = Sonora.colors.textSecondary)
+            if (searching) {
+                Row(Modifier.padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SearchField(
+                        state.filter.search,
+                        vm::setSearch,
+                        placeholder = "Buscar en ${tab.label.lowercase()}",
+                        modifier = Modifier.weight(1f),
+                        horizontalPadding = 8.dp,
+                        autoFocus = true,
+                    )
+                    IconButton(onClick = closeSearch) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Cerrar búsqueda", tint = Sonora.colors.textSecondary)
+                    }
                 }
-                IconButton(onClick = { viewSheet = true }) {
-                    Icon(Icons.Rounded.GridView, contentDescription = "Visualización de ${section.label.lowercase()}", tint = Sonora.colors.textSecondary)
+            } else {
+                Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Sonora.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (tabs.size > 1) {
+                        IconButton(onClick = { navigator.openOffline() }) {
+                            Icon(Icons.Rounded.DownloadDone, contentDescription = "Descargas", tint = Sonora.colors.textSecondary)
+                        }
+                    }
+                    IconButton(onClick = { searching = true }) {
+                        Icon(Icons.Rounded.Search, contentDescription = "Buscar en ${tab.label.lowercase()}", tint = Sonora.colors.textSecondary)
+                    }
+                    if (tab == LibraryTab.PLAYLISTS) {
+                        IconButton(onClick = { creatingPlaylist = true }) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Nueva playlist", tint = Sonora.colors.textSecondary)
+                        }
+                    }
+                    IconButton(onClick = { viewSheet = true }) {
+                        Icon(Icons.Rounded.GridView, contentDescription = "Visualización de ${section.label.lowercase()}", tint = Sonora.colors.textSecondary)
+                    }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            SearchField(state.filter.search, vm::setSearch, placeholder = "Buscar en ${tab.label.lowercase()}")
+            Spacer(Modifier.height(6.dp))
             if (tabs.size > 1) {
                 val selectedIndex = tabs.indexOf(tab)
                 ScrollableTabRow(
@@ -201,9 +249,18 @@ fun LibraryScreen(
                 LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.ARTISTS -> ArtistsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.GENRES -> GenresTab(vm, contentPadding, config, onOpen)
-                LibraryTab.PLAYLISTS -> PlaylistsTab(state.playlists, state.playlistsError, contentPadding, config, onOpen, vm::loadPlaylists) { name ->
-                    vm.createPlaylist(name, messenger::show)
-                }
+                LibraryTab.PLAYLISTS -> PlaylistsTab(
+                    state.playlists?.let { all ->
+                        val q = state.filter.search.trim()
+                        if (q.isEmpty()) all else all.filter { it.name.contains(q, ignoreCase = true) }
+                    },
+                    state.playlistsError,
+                    contentPadding,
+                    config,
+                    onOpen,
+                    vm::loadPlaylists,
+                    searching = state.filter.search.isNotBlank(),
+                )
             }
         }
     }
@@ -219,10 +276,19 @@ private val LibraryTab.viewSection: ViewSection
     }
 
 @Composable
-fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun SearchField(
+    value: String,
+    onChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 20.dp,
+    autoFocus: Boolean = false,
+) {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Row(
         modifier = modifier
-            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .padding(horizontal = horizontalPadding, vertical = 4.dp)
             .fillMaxWidth()
             .glass(RoundedCornerShape(16.dp))
             .padding(start = 14.dp),
@@ -237,6 +303,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, 
             cursorBrush = androidx.compose.ui.graphics.SolidColor(Sonora.colors.accent),
             modifier = Modifier
                 .weight(1f)
+                .focusRequester(focus)
                 .padding(horizontal = 10.dp, vertical = 14.dp),
             decorationBox = { inner ->
                 if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textTertiary)
@@ -546,13 +613,9 @@ private fun PlaylistsTab(
     config: ViewConfig,
     onOpen: (LibraryTarget) -> Unit,
     onRetry: () -> Unit,
-    onCreate: (String) -> Unit,
+    searching: Boolean = false,
 ) {
-    var creating by remember { mutableStateOf(false) }
     val offline = LocalDownloadedCollections.current
-    if (creating) {
-        CreatePlaylistDialog(onDismiss = { creating = false }, onCreate = { onCreate(it); creating = false })
-    }
     when {
         playlists == null && error != null -> ErrorState(error, onRetry)
         playlists == null -> LoadingState()
@@ -565,24 +628,11 @@ private fun PlaylistsTab(
                 verticalArrangement = Arrangement.spacedBy(m.rowSpacing),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                item(key = "new", span = { GridItemSpan(maxLineSpan) }) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { creating = true }
-                            .padding(horizontal = if (config.mode.isGrid) 0.dp else 20.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier.size(if (config.mode == ViewMode.TEXT) 36.dp else 60.dp).glass(RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.Add, contentDescription = null, tint = Sonora.colors.accent) }
-                        Spacer(Modifier.width(14.dp))
-                        Text("Nueva playlist", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.accent)
-                    }
-                }
                 if (playlists.isEmpty()) {
-                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState("Sin playlists", "Crea tu primera playlist; se guardará en Jellyfin.") }
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                        if (searching) EmptyState("Sin resultados", "Ninguna playlist coincide con la búsqueda.")
+                        else EmptyState("Sin playlists", "Crea tu primera playlist con el botón + de arriba; se guardará en Jellyfin.")
+                    }
                 }
                 gridItems(playlists, key = { it.id }) { playlist ->
                     LibItemView(

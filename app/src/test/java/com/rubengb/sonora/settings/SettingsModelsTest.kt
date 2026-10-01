@@ -27,6 +27,14 @@ class SettingsModelsTest {
     }
 
     @Test
+    fun offlineIsNeverAConfigurableTab() {
+        val slots = NavSection.sanitize(listOf(NavSection.OFFLINE, NavSection.ALBUMS, NavSection.HOME))
+        assertFalse(NavSection.OFFLINE in slots)
+        assertEquals(3, slots.size)
+        assertFalse(NavSection.OFFLINE in NavSection.selectable)
+    }
+
+    @Test
     fun viewConfigsRoundTripPerSection() {
         val map = mapOf(
             ViewSection.ALBUMS to ViewConfig(ViewMode.GRID, 3, GridSpacing.WIDE),

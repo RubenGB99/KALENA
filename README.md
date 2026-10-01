@@ -137,12 +137,16 @@ Internet (Sonora te avisa en Ajustes). La WAN es opcional: sin ella la app funci
   descubrir», añadidos, playlists… Todo sale de tu servidor (elige las secciones en Ajustes →
   Secciones de Inicio). Desliza hacia abajo para actualizar.
 - **Barra inferior**: Perfil siempre a la derecha; las otras tres posiciones se eligen en Ajustes →
-  Barra de navegación (Inicio, Buscar, Biblioteca, Canciones, Álbumes, Artistas, Géneros, Playlists,
-  Favoritos o Sin conexión). La app se abre en la posición 1.
+  Barra de navegación (Inicio, Buscar, Biblioteca, Canciones, Álbumes, Artistas, Géneros, Playlists
+  o Favoritos). La app se abre en la posición 1. Si Jellyfin deja de responder durante unos
+  segundos, la barra muestra solo **Sin conexión** y **Perfil** (con lo guardado en el móvil) y vuelve
+  sola a tus secciones cuando regresa la conexión.
+- **Buscar dentro de una sección**: lupa en la cabecera (junto al botón de visualización); en
+  Playlists, el **+** de la cabecera crea una playlist nueva.
 - **Visualización**: en la biblioteca, el botón de cuadrícula elige cómo se ve cada sección (lista,
   lista compacta, solo texto, cuadrículas, tarjetas, apaisadas…), con columnas y espaciado propios.
 - **Sin conexión**: en una canción, álbum o playlist → «Descargar para escuchar sin conexión».
-  Lo descargado aparece en «Sin conexión» (icono ✓ de la biblioteca) y lleva una marca ✓.
+  Lo descargado aparece en «Descargas» (icono ✓ de la cabecera de la Biblioteca) y lleva una marca ✓.
   Calidad de descarga, «solo Wi-Fi», caché automática y precarga en Ajustes → Caché y descargas.
 - **Buscar**: canciones, álbumes, artistas, playlists y géneros agrupados.
 - **Biblioteca**: pestañas Canciones / Álbumes / Artistas / Géneros / Playlists con búsqueda,

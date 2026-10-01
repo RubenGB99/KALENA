@@ -79,6 +79,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -303,7 +305,7 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
         }
         while (isPlaying) {
             rotation.snapTo(rotation.value % 360f)
-            rotation.animateTo(rotation.value + 360f, tween(24_000, easing = LinearEasing))
+            rotation.animateTo(rotation.value + 360f, tween(9_000, easing = LinearEasing))
         }
     }
     val shape = when (look.artworkShape) {
@@ -312,6 +314,42 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
         ArtworkShape.CIRCLE -> CircleShape
     }
     var swipe by remember { mutableFloatStateOf(0f) }
+    val gestures = Modifier
+        .clickable(role = Role.Button, onClickLabel = "Ir al álbum") {
+            song.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(song.id)
+        }
+        .pointerInput(song.id) {
+            detectHorizontalDragGestures(
+                onDragEnd = {
+                    when {
+                        swipe < -120f -> container.player.next()
+                        swipe > 120f -> container.player.previous()
+                    }
+                    swipe = 0f
+                },
+                onDragCancel = { swipe = 0f },
+                onHorizontalDrag = { change, dx ->
+                    change.consume()
+                    swipe = (swipe + dx).coerceIn(-300f, 300f)
+                },
+            )
+        }
+    if (look.artworkMotion == ArtworkMotion.SPIN) {
+        // Vinyl mode: the record turns while playing, stops on pause and resumes where it was.
+        val tint = rememberArtworkColors(song.artwork).dominant
+        VinylRecord(
+            artwork = song.artwork,
+            tint = tint,
+            rotation = { rotation.value },
+            shadow = look.artworkShadow,
+            modifier = modifier
+                .aspectRatio(1f)
+                .offset { IntOffset(swipe.roundToInt(), 0) }
+                .semantics { contentDescription = "Disco de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
+                .then(gestures),
+        )
+        return
+    }
     Artwork(
         ref = song.artwork,
         contentDescription = "Portada de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción",
@@ -322,26 +360,7 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
             .scale(scale)
             .offset { IntOffset(swipe.roundToInt(), 0) }
             .then(if (look.artworkShadow) Modifier.shadow(32.dp, shape) else Modifier)
-            .rotate(rotation.value)
-            .clickable(role = Role.Button, onClickLabel = "Ir al álbum") {
-                song.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(song.id)
-            }
-            .pointerInput(song.id) {
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        when {
-                            swipe < -120f -> container.player.next()
-                            swipe > 120f -> container.player.previous()
-                        }
-                        swipe = 0f
-                    },
-                    onDragCancel = { swipe = 0f },
-                    onHorizontalDrag = { change, dx ->
-                        change.consume()
-                        swipe = (swipe + dx).coerceIn(-300f, 300f)
-                    },
-                )
-            },
+            .then(gestures),
     )
 }
 

@@ -88,6 +88,8 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.CloudOff
+import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
@@ -122,12 +124,52 @@ private fun tabFor(section: NavSection): TopLevel = when (section) {
 
 private fun startRouteFor(section: NavSection): Any = tabFor(section).route
 
-/** The four tabs: three chosen by the user + Profile (fixed, always last). */
+private val OfflineTab = TopLevel(OfflineRoute, "Sin conexión", Icons.Rounded.CloudOff) { it.hasRoute(OfflineRoute::class) }
+
+/** True while Jellyfin cannot be reached (provided by [MainScaffold]). */
+private val LocalOfflineMode = androidx.compose.runtime.compositionLocalOf { false }
+
+/**
+ * The tabs: three chosen by the user + Profile (fixed, always last). While Jellyfin is
+ * unreachable they are replaced by "Sin conexión" + Profile.
+ */
 @Composable
 private fun rememberTopLevels(): List<TopLevel> {
     val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
-    return remember(settings.navSlots) { NavSection.sanitize(settings.navSlots).map(::tabFor) + ProfileTab }
+    val offline = LocalOfflineMode.current
+    return remember(settings.navSlots, offline) {
+        if (offline) listOf(OfflineTab, ProfileTab) else NavSection.sanitize(settings.navSlots).map(::tabFor) + ProfileTab
+    }
 }
+
+/**
+ * Offline mode follows the connection state SONORA already maintains (EndpointManager): it
+ * turns on only after Jellyfin has been unreachable (or the phone without network) for a few
+ * seconds in a row, so a short hiccup or a Wi-Fi ⇄ mobile handover never triggers it, and it
+ * turns off as soon as a server endpoint is connected again.
+ */
+@Composable
+private fun rememberOfflineMode(): Boolean {
+    val endpoints = LocalAppContainer.current.endpoints
+    val connection by endpoints.state.collectAsStateWithLifecycle()
+    var offline by rememberSaveable { mutableStateOf(false) }
+    val connected = connection is com.rubengb.sonora.data.network.ConnectionState.Connected
+    LaunchedEffect(connected) {
+        if (connected) {
+            offline = false
+        } else {
+            kotlinx.coroutines.delay(OFFLINE_GRACE_MS)
+            endpoints.state.first {
+                it is com.rubengb.sonora.data.network.ConnectionState.Offline ||
+                    it is com.rubengb.sonora.data.network.ConnectionState.Unreachable
+            }
+            offline = true
+        }
+    }
+    return offline
+}
+
+private const val OFFLINE_GRACE_MS = 6_000L
 
 /**
  * Adaptive shell. Phone: a floating "liquid glass" tab bar with the mini-player floating above
@@ -151,6 +193,19 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
     } ?: true
     val showMini = player.hasMedia && miniAllowed
 
+    val offlineMode = rememberOfflineMode()
+    // Enter / leave the contextual "Sin conexión" screen automatically (without closing the player).
+    LaunchedEffect(offlineMode) {
+        runCatching {
+            val onOffline = nav.currentDestination?.hierarchy?.any { it.hasRoute(OfflineRoute::class) } == true
+            if (offlineMode && !onOffline) {
+                navigator.openTab(OfflineRoute, collapsePlayer = false)
+            } else if (!offlineMode && onOffline) {
+                navigator.openTab(startRouteFor(NavSection.sanitize(container.settings.current.navSlots).first()), collapsePlayer = false)
+            }
+        }
+    }
+
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
     val hazeState = remember { HazeState() }
     val miniSpace by animateDpAsState(if (showMini) MINI_HEIGHT + 10.dp else 0.dp, label = "miniSpace")
@@ -163,6 +218,7 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
         LocalNavigator provides navigator,
         LocalLayoutClass provides layout,
         LocalHazeState provides hazeState,
+        LocalOfflineMode provides offlineMode,
         com.rubengb.sonora.ui.components.LocalDownloadedIds provides downloadedIds,
         com.rubengb.sonora.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
