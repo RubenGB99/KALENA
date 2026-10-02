@@ -33,6 +33,30 @@ class AudioOutputInspector(
     /** Called whenever the output device changes (for headset-reconnect handling). */
     var onDevicesChanged: ((added: List<AudioDeviceInfo>) -> Unit)? = null
 
+    /**
+     * Output chosen in Kalena Connect (AudioDeviceInfo id) or null for Android's automatic
+     * routing. The player is routed there, so it is the device actually playing; Android's own
+     * "media route" would still name the previous one (e.g. the Bluetooth headphones).
+     */
+    var preferredDeviceId: Int? = null
+        set(value) {
+            field = value
+            updateDevice()
+            // Routing settles a moment later: check again.
+            mainHandler.postDelayed({ updateDevice() }, 600)
+        }
+
+    /** The chosen device disappeared (e.g. Bluetooth disconnected): routing is automatic again. */
+    var onPreferredLost: (() -> Unit)? = null
+
+    /** Light periodic check: some route changes (between two connected devices) send no callback. */
+    private val periodic = object : Runnable {
+        override fun run() {
+            updateDevice()
+            mainHandler.postDelayed(this, 4_000)
+        }
+    }
+
     var bitPerfectRequested: Boolean = false
         set(value) {
             field = value
@@ -66,12 +90,17 @@ class AudioOutputInspector(
     fun start() {
         audioManager.registerAudioDeviceCallback(deviceCallback, mainHandler)
         updateDevice()
+        mainHandler.postDelayed(periodic, 4_000)
     }
 
     fun stop() {
+        mainHandler.removeCallbacks(periodic)
         audioManager.unregisterAudioDeviceCallback(deviceCallback)
         clearBitPerfect()
     }
+
+    /** Re-reads the output now (after playback starts, a route change…). */
+    fun refreshDevice() = updateDevice()
 
     // ---------------------------------------------------------------- ExoPlayer analytics
 
@@ -117,6 +146,7 @@ class AudioOutputInspector(
             )
         }
         refreshBitPerfect()
+        updateDevice()
     }
 
     // ---------------------------------------------------------------- Output device
@@ -127,6 +157,14 @@ class AudioOutputInspector(
         .build()
 
     private fun currentDevice(): Pair<AudioDeviceInfo?, Boolean> {
+        preferredDeviceId?.let { id ->
+            val chosen = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == id }
+            if (chosen != null) return chosen to true
+            // The chosen device is gone: back to automatic routing.
+            preferredDeviceId = null
+            shared.setPreferredOutput(null)
+            onPreferredLost?.invoke()
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             val routed = try {
                 audioManager.getAudioDevicesForAttributes(mediaAttributes()).firstOrNull()

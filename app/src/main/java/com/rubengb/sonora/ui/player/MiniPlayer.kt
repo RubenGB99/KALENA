@@ -53,6 +53,12 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.mutableIntStateOf
+import com.rubengb.sonora.ui.components.PlayPauseIcon
+import com.rubengb.sonora.ui.components.SkipIcon
+import com.rubengb.sonora.ui.components.pressScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -194,23 +200,44 @@ fun MiniPlayer(
             }
             Spacer(Modifier.width(4.dp))
             // Play / pause as a solid round control; "next" stays a plain icon.
+            val playSource = remember { MutableInteractionSource() }
+            val nextSource = remember { MutableInteractionSource() }
+            var nextTaps by remember { mutableIntStateOf(0) }
             Box(
                 Modifier
                     .size(42.dp)
+                    .pressScale(playSource, pressedScale = 0.9f)
                     .clip(CircleShape)
                     .background(Sonora.colors.textPrimary)
-                    .clickable(role = Role.Button, onClickLabel = if (state.isPlaying) "Pausar" else "Reproducir", onClick = container.player::togglePlayPause),
+                    .clickable(
+                        interactionSource = playSource,
+                        indication = androidx.compose.material3.ripple(),
+                        role = Role.Button,
+                        onClickLabel = if (state.isPlaying) "Pausar" else "Reproducir",
+                        onClick = container.player::togglePlayPause,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
+                PlayPauseIcon(
+                    isPlaying = state.isPlaying,
                     tint = Sonora.colors.background,
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier
+                        .size(26.dp)
+                        .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
                 )
             }
-            IconButton(onClick = container.player::next, enabled = state.hasNext) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = "Siguiente", tint = Sonora.colors.textPrimary, modifier = Modifier.size(28.dp))
+            IconButton(
+                onClick = { nextTaps++; container.player.next() },
+                enabled = state.hasNext,
+                interactionSource = nextSource,
+                modifier = Modifier.pressScale(nextSource),
+            ) {
+                SkipIcon(
+                    next = true,
+                    trigger = nextTaps,
+                    tint = Sonora.colors.textPrimary,
+                    modifier = Modifier.size(28.dp).semantics { contentDescription = "Siguiente" },
+                )
             }
         }
         // Thin progress line along the bottom edge of the capsule.

@@ -208,11 +208,13 @@ fun ShuffleButton(onClick: () -> Unit, enabled: Boolean = true) {
 
 @Composable
 fun FavoriteIconButton(isFavorite: Boolean, onToggle: () -> Unit, tint: Color = Color.White) {
-    IconButton(onClick = onToggle, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
-        Icon(
-            if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    IconButton(onClick = onToggle, modifier = Modifier.pressScale(source).glass(CircleShape, strength = 0.8f), interactionSource = source) {
+        FavoriteIcon(
+            isFavorite = isFavorite,
             contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-            tint = if (isFavorite) Sonora.colors.accent else tint,
+            tint = tint,
+            activeTint = Sonora.colors.accent,
         )
     }
 }

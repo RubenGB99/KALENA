@@ -128,6 +128,7 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(PlayerEvents())
         player.addAnalyticsListener(inspector)
         inspector.onDevicesChanged = ::onOutputDevicesAdded
+        inspector.onPreferredLost = { player.setPreferredAudioDevice(null) }
         inspector.start()
         reporter.start()
         crossfade.start()
@@ -515,6 +516,8 @@ class PlaybackService : MediaLibraryService() {
         val device = if (id < 0) null else audioManager.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == id }
         player.setPreferredAudioDevice(device)
         container.playerState.setPreferredOutput(device?.id)
+        // The name shown in Kalena Connect and in the player follows the new device at once.
+        inspector.preferredDeviceId = device?.id
     }
 
     /**

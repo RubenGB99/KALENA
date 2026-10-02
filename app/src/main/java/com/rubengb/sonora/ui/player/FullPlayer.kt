@@ -1,5 +1,7 @@
 package com.rubengb.sonora.ui.player
 
+import com.rubengb.sonora.ui.components.pressScale
+import com.rubengb.sonora.ui.components.FavoriteIcon
 import androidx.activity.compose.BackHandler
 import com.rubengb.sonora.ui.theme.KalenaShapes
 import androidx.compose.animation.AnimatedContent
@@ -135,6 +137,8 @@ fun FullPlayer(onCollapse: () -> Unit) {
     val look by container.settings.settings.collectAsStateWithLifecycle()
     var panel by rememberSaveable { mutableStateOf(PlayerPanel.NONE) }
     if (!look.showLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
+    // Lyrics shown under the cover (kept while the next song's ones load).
+    val previewLyrics = if (look.showLyrics) rememberPreviewLyrics(song) else null
     var showQuality by remember { mutableStateOf(false) }
     var showActions by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -218,9 +222,29 @@ fun FullPlayer(onCollapse: () -> Unit) {
                         label = "panel",
                     ) { current ->
                         when (current) {
-                            PlayerPanel.NONE -> BoxWithConstraints(Modifier.fillMaxSize().then(dragModifier).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                val side = minOf(maxWidth, maxHeight, 460.dp) * look.artworkSize.factor
-                                ArtworkView(song, state.isPlaying, Modifier.size(side))
+                            PlayerPanel.NONE -> BoxWithConstraints(Modifier.fillMaxSize().then(dragModifier).padding(vertical = 12.dp)) {
+                                // With lyrics, the cover moves up and the preview sits centred in
+                                // the space between the cover and the title; without lyrics the
+                                // cover stays centred as always. The change is animated.
+                                val withPreview by animateFloatAsState(
+                                    if (previewLyrics != null) 1f else 0f,
+                                    com.rubengb.sonora.ui.theme.KalenaMotion.change(com.rubengb.sonora.ui.theme.KalenaMotion.LONG),
+                                    label = "previewSlot",
+                                )
+                                val slot = 84.dp
+                                val side = minOf(maxWidth, maxHeight - slot * withPreview, 460.dp) * look.artworkSize.factor
+                                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Spacer(Modifier.weight(1f - 0.999f * withPreview))
+                                    ArtworkView(song, state.isPlaying, Modifier.size(side))
+                                    Box(
+                                        Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = withPreview },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        val p = previewLyrics
+                                        // Nothing from the previous song while the new lyrics load.
+                                        if (p != null && p.first == song.id) LyricsPreview(p.second, onOpen = { panel = PlayerPanel.LYRICS })
+                                    }
+                                }
                             }
                             PlayerPanel.LYRICS -> Column {
                                 MiniHeader(song)
@@ -233,7 +257,6 @@ fun FullPlayer(onCollapse: () -> Unit) {
                         }
                     }
                     if (panel == PlayerPanel.NONE) {
-                        if (look.showLyrics) LyricsPreview(song, onOpen = { panel = PlayerPanel.LYRICS })
                         NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                     } else {
                         PlaybackBlock(state, song, fileInfo, onQuality = { showQuality = true })
@@ -471,11 +494,17 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                     )
                 }
             }
-            if (showFavorite) IconButton(onClick = { toggleFavorite(song.id, isFavorite) }) {
-                Icon(
-                    if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            val favSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            if (showFavorite) IconButton(
+                onClick = { toggleFavorite(song.id, isFavorite) },
+                modifier = Modifier.pressScale(favSource),
+                interactionSource = favSource,
+            ) {
+                FavoriteIcon(
+                    isFavorite = isFavorite,
                     contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                    tint = if (isFavorite) Sonora.colors.accent else Color.White,
+                    tint = Color.White,
+                    activeTint = Sonora.colors.accent,
                 )
             }
         }

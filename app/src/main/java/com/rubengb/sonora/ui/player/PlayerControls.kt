@@ -1,6 +1,13 @@
 package com.rubengb.sonora.ui.player
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.mutableIntStateOf
+import com.rubengb.sonora.ui.components.PlayPauseIcon
+import com.rubengb.sonora.ui.components.SkipIcon
+import com.rubengb.sonora.ui.components.popOnChange
+import com.rubengb.sonora.ui.components.pressScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -146,6 +153,13 @@ fun TransportControls(
     val main = (if (large) 76.dp else 60.dp) * scale
     val skip = 56.dp * scale
     val skipIcon = 40.dp * scale
+    var prevTaps by remember { mutableIntStateOf(0) }
+    var nextTaps by remember { mutableIntStateOf(0) }
+    val prevSource = remember { MutableInteractionSource() }
+    val nextSource = remember { MutableInteractionSource() }
+    val playSource = remember { MutableInteractionSource() }
+    val shuffleTint by animateColorAsState(if (state.shuffle) Color.White else Color.White.copy(alpha = 0.5f), label = "shuffleTint")
+    val repeatTint by animateColorAsState(if (state.repeatMode != Player.REPEAT_MODE_OFF) Color.White else Color.White.copy(alpha = 0.5f), label = "repeatTint")
     Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -155,33 +169,55 @@ fun TransportControls(
             Icon(
                 Icons.Rounded.Shuffle,
                 contentDescription = if (state.shuffle) "Desactivar aleatorio" else "Activar aleatorio",
-                tint = if (state.shuffle) Color.White else Color.White.copy(alpha = 0.5f),
+                tint = shuffleTint,
+                modifier = Modifier.popOnChange(state.shuffle),
             )
         }
-        IconButton(onClick = onPrevious, modifier = Modifier.size(skip)) {
-            Icon(Icons.Rounded.SkipPrevious, contentDescription = "Anterior", tint = Color.White, modifier = Modifier.size(skipIcon))
+        IconButton(
+            onClick = { prevTaps++; onPrevious() },
+            modifier = Modifier.size(skip).pressScale(prevSource),
+            interactionSource = prevSource,
+        ) {
+            SkipIcon(
+                next = false,
+                trigger = prevTaps,
+                tint = Color.White,
+                modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" },
+            )
         }
         Box(
             Modifier
                 .size(main)
+                .pressScale(playSource, pressedScale = 0.92f)
                 .clip(CircleShape)
                 .background(Color.White),
             contentAlignment = Alignment.Center,
         ) {
-            IconButton(onClick = onPlayPause, modifier = Modifier.size(main)) {
-                Icon(
-                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
+            IconButton(onClick = onPlayPause, modifier = Modifier.size(main), interactionSource = playSource) {
+                PlayPauseIcon(
+                    isPlaying = state.isPlaying,
                     tint = Color.Black,
-                    modifier = Modifier.size((if (large) 42.dp else 34.dp) * scale),
+                    modifier = Modifier
+                        .size((if (large) 42.dp else 34.dp) * scale)
+                        .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
                 )
             }
             if (state.isBuffering && state.playWhenReady) {
                 CircularProgressIndicator(color = Color.Black.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
             }
         }
-        IconButton(onClick = onNext, modifier = Modifier.size(skip), enabled = state.hasNext) {
-            Icon(Icons.Rounded.SkipNext, contentDescription = "Siguiente", tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(skipIcon))
+        IconButton(
+            onClick = { nextTaps++; onNext() },
+            modifier = Modifier.size(skip).pressScale(nextSource),
+            enabled = state.hasNext,
+            interactionSource = nextSource,
+        ) {
+            SkipIcon(
+                next = true,
+                trigger = nextTaps,
+                tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f),
+                modifier = Modifier.size(skipIcon).semantics { contentDescription = "Siguiente" },
+            )
         }
         if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else IconButton(onClick = onRepeat) {
             val (icon, label) = when (state.repeatMode) {
@@ -189,7 +225,7 @@ fun TransportControls(
                 Player.REPEAT_MODE_ALL -> Icons.Rounded.Repeat to "Repetir todo (pulsa para repetir una)"
                 else -> Icons.Rounded.Repeat to "Repetir desactivado (pulsa para repetir todo)"
             }
-            Icon(icon, contentDescription = label, tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) Color.White else Color.White.copy(alpha = 0.5f))
+            Icon(icon, contentDescription = label, tint = repeatTint, modifier = Modifier.popOnChange(state.repeatMode, turn = true))
         }
     }
 }
