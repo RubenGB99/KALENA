@@ -67,6 +67,9 @@ jobs:
           SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          exec > >(tee result/sign.log) 2>&1
+          set -x
+          "$BT/apksigner" version
           ./gradlew assembleRelease > result/build.log 2>&1 || { tail -50 result/build.log; exit 1; }
           IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$BT/apksigner" sign --ks "$SONORA_KEYSTORE_PATH" --ks-key-alias "$SONORA_KEY_ALIAS" \
