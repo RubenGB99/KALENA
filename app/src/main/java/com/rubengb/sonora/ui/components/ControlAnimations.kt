@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Pause
@@ -213,6 +214,90 @@ fun FavoriteIcon(
             modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
         )
     }
+}
+
+/**
+ * Shuffle symbol drawn as two crossing arrows that actually shuffle when it is switched on or
+ * off: the arrow ends swap places (the lines uncross for an instant) and come back crossed,
+ * while the arrow heads give a small push forward.
+ */
+@Composable
+fun ShuffleIcon(enabled: Boolean, tint: Color, modifier: Modifier = Modifier) {
+    val progress = remember { Animatable(1f) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(enabled) {
+        if (first) {
+            first = false
+            return@LaunchedEffect
+        }
+        if (reduceMotion) return@LaunchedEffect
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(560, easing = FastOutSlowInEasing))
+    }
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val t = progress.value
+        // 1 = crossed (resting), -1 = the two arrows straight and parallel (half-way).
+        val k = kotlin.math.cos(2f * Math.PI.toFloat() * t)
+        val push = kotlin.math.sin(Math.PI.toFloat() * t) * 1.6f
+        val stroke = Stroke(width = 2f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = StrokeJoin.Round)
+        // Arrow 1: from top-left to the right end at (12 + 5k); arrow 2 mirrors it.
+        drawShuffleArrow(tint, u, startY = 7f, endY = 12f + 5f * k, push = push, stroke = stroke)
+        drawShuffleArrow(tint, u, startY = 17f, endY = 12f - 5f * k, push = push, stroke = stroke)
+    }
+}
+
+private fun DrawScope.drawShuffleArrow(color: Color, u: Float, startY: Float, endY: Float, push: Float, stroke: Stroke) {
+    val endX = 19.5f + push
+    val line = Path().apply {
+        moveTo(4f * u, startY * u)
+        lineTo(7f * u, startY * u)
+        cubicTo(11.5f * u, startY * u, 11.5f * u, endY * u, 16f * u, endY * u)
+        lineTo(endX * u, endY * u)
+    }
+    drawPath(line, color, style = stroke)
+    val head = Path().apply {
+        moveTo((endX - 3f) * u, (endY - 3f) * u)
+        lineTo(endX * u, endY * u)
+        lineTo((endX - 3f) * u, (endY + 3f) * u)
+    }
+    drawPath(head, color, style = stroke)
+}
+
+/**
+ * Back arrow that comes alive: it slides in from the right when the screen appears and, while
+ * pressed, leans to the left (towards where it will take you) with a soft spring.
+ */
+@Composable
+fun BackArrowIcon(
+    interactionSource: InteractionSource,
+    tint: Color,
+    contentDescription: String? = "Atrás",
+    modifier: Modifier = Modifier,
+) {
+    val reduceMotion = Sonora.visual.reduceMotion
+    val pressed by interactionSource.collectIsPressedAsState()
+    val nudge by animateFloatAsState(
+        if (pressed && !reduceMotion) 1f else 0f,
+        spring(dampingRatio = 0.5f, stiffness = 600f),
+        label = "backNudge",
+    )
+    val enter = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(380, delayMillis = 120, easing = com.rubengb.sonora.ui.theme.KalenaMotion.Decelerate)) }
+    val dir = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -1f else 1f
+    Icon(
+        Icons.AutoMirrored.Rounded.ArrowBack,
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier.graphicsLayer {
+            val e = enter.value
+            translationX = dir * (size.width * 0.45f * (1f - e) - size.width * 0.22f * nudge)
+            alpha = e
+            scaleX = 1f - 0.08f * nudge
+            scaleY = 1f - 0.08f * nudge
+        },
+    )
 }
 
 /** Small "pop" (and optionally half a turn) whenever [key] changes, e.g. shuffle / repeat. */

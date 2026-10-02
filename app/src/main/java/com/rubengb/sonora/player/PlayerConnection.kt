@@ -273,7 +273,22 @@ class PlayerConnection(
 
     fun next() = withController { it.seekToNext() }
     fun previous() = withController { it.seekToPrevious() }
-    fun seekTo(positionMs: Long) = withController { it.seekTo(positionMs.coerceAtLeast(0)) }
+    /**
+     * Seeks within the current song. Uses "seek to item + position" because it is accepted in
+     * every state: while paused after the queue was restored (player not prepared yet) the
+     * current item does not count as seekable and a plain seek was silently ignored.
+     */
+    fun seekTo(positionMs: Long) = withController { c ->
+        val target = positionMs.coerceAtLeast(0)
+        val index = c.currentMediaItemIndex
+        if (index != C.INDEX_UNSET && index < c.mediaItemCount && c.isCommandAvailable(Player.COMMAND_SEEK_TO_MEDIA_ITEM)) {
+            c.seekTo(index, target)
+        } else {
+            c.seekTo(target)
+        }
+        // The bar shows the new position at once, also while paused (no 1 s wait).
+        _position.value = c.currentPosition.coerceAtLeast(0)
+    }
 
     fun skipTo(queueIndex: Int) = withController { c ->
         if (queueIndex in 0 until c.mediaItemCount) {

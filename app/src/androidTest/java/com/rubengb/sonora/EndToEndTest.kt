@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -243,6 +244,29 @@ class EndToEndTest {
                 compose.mainClock.autoAdvance = true
             }
             setPlaying(false)
+            // Seeking while paused must move the position (and the bar must stay there).
+            val duration = container.player.state.value.durationMs
+            if (duration > 0) {
+                compose.onAllNodesWithContentDescription("Posición de reproducción")[0]
+                    .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(0.5f) }
+                compose.waitForIdle()
+                Thread.sleep(1_500)
+                val pos = container.player.position.value
+                Log.i("SonoraE2E", "paused seek: duration=$duration position=$pos ok=${kotlin.math.abs(pos - duration / 2) < 3_000}")
+                screenshot("05d_paused_seek")
+            }
+            // Mid-animation frame of the shuffle button.
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onAllNodesWithContentDescription("Activar aleatorio")[0].performClick()
+                Thread.sleep(400) // the new shuffle state comes back from the playback service
+                repeat(16) { compose.mainClock.advanceTimeByFrame() }
+                screenshot("05e_shuffle_anim", advanceMs = 0)
+                compose.mainClock.advanceTimeBy(1_000)
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            compose.onAllNodesWithContentDescription("Desactivar aleatorio")[0].performClick()
             compose.onAllNodesWithContentDescription("Mostrar letra")[0].performClick()
             screenshot("06_lyrics")
             compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()

@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.mutableIntStateOf
 import com.rubengb.sonora.ui.components.PlayPauseIcon
+import com.rubengb.sonora.ui.components.ShuffleIcon
 import com.rubengb.sonora.ui.components.SkipIcon
 import com.rubengb.sonora.ui.components.popOnChange
 import com.rubengb.sonora.ui.components.pressScale
@@ -36,7 +37,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,9 +80,27 @@ fun SeekBar(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
-    val fraction = if (durationMs <= 0) 0f else if (dragging) dragFraction else (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
+    // Position just asked for: shown until the player reports it, so the bar never jumps back
+    // to the old position for a moment after releasing it.
+    var pendingMs by remember { mutableStateOf<Long?>(null) }
+    val pending = pendingMs
+    val currentPosition by rememberUpdatedState(positionMs)
+    LaunchedEffect(pending) {
+        if (pending == null) return@LaunchedEffect
+        kotlinx.coroutines.withTimeoutOrNull(2_000) {
+            snapshotFlow { currentPosition }.first { kotlin.math.abs(it - pending) < 1_500 }
+        }
+        pendingMs = null
+    }
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val seekNow: (Long) -> Unit = { ms ->
+        pendingMs = ms
+        latestOnSeek(ms)
+    }
+    val basePosition = pending ?: positionMs
+    val fraction = if (durationMs <= 0) 0f else if (dragging) dragFraction else (basePosition.toFloat() / durationMs).coerceIn(0f, 1f)
     val thickness by animateFloatAsState(if (dragging) 10f else 5f, label = "thickness")
-    val shownPosition = if (dragging) (dragFraction * durationMs).toLong() else positionMs
+    val shownPosition = if (dragging) (dragFraction * durationMs).toLong() else basePosition
 
     Column(modifier.fillMaxWidth()) {
         Box(
@@ -88,13 +111,13 @@ fun SeekBar(
                     contentDescription = "Posición de reproducción"
                     progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
                     setProgress { target ->
-                        onSeek((target.coerceIn(0f, 1f) * durationMs).toLong())
+                        seekNow((target.coerceIn(0f, 1f) * durationMs).toLong())
                         true
                     }
                 }
                 .pointerInput(durationMs) {
                     detectTapGestures { offset ->
-                        if (durationMs > 0) onSeek(((offset.x / size.width).coerceIn(0f, 1f) * durationMs).toLong())
+                        if (durationMs > 0) seekNow(((offset.x / size.width).coerceIn(0f, 1f) * durationMs).toLong())
                     }
                 }
                 .pointerInput(durationMs) {
@@ -104,7 +127,7 @@ fun SeekBar(
                             dragFraction = (offset.x / size.width).coerceIn(0f, 1f)
                         },
                         onDragEnd = {
-                            if (durationMs > 0) onSeek((dragFraction * durationMs).toLong())
+                            if (durationMs > 0) seekNow((dragFraction * durationMs).toLong())
                             dragging = false
                         },
                         onDragCancel = { dragging = false },
@@ -158,6 +181,7 @@ fun TransportControls(
     val prevSource = remember { MutableInteractionSource() }
     val nextSource = remember { MutableInteractionSource() }
     val playSource = remember { MutableInteractionSource() }
+    val shuffleSource = remember { MutableInteractionSource() }
     val shuffleTint by animateColorAsState(if (state.shuffle) Color.White else Color.White.copy(alpha = 0.5f), label = "shuffleTint")
     val repeatTint by animateColorAsState(if (state.repeatMode != Player.REPEAT_MODE_OFF) Color.White else Color.White.copy(alpha = 0.5f), label = "repeatTint")
     Row(
@@ -165,12 +189,18 @@ fun TransportControls(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else IconButton(onClick = onShuffle) {
-            Icon(
-                Icons.Rounded.Shuffle,
-                contentDescription = if (state.shuffle) "Desactivar aleatorio" else "Activar aleatorio",
+        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else IconButton(
+            onClick = onShuffle,
+            modifier = Modifier.pressScale(shuffleSource),
+            interactionSource = shuffleSource,
+        ) {
+            ShuffleIcon(
+                enabled = state.shuffle,
                 tint = shuffleTint,
-                modifier = Modifier.popOnChange(state.shuffle),
+                modifier = Modifier
+                    .size(24.dp)
+                    .popOnChange(state.shuffle)
+                    .semantics { contentDescription = if (state.shuffle) "Desactivar aleatorio" else "Activar aleatorio" },
             )
         }
         IconButton(

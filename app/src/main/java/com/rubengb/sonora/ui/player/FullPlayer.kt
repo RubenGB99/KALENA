@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -222,18 +223,26 @@ fun FullPlayer(onCollapse: () -> Unit) {
                         label = "panel",
                     ) { current ->
                         when (current) {
-                            PlayerPanel.NONE -> BoxWithConstraints(Modifier.fillMaxSize().then(dragModifier).padding(vertical = 12.dp)) {
-                                // With lyrics, the cover moves up and the preview sits centred in
-                                // the space between the cover and the title; without lyrics the
-                                // cover stays centred as always. The change is animated.
+                            PlayerPanel.NONE -> BoxWithConstraints(Modifier.fillMaxSize().then(dragModifier)) {
+                                // The cover always keeps its full size. With lyrics it moves up to
+                                // the top of its area and the preview uses the free space that was
+                                // left between the cover and the title; without lyrics the cover
+                                // stays centred as always. The change is animated.
                                 val withPreview by animateFloatAsState(
                                     if (previewLyrics != null) 1f else 0f,
                                     com.rubengb.sonora.ui.theme.KalenaMotion.change(com.rubengb.sonora.ui.theme.KalenaMotion.LONG),
                                     label = "previewSlot",
                                 )
-                                val slot = 84.dp
-                                val side = minOf(maxWidth, maxHeight - slot * withPreview, 460.dp) * look.artworkSize.factor
-                                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                // Same size as always (area minus its 12 dp margins); with lyrics the
+                                // margins give their room to the preview instead.
+                                val margin = 12.dp
+                                val side = minOf(maxWidth, (maxHeight - margin * 2).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
+                                Column(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(top = margin - 8.dp * withPreview, bottom = margin * (1f - withPreview)),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
                                     Spacer(Modifier.weight(1f - 0.999f * withPreview))
                                     ArtworkView(song, state.isPlaying, Modifier.size(side))
                                     Box(
@@ -241,8 +250,15 @@ fun FullPlayer(onCollapse: () -> Unit) {
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         val p = previewLyrics
-                                        // Nothing from the previous song while the new lyrics load.
-                                        if (p != null && p.first == song.id) LyricsPreview(p.second, onOpen = { panel = PlayerPanel.LYRICS })
+                                        // Nothing from the previous song while the new lyrics load. The
+                                        // two lines may use the area's margins if the gap is tight.
+                                        if (p != null && p.first == song.id) {
+                                            LyricsPreview(
+                                                p.second,
+                                                onOpen = { panel = PlayerPanel.LYRICS },
+                                                modifier = Modifier.wrapContentHeight(unbounded = true),
+                                            )
+                                        }
                                     }
                                 }
                             }
