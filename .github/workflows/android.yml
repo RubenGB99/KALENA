@@ -106,10 +106,7 @@ jobs:
           print(notes)
           print('<!-- /kalena-notes -->')
           print()
-          print(f'Compilación automática de `{sha}`.')
-          print(f'- **Kalena-{v}.apk**: la que debes instalar en el móvil (o actualiza desde la propia app).')
-          print(f'- Kalena-{v}-pruebas.apk: versión de pruebas (se instala aparte, más lenta).')
-          print(f'- Kalena-{v}.aab: formato para Google Play.')
+          print(f'Instala **Kalena-{v}.apk** o actualiza desde la propia app (Ajustes → Acerca de).')
           PY
           cat release-body.md
 
@@ -149,15 +146,18 @@ jobs:
           git -c user.name=ci -c user.email=ci@example.invalid commit -q -m "CI logs run ${{ github.run_number }}"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-logs
 
-      # Every successful build on main is published as a release so the APK can be downloaded
-      # directly from the phone (Releases page of the repository).
-      - name: Publish GitHub release
-        if: steps.sign.outputs.signed == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+      # The code is private; only the signed APK and its notes are published, in the public
+      # repository the in-app updater reads (RubenGB-Koala/kalena-releases). The token can only
+      # write to that repository. The test build and the AAB stay as build artifacts.
+      - name: Publish release (public releases repository)
+        if: steps.sign.outputs.signed == 'true' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('Kalena {0}', steps.version.outputs.name) }}
-          target_commitish: ${{ github.sha }}
+          repository: RubenGB-Koala/kalena-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: v${{ steps.version.outputs.name }}
+          name: Kalena ${{ steps.version.outputs.name }}
+          target_commitish: main
           make_latest: true
           body_path: release-body.md
-          files: out/*
+          files: out/Kalena-${{ steps.version.outputs.name }}.apk

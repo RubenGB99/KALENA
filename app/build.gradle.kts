@@ -28,11 +28,12 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.2.2"
+        versionName = "2.2.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
-        // Public repository whose releases are offered as in-app updates (no token involved).
-        buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("GITHUB_REPOSITORY") ?: "RubenGB-Koala/kalena"}\"")
+        // Public repository holding only the published APKs, read by the in-app updater (no
+        // token involved). The code itself lives in a private repository.
+        buildConfigField("String", "UPDATE_REPO", "\"RubenGB-Koala/kalena-releases\"")
     }
 
     signingConfigs {
