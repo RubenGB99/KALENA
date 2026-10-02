@@ -67,7 +67,7 @@ fun KaraokeText(
             val f = sungChars()
             val now = positionMs()
             val fontPx = plan.fontPx
-            val lift = if (motion) fontPx * 0.07f * appear.value else 0f
+            val lift = if (motion) fontPx * 0.08f * appear.value else 0f
             val fillX = FloatArray(plan.lineCount) { plan.fillX(it, f) }
             for (g in plan.glyphs) {
                 val x = fillX[g.line]
@@ -79,12 +79,14 @@ fun KaraokeText(
                 val glow = held * rise
                 val grow = if (motion) 1f + 0.06f * held else 1f
                 val dy = lift * (1f - rise) - (if (motion) fontPx * 0.03f * glow else 0f)
-                val shadow = if (glow > 0.02f) Shadow(litColor.copy(alpha = (0.95f * glow).coerceAtMost(1f)), Offset.Zero, fontPx * 0.45f * glow) else null
+                // Always an explicit shadow: identical letters share one measured layout, and a
+                // glow left on it would otherwise show on letters that should not glow.
+                val shadow = if (glow > 0.02f) Shadow(litColor.copy(alpha = (0.95f * glow).coerceAtMost(1f)), Offset.Zero, fontPx * 0.45f * glow) else Shadow.None
                 scale(grow, grow, pivot = g.pivot) {
                     translate(left, g.top + dy) {
                         when {
                             right <= x - feather / 2f -> drawText(g.layout, color = litColor, shadow = shadow)
-                            left >= x + feather / 2f -> drawText(g.layout, color = dimColor)
+                            left >= x + feather / 2f -> drawText(g.layout, color = dimColor, shadow = Shadow.None)
                             else -> drawText(
                                 g.layout,
                                 brush = Brush.horizontalGradient(
