@@ -232,6 +232,17 @@ class EndToEndTest {
             }
             compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Mostrar letra").fetchSemanticsNodes().isNotEmpty() }
             screenshot("05_player")
+            // Frames in the middle of the control animations (play/pause morph, skip arrow).
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onAllNodesWithContentDescription("Reproducir")[0].performClick()
+                repeat(6) { compose.mainClock.advanceTimeByFrame() }
+                screenshot("05c_play_anim", advanceMs = 0)
+                compose.mainClock.advanceTimeBy(1_000)
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            setPlaying(false)
             compose.onAllNodesWithContentDescription("Mostrar letra")[0].performClick()
             screenshot("06_lyrics")
             compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
