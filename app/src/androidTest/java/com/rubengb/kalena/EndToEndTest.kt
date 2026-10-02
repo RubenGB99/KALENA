@@ -409,6 +409,11 @@ class EndToEndTest {
             runBlocking { container.settings.update { it.copy(tabletPlayerView = com.rubengb.kalena.data.settings.TabletPlayerView.FULL) } }
         }
         ui("car mode") {
+            // A few playlists so the car layout has something to show.
+            runBlocking {
+                val ids = container.library.search("Track").songs.map { it.id }.take(2)
+                listOf("Carretera", "Viaje largo", "Noche").forEach { container.playlists.create(it, ids) }
+            }
             runBlocking { container.settings.update { it.copy(screenMode = com.rubengb.kalena.data.settings.ScreenMode.CAR) } }
             Thread.sleep(4_000)
             compose.waitForIdle()
