@@ -1,5 +1,13 @@
 package com.rubengb.sonora.ui.player
 
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
 import com.rubengb.sonora.ui.components.pressScale
 import com.rubengb.sonora.ui.components.FavoriteIcon
 import androidx.activity.compose.BackHandler
@@ -214,7 +222,46 @@ fun FullPlayer(onCollapse: () -> Unit) {
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+                // Lyrics screen: the playback controls step aside so the lyrics get the whole
+                // screen (swiping up, or 1.5 s without touching the screen) and come back when
+                // swiping down.
+                val lyricsImmersive = panel == PlayerPanel.LYRICS && previewLyrics?.first == song.id
+                var controlsHidden by remember { mutableStateOf(false) }
+                var touching by remember { mutableStateOf(false) }
+                var lastTouch by remember { mutableIntStateOf(0) }
+                LaunchedEffect(lyricsImmersive) { if (!lyricsImmersive) controlsHidden = false }
+                LaunchedEffect(lyricsImmersive, controlsHidden, touching, lastTouch) {
+                    if (lyricsImmersive && !controlsHidden && !touching) {
+                        delay(1_500)
+                        controlsHidden = true
+                    }
+                }
+                val swipeThreshold = with(LocalDensity.current) { 24.dp.toPx() }
+                val watchTouches = if (!lyricsImmersive) Modifier else Modifier.pointerInput(Unit) {
+                    // Only watches the gestures (nothing is consumed): the lyrics still scroll.
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        touching = true
+                        try {
+                            var decided = false
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                val dy = change.position.y - down.position.y
+                                if (!decided && kotlin.math.abs(dy) > swipeThreshold) {
+                                    decided = true
+                                    controlsHidden = dy < 0
+                                }
+                                if (!change.pressed) break
+                            }
+                        } finally {
+                            touching = false
+                            lastTouch++
+                        }
+                    }
+                }
+                val showControls = !(lyricsImmersive && controlsHidden)
+                Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
                     TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
                     AnimatedContent(
                         targetState = panel,
@@ -272,17 +319,26 @@ fun FullPlayer(onCollapse: () -> Unit) {
                             }
                         }
                     }
-                    if (panel == PlayerPanel.NONE) {
-                        NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
-                    } else {
-                        PlaybackBlock(state, song, fileInfo, onQuality = { showQuality = true })
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showControls,
+                        enter = expandVertically(KalenaMotion.enter(KalenaMotion.LONG), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
+                        exit = shrinkVertically(KalenaMotion.exit(KalenaMotion.MEDIUM), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit(KalenaMotion.SHORT)),
+                        label = "playbackControls",
+                    ) {
+                        Column {
+                            if (panel == PlayerPanel.NONE) {
+                                NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
+                            } else {
+                                PlaybackBlock(state, song, fileInfo, onQuality = { showQuality = true })
+                            }
+                            BottomActions(
+                                panel = panel,
+                                onPanel = { panel = if (panel == it) PlayerPanel.NONE else it },
+                                onQuality = { showDevices = true },
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
                     }
-                    BottomActions(
-                        panel = panel,
-                        onPanel = { panel = if (panel == it) PlayerPanel.NONE else it },
-                        onQuality = { showDevices = true },
-                    )
-                    Spacer(Modifier.height(8.dp))
                 }
             }
         }

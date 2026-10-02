@@ -235,6 +235,9 @@ private fun SyncedLine(
                 style = lineStyle,
                 modifier = Modifier.scale(scale),
                 dimColor = Color.White.copy(alpha = 0.42f),
+                words = karaokeWords,
+                positionMs = positionProvider,
+                motion = !Sonora.visual.reduceMotion,
             )
         } else {
             Text(
@@ -345,6 +348,9 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
                 style = style,
                 maxLines = 2,
                 dimColor = Color.White.copy(alpha = 0.45f),
+                words = words,
+                positionMs = { position },
+                motion = !Sonora.visual.reduceMotion,
             )
         } else {
             Text(
@@ -358,87 +364,3 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
     }
 }
 
-/**
- * Karaoke line: the words fill with light from left to right as they are sung (a soft-edged
- * wipe that follows the voice inside each word, across wrapped lines). [sungChars] is read in
- * the draw phase only, so the fill animates every frame without recomposing.
- */
-@Composable
-fun KaraokeText(
-    text: String,
-    sungChars: () -> Float,
-    style: androidx.compose.ui.text.TextStyle,
-    modifier: Modifier = Modifier,
-    dimColor: Color = Color.White.copy(alpha = 0.38f),
-    litColor: Color = Color.White,
-    maxLines: Int = Int.MAX_VALUE,
-) {
-    var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-    val feather = with(LocalDensity.current) { 10.dp.toPx() }
-    Box(modifier) {
-        Text(
-            text,
-            style = style,
-            color = dimColor,
-            maxLines = maxLines,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            onTextLayout = { layout = it },
-        )
-        Text(
-            text,
-            style = style,
-            color = litColor,
-            maxLines = maxLines,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    val l = layout ?: return@drawWithContent
-                    val f = sungChars()
-                    if (f <= 0f) return@drawWithContent
-                    drawContent()
-                    // Keep only the sung part: a mask per visual line, with a soft edge.
-                    for (i in 0 until l.lineCount) {
-                        val start = l.getLineStart(i)
-                        val end = l.getLineEnd(i, visibleEnd = true)
-                        val top = l.getLineTop(i)
-                        val bottom = l.getLineBottom(i)
-                        val left = l.getLineLeft(i)
-                        val right = l.getLineRight(i)
-                        val x = when {
-                            f >= end -> right + feather
-                            f <= start -> left - feather
-                            else -> {
-                                val c = f.toInt().coerceIn(start, (end - 1).coerceAtLeast(start))
-                                val x0 = l.getHorizontalPosition(c, usePrimaryDirection = true)
-                                val x1 = l.getHorizontalPosition((c + 1).coerceAtMost(text.length), usePrimaryDirection = true)
-                                x0 + (x1 - x0) * (f - c)
-                            }
-                        }
-                        // Opaque up to the fill point, fading over [feather], transparent after.
-                        drawRect(
-                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                0f to Color.Black,
-                                1f to Color.Transparent,
-                                startX = x - feather / 2f,
-                                endX = x + feather / 2f,
-                            ),
-                            topLeft = androidx.compose.ui.geometry.Offset(0f, top),
-                            size = androidx.compose.ui.geometry.Size(size.width, bottom - top),
-                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                        )
-                    }
-                    // Anything outside the text lines (line spacing) is masked out too.
-                    val lastBottom = l.getLineBottom(l.lineCount - 1)
-                    if (lastBottom < size.height) {
-                        drawRect(
-                            Color.Transparent,
-                            topLeft = androidx.compose.ui.geometry.Offset(0f, lastBottom),
-                            size = androidx.compose.ui.geometry.Size(size.width, size.height - lastBottom),
-                            blendMode = androidx.compose.ui.graphics.BlendMode.Clear,
-                        )
-                    }
-                },
-        )
-    }
-}

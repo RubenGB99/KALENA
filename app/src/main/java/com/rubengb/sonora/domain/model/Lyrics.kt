@@ -14,7 +14,14 @@ data class LyricCue(val startChar: Int, val endChar: Int, val startMs: Long, val
 data class LyricLine(val text: String, val startMs: Long?, val cues: List<LyricCue>)
 
 /** A word of a lyric line and when it is sung. */
-data class KaraokeWord(val startChar: Int, val endChar: Int, val startMs: Long, val endMs: Long)
+data class KaraokeWord(
+    val startChar: Int,
+    val endChar: Int,
+    val startMs: Long,
+    val endMs: Long,
+    /** False when the end is a guess (estimated words, or a last word with no end time). */
+    val endKnown: Boolean = true,
+)
 
 @Serializable
 data class Lyrics(
@@ -51,7 +58,8 @@ data class Lyrics(
             val cues = line.cues.sortedBy { it.startChar }
             return cues.mapIndexed { i, c ->
                 val end = c.endMs ?: cues.getOrNull(i + 1)?.startMs ?: nextStart ?: (c.startMs + 600)
-                KaraokeWord(c.startChar, c.endChar.coerceAtMost(text.length), c.startMs, end.coerceAtLeast(c.startMs + 1))
+                val known = c.endMs != null || i + 1 < cues.size
+                KaraokeWord(c.startChar, c.endChar.coerceAtMost(text.length), c.startMs, end.coerceAtLeast(c.startMs + 1), known)
             }
         }
         if (sync == LyricsSync.NONE) return emptyList()
@@ -65,7 +73,7 @@ data class Lyrics(
         val perChar = duration.toDouble() / chars
         return words.map { w ->
             val d = (w.value.length + 1) * perChar
-            KaraokeWord(w.range.first, w.range.last + 1, t.toLong(), (t + d).toLong()).also { t += d }
+            KaraokeWord(w.range.first, w.range.last + 1, t.toLong(), (t + d).toLong(), endKnown = false).also { t += d }
         }
     }
 

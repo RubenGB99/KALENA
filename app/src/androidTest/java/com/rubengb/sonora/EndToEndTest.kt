@@ -18,6 +18,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -268,7 +271,24 @@ class EndToEndTest {
             }
             compose.onAllNodesWithContentDescription("Desactivar aleatorio")[0].performClick()
             compose.onAllNodesWithContentDescription("Mostrar letra")[0].performClick()
-            screenshot("06_lyrics")
+            screenshot("06_lyrics", advanceMs = 500)
+            // A held word (fixture line 3: "largooo" lasts 2.6 s): it should grow and glow.
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { container.player.seekTo(10_600) }
+            Thread.sleep(800)
+            screenshot("06d_lyrics_held_word", advanceMs = 600)
+            // 1.5 s without touching: the playback controls step aside.
+            compose.mainClock.advanceTimeBy(2_000)
+            val hidden = compose.onAllNodesWithContentDescription("Posición de reproducción").fetchSemanticsNodes().isEmpty()
+            Log.i("SonoraE2E", "lyrics controls hidden after idle = $hidden")
+            screenshot("06b_lyrics_controls_hidden", advanceMs = 300)
+            // Swiping down brings them back.
+            compose.onRoot().performTouchInput { swipeDown(startY = centerY - 300f, endY = centerY + 300f) }
+            compose.mainClock.advanceTimeBy(500)
+            val shown = compose.onAllNodesWithContentDescription("Posición de reproducción").fetchSemanticsNodes().isNotEmpty()
+            Log.i("SonoraE2E", "lyrics controls shown after swipe down = $shown")
+            screenshot("06c_lyrics_controls_back", advanceMs = 300)
+            compose.onAllNodesWithContentDescription("Ocultar letra")[0].performClick()
+            screenshot("05f_preview_held_word", advanceMs = 600)
             compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
         }
         ui("profile") {
