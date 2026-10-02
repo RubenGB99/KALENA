@@ -38,6 +38,17 @@ class UpdateRulesTest {
     }
 
     @Test
+    fun theBuildNumberDecidesSoTheVersionCanRestart() {
+        val r = release("Kalena-1.0.0.apk", body = "<!-- kalena-build: 56 -->\n<!-- kalena-notes -->\nx\n<!-- /kalena-notes -->")
+        assertEquals(56L, UpdateRules.build(r.body))
+        // 1.0.0 (build 56) replaces 2.2.3 (build 55)…
+        assertEquals("1.0.0", UpdateRules.updateFrom(r, "2.2.3", 55)!!.version)
+        // …but is not offered again once installed, nor to a newer build.
+        assertNull(UpdateRules.updateFrom(r, "1.0.0", 56))
+        assertNull(UpdateRules.updateFrom(r, "1.0.0", 60))
+    }
+
+    @Test
     fun notesAreReadFromTheirBlock() {
         val body = "<!-- kalena-notes -->\nmodos de pantalla renovados; actualizaciones desde la app\n<!-- /kalena-notes -->\n\nCompilación automática."
         assertEquals(listOf("Modos de pantalla renovados", "Actualizaciones desde la app"), UpdateRules.notes(body))

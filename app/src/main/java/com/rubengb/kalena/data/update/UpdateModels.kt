@@ -33,6 +33,7 @@ object UpdateRules {
     private val apkName = Regex("""^Kalena-(\d+(?:\.\d+)*)\.apk$""")
     private const val NOTES_START = "<!-- kalena-notes -->"
     private const val NOTES_END = "<!-- /kalena-notes -->"
+    private val buildMark = Regex("""<!--\s*kalena-build:\s*(\d+)\s*-->""")
 
     /** Compares dotted version numbers ("2.1.10" > "2.1.9"); missing parts count as 0. */
     fun compare(a: String, b: String): Int {
@@ -45,16 +46,23 @@ object UpdateRules {
         return 0
     }
 
+    /** Build number the release declares (the internal number Android compares), if any. */
+    fun build(body: String?): Long? = body?.let { buildMark.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+
     /**
-     * The update offered by [release] for an app at [currentVersion], or null when there is none:
-     * drafts and pre-releases are ignored, and only the normal APK ("Kalena-X.Y.Z.apk", not the
-     * test build) of a strictly newer version counts.
+     * The update offered by [release] for an app at [currentVersion] / [currentBuild], or null
+     * when there is none: drafts and pre-releases are ignored, and only the normal APK
+     * ("Kalena-X.Y.Z.apk", not the test build) counts. Newer means a higher build number, so the
+     * visible version can restart (2.2.3 → 1.0.0); releases without one compare the version.
      */
-    fun updateFrom(release: GithubRelease, currentVersion: String): AppUpdate? {
+    fun updateFrom(release: GithubRelease, currentVersion: String, currentBuild: Long = 0): AppUpdate? {
         if (release.draft || release.prerelease) return null
         val asset = release.assets.firstOrNull { apkName.matches(it.name) } ?: return null
         val version = apkName.find(asset.name)!!.groupValues[1]
-        if (compare(version, currentVersion.substringBefore('-')) <= 0) return null
+        val build = build(release.body)
+        val newer = if (build != null && currentBuild > 0) build > currentBuild
+        else compare(version, currentVersion.substringBefore('-')) > 0
+        if (!newer) return null
         if (!asset.url.startsWith("https://")) return null
         return AppUpdate(version, notes(release.body), asset.url, asset.size)
     }

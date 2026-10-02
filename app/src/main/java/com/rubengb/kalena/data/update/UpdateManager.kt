@@ -196,7 +196,7 @@ class UpdateManager(
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("HTTP ${response.code}")
             val release = json.decodeFromString(GithubRelease.serializer(), response.body!!.string())
-            UpdateRules.updateFrom(release, currentVersion)
+            UpdateRules.updateFrom(release, currentVersion, BuildConfig.VERSION_CODE.toLong())
         }
     }
 
@@ -315,8 +315,8 @@ class UpdateManager(
     /** Removes downloaded files of versions already installed. */
     private fun cleanUp() {
         dir.listFiles()?.forEach { f ->
-            val v = f.name.removePrefix("Kalena-").removeSuffix(".apk")
-            if (f.name == PARTIAL || UpdateRules.compare(v, currentVersion) <= 0) f.delete()
+            // Nothing is being downloaded at start: leftovers (already installed or abandoned) go.
+            f.delete()
         }
     }
 

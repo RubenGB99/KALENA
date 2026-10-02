@@ -102,6 +102,8 @@ jobs:
           doc = open('docs/TECNICO.md', encoding='utf-8').read()
           m = re.search(r'· ' + re.escape(v) + r' (.*?)(?= · \d+\.\d+\.\d+ |\n|$)', doc)
           notes = m.group(1).strip().rstrip('.') if m else ''
+          import os
+          print(f"<!-- kalena-build: {os.environ['SONORA_VERSION_CODE']} -->")
           print('<!-- kalena-notes -->')
           print(notes)
           print('<!-- /kalena-notes -->')
@@ -161,3 +163,23 @@ jobs:
           make_latest: true
           body_path: release-body.md
           files: out/Kalena-${{ steps.version.outputs.name }}.apk
+
+      # Only the newest version stays published (the in-app updater only needs that one): older
+      # releases and their tags are removed from the public repository, and any release left in
+      # this private repository from before the split is removed too.
+      - name: Keep only the latest release
+        if: steps.sign.outputs.signed == 'true' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          KEEP: v${{ steps.version.outputs.name }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          OWN_TOKEN: ${{ github.token }}
+        run: |
+          GH_TOKEN="$RELEASES_TOKEN" gh release list -R RubenGB-Koala/kalena-releases --limit 200 --json tagName -q '.[].tagName' |
+            while read -r tag; do
+              [ "$tag" = "$KEEP" ] || GH_TOKEN="$RELEASES_TOKEN" gh release delete "$tag" -R RubenGB-Koala/kalena-releases --cleanup-tag -y
+            done
+          GH_TOKEN="$OWN_TOKEN" gh release list -R "${{ github.repository }}" --limit 200 --json tagName -q '.[].tagName' |
+            while read -r tag; do
+              GH_TOKEN="$OWN_TOKEN" gh release delete "$tag" -R "${{ github.repository }}" --cleanup-tag -y
+            done
