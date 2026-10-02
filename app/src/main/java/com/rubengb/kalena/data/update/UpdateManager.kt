@@ -243,12 +243,26 @@ class UpdateManager(
         if (archive.packageName != context.packageName) return "El archivo descargado no es una versión de Kalena."
         val installed = pm.getPackageInfo(context.packageName, flags)
         if (versionCode(archive) <= versionCode(installed)) return "La versión descargada no es más reciente que la instalada."
-        val newCerts = certificates(archive)
-        // Android checks the signature again when installing; this only gives a clearer message.
-        if (newCerts.isNotEmpty() && newCerts != certificates(installed)) {
+        // The update must be signed by the installed key or by a key that took over from it
+        // (signing key rotation). Android checks it again when installing; this only gives a
+        // clearer message.
+        val newHistory = certificateHistory(archive)
+        val current = certificates(installed)
+        if (newHistory.isNotEmpty() && current.isNotEmpty() && current.none { it in newHistory }) {
             return "La actualización no está firmada como la app instalada, así que Android no la aceptaría."
         }
         return null
+    }
+
+    /** Current signing certificates plus, after a key rotation, the keys it replaced. */
+    private fun certificateHistory(info: PackageInfo): Set<String> {
+        if (Build.VERSION.SDK_INT >= 28) {
+            val signing = info.signingInfo
+            if (signing != null && !signing.hasMultipleSigners()) {
+                return digests(signing.signingCertificateHistory) + certificates(info)
+            }
+        }
+        return certificates(info)
     }
 
     @Suppress("DEPRECATION")
@@ -256,10 +270,12 @@ class UpdateManager(
         if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 
     @Suppress("DEPRECATION")
-    private fun certificates(info: PackageInfo): Set<String> {
-        val raw = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+    private fun certificates(info: PackageInfo): Set<String> =
+        digests(if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures)
+
+    private fun digests(signatures: Array<android.content.pm.Signature>?): Set<String> {
         val sha = MessageDigest.getInstance("SHA-256")
-        return raw.orEmpty().map { sig -> sha.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
+        return signatures.orEmpty().map { sig -> sha.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
     }
 
     private fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()

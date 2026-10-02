@@ -26,8 +26,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Optional private signing key (repository secrets). Without it, release builds are
-      # signed with the debug key of the CI machine (installable, but not updatable in place).
+      # Private signing key (repository secrets). Without it no release is published.
       - name: Decode signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.SONORA_KEYSTORE_BASE64 }}
@@ -51,6 +50,32 @@ jobs:
           SONORA_KEY_ALIAS: ${{ secrets.SONORA_KEY_ALIAS }}
           SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease 2>&1 | tee build-release.log
+
+      # The release APK is signed with the private key plus the key-rotation proof
+      # (keystore/kalena-signing.lineage): installs signed with the old, retired key update in
+      # place, and APKs signed only with the old key are refused by Android. Without the key or
+      # the proof nothing is published.
+      - name: Sign release APK (key rotation)
+        id: sign
+        shell: bash
+        env:
+          SONORA_KEYSTORE_PASSWORD: ${{ secrets.SONORA_KEYSTORE_PASSWORD }}
+          SONORA_KEY_ALIAS: ${{ secrets.SONORA_KEY_ALIAS }}
+          SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
+        run: |
+          if [ -z "${SONORA_KEYSTORE_PATH:-}" ] || [ ! -f keystore/kalena-signing.lineage ]; then
+            echo "::warning::Sin clave de firma o sin linaje de rotación: no se publica release."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/apksigner" sign --ks "$SONORA_KEYSTORE_PATH" --ks-key-alias "$SONORA_KEY_ALIAS" \
+            --ks-pass env:SONORA_KEYSTORE_PASSWORD --key-pass env:SONORA_KEY_PASSWORD \
+            --lineage keystore/kalena-signing.lineage --rotation-min-sdk-version 28 \
+            --out signed-release.apk "$IN"
+          "$BT/apksigner" verify --verbose --print-certs signed-release.apk 2>&1 | grep -v '^WARNING' | tee apk-verify.log
+          echo "signed=true" >> "$GITHUB_OUTPUT"
 
       - name: Read app version
         id: version
@@ -82,7 +107,7 @@ jobs:
         run: |
           mkdir -p out
           V="${{ steps.version.outputs.name }}"
-          cp app/build/outputs/apk/release/*.apk "out/Kalena-$V.apk"
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then cp signed-release.apk "out/Kalena-$V.apk"; fi
           cp app/build/outputs/apk/debug/*.apk "out/Kalena-$V-pruebas.apk"
           cp app/build/outputs/bundle/release/*.aab "out/Kalena-$V.aab"
 
@@ -116,7 +141,7 @@ jobs:
       # Every successful build on main is published as a release so the APK can be downloaded
       # directly from the phone (Releases page of the repository).
       - name: Publish GitHub release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        if: steps.sign.outputs.signed == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}

@@ -183,31 +183,28 @@ Internet (Kalena te avisa en Ajustes). La WAN es opcional: sin ella la app funci
 
 ## Firmar la app
 
-Para poder **actualizar** instalando encima, firma siempre con la misma clave:
+Las versiones publicadas se firman con una **clave privada** que solo existe en los *secrets* del
+repositorio (`SONORA_KEYSTORE_BASE64` — el `.jks` en base64 —, `SONORA_KEYSTORE_PASSWORD`,
+`SONORA_KEY_ALIAS` y `SONORA_KEY_PASSWORD`) y en la copia de seguridad de su dueño. En el repositorio
+no hay ninguna clave de firma.
 
-```bash
-keytool -genkeypair -v -keystore sonora.jks -keyalg RSA -keysize 4096 -validity 10000 -alias sonora
-```
+Hasta la 2.2.0 se usó una clave que estaba en el propio repositorio. Desde la 2.2.1 se firma con la
+clave privada más una **prueba de rotación** (`keystore/kalena-signing.lineage`, solo certificados
+públicos): Android acepta la nueva versión encima de la instalada sin perder nada y, a partir de ahí,
+rechaza cualquier APK firmada solo con la clave antigua. Sin la clave privada, la compilación no
+publica ninguna versión.
 
-Guarda `sonora.jks` y sus contraseñas en un lugar seguro (si la pierdes no podrás actualizar, solo
-reinstalar). Luego crea `keystore.properties` en la carpeta del proyecto (este archivo **no** se sube
-a git):
+Para compilar en tu ordenador con la clave, crea `keystore.properties` (no se sube a git):
 
 ```properties
-storeFile=/ruta/a/sonora.jks
+storeFile=/ruta/a/kalena-release.jks
 storePassword=********
-keyAlias=sonora
+keyAlias=kalena
 keyPassword=********
 ```
 
-Para GitHub Actions añade estos *secrets* al repositorio: `SONORA_KEYSTORE_BASE64`
-(el `.jks` en base64: `base64 -w0 sonora.jks`), `SONORA_KEYSTORE_PASSWORD`, `SONORA_KEY_ALIAS`,
-`SONORA_KEY_PASSWORD`.
-
-Sin clave propia, las versiones se firman con `keystore/sonora-debug.keystore`, una clave **no
-secreta** incluida en el repositorio para que cualquier compilación (tuya o de GitHub) pueda
-actualizar la anterior. Es suficiente para uso personal con el repositorio privado; si algún día
-publicas la app, cambia a una clave propia (tendrás que desinstalar una vez).
+**Guarda el `.jks` y su contraseña en un lugar seguro**: si se pierden no se pueden publicar más
+actualizaciones que se instalen encima.
 
 ---
 

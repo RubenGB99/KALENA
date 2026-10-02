@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.2.0"
+        versionName = "2.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository whose releases are offered as in-app updates (no token involved).
@@ -36,14 +36,8 @@ android {
     }
 
     signingConfigs {
-        // Shared, non-secret key so that every build (local or GitHub Actions) can update the
-        // previous one. For a private key, see README → "Firmar la app".
-        getByName("debug") {
-            storeFile = rootProject.file("keystore/sonora-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
+        // The release key lives only in GitHub's secrets (or a local keystore.properties): no
+        // signing key is kept in the repository. Debug builds use Android's default debug key.
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(releaseStoreFile!!)
@@ -63,10 +57,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Without a private keystore the release build is signed with the debug key so it can
-            // still be installed. See README ("Firmar la app") to create your own keystore.
-            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release")
-            else signingConfigs.getByName("debug")
+            // Signed with the private key when available (CI then adds the key-rotation proof
+            // with apksigner, see .github/workflows/android.yml); otherwise left unsigned.
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else null
         }
     }
 
