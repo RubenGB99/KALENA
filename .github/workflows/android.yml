@@ -56,6 +56,27 @@ jobs:
         id: version
         run: echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
 
+      # "Novedades" shown by the in-app updater: this version's entry of the history in
+      # docs/TECNICO.md, between markers the app looks for.
+      - name: Release notes
+        run: |
+          python3 - "${{ steps.version.outputs.name }}" "${{ github.sha }}" > release-body.md <<'PY'
+          import re, sys
+          v, sha = sys.argv[1], sys.argv[2]
+          doc = open('docs/TECNICO.md', encoding='utf-8').read()
+          m = re.search(r'· ' + re.escape(v) + r' (.*?)(?= · \d+\.\d+\.\d+ |\n|$)', doc)
+          notes = m.group(1).strip().rstrip('.') if m else ''
+          print('<!-- kalena-notes -->')
+          print(notes)
+          print('<!-- /kalena-notes -->')
+          print()
+          print(f'Compilación automática de `{sha}`.')
+          print(f'- **Kalena-{v}.apk**: la que debes instalar en el móvil (o actualiza desde la propia app).')
+          print(f'- Kalena-{v}-pruebas.apk: versión de pruebas (se instala aparte, más lenta).')
+          print(f'- Kalena-{v}.aab: formato para Google Play.')
+          PY
+          cat release-body.md
+
       # Files are named after the app and its version, e.g. Kalena-1.2.1.apk
       - name: Collect outputs
         run: |
@@ -102,9 +123,5 @@ jobs:
           name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('Kalena {0} (build {1})', steps.version.outputs.name, github.run_number) }}
           target_commitish: ${{ github.sha }}
           make_latest: true
-          body: |
-            Compilación automática de `${{ github.sha }}`.
-            - **Kalena-${{ steps.version.outputs.name }}.apk**: la que debes instalar en el móvil.
-            - Kalena-${{ steps.version.outputs.name }}-pruebas.apk: versión de pruebas (se instala aparte, más lenta).
-            - Kalena-${{ steps.version.outputs.name }}.aab: formato para Google Play.
+          body_path: release-body.md
           files: out/*

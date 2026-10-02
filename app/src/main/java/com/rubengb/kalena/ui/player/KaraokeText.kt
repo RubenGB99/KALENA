@@ -62,19 +62,28 @@ fun KaraokeText(
 
     BoxWithConstraints(modifier.semantics { this.text = AnnotatedString(text) }) {
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
-        val plan = remember(text, style, width, maxLines, words) { KaraokePlan.build(measurer, text, style, width, maxLines, words) }
+        // Animated text motion: letters move by fractions of a pixel instead of snapping to
+        // whole pixels (which made the rise look jerky).
+        val animatedStyle = remember(style) { style.copy(textMotion = androidx.compose.ui.text.style.TextMotion.Animated) }
+        val plan = remember(text, animatedStyle, width, maxLines, words) { KaraokePlan.build(measurer, text, animatedStyle, width, maxLines, words) }
         Canvas(Modifier.size(with(density) { plan.width.toDp() }, with(density) { plan.height.toDp() })) {
             val f = sungChars()
             val now = positionMs()
             val fontPx = plan.fontPx
-            val lift = if (motion) fontPx * 0.08f * appear.value else 0f
+            val lift = if (motion) fontPx * 0.07f * appear.value else 0f
             val fillX = FloatArray(plan.lineCount) { plan.fillX(it, f) }
             for (g in plan.glyphs) {
                 val x = fillX[g.line]
                 val left = g.left
                 val right = g.left + g.layout.size.width
                 // Rises as the fill reaches it (eased), so the line moves with the voice.
-                val rise = easeOut(((f - g.start + 0.35f) / 1.25f).coerceIn(0f, 1f))
+                // Each letter starts rising when the voice reaches it and glides up over a fixed,
+                // unhurried time (eased in and out), so fast words move as smoothly as slow ones.
+                val rise = g.word?.let { w ->
+                    val len = (w.endChar - w.startChar).coerceAtLeast(1)
+                    val reach = w.startMs + (w.endMs - w.startMs) * ((g.start - w.startChar).toFloat() / len)
+                    smooth(((now - reach) / RISE_MS).coerceIn(0f, 1f))
+                } ?: smooth(((f - g.start + 0.5f) / 2f).coerceIn(0f, 1f))
                 val held = g.word?.let { heldAmount(it, now) } ?: 0f
                 val glow = held * rise
                 val grow = if (motion) 1f + 0.06f * held else 1f
@@ -85,15 +94,21 @@ fun KaraokeText(
                 scale(grow, grow, pivot = g.pivot) {
                     translate(left, g.top + dy) {
                         when {
-                            right <= x - feather / 2f -> drawText(g.layout, color = litColor, shadow = shadow)
-                            left >= x + feather / 2f -> drawText(g.layout, color = dimColor, shadow = Shadow.None)
+                            // Alpha always explicit: a measured letter keeps the paint alpha of
+                            // its previous draw otherwise (the dim one), which darkened the letter
+                            // being sung.
+                            right <= x -> drawText(g.layout, color = litColor, alpha = 1f, shadow = shadow)
+                            left >= x + feather -> drawText(g.layout, color = dimColor, alpha = 1f, shadow = Shadow.None)
                             else -> drawText(
                                 g.layout,
                                 brush = Brush.horizontalGradient(
                                     listOf(litColor, dimColor),
-                                    startX = x - feather / 2f - left,
-                                    endX = x + feather / 2f - left,
+                                    // The soft edge runs ahead of the voice, so a finished
+                                    // word is fully lit while the next one has not started.
+                                    startX = x - left,
+                                    endX = x + feather - left,
                                 ),
+                                alpha = 1f,
                                 shadow = shadow,
                             )
                         }
@@ -119,6 +134,11 @@ private fun heldAmount(w: KaraokeWord, now: Long): Float {
     }
     return strength * envelope
 }
+
+/** Time a letter takes to rise into place. */
+private const val RISE_MS = 420f
+
+private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
 
 private fun easeOut(t: Float): Float {
     val u = 1f - t

@@ -151,7 +151,7 @@ Internet (Kalena te avisa en Ajustes). La WAN es opcional: sin ella la app funci
   Calidad de descarga, «solo Wi-Fi», caché automática y precarga en Ajustes → Caché y descargas.
 - **Buscar**: canciones, álbumes, artistas, playlists y géneros agrupados.
 - **Biblioteca**: pestañas Canciones / Álbumes / Artistas / Géneros / Playlists con búsqueda,
-  ordenación y filtros (favoritos, género, año). En tablet, lista a la izquierda y detalle a la derecha.
+  ordenación y filtros (favoritos, género, año). Siempre a pantalla completa.
 - **Gestos en listas**: desliza una canción a la derecha → añadir a la cola; a la izquierda →
   favorito. Mantén pulsado → todas las opciones (también con TalkBack).
 - **Mini-reproductor**: tócalo o deslízalo hacia arriba para abrir el reproductor; deslízalo de lado

@@ -1,0 +1,331 @@
+package com.rubengb.kalena.data.update
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import com.rubengb.kalena.BuildConfig
+import com.rubengb.kalena.data.settings.SettingsRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+
+/** Where the update flow is. */
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data object UpToDate : UpdateState
+    data class Available(val update: AppUpdate) : UpdateState
+    data class Downloading(val update: AppUpdate, val bytes: Long, val total: Long) : UpdateState
+    /** Android has to allow Kalena to install apps first (asked once, in system settings). */
+    data class NeedsPermission(val update: AppUpdate) : UpdateState
+    /** Handed to Android's installer, which asks the user to confirm. */
+    data class Installing(val update: AppUpdate) : UpdateState
+    data class Failed(val update: AppUpdate?, val message: String) : UpdateState
+}
+
+/**
+ * In-app updates from the GitHub releases of Kalena. The newest release is read from the public
+ * GitHub API (no account or token involved); its APK is downloaded over HTTPS into the app's
+ * private cache, checked (same app, newer, signed with the same key as the installed one) and
+ * handed to Android's [PackageInstaller]. Android always asks the user to confirm: nothing is
+ * ever installed silently. Uses a plain HTTP client, so no Jellyfin credential is ever sent.
+ */
+class UpdateManager(
+    private val context: Context,
+    private val settings: SettingsRepository,
+    private val scope: CoroutineScope,
+    private val json: Json,
+) {
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .build()
+
+    private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val state: StateFlow<UpdateState> = _state.asStateFlow()
+
+    /** True while the update window should be shown. */
+    private val _visible = MutableStateFlow(false)
+    val visible: StateFlow<Boolean> = _visible.asStateFlow()
+
+    private var checkedThisSession = false
+    private var downloadJob: Job? = null
+    private val dir get() = File(context.cacheDir, "updates")
+
+    val currentVersion: String get() = BuildConfig.VERSION_NAME.substringBefore('-')
+
+    /** Automatic check, once per app start (not in test builds, which are a different app). */
+    fun checkOnStart() {
+        if (checkedThisSession || BuildConfig.DEBUG) return
+        checkedThisSession = true
+        cleanUp()
+        scope.launch {
+            val update = fetch() ?: return@launch
+            if (settings.current.skippedUpdate == update.version) return@launch
+            _state.value = UpdateState.Available(update)
+            _visible.value = true
+        }
+    }
+
+    /** "Buscar actualizaciones" in Settings: always shows the result, even a skipped version. */
+    fun checkNow() {
+        if (_state.value is UpdateState.Downloading || _state.value is UpdateState.Installing) {
+            _visible.value = true
+            return
+        }
+        scope.launch {
+            _state.value = UpdateState.Checking
+            val result = runCatching { fetchOrThrow() }
+            _state.value = result.fold(
+                onSuccess = { it?.let(UpdateState::Available) ?: UpdateState.UpToDate },
+                onFailure = { UpdateState.Failed(null, "No se pudo comprobar si hay una versión nueva. Revisa la conexión e inténtalo más tarde.") },
+            )
+            if (_state.value is UpdateState.Available) _visible.value = true
+        }
+    }
+
+    /** Shows the window for [update] (also used by the automated tests). */
+    fun present(update: AppUpdate) {
+        _state.value = UpdateState.Available(update)
+        _visible.value = true
+    }
+
+    /** "Más tarde": hides the window until the next start. */
+    fun later() {
+        cancel()
+        _visible.value = false
+    }
+
+    /** "No recordar": this version is not offered again automatically. */
+    fun skip(update: AppUpdate) {
+        cancel()
+        _visible.value = false
+        scope.launch { settings.update { it.copy(skippedUpdate = update.version) } }
+    }
+
+    fun download(update: AppUpdate) {
+        if (downloadJob?.isActive == true) return
+        downloadJob = scope.launch {
+            try {
+                val file = downloadApk(update)
+                verify(file)?.let { problem ->
+                    file.delete()
+                    _state.value = UpdateState.Failed(update, problem)
+                    return@launch
+                }
+                install(update, file)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = UpdateState.Failed(update, "La descarga no se pudo completar. Comprueba la conexión e inténtalo de nuevo.")
+            }
+        }
+    }
+
+    /** Stops a download in progress (the partial file is removed). */
+    fun cancel() {
+        val current = _state.value
+        downloadJob?.cancel()
+        downloadJob = null
+        File(dir, PARTIAL).delete()
+        if (current is UpdateState.Downloading) _state.value = UpdateState.Available(current.update)
+    }
+
+    /** Opens the system screen where Kalena can be allowed to install updates. */
+    fun permissionIntent(): Intent =
+        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** Back from system settings: continue if the permission was granted. */
+    fun onResumed() {
+        val current = _state.value
+        if (current is UpdateState.NeedsPermission && canInstall()) {
+            val file = File(dir, apkName(current.update))
+            if (file.exists()) scope.launch { install(current.update, file) } else download(current.update)
+        }
+    }
+
+    /** Result from Android's installer (see [UpdateInstallReceiver]). */
+    internal fun onInstallResult(status: Int, message: String?) {
+        val update = (_state.value as? UpdateState.Installing)?.update
+        when (status) {
+            PackageInstaller.STATUS_SUCCESS -> Unit // Android replaces and restarts the app.
+            PackageInstaller.STATUS_FAILURE_ABORTED -> update?.let { _state.value = UpdateState.Available(it) }
+            else -> _state.value = UpdateState.Failed(
+                update,
+                when (status) {
+                    PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
+                        "Android no ha podido instalar esta versión encima de la actual."
+                    PackageInstaller.STATUS_FAILURE_STORAGE -> "No hay espacio suficiente para instalar la actualización."
+                    else -> "No se pudo instalar la actualización."
+                },
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+
+    private suspend fun fetch(): AppUpdate? = runCatching { fetchOrThrow() }.getOrNull()
+
+    private suspend fun fetchOrThrow(): AppUpdate? = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "Kalena/$currentVersion")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            val release = json.decodeFromString(GithubRelease.serializer(), response.body!!.string())
+            UpdateRules.updateFrom(release, currentVersion)
+        }
+    }
+
+    private suspend fun downloadApk(update: AppUpdate): File = withContext(Dispatchers.IO) {
+        dir.mkdirs()
+        val target = File(dir, apkName(update))
+        val partial = File(dir, PARTIAL)
+        _state.value = UpdateState.Downloading(update, 0, update.sizeBytes)
+        val request = Request.Builder().url(update.apkUrl).header("User-Agent", "Kalena/$currentVersion").build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            val body = response.body!!
+            val total = body.contentLength().takeIf { it > 0 } ?: update.sizeBytes
+            body.byteStream().use { input ->
+                partial.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var read = 0L
+                    var lastShown = 0L
+                    while (isActive) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        output.write(buffer, 0, n)
+                        read += n
+                        if (read - lastShown >= 128 * 1024 || read == total) {
+                            lastShown = read
+                            _state.value = UpdateState.Downloading(update, read, total)
+                        }
+                    }
+                }
+            }
+        }
+        if (!isActive) throw CancellationException()
+        target.delete()
+        if (!partial.renameTo(target)) error("rename")
+        target
+    }
+
+    /** Null when [file] is a newer Kalena signed like this one; otherwise what is wrong. */
+    @Suppress("DEPRECATION")
+    private fun verify(file: File): String? {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val archive = pm.getPackageArchiveInfo(file.path, flags) ?: return "El archivo descargado no es una versión válida de Kalena."
+        if (archive.packageName != context.packageName) return "El archivo descargado no es una versión de Kalena."
+        val installed = pm.getPackageInfo(context.packageName, flags)
+        if (versionCode(archive) <= versionCode(installed)) return "La versión descargada no es más reciente que la instalada."
+        val newCerts = certificates(archive)
+        // Android checks the signature again when installing; this only gives a clearer message.
+        if (newCerts.isNotEmpty() && newCerts != certificates(installed)) {
+            return "La actualización no está firmada como la app instalada, así que Android no la aceptaría."
+        }
+        return null
+    }
+
+    @Suppress("DEPRECATION")
+    private fun versionCode(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+
+    @Suppress("DEPRECATION")
+    private fun certificates(info: PackageInfo): Set<String> {
+        val raw = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+        val sha = MessageDigest.getInstance("SHA-256")
+        return raw.orEmpty().map { sig -> sha.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
+    }
+
+    private fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
+
+    private suspend fun install(update: AppUpdate, file: File) {
+        if (!canInstall()) {
+            _state.value = UpdateState.NeedsPermission(update)
+            return
+        }
+        _state.value = UpdateState.Installing(update)
+        try {
+            withContext(Dispatchers.IO) {
+                val installer = context.packageManager.packageInstaller
+                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+                    setAppPackageName(context.packageName)
+                    setSize(file.length())
+                }
+                val sessionId = installer.createSession(params)
+                installer.openSession(sessionId).use { session ->
+                    session.openWrite("kalena.apk", 0, file.length()).use { out ->
+                        file.inputStream().use { it.copyTo(out) }
+                        session.fsync(out)
+                    }
+                    val intent = Intent(context, UpdateInstallReceiver::class.java).setPackage(context.packageName)
+                    val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                    val pending = PendingIntent.getBroadcast(context, sessionId, intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+                    session.commit(pending.intentSender)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.value = UpdateState.Failed(update, "No se pudo iniciar la instalación.")
+        }
+    }
+
+    /** Removes downloaded files of versions already installed. */
+    private fun cleanUp() {
+        dir.listFiles()?.forEach { f ->
+            val v = f.name.removePrefix("Kalena-").removeSuffix(".apk")
+            if (f.name == PARTIAL || UpdateRules.compare(v, currentVersion) <= 0) f.delete()
+        }
+    }
+
+    private fun apkName(update: AppUpdate) = "Kalena-${update.version}.apk"
+
+    private companion object {
+        const val PARTIAL = "download.part"
+    }
+}
+
+/** Receives the installer's progress: opens Android's confirmation and reports the result. */
+class UpdateInstallReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_INTENT)
+            }
+            confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { runCatching { context.startActivity(it) } }
+            return
+        }
+        val app = context.applicationContext as? com.rubengb.kalena.KalenaApp ?: return
+        app.container.updates.onInstallResult(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+    }
+}

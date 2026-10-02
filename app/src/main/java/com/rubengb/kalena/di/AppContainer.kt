@@ -145,6 +145,9 @@ class AppContainer(private val app: Application) {
 
     // ---- Playback
     val playerState = PlayerSharedState()
+
+    /** In-app updates from the GitHub releases of Kalena. */
+    val updates = com.rubengb.kalena.data.update.UpdateManager(app, settings, appScope, json)
     val mediaCaches = com.rubengb.kalena.player.cache.MediaCaches(app, settings, appScope)
     val playerFactory: PlayerFactory = PlayerFactory(app, httpClient) { cachingSources.playback }
     val cachingSources: com.rubengb.kalena.player.cache.CachingDataSources by lazy {

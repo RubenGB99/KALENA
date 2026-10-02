@@ -104,6 +104,9 @@ fun SonoraRoot(
                         val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
                         val mode = settings.effectiveScreenMode(large)
                         androidx.compose.runtime.key(mode) { MainScaffold(layout, openPlayerRequests, mode) }
+                        // New versions are looked for once per start; the window appears over everything.
+                        LaunchedEffect(Unit) { container.updates.checkOnStart() }
+                        com.rubengb.kalena.ui.update.UpdateDialog(container.updates)
                     }
                 }
                 SnackbarHost(

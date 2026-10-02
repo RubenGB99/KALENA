@@ -383,18 +383,58 @@ class EndToEndTest {
         // ---- Screen modes (Tablet and Coche are landscape; back to Móvil afterwards)
         step("screen modes")
         ui("screen modes") {
-            for ((mode, shot) in listOf(
-                com.rubengb.kalena.data.settings.ScreenMode.TABLET to "15_mode_tablet",
-                com.rubengb.kalena.data.settings.ScreenMode.CAR to "16_mode_car",
-            )) {
-                runBlocking { container.settings.update { it.copy(screenMode = mode) } }
-                Thread.sleep(4_000) // rotation + activity recreation
-                compose.waitForIdle()
-                screenshot(shot)
-            }
+            runBlocking { container.settings.update { it.copy(screenMode = com.rubengb.kalena.data.settings.ScreenMode.TABLET) } }
+            Thread.sleep(4_000) // rotation + activity recreation
+            compose.waitForIdle()
+            screenshot("15_mode_tablet")
+        }
+        ui("tablet library full screen") {
+            compose.onAllNodesWithContentDescription("Biblioteca")[0].performClick()
+            compose.waitForIdle()
+            Log.i("SonoraE2E", "tablet library split = ${compose.onAllNodesWithText("Elige algo de tu biblioteca").fetchSemanticsNodes().isNotEmpty()}")
+            screenshot("15b_tablet_library")
+        }
+        ui("tablet player views") {
+            compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Ver como panel lateral").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("15c_tablet_player_full")
+            compose.onAllNodesWithContentDescription("Ver como panel lateral")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Ver a pantalla completa").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("15d_tablet_player_panel")
+            // The panel stays while browsing on the left.
+            compose.onAllNodesWithContentDescription("Inicio")[0].performClick()
+            screenshot("15e_tablet_panel_browsing")
+            Log.i("SonoraE2E", "panel kept while browsing = ${compose.onAllNodesWithContentDescription("Ver a pantalla completa").fetchSemanticsNodes().isNotEmpty()}")
+            compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
+            runBlocking { container.settings.update { it.copy(tabletPlayerView = com.rubengb.kalena.data.settings.TabletPlayerView.FULL) } }
+        }
+        ui("car mode") {
+            runBlocking { container.settings.update { it.copy(screenMode = com.rubengb.kalena.data.settings.ScreenMode.CAR) } }
+            Thread.sleep(4_000)
+            compose.waitForIdle()
+            screenshot("16_mode_car")
         }
         runBlocking { container.settings.update { it.copy(screenMode = com.rubengb.kalena.data.settings.ScreenMode.MOBILE) } }
-        Thread.sleep(3_000)
+        Thread.sleep(4_000)
+        ui("mobile mode back") {
+            compose.waitForIdle()
+            screenshot("17_mode_mobile")
+        }
+        ui("update window") {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                container.updates.present(
+                    com.rubengb.kalena.data.update.AppUpdate(
+                        version = "9.9.9",
+                        notes = listOf("Modos de pantalla renovados", "Actualizaciones desde la propia app", "Icono nuevo"),
+                        apkUrl = "https://example.invalid/Kalena-9.9.9.apk",
+                        sizeBytes = 4_700_000,
+                    ),
+                )
+            }
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Actualización disponible").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("18_update_window")
+            compose.onAllNodesWithText("Más tarde")[0].performClick()
+        }
 
         // ---- Logout
         step("logout")
