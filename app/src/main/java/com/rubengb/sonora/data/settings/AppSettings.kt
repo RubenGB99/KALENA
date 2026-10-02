@@ -27,6 +27,17 @@ enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños
 enum class LyricsSize(val label: String, val scale: Float) { SMALL("Pequeño", 0.8f), NORMAL("Normal", 1f), LARGE("Grande", 1.25f) }
 enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la izquierda") }
 
+/**
+ * Screen mode. MOBILE is the classic interface locked in portrait; TABLET is landscape with the
+ * mini-player and the tab bar side by side at the bottom; CAR is a simple landscape screen
+ * (playlists, mini-player and profile) meant to be used while driving.
+ */
+enum class ScreenMode(val label: String, val description: String) {
+    MOBILE("Móvil", "La interfaz de siempre, siempre en vertical."),
+    TABLET("Tablet", "En horizontal: mini-reproductor a la izquierda y navegación a la derecha."),
+    CAR("Coche", "En horizontal y muy sencilla: tus playlists, el reproductor y tu perfil."),
+}
+
 /** How the Kalena logo is shown at the top of Home. */
 enum class HomeHeaderStyle(val label: String) {
     LOGO_ONLY("Solo logo"),
@@ -146,6 +157,8 @@ data class AppSettings(
     val reduceMotion: Boolean = false,
     val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.RECENT_PLAYED,
     val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
+    /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */
+    val screenMode: ScreenMode? = null,
     val palette: AccentPalette = AccentPalette.SUNSET,
     /** ARGB colours of the CUSTOM palette (1–3). */
     val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),
@@ -199,6 +212,8 @@ data class AppSettings(
     val equalizerCapabilitiesJson: String? = null,
 ) {
     val crossfadeEnabled: Boolean get() = crossfadeSeconds > 0
+
+    fun effectiveScreenMode(largeScreen: Boolean): ScreenMode = screenMode ?: if (largeScreen) ScreenMode.TABLET else ScreenMode.MOBILE
 
     val lyricsSize: LyricsSize get() = LyricsSize.entries.minBy { kotlin.math.abs(it.scale - lyricsTextScale) }
 

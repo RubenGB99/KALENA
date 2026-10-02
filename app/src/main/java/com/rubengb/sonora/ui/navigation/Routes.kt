@@ -23,3 +23,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object PlaylistsRoute
 @Serializable data object FavoritesRoute
 @Serializable data object OfflineRoute
+
+/** Main screen of the car mode (playlists). */
+@Serializable data object CarHomeRoute

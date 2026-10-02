@@ -2,7 +2,12 @@ package com.rubengb.sonora
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -37,6 +42,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         requestNotificationPermissionIfNeeded()
+        followScreenModeOrientation()
         setContent {
             val windowSize = calculateWindowSizeClass(this)
             val layout = when (windowSize.widthSizeClass) {
@@ -66,6 +72,28 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         container.player.release()
+    }
+
+    /**
+     * Móvil → always portrait; Tablet and Coche → always landscape (either side), whatever the
+     * system auto-rotate setting. Read from the stored settings so it is applied once, without
+     * a first rotation with placeholder values.
+     */
+    private fun followScreenModeOrientation() {
+        val large = resources.configuration.smallestScreenWidthDp >= 600
+        lifecycleScope.launch {
+            container.settings.stored
+                .map { it.effectiveScreenMode(large) }
+                .distinctUntilChanged()
+                .collect { mode ->
+                    val wanted = when (mode) {
+                        com.rubengb.sonora.data.settings.ScreenMode.MOBILE -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        com.rubengb.sonora.data.settings.ScreenMode.TABLET,
+                        com.rubengb.sonora.data.settings.ScreenMode.CAR -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    }
+                    if (requestedOrientation != wanted) requestedOrientation = wanted
+                }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

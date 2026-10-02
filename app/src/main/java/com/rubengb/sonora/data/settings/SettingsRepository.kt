@@ -34,6 +34,9 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
 
     val current: AppSettings get() = settings.value
 
+    /** Only real stored values (no placeholder default before the first read). */
+    val stored: kotlinx.coroutines.flow.Flow<AppSettings> = dataStore.data.map { it.toSettings() }
+
     suspend fun update(transform: (AppSettings) -> AppSettings) {
         dataStore.edit { prefs ->
             val updated = transform(prefs.toSettings())
@@ -61,6 +64,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             homeSections = this[HOME_HIDDEN]?.let { hidden -> HomeSection.entries.filter { it.name !in hidden }.toSet() }
                 ?: d.homeSections,
             homeHeader = enumOr(this[HOME_HEADER], d.homeHeader),
+            screenMode = this[SCREEN_MODE]?.let { n -> ScreenMode.entries.firstOrNull { it.name == n } },
             palette = enumOr(this[PALETTE], d.palette),
             customColors = this[CUSTOM_COLORS]?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.takeIf { it.isNotEmpty() }
                 ?: d.customColors,
@@ -124,6 +128,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         remove(LEGACY_HOME_SECTIONS)
         this[HOME_HIDDEN] = HomeSection.entries.filter { it !in s.homeSections }.map { it.name }.toSet()
         this[HOME_HEADER] = s.homeHeader.name
+        val mode = s.screenMode
+        if (mode == null) remove(SCREEN_MODE) else this[SCREEN_MODE] = mode.name
         this[PALETTE] = s.palette.name
         this[CUSTOM_COLORS] = s.customColors.joinToString(",")
         this[FONT] = s.font.name
@@ -189,6 +195,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LEGACY_HOME_SECTIONS = stringSetPreferencesKey("home_sections")
         val HOME_HIDDEN = stringSetPreferencesKey("home_hidden")
         val HOME_HEADER = stringPreferencesKey("home_header")
+        val SCREEN_MODE = stringPreferencesKey("screen_mode")
         val PALETTE = stringPreferencesKey("accent_palette")
         val CUSTOM_COLORS = stringPreferencesKey("custom_colors")
         val FONT = stringPreferencesKey("font")

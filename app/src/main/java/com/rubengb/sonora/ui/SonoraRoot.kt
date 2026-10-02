@@ -99,7 +99,12 @@ fun SonoraRoot(
                     SessionState.Loading -> Splash()
                     SessionState.LoggedOut -> LoginScreen(expired = null)
                     is SessionState.Expired -> LoginScreen(expired = s.session)
-                    is SessionState.Active -> MainScaffold(layout, openPlayerRequests)
+                    is SessionState.Active -> {
+                        // A new screen mode builds its own shell and navigation (playback is untouched).
+                        val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+                        val mode = settings.effectiveScreenMode(large)
+                        androidx.compose.runtime.key(mode) { MainScaffold(layout, openPlayerRequests, mode) }
+                    }
                 }
                 SnackbarHost(
                     snackbar,

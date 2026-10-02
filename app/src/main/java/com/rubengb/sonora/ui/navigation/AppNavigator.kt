@@ -88,6 +88,7 @@ class AppNavigator(
             d.hasRoute(GenresRoute::class) -> GenresRoute
             d.hasRoute(PlaylistsRoute::class) -> PlaylistsRoute
             d.hasRoute(FavoritesRoute::class) -> FavoritesRoute
+            d.hasRoute(CarHomeRoute::class) -> CarHomeRoute
             else -> null
         }
     }
@@ -98,5 +99,5 @@ internal fun isTopLevelDestination(dest: androidx.navigation.NavDestination): Bo
     it.hasRoute(HomeRoute::class) || it.hasRoute(SearchRoute::class) || it.hasRoute(LibraryRoute::class) ||
         it.hasRoute(ProfileRoute::class) || it.hasRoute(SongsRoute::class) || it.hasRoute(AlbumsRoute::class) ||
         it.hasRoute(ArtistsRoute::class) || it.hasRoute(GenresRoute::class) || it.hasRoute(PlaylistsRoute::class) ||
-        it.hasRoute(FavoritesRoute::class) || it.hasRoute(OfflineRoute::class)
+        it.hasRoute(FavoritesRoute::class) || it.hasRoute(OfflineRoute::class) || it.hasRoute(CarHomeRoute::class)
 }

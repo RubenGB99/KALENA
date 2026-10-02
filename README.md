@@ -69,7 +69,7 @@ así puedes tener ambas a la vez.
    desde esa app: concédelo.
 3. Pulsa **Instalar**.
 
-Con cable y depuración USB activada también puedes usar: `adb install -r Kalena-1.9.0.apk`
+Con cable y depuración USB activada también puedes usar: `adb install -r Kalena-2.0.0.apk`
 
 ### Cómo actualizar
 
@@ -136,6 +136,7 @@ Internet (Kalena te avisa en Ajustes). La WAN es opcional: sin ella la app funci
   género, por década), estados de ánimo, «Vuelve a escuchar», «Hace tiempo que no suenan», «Aún por
   descubrir», añadidos, playlists… Todo sale de tu servidor (elige las secciones en Ajustes →
   Pantalla de inicio). Desliza hacia abajo para actualizar.
+- **Modos de pantalla** (Ajustes → Apariencia): Móvil (vertical), Tablet (horizontal, mini-reproductor a la izquierda y navegación a la derecha) y Coche (horizontal: playlists, reproductor y perfil).
 - **Barra inferior**: solo iconos; Perfil, con tu foto, siempre a la derecha; las otras tres posiciones se eligen en Ajustes →
   Barra de navegación (Inicio, Buscar, Biblioteca, Canciones, Álbumes, Artistas, Géneros, Playlists
   o Favoritos). La app se abre en la posición 1. Si Jellyfin deja de responder durante unos

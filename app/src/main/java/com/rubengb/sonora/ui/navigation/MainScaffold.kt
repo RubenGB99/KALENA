@@ -46,6 +46,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -268,7 +272,11 @@ private fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
  * screens are the blur source for every floating surface.
  */
 @Composable
-fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
+fun MainScaffold(
+    layout: LayoutClass,
+    openPlayerRequests: StateFlow<Int>,
+    mode: com.rubengb.sonora.data.settings.ScreenMode = com.rubengb.sonora.data.settings.ScreenMode.MOBILE,
+) {
     val container = LocalAppContainer.current
     val nav = rememberNavController()
     var playerExpanded by rememberSaveable { mutableStateOf(false) }
@@ -286,6 +294,11 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
 
     // Remember the tab in use before the automatic "Sin conexión" screen, to return to it.
     var tabBeforeOffline by remember { mutableStateOf<Any?>(null) }
+    // Where the app opens: the first tab, or the playlists screen in car mode (read once).
+    val startRoute = remember {
+        if (mode == com.rubengb.sonora.data.settings.ScreenMode.CAR) CarHomeRoute
+        else startRouteFor(NavSection.sanitize(container.settings.current.navSlots).first())
+    }
     val offlineMode = rememberOfflineMode()
     val showOfflineChip = rememberConnectionLost() &&
         destination?.hierarchy?.none { it.hasRoute(OfflineRoute::class) } != false
@@ -298,7 +311,7 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
                 navigator.openTab(OfflineRoute, collapsePlayer = false)
             } else if (!offlineMode && onOffline) {
                 // Back where the user was (that tab keeps its own screens, e.g. an open album).
-                val back = tabBeforeOffline ?: startRouteFor(NavSection.sanitize(container.settings.current.navSlots).first())
+                val back = tabBeforeOffline ?: startRoute
                 tabBeforeOffline = null
                 navigator.openTab(back, collapsePlayer = false)
             }
@@ -345,10 +358,68 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
                 .background(Sonora.colors.background)
                 .onSizeChanged { morph.travelPx = it.height * 0.72f },
         ) {
-            if (layout == LayoutClass.COMPACT) {
+            if (mode == com.rubengb.sonora.data.settings.ScreenMode.TABLET) {
+                // Tablet: content across the whole width; mini-player (left) and tab bar (right)
+                // side by side at the bottom.
+                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + BAR_HEIGHT + 16.dp)
+                Box(Modifier.fillMaxSize().haze(hazeState).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                    AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                }
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                        .padding(start = 20.dp, end = 20.dp, bottom = BAR_MARGIN),
+                ) {
+                    OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
+                        Box(Modifier.weight(1f)) {
+                            AnimatedVisibility(
+                                visible = miniVisible,
+                                enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
+                                exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
+                            ) {
+                                MiniPlayer(onExpand = { playerExpanded = true })
+                            }
+                        }
+                        Box(Modifier.weight(1f)) { FloatingTabBar(destination, navigator) }
+                    }
+                }
+            } else if (mode == com.rubengb.sonora.data.settings.ScreenMode.CAR) {
+                // Car: playlists, and at the bottom the mini-player with the profile next to it.
+                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + com.rubengb.sonora.ui.player.MINI_PLAYER_HEIGHT + 16.dp)
+                Box(Modifier.fillMaxSize().haze(hazeState).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                    AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                }
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                        .padding(start = 20.dp, end = 20.dp, bottom = BAR_MARGIN),
+                ) {
+                    OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
+                        Box(Modifier.weight(1f)) {
+                            AnimatedVisibility(
+                                visible = miniVisible,
+                                enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
+                                exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
+                            ) {
+                                MiniPlayer(onExpand = { playerExpanded = true })
+                            }
+                        }
+                        val onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true
+                        CarProfileButton(selected = onProfile) {
+                            navigator.openTab(if (onProfile) CarHomeRoute else ProfileRoute)
+                        }
+                    }
+                }
+            } else if (layout == LayoutClass.COMPACT) {
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + BAR_HEIGHT + miniSpace + 16.dp)
                 Box(Modifier.fillMaxSize().haze(hazeState)) {
-                    AppNavHost(nav, navigator, layout, bottomPadding)
+                    AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
                 Column(
                     Modifier
@@ -374,7 +445,7 @@ fun MainScaffold(layout: LayoutClass, openPlayerRequests: StateFlow<Int>) {
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         val bottomPadding = PaddingValues(bottom = miniSpace + navInsets.calculateBottomPadding() + 16.dp)
                         Box(Modifier.fillMaxSize().haze(hazeState)) {
-                            AppNavHost(nav, navigator, layout, bottomPadding)
+                            AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
                         OfflineChip(
                             showOfflineChip,
@@ -481,7 +552,7 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
 }
 
 @Composable
-private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: LayoutClass, padding: PaddingValues) {
+private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: LayoutClass, padding: PaddingValues, start: Any) {
     // Screen transitions in the One UI way: a new screen slides in over the current one, which
     // drifts a little to the side and dims; going back reverses it (and follows the predictive
     // back gesture). Switching tabs is a quick cross-fade. Every screen is opaque, so the two
@@ -503,7 +574,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     NavHost(
         navController = nav,
         // The first configured tab is where the app opens (read once per session).
-        startDestination = remember { startRouteFor(NavSection.sanitize(startSettings.navSlots).first()) },
+        startDestination = start,
         enterTransition = { if (reduceMotion) simpleIn else if (tab(targetState.destination)) tabIn else pushIn },
         exitTransition = { if (reduceMotion) simpleOut else if (tab(targetState.destination)) tabOut else pushOut },
         popEnterTransition = { if (reduceMotion) simpleIn else if (tab(initialState.destination)) tabIn else popIn },
@@ -539,6 +610,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             LibrarySection(layout, padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
         screen<OfflineRoute> { com.rubengb.sonora.ui.offline.OfflineScreen(padding) }
+        screen<CarHomeRoute> { com.rubengb.sonora.ui.car.CarHomeScreen(padding) }
     }
 }
 
@@ -734,5 +806,23 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
 ) {
     composable<T> { entry ->
         Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
+    }
+}
+
+/** Car mode: the profile photo next to the mini-player (opens Profile; again → back to playlists). */
+@Composable
+private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
+    val colors = Sonora.colors
+    val ring by animateColorAsState(if (selected) colors.accent else Color.Transparent, label = "carProfileRing")
+    Box(
+        Modifier
+            .size(com.rubengb.sonora.ui.player.MINI_PLAYER_HEIGHT)
+            .liquidGlass(CircleShape, elevation = 14.dp)
+            .border(2.dp, ring, CircleShape)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .semantics { contentDescription = "Perfil" },
+        contentAlignment = Alignment.Center,
+    ) {
+        com.rubengb.sonora.ui.profile.UserAvatar(size = com.rubengb.sonora.ui.player.MINI_PLAYER_HEIGHT - 10.dp, decorative = true)
     }
 }

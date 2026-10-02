@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER }
+private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -151,7 +151,8 @@ private fun SettingsHome(contentPadding: PaddingValues) {
             CategoryRow(SettingsCategory.LYRICS, "Letras sin conexión ${onOff(s.lyricsCacheEnabled)}", open)
         }
         SettingsGroup("Personalización") {
-            CategoryRow(SettingsCategory.APPEARANCE, "${s.theme.label} · ${s.palette.label} · ${s.font.label}", open); Divider()
+            val modeLabel = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600).label
+            CategoryRow(SettingsCategory.APPEARANCE, "$modeLabel · ${s.theme.label} · ${s.palette.label} · ${s.font.label}", open); Divider()
             CategoryRow(SettingsCategory.PLAYER, "${s.artworkMotion.label} · ${s.playerBackground.label}", open); Divider()
             CategoryRow(
                 SettingsCategory.NAV_BAR,
@@ -216,6 +217,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
     val session by container.sessionManager.state.collectAsStateWithLifecycle()
     val connection by container.endpoints.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf(Dialog.NONE) }
+    val screenMode = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600)
     val active = container.sessionManager.activeSession()
     val lan = active?.lanUrl?.let(VirtualHost::normalizeUserUrl)
     val wan = active?.wanUrl?.let(VirtualHost::normalizeUserUrl)
@@ -257,6 +259,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         Dialog.THEME -> ChoiceDialog(
             "Tema", ThemeMode.entries, s.theme, { it.label },
             onSelect = { t -> update { it.copy(theme = t) } }, onDismiss = { dialog = Dialog.NONE },
+        )
+        Dialog.SCREEN_MODE -> ChoiceDialog(
+            "Modo de pantalla", com.rubengb.sonora.data.settings.ScreenMode.entries, screenMode, { it.label }, { it.description },
+            onSelect = { m -> update { it.copy(screenMode = m) } }, onDismiss = { dialog = Dialog.NONE },
         )
         Dialog.HOME_HEADER -> ChoiceDialog(
             "Encabezado de Inicio", com.rubengb.sonora.data.settings.HomeHeaderStyle.entries, s.homeHeader, { it.label },
@@ -404,7 +410,16 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 }
             }
 
-            SettingsCategory.APPEARANCE -> SettingsGroup("Tema y estilo") {
+            SettingsCategory.APPEARANCE -> {
+                SettingsGroup("Pantalla") {
+                    SettingClick(
+                        "Modo de pantalla",
+                        screenMode.label,
+                        onClick = { dialog = Dialog.SCREEN_MODE },
+                        subtitle = "Móvil (vertical), Tablet o Coche (horizontal). Se mantiene al volver a abrir Kalena.",
+                    )
+                }
+                SettingsGroup("Tema y estilo") {
                 SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME })
                 Divider()
                 PaletteSetting(s) { t -> update(t) }
@@ -423,6 +438,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 )
                 Divider()
                 SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
+                }
             }
 
             SettingsCategory.PLAYER -> SettingsGroup("Aspecto del reproductor") {

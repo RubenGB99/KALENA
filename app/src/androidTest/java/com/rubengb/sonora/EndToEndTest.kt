@@ -318,6 +318,22 @@ class EndToEndTest {
             screenshot("11_back_online")
         }
 
+        // ---- Screen modes (Tablet and Coche are landscape; back to Móvil afterwards)
+        step("screen modes")
+        ui("screen modes") {
+            for ((mode, shot) in listOf(
+                com.rubengb.sonora.data.settings.ScreenMode.TABLET to "15_mode_tablet",
+                com.rubengb.sonora.data.settings.ScreenMode.CAR to "16_mode_car",
+            )) {
+                runBlocking { container.settings.update { it.copy(screenMode = mode) } }
+                Thread.sleep(4_000) // rotation + activity recreation
+                compose.waitForIdle()
+                screenshot(shot)
+            }
+        }
+        runBlocking { container.settings.update { it.copy(screenMode = com.rubengb.sonora.data.settings.ScreenMode.MOBILE) } }
+        Thread.sleep(3_000)
+
         // ---- Logout
         step("logout")
         runBlocking { container.sessionManager.logout { container.api.logout() } }
