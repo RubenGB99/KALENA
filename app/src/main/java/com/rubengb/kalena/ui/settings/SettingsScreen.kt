@@ -464,7 +464,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             }
 
             SettingsCategory.ABOUT -> SettingsGroup("Kalena") {
-                SettingClick("Versión", "${BuildConfig.VERSION_NAME} (compilación ${BuildConfig.VERSION_CODE})", onClick = {})
+                SettingClick("Versión", BuildConfig.VERSION_NAME, onClick = {})
                 val updateState by container.updates.state.collectAsStateWithLifecycle()
                 SettingClick(
                     "Buscar actualizaciones",
