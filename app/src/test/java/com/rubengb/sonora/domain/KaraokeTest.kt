@@ -1,6 +1,7 @@
 package com.rubengb.sonora.domain
 
 import com.rubengb.sonora.domain.model.LyricCue
+import com.rubengb.sonora.domain.model.LyricGap
 import com.rubengb.sonora.domain.model.LyricLine
 import com.rubengb.sonora.domain.model.Lyrics
 import com.rubengb.sonora.domain.model.LyricsSync
@@ -60,6 +61,31 @@ class KaraokeTest {
         val words = lyrics.karaokeWords(0)
         assertTrue("ends where the next word starts", words[0].endKnown)
         assertFalse("runs until the next line: a guess", words[1].endKnown)
+    }
+
+    @Test
+    fun pausesAreFoundBeforeTheFirstLineAtEmptyLinesAndInKnownSilences() {
+        val lyrics = Lyrics(
+            listOf(
+                LyricLine("Uno", 6_000, emptyList()),
+                LyricLine("", 8_000, emptyList()),
+                LyricLine("Dos", 14_000, listOf(LyricCue(0, 3, 14_000, 15_000))),
+                LyricLine("Tres", 21_000, emptyList()),
+                LyricLine("", 22_000, emptyList()),
+                LyricLine("Cuatro", 23_000, emptyList()),
+            ),
+            LyricsSync.WORD,
+            "LRC",
+        )
+        val gaps = lyrics.gaps()
+        assertEquals(
+            listOf(LyricGap(0, 0, 6_000), LyricGap(2, 8_000, 14_000), LyricGap(3, 15_000, 21_000)),
+            gaps,
+        )
+        assertEquals(gaps[1], Lyrics.gapAt(gaps, 10_000))
+        assertEquals(null, Lyrics.gapAt(gaps, 14_500))
+        // Line sync gives no word end: no pause is guessed between two lines.
+        assertTrue(Lyrics(lyrics.lines.filter { it.text.isNotBlank() }, LyricsSync.LINE, "LRC").gaps().none { it.beforeLine > 0 })
     }
 
     @Test

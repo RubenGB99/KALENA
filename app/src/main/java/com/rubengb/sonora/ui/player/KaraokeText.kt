@@ -262,3 +262,57 @@ private class KaraokePlan(
         }
     }
 }
+
+/**
+ * "•••" shown during an instrumental pause. The three dots light up one after the other as the
+ * pause goes by while the group breathes gently; just before the next line they swell a little
+ * and vanish. [dot] is the diameter of a dot.
+ */
+@Composable
+fun InterludeDots(
+    gap: com.rubengb.sonora.domain.model.LyricGap,
+    positionMs: () -> Long,
+    dot: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    dimColor: Color = Color.White.copy(alpha = 0.35f),
+    litColor: Color = Color.White,
+    motion: Boolean = true,
+) {
+    val appear = remember { Animatable(if (motion) 0f else 1f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, tween(420, easing = KalenaMotion.Decelerate)) }
+    val space = dot * 0.55f
+    Canvas(
+        modifier
+            .semantics { this.text = AnnotatedString("Instrumental") }
+            .size(width = dot * 3 + space * 2 + dot * 0.4f, height = dot * 1.6f),
+    ) {
+        val now = positionMs()
+        val duration = (gap.endMs - gap.startMs).coerceAtLeast(1L).toFloat()
+        val p = ((now - gap.startMs) / duration).coerceIn(0f, 1f)
+        val remaining = (gap.endMs - now).toFloat()
+        // Last 600 ms: swell, then shrink away.
+        val e = if (remaining < 600f) (1f - remaining / 600f).coerceIn(0f, 1f) else 0f
+        val endScale = if (e < 0.4f) 1f + 0.18f * (e / 0.4f) else 1.18f * (1f - (e - 0.4f) / 0.6f)
+        val endAlpha = if (e < 0.4f) 1f else 1f - (e - 0.4f) / 0.6f
+        val breathe = 1f + 0.07f * kotlin.math.sin(2f * Math.PI.toFloat() * (now - gap.startMs) / 2_400f)
+        val s = if (motion) breathe * endScale * (0.6f + 0.4f * appear.value) else 1f
+        val alpha = (endAlpha * appear.value).coerceIn(0f, 1f)
+        if (alpha <= 0f || s <= 0f) return@Canvas
+        val r = dot.toPx() / 2f
+        val gapPx = space.toPx()
+        val groupWidth = 6f * r + 2f * gapPx
+        val cx = r * 0.4f + groupWidth / 2f
+        scale(s, s, pivot = Offset(cx, size.height / 2f)) {
+            for (k in 0 until 3) {
+                // Each dot takes a third of the pause to fill.
+                val lit = (p * 3f - k).coerceIn(0f, 1f)
+                val color = androidx.compose.ui.graphics.lerp(dimColor, litColor, lit)
+                drawCircle(
+                    color.copy(alpha = color.alpha * alpha),
+                    radius = r,
+                    center = Offset(r * 0.4f + r + k * (2f * r + gapPx), size.height / 2f),
+                )
+            }
+        }
+    }
+}

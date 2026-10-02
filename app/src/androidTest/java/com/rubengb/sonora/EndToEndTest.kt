@@ -276,6 +276,10 @@ class EndToEndTest {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { container.player.seekTo(10_600) }
             Thread.sleep(800)
             screenshot("06d_lyrics_held_word", advanceMs = 600)
+            // Instrumental pause (empty line from 13 s to 18 s): "•••" filling up.
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { container.player.seekTo(15_500) }
+            Thread.sleep(800)
+            screenshot("06e_lyrics_pause_dots", advanceMs = 600)
             // 1.5 s without touching: the playback controls step aside.
             compose.mainClock.advanceTimeBy(2_000)
             val hidden = compose.onAllNodesWithContentDescription("Posición de reproducción").fetchSemanticsNodes().isEmpty()
@@ -288,7 +292,10 @@ class EndToEndTest {
             Log.i("SonoraE2E", "lyrics controls shown after swipe down = $shown")
             screenshot("06c_lyrics_controls_back", advanceMs = 300)
             compose.onAllNodesWithContentDescription("Ocultar letra")[0].performClick()
-            screenshot("05f_preview_held_word", advanceMs = 600)
+            screenshot("05f_preview_pause_dots", advanceMs = 600)
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { container.player.seekTo(10_600) }
+            Thread.sleep(800)
+            screenshot("05g_preview_held_word", advanceMs = 600)
             compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
         }
         ui("profile") {

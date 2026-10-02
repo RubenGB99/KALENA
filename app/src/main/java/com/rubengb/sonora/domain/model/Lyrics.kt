@@ -13,6 +13,9 @@ data class LyricCue(val startChar: Int, val endChar: Int, val startMs: Long, val
 @Serializable
 data class LyricLine(val text: String, val startMs: Long?, val cues: List<LyricCue>)
 
+/** Instrumental pause from [startMs] to [endMs], shown just before line [beforeLine]. */
+data class LyricGap(val beforeLine: Int, val startMs: Long, val endMs: Long)
+
 /** A word of a lyric line and when it is sung. */
 data class KaraokeWord(
     val startChar: Int,
@@ -39,6 +42,36 @@ data class Lyrics(
             if (start <= positionMs) result = i else break
         }
         return result
+    }
+
+    /**
+     * Instrumental pauses, shown as "•••" while they last: before the first sung line when it
+     * starts late, where the lyrics have empty (instrumental) lines, and — when the end of the
+     * last word is known — in long silences between two lines.
+     */
+    fun gaps(): List<LyricGap> {
+        if (sync == LyricsSync.NONE) return emptyList()
+        val sung = lines.indices.filter { lines[it].text.isNotBlank() && lines[it].startMs != null }
+        if (sung.isEmpty()) return emptyList()
+        val out = ArrayList<LyricGap>()
+        val first = sung.first()
+        val firstStart = lines[first].startMs!!
+        if (firstStart >= INTRO_GAP_MS) out += LyricGap(first, 0L, firstStart)
+        for ((a, b) in sung.zipWithNext()) {
+            val nextStart = lines[b].startMs!!
+            val blankStart = (a + 1 until b).firstNotNullOfOrNull { i -> lines[i].takeIf { it.text.isBlank() }?.startMs }
+            val start: Long
+            val minimum: Long
+            if (blankStart != null) {
+                start = blankStart
+                minimum = BLANK_GAP_MS
+            } else {
+                start = karaokeWords(a).lastOrNull()?.takeIf { it.endKnown }?.endMs ?: continue
+                minimum = SILENT_GAP_MS
+            }
+            if (start >= lines[a].startMs!! && nextStart - start >= minimum) out += LyricGap(b, start, nextStart)
+        }
+        return out
     }
 
     /** True when karaoke timings have to be estimated (lyrics synced by line only). */
@@ -78,6 +111,15 @@ data class Lyrics(
     }
 
     companion object {
+        /** Shortest pauses shown as "•••": before the first line, at empty lines, in silences. */
+        const val INTRO_GAP_MS = 4_000L
+        const val BLANK_GAP_MS = 3_000L
+        const val SILENT_GAP_MS = 4_000L
+
+        /** The pause playing at [positionMs], if any. */
+        fun gapAt(gaps: List<LyricGap>, positionMs: Long): LyricGap? =
+            gaps.firstOrNull { positionMs >= it.startMs && positionMs < it.endMs }
+
         /**
          * How far into the line the singing is, in characters (fractional): every character
          * before it is "sung". Used to paint the karaoke fill smoothly inside the current word.

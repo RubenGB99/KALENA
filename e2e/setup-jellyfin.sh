@@ -23,7 +23,9 @@ done
 cat > "$MEDIA/Test Artist/Test Album/01 Track 1.lrc" <<'LRC'
 [00:01.00]<00:01.00>Hola <00:02.00>mundo
 [00:05.00]<00:05.00>Segunda <00:06.00>línea
-[00:09.00]<00:09.00>Muy <00:09.40>largooo <00:12.00>ya
+[00:09.00]<00:09.00>Muy <00:09.40>largooo <00:12.00>ya <00:12.60>
+[00:13.00]
+[00:18.00]<00:18.00>Fin
 LRC
 # 24-bit / 96 kHz file to verify Hi-Res detection
 ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=880:duration=30" \

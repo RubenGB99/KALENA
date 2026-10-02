@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FormatQuote
@@ -100,6 +101,22 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
     }
 }
 
+/** Size of the lyrics text for the text-size setting. */
+private fun baseSizeFor(textScale: Float) = (26 * textScale).sp
+
+/** What the lyrics list shows: a line, or the "•••" of an instrumental pause. */
+private sealed interface LyricEntry {
+    val key: String
+
+    data class Line(val index: Int) : LyricEntry {
+        override val key get() = "l$index"
+    }
+
+    data class Pause(val gap: com.rubengb.sonora.domain.model.LyricGap) : LyricEntry {
+        override val key get() = "g${gap.beforeLine}"
+    }
+}
+
 @Composable
 private fun SyncedLyrics(
     lyrics: Lyrics,
@@ -123,6 +140,24 @@ private fun SyncedLyrics(
         }
     }
     val activeIndex by remember(lyrics) { derivedStateOf { lyrics.activeLineIndex(position) } }
+    // Instrumental pauses ("•••") sit between the lines they separate; empty lines are not shown.
+    val gaps = remember(lyrics) { lyrics.gaps() }
+    val entries = remember(lyrics, gaps) {
+        buildList {
+            lyrics.lines.forEachIndexed { i, line ->
+                gaps.firstOrNull { it.beforeLine == i }?.let { add(LyricEntry.Pause(it)) }
+                if (lyrics.sync == LyricsSync.NONE || line.text.isNotBlank()) add(LyricEntry.Line(i))
+            }
+        }
+    }
+    val activeGap by remember(lyrics) { derivedStateOf { Lyrics.gapAt(gaps, position) } }
+    // Entry the view follows: the pause playing, or the last line that has been reached.
+    val followed by remember(lyrics) {
+        derivedStateOf {
+            activeGap?.let { g -> entries.indexOfFirst { it is LyricEntry.Pause && it.gap == g } }
+                ?: entries.indexOfLast { it is LyricEntry.Line && it.index <= activeIndex }
+        }
+    }
     var userScrollAt by remember { mutableLongStateOf(0L) }
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
@@ -130,13 +165,14 @@ private fun SyncedLyrics(
         }
     }
     val density = LocalDensity.current
-    LaunchedEffect(activeIndex) {
-        if (lyrics.sync == LyricsSync.NONE || activeIndex < 0) return@LaunchedEffect
+    LaunchedEffect(followed) {
+        if (lyrics.sync == LyricsSync.NONE || followed < 0) return@LaunchedEffect
         if (System.currentTimeMillis() - userScrollAt < 4_000) return@LaunchedEffect
         val offset = with(density) { -140.dp.roundToPx() }
-        if (reduceMotion) listState.scrollToItem(activeIndex, offset) else listState.animateScrollToItem(activeIndex, offset)
+        if (reduceMotion) listState.scrollToItem(followed, offset) else listState.animateScrollToItem(followed, offset)
     }
-    val baseSize = (26 * textScale).sp
+    val dotSize = with(density) { (baseSizeFor(textScale).toPx() * 0.42f).toDp() }
+    val baseSize = baseSizeFor(textScale)
 
     Column(modifier.fillMaxSize()) {
         LazyColumn(
@@ -149,7 +185,29 @@ private fun SyncedLyrics(
                 bottom = contentPadding.calculateBottomPadding() + 160.dp,
             ),
         ) {
-            itemsIndexed(lyrics.lines) { index, line ->
+            items(entries.size, key = { entries[it].key }) { e ->
+                val entry = entries[e]
+                if (entry is LyricEntry.Pause) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = activeGap == entry.gap,
+                        enter = androidx.compose.animation.expandVertically(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) +
+                            androidx.compose.animation.fadeIn(com.rubengb.sonora.ui.theme.KalenaMotion.enter()),
+                        exit = androidx.compose.animation.shrinkVertically(com.rubengb.sonora.ui.theme.KalenaMotion.exit()) +
+                            androidx.compose.animation.fadeOut(com.rubengb.sonora.ui.theme.KalenaMotion.exit()),
+                        label = "interlude",
+                    ) {
+                        InterludeDots(
+                            gap = entry.gap,
+                            positionMs = { position },
+                            dot = dotSize,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            motion = !Sonora.visual.reduceMotion,
+                        )
+                    }
+                    return@items
+                }
+                val index = (entry as LyricEntry.Line).index
+                val line = lyrics.lines[index]
                 if (lyrics.sync == LyricsSync.NONE) {
                     Text(
                         line.text,
@@ -159,8 +217,9 @@ private fun SyncedLyrics(
                     )
                 } else {
                     // With highlighting off every line looks the same (the view still follows the song).
-                    val isActive = highlight && index == activeIndex
-                    val isPast = highlight && index < activeIndex
+                    val inPause = activeGap != null
+                    val isActive = highlight && !inPause && index == activeIndex
+                    val isPast = highlight && (index < activeIndex || (inPause && index == activeIndex))
                     SyncedLine(
                         line = line,
                         isActive = isActive,
@@ -324,8 +383,11 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
         }
     }
     val karaoke = settings.lyricsKaraoke && l.sync != LyricsSync.NONE
+    // During an instrumental pause the preview shows the "•••" instead of the last line.
+    val gaps = remember(l) { l.gaps() }
+    val pause by remember(l) { derivedStateOf { Lyrics.gapAt(gaps, position) } }
     androidx.compose.animation.AnimatedContent(
-        targetState = l to index,
+        targetState = Triple(l, index, pause),
         transitionSpec = {
             (androidx.compose.animation.fadeIn(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) +
                 androidx.compose.animation.slideInVertically(com.rubengb.sonora.ui.theme.KalenaMotion.enter()) { it / 3 }) togetherWith
@@ -337,10 +399,18 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
             .clickable(role = Role.Button, onClickLabel = "Ver letra completa", onClick = onOpen)
             .padding(vertical = 4.dp),
         label = "lyricsPreview",
-    ) { (shown, i) ->
+    ) { (shown, i, gap) ->
         val line = shown.lines.getOrNull(i)?.text.orEmpty()
         val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-        if (karaoke) {
+        if (gap != null) {
+            InterludeDots(
+                gap = gap,
+                positionMs = { position },
+                dot = with(LocalDensity.current) { (style.fontSize.toPx() * 0.42f).toDp() },
+                dimColor = Color.White.copy(alpha = 0.45f),
+                motion = !Sonora.visual.reduceMotion,
+            )
+        } else if (karaoke) {
             val words = remember(shown, i) { shown.karaokeWords(i) }
             KaraokeText(
                 text = line,
