@@ -1,0 +1,436 @@
+package com.rubengb.kalena.ui.player
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.kalena.data.repository.LyricsResult
+import com.rubengb.kalena.domain.model.LyricLine
+import com.rubengb.kalena.domain.model.Lyrics
+import com.rubengb.kalena.domain.model.LyricsSync
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.components.LoadingState
+import com.rubengb.kalena.ui.components.LyricsSkeleton
+import com.rubengb.kalena.ui.components.MessageState
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.theme.Sonora
+
+/**
+ * Premium lyrics view. Line sync uses Jellyfin's line timestamps; word-by-word highlighting is
+ * only used when Jellyfin returned real per-word cues. Tapping a synced line seeks to it.
+ */
+@Composable
+fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
+    val container = LocalAppContainer.current
+    var result by remember(song.id) { mutableStateOf<LyricsResult?>(null) }
+    LaunchedEffect(song.id) { result = container.lyrics.lyricsFor(song) }
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+
+    when (val r = result) {
+        null -> LyricsSkeleton(modifier.padding(horizontal = 8.dp))
+        is LyricsResult.NotFound -> MessageState(
+            Icons.Rounded.FormatQuote,
+            "Sin letra",
+            if (settings.externalLyrics) "Ni Jellyfin ni la fuente externa tienen la letra de esta canción."
+            else "Jellyfin no tiene la letra de esta canción. Puedes añadir archivos .lrc junto a tus canciones o activar una fuente externa en Ajustes.",
+            null,
+            null,
+            modifier,
+        )
+        is LyricsResult.Error -> MessageState(Icons.Rounded.FormatQuote, "No se pudo cargar la letra", r.error.message, "Reintentar", {
+            container.lyrics.invalidate(song.id)
+            result = null
+        }, modifier)
+        is LyricsResult.Found -> SyncedLyrics(
+            lyrics = r.lyrics,
+            textScale = settings.lyricsTextScale,
+            reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
+            highlight = settings.lyricsHighlight,
+            karaoke = settings.lyricsKaraoke,
+            positionNow = { container.player.currentPositionNow() },
+            isPlaying = { container.player.state.value.isPlaying },
+            onSeek = { container.player.seekTo(it) },
+            modifier = modifier,
+            contentPadding = contentPadding,
+        )
+    }
+}
+
+/** Size of the lyrics text for the text-size setting. */
+private fun baseSizeFor(textScale: Float) = (26 * textScale).sp
+
+/** What the lyrics list shows: a line, or the "•••" of an instrumental pause. */
+private sealed interface LyricEntry {
+    val key: String
+
+    data class Line(val index: Int) : LyricEntry {
+        override val key get() = "l$index"
+    }
+
+    data class Pause(val gap: com.rubengb.kalena.domain.model.LyricGap) : LyricEntry {
+        override val key get() = "g${gap.beforeLine}"
+    }
+}
+
+@Composable
+private fun SyncedLyrics(
+    lyrics: Lyrics,
+    textScale: Float,
+    reduceMotion: Boolean,
+    highlight: Boolean,
+    karaoke: Boolean,
+    positionNow: () -> Long,
+    isPlaying: () -> Boolean,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier,
+    contentPadding: PaddingValues,
+) {
+    val listState = rememberLazyListState()
+    // Frame-accurate position only while this panel is visible.
+    var position by remember { mutableLongStateOf(positionNow()) }
+    LaunchedEffect(lyrics) {
+        while (true) {
+            withFrameMillis { position = positionNow() }
+            if (!isPlaying()) kotlinx.coroutines.delay(250)
+        }
+    }
+    val activeIndex by remember(lyrics) { derivedStateOf { lyrics.activeLineIndex(position) } }
+    // Instrumental pauses ("•••") sit between the lines they separate; empty lines are not shown.
+    val gaps = remember(lyrics) { lyrics.gaps() }
+    val entries = remember(lyrics, gaps) {
+        buildList {
+            lyrics.lines.forEachIndexed { i, line ->
+                gaps.firstOrNull { it.beforeLine == i }?.let { add(LyricEntry.Pause(it)) }
+                if (lyrics.sync == LyricsSync.NONE || line.text.isNotBlank()) add(LyricEntry.Line(i))
+            }
+        }
+    }
+    val activeGap by remember(lyrics) { derivedStateOf { Lyrics.gapAt(gaps, position) } }
+    // Entry the view follows: the pause playing, or the last line that has been reached.
+    val followed by remember(lyrics) {
+        derivedStateOf {
+            activeGap?.let { g -> entries.indexOfFirst { it is LyricEntry.Pause && it.gap == g } }
+                ?: entries.indexOfLast { it is LyricEntry.Line && it.index <= activeIndex }
+        }
+    }
+    var userScrollAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) userScrollAt = System.currentTimeMillis()
+        }
+    }
+    val density = LocalDensity.current
+    LaunchedEffect(followed) {
+        if (lyrics.sync == LyricsSync.NONE || followed < 0) return@LaunchedEffect
+        if (System.currentTimeMillis() - userScrollAt < 4_000) return@LaunchedEffect
+        val offset = with(density) { -140.dp.roundToPx() }
+        if (reduceMotion) listState.scrollToItem(followed, offset) else listState.animateScrollToItem(followed, offset)
+    }
+    val dotSize = with(density) { (baseSizeFor(textScale).toPx() * 0.42f).toDp() }
+    val baseSize = baseSizeFor(textScale)
+
+    Column(modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(
+                start = 24.dp,
+                end = 24.dp,
+                top = contentPadding.calculateTopPadding() + 24.dp,
+                bottom = contentPadding.calculateBottomPadding() + 160.dp,
+            ),
+        ) {
+            items(entries.size, key = { entries[it].key }) { e ->
+                val entry = entries[e]
+                if (entry is LyricEntry.Pause) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = activeGap == entry.gap,
+                        enter = androidx.compose.animation.expandVertically(com.rubengb.kalena.ui.theme.KalenaMotion.enter()) +
+                            androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.KalenaMotion.enter()),
+                        exit = androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.KalenaMotion.exit()) +
+                            androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.KalenaMotion.exit()),
+                        label = "interlude",
+                    ) {
+                        InterludeDots(
+                            gap = entry.gap,
+                            positionMs = { position },
+                            dot = dotSize,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            motion = !Sonora.visual.reduceMotion,
+                        )
+                    }
+                    return@items
+                }
+                val index = (entry as LyricEntry.Line).index
+                val line = lyrics.lines[index]
+                if (lyrics.sync == LyricsSync.NONE) {
+                    Text(
+                        line.text,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = (20 * textScale).sp, lineHeight = (28 * textScale).sp),
+                        color = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier.padding(vertical = 2.dp),
+                    )
+                } else {
+                    // With highlighting off every line looks the same (the view still follows the song).
+                    val inPause = activeGap != null
+                    val isActive = highlight && !inPause && index == activeIndex
+                    val isPast = highlight && (index < activeIndex || (inPause && index == activeIndex))
+                    SyncedLine(
+                        line = line,
+                        isActive = isActive,
+                        isPast = isPast,
+                        karaokeWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.karaokeWords(index) } else null,
+                        wordSync = lyrics.sync == LyricsSync.WORD,
+                        positionProvider = { position },
+                        fontSize = baseSize,
+                        reduceMotion = reduceMotion,
+                        onClick = { line.startMs?.let(onSeek) },
+                        uniform = !highlight,
+                    )
+                }
+            }
+        }
+        Text(
+            buildString {
+                append("Letra: ").append(lyrics.source)
+                append(
+                    when (lyrics.sync) {
+                        LyricsSync.WORD -> " · sincronizada palabra por palabra"
+                        LyricsSync.LINE -> " · sincronizada por líneas"
+                        LyricsSync.NONE -> " · sin sincronizar"
+                    }
+                )
+                if (karaoke && lyrics.karaokeIsApproximate) append(" · karaoke aproximado")
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.5f),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun SyncedLine(
+    line: LyricLine,
+    isActive: Boolean,
+    isPast: Boolean,
+    karaokeWords: List<com.rubengb.kalena.domain.model.KaraokeWord>?,
+    wordSync: Boolean,
+    positionProvider: () -> Long,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    reduceMotion: Boolean,
+    onClick: () -> Unit,
+    uniform: Boolean = false,
+) {
+    val targetAlpha = when {
+        isActive -> 1f
+        isPast -> 0.35f
+        else -> 0.45f
+    }.let { if (uniform) 0.85f else it }
+    val color by animateColorAsState(Color.White.copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")
+    val scale by animateFloatAsState(if (isActive && !reduceMotion) 1.04f else 1f, tween(350), label = "lineScale")
+    val text: AnnotatedString = if (isActive && wordSync && line.cues.isNotEmpty()) {
+        wordHighlighted(line, positionProvider())
+    } else AnnotatedString(line.text.ifBlank { "♪" })
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = line.startMs != null, role = Role.Button, onClickLabel = "Ir a esta línea", onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val lineStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold)
+        if (!karaokeWords.isNullOrEmpty()) {
+            // Karaoke: the line lights up word by word with the voice.
+            KaraokeText(
+                text = line.text,
+                sungChars = { Lyrics.sungChars(karaokeWords, line.text.length, positionProvider()) },
+                style = lineStyle,
+                modifier = Modifier.scale(scale),
+                dimColor = Color.White.copy(alpha = 0.42f),
+                words = karaokeWords,
+                positionMs = positionProvider,
+                motion = !Sonora.visual.reduceMotion,
+            )
+        } else {
+            Text(
+                text,
+                style = lineStyle,
+                color = if (isActive && wordSync && line.cues.isNotEmpty()) Color.Unspecified else color,
+                modifier = Modifier.scale(scale),
+            )
+        }
+    }
+    Spacer(Modifier.height(2.dp))
+}
+
+/** Words already sung are bright, the current word fills progressively, the rest are dimmed. */
+private fun wordHighlighted(line: LyricLine, position: Long): AnnotatedString = buildAnnotatedString {
+    val text = line.text
+    var cursor = 0
+    val dim = SpanStyle(color = Color.White.copy(alpha = 0.40f))
+    val bright = SpanStyle(color = Color.White)
+    for (cue in line.cues.sortedBy { it.startChar }) {
+        if (cue.startChar > cursor) withStyle(if (position >= cue.startMs) bright else dim) { append(text.substring(cursor, cue.startChar)) }
+        val word = text.substring(cue.startChar, cue.endChar)
+        val end = cue.endMs ?: (cue.startMs + 600)
+        when {
+            position >= end -> withStyle(bright) { append(word) }
+            position < cue.startMs -> withStyle(dim) { append(word) }
+            else -> {
+                val progress = ((position - cue.startMs).toFloat() / (end - cue.startMs).coerceAtLeast(1)).coerceIn(0f, 1f)
+                val split = (word.length * progress).toInt().coerceIn(0, word.length)
+                withStyle(bright) { append(word.substring(0, split)) }
+                withStyle(SpanStyle(color = Color.White.copy(alpha = 0.40f + 0.6f * progress))) { append(word.substring(split)) }
+            }
+        }
+        cursor = cue.endChar
+    }
+    if (cursor < text.length) withStyle(dim) { append(text.substring(cursor)) }
+}
+
+/**
+ * Lyrics for the preview under the cover, for [song]: kept from the previous song until the new
+ * ones arrive (so the layout does not jump while they load), null when the song has none.
+ * Returns the song id they belong to together with the lyrics.
+ */
+@Composable
+fun rememberPreviewLyrics(song: Song): Pair<String, Lyrics>? {
+    val container = LocalAppContainer.current
+    var current by remember { mutableStateOf<Pair<String, Lyrics>?>(null) }
+    LaunchedEffect(song.id) {
+        val found = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
+            ?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
+        current = found?.let { song.id to it }
+    }
+    return current
+}
+
+/**
+ * Small preview of the lyrics under the cover of the full player: the line being sung (the
+ * first one when the lyrics are not synced), up to two text lines so long phrases are readable,
+ * on the player background itself, lighting up word by word in karaoke mode. Tapping it opens
+ * the full lyrics. Uses the same lyrics (and offline cache) as the lyrics panel.
+ */
+@Composable
+fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val l = lyrics
+    // Frame-accurate position while the preview is visible (smooth karaoke fill).
+    var position by remember { mutableLongStateOf(container.player.currentPositionNow()) }
+    LaunchedEffect(l) {
+        while (true) {
+            withFrameMillis { position = container.player.currentPositionNow() }
+            if (!container.player.state.value.isPlaying) kotlinx.coroutines.delay(250)
+        }
+    }
+    val index by remember(l) {
+        derivedStateOf {
+            if (l.sync == LyricsSync.NONE) l.lines.indexOfFirst { it.text.isNotBlank() }
+            else {
+                val active = l.activeLineIndex(position).coerceAtLeast(0)
+                // Instrumental gaps (blank lines) keep showing the line that was sung.
+                (active downTo 0).firstOrNull { l.lines[it].text.isNotBlank() }
+                    ?: l.lines.indexOfFirst { it.text.isNotBlank() }
+            }
+        }
+    }
+    val karaoke = settings.lyricsKaraoke && l.sync != LyricsSync.NONE
+    // During an instrumental pause the preview shows the "•••" instead of the last line.
+    val gaps = remember(l) { l.gaps() }
+    val pause by remember(l) { derivedStateOf { Lyrics.gapAt(gaps, position) } }
+    androidx.compose.animation.AnimatedContent(
+        targetState = Triple(l, index, pause),
+        transitionSpec = {
+            (androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.KalenaMotion.enter()) +
+                androidx.compose.animation.slideInVertically(com.rubengb.kalena.ui.theme.KalenaMotion.enter()) { it / 3 }) togetherWith
+                (androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.KalenaMotion.exit(160)) +
+                    androidx.compose.animation.slideOutVertically(com.rubengb.kalena.ui.theme.KalenaMotion.exit(160)) { -it / 3 })
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = "Ver letra completa", onClick = onOpen)
+            .padding(vertical = 4.dp),
+        label = "lyricsPreview",
+    ) { (shown, i, gap) ->
+        val line = shown.lines.getOrNull(i)?.text.orEmpty()
+        val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+        if (gap != null) {
+            InterludeDots(
+                gap = gap,
+                positionMs = { position },
+                dot = with(LocalDensity.current) { (style.fontSize.toPx() * 0.42f).toDp() },
+                dimColor = Color.White.copy(alpha = 0.45f),
+                motion = !Sonora.visual.reduceMotion,
+            )
+        } else if (karaoke) {
+            val words = remember(shown, i) { shown.karaokeWords(i) }
+            KaraokeText(
+                text = line,
+                sungChars = { Lyrics.sungChars(words, line.length, position) },
+                style = style,
+                maxLines = 2,
+                dimColor = Color.White.copy(alpha = 0.45f),
+                words = words,
+                positionMs = { position },
+                motion = !Sonora.visual.reduceMotion,
+            )
+        } else {
+            Text(
+                line,
+                style = style,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+

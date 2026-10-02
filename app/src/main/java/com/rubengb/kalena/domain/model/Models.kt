@@ -1,0 +1,101 @@
+package com.rubengb.kalena.domain.model
+
+import kotlinx.serialization.Serializable
+
+/** Reference to an image stored in Jellyfin (item id + cache tag). */
+@Serializable
+data class ArtworkRef(val itemId: String, val tag: String?, val type: String = "Primary")
+
+@Serializable
+data class ArtistRef(val id: String?, val name: String)
+
+@Serializable
+data class Song(
+    val id: String,
+    val title: String,
+    val artists: List<ArtistRef>,
+    val albumArtist: String?,
+    val album: String?,
+    val albumId: String?,
+    val durationMs: Long,
+    val trackNumber: Int?,
+    val discNumber: Int?,
+    val year: Int?,
+    val artwork: ArtworkRef?,
+    val isFavorite: Boolean,
+    val playCount: Int,
+    val container: String?,
+    /** ReplayGain-style track gain in dB, as reported by Jellyfin (null when unknown). */
+    val trackGainDb: Float?,
+    /** Album gain in dB (Jellyfin 12+). */
+    val albumGainDb: Float?,
+    val hasLyrics: Boolean?,
+    val genres: List<String> = emptyList(),
+    /** Entry id inside a playlist (needed to remove/move the entry). */
+    val playlistItemId: String? = null,
+) {
+    val artistLine: String
+        get() = artists.joinToString(", ") { it.name }.ifBlank { albumArtist.orEmpty() }
+
+    val primaryArtist: ArtistRef? get() = artists.firstOrNull { it.id != null } ?: artists.firstOrNull()
+}
+
+data class Album(
+    val id: String,
+    val title: String,
+    val artists: List<ArtistRef>,
+    val year: Int?,
+    val genres: List<String>,
+    val songCount: Int?,
+    val durationMs: Long?,
+    val artwork: ArtworkRef?,
+    val isFavorite: Boolean,
+    val dateAdded: String?,
+    val overview: String? = null,
+) {
+    val artistLine: String get() = artists.joinToString(", ") { it.name }
+}
+
+data class Artist(
+    val id: String,
+    val name: String,
+    val artwork: ArtworkRef?,
+    val backdrop: ArtworkRef?,
+    val overview: String?,
+    val isFavorite: Boolean,
+    val genres: List<String> = emptyList(),
+    val albumCount: Int? = null,
+    val songCount: Int? = null,
+)
+
+data class Genre(val id: String, val name: String, val artwork: ArtworkRef?, val songCount: Int?, val albumCount: Int?)
+
+data class Playlist(
+    val id: String,
+    val name: String,
+    val songCount: Int?,
+    val durationMs: Long?,
+    val artwork: ArtworkRef?,
+    val localCoverPath: String? = null,
+    val canDelete: Boolean = false,
+)
+
+data class UserProfile(
+    val id: String,
+    val name: String,
+    val imageTag: String?,
+    val isAdministrator: Boolean,
+    val lastLogin: String?,
+)
+
+data class LibraryCounts(val songs: Int, val albums: Int, val artists: Int)
+
+/** How a release is presented on an artist page. */
+enum class ReleaseKind { ALBUM, EP, SINGLE }
+
+/** Where playback was started from; drives contextual behaviour (smart normalization, mixes). */
+@Serializable
+data class PlaybackContext(val type: ContextType, val id: String? = null, val title: String? = null)
+
+@Serializable
+enum class ContextType { ALBUM, ARTIST, PLAYLIST, GENRE, SONG, LIBRARY, FAVORITES, SEARCH, MIX, QUEUE }

@@ -1,0 +1,127 @@
+package com.rubengb.kalena.ui
+
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.kalena.di.AppContainer
+import com.rubengb.kalena.data.session.SessionState
+import com.rubengb.kalena.ui.login.LoginScreen
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalMessenger
+import com.rubengb.kalena.ui.navigation.MainScaffold
+import com.rubengb.kalena.ui.navigation.Messenger
+import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.SonoraTheme
+import com.rubengb.kalena.ui.theme.VisualPrefs
+import com.rubengb.kalena.ui.theme.fontFamilyFor
+import com.rubengb.kalena.ui.theme.rememberArtworkColors
+import com.rubengb.kalena.data.settings.AccentPalette
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+@Composable
+fun SonoraRoot(
+    container: AppContainer,
+    layout: LayoutClass,
+    openPlayerRequests: StateFlow<Int>,
+    onDarkTheme: (Boolean) -> Unit,
+) {
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val session by container.sessionManager.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val systemReduceMotion = remember {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+    val importedFonts by container.fonts.fonts.collectAsStateWithLifecycle()
+    val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
+    val accents: List<Color> = when (settings.palette) {
+        AccentPalette.ARTWORK -> {
+            val playing by container.player.state.collectAsStateWithLifecycle()
+            val art = rememberArtworkColors(playing.current?.artwork)
+            listOf(art.vibrant, lerp(art.vibrant, art.dominant, 0.45f).copy(alpha = 1f), lerp(art.dominant, Color.White, 0.35f))
+        }
+        AccentPalette.CUSTOM -> settings.customColors.map { Color(it) }
+        AccentPalette.WALLPAPER -> if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val scheme = androidx.compose.material3.dynamicDarkColorScheme(context)
+            listOf(scheme.primary, scheme.tertiary, scheme.secondary)
+        } else AccentPalette.SUNSET.colors.map { Color(it) }
+        else -> settings.palette.colors.map { Color(it) }
+    }
+    SonoraTheme(
+        themeMode = settings.theme,
+        visual = VisualPrefs(
+            glassIntensity = settings.glassIntensity,
+            dynamicBackground = settings.dynamicBackground,
+            reduceMotion = settings.reduceMotion || systemReduceMotion,
+        ),
+        accents = accents,
+        fontFamily = fontFamily,
+    ) {
+        val dark = Sonora.colors.isDark
+        LaunchedEffect(dark) { onDarkTheme(dark) }
+        val snackbar = remember { SnackbarHostState() }
+        val scope = rememberCoroutineScope()
+        val messenger = remember {
+            Messenger { message ->
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(message)
+                }
+            }
+        }
+        LaunchedEffect(Unit) {
+            container.playerState.notices.collect { messenger.show(it.message) }
+        }
+        CompositionLocalProvider(LocalAppContainer provides container, LocalMessenger provides messenger) {
+            Box(Modifier.fillMaxSize().background(Sonora.colors.background)) {
+                when (val s = session) {
+                    SessionState.Loading -> Splash()
+                    SessionState.LoggedOut -> LoginScreen(expired = null)
+                    is SessionState.Expired -> LoginScreen(expired = s.session)
+                    is SessionState.Active -> {
+                        // A new screen mode builds its own shell and navigation (playback is untouched).
+                        val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+                        val mode = settings.effectiveScreenMode(large)
+                        androidx.compose.runtime.key(mode) { MainScaffold(layout, openPlayerRequests, mode) }
+                    }
+                }
+                SnackbarHost(
+                    snackbar,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = if (session is SessionState.Active) 160.dp else 16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Splash() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        com.rubengb.kalena.ui.components.AuroraBackground(Modifier.fillMaxSize())
+        com.rubengb.kalena.ui.components.SonoraWordmark(large = true)
+    }
+}

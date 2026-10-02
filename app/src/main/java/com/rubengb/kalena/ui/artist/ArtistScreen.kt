@@ -1,0 +1,218 @@
+package com.rubengb.kalena.ui.artist
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rubengb.kalena.core.Outcome
+import com.rubengb.kalena.core.outcome
+import com.rubengb.kalena.data.repository.ArtistDetail
+import com.rubengb.kalena.data.repository.LibraryRepository
+import com.rubengb.kalena.data.sync.LibraryEvent
+import com.rubengb.kalena.data.sync.SyncManager
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.PlaybackContext
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.player.PlayerConnection
+import com.rubengb.kalena.ui.components.AlbumCard
+import com.rubengb.kalena.ui.components.ArtistCard
+import com.rubengb.kalena.ui.components.Carousel
+import com.rubengb.kalena.ui.components.DetailHero
+import com.rubengb.kalena.ui.components.DetailState
+import com.rubengb.kalena.ui.components.ErrorState
+import com.rubengb.kalena.ui.components.FavoriteIconButton
+import com.rubengb.kalena.ui.components.LoadingState
+import com.rubengb.kalena.ui.components.DetailSkeleton
+import com.rubengb.kalena.ui.components.PlayButton
+import com.rubengb.kalena.ui.components.SectionHeader
+import com.rubengb.kalena.ui.components.ShuffleButton
+import com.rubengb.kalena.ui.components.SongActionsSheet
+import com.rubengb.kalena.ui.components.SongRow
+import com.rubengb.kalena.ui.components.loadInto
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalMessenger
+import com.rubengb.kalena.ui.navigation.LocalNavigator
+import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
+import com.rubengb.kalena.ui.navigation.rememberIsFavorite
+import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.rememberArtworkColors
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+class ArtistViewModel(
+    private val library: LibraryRepository,
+    private val player: PlayerConnection,
+    sync: SyncManager,
+    private val artistId: String,
+) : ViewModel() {
+    private val _state = MutableStateFlow(DetailState<ArtistDetail>())
+    val state: StateFlow<DetailState<ArtistDetail>> = _state.asStateFlow()
+    private var job: Job? = null
+
+    init {
+        load()
+        viewModelScope.launch {
+            sync.events.collect { if (it is LibraryEvent.Changed || it == LibraryEvent.FullRefresh) load() }
+        }
+    }
+
+    fun load() {
+        job = viewModelScope.loadInto(_state, job) { library.artist(artistId) }
+    }
+
+    /** "Play" on an artist plays the whole available catalogue, in album order or shuffled. */
+    fun playCatalogue(shuffle: Boolean, name: String, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = outcome { library.artistSongs(artistId, shuffle) }) {
+                is Outcome.Success -> if (r.value.isEmpty()) onError("Este artista no tiene canciones disponibles")
+                else player.play(r.value, 0, PlaybackContext(ContextType.ARTIST, artistId, name), shuffle = shuffle)
+                is Outcome.Failure -> onError(r.error.message)
+            }
+        }
+    }
+}
+
+@Composable
+fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Boolean = true) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val messenger = LocalMessenger.current
+    val vm: ArtistViewModel = viewModel(key = "artist_$artistId") { ArtistViewModel(container.library, container.player, container.sync, artistId) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val player by container.player.state.collectAsStateWithLifecycle()
+    val favorites by container.favorites.overrides.collectAsStateWithLifecycle()
+    val toggleFavorite = rememberFavoriteToggler()
+    var sheetSong by remember { mutableStateOf<Song?>(null) }
+    var showFullBio by remember { mutableStateOf(false) }
+    sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
+
+    val detail = state.data
+    when {
+        detail == null && state.loading -> DetailSkeleton(circular = true)
+        detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
+        else -> {
+            val artist = detail.artist
+            val colors = rememberArtworkColors(artist.backdrop ?: artist.artwork)
+            val isFav = rememberIsFavorite(artist.id, artist.isFavorite)
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+                item(key = "hero") {
+                    DetailHero(
+                        artwork = artist.artwork,
+                        colors = colors,
+                        title = artist.name,
+                        subtitle = artist.genres.take(3).joinToString(" · ").ifBlank { null },
+                        meta = listOfNotNull(
+                            detail.albums.size.takeIf { it > 0 }?.let { "$it álbumes" },
+                            detail.singlesAndEps.size.takeIf { it > 0 }?.let { "$it singles y EPs" },
+                        ).joinToString(" · "),
+                        onBack = if (showBack) navigator::back else null,
+                        circular = true,
+                        placeholderIcon = Icons.Rounded.Person,
+                        topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
+                    ) {
+                        PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                        ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                    }
+                }
+                if (detail.topSongs.isNotEmpty()) {
+                    val anyPlays = detail.topSongs.any { it.playCount > 0 }
+                    item(key = "top_header") {
+                        SectionHeader(
+                            if (anyPlays) "Tus más escuchadas" else "Canciones",
+                            subtitle = if (anyPlays) "Según tus reproducciones en Jellyfin" else null,
+                        )
+                    }
+                    itemsIndexed(detail.topSongs, key = { _, s -> "top_" + s.id }) { index, song ->
+                        val fav = favorites[song.id] ?: song.isFavorite
+                        SongRow(
+                            song = song,
+                            onClick = {
+                                container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
+                            },
+                            onMore = { sheetSong = song },
+                            isCurrent = player.current?.id == song.id,
+                            isPlaying = player.isPlaying,
+                            isFavorite = fav,
+                            subtitle = song.album ?: song.artistLine,
+                            onQueue = { container.player.addToQueue(listOf(song)) },
+                            onToggleFavorite = { toggleFavorite(song.id, fav) },
+                        )
+                    }
+                }
+                if (detail.albums.isNotEmpty()) {
+                    item(key = "albums") {
+                        Column {
+                            SectionHeader("Álbumes")
+                            Carousel(detail.albums, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
+                            Spacer(Modifier.height(12.dp))
+                        }
+                    }
+                }
+                if (detail.singlesAndEps.isNotEmpty()) {
+                    item(key = "singles") {
+                        Column {
+                            SectionHeader("Singles y EPs")
+                            Carousel(detail.singlesAndEps, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }, width = 140.dp) }
+                            Spacer(Modifier.height(12.dp))
+                        }
+                    }
+                }
+                if (detail.appearsOn.isNotEmpty()) {
+                    item(key = "appears") {
+                        Column {
+                            SectionHeader("Aparece en")
+                            Carousel(detail.appearsOn, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }, width = 140.dp) }
+                            Spacer(Modifier.height(12.dp))
+                        }
+                    }
+                }
+                if (!artist.overview.isNullOrBlank()) {
+                    item(key = "bio") {
+                        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                            Text("Biografía", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                artist.overview,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Sonora.colors.textSecondary,
+                                maxLines = if (showFullBio) Int.MAX_VALUE else 5,
+                            )
+                            TextButton(onClick = { showFullBio = !showFullBio }) { Text(if (showFullBio) "Ver menos" else "Ver más") }
+                        }
+                    }
+                }
+                if (detail.similar.isNotEmpty()) {
+                    item(key = "similar") {
+                        Column {
+                            SectionHeader("Artistas similares", subtitle = "Según Jellyfin")
+                            Carousel(detail.similar, key = { it.id }) { ArtistCard(it, onClick = { navigator.openArtist(it.id) }) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

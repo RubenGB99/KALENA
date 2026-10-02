@@ -1,0 +1,159 @@
+package com.rubengb.kalena.ui.car
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.rubengb.kalena.core.AppError
+import com.rubengb.kalena.core.Outcome
+import com.rubengb.kalena.core.outcome
+import com.rubengb.kalena.core.pluralEs
+import com.rubengb.kalena.domain.model.Playlist
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.components.EmptyState
+import com.rubengb.kalena.ui.components.ErrorState
+import com.rubengb.kalena.ui.components.SkeletonBox
+import com.rubengb.kalena.ui.components.SonoraWordmark
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalNavigator
+import com.rubengb.kalena.ui.theme.KalenaShapes
+import com.rubengb.kalena.ui.theme.Sonora
+
+/**
+ * Car mode: the Kalena header and the user's playlists as big, easy-to-hit cards that use the
+ * whole screen. Opening one
+ * shows the usual playlist screen; the mini-player and the profile live at the bottom.
+ */
+@Composable
+fun CarHomeScreen(contentPadding: PaddingValues) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    var playlists by remember { mutableStateOf<List<Playlist>?>(null) }
+    var error by remember { mutableStateOf<AppError?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reload) {
+        when (val r = outcome { container.library.playlists() }) {
+            is Outcome.Success -> { playlists = r.value; error = null }
+            is Outcome.Failure -> error = r.error
+        }
+    }
+    // Created, renamed or deleted playlists show up at once.
+    LaunchedEffect(Unit) { container.playlists.changes.collect { reload++ } }
+
+    // Big cards that fill the screen: as many columns and rows as fit comfortably, sized from
+    // the real space left between the header and the mini-player (no large empty areas).
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val list = playlists
+        val density = LocalDensity.current
+        val top = with(density) { WindowInsets.statusBars.getTop(this).toDp() } + HEADER_HEIGHT
+        val bottom = contentPadding.calculateBottomPadding() + 8.dp
+        val usable = (maxHeight - top - bottom).coerceAtLeast(160.dp)
+        val count = list?.size ?: 3
+        var rows = if (usable >= 480.dp) 2 else 1
+        val artHeightGuess = (usable - GAP * (rows - 1)) / rows - CARD_TEXT
+        var columns = ((maxWidth - SIDE * 2) / (artHeightGuess * 1.35f)).toInt().coerceIn(2, 5)
+        if (count in 1 until columns) columns = count
+        rows = rows.coerceAtMost(((count + columns - 1) / columns).coerceAtLeast(1))
+        val cardHeight = (usable - GAP * (rows - 1)) / rows
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = bottom),
+            horizontalArrangement = Arrangement.spacedBy(GAP),
+            verticalArrangement = Arrangement.spacedBy(GAP),
+        ) {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.statusBarsPadding().height(HEADER_HEIGHT - GAP), contentAlignment = Alignment.CenterStart) {
+                    SonoraWordmark(Modifier, home = true)
+                }
+            }
+            when {
+                list == null && error != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) {
+                    ErrorState(error!!, onRetry = { reload++ })
+                }
+                list == null -> items(columns * rows, key = { "sk$it" }) {
+                    SkeletonBox(Modifier.fillMaxWidth().height(cardHeight - CARD_TEXT), KalenaShapes.art)
+                }
+                list.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                    EmptyState("Sin playlists", "Crea tus playlists en Kalena o en Jellyfin y aparecerán aquí.")
+                }
+                else -> items(list, key = { it.id }) { playlist ->
+                    CarPlaylistCard(playlist, Modifier.height(cardHeight)) { navigator.openPlaylist(playlist.id) }
+                }
+            }
+        }
+    }
+}
+
+private val SIDE = 24.dp
+private val GAP = 20.dp
+private val HEADER_HEIGHT = 64.dp
+
+/** Height of the name and song count under each cover. */
+private val CARD_TEXT = 64.dp
+
+@Composable
+private fun CarPlaylistCard(playlist: Playlist, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = "Abrir playlist", onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Artwork(
+            ref = playlist.artwork,
+            localPath = playlist.localCoverPath,
+            contentDescription = "Portada de la playlist ${playlist.name}",
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            size = ArtSize.LARGE,
+            shape = KalenaShapes.art,
+            placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            playlist.name,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = Sonora.colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        playlist.songCount?.let {
+            Text(pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textSecondary, maxLines = 1)
+        }
+    }
+}

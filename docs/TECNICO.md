@@ -1,15 +1,17 @@
 # Kalena — documentación técnica
 
-> La app se llamó «Sonora» hasta la 1.4.0. Desde la 1.5.0 la marca es **Kalena**. Los nombres
-> internos (paquete `com.rubengb.sonora`, `applicationId`, clases `Sonora*`, alias del Keystore,
-> claves internas) se mantienen a propósito: cambiarlos haría que Android tratase la app como otra
-> distinta (perdiendo sesión, ajustes y descargas al actualizar) sin ningún efecto visible.
+> La app se llamó «Sonora» hasta la 1.4.0. Desde la 1.5.0 la marca es **Kalena**. Desde la 2.2.0 el
+> código vive en el paquete `com.rubengb.kalena` (namespace, `KalenaApp`, `MainActivity`,
+> `KalenaDownloadService`, `Theme.Kalena`). Se mantienen a propósito el **`applicationId`
+> `com.rubengb.sonora`** (cambiarlo haría que Android tratase Kalena como otra app: no se
+> actualizaría la instalada y se perderían sesión, ajustes y descargas), el alias del Keystore, los
+> nombres de los almacenes de datos y las claves internas de intents/extras.
 
 ## Arquitectura
 
 ```
-app/src/main/java/com/rubengb/sonora/
-├── SonoraApp.kt / MainActivity.kt
+app/src/main/java/com/rubengb/kalena/
+├── KalenaApp.kt / MainActivity.kt
 ├── di/AppContainer.kt          ← inyección de dependencias manual (un grafo por proceso)
 ├── core/                       ← errores comprensibles (AppError), utilidades de tiempo
 ├── domain/

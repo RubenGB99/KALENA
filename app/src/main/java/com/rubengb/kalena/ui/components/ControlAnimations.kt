@@ -1,0 +1,330 @@
+package com.rubengb.kalena.ui.components
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import com.rubengb.kalena.ui.theme.Sonora
+import kotlinx.coroutines.launch
+
+/*
+ * Animations of the playback controls and the favourite button. They are short (≈ 0.3 s), use
+ * the same soft easing as the rest of Kalena and only move the icon itself:
+ *  - previous / next: the arrow slides into the bar and a new one grows in behind it;
+ *  - play / pause: the new symbol grows in from the left while the old one leaves to the right;
+ *  - favourite: the heart pops (fills in) or settles back (empties);
+ *  - shuffle / repeat: a small pop, and repeat turns half a circle.
+ * Pressed buttons also shrink slightly and spring back.
+ */
+
+/** Shrinks a little while pressed and springs back on release. */
+@Composable
+fun Modifier.pressScale(interactionSource: InteractionSource, pressedScale: Float = 0.88f): Modifier {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reduceMotion = Sonora.visual.reduceMotion
+    val scale by animateFloatAsState(
+        if (pressed && !reduceMotion) pressedScale else 1f,
+        spring(dampingRatio = 0.55f, stiffness = 700f),
+        label = "pressScale",
+    )
+    return this.graphicsLayer { scaleX = scale; scaleY = scale }
+}
+
+/**
+ * "Next" / "previous" icon (arrow + bar) drawn so the arrow can move: every time [trigger]
+ * changes, the arrow slides into the bar and disappears while a new one grows in from behind.
+ */
+@Composable
+fun SkipIcon(next: Boolean, trigger: Int, tint: Color, modifier: Modifier = Modifier) {
+    val progress = remember { Animatable(1f) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(trigger) {
+        if (first) {
+            first = false
+            return@LaunchedEffect
+        }
+        if (reduceMotion) return@LaunchedEffect
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+    }
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val mirror = !next
+        withTransform({ if (mirror) scale(-1f, 1f, pivot = center) }) {
+            val a = progress.value
+            // Bar (fixed).
+            drawRoundRect(tint, topLeft = Offset(16f * u, 6f * u), size = Size(2f * u, 12f * u), cornerRadius = CornerRadius(u, u))
+            // Arrows never cross the bar: whatever passes it is clipped away.
+            clipRect(right = 15.4f * u) {
+                if (a >= 1f) {
+                    drawArrow(tint, u, 0f, 1f, 1f)
+                } else {
+                    // Leaving: slides right into the bar, shrinking towards its tip.
+                    drawArrow(tint, u, dx = 3.6f * a, scale = 1f - a, alpha = 1f - a, pivotAtTip = true)
+                    // Arriving: grows in from the left.
+                    drawArrow(tint, u, dx = -5f * (1f - a), scale = a, alpha = a)
+                }
+            }
+        }
+    }
+}
+
+/** Rounded arrow of the skip icon (24-unit grid), moved by [dx] units and scaled. */
+private fun DrawScope.drawArrow(
+    color: Color,
+    u: Float,
+    dx: Float,
+    scale: Float,
+    alpha: Float,
+    pivotAtTip: Boolean = false,
+) {
+    if (scale <= 0.01f || alpha <= 0.01f) return
+    val path = Path().apply {
+        moveTo(7.2f * u, 7.8f * u)
+        lineTo(7.2f * u, 16.2f * u)
+        lineTo(13.2f * u, 12f * u)
+        close()
+    }
+    val pivot = if (pivotAtTip) Offset(13.2f * u, 12f * u) else Offset(9.6f * u, 12f * u)
+    translate(left = dx * u) {
+        scale(scale, scale, pivot = pivot) {
+            drawPath(path, color.copy(alpha = color.alpha * alpha), style = Fill)
+            drawPath(path, color.copy(alpha = color.alpha * alpha), style = Stroke(width = 1.6f * u, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/**
+ * Play / pause symbol that morphs on every change (from a tap or from anywhere else): the new
+ * symbol grows in from the left while the previous one slides out to the right and fades.
+ */
+@Composable
+fun PlayPauseIcon(isPlaying: Boolean, tint: Color, modifier: Modifier = Modifier) {
+    var from by remember { mutableStateOf(isPlaying) }
+    var to by remember { mutableStateOf(isPlaying) }
+    val progress = remember { Animatable(1f) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    LaunchedEffect(isPlaying) {
+        if (isPlaying == to) return@LaunchedEffect
+        from = to
+        to = isPlaying
+        if (reduceMotion) return@LaunchedEffect
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
+    }
+    fun iconFor(playing: Boolean) = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
+    Box(modifier) {
+        if (progress.value < 1f) {
+            Icon(
+                iconFor(from),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val t = progress.value
+                    translationX = size.width * 0.3f * t
+                    scaleX = 1f - 0.5f * t
+                    scaleY = 1f - 0.5f * t
+                    alpha = (1f - t * 1.4f).coerceIn(0f, 1f)
+                },
+            )
+        }
+        Icon(
+            iconFor(to),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                val t = progress.value
+                translationX = -size.width * 0.38f * (1f - t)
+                val s = 0.2f + 0.8f * t
+                scaleX = s
+                scaleY = s
+                alpha = t.coerceIn(0f, 1f)
+            },
+        )
+    }
+}
+
+/** Heart that pops when marked as favourite and settles back when unmarked. */
+@Composable
+fun FavoriteIcon(
+    isFavorite: Boolean,
+    contentDescription: String?,
+    tint: Color,
+    activeTint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val scale = remember { Animatable(1f) }
+    var first by remember { mutableStateOf(true) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    LaunchedEffect(isFavorite) {
+        if (first) {
+            first = false
+            return@LaunchedEffect
+        }
+        if (reduceMotion) return@LaunchedEffect
+        if (isFavorite) {
+            scale.snapTo(0.55f)
+            scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 520f))
+        } else {
+            scale.snapTo(0.8f)
+            scale.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 600f))
+        }
+    }
+    Crossfade(targetState = isFavorite, animationSpec = tween(160), label = "favorite", modifier = modifier) { fav ->
+        Icon(
+            if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            contentDescription = contentDescription,
+            tint = if (fav) activeTint else tint,
+            modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+        )
+    }
+}
+
+/**
+ * Shuffle symbol drawn as two crossing arrows that actually shuffle when it is switched on or
+ * off: the arrow ends swap places (the lines uncross for an instant) and come back crossed,
+ * while the arrow heads give a small push forward.
+ */
+@Composable
+fun ShuffleIcon(enabled: Boolean, tint: Color, modifier: Modifier = Modifier) {
+    val progress = remember { Animatable(1f) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(enabled) {
+        if (first) {
+            first = false
+            return@LaunchedEffect
+        }
+        if (reduceMotion) return@LaunchedEffect
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(560, easing = FastOutSlowInEasing))
+    }
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val t = progress.value
+        // 1 = crossed (resting), -1 = the two arrows straight and parallel (half-way).
+        val k = kotlin.math.cos(2f * Math.PI.toFloat() * t)
+        val push = kotlin.math.sin(Math.PI.toFloat() * t) * 1.6f
+        val stroke = Stroke(width = 2f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = StrokeJoin.Round)
+        // Arrow 1: from top-left to the right end at (12 + 5k); arrow 2 mirrors it.
+        drawShuffleArrow(tint, u, startY = 7f, endY = 12f + 5f * k, push = push, stroke = stroke)
+        drawShuffleArrow(tint, u, startY = 17f, endY = 12f - 5f * k, push = push, stroke = stroke)
+    }
+}
+
+private fun DrawScope.drawShuffleArrow(color: Color, u: Float, startY: Float, endY: Float, push: Float, stroke: Stroke) {
+    val endX = 19.5f + push
+    val line = Path().apply {
+        moveTo(4f * u, startY * u)
+        lineTo(7f * u, startY * u)
+        cubicTo(11.5f * u, startY * u, 11.5f * u, endY * u, 16f * u, endY * u)
+        lineTo(endX * u, endY * u)
+    }
+    drawPath(line, color, style = stroke)
+    val head = Path().apply {
+        moveTo((endX - 3f) * u, (endY - 3f) * u)
+        lineTo(endX * u, endY * u)
+        lineTo((endX - 3f) * u, (endY + 3f) * u)
+    }
+    drawPath(head, color, style = stroke)
+}
+
+/**
+ * Back arrow that comes alive: it slides in from the right when the screen appears and, while
+ * pressed, leans to the left (towards where it will take you) with a soft spring.
+ */
+@Composable
+fun BackArrowIcon(
+    interactionSource: InteractionSource,
+    tint: Color,
+    contentDescription: String? = "Atrás",
+    modifier: Modifier = Modifier,
+) {
+    val reduceMotion = Sonora.visual.reduceMotion
+    val pressed by interactionSource.collectIsPressedAsState()
+    val nudge by animateFloatAsState(
+        if (pressed && !reduceMotion) 1f else 0f,
+        spring(dampingRatio = 0.5f, stiffness = 600f),
+        label = "backNudge",
+    )
+    val enter = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(380, delayMillis = 120, easing = com.rubengb.kalena.ui.theme.KalenaMotion.Decelerate)) }
+    val dir = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -1f else 1f
+    Icon(
+        Icons.AutoMirrored.Rounded.ArrowBack,
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier.graphicsLayer {
+            val e = enter.value
+            translationX = dir * (size.width * 0.45f * (1f - e) - size.width * 0.22f * nudge)
+            alpha = e
+            scaleX = 1f - 0.08f * nudge
+            scaleY = 1f - 0.08f * nudge
+        },
+    )
+}
+
+/** Small "pop" (and optionally half a turn) whenever [key] changes, e.g. shuffle / repeat. */
+@Composable
+fun Modifier.popOnChange(key: Any?, turn: Boolean = false): Modifier {
+    val scale = remember { Animatable(1f) }
+    val rotation = remember { Animatable(0f) }
+    var first by remember { mutableStateOf(true) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    LaunchedEffect(key) {
+        if (first) {
+            first = false
+            return@LaunchedEffect
+        }
+        if (reduceMotion) return@LaunchedEffect
+        launch {
+            scale.snapTo(0.72f)
+            scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 520f))
+        }
+        if (turn) launch {
+            rotation.snapTo(-180f)
+            rotation.animateTo(0f, tween(380, easing = FastOutSlowInEasing))
+        }
+    }
+    return this.graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+        rotationZ = rotation.value
+    }
+}

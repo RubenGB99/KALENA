@@ -1,0 +1,282 @@
+package com.rubengb.kalena.ui.library
+
+import androidx.compose.foundation.background
+import com.rubengb.kalena.ui.theme.KalenaShapes
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.rubengb.kalena.data.settings.GridSpacing
+import com.rubengb.kalena.data.settings.ViewConfig
+import com.rubengb.kalena.data.settings.ViewMode
+import com.rubengb.kalena.data.settings.ViewSection
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.glass
+
+/** What any library item (album, artist, playlist, genre) needs to be drawn in every view mode. */
+data class LibItem(
+    val title: String,
+    val subtitle: String?,
+    val artwork: ArtworkRef?,
+    val placeholder: ImageVector,
+    val onClick: () -> Unit,
+    val localPath: String? = null,
+    /** Artists: the photo is naturally round in list modes. */
+    val round: Boolean = false,
+    /** Genres without artwork: coloured tile. */
+    val color: Color? = null,
+    val offline: Boolean = false,
+    val onLongClick: (() -> Unit)? = null,
+)
+
+fun gridCells(config: ViewConfig): GridCells {
+    if (!config.mode.isGrid) return GridCells.Fixed(1)
+    if (config.columns > 0) return GridCells.Fixed(config.columns)
+    val min: Dp = when (config.mode) {
+        ViewMode.GRID -> 150.dp
+        ViewMode.GRID_ROUND -> 118.dp
+        ViewMode.GRID_CARDS -> 160.dp
+        ViewMode.GRID_IMAGES -> 110.dp
+        ViewMode.GRID_WIDE, ViewMode.GRID_WIDE_ROUND -> 280.dp
+        ViewMode.OVERLAY_WIDE -> 300.dp
+        else -> 400.dp
+    }
+    return GridCells.Adaptive(min)
+}
+
+/** Padding / spacing of the grid that hosts a section in [config]. */
+data class GridMetrics(val horizontal: Dp, val spacing: Dp, val rowSpacing: Dp)
+
+fun gridMetrics(config: ViewConfig): GridMetrics =
+    if (config.mode.isGrid) GridMetrics(20.dp, config.spacing.dp.dp, (config.spacing.dp + 6).dp)
+    else GridMetrics(0.dp, 0.dp, 0.dp)
+
+@Composable
+fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
+    val colors = Sonora.colors
+    val clickable = Modifier
+        .combinedClickable(role = Role.Button, onClick = item.onClick, onLongClick = item.onLongClick)
+    val artShape = if (item.round) CircleShape else KalenaShapes.art
+    @Composable
+    fun Art(m: Modifier, shape: androidx.compose.ui.graphics.Shape, size: ArtSize = ArtSize.MEDIUM) {
+        if (item.color != null && item.artwork == null) {
+            Box(m.clip(shape).background(Brush.linearGradient(listOf(item.color, item.color.copy(alpha = 0.5f), colors.backgroundElevated))))
+        } else {
+            Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder)
+        }
+    }
+    @Composable
+    fun OfflineMark() {
+        if (item.offline) Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = colors.textSecondary, modifier = Modifier.size(14.dp))
+    }
+    when (mode) {
+        ViewMode.LIST, ViewMode.COMPACT_LIST -> {
+            val compact = mode == ViewMode.COMPACT_LIST
+            Row(
+                modifier.fillMaxWidth().then(clickable).padding(horizontal = 20.dp, vertical = if (compact) 5.dp else 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Art(Modifier.size(if (compact) 40.dp else 58.dp), artShape, ArtSize.SMALL)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, style = if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+                OfflineMark()
+            }
+        }
+        ViewMode.TEXT -> Row(
+            modifier.fillMaxWidth().then(clickable).padding(horizontal = 20.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(item.title, style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+            OfflineMark()
+        }
+        ViewMode.GRID, ViewMode.GRID_ROUND -> {
+            val round = mode == ViewMode.GRID_ROUND
+            Column(
+                modifier.fillMaxWidth().then(clickable).semantics(mergeDescendants = true) {},
+                horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
+            ) {
+                Art(Modifier.fillMaxWidth().aspectRatio(1f), if (round) CircleShape else KalenaShapes.art)
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        item.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                        maxLines = if (round) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = if (round) TextAlign.Center else TextAlign.Start,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (item.offline) Spacer(Modifier.width(4.dp))
+                    OfflineMark()
+                }
+                if (!round) item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+        }
+        ViewMode.GRID_CARDS -> {
+            if (item.color != null && item.artwork == null) {
+                // Genres: coloured tile, as before.
+                Box(
+                    modifier.fillMaxWidth().aspectRatio(1.7f).clip(KalenaShapes.art)
+                        .background(Brush.linearGradient(listOf(item.color, item.color.copy(alpha = 0.55f), colors.backgroundElevated)))
+                        .then(clickable).padding(14.dp),
+                ) {
+                    Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart))
+                }
+            } else {
+                Column(
+                    modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {},
+                ) {
+                    Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else KalenaShapes.art)
+                    Spacer(Modifier.height(8.dp))
+                    Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        OfflineMark()
+                    }
+                }
+            }
+        }
+        ViewMode.GRID_IMAGES -> Box(
+            modifier.fillMaxWidth().aspectRatio(1f).clip(KalenaShapes.art).then(clickable)
+                .semantics { contentDescription = item.title },
+        ) {
+            Art(Modifier.fillMaxSize(), KalenaShapes.art)
+            if (item.offline) {
+                Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(16.dp))
+            }
+        }
+        ViewMode.GRID_WIDE, ViewMode.GRID_WIDE_ROUND -> Row(
+            modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Art(Modifier.size(72.dp), if (mode == ViewMode.GRID_WIDE_ROUND) CircleShape else KalenaShapes.art, ArtSize.SMALL)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+            OfflineMark()
+        }
+        ViewMode.OVERLAY_WIDE -> Box(
+            modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(KalenaShapes.art).then(clickable)
+                .semantics(mergeDescendants = true) {},
+        ) {
+            Art(Modifier.fillMaxSize(), KalenaShapes.art)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
+            Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+            if (item.offline) {
+                Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(18.dp))
+            }
+        }
+    }
+}
+
+/** Bottom sheet to choose the view mode, columns and spacing of one section. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewConfig) -> Unit, onDismiss: () -> Unit) {
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = Sonora.colors.accent.copy(alpha = 0.22f),
+        selectedLabelColor = Sonora.colors.textPrimary,
+        labelColor = Sonora.colors.textSecondary,
+    )
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Sonora.colors.backgroundElevated) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+            Text("Visualización · ${section.label}", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+            Spacer(Modifier.height(14.dp))
+            Text("Modo", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                section.modes.forEach { mode ->
+                    FilterChip(
+                        selected = config.mode == mode,
+                        onClick = { onChange(section.sanitize(config.copy(mode = mode))) },
+                        label = { Text(mode.label) },
+                        colors = chipColors,
+                    )
+                }
+            }
+            if (config.mode.isGrid) {
+                Spacer(Modifier.height(14.dp))
+                Text("Columnas", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (0..config.mode.maxColumns).forEach { n ->
+                        FilterChip(
+                            selected = config.columns == n,
+                            onClick = { onChange(config.copy(columns = n)) },
+                            label = { Text(if (n == 0) "Automático" else n.toString()) },
+                            colors = chipColors,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("Espaciado", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GridSpacing.entries.forEach { sp ->
+                        FilterChip(
+                            selected = config.spacing == sp,
+                            onClick = { onChange(config.copy(spacing = sp)) },
+                            label = { Text(sp.label) },
+                            colors = chipColors,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Se guarda solo para ${section.label.lowercase()}.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Sonora.colors.textTertiary,
+            )
+        }
+    }
+}

@@ -1,0 +1,374 @@
+package com.rubengb.kalena.ui.playlist
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rubengb.kalena.core.Outcome
+import com.rubengb.kalena.core.formatLongDuration
+import com.rubengb.kalena.data.repository.LibraryRepository
+import com.rubengb.kalena.data.repository.PlaylistDetail
+import com.rubengb.kalena.data.repository.PlaylistRepository
+import com.rubengb.kalena.data.sync.LibraryEvent
+import com.rubengb.kalena.data.sync.SyncManager
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.PlaybackContext
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.components.ConfirmDialog
+import com.rubengb.kalena.ui.components.CreatePlaylistDialog
+import com.rubengb.kalena.ui.components.DetailHero
+import com.rubengb.kalena.ui.components.DetailState
+import com.rubengb.kalena.ui.components.EmptyState
+import com.rubengb.kalena.ui.components.ErrorState
+import com.rubengb.kalena.ui.components.ExtraSongAction
+import com.rubengb.kalena.ui.components.LoadingState
+import com.rubengb.kalena.ui.components.DetailSkeleton
+import com.rubengb.kalena.ui.components.PlayButton
+import com.rubengb.kalena.ui.components.ShuffleButton
+import com.rubengb.kalena.ui.components.SongActionsSheet
+import com.rubengb.kalena.ui.components.SongRow
+import com.rubengb.kalena.ui.components.loadInto
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalMessenger
+import com.rubengb.kalena.ui.navigation.LocalNavigator
+import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
+import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.glass
+import com.rubengb.kalena.ui.theme.rememberArtworkColors
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class PlaylistViewModel(
+    private val library: LibraryRepository,
+    private val playlists: PlaylistRepository,
+    sync: SyncManager,
+    private val playlistId: String,
+) : ViewModel() {
+    private val _state = MutableStateFlow(DetailState<PlaylistDetail>())
+    val state: StateFlow<DetailState<PlaylistDetail>> = _state.asStateFlow()
+    private var job: Job? = null
+
+    init {
+        load()
+        viewModelScope.launch {
+            sync.events.collect { e ->
+                if (e == LibraryEvent.FullRefresh || (e is LibraryEvent.Changed && (playlistId in e.updated || playlistId in e.removed))) load()
+            }
+        }
+        viewModelScope.launch { playlists.changes.collect { if (it == playlistId) load() } }
+    }
+
+    fun load() {
+        job = viewModelScope.loadInto(_state, job) { library.playlist(playlistId) }
+    }
+
+    fun remove(song: Song, onMessage: (String) -> Unit) {
+        val entry = song.playlistItemId ?: return onMessage("No se puede quitar esta canción")
+        // Optimistic update
+        _state.update { s -> s.copy(data = s.data?.let { d -> d.copy(songs = d.songs.filter { it.playlistItemId != entry }) }) }
+        viewModelScope.launch {
+            when (val r = playlists.removeEntries(playlistId, listOf(entry))) {
+                is Outcome.Success -> onMessage("Quitada de la playlist")
+                is Outcome.Failure -> {
+                    onMessage(r.error.message)
+                    load()
+                }
+            }
+        }
+    }
+
+    fun move(from: Int, to: Int, onMessage: (String) -> Unit) {
+        val songs = _state.value.data?.songs ?: return
+        if (from !in songs.indices || to !in songs.indices) return
+        val entry = songs[from].playlistItemId ?: return
+        val reordered = songs.toMutableList().apply { add(to, removeAt(from)) }
+        _state.update { s -> s.copy(data = s.data?.copy(songs = reordered)) }
+        viewModelScope.launch {
+            val r = playlists.move(playlistId, entry, to)
+            if (r is Outcome.Failure) {
+                onMessage(r.error.message)
+                load()
+            }
+        }
+    }
+
+    fun rename(name: String, onMessage: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = playlists.rename(playlistId, name)) {
+                is Outcome.Success -> onMessage("Playlist renombrada")
+                is Outcome.Failure -> onMessage(r.error.message)
+            }
+        }
+    }
+
+    fun delete(onDone: () -> Unit, onMessage: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = playlists.delete(playlistId)) {
+                is Outcome.Success -> {
+                    onMessage("Playlist eliminada")
+                    onDone()
+                }
+                is Outcome.Failure -> onMessage(r.error.message)
+            }
+        }
+    }
+
+    fun setCover(uri: Uri, asAdmin: Boolean, onMessage: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = playlists.setCover(playlistId, uri, uploadToServer = asAdmin)) {
+                is Outcome.Success -> onMessage(
+                    if (r.value) "Portada actualizada en Jellyfin"
+                    else "Portada guardada solo en este dispositivo (subirla a Jellyfin requiere ser administrador)"
+                )
+                is Outcome.Failure -> onMessage(r.error.message)
+            }
+        }
+    }
+}
+
+@Composable
+fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: Boolean = true) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val messenger = LocalMessenger.current
+    val vm: PlaylistViewModel = viewModel(key = "playlist_$playlistId") {
+        PlaylistViewModel(container.library, container.playlists, container.sync, playlistId)
+    }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val player by container.player.state.collectAsStateWithLifecycle()
+    val favorites by container.favorites.overrides.collectAsStateWithLifecycle()
+    val profile by container.users.profile.collectAsStateWithLifecycle()
+    val toggleFavorite = rememberFavoriteToggler()
+    var sheetSong by remember { mutableStateOf<Song?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.setCover(uri, profile?.isAdministrator == true, messenger::show)
+    }
+
+    val detail = state.data
+    sheetSong?.let { song ->
+        SongActionsSheet(
+            song,
+            onDismiss = { sheetSong = null },
+            extraActions = listOf(ExtraSongAction("Quitar de esta playlist", Icons.Rounded.RemoveCircleOutline) { vm.remove(song, messenger::show) }),
+        )
+    }
+    if (renaming && detail != null) {
+        CreatePlaylistDialog(
+            onDismiss = { renaming = false },
+            onCreate = { vm.rename(it, messenger::show); renaming = false },
+            initial = detail.playlist.name,
+            title = "Renombrar playlist",
+        )
+    }
+    if (confirmDelete && detail != null) {
+        ConfirmDialog(
+            title = "Eliminar playlist",
+            message = "Se eliminará «${detail.playlist.name}» de Jellyfin para todos tus dispositivos.",
+            confirmLabel = "Eliminar",
+            onConfirm = { vm.delete(onDone = { navigator.back() }, onMessage = messenger::show) },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+
+    when {
+        detail == null && state.loading -> DetailSkeleton()
+        detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
+        else -> {
+            val playlist = detail.playlist
+            val colors = rememberArtworkColors(playlist.artwork)
+            val context = PlaybackContext(ContextType.PLAYLIST, playlist.id, playlist.name)
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+                item(key = "hero") {
+                    DetailHero(
+                        artwork = playlist.artwork,
+                        localCover = playlist.localCoverPath,
+                        colors = colors,
+                        title = playlist.name,
+                        subtitle = "Playlist",
+                        meta = listOfNotNull(
+                            com.rubengb.kalena.core.pluralEs(detail.songs.size, "canción", "canciones"),
+                            playlist.durationMs?.takeIf { it > 0 }?.let { formatLongDuration(it) },
+                        ).joinToString(" · "),
+                        onBack = if (showBack) navigator::back else null,
+                        placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+                        badges = { com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, playlist.id) },
+                        topActions = {
+                        Box {
+                            IconButton(onClick = { menu = true }, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
+                                Icon(Icons.Rounded.MoreHoriz, contentDescription = "Opciones de la playlist", tint = Color.White)
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(if (editing) "Terminar edición" else "Editar orden y canciones") },
+                                    leadingIcon = { Icon(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, null) },
+                                    onClick = { editing = !editing; menu = false },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Renombrar") },
+                                    leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                                    onClick = { renaming = true; menu = false },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Cambiar portada") },
+                                    leadingIcon = { Icon(Icons.Rounded.Image, null) },
+                                    onClick = {
+                                        menu = false
+                                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    },
+                                )
+                                if (playlist.localCoverPath != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("Quitar portada local") },
+                                        leadingIcon = { Icon(Icons.Rounded.Image, null) },
+                                        onClick = {
+                                            menu = false
+                                            container.appScope.launch { container.playlists.clearLocalCover(playlist.id) }
+                                        },
+                                    )
+                                }
+                                com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
+                                    com.rubengb.kalena.offline.OfflineCollection(
+                                        id = playlist.id,
+                                        type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
+                                        title = playlist.name,
+                                        subtitle = "Playlist",
+                                        artwork = playlist.artwork,
+                                        localCover = playlist.localCoverPath,
+                                    ),
+                                    detail.songs,
+                                ) { menu = false }
+                                DropdownMenuItem(
+                                    text = { Text("Eliminar playlist", color = Sonora.colors.danger) },
+                                    leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Sonora.colors.danger) },
+                                    onClick = { confirmDelete = true; menu = false },
+                                )
+                            }
+                        }
+                        },
+                    ) {
+                        PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
+                        ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
+                    }
+                }
+                if (detail.songs.isEmpty()) {
+                    item(key = "empty") {
+                        EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».")
+                    }
+                }
+                if (editing) {
+                    item(key = "edit_hint") {
+                        Text(
+                            "Modo edición: usa las flechas para reordenar o el botón para quitar. Los cambios se guardan en Jellyfin.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Sonora.colors.textTertiary,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                itemsIndexed(detail.songs, key = { i, s -> "${s.playlistItemId ?: s.id}_$i" }) { index, song ->
+                    if (editing) {
+                        EditableRow(
+                            song = song,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < detail.songs.lastIndex,
+                            onUp = { vm.move(index, index - 1, messenger::show) },
+                            onDown = { vm.move(index, index + 1, messenger::show) },
+                            onRemove = { vm.remove(song, messenger::show) },
+                        )
+                    } else {
+                        val fav = favorites[song.id] ?: song.isFavorite
+                        SongRow(
+                            song = song,
+                            onClick = { container.player.play(detail.songs, index, context) },
+                            onMore = { sheetSong = song },
+                            isCurrent = player.current?.id == song.id,
+                            isPlaying = player.isPlaying,
+                            isFavorite = fav,
+                            onQueue = { container.player.addToQueue(listOf(song)) },
+                            onToggleFavorite = { toggleFavorite(song.id, fav) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditableRow(
+    song: Song,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Sonora.colors.background)
+            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onRemove) {
+            Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Quitar ${song.title}", tint = Sonora.colors.danger)
+        }
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            Text(song.title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1)
+            Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1)
+        }
+        IconButton(onClick = onUp, enabled = canMoveUp) {
+            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir ${song.title}")
+        }
+        IconButton(onClick = onDown, enabled = canMoveDown) {
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar ${song.title}")
+        }
+    }
+}

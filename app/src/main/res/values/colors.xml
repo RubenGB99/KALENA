@@ -1,5 +1,5 @@
 <resources>
-    <color name="sonora_background">#FF0B0B10</color>
+    <color name="kalena_background">#FF0B0B10</color>
     <!-- Plain background behind the official Kalena logo in the launcher icon. -->
-    <color name="kalena_icon_background">#FFFFFFFF</color>
+    <color name="kalena_icon_background">#FF000000</color>
 </resources>

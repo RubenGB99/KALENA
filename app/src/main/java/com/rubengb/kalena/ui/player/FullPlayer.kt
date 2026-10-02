@@ -1,0 +1,793 @@
+package com.rubengb.kalena.ui.player
+
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import com.rubengb.kalena.ui.components.pressScale
+import com.rubengb.kalena.ui.components.FavoriteIcon
+import androidx.activity.compose.BackHandler
+import com.rubengb.kalena.ui.theme.KalenaShapes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.rubengb.kalena.ui.theme.KalenaMotion
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.ViewSidebar
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import com.rubengb.kalena.data.settings.ArtworkMotion
+import com.rubengb.kalena.data.settings.ArtworkShape
+import com.rubengb.kalena.data.settings.LyricsPosition
+import com.rubengb.kalena.data.settings.PlayerBackground
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.kalena.domain.model.AudioQualityFormatter
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.FileAudioInfo
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.player.PlayerUiState
+import com.rubengb.kalena.player.audio.OutputKind
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.components.ArtworkBackdrop
+import com.rubengb.kalena.ui.components.QualityBadge
+import com.rubengb.kalena.ui.components.SongActionsSheet
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalLayoutClass
+import com.rubengb.kalena.ui.navigation.LocalNavigator
+import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
+import com.rubengb.kalena.ui.navigation.rememberIsFavorite
+import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.rememberArtworkColors
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+enum class PlayerPanel { NONE, LYRICS, QUEUE }
+
+/**
+ * Immersive "now playing" screen. Phone: artwork, or lyrics/queue in place of it. Tablet /
+ * landscape: controls on one side and lyrics/queue always visible on the other.
+ * Swipe down (or back) collapses it; swipe the artwork sideways to change track.
+ */
+@Composable
+fun FullPlayer(
+    onCollapse: () -> Unit,
+    /** Tablet mode: switches to the player docked as a side panel. */
+    onShowAsPanel: (() -> Unit)? = null,
+) {
+    val container = LocalAppContainer.current
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val song = state.current
+    BackHandler(onBack = onCollapse)
+    if (song == null) {
+        LaunchedEffect(Unit) { onCollapse() }
+        return
+    }
+    val colors = rememberArtworkColors(song.artwork)
+    val look by container.settings.settings.collectAsStateWithLifecycle()
+    var panel by rememberSaveable { mutableStateOf(PlayerPanel.NONE) }
+    if (!look.showLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
+    // Lyrics shown under the cover (kept while the next song's ones load).
+    val previewLyrics = if (look.showLyrics) rememberPreviewLyrics(song) else null
+    var showQuality by remember { mutableStateOf(false) }
+    var showActions by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val morph = LocalPlayerMorph.current
+
+    var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
+    LaunchedEffect(song.id) {
+        fileInfo = try {
+            container.library.fileInfo(song.id)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }
+    }
+    var showDevices by remember { mutableStateOf(false) }
+    if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
+    if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
+    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
+
+    // Swipe down: the player shrinks back into the mini-player while the finger moves
+    // (the panel, the travelling cover and the cross-fade all follow [PlayerMorph.progress]).
+    val dragState = rememberDraggableState { delta -> morph.dragByNow(scope, delta) }
+    val dragModifier = Modifier.draggable(
+        state = dragState,
+        orientation = Orientation.Vertical,
+        onDragStopped = { velocity ->
+            val collapse = morph.progress.value < 0.8f || velocity > 1500f
+            morph.settle(!collapse, -velocity / morph.travelPx)
+        },
+    )
+
+    Box(Modifier.fillMaxSize()) {
+        when (look.playerBackground) {
+            PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
+            PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
+            PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
+        }
+        val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                // Texts and controls appear in the second half of the opening (and leave first when closing).
+                .graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) }
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
+            val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
+            if (wide || landscape) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
+                    val controls: @Composable (Modifier) -> Unit = { m ->
+                        Column(m.fillMaxSize().then(dragModifier), horizontalAlignment = Alignment.CenterHorizontally) {
+                            TopBar(state, onCollapse, onMore = { showActions = true }, onToggleView = onShowAsPanel, toPanel = true)
+                            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                                // Fit the square cover inside the free space, leaving air around it.
+                                val side = minOf(maxWidth * 0.78f, maxHeight * 0.9f, 420.dp) * look.artworkSize.factor
+                                ArtworkView(song, state.isPlaying, Modifier.size(side))
+                            }
+                            NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
+                            Spacer(Modifier.height(8.dp))
+                            BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showDevices = true }, showPanelToggles = false)
+                        }
+                    }
+                    val side: @Composable (Modifier) -> Unit = { m -> SidePanel(state, song, m.fillMaxSize(), look.showLyrics) }
+                    if (look.lyricsPosition == LyricsPosition.LEFT) {
+                        side(Modifier.weight(1f))
+                        Spacer(Modifier.width(24.dp))
+                        controls(Modifier.weight(1f))
+                    } else {
+                        controls(Modifier.weight(1f))
+                        Spacer(Modifier.width(24.dp))
+                        side(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                // Lyrics screen: the playback controls step aside so the lyrics get the whole
+                // screen (swiping up, or 1.5 s without touching the screen) and come back when
+                // swiping down.
+                val lyricsImmersive = panel == PlayerPanel.LYRICS && previewLyrics?.first == song.id
+                var controlsHidden by remember { mutableStateOf(false) }
+                var touching by remember { mutableStateOf(false) }
+                var lastTouch by remember { mutableIntStateOf(0) }
+                LaunchedEffect(lyricsImmersive) { if (!lyricsImmersive) controlsHidden = false }
+                LaunchedEffect(lyricsImmersive, controlsHidden, touching, lastTouch) {
+                    if (lyricsImmersive && !controlsHidden && !touching) {
+                        delay(1_500)
+                        controlsHidden = true
+                    }
+                }
+                val swipeThreshold = with(LocalDensity.current) { 24.dp.toPx() }
+                val watchTouches = if (!lyricsImmersive) Modifier else Modifier.pointerInput(Unit) {
+                    // Only watches the gestures (nothing is consumed): the lyrics still scroll.
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        touching = true
+                        try {
+                            var decided = false
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                val dy = change.position.y - down.position.y
+                                if (!decided && kotlin.math.abs(dy) > swipeThreshold) {
+                                    decided = true
+                                    controlsHidden = dy < 0
+                                }
+                                if (!change.pressed) break
+                            }
+                        } finally {
+                            touching = false
+                            lastTouch++
+                        }
+                    }
+                }
+                val showControls = !(lyricsImmersive && controlsHidden)
+                Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
+                    TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
+                    AnimatedContent(
+                        targetState = panel,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        label = "panel",
+                    ) { current ->
+                        when (current) {
+                            PlayerPanel.NONE -> BoxWithConstraints(Modifier.fillMaxSize().then(dragModifier)) {
+                                // The cover always keeps its full size. With lyrics it moves up to
+                                // the top of its area and the preview uses the free space that was
+                                // left between the cover and the title; without lyrics the cover
+                                // stays centred as always. The change is animated.
+                                val withPreview by animateFloatAsState(
+                                    if (previewLyrics != null) 1f else 0f,
+                                    com.rubengb.kalena.ui.theme.KalenaMotion.change(com.rubengb.kalena.ui.theme.KalenaMotion.LONG),
+                                    label = "previewSlot",
+                                )
+                                // Same size as always (area minus its 12 dp margins); with lyrics the
+                                // margins give their room to the preview instead.
+                                val margin = 12.dp
+                                val side = minOf(maxWidth, (maxHeight - margin * 2).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
+                                Column(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(top = margin - 8.dp * withPreview, bottom = margin * (1f - withPreview)),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Spacer(Modifier.weight(1f - 0.999f * withPreview))
+                                    ArtworkView(song, state.isPlaying, Modifier.size(side))
+                                    Box(
+                                        Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = withPreview },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        val p = previewLyrics
+                                        // Nothing from the previous song while the new lyrics load. The
+                                        // two lines may use the area's margins if the gap is tight.
+                                        if (p != null && p.first == song.id) {
+                                            LyricsPreview(
+                                                p.second,
+                                                onOpen = { panel = PlayerPanel.LYRICS },
+                                                modifier = Modifier.wrapContentHeight(unbounded = true),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            PlayerPanel.LYRICS -> Column {
+                                MiniHeader(song)
+                                LyricsPanel(song, Modifier.weight(1f))
+                            }
+                            PlayerPanel.QUEUE -> Column {
+                                MiniHeader(song)
+                                QueuePanel(state, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showControls,
+                        enter = expandVertically(KalenaMotion.enter(KalenaMotion.LONG), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
+                        exit = shrinkVertically(KalenaMotion.exit(KalenaMotion.MEDIUM), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit(KalenaMotion.SHORT)),
+                        label = "playbackControls",
+                    ) {
+                        Column {
+                            if (panel == PlayerPanel.NONE) {
+                                NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
+                            } else {
+                                PlaybackBlock(state, song, fileInfo, onQuality = { showQuality = true })
+                            }
+                            BottomActions(
+                                panel = panel,
+                                onPanel = { panel = if (panel == it) PlayerPanel.NONE else it },
+                                onQuality = { showDevices = true },
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopBar(
+    state: PlayerUiState,
+    onCollapse: () -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Tablet: switch between the full-screen player and the side panel. */
+    onToggleView: (() -> Unit)? = null,
+    toPanel: Boolean = true,
+) {
+    val navigator = LocalNavigator.current
+    val ctx = state.currentContext
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onCollapse) {
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Minimizar reproductor", tint = Color.White, modifier = Modifier.size(32.dp))
+        }
+        if (onToggleView != null) {
+            val toggleSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            IconButton(onClick = onToggleView, modifier = Modifier.pressScale(toggleSource), interactionSource = toggleSource) {
+                Icon(
+                    if (toPanel) Icons.Rounded.ViewSidebar else Icons.Rounded.OpenInFull,
+                    contentDescription = if (toPanel) "Ver como panel lateral" else "Ver a pantalla completa",
+                    tint = Color.White,
+                    modifier = Modifier.size(if (toPanel) 24.dp else 22.dp),
+                )
+            }
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .clickable(enabled = ctx?.id != null, role = Role.Button) {
+                    val id = ctx?.id ?: return@clickable
+                    // The docked side panel stays open while the page opens next to it.
+                    if (onToggleView == null || toPanel) onCollapse()
+                    when (ctx.type) {
+                        ContextType.ALBUM -> navigator.openAlbum(id)
+                        ContextType.ARTIST -> navigator.openArtist(id)
+                        ContextType.PLAYLIST -> navigator.openPlaylist(id)
+                        ContextType.GENRE -> navigator.openGenre(id, ctx.title ?: "")
+                        ContextType.SONG, ContextType.MIX -> navigator.openSong(id)
+                        else -> Unit
+                    }
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("REPRODUCIENDO DESDE", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+            Text(
+                ctx?.title ?: contextLabel(ctx?.type),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(onClick = onMore) {
+            Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones", tint = Color.White)
+        }
+    }
+}
+
+private fun contextLabel(type: ContextType?): String = when (type) {
+    ContextType.LIBRARY -> "Tu biblioteca"
+    ContextType.FAVORITES -> "Favoritos"
+    ContextType.SEARCH -> "Búsqueda"
+    ContextType.MIX -> "Mezcla"
+    else -> "Cola de reproducción"
+}
+
+@Composable
+private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val look by container.settings.settings.collectAsStateWithLifecycle()
+    val reduceMotion = Sonora.visual.reduceMotion
+    val pulse = look.artworkMotion == ArtworkMotion.PULSE
+    val scale by animateFloatAsState(if (isPlaying || reduceMotion || !pulse) 1f else 0.86f, spring(dampingRatio = 0.7f), label = "artScale")
+    val rotation = remember { Animatable(0f) }
+    LaunchedEffect(isPlaying, look.artworkMotion, reduceMotion) {
+        if (look.artworkMotion != ArtworkMotion.SPIN || reduceMotion) {
+            rotation.snapTo(0f)
+            return@LaunchedEffect
+        }
+        while (isPlaying) {
+            rotation.snapTo(rotation.value % 360f)
+            rotation.animateTo(rotation.value + 360f, tween(9_000, easing = LinearEasing))
+        }
+    }
+    val shape = when (look.artworkShape) {
+        ArtworkShape.SQUARE -> RoundedCornerShape(4.dp)
+        ArtworkShape.ROUNDED -> KalenaShapes.art
+        ArtworkShape.CIRCLE -> CircleShape
+    }
+    val swipe = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val gestures = Modifier
+        .clickable(role = Role.Button, onClickLabel = "Ir al álbum") {
+            song.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(song.id)
+        }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragEnd = {
+                    when {
+                        swipe.value < -120f -> container.player.next()
+                        swipe.value > 120f -> container.player.previous()
+                    }
+                    scope.launch { swipe.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
+                },
+                onDragCancel = { scope.launch { swipe.animateTo(0f, spring()) } },
+                onHorizontalDrag = { change, dx ->
+                    change.consume()
+                    scope.launch { swipe.snapTo((swipe.value + dx).coerceIn(-300f, 300f)) }
+                },
+            )
+        }
+    // Horizontal drag: the cover follows the finger and fades a little. While the player is
+    // opening/closing the travelling copy drawn by the morph stands in for it.
+    val morph = LocalPlayerMorph.current
+    val swipeLayer = Modifier.graphicsLayer {
+        translationX = swipe.value
+        alpha = if (morph.progress.value < 1f) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val vinyl = look.artworkMotion == ArtworkMotion.SPIN
+    // The travelling copy mirrors the live scale and turn of this cover.
+    androidx.compose.runtime.SideEffect {
+        morph.fullArtScale = if (vinyl) 1f else scale
+        morph.vinylRotation = { rotation.value }
+    }
+    val report = Modifier.onGloballyPositioned { c ->
+        val r = c.rectInRoot()
+        val corner = when {
+            vinyl || look.artworkShape == ArtworkShape.CIRCLE -> r.width / 2f
+            look.artworkShape == ArtworkShape.SQUARE -> with(density) { 4.dp.toPx() }
+            else -> minOf(r.width * 0.12f, with(density) { 28.dp.toPx() })
+        }
+        val shadow = if (!look.artworkShadow) 0f else with(density) { (if (vinyl) 28.dp else 32.dp).toPx() }
+        morph.fullArt = FullArtTarget(r, corner, vinyl, shadow)
+    }
+    if (look.artworkMotion == ArtworkMotion.SPIN) {
+        // Vinyl mode: the record turns while playing, stops on pause and resumes where it was.
+        val tint = rememberArtworkColors(song.artwork).dominant
+        VinylRecord(
+            artwork = song.artwork,
+            tint = tint,
+            rotation = { rotation.value },
+            shadow = look.artworkShadow,
+            modifier = modifier
+                .aspectRatio(1f)
+                .then(report)
+                .then(swipeLayer)
+                .semantics { contentDescription = "Disco de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
+                .then(gestures),
+        )
+        return
+    }
+    Box(
+        modifier
+            .aspectRatio(1f)
+            .then(report)
+            .scale(scale)
+            .then(swipeLayer)
+            .then(if (look.artworkShadow) Modifier.shadow(32.dp, shape) else Modifier)
+            .clip(shape)
+            .semantics { contentDescription = "Portada de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
+            .then(gestures),
+    ) {
+        // The new cover dissolves over the previous one instead of popping in.
+        Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(KalenaMotion.LONG), label = "cover") { ref ->
+            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Composable
+private fun MiniHeader(song: Song) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val morph = LocalPlayerMorph.current
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        Artwork(
+            song.artwork,
+            contentDescription = null,
+            modifier = Modifier
+                .size(56.dp)
+                .onGloballyPositioned { c ->
+                    morph.fullArtScale = 1f
+                    morph.fullArt = FullArtTarget(c.rectInRoot(), with(density) { 8.dp.toPx() }, vinyl = false)
+                }
+                .graphicsLayer { alpha = if (morph.progress.value < 1f) 0f else 1f },
+            size = ArtSize.SMALL,
+            shape = KalenaShapes.art,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Title, artist/album links, favourite, seek bar, quality indicator and transport controls. */
+@Composable
+private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit) {
+    val navigator = LocalNavigator.current
+    val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
+    val toggleFavorite = rememberFavoriteToggler()
+    val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Only title and artists; the change of song slides the new text in softly.
+            AnimatedContent(
+                targetState = song,
+                contentKey = { it.id },
+                transitionSpec = {
+                    (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + slideInVertically(KalenaMotion.enter()) { it / 3 }) togetherWith
+                        fadeOut(KalenaMotion.exit(140))
+                },
+                modifier = Modifier.weight(1f),
+                label = "nowPlayingText",
+            ) { s ->
+                Column {
+                    Text(
+                        s.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .basicMarquee()
+                            .clickable(role = Role.Button, onClickLabel = "Ver canción") { navigator.openSong(s.id) },
+                    )
+                    Text(
+                        s.artistLine,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White.copy(alpha = 0.75f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable(enabled = s.primaryArtist?.id != null, role = Role.Button, onClickLabel = "Ir al artista") {
+                            s.primaryArtist?.id?.let { navigator.openArtist(it) }
+                        },
+                    )
+                }
+            }
+            val favSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            if (showFavorite) IconButton(
+                onClick = { toggleFavorite(song.id, isFavorite) },
+                modifier = Modifier.pressScale(favSource),
+                interactionSource = favSource,
+            ) {
+                FavoriteIcon(
+                    isFavorite = isFavorite,
+                    contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+                    tint = Color.White,
+                    activeTint = Sonora.colors.accent,
+                )
+            }
+        }
+        PlaybackBlock(state, song, file, onQuality)
+    }
+}
+
+@Composable
+private fun PlaybackBlock(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit) {
+    val container = LocalAppContainer.current
+    val position by container.player.position.collectAsStateWithLifecycle()
+    val look by container.settings.settings.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(8.dp))
+        val label = AudioQualityFormatter.compactLabel(file, state.delivery)
+        val badge: @Composable () -> Unit = {
+            if (label != null) QualityBadge(label, onClick = onQuality, tint = if (label.contains("Hi-Res") || label.contains("Atmos")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.75f))
+        }
+        if (look.showProgressBar) {
+            SeekBar(
+                positionMs = position,
+                durationMs = state.durationMs.takeIf { it > 0 } ?: song.durationMs,
+                onSeek = container.player::seekTo,
+                center = if (look.showTechInfo) badge else null,
+            )
+        } else if (look.showTechInfo) {
+            Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
+        }
+        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(4.dp))
+        TransportControls(
+            scale = look.controlsSize.factor,
+            showShuffleRepeat = look.showShuffleRepeat,
+            state = state,
+            onShuffle = { container.player.setShuffle(!state.shuffle) },
+            onPrevious = container.player::previous,
+            onPlayPause = container.player::togglePlayPause,
+            onNext = container.player::next,
+            onRepeat = container.player::cycleRepeat,
+        )
+    }
+}
+
+@Composable
+private fun BottomActions(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, onQuality: () -> Unit, showPanelToggles: Boolean = true) {
+    val container = LocalAppContainer.current
+    val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
+    val look by container.settings.settings.collectAsStateWithLifecycle()
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showPanelToggles && look.showLyrics) {
+            IconButton(onClick = { onPanel(PlayerPanel.LYRICS) }) {
+                Icon(
+                    Icons.Rounded.FormatQuote,
+                    contentDescription = if (panel == PlayerPanel.LYRICS) "Ocultar letra" else "Mostrar letra",
+                    tint = if (panel == PlayerPanel.LYRICS) Sonora.colors.accent else Color.White.copy(alpha = 0.8f),
+                )
+            }
+        } else Spacer(Modifier.size(48.dp))
+        val device = diagnostics.device
+        val (icon, label) = outputChip(device?.kind, device?.name)
+        if (look.showOutputChip) Row(
+            Modifier
+                .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onQuality)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (showPanelToggles) {
+            IconButton(onClick = { onPanel(PlayerPanel.QUEUE) }) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.QueueMusic,
+                    contentDescription = if (panel == PlayerPanel.QUEUE) "Ocultar cola" else "Mostrar cola",
+                    tint = if (panel == PlayerPanel.QUEUE) Sonora.colors.accent else Color.White.copy(alpha = 0.8f),
+                )
+            }
+        } else Spacer(Modifier.size(48.dp))
+    }
+}
+
+private fun outputChip(kind: OutputKind?, name: String?): Pair<ImageVector, String> = when (kind) {
+    OutputKind.BLUETOOTH -> Icons.Rounded.Bluetooth to (name ?: "Bluetooth")
+    OutputKind.USB -> Icons.Rounded.Usb to (name ?: "USB")
+    OutputKind.WIRED -> Icons.Rounded.Headphones to (name ?: "Auriculares")
+    OutputKind.SPEAKER -> Icons.Rounded.Speaker to "Este dispositivo"
+    else -> Icons.Rounded.Speaker to (name ?: "Salida de audio")
+}
+
+/** Tablet/landscape: lyrics and queue side by side with the controls. */
+@Composable
+private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, showLyrics: Boolean = true) {
+    var tab by rememberSaveable { mutableStateOf(0) }
+    if (!showLyrics) {
+        QueuePanel(state, modifier)
+        return
+    }
+    Column(modifier) {
+        TabRow(
+            selectedTabIndex = tab,
+            containerColor = Color.Transparent,
+            contentColor = Color.White,
+            divider = {},
+            indicator = { positions ->
+                TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = Sonora.colors.accent, width = 32.dp)
+            },
+        ) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Letra") }, selectedContentColor = Color.White, unselectedContentColor = Color.White.copy(alpha = 0.5f))
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Cola") }, selectedContentColor = Color.White, unselectedContentColor = Color.White.copy(alpha = 0.5f))
+        }
+        Box(Modifier.weight(1f)) {
+            if (tab == 0) LyricsPanel(song, Modifier.fillMaxSize(), PaddingValues(0.dp)) else QueuePanel(state, Modifier.fillMaxSize())
+        }
+    }
+}
+
+/**
+ * Tablet, "panel lateral" view of the player: docked on the right while the rest of Kalena stays
+ * usable on the left. Same cover, lyrics preview, information and controls as the full-screen
+ * player; the button next to the arrow switches back to the full-screen view.
+ */
+@Composable
+fun PlayerSidePanel(onClose: () -> Unit, onFullScreen: () -> Unit, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val song = state.current ?: return
+    val colors = rememberArtworkColors(song.artwork)
+    val look by container.settings.settings.collectAsStateWithLifecycle()
+    val previewLyrics = if (look.showLyrics) rememberPreviewLyrics(song) else null
+    var showQuality by remember { mutableStateOf(false) }
+    var showActions by remember { mutableStateOf(false) }
+    var showDevices by remember { mutableStateOf(false) }
+    var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
+    LaunchedEffect(song.id) {
+        fileInfo = try {
+            container.library.fileInfo(song.id)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }
+    }
+    if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
+    if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
+    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
+
+    Box(modifier.clip(KalenaShapes.container).background(colors.dark)) {
+        when (look.playerBackground) {
+            PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
+            PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
+            PlayerBackground.SOLID -> Unit
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            TopBar(state, onCollapse = onClose, onMore = { showActions = true }, onToggleView = onFullScreen, toPanel = false)
+            Spacer(Modifier.height(8.dp))
+            Crossfade(targetState = song, animationSpec = KalenaMotion.change(), label = "panelCover") { s ->
+                com.rubengb.kalena.ui.components.Artwork(
+                    s.artwork,
+                    contentDescription = "Portada de ${s.title}",
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    size = com.rubengb.kalena.ui.components.ArtSize.XL,
+                    shape = KalenaShapes.art,
+                )
+            }
+            val p = previewLyrics
+            if (p != null && p.first == song.id) {
+                Spacer(Modifier.height(14.dp))
+                LyricsPreview(p.second, onOpen = onFullScreen)
+            }
+            Spacer(Modifier.height(14.dp))
+            NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
+            BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showDevices = true }, showPanelToggles = false)
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}

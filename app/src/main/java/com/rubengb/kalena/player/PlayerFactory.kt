@@ -1,0 +1,101 @@
+package com.rubengb.kalena.player
+
+import android.content.Context
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+/**
+ * Builds ExoPlayer instances tuned for music streaming from Jellyfin:
+ * - all audio requests go through the app's OkHttp client (auth header + LAN/WAN endpoint
+ *   switching),
+ * - generous buffer so playback survives a Wi-Fi ⇄ mobile data handover,
+ * - network errors are retried patiently instead of failing the track,
+ * - gapless playback is ExoPlayer's default for playlists (encoder delay/padding honoured).
+ */
+class PlayerFactory(
+    private val context: Context,
+    httpClient: OkHttpClient,
+    wrap: (DataSource.Factory) -> DataSource.Factory = { it },
+) {
+
+    private val streamingClient = httpClient.newBuilder()
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    /** Plain network access to Jellyfin (auth + LAN/WAN switching come from the OkHttp client). */
+    val networkDataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(
+        context,
+        OkHttpDataSource.Factory(streamingClient),
+    )
+
+    /** What the player reads from: downloads and cache first when available (see CachingDataSources). */
+    private val dataSourceFactory: DataSource.Factory by lazy { wrap(networkDataSourceFactory) }
+
+    private val audioAttributes = AudioAttributes.Builder()
+        .setUsage(C.USAGE_MEDIA)
+        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+        .build()
+
+    /** Main player: handles audio focus and "becoming noisy" (headphones unplugged → pause). */
+    fun createMain(floatOutput: Boolean): ExoPlayer = builder(floatOutput)
+        .setAudioAttributes(audioAttributes, true)
+        .setHandleAudioBecomingNoisy(true)
+        .setWakeMode(C.WAKE_MODE_NETWORK)
+        .build()
+
+    /** Secondary player used only during a crossfade; it must not steal audio focus. */
+    fun createSecondary(floatOutput: Boolean): ExoPlayer = builder(floatOutput)
+        .setAudioAttributes(audioAttributes, false)
+        .setHandleAudioBecomingNoisy(false)
+        .build()
+
+    private fun builder(floatOutput: Boolean): ExoPlayer.Builder {
+        val renderers = DefaultRenderersFactory(context)
+            .setEnableAudioFloatOutput(floatOutput)
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 30_000,
+                /* maxBufferMs = */ 120_000,
+                /* bufferForPlaybackMs = */ 1_500,
+                /* bufferForPlaybackAfterRebufferMs = */ 3_000,
+            )
+            .setTargetBufferBytes(48 * 1024 * 1024)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+            .setLoadErrorHandlingPolicy(NetworkTolerantLoadErrorPolicy())
+        return ExoPlayer.Builder(context, renderers)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .setLoadControl(loadControl)
+    }
+}
+
+/**
+ * Keeps retrying transient network failures (≈ 40 s in total) so a network change or a brief
+ * loss of coverage does not stop the song. HTTP 401/403/404/410 are final.
+ */
+class NetworkTolerantLoadErrorPolicy : DefaultLoadErrorHandlingPolicy(12) {
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+        val e = loadErrorInfo.exception
+        if (e is HttpDataSource.InvalidResponseCodeException && e.responseCode in FATAL_CODES) return C.TIME_UNSET
+        val base = super.getRetryDelayMsFor(loadErrorInfo)
+        if (base == C.TIME_UNSET) return base
+        return (1_000L * loadErrorInfo.errorCount).coerceAtMost(5_000L)
+    }
+
+    private companion object {
+        val FATAL_CODES = setOf(401, 403, 404, 410)
+    }
+}

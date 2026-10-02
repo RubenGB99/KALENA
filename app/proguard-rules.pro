@@ -3,9 +3,9 @@
 -dontnote kotlinx.serialization.**
 -keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
 -keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
--keep,includedescriptorclasses class com.rubengb.sonora.**$$serializer { *; }
--keepclassmembers class com.rubengb.sonora.** { *** Companion; }
--keepclasseswithmembers class com.rubengb.sonora.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.rubengb.kalena.**$$serializer { *; }
+-keepclassmembers class com.rubengb.kalena.** { *** Companion; }
+-keepclasseswithmembers class com.rubengb.kalena.** { kotlinx.serialization.KSerializer serializer(...); }
 
 # Retrofit
 -keep,allowobfuscation,allowshrinking interface retrofit2.Call

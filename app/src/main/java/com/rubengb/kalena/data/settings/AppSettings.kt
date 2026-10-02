@@ -1,0 +1,231 @@
+package com.rubengb.kalena.data.settings
+
+import com.rubengb.kalena.data.network.NetworkMode
+
+enum class StreamQuality(val label: String, val description: String, val bitrate: Int?) {
+    ORIGINAL("Original", "Archivo original sin transcodificar (FLAC, ALAC, MP3…). Máxima calidad, gapless.", null),
+    AAC_320("AAC 320 kbps", "Jellyfin transcodifica a AAC. Ahorra datos; sin gapless garantizado.", 320_000),
+    AAC_256("AAC 256 kbps", "Buena calidad con menos datos.", 256_000),
+    AAC_128("AAC 128 kbps", "Para conexiones lentas.", 128_000),
+}
+
+enum class NormalizationMode(val label: String, val description: String) {
+    OFF("Desactivada", "El volumen de cada pista se reproduce tal cual."),
+    TRACK("Por pista", "Iguala el volumen percibido entre canciones."),
+    ALBUM("Por álbum", "Mantiene las diferencias de volumen dentro de un álbum."),
+    SMART("Inteligente", "Por álbum al escuchar un álbum en orden; por pista en el resto."),
+}
+
+enum class ThemeMode(val label: String) { SYSTEM("Según el sistema"), DARK("Oscuro"), BLACK("Negro (AMOLED)"), LIGHT("Claro") }
+
+// ---- Full player look
+enum class ArtworkSize(val label: String, val factor: Float) { SMALL("Pequeña", 0.72f), MEDIUM("Mediana", 0.86f), LARGE("Grande", 1f) }
+enum class ArtworkShape(val label: String) { SQUARE("Rectangular"), ROUNDED("Redondeada"), CIRCLE("Circular") }
+enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Encoger al pausar"), SPIN("Disco de vinilo girando") }
+enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
+enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños", 0.82f), NORMAL("Normales", 1f), LARGE("Grandes", 1.16f) }
+enum class LyricsSize(val label: String, val scale: Float) { SMALL("Pequeño", 0.8f), NORMAL("Normal", 1f), LARGE("Grande", 1.25f) }
+enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la izquierda") }
+
+/**
+ * Screen mode. MOBILE is the classic interface locked in portrait; TABLET is landscape with the
+ * mini-player and the tab bar side by side at the bottom; CAR is a simple landscape screen
+ * (playlists, mini-player and profile) meant to be used while driving.
+ */
+enum class ScreenMode(val label: String, val description: String) {
+    MOBILE("Móvil", "La interfaz de siempre, siempre en vertical."),
+    TABLET("Tablet", "En horizontal: mini-reproductor a la izquierda y navegación a la derecha."),
+    CAR("Coche", "En horizontal y muy sencilla: tus playlists, el reproductor y tu perfil."),
+}
+
+/** How the player is shown in Tablet mode. */
+enum class TabletPlayerView(val label: String) {
+    FULL("Pantalla completa"),
+    PANEL("Panel lateral"),
+}
+
+/** How the Kalena logo is shown at the top of Home. */
+enum class HomeHeaderStyle(val label: String) {
+    LOGO_ONLY("Solo logo"),
+    LOGO_CENTERED("Logo centrado"),
+    CENTERED("Logo + texto centrados"),
+    LEFT("Logo + texto a la izquierda"),
+}
+
+/** Home sections, in display order. Every one is built from real Jellyfin data. */
+enum class HomeSection(val title: String, val description: String? = null) {
+    QUICK_ACCESS("Accesos rápidos", "Lo último que has escuchado, en una rejilla"),
+    SMART_MIXES("Tus mezclas", "Mezcla del día, favoritas, tus géneros y una década"),
+    MOODS("Según tu estado de ánimo", "Agrupa los géneros de tu biblioteca por ambiente"),
+    RECENT_ALBUMS("Vuelve a escuchar"),
+    FORGOTTEN("Hace tiempo que no suenan", "Álbumes que escuchaste hace mucho"),
+    UNDISCOVERED("Aún por descubrir", "Álbumes con canciones que nunca has puesto"),
+    DECADE("Viaje en el tiempo", "Una década al azar de tu biblioteca"),
+    RECENTLY_ADDED("Añadido recientemente"),
+    MIXES("Mezclas de Jellyfin", "Mezclas instantáneas del servidor"),
+    RECENT_ARTISTS("Artistas recientes"),
+    MOST_PLAYED("Lo que más escuchas"),
+    FAVORITES("Tus favoritos"),
+    PLAYLISTS("Tus playlists"),
+    REDISCOVER("Álbumes al azar"),
+    RECENT_PLAYED("Canciones recientes"),
+}
+
+/** Accent palettes. Each one has three colours used for accents, gradients and backgrounds. */
+enum class AccentPalette(val label: String, val colors: List<Long>) {
+    SUNSET("Atardecer", listOf(0xFFFF4F7B, 0xFFFF9A62, 0xFFB04DFF)),
+    AURORA("Aurora", listOf(0xFF34D399, 0xFF22B8F0, 0xFF7C5CFF)),
+    OCEAN("Océano", listOf(0xFF3B82F6, 0xFF22D3EE, 0xFF6366F1)),
+    VIOLET("Violeta", listOf(0xFFA855F7, 0xFFEC4899, 0xFF6366F1)),
+    AMBER("Ámbar", listOf(0xFFFFB020, 0xFFFF6B3D, 0xFFF43F5E)),
+    LIME("Lima", listOf(0xFF84CC16, 0xFF22C55E, 0xFF14B8A6)),
+    CHERRY("Cereza", listOf(0xFFEF4444, 0xFFF97316, 0xFFDB2777)),
+    GRAPHITE("Grafito", listOf(0xFFD4D4DC, 0xFF8E8E98, 0xFF5E5E6A)),
+    /** Colours of the cover that is playing. */
+    ARTWORK("Según la portada", listOf(0xFFFF4F7B, 0xFFFF9A62, 0xFFB04DFF)),
+    /** Material You colours from the wallpaper (Android 12+). */
+    WALLPAPER("Color dinámico", listOf(0xFFFF4F7B, 0xFFFF9A62, 0xFFB04DFF)),
+    /** Colours chosen by the user. */
+    CUSTOM("Personalizada", emptyList()),
+}
+
+/** Typefaces. The bundled ones are open-source (SIL OFL); CUSTOM uses font files imported by the user. */
+enum class FontChoice(val label: String, val description: String) {
+    FIGTREE("Figtree", "Geométrica y limpia (predeterminada)"),
+    JAKARTA("Plus Jakarta Sans", "Moderna, algo más ancha"),
+    OUTFIT("Outfit", "Geométrica y redondeada"),
+    MANROPE("Manrope", "Semi-condensada y técnica"),
+    SYSTEM("Del sistema", "La fuente de tu dispositivo"),
+    CUSTOM("Importada", "Tus propios archivos de fuente (p. ej. TT Norms Pro)"),
+}
+
+/**
+ * Quality of offline downloads. Anything below "Original" is converted by Jellyfin itself to
+ * MP3 at a constant bitrate (seekable everywhere); nothing is re-encoded on the phone.
+ */
+enum class DownloadQuality(val label: String, val bitrate: Int?) {
+    ORIGINAL("Original (sin conversión)", null),
+    K320("320 kbps", 320_000),
+    K256("256 kbps", 256_000),
+    K192("192 kbps", 192_000),
+    K160("160 kbps", 160_000),
+    K128("128 kbps", 128_000),
+    K96("96 kbps", 96_000),
+}
+
+/** Destinations that can be placed in the three configurable tab-bar slots (Profile is fixed). */
+enum class NavSection(val label: String) {
+    HOME("Inicio"),
+    SEARCH("Buscar"),
+    LIBRARY("Biblioteca"),
+    SONGS("Canciones"),
+    ALBUMS("Álbumes"),
+    ARTISTS("Artistas"),
+    GENRES("Géneros"),
+    PLAYLISTS("Playlists"),
+    FAVORITES("Favoritos"),
+    /**
+     * Not selectable: "Sin conexión" is contextual and replaces the tabs only while Jellyfin is
+     * unreachable. Kept so older saved settings still load (it is dropped by [sanitize]).
+     */
+    OFFLINE("Sin conexión");
+
+    companion object {
+        val DEFAULT = listOf(HOME, SEARCH, LIBRARY)
+
+        /** Sections the user can place in the tab bar. */
+        val selectable: List<NavSection> get() = entries.filter { it != OFFLINE }
+
+        /** Always three different selectable sections; invalid or missing values fall back to the defaults. */
+        fun sanitize(slots: List<NavSection>): List<NavSection> {
+            val distinct = slots.filter { it != OFFLINE }.distinct().take(3).toMutableList()
+            for (d in DEFAULT + selectable) if (distinct.size < 3 && d !in distinct) distinct += d
+            return distinct
+        }
+    }
+}
+
+data class AppSettings(
+    val networkMode: NetworkMode = NetworkMode.AUTO,
+    val wifiQuality: StreamQuality = StreamQuality.ORIGINAL,
+    val mobileQuality: StreamQuality = StreamQuality.ORIGINAL,
+    val normalization: NormalizationMode = NormalizationMode.OFF,
+    val crossfadeSeconds: Int = 0,
+    val crossfadeSkipContinuousAlbums: Boolean = true,
+    val eqEnabled: Boolean = false,
+    /** Device preset index, or -1 for custom band levels. */
+    val eqPreset: Int = -1,
+    val eqBandLevels: List<Int> = emptyList(),
+    val bitPerfect: Boolean = false,
+    val theme: ThemeMode = ThemeMode.DARK,
+    val dynamicBackground: Boolean = true,
+    val glassIntensity: Float = 0.6f,
+    val reduceMotion: Boolean = false,
+    val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.RECENT_PLAYED,
+    val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
+    /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */
+    val screenMode: ScreenMode? = null,
+    /** Tablet mode: player on the whole screen or as a panel docked on the right. */
+    val tabletPlayerView: TabletPlayerView = TabletPlayerView.FULL,
+    /** Version the user chose not to be reminded about ("No recordar"). */
+    val skippedUpdate: String? = null,
+    val palette: AccentPalette = AccentPalette.SUNSET,
+    /** ARGB colours of the CUSTOM palette (1–3). */
+    val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),
+    val font: FontChoice = FontChoice.FIGTREE,
+    /** The three configurable tab-bar slots, in order. */
+    val navSlots: List<NavSection> = NavSection.DEFAULT,
+    /** Per-section view mode, columns and spacing (sections not present use their default). */
+    val viewConfigs: Map<ViewSection, ViewConfig> = emptyMap(),
+    // ---- Cache & offline
+    /** Keep recently played songs on the device (evicted automatically, oldest first). */
+    val autoCacheEnabled: Boolean = true,
+    val autoCacheLimitMb: Int = 2048,
+    /** Fetch the next song of the queue while the current one plays. */
+    val preloadNext: Boolean = true,
+    /** Allow the preload on mobile data (independent from "downloads only on Wi-Fi"). */
+    val preloadOnMobile: Boolean = true,
+    val downloadQuality: DownloadQuality = DownloadQuality.ORIGINAL,
+    val downloadWifiOnly: Boolean = true,
+    // ---- Player
+    val artworkSize: ArtworkSize = ArtworkSize.LARGE,
+    val artworkShape: ArtworkShape = ArtworkShape.ROUNDED,
+    val artworkShadow: Boolean = true,
+    val artworkMotion: ArtworkMotion = ArtworkMotion.PULSE,
+    val playerBackground: PlayerBackground = PlayerBackground.BLURRED,
+    /** 0 = soft, 1 = very blurred. */
+    val backgroundBlur: Float = 0.5f,
+    val controlsSize: ControlsSize = ControlsSize.NORMAL,
+    val showShuffleRepeat: Boolean = true,
+    val showFavoriteButton: Boolean = true,
+    val showOutputChip: Boolean = true,
+    val showTechInfo: Boolean = true,
+    val showProgressBar: Boolean = true,
+    // ---- Lyrics
+    val showLyrics: Boolean = true,
+    val lyricsPosition: LyricsPosition = LyricsPosition.RIGHT,
+    val lyricsHighlight: Boolean = true,
+    val lyricsSmoothScroll: Boolean = true,
+    /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
+    val lyricsKaraoke: Boolean = true,
+    val externalLyrics: Boolean = false,
+    /** Keep lyrics on the device once loaded, so they can be read without connection. */
+    val lyricsCacheEnabled: Boolean = true,
+    /** Save the lyrics (from Jellyfin) of each song that plays, even if the lyrics view is not opened. */
+    val lyricsAutoSave: Boolean = true,
+    val lyricsTextScale: Float = 1f,
+    val continueWithInstantMix: Boolean = true,
+    val resumeOnHeadsetReconnect: Boolean = false,
+    val localDisplayName: String? = null,
+    val localAvatarPath: String? = null,
+    val localPlaylistCovers: Map<String, String> = emptyMap(),
+    val equalizerCapabilitiesJson: String? = null,
+) {
+    val crossfadeEnabled: Boolean get() = crossfadeSeconds > 0
+
+    fun effectiveScreenMode(largeScreen: Boolean): ScreenMode = screenMode ?: if (largeScreen) ScreenMode.TABLET else ScreenMode.MOBILE
+
+    val lyricsSize: LyricsSize get() = LyricsSize.entries.minBy { kotlin.math.abs(it.scale - lyricsTextScale) }
+
+    fun viewConfig(section: ViewSection): ViewConfig = section.sanitize(viewConfigs[section])
+}

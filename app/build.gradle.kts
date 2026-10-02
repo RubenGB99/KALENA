@@ -20,7 +20,7 @@ val releaseStoreFile = signingValue("storeFile", "SONORA_KEYSTORE_PATH")
 val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists()
 
 android {
-    namespace = "com.rubengb.sonora"
+    namespace = "com.rubengb.kalena"
     compileSdk = 35
 
     defaultConfig {

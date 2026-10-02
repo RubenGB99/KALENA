@@ -1,0 +1,334 @@
+package com.rubengb.kalena.player
+
+import android.content.ComponentName
+import android.content.Context
+import android.os.Bundle
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import com.rubengb.kalena.data.jellyfin.JellyfinJson
+import com.rubengb.kalena.data.repository.LibraryRepository
+import com.rubengb.kalena.data.settings.SettingsRepository
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.PlaybackContext
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.domain.model.StreamDelivery
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+
+data class QueueEntry(
+    /** Index in the underlying playlist (used for remove/move/skip). */
+    val index: Int,
+    val song: Song,
+    val context: PlaybackContext?,
+)
+
+data class PlayerUiState(
+    val connected: Boolean = false,
+    val current: Song? = null,
+    val currentIndex: Int = C.INDEX_UNSET,
+    val currentContext: PlaybackContext? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val playWhenReady: Boolean = false,
+    val durationMs: Long = 0L,
+    val shuffle: Boolean = false,
+    val repeatMode: Int = Player.REPEAT_MODE_OFF,
+    /** Queue in *playback order* (respects shuffle). */
+    val queue: List<QueueEntry> = emptyList(),
+    val hasNext: Boolean = false,
+    val hasPrevious: Boolean = false,
+    val delivery: StreamDelivery? = null,
+) {
+    val hasMedia: Boolean get() = current != null
+    val upcoming: List<QueueEntry>
+        get() {
+            val pos = queue.indexOfFirst { it.index == currentIndex }
+            return if (pos < 0) queue else queue.drop(pos + 1)
+        }
+}
+
+/**
+ * UI-side access to playback through a Media3 [MediaController] bound to [PlaybackService].
+ * Exposes an immutable [PlayerUiState]; the UI never touches ExoPlayer directly, so the app,
+ * the notification, Bluetooth and Android Auto always control the very same player.
+ */
+class PlayerConnection(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val library: LibraryRepository,
+    private val settings: SettingsRepository,
+) {
+    private var future: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+    private var positionJob: Job? = null
+
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private val _position = MutableStateFlow(0L)
+    /** Playback position, refreshed 4× per second while playing. */
+    val position: StateFlow<Long> = _position.asStateFlow()
+
+    private val songCache = HashMap<String, Pair<String, Song>>()
+
+    private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            val queueChanged = events.containsAny(
+                Player.EVENT_TIMELINE_CHANGED,
+                Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                Player.EVENT_MEDIA_ITEM_TRANSITION,
+            )
+            publish(player, rebuildQueue = queueChanged)
+        }
+    }
+
+    fun connect() {
+        if (future != null) return
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val f = MediaController.Builder(context, token).buildAsync()
+        future = f
+        scope.launch {
+            val c = try {
+                f.await()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                future = null
+                return@launch
+            }
+            controller = c
+            c.addListener(listener)
+            publish(c, rebuildQueue = true)
+            startPositionUpdates()
+        }
+    }
+
+    fun release() {
+        positionJob?.cancel()
+        controller?.removeListener(listener)
+        future?.let { MediaController.releaseFuture(it) }
+        future = null
+        controller = null
+        _state.value = _state.value.copy(connected = false)
+    }
+
+    /** Live position for smooth UI (lyrics); MediaController extrapolates it locally. */
+    fun currentPositionNow(): Long = controller?.currentPosition ?: _position.value
+
+    private fun startPositionUpdates() {
+        positionJob?.cancel()
+        positionJob = scope.launch {
+            while (isActive) {
+                controller?.let { _position.value = it.currentPosition.coerceAtLeast(0) }
+                delay(if (_state.value.isPlaying) 250 else 1_000)
+            }
+        }
+    }
+
+    private fun songOf(item: MediaItem): Song? {
+        val raw = item.mediaMetadata.extras?.getString(MediaItems.EXTRA_SONG) ?: return null
+        songCache[item.mediaId]?.let { (cachedRaw, song) -> if (cachedRaw == raw) return song }
+        val song = MediaItems.song(item) ?: return null
+        songCache[item.mediaId] = raw to song
+        return song
+    }
+
+    private fun publish(player: Player, rebuildQueue: Boolean) {
+        val item = player.currentMediaItem
+        val queue = if (rebuildQueue) buildQueue(player) else _state.value.queue
+        _state.value = PlayerUiState(
+            connected = true,
+            current = item?.let { songOf(it) },
+            currentIndex = player.currentMediaItemIndex,
+            currentContext = MediaItems.context(item),
+            isPlaying = player.isPlaying,
+            isBuffering = player.playbackState == Player.STATE_BUFFERING,
+            playWhenReady = player.playWhenReady,
+            durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: (item?.let { songOf(it)?.durationMs } ?: 0L),
+            shuffle = player.shuffleModeEnabled,
+            repeatMode = player.repeatMode,
+            queue = queue,
+            hasNext = player.hasNextMediaItem(),
+            hasPrevious = player.hasPreviousMediaItem() || player.currentPosition > 3_000,
+            delivery = MediaItems.delivery(item),
+        )
+        _position.value = player.currentPosition.coerceAtLeast(0)
+    }
+
+    private fun buildQueue(player: Player): List<QueueEntry> {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+        val shuffle = player.shuffleModeEnabled
+        val result = ArrayList<QueueEntry>(timeline.windowCount)
+        var index = timeline.getFirstWindowIndex(shuffle)
+        var guard = 0
+        while (index != C.INDEX_UNSET && guard < timeline.windowCount) {
+            val item = player.getMediaItemAt(index)
+            songOf(item)?.let { result += QueueEntry(index, it, MediaItems.context(item)) }
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffle)
+            guard++
+        }
+        return result
+    }
+
+    // ------------------------------------------------------------------------------ Commands
+
+    private inline fun withController(block: (MediaController) -> Unit) {
+        val c = controller
+        if (c == null) {
+            connect()
+            return
+        }
+        block(c)
+    }
+
+    /**
+     * Plays [songs] starting at [startIndex]. With [shuffle], a random song starts and shuffle
+     * mode is enabled (the service puts the starting song first in the shuffle order).
+     */
+    fun play(songs: List<Song>, startIndex: Int = 0, context: PlaybackContext, shuffle: Boolean = false) {
+        if (songs.isEmpty()) return
+        withController { c ->
+            val items = songs.map { MediaItems.fromSong(it, context) }
+            val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
+            // Shuffle is switched on *after* setting the queue so the service places the first
+            // song at the start of the shuffle order.
+            c.shuffleModeEnabled = false
+            c.setMediaItems(items, start, 0L)
+            if (shuffle) c.shuffleModeEnabled = true
+            c.prepare()
+            c.play()
+            if (!shuffle && songs.size == 1 && context.type == ContextType.SONG && settings.current.continueWithInstantMix) {
+                appendInstantMix(songs.first())
+            }
+        }
+    }
+
+    /** Jellyfin "Instant Mix" continuation when a single song is played on its own. */
+    private fun appendInstantMix(seed: Song) {
+        scope.launch {
+            val mix = try {
+                library.instantMix(seed.id).filter { it.id != seed.id }.take(50)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
+            if (mix.isEmpty()) return@launch
+            val c = controller ?: return@launch
+            if (c.currentMediaItem?.mediaId != seed.id || c.mediaItemCount != 1) return@launch
+            val mixContext = PlaybackContext(ContextType.MIX, seed.id, "Mezcla instantánea de Jellyfin")
+            c.addMediaItems(mix.map { MediaItems.fromSong(it, mixContext) })
+        }
+    }
+
+    fun playNext(songs: List<Song>, context: PlaybackContext = PlaybackContext(ContextType.QUEUE)) =
+        enqueue(songs, context, next = true)
+
+    fun addToQueue(songs: List<Song>, context: PlaybackContext = PlaybackContext(ContextType.QUEUE)) =
+        enqueue(songs, context, next = false)
+
+    private fun enqueue(songs: List<Song>, context: PlaybackContext, next: Boolean) {
+        if (songs.isEmpty()) return
+        withController { c ->
+            if (c.mediaItemCount == 0) {
+                play(songs, 0, context)
+                return@withController
+            }
+            // Handled by the service so that "play next" also works with shuffle enabled.
+            val json = JellyfinJson.instance
+            val args = Bundle().apply {
+                putString(PlaybackService.ARG_SONGS, json.encodeToString(ListSerializer(Song.serializer()), songs))
+                putString(PlaybackService.ARG_CONTEXT, json.encodeToString(PlaybackContext.serializer(), context))
+                putBoolean(PlaybackService.ARG_NEXT, next)
+            }
+            c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_ENQUEUE, Bundle.EMPTY), args)
+        }
+    }
+
+    fun togglePlayPause() = withController { c ->
+        if (c.isPlaying) c.pause() else {
+            if (c.playbackState == Player.STATE_IDLE) c.prepare()
+            if (c.playbackState == Player.STATE_ENDED) c.seekToDefaultPosition()
+            c.play()
+        }
+    }
+
+    /** Plays through a connected output device (AudioDeviceInfo id), or automatic routing with null. */
+    fun setOutputDevice(deviceId: Int?) = withController { c ->
+        val args = Bundle().apply { putInt(PlaybackService.EXTRA_DEVICE_ID, deviceId ?: -1) }
+        c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_SET_OUTPUT, Bundle.EMPTY), args)
+    }
+
+    fun next() = withController { it.seekToNext() }
+    fun previous() = withController { it.seekToPrevious() }
+    /**
+     * Seeks within the current song. Uses "seek to item + position" because it is accepted in
+     * every state: while paused after the queue was restored (player not prepared yet) the
+     * current item does not count as seekable and a plain seek was silently ignored.
+     */
+    fun seekTo(positionMs: Long) = withController { c ->
+        val target = positionMs.coerceAtLeast(0)
+        val index = c.currentMediaItemIndex
+        if (index != C.INDEX_UNSET && index < c.mediaItemCount && c.isCommandAvailable(Player.COMMAND_SEEK_TO_MEDIA_ITEM)) {
+            c.seekTo(index, target)
+        } else {
+            c.seekTo(target)
+        }
+        // The bar shows the new position at once, also while paused (no 1 s wait).
+        _position.value = c.currentPosition.coerceAtLeast(0)
+    }
+
+    fun skipTo(queueIndex: Int) = withController { c ->
+        if (queueIndex in 0 until c.mediaItemCount) {
+            c.seekTo(queueIndex, 0L)
+            if (c.playbackState == Player.STATE_IDLE) c.prepare()
+            c.play()
+        }
+    }
+
+    fun setShuffle(enabled: Boolean) = withController { it.shuffleModeEnabled = enabled }
+
+    fun cycleRepeat() = withController { c ->
+        c.repeatMode = when (c.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    fun removeAt(index: Int) = withController { c ->
+        if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
+    }
+
+    /** Moves an item in the underlying list (only offered when shuffle is off). */
+    fun move(from: Int, to: Int) = withController { c ->
+        if (from in 0 until c.mediaItemCount && to in 0 until c.mediaItemCount && from != to) c.moveMediaItem(from, to)
+    }
+
+    /** Clears everything except the song that is playing. */
+    fun clearUpcoming() = withController { c ->
+        val current = c.currentMediaItemIndex
+        if (current == C.INDEX_UNSET) {
+            c.clearMediaItems()
+            return@withController
+        }
+        if (current + 1 < c.mediaItemCount) c.removeMediaItems(current + 1, c.mediaItemCount)
+        if (current > 0) c.removeMediaItems(0, current)
+    }
+
+    fun toggleCurrentFavorite() = withController { c ->
+        c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_TOGGLE_FAVORITE, Bundle.EMPTY), Bundle.EMPTY)
+    }
+}
