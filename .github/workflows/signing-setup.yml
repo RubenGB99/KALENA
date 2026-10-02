@@ -74,7 +74,7 @@ jobs:
           IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$BT/apksigner" sign --ks "$SONORA_KEYSTORE_PATH" --ks-key-alias "$SONORA_KEY_ALIAS" \
             --ks-pass env:SONORA_KEYSTORE_PASSWORD --key-pass env:SONORA_KEY_PASSWORD \
-            --lineage result/kalena-signing.lineage --rotation-min-sdk-version 28 \
+            --lineage result/kalena-signing.lineage --rotation-min-sdk-version 28 --v1-signing-enabled false \
             --out rotated.apk "$IN"
           "$BT/apksigner" verify --verbose --print-certs rotated.apk 2>&1 | grep -v '^WARNING' | tee result/rotated-verify.txt
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/old.keystore" --ks-key-alias androiddebugkey \

@@ -72,7 +72,7 @@ jobs:
           IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$BT/apksigner" sign --ks "$SONORA_KEYSTORE_PATH" --ks-key-alias "$SONORA_KEY_ALIAS" \
             --ks-pass env:SONORA_KEYSTORE_PASSWORD --key-pass env:SONORA_KEY_PASSWORD \
-            --lineage keystore/kalena-signing.lineage --rotation-min-sdk-version 28 \
+            --lineage keystore/kalena-signing.lineage --rotation-min-sdk-version 28 --v1-signing-enabled false \
             --out signed-release.apk "$IN"
           "$BT/apksigner" verify --verbose --print-certs signed-release.apk 2>&1 | grep -v '^WARNING' | tee apk-verify.log
           echo "signed=true" >> "$GITHUB_OUTPUT"
