@@ -111,6 +111,11 @@ ver la lista de comprobación manual más abajo.
 
 - `versionName` (en `app/build.gradle.kts`) sigue MAJOR.MINOR.PATCH y se incrementa con cada entrega de cambios: MINOR para funciones o rediseños, PATCH para correcciones.
 - `versionCode` lo pone CI con el número de compilación (`SONORA_VERSION_CODE`), así cada APK puede instalarse encima del anterior.
+- Versionado (petición de Rubén, desde la 1.9.0). Cada cifra va de 0 a 9 y al pasar de 9 se
+  suma 1 a la de la izquierda:
+  - muchas mejoras: siguiente versión «.0» (1.9.0 → 2.0.0, 2.0.0 → 2.1.0);
+  - actualización moderada: +0.0.5 (1.9.0 → 1.9.5, 1.9.5 → 2.0.0);
+  - actualización pequeña: +0.0.1 (1.9.0 → 1.9.1, 1.9.9 → 2.0.0).
 - Historial: 1.0.0 primera versión · 1.1.0 rediseño de Inicio, cristal líquido, paletas, tipografías y corrección de letras · 1.2.0 barra configurable, modos de visualización, caché y descargas, personalización · 1.2.1 los APK llevan nombre y versión · 1.2.2 vuelve antes a la dirección de casa al recuperar el Wi-Fi · 1.3.0 selector de dispositivos, textos de tarjetas sin cortar, calidad junto a los tiempos · 1.4.0 «Sin conexión» contextual, vinilo, búsqueda con lupa, «+» de nueva playlist · 1.5.0 nueva identidad: Kalena (nombre, logotipo e icono) · 1.6.0 «Kalena», logo con el color del tema, barra solo con iconos y tu foto, Ajustes por categorías, letras sin conexión, portada del vinilo más grande · 1.7.0 lenguaje visual redondeado (formas centrales `KalenaShapes`, movimiento `KalenaMotion`), encabezado de Inicio configurable, transiciones del reproductor y de pantallas, skeletons de carga, indicador sin conexión, foto de perfil al iniciar · 1.8.0 transformación mini-reproductor ⇄ reproductor que sigue al dedo, vista previa de letra, transiciones tipo One UI, detección de conexión tolerante, foto de perfil inmediata, Inicio conserva su posición. · 1.8.1 la portada en tránsito coincide exactamente con la real (escala al pausar, giro del vinilo, sombra): sin parpadeo al arrastrar. · 1.9.0 modo karaoke (opcional, Ajustes → Letras) en la letra completa y en la vista previa de una línea.
 
 ## Caché, precarga y descargas (1.2.0)
