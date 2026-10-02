@@ -30,10 +30,17 @@ jobs:
       - name: Decode signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.SONORA_KEYSTORE_BASE64 }}
+          OLD_KEYSTORE_BASE64: ${{ secrets.SONORA_OLD_KEYSTORE_BASE64 }}
         if: env.KEYSTORE_BASE64 != ''
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sonora.jks"
           echo "SONORA_KEYSTORE_PATH=$RUNNER_TEMP/sonora.jks" >> "$GITHUB_ENV"
+          # The retired key (same password as the new one): Android requires the original key on
+          # the v2 signature of a rotated app.
+          if [ -n "$OLD_KEYSTORE_BASE64" ]; then
+            echo "$OLD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sonora-old.p12"
+            echo "SONORA_OLD_KEYSTORE_PATH=$RUNNER_TEMP/sonora-old.p12" >> "$GITHUB_ENV"
+          fi
 
       - name: Build debug APK
         shell: bash
@@ -63,14 +70,18 @@ jobs:
           SONORA_KEY_ALIAS: ${{ secrets.SONORA_KEY_ALIAS }}
           SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
         run: |
-          if [ -z "${SONORA_KEYSTORE_PATH:-}" ] || [ ! -f keystore/kalena-signing.lineage ]; then
+          if [ -z "${SONORA_KEYSTORE_PATH:-}" ] || [ -z "${SONORA_OLD_KEYSTORE_PATH:-}" ] || [ ! -f keystore/kalena-signing.lineage ]; then
             echo "::warning::Sin clave de firma o sin linaje de rotación: no se publica release."
             echo "signed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          "$BT/apksigner" sign --ks "$SONORA_KEYSTORE_PATH" --ks-key-alias "$SONORA_KEY_ALIAS" \
+          # Original key on the v2 block (Android 8), new key + rotation proof on v3 (Android 9+).
+          "$BT/apksigner" sign \
+            --ks "$SONORA_OLD_KEYSTORE_PATH" --ks-key-alias androiddebugkey \
+            --ks-pass env:SONORA_KEYSTORE_PASSWORD --key-pass env:SONORA_KEYSTORE_PASSWORD \
+            --next-signer --ks "$SONORA_KEYSTORE_PATH" --ks-key-alias "$SONORA_KEY_ALIAS" \
             --ks-pass env:SONORA_KEYSTORE_PASSWORD --key-pass env:SONORA_KEY_PASSWORD \
             --lineage keystore/kalena-signing.lineage --rotation-min-sdk-version 28 --v1-signing-enabled false \
             --out signed-release.apk "$IN"
