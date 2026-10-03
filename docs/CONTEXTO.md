@@ -16,6 +16,10 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   compila en GitHub Actions.
 
 ## Cómo se trabaja
+- Rubén autoriza subir los cambios **directamente a `main`** (sin pull request), también desde la
+  rama asignada a cada sesión de Claude Code: trabajar en esa rama y llevarla a `main` con un
+  push «fast-forward». Los cambios solo de documentación llevan `[skip ci]` para no publicar una
+  versión vacía.
 - Cada push a `main` compila, pasa los tests, firma la APK y la publica en `kalena-releases` como
   «Kalena X.Y.Z» (etiqueta `vX.Y.Z`), borrando la versión anterior. `[skip ci]` en el commit evita
   compilar.
