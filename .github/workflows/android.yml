@@ -149,13 +149,13 @@ jobs:
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-logs
 
       # The code is private; only the signed APK and its notes are published, in the public
-      # repository the in-app updater reads (RubenGB-Koala/kalena-releases). The token can only
+      # repository the in-app updater reads (RubenGB99/kalena-releases). The token can only
       # write to that repository. The test build and the AAB stay as build artifacts.
       - name: Publish release (public releases repository)
         if: steps.sign.outputs.signed == 'true' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          repository: RubenGB-Koala/kalena-releases
+          repository: RubenGB99/kalena-releases
           token: ${{ secrets.RELEASES_TOKEN }}
           tag_name: v${{ steps.version.outputs.name }}
           name: Kalena ${{ steps.version.outputs.name }}
@@ -175,9 +175,9 @@ jobs:
           RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           OWN_TOKEN: ${{ github.token }}
         run: |
-          GH_TOKEN="$RELEASES_TOKEN" gh release list -R RubenGB-Koala/kalena-releases --limit 200 --json tagName -q '.[].tagName' |
+          GH_TOKEN="$RELEASES_TOKEN" gh release list -R RubenGB99/kalena-releases --limit 200 --json tagName -q '.[].tagName' |
             while read -r tag; do
-              [ "$tag" = "$KEEP" ] || GH_TOKEN="$RELEASES_TOKEN" gh release delete "$tag" -R RubenGB-Koala/kalena-releases --cleanup-tag -y
+              [ "$tag" = "$KEEP" ] || GH_TOKEN="$RELEASES_TOKEN" gh release delete "$tag" -R RubenGB99/kalena-releases --cleanup-tag -y
             done
           GH_TOKEN="$OWN_TOKEN" gh release list -R "${{ github.repository }}" --limit 200 --json tagName -q '.[].tagName' |
             while read -r tag; do
