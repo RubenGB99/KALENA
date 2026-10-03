@@ -40,7 +40,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 - Comunicación en español.
 
 ## Pendiente o conocido
-- Confirmar que la actualización 1.0.0 → 1.0.1 desde la propia app funcionó.
-- En modo Tablet usado en un móvil, el reproductor a pantalla completa no tiene alto suficiente
-  para la portada (no se ha tocado).
-- Opcional: pedir a GitHub Support que borre de su caché los commits antiguos.
+- Nada pendiente por ahora.
+- Resuelto: la actualización 1.0.0 → 1.0.1 desde la propia app funcionó bien.
+- Decisión de Rubén: el modo Tablet solo tiene que funcionar en tablets (cada modo es para su
+  dispositivo); no hay que adaptarlo a móviles.
+- Los commits antiguos ya no deberían estar en la caché de GitHub (según Rubén).
