@@ -116,7 +116,8 @@ ver la lista de comprobación manual más abajo.
 - Versionado (petición de Rubén, desde la 1.9.0). Cada cifra va de 0 a 9 y al pasar de 9 se
   suma 1 a la de la izquierda:
   - muchas mejoras: siguiente versión «.0» (1.9.0 → 2.0.0, 2.0.0 → 2.1.0);
-  - actualización moderada: +0.0.5 (1.9.0 → 1.9.5, 1.9.5 → 2.0.0);
+  - actualización moderada: la última cifra pasa al siguiente 5 o 0 (1.0.0 → 1.0.5, 1.0.1 → 1.0.5,
+    1.0.5 → 1.1.0, 1.0.7 → 1.1.0), para que las versiones medianas y grandes acaben en 5 o en 0;
   - actualización pequeña: +0.0.1 (1.9.0 → 1.9.1, 1.9.9 → 2.0.0).
 - La numeración se reinició en **1.0.0** (octubre de 2026) después de la 2.2.3. Android y el
   actualizador comparan el número interno de compilación (`versionCode`, siempre creciente), así que
