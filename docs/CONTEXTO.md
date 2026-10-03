@@ -44,4 +44,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 - Resuelto: la actualización 1.0.0 → 1.0.1 desde la propia app funcionó bien.
 - Decisión de Rubén: el modo Tablet solo tiene que funcionar en tablets (cada modo es para su
   dispositivo); no hay que adaptarlo a móviles.
-- Los commits antiguos ya no deberían estar en la caché de GitHub (según Rubén).
+- Los commits antiguos (p. ej. `7db5f36`, que añadió la clave de depuración antigua) siguen
+  accesibles en GitHub por su SHA, pero solo para quien tenga acceso al repositorio privado.
+  Decisión de Rubén: no pedir a GitHub Support que los borre (el repositorio nunca fue visto por
+  nadie y la clave antigua ya no sirve para actualizar Kalena).
