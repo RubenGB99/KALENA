@@ -2,8 +2,12 @@
 
 Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.md`.
 
+> Este archivo se actualiza en el mismo commit que cada cambio (estado, pendientes, reglas nuevas),
+> igual que el historial de `docs/TECNICO.md`. La versión exacta está siempre en
+> `app/build.gradle.kts` (`versionName`).
+
 ## Estado actual
-- Versión 1.0.1 (compilación 57). La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 1.0.1. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
