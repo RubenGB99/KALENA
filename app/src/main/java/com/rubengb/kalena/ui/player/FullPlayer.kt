@@ -629,6 +629,8 @@ private fun PlaybackBlock(state: PlayerUiState, song: Song, file: FileAudioInfo?
                 durationMs = state.durationMs.takeIf { it > 0 } ?: song.durationMs,
                 onSeek = container.player::seekTo,
                 center = if (look.showTechInfo) badge else null,
+                style = look.progressStyle,
+                playing = state.isPlaying,
             )
         } else if (look.showTechInfo) {
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }

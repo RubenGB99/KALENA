@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 1.0.1. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 1.0.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -44,7 +44,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 - Comunicación en español.
 
 ## Pendiente o conocido
-- Nada pendiente por ahora.
+- Confirmar en el móvil la 1.0.5: barra que se contrae (Móvil), estilos de la barra de progreso y
+  píldoras intercambiadas (Tablet).
 - Resuelto: la actualización 1.0.0 → 1.0.1 desde la propia app funcionó bien.
 - Decisión de Rubén: el modo Tablet solo tiene que funcionar en tablets (cada modo es para su
   dispositivo); no hay que adaptarlo a móviles.

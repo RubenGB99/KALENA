@@ -92,6 +92,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             showOutputChip = this[SHOW_OUTPUT] ?: d.showOutputChip,
             showTechInfo = this[SHOW_TECH] ?: d.showTechInfo,
             showProgressBar = this[SHOW_PROGRESS] ?: d.showProgressBar,
+            progressStyle = enumOr(this[PROGRESS_STYLE], d.progressStyle),
             showLyrics = this[SHOW_LYRICS] ?: d.showLyrics,
             lyricsPosition = enumOr(this[LYRICS_POSITION], d.lyricsPosition),
             lyricsHighlight = this[LYRICS_HIGHLIGHT] ?: d.lyricsHighlight,
@@ -158,6 +159,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[SHOW_OUTPUT] = s.showOutputChip
         this[SHOW_TECH] = s.showTechInfo
         this[SHOW_PROGRESS] = s.showProgressBar
+        this[PROGRESS_STYLE] = s.progressStyle.name
         this[SHOW_LYRICS] = s.showLyrics
         this[LYRICS_POSITION] = s.lyricsPosition.name
         this[LYRICS_HIGHLIGHT] = s.lyricsHighlight
@@ -226,6 +228,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val SHOW_OUTPUT = booleanPreferencesKey("show_output")
         val SHOW_TECH = booleanPreferencesKey("show_tech")
         val SHOW_PROGRESS = booleanPreferencesKey("show_progress")
+        val PROGRESS_STYLE = stringPreferencesKey("progress_style")
         val SHOW_LYRICS = booleanPreferencesKey("show_lyrics")
         val LYRICS_POSITION = stringPreferencesKey("lyrics_position")
         val LYRICS_HIGHLIGHT = booleanPreferencesKey("lyrics_highlight")

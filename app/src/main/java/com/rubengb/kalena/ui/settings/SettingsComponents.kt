@@ -135,6 +135,8 @@ fun <T> ChoiceDialog(
     description: (T) -> String? = { null },
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    /** Optional visual sample of each option, shown under its texts. */
+    preview: (@Composable (T) -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -157,6 +159,7 @@ fun <T> ChoiceDialog(
                         Column {
                             Text(label(option), style = MaterialTheme.typography.bodyLarge)
                             description(option)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
+                            preview?.invoke(option)
                         }
                     }
                 }

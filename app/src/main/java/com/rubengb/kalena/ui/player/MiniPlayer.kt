@@ -60,6 +60,8 @@ import com.rubengb.kalena.ui.components.PlayPauseIcon
 import com.rubengb.kalena.ui.components.SkipIcon
 import com.rubengb.kalena.ui.components.pressScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,6 +87,11 @@ fun MiniPlayer(
      * capsule, no cover, no touch), fading as the full player takes over.
      */
     ghost: Boolean = false,
+    /**
+     * 0–1 while the Móvil tab bar collapses and the mini-player slides between the Inicio and
+     * Buscar buttons: the "next" button folds away so the title keeps its room.
+     */
+    compact: () -> Float = { 0f },
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
@@ -226,11 +233,20 @@ fun MiniPlayer(
                         .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
                 )
             }
-            IconButton(
+            val nextFolded by remember(compact) { androidx.compose.runtime.derivedStateOf { compact() >= 1f } }
+            if (!nextFolded) IconButton(
                 onClick = { nextTaps++; container.player.next() },
                 enabled = state.hasNext,
                 interactionSource = nextSource,
-                modifier = Modifier.pressScale(nextSource),
+                modifier = Modifier
+                    .clipToBounds()
+                    .layout { measurable, constraints ->
+                        val p = measurable.measure(constraints)
+                        val w = (p.width * (1f - compact().coerceIn(0f, 1f))).toInt()
+                        layout(w, p.height) { p.place(0, 0) }
+                    }
+                    .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
+                    .pressScale(nextSource),
             ) {
                 SkipIcon(
                     next = true,

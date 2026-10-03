@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -126,7 +127,7 @@ import com.rubengb.kalena.ui.song.SongScreen
 import com.rubengb.kalena.ui.theme.Sonora
 import kotlinx.coroutines.flow.StateFlow
 
-private data class TopLevel(
+internal data class TopLevel(
     val route: Any,
     val label: String,
     val icon: ImageVector,
@@ -142,7 +143,7 @@ private val ProfileTab = TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person, 
  * shows the user's photo, ringed with the accent colour while selected.
  */
 @Composable
-private fun TabIcon(item: TopLevel, selected: Boolean, tint: Color) {
+internal fun TabIcon(item: TopLevel, selected: Boolean, tint: Color) {
     if (item.isProfile) {
         val colors = Sonora.colors
         val ring by animateColorAsState(if (selected) colors.accent else colors.textSecondary.copy(alpha = 0.35f), label = "avatarRing")
@@ -187,7 +188,7 @@ private val LocalOfflineMode = androidx.compose.runtime.compositionLocalOf { fal
  * unreachable they are replaced by "Sin conexión" + Profile.
  */
 @Composable
-private fun rememberTopLevels(): List<TopLevel> {
+internal fun rememberTopLevels(): List<TopLevel> {
     val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
     val offline = LocalOfflineMode.current
     return remember(settings.navSlots, offline) {
@@ -380,7 +381,7 @@ fun MainScaffold(
                 .onSizeChanged { morph.travelPx = it.height * 0.72f },
         ) {
             if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET) {
-                // Tablet: content across the whole width; mini-player (left) and tab bar (right)
+                // Tablet: content across the whole width; tab bar (left) and mini-player (right)
                 // side by side at the bottom. With the "panel lateral" player view, the player
                 // docks on the right and the rest of Kalena keeps working on the left.
                 Row(Modifier.fillMaxSize()) {
@@ -398,6 +399,7 @@ fun MainScaffold(
                         ) {
                             OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
+                                Box(Modifier.weight(1f)) { FloatingTabBar(destination, navigator) }
                                 Box(Modifier.weight(1f)) {
                                     androidx.compose.animation.AnimatedVisibility(
                                         // The docked panel already shows what is playing.
@@ -408,7 +410,6 @@ fun MainScaffold(
                                         MiniPlayer(onExpand = { playerExpanded = true })
                                     }
                                 }
-                                Box(Modifier.weight(1f)) { FloatingTabBar(destination, navigator) }
                             }
                         }
                     }
@@ -463,7 +464,20 @@ fun MainScaffold(
                 }
             } else if (layout == LayoutClass.COMPACT) {
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + BAR_HEIGHT + miniSpace + 16.dp)
-                Box(Modifier.fillMaxSize().haze(hazeState)) {
+                // The tab bar folds into Inicio + Buscar while the content scrolls (Móvil only).
+                val collapseScope = androidx.compose.runtime.rememberCoroutineScope()
+                val barCollapse = remember { TabBarCollapse(collapseScope) }
+                val collapseDistance = with(androidx.compose.ui.platform.LocalDensity.current) { COLLAPSE_DISTANCE.toPx() }
+                val reduceMotion = Sonora.visual.reduceMotion
+                androidx.compose.runtime.SideEffect {
+                    barCollapse.distancePx = collapseDistance
+                    barCollapse.reduceMotion = reduceMotion
+                    // While offline the bar only has "Sin conexión" + Perfil: it stays as it is.
+                    barCollapse.enabled = !offlineMode
+                }
+                // A new screen (or going back) starts with the whole bar.
+                LaunchedEffect(entry?.id, offlineMode) { barCollapse.expand() }
+                Box(Modifier.fillMaxSize().nestedScroll(barCollapse.connection).haze(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
                 Column(
@@ -474,14 +488,7 @@ fun MainScaffold(
                         .padding(start = 14.dp, end = 14.dp, bottom = BAR_MARGIN),
                 ) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
-                    AnimatedVisibility(
-                        visible = miniVisible,
-                        enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
-                        exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
-                    ) {
-                        MiniPlayer(onExpand = { playerExpanded = true }, modifier = Modifier.padding(bottom = 10.dp))
-                    }
-                    FloatingTabBar(destination, navigator)
+                    CollapsingTabBar(barCollapse, miniVisible, destination, navigator, onExpandPlayer = { playerExpanded = true })
                 }
             } else {
                 Row(Modifier.fillMaxSize()) {
@@ -531,7 +538,7 @@ fun MainScaffold(
     }
 }
 
-private val BAR_HEIGHT = 64.dp
+internal val BAR_HEIGHT = 64.dp
 
 /** Width of the player docked as a side panel (Tablet mode). */
 private val PANEL_WIDTH = 400.dp
@@ -540,8 +547,6 @@ private val BAR_MARGIN = 10.dp
 /** Floating capsule tab bar; the selected tab sits on a tinted glass "bubble". */
 @Composable
 private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, navigator: AppNavigator) {
-    val colors = Sonora.colors
-    val topLevels = rememberTopLevels()
     Row(
         Modifier
             .fillMaxWidth()
@@ -550,26 +555,34 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        topLevels.forEach { item ->
-            val selected = destination?.hierarchy?.any { item.matches(it) } == true
-            val bubble by animateColorAsState(
-                if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
-                label = "tabBubble",
-            )
-            val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(50))
-                    .background(bubble)
-                    .selectable(selected = selected, role = Role.Tab, onClick = { navigator.openTab(item.route) })
-                    .semantics { contentDescription = item.label },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                TabIcon(item, selected, tint)
-            }
+        TabBarItems(destination, navigator)
+    }
+}
+
+/** The tabs of the floating bar (shared by Tablet and by Móvil's collapsing bar). */
+@Composable
+internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination: androidx.navigation.NavDestination?, navigator: AppNavigator) {
+    val colors = Sonora.colors
+    val topLevels = rememberTopLevels()
+    topLevels.forEach { item ->
+        val selected = destination?.hierarchy?.any { item.matches(it) } == true
+        val bubble by animateColorAsState(
+            if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
+            label = "tabBubble",
+        )
+        val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(50))
+                .background(bubble)
+                .selectable(selected = selected, role = Role.Tab, onClick = { navigator.openTab(item.route) })
+                .semantics { contentDescription = item.label },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            TabIcon(item, selected, tint)
         }
     }
 }

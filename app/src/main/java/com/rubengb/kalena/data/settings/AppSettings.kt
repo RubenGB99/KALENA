@@ -24,6 +24,13 @@ enum class ArtworkShape(val label: String) { SQUARE("Rectangular"), ROUNDED("Red
 enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Encoger al pausar"), SPIN("Disco de vinilo girando") }
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
 enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños", 0.82f), NORMAL("Normales", 1f), LARGE("Grandes", 1.16f) }
+/** Look of the full player's progress bar (the behaviour is the same for every style). */
+enum class ProgressStyle(val label: String, val description: String) {
+    CLASSIC("Clásica", "Línea fina que se ensancha al arrastrarla."),
+    CAPSULE("Cápsula", "Barra gruesa y redondeada, como los controles de One UI."),
+    KNOB("Con punto", "Línea fina con un punto que marca la posición."),
+    WAVE("Onda", "La parte reproducida ondula suavemente mientras suena."),
+}
 enum class LyricsSize(val label: String, val scale: Float) { SMALL("Pequeño", 0.8f), NORMAL("Normal", 1f), LARGE("Grande", 1.25f) }
 enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la izquierda") }
 
@@ -34,7 +41,7 @@ enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la
  */
 enum class ScreenMode(val label: String, val description: String) {
     MOBILE("Móvil", "La interfaz de siempre, siempre en vertical."),
-    TABLET("Tablet", "En horizontal: mini-reproductor a la izquierda y navegación a la derecha."),
+    TABLET("Tablet", "En horizontal: navegación a la izquierda y mini-reproductor a la derecha."),
     CAR("Coche", "En horizontal y muy sencilla: tus playlists, el reproductor y tu perfil."),
 }
 
@@ -201,6 +208,7 @@ data class AppSettings(
     val showOutputChip: Boolean = true,
     val showTechInfo: Boolean = true,
     val showProgressBar: Boolean = true,
+    val progressStyle: ProgressStyle = ProgressStyle.CLASSIC,
     // ---- Lyrics
     val showLyrics: Boolean = true,
     val lyricsPosition: LyricsPosition = LyricsPosition.RIGHT,

@@ -77,6 +77,10 @@ fun SeekBar(
     color: Color = Color.White,
     /** Shown centred between the elapsed and remaining times (e.g. the quality badge). */
     center: (@Composable () -> Unit)? = null,
+    /** Look of the track (Ajustes → Reproductor → Estilo de la barra de progreso). */
+    style: com.rubengb.kalena.data.settings.ProgressStyle = com.rubengb.kalena.data.settings.ProgressStyle.CLASSIC,
+    /** Whether the song is playing (the "Onda" style only undulates while it plays). */
+    playing: Boolean = false,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -99,7 +103,6 @@ fun SeekBar(
     }
     val basePosition = pending ?: positionMs
     val fraction = if (durationMs <= 0) 0f else if (dragging) dragFraction else (basePosition.toFloat() / durationMs).coerceIn(0f, 1f)
-    val thickness by animateFloatAsState(if (dragging) 10f else 5f, label = "thickness")
     val shownPosition = if (dragging) (dragFraction * durationMs).toLong() else basePosition
 
     Column(modifier.fillMaxWidth()) {
@@ -139,13 +142,7 @@ fun SeekBar(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.fillMaxWidth().height(12.dp)) {
-                val h = thickness.dp.toPx() / 2
-                val y = (size.height - h) / 2
-                drawRoundRect(color.copy(alpha = 0.25f), Offset(0f, y), Size(size.width, h), CornerRadius(h, h))
-                drawRoundRect(color, Offset(0f, y), Size(size.width * fraction, h), CornerRadius(h, h))
-                if (dragging) drawCircle(color, radius = h * 1.6f, center = Offset(size.width * fraction, size.height / 2))
-            }
+            ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(formatDuration(shownPosition), style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.7f))

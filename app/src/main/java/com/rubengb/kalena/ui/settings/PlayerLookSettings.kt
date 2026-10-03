@@ -14,9 +14,15 @@ import com.rubengb.kalena.data.settings.ControlsSize
 import com.rubengb.kalena.data.settings.LyricsPosition
 import com.rubengb.kalena.data.settings.LyricsSize
 import com.rubengb.kalena.data.settings.PlayerBackground
+import com.rubengb.kalena.data.settings.ProgressStyle
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.theme.Sonora
 
-private enum class PlayerDialog { NONE, SIZE, SHAPE, MOTION, BACKGROUND, CONTROLS, LYRICS_SIZE, LYRICS_POSITION }
+private enum class PlayerDialog { NONE, SIZE, SHAPE, MOTION, BACKGROUND, CONTROLS, PROGRESS_STYLE, LYRICS_SIZE, LYRICS_POSITION }
 
 /** "Reproductor": cover, background and controls of the full player. */
 @Composable
@@ -45,7 +51,13 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     SettingSwitch("Botón de favorito", null, s.showFavoriteButton, { v -> update { it.copy(showFavoriteButton = v) } }); div()
     SettingSwitch("Salida de audio (Bluetooth, USB…)", null, s.showOutputChip, { v -> update { it.copy(showOutputChip = v) } }); div()
     SettingSwitch("Información técnica", "Formato, bits y frecuencia verificados (p. ej. FLAC • 24-bit/96 kHz).", s.showTechInfo, { v -> update { it.copy(showTechInfo = v) } }); div()
-    SettingSwitch("Barra de progreso", null, s.showProgressBar, { v -> update { it.copy(showProgressBar = v) } })
+    SettingSwitch("Barra de progreso", null, s.showProgressBar, { v -> update { it.copy(showProgressBar = v) } }); div()
+    SettingClick(
+        "Estilo de la barra de progreso",
+        s.progressStyle.label,
+        onClick = { dialog = PlayerDialog.PROGRESS_STYLE },
+        enabled = s.showProgressBar,
+    )
 
     when (dialog) {
         PlayerDialog.SIZE -> ChoiceDialog("Tamaño de la portada", ArtworkSize.entries, s.artworkSize, { it.label },
@@ -59,6 +71,19 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
             onSelect = { v -> update { it.copy(playerBackground = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.CONTROLS -> ChoiceDialog("Tamaño de los controles", ControlsSize.entries, s.controlsSize, { it.label },
             onSelect = { v -> update { it.copy(controlsSize = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
+        PlayerDialog.PROGRESS_STYLE -> ChoiceDialog("Estilo de la barra de progreso", ProgressStyle.entries, s.progressStyle, { it.label },
+            description = { it.description },
+            preview = { style ->
+                com.rubengb.kalena.ui.player.ProgressTrack(
+                    style = style,
+                    fraction = 0.42f,
+                    color = Sonora.colors.textPrimary,
+                    dragging = false,
+                    playing = true,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp).width(180.dp).height(20.dp),
+                )
+            },
+            onSelect = { v -> update { it.copy(progressStyle = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         else -> Unit
     }
 }
