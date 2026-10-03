@@ -1,0 +1,42 @@
+# Kalena — contexto para retomar el trabajo
+
+Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.md`.
+
+## Estado actual
+- Versión 1.0.1 (compilación 57). La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
+  APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
+- Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
+  propósito (cambiarlo rompería la instalación existente).
+- Kotlin, Jetpack Compose, Media3, Navigation, Coil, Haze, DataStore. Sin compilación local: todo se
+  compila en GitHub Actions.
+
+## Cómo se trabaja
+- Cada push a `main` compila, pasa los tests, firma la APK y la publica en `kalena-releases` como
+  «Kalena X.Y.Z» (etiqueta `vX.Y.Z`), borrando la versión anterior. `[skip ci]` en el commit evita
+  compilar.
+- La prueba en emulador con Jellyfin real (workflow «End-to-end») se lanza solo cuando hace falta;
+  capturas en la rama `e2e-logs`, registros de compilación en `ci-logs`.
+- Firma: clave privada solo en los secretos de GitHub (`SONORA_KEYSTORE_BASE64`,
+  `SONORA_KEYSTORE_PASSWORD`, `SONORA_KEY_ALIAS` = `kalena`, `SONORA_KEY_PASSWORD`,
+  `SONORA_OLD_KEYSTORE_BASE64`) con rotación de firma (`keystore/kalena-signing.lineage`). Nunca
+  debe haber claves en el repositorio.
+- `RELEASES_TOKEN` (permiso solo sobre `kalena-releases`) caduca el 29/09/2027: renovarlo entonces.
+- El actualizador compara el número interno de compilación (`<!-- kalena-build: N -->` en la
+  publicación); las novedades salen de la entrada del historial de `docs/TECNICO.md`.
+
+## Reglas de Rubén
+- Subir la versión con cada cambio: pequeño +0.0.1; moderado, la última cifra al siguiente 5 o 0
+  (1.0.1 → 1.0.5, 1.0.5 → 1.1.0); grande, siguiente «.0» de la cifra del medio (1.0.x → 1.1.0).
+  Cada cifra va de 0 a 9.
+- APK con nombre `Kalena-<versión>.apk`, entregada al terminar cada cambio.
+- No tocar nada que no se pida; mantener la estética One UI.
+- Seguridad: nada de contraseñas en texto plano ni credenciales o tokens en código o registros;
+  HTTPS y almacenamiento seguro.
+- Comunicación en español.
+
+## Pendiente o conocido
+- Confirmar que la actualización 1.0.0 → 1.0.1 desde la propia app funcionó.
+- En modo Tablet usado en un móvil, el reproductor a pantalla completa no tiene alto suficiente
+  para la portada (no se ha tocado).
+- Opcional: pedir a GitHub Support que borre de su caché los commits antiguos.
