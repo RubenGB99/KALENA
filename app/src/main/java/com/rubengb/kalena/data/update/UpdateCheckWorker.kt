@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /**
- * Looks for a new Kalena release every few hours, also with the app closed, and posts a
+ * Looks for a new Kalena release every hour, also with the app closed, and posts a
  * notification once per version: "Hay una nueva versión de Kalena disponible para instalar".
  * Tapping it opens Kalena with the update window. Nothing is downloaded or installed here.
  * While Kalena is on screen no notification is posted (the update window shows on start).
@@ -93,14 +93,14 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_NOTIFIED = "notified_version"
         const val MESSAGE = "Hay una nueva versión de Kalena disponible para instalar"
 
-        /** Every 6 hours with any connection (kept if already scheduled). Not in test builds. */
+        /** Every hour with any connection (an older schedule is replaced). Not in test builds. */
         fun schedule(context: Context) {
             if (BuildConfig.DEBUG) return
-            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(6, TimeUnit.HOURS)
+            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(1, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             runCatching {
-                WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+                WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
             }
         }
     }
