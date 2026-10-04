@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,6 +86,17 @@ class UpdateManager(
             _state.value = UpdateState.Available(update)
             _visible.value = true
         }
+    }
+
+    /**
+     * Background check ([UpdateCheckWorker]): the newest release if it is newer than this app and
+     * the user did not choose "No recordar" for it. Never in test builds.
+     */
+    suspend fun findInBackground(): AppUpdate? {
+        if (BuildConfig.DEBUG) return null
+        val update = fetch() ?: return null
+        if (settings.stored.first().skippedUpdate == update.version) return null
+        return update
     }
 
     /** "Buscar actualizaciones" in Settings: always shows the result, even a skipped version. */

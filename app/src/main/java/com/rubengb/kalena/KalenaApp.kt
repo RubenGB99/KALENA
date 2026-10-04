@@ -13,6 +13,7 @@ class KalenaApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         container // eager init: starts network monitoring, session restore and sync
+        com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
     }
 
     override fun newImageLoader(): ImageLoader = container.imageLoader

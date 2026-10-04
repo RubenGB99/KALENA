@@ -105,6 +105,11 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) {
             openPlayerRequests.value = openPlayerRequests.value + 1
         }
+        // Tapped the "nueva versión" notification: show the update window.
+        if (intent?.getBooleanExtra(EXTRA_SHOW_UPDATE, false) == true) {
+            intent.removeExtra(EXTRA_SHOW_UPDATE)
+            container.updates.checkNow()
+        }
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -117,5 +122,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_PLAYER = "sonora.open_player"
+        const val EXTRA_SHOW_UPDATE = "kalena.show_update"
     }
 }
