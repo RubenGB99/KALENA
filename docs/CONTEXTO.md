@@ -47,7 +47,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 - Confirmar en el móvil la 1.0.5: barra que se contrae (Móvil), estilos de la barra de progreso y
   píldoras intercambiadas (Tablet).
 - Confirmar la 1.0.6: llega la notificación de versión nueva (se verá con la siguiente versión
-  que se publique, en la hora siguiente como mucho y con la app cerrada).
+  que se publique, en unos 30 min como mucho y con la app cerrada).
 - Resuelto: la actualización 1.0.0 → 1.0.1 desde la propia app funcionó bien.
 - Decisión de Rubén: el modo Tablet solo tiene que funcionar en tablets (cada modo es para su
   dispositivo); no hay que adaptarlo a móviles.

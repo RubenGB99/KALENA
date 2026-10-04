@@ -183,7 +183,7 @@ ver la lista de comprobación manual más abajo.
   (y la primera vez, permiso de «instalar apps desconocidas»). «No recordar» guarda la versión en
   `skippedUpdate`. Las novedades salen del historial de este documento (CI las pone en la release
   entre `<!-- kalena-notes -->`). El código está en un repositorio privado; CI publica la APK firmada en ese repositorio público con el secreto `RELEASES_TOKEN` (token con permiso solo sobre él).
-- Aviso de versión nueva (`data/update/UpdateCheckWorker.kt`, WorkManager): cada hora con conexión,
+- Aviso de versión nueva (`data/update/UpdateCheckWorker.kt`, WorkManager): cada 30 min con conexión,
   también con la app cerrada, consulta la última release (`UpdateManager.findInBackground`: nunca
   en compilaciones de prueba ni para la versión marcada «No recordar») y publica una notificación
   en el canal «Actualizaciones», una sola vez por versión (`kalena_updates/notified_version`). Si
