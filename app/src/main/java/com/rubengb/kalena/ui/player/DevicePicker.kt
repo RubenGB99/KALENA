@@ -111,7 +111,8 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
         else -> current.kind == o.kind && (o.kind == OutputKind.SPEAKER || current.name == null || current.name.equals(o.name, ignoreCase = true))
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Sonora.colors.backgroundElevated) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
+        com.rubengb.kalena.ui.theme.FrostedBackdrop()
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
             Text("Conectar a un dispositivo", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 24.dp))
             Text(

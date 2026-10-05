@@ -45,6 +45,22 @@ class PlayerMorph {
     var fullArt by mutableStateOf<FullArtTarget?>(null)
 
     /**
+     * Tablet: the full player opens from the integrated view (side panel), never straight from
+     * the mini-player. Then the transformation starts at the panel and its cover instead.
+     */
+    var fromPanel by mutableStateOf(false)
+    var panelBounds by mutableStateOf<Rect?>(null)
+    var panelArt by mutableStateOf<Rect?>(null)
+    var panelArtCornerPx by mutableFloatStateOf(0f)
+
+    /** Where the transformation starts: the mini-player, or the panel in Tablet. */
+    val startBounds: Rect? get() = if (fromPanel) panelBounds else miniBounds
+    val startArt: Rect? get() = if (fromPanel) panelArt else miniArt
+
+    /** False in Tablet: swiping the mini-player up opens the integrated view, not the full player. */
+    var swipeOpens by mutableStateOf(true)
+
+    /**
      * Live look of the big cover, so the travelling copy ends exactly where and how the real
      * one is drawn (no jump when the swipe crosses the end): its "pulse" scale (smaller while
      * paused) and, in vinyl mode, the current turn of the record.

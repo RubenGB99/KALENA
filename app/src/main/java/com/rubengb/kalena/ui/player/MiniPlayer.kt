@@ -120,6 +120,8 @@ fun MiniPlayer(
                 onDragEnd = {
                     when {
                         // Swipe up: the full player has been following the finger; finish or undo.
+                        // In Tablet it opens the integrated view instead (never the full player).
+                        vertical && !morph.swipeOpens -> onExpand()
                         vertical -> morph.settle(morph.progress.value > 0.15f, 0f)
                         drag.x < -90f -> container.player.next()
                         drag.x > 90f -> container.player.previous()
@@ -128,7 +130,7 @@ fun MiniPlayer(
                     scope.launch { slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
                 },
                 onDragCancel = {
-                    if (vertical) morph.settle(false, 0f)
+                    if (vertical && morph.swipeOpens) morph.settle(false, 0f)
                     drag = Offset.Zero
                     scope.launch { slide.animateTo(0f, spring()) }
                 },
@@ -137,7 +139,7 @@ fun MiniPlayer(
                     drag += amount
                     if (!vertical && drag.y < -24f && kotlin.math.abs(drag.y) > kotlin.math.abs(drag.x)) vertical = true
                     if (vertical) {
-                        morph.dragByNow(scope, amount.y)
+                        if (morph.swipeOpens) morph.dragByNow(scope, amount.y)
                     } else if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) {
                         scope.launch { slide.snapTo((drag.x * 0.45f).coerceIn(-120f, 120f)) }
                     }

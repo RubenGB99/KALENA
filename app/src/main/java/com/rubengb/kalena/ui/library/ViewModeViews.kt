@@ -230,7 +230,8 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
         selectedLabelColor = Sonora.colors.textPrimary,
         labelColor = Sonora.colors.textSecondary,
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Sonora.colors.backgroundElevated) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
+        com.rubengb.kalena.ui.theme.FrostedBackdrop()
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text("Visualización · ${section.label}", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
             Spacer(Modifier.height(14.dp))

@@ -140,7 +140,7 @@ fun <T> ChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(title) },
         text = {
             Column {
                 options.forEach { option ->

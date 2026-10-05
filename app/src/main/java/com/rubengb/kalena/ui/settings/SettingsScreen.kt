@@ -547,7 +547,7 @@ private fun EndpointsDialog(lan: String, wan: String, onDismiss: () -> Unit, onS
     var w by remember { mutableStateOf(wan) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Direcciones del servidor") },
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Direcciones del servidor") },
         text = {
             Column(Modifier.fillMaxWidth()) {
                 OutlinedTextField(

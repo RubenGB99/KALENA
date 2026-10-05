@@ -757,7 +757,15 @@ fun PlayerSidePanel(onClose: () -> Unit, onFullScreen: () -> Unit, modifier: Mod
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
 
-    Box(modifier.clip(KalenaShapes.container).background(colors.dark)) {
+    val morph = LocalPlayerMorph.current
+    val density = LocalDensity.current
+    Box(
+        modifier
+            // The full player grows out of this panel (and shrinks back into it).
+            .onGloballyPositioned { morph.panelBounds = it.rectInRoot() }
+            .clip(KalenaShapes.container)
+            .background(colors.dark),
+    ) {
         when (look.playerBackground) {
             PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
             PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
@@ -772,7 +780,20 @@ fun PlayerSidePanel(onClose: () -> Unit, onFullScreen: () -> Unit, modifier: Mod
         ) {
             TopBar(state, onCollapse = onClose, onMore = { showActions = true }, onToggleView = onFullScreen, toPanel = false)
             Spacer(Modifier.height(8.dp))
-            Crossfade(targetState = song, animationSpec = KalenaMotion.change(), label = "panelCover") { s ->
+            Crossfade(
+                targetState = song,
+                animationSpec = KalenaMotion.change(),
+                label = "panelCover",
+                modifier = Modifier
+                    .onGloballyPositioned {
+                        val r = it.rectInRoot()
+                        morph.panelArt = r
+                        // Same radius as KalenaShapes.art at this size (12 %, 8–28 dp).
+                        morph.panelArtCornerPx = with(density) { (r.width * 0.12f).coerceIn(8.dp.toPx(), 28.dp.toPx()) }
+                    }
+                    // While the full player opens or closes, the travelling cover is drawn by the morph.
+                    .graphicsLayer { alpha = if (morph.progress.value > 0f) 0f else 1f },
+            ) { s ->
                 com.rubengb.kalena.ui.components.Artwork(
                     s.artwork,
                     contentDescription = "Portada de ${s.title}",

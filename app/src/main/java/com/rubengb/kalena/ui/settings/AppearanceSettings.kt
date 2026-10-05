@@ -188,7 +188,7 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
 private fun SwatchDialog(onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Elige un color") },
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Elige un color") },
         text = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Swatches.forEach { c ->
@@ -229,7 +229,7 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text("Tipografía") },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Tipografía") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     FontChoice.entries.forEach { choice ->

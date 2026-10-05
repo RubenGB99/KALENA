@@ -172,7 +172,7 @@ fun ProfileScreen(contentPadding: PaddingValues) {
         var text by remember { mutableStateOf(settings.localDisplayName ?: profile?.name.orEmpty()) }
         AlertDialog(
             onDismissRequest = { editingName = false },
-            title = { Text("Nombre visible") },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Nombre visible") },
             text = {
                 Column {
                     Text(

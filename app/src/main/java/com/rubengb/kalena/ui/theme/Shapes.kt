@@ -45,7 +45,8 @@ object KalenaShapes {
     val art: Shape = AdaptiveRoundedShape(fraction = 0.12f, min = 8.dp, max = 28.dp)
 
     /** Large grouped containers (settings groups, profile panels, info cards). */
-    val container = RoundedCornerShape(28.dp)
+    val CONTAINER_RADIUS = 28.dp
+    val container = RoundedCornerShape(CONTAINER_RADIUS)
 
     /** Medium tiles (grid cards with a background, quick shortcuts, mood tiles). */
     val tile = RoundedCornerShape(22.dp)

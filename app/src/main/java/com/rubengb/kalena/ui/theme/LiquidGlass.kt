@@ -27,13 +27,12 @@ import dev.chrisbanes.haze.hazeChild
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 /**
- * "Liquid glass" surface for floating chrome:
- *  - a real backdrop blur of the content behind it (Android 12L+; older versions get a denser
- *    frosted tint instead),
- *  - a tint that keeps text legible,
- *  - a vertical sheen and a corner specular highlight (reflection),
- *  - a bright/dark rim with a faint colour fringe along the edge, the way light bends at the
- *    border of a lens (refraction cue).
+ * Frosted glass ("cristal esmerilado") for floating chrome (tab bars, mini-player, player panel):
+ *  - a real blur of the content behind it (Android 12L+; older versions get a denser tint),
+ *  - a controlled tint, the same for the Oscuro and Negro themes; in Claro it is white with a
+ *    hint of the accent, so it follows the palette and text stays legible,
+ *  - a fine grain, a hairline border (lighter at the top) and a very discreet top highlight,
+ *  - a soft shadow for depth.
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -45,27 +44,26 @@ fun Modifier.liquidGlass(
 ): Modifier {
     val colors = Sonora.colors
     val dark = colors.isDark
-    val intensity = Sonora.visual.glassIntensity.coerceIn(0f, 1f)
-    val base = tint ?: if (dark) Color(0xFF14141B) else Color(0xFFF8F8FB)
-    // More "glass intensity" → more see-through, but never so clear that text gets lost.
-    val tintAlpha = if (dark) 0.62f - 0.22f * intensity else 0.74f - 0.22f * intensity
-    val fringe = colors.accent
+    val base = tint ?: frostedBase(colors)
+    val tintAlpha = if (dark) 0.52f else 0.62f
+    val solidAlpha = if (dark) 0.90f else 0.94f
     val shadowed = if (elevation > 0.dp) {
-        Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.55f), spotColor = Color.Black.copy(alpha = 0.55f))
+        Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.40f), spotColor = Color.Black.copy(alpha = 0.40f))
     } else Modifier
     val backdrop = if (state != null) {
         Modifier.hazeChild(
             state,
             style = HazeStyle(
-                backgroundColor = colors.background,
+                // Fixed per light/dark (not the theme background), so Oscuro and Negro look the same.
+                backgroundColor = if (dark) FrostedDarkBackdrop else colors.background,
                 tints = listOf(HazeTint(base.copy(alpha = tintAlpha))),
                 blurRadius = blurRadius,
-                noiseFactor = 0.035f,
-                fallbackTint = HazeTint(base.copy(alpha = if (dark) 0.90f else 0.94f)),
+                noiseFactor = 0.05f,
+                fallbackTint = HazeTint(base.copy(alpha = solidAlpha)),
             ),
         )
     } else {
-        Modifier.background(base.copy(alpha = if (dark) 0.90f else 0.94f))
+        Modifier.background(base.copy(alpha = solidAlpha))
     }
     return this
         .then(shadowed)
@@ -73,42 +71,35 @@ fun Modifier.liquidGlass(
         .then(backdrop)
         .drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this)
-            val w = size.width
-            val h = size.height
-            val sheen = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = if (dark) 0.10f else 0.40f),
-                0.55f to Color.White.copy(alpha = 0f),
+            val highlight = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = if (dark) 0.06f else 0.22f),
+                0.45f to Color.White.copy(alpha = 0f),
             )
-            val specular = Brush.radialGradient(
-                colors = listOf(Color.White.copy(alpha = if (dark) 0.13f else 0.30f), Color.Transparent),
-                center = Offset(w * 0.16f, 0f),
-                radius = maxOf(h * 1.1f, 1f),
+            val border = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = if (dark) 0.18f else 0.75f),
+                1f to (if (dark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.06f)),
             )
-            val rim = Brush.linearGradient(
-                0f to Color.White.copy(alpha = if (dark) 0.62f else 0.95f),
-                0.35f to Color.White.copy(alpha = if (dark) 0.10f else 0.35f),
-                0.7f to Color.White.copy(alpha = if (dark) 0.06f else 0.20f),
-                1f to Color.White.copy(alpha = if (dark) 0.34f else 0.70f),
-                start = Offset(0f, 0f),
-                end = Offset(w, h),
-            )
-            val depth = Brush.verticalGradient(
-                0.6f to Color.Transparent,
-                1f to Color.Black.copy(alpha = if (dark) 0.28f else 0.10f),
-            )
-            val fringeBrush = Brush.linearGradient(
-                listOf(fringe.copy(alpha = 0.0f), fringe.copy(alpha = 0.16f), colors.accentTertiary.copy(alpha = 0.10f), fringe.copy(alpha = 0f)),
-                start = Offset(0f, h),
-                end = Offset(w, 0f),
-            )
-            val rimWidth = 1.4.dp.toPx()
+            val borderWidth = 1.dp.toPx()
             onDrawWithContent {
-                drawOutline(outline, sheen)
-                drawOutline(outline, specular)
+                drawOutline(outline, highlight)
                 drawContent()
-                drawOutline(outline, fringeBrush, style = Stroke(width = rimWidth * 3.2f))
-                drawOutline(outline, depth, style = Stroke(width = rimWidth * 2.2f))
-                drawOutline(outline, rim, style = Stroke(width = rimWidth))
+                drawOutline(outline, border, style = Stroke(width = borderWidth))
             }
         }
 }
+
+/** Neutral blurred-behind colour for dark themes (Oscuro and Negro share it). */
+val FrostedDarkBackdrop = Color(0xFF0B0B10)
+
+/**
+ * Tint of frosted surfaces: one dark tone for Oscuro and Negro; in Claro, white with a touch of
+ * the accent of the chosen palette.
+ */
+fun frostedBase(colors: SonoraColors): Color =
+    if (colors.isDark) Color(0xFF17171E) else lerpColor(Color.White, colors.accent, 0.05f)
+
+/** Surface of dialogs and bottom sheets: the frosted tone, almost opaque so text stays crisp. */
+fun frostedSurface(colors: SonoraColors): Color =
+    if (colors.isDark) Color(0xF2191920) else lerpColor(Color.White, colors.accent, 0.04f).copy(alpha = 0.96f)
+
+private fun lerpColor(a: Color, b: Color, t: Float) = androidx.compose.ui.graphics.lerp(a, b, t)

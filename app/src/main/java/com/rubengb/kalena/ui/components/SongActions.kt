@@ -94,7 +94,8 @@ fun SongActionsSheet(
         return
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Sonora.colors.backgroundElevated) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
+        com.rubengb.kalena.ui.theme.FrostedBackdrop()
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
@@ -234,7 +235,8 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
         )
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Sonora.colors.backgroundElevated) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
+        com.rubengb.kalena.ui.theme.FrostedBackdrop()
         Column(Modifier.navigationBarsPadding()) {
             Text(
                 "Añadir a una playlist",
@@ -299,7 +301,7 @@ fun CreatePlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit, init
     var name by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(title) },
         text = {
             OutlinedTextField(
                 value = name,
@@ -321,7 +323,7 @@ fun ConfirmDialog(title: String, message: String, confirmLabel: String, onConfir
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
-        title = { Text(title) },
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(title) },
         text = { Text(message) },
         confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirmLabel, color = Sonora.colors.danger) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },

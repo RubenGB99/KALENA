@@ -57,3 +57,31 @@ fun GlassPanel(
 ) {
     Box(modifier = modifier.glass(shape, strength), content = content)
 }
+
+/**
+ * Call inside the content of a dialog or bottom sheet: on Android 12+ (when the device allows
+ * cross-window blur) the screen behind it is blurred, so the dialog sits on frosted glass.
+ * Elsewhere nothing changes (the usual dimmed background).
+ */
+@Composable
+fun FrostedBackdrop(radius: Dp = 24.dp) {
+    if (android.os.Build.VERSION.SDK_INT < 31) return
+    val view = androidx.compose.ui.platform.LocalView.current
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { radius.roundToPx() }
+    androidx.compose.runtime.DisposableEffect(view, px) {
+        var parent: android.view.ViewParent? = view.parent
+        var window: android.view.Window? = null
+        while (parent != null && window == null) {
+            window = (parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            parent = parent.parent
+        }
+        window?.let { w ->
+            val wm = w.context.getSystemService(android.view.WindowManager::class.java)
+            if (wm?.isCrossWindowBlurEnabled == true) {
+                w.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                w.attributes = w.attributes.apply { blurBehindRadius = px }
+            }
+        }
+        onDispose { }
+    }
+}

@@ -121,7 +121,7 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         )
         "remove_all" -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text("¿Eliminar todas las descargas?") },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Eliminar todas las descargas?") },
             text = { Text("Se borran del móvil las canciones descargadas. Tu música sigue en Jellyfin.") },
             confirmButton = {
                 TextButton(onClick = {

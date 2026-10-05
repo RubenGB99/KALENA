@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 1.1.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 1.2.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -52,15 +52,15 @@ Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al 
 - [x] Bloque B (1.1.0) — Primera pantalla (conectar servidor): logo y «Kalena» más grandes y algo más
   arriba, tipografía con personalidad para «Kalena», animación de entrada breve (6, 7). El logo
   es siempre el archivo oficial (`kalena_logo*.png`), nunca redibujado (19).
-- [ ] Bloque C — Cristal esmerilado («frosted glass») en barras, minirreproductor, paneles y
+- [x] Bloque C (1.2.0) — Cristal esmerilado («frosted glass») en barras, minirreproductor, paneles y
   diálogos; Oscuro y Negro con el mismo tratamiento; resto de temas con su acento (8). Referencia:
   vídeos de la barra de Samsung Health (claro y oscuro).
-- [ ] Bloque D — Reproductor en Tablet: jerarquía MINI → INTEGRADA (panel lateral) → COMPLETA;
+- [x] Bloque D (1.2.0) — Reproductor en Tablet: jerarquía MINI → INTEGRADA (panel lateral) → COMPLETA;
   la completa solo desde la integrada y al cerrar vuelve a la integrada; transiciones con
   continuidad de portada/textos/controles; panel de anchura equilibrada; barra inferior centrada
   y proporcionada en el espacio libre junto al panel; completa con portada, info, controles,
   progreso, vista previa de letra y cola (1–5, 12). En Móvil y Coche no hay vista integrada.
-- [ ] Bloque E — Conexión y navegación: no entrar en «sin conexión» si hay red y Jellyfin solo
+- [x] Bloque E (1.2.0; el 16 ya funcionaba: pedir a Rubén un caso concreto si falla) — Conexión y navegación: no entrar en «sin conexión» si hay red y Jellyfin solo
   va lento o falla un momento (15); atrás vuelve a la pantalla exacta de origen conservando el
   scroll (16).
 

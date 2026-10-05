@@ -56,7 +56,8 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
     val delivery = diagnostics.delivery
     val unknown = "No disponible"
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Sonora.colors.backgroundElevated) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
+        com.rubengb.kalena.ui.theme.FrostedBackdrop()
         Column(
             Modifier
                 .fillMaxWidth()

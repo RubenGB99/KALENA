@@ -391,7 +391,8 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
     }
 
     if (genrePicker) {
-        ModalBottomSheet(onDismissRequest = { genrePicker = false }, containerColor = Sonora.colors.backgroundElevated) {
+        ModalBottomSheet(onDismissRequest = { genrePicker = false }, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
+            com.rubengb.kalena.ui.theme.FrostedBackdrop()
             Text("Filtrar por género", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             LazyColumn(Modifier.heightIn(max = 480.dp)) {
                 items(state.genres, key = { it.id }) { genre ->
@@ -416,7 +417,7 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
         var text by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { yearDialog = false },
-            title = { Text("Filtrar por año") },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Filtrar por año") },
             text = {
                 OutlinedTextField(
                     value = text,

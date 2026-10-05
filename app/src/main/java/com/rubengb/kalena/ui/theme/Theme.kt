@@ -137,7 +137,8 @@ fun SonoraTheme(
             surfaceVariant = colors.backgroundElevated,
             onSurfaceVariant = colors.textSecondary,
             surfaceContainer = colors.backgroundElevated,
-            surfaceContainerHigh = if (themeMode == ThemeMode.BLACK) Color(0xFF121216) else Color(0xFF1C1C25),
+            // Dialogs: the frosted surface, identical in Oscuro and Negro.
+            surfaceContainerHigh = frostedSurface(colors),
             surfaceContainerHighest = if (themeMode == ThemeMode.BLACK) Color(0xFF1A1A20) else Color(0xFF24242E),
             outline = colors.textTertiary,
             outlineVariant = colors.divider,
@@ -155,6 +156,7 @@ fun SonoraTheme(
             surfaceVariant = colors.backgroundElevated,
             onSurfaceVariant = colors.textSecondary,
             surfaceContainer = colors.backgroundElevated,
+            surfaceContainerHigh = frostedSurface(colors),
             outline = colors.textTertiary,
             outlineVariant = colors.divider,
             error = colors.danger,
