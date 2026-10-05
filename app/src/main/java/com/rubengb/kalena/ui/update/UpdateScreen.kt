@@ -71,8 +71,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -127,9 +127,15 @@ fun UpdateScreen(manager: UpdateManager) {
     }
     val current = manager.currentVersion
 
-    Dialog(
-        onDismissRequest = { if (!busy) manager.later() },
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
+    // Shown as a screen of the app (not a separate dialog window), so it gets the real system
+    // bar insets and its buttons always sit above the navigation bar.
+    androidx.activity.compose.BackHandler(enabled = !busy) { manager.later() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Sonora.colors.background)
+            // Nothing behind it reacts to touches.
+            .pointerInput(Unit) { detectTapGestures { } },
     ) {
         val colors = Sonora.colors
         // Downloading and installing take over the whole screen; the history comes back if the
