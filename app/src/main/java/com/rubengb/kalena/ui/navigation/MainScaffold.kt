@@ -419,38 +419,43 @@ fun MainScaffold(
                 .onSizeChanged { morph.travelPx = it.height * 0.72f },
         ) {
             if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET) {
-                // Tablet: content across the whole width; tab bar (left) and mini-player (right)
-                // side by side at the bottom. The integrated player docks on the right as a panel,
-                // separated from the content by a gutter, and grows out of the mini-player capsule
-                // exactly like the full player does on the phone (and shrinks back into it).
+                // Tablet: content across the whole width; tab bar (left) and mini-player (right) at
+                // the bottom. The integrated player is a panel docked on the right, a gutter away
+                // from the content: it slides in from the right edge and slides back out. The
+                // content takes its new width at the start of the movement (behind the panel or
+                // in the gutter), so nothing is re-laid out while it moves and nothing fills in
+                // abruptly at the end.
                 val reduceMotion = Sonora.visual.reduceMotion
                 LaunchedEffect(panelOpen) {
                     val target = if (panelOpen) 1f else 0f
                     if (panelMorph.targetValue != target) {
                         panelMorph.animateTo(
                             target,
-                            if (reduceMotion) tween(160, easing = KalenaMotion.Standard) else com.rubengb.kalena.ui.player.PlayerMorph.Spec,
+                            if (reduceMotion) tween(160, easing = KalenaMotion.Standard) else tween(PANEL_SLIDE_MS, easing = KalenaMotion.Standard),
                         )
                     }
                 }
                 val panelShown by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value > 0f } }
-                val panelSettled by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value >= 1f } }
-                // The real mini-player stays under the growing / shrinking panel while it is small, so
-                // the hand-over is a cross-fade (no flash of colour, no fades of its own).
-                val miniUnderPanel by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value < MINI_HANDOFF } }
-                var miniHandOff by remember { mutableStateOf(false) }
-                androidx.compose.runtime.SideEffect { if (panelShown) miniHandOff = true }
-                val miniShown = miniVisible && miniUnderPanel
-                LaunchedEffect(panelShown) { if (!panelShown) { kotlinx.coroutines.delay(500); miniHandOff = false } }
+                // The mini-player only shows once the panel has fully gone.
+                val miniShown = miniVisible && !panelOpen && !panelShown
                 val panelWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.3f).dp.coerceIn(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH)
                 val gutter = if (Sonora.colors.isDark) Color.Black else Color(0xFFE4E3E9)
                 val divider = Sonora.colors.divider
-                val radius = with(androidx.compose.ui.platform.LocalDensity.current) { PANEL_GAP_RADIUS.toPx() }
-                Row(Modifier.fillMaxSize().background(gutter)) {
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val radius = with(density) { PANEL_GAP_RADIUS.toPx() }
+                val panelWidthPx = with(density) { panelWidth.toPx() }
+                // Free width for the bottom controls, eased (the content itself changes at once).
+                val reserved by androidx.compose.animation.core.animateFloatAsState(
+                    if (panelOpen) 1f else 0f,
+                    if (reduceMotion) tween(160) else tween(PANEL_SLIDE_MS, easing = KalenaMotion.Standard),
+                    label = "tabletBarRoom",
+                )
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(gutter)) {
+                    val fullWidth = maxWidth
                     Box(
                         Modifier
-                            .weight(1f)
                             .fillMaxHeight()
+                            .width(if (panelOpen) fullWidth - panelWidth else fullWidth)
                             // With the panel, the content becomes a rounded surface of its own.
                             .graphicsLayer {
                                 val t = panelMorph.value.coerceIn(0f, 1f)
@@ -471,70 +476,57 @@ fun MainScaffold(
                         Box(Modifier.fillMaxSize().haze(hazeState).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
-                        Column(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                                .padding(start = 20.dp, end = 20.dp, bottom = BAR_MARGIN),
-                        ) {
-                            OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
-                            // Tab bar (left half) and mini-player (right half). With the integrated
-                            // player open, the bar moves to the centre of the free space, a little
-                            // narrower, and never reaches the panel.
-                            val centred by androidx.compose.animation.core.animateFloatAsState(
-                                if (panelOpen) 1f else 0f,
-                                KalenaMotion.change(KalenaMotion.LONG),
-                                label = "tabletBarCentre",
-                            )
-                            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                val half = (maxWidth - 20.dp) / 2
-                                val compact = minOf(maxWidth * 0.7f, 520.dp)
-                                val barWidth = half + (compact - half) * centred
-                                val barX = (maxWidth - compact) / 2 * centred
+                    }
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .width(fullWidth - panelWidth * reserved)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                            .padding(start = 20.dp, end = 20.dp, bottom = BAR_MARGIN),
+                    ) {
+                        OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                        // Tab bar (left half) and mini-player (right half). With the integrated
+                        // player open, the bar moves to the centre of the free space, a little
+                        // narrower, and never reaches the panel.
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val half = (maxWidth - 20.dp) / 2
+                            val compact = minOf(maxWidth * 0.7f, 520.dp)
+                            val barWidth = half + (compact - half) * reserved
+                            val barX = (maxWidth - compact) / 2 * reserved
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = !onProfile,
+                                enter = fadeIn(KalenaMotion.enter()) + slideInVertically(KalenaMotion.enter()) { it / 2 },
+                                exit = fadeOut(KalenaMotion.exit()) + slideOutVertically(KalenaMotion.exit()) { it / 2 },
+                                modifier = Modifier.align(Alignment.BottomStart).offset(x = barX).width(barWidth),
+                            ) {
+                                FloatingTabBar(destination, navigator)
+                            }
+                            Box(Modifier.align(Alignment.BottomEnd).width(half)) {
                                 androidx.compose.animation.AnimatedVisibility(
-                                    visible = !onProfile,
-                                    enter = fadeIn(KalenaMotion.enter()) + slideInVertically(KalenaMotion.enter()) { it / 2 },
-                                    exit = fadeOut(KalenaMotion.exit()) + slideOutVertically(KalenaMotion.exit()) { it / 2 },
-                                    modifier = Modifier.align(Alignment.BottomStart).offset(x = barX).width(barWidth),
+                                    // The docked panel already shows what is playing.
+                                    visible = miniShown,
+                                    enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
+                                    exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                                 ) {
-                                    FloatingTabBar(destination, navigator)
-                                }
-                                Box(Modifier.align(Alignment.BottomEnd).width(half)) {
-                                    androidx.compose.animation.AnimatedVisibility(
-                                        // The docked panel already shows what is playing.
-                                        visible = miniShown,
-                                        enter = if (miniHandOff) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
-                                        exit = if (miniHandOff || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
-                                    ) {
-                                        MiniPlayer(onExpand = { playerExpanded = true })
-                                    }
+                                    MiniPlayer(onExpand = { playerExpanded = true })
                                 }
                             }
                         }
                     }
                     if (panelShown) {
-                        // The panel's room is taken at once when it starts opening and given back
-                        // once it has closed: the content re-lays out a single time instead of on
-                        // every frame (which made long grids shake).
-                        Box(Modifier.fillMaxHeight().width(panelWidth)) {
-                            // While it grows, the copy in the overlay is the one shown.
-                            Box(Modifier.graphicsLayer { alpha = if (panelSettled) 1f else 0f }) {
-                                com.rubengb.kalena.ui.player.PlayerSidePanel(
-                                    onClose = { playerExpanded = false },
-                                    onFullScreen = { tabletFull = true },
-                                    modifier = panelModifier(panelWidth),
-                                )
-                            }
+                        Box(
+                            panelModifier(panelWidth)
+                                .align(Alignment.TopEnd)
+                                // Slides in from (and out to) the right edge of the screen.
+                                .graphicsLayer { translationX = panelWidthPx * (1f - panelMorph.value.coerceIn(0f, 1f)) },
+                        ) {
+                            com.rubengb.kalena.ui.player.PlayerSidePanel(
+                                onClose = { playerExpanded = false },
+                                onFullScreen = { tabletFull = true },
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         }
                     }
-                }
-                if (panelShown && !panelSettled) {
-                    PanelMorphOverlay(
-                        morph = morph,
-                        progress = { panelMorph.value },
-                        panelModifier = panelModifier(panelWidth),
-                    )
                 }
             } else if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
                 // Car: playlists, and at the bottom the mini-player with the profile next to it.
@@ -651,9 +643,6 @@ fun MainScaffold(
 
 internal val BAR_HEIGHT = 64.dp
 
-/** Below this progress the real mini-player shows under the panel (Tablet hand-over). */
-private const val MINI_HANDOFF = 0.3f
-
 /** Space between the content and the integrated player (Tablet), and the content's corner radius there. */
 private val PANEL_GAP = 8.dp
 private val PANEL_GAP_RADIUS = 24.dp
@@ -666,95 +655,8 @@ private fun panelModifier(width: androidx.compose.ui.unit.Dp): Modifier = Modifi
     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
     .padding(top = 8.dp, start = PANEL_GAP, end = 12.dp, bottom = BAR_MARGIN)
 
-/**
- * Tablet: the integrated player growing out of the mini-player (or shrinking back into it), the
- * same transformation as the phone's full player: the panel is clipped to a shape that goes
- * from the mini-player capsule to the panel, the cover travels from the round mini cover to the
- * panel cover, the mini-player's texts fade out and the panel's contents fade in.
- */
-@Composable
-private fun PanelMorphOverlay(
-    morph: com.rubengb.kalena.ui.player.PlayerMorph,
-    progress: () -> Float,
-    panelModifier: Modifier,
-) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val miniRadius = with(density) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
-    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-    var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { rootOrigin = it.positionInRoot() }) {
-        Box(
-            panelModifier
-                .align(Alignment.TopEnd)
-                .onGloballyPositioned { origin = it.positionInRoot() }
-                .graphicsLayer {
-                    val p = progress().coerceIn(0f, 1f)
-                    clip = true
-                    shape = com.rubengb.kalena.ui.player.SheetShape(morph.miniBounds?.translate(-origin), miniRadius, p)
-                    // Near the mini-player it fades into the real one underneath.
-                    alpha = (p / MINI_HANDOFF).coerceIn(0f, 1f)
-                }
-                // Nothing behind reacts while it moves.
-                .pointerInput(Unit) { detectTapGestures { } },
-        ) {
-            com.rubengb.kalena.ui.player.PlayerSidePanel(
-                onClose = {},
-                onFullScreen = {},
-                modifier = Modifier.fillMaxSize(),
-                contentAlpha = { ((progress() - 0.45f) / 0.55f).coerceIn(0f, 1f) },
-                coverHidden = { true },
-            )
-        }
-        PanelTravellingCover(morph, progress, rootOrigin)
-    }
-}
-
-/** The cover travelling between the round mini-player cover and the integrated player's cover. */
-@Composable
-private fun PanelTravellingCover(
-    morph: com.rubengb.kalena.ui.player.PlayerMorph,
-    progress: () -> Float,
-    origin: androidx.compose.ui.geometry.Offset,
-) {
-    val container = LocalAppContainer.current
-    val state by container.player.state.collectAsStateWithLifecycle()
-    val song = state.current ?: return
-    val start = morph.miniArt ?: return
-    val end = morph.panelArt ?: return
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    Box(
-        Modifier
-            .size(with(density) { end.width.toDp() }, with(density) { end.height.toDp() })
-            .graphicsLayer {
-                val p = progress().coerceIn(0f, 1f)
-                transformOrigin = TransformOrigin(0f, 0f)
-                val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.width.coerceAtLeast(1f), 1f, p)
-                scaleX = s
-                scaleY = s
-                translationX = com.rubengb.kalena.ui.player.lerpF(start.left, end.left, p) - origin.x
-                translationY = com.rubengb.kalena.ui.player.lerpF(start.top, end.top, p) - origin.y
-                // Round (mini) → the panel cover's corners; radii in the panel cover's scale.
-                shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(end.width / 2f, morph.panelArtCornerPx, p))
-                clip = true
-            },
-    ) {
-        com.rubengb.kalena.ui.components.Artwork(
-            song.artwork,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
-            shape = androidx.compose.ui.graphics.RectangleShape,
-        )
-        com.rubengb.kalena.ui.components.Artwork(
-            song.artwork,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            size = com.rubengb.kalena.ui.components.ArtSize.XL,
-            shape = androidx.compose.ui.graphics.RectangleShape,
-            transparentPlaceholder = true,
-        )
-    }
-}
+/** Duration of the integrated player sliding in / out (Tablet). */
+private const val PANEL_SLIDE_MS = 380
 
 /** Width limits of the integrated player docked as a side panel (Tablet mode). */
 private val PANEL_MIN_WIDTH = 340.dp
