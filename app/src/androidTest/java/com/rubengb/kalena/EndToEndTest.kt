@@ -10,6 +10,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.performScrollToNode
@@ -439,6 +441,30 @@ class EndToEndTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Actualización disponible").fetchSemanticsNodes().isNotEmpty() }
             screenshot("18_update_window")
             compose.onAllNodesWithText("Más tarde")[0].performClick()
+        }
+
+        // ---- Identificar canción (AudD test phase): open it, save a dummy token and run one
+        // attempt. AudD rejects the dummy token (no credit used); the app must show an error,
+        // never close.
+        step("identify")
+        compose.onAllNodesWithContentDescription("Identificar canción")[0].performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Identificador no configurado").fetchSemanticsNodes().isNotEmpty() }
+        screenshot("19_identify_token")
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("e2e-invalid-token")
+        compose.onNodeWithText("Guardar").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Kalena escuchará", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        screenshot("20_identify_idle")
+        shell("pm grant ${compose.activity.packageName} android.permission.RECORD_AUDIO")
+        step("identify start")
+        compose.onAllNodes(hasText("Identificar canción") and hasClickAction())[0].performClick()
+        val ends = listOf("Volver a intentar", "Token de AudD no válido", "No se ha encontrado la canción.", "Identificaciones agotadas")
+        compose.waitUntil(60_000) { ends.any { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() } }
+        Log.i("SonoraE2E", "identify ended with: ${ends.filter { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }}")
+        screenshot("21_identify_result")
+        Log.i("SonoraE2E", "identify record:\n" + runBlocking { container.recognitionTrialLog.export() })
+        runBlocking {
+            container.auddTokens.clear()
+            container.recognitionTrialLog.clear()
         }
 
         // ---- Logout
