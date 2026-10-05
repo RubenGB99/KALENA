@@ -62,7 +62,18 @@ android {
             // with apksigner, see .github/workflows/android.yml); otherwise left unsigned.
             signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else null
         }
+        // Emulator tests only (-Pe2eMinified): the debug app shrunk with R8 exactly like release,
+        // to test what users actually install. Never published.
+        create("minified") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".minified"
+            versionNameSuffix = "-minified"
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro", "proguard-e2e.pro")
+            matchingFallbacks += listOf("debug")
+        }
     }
+    if (project.hasProperty("e2eMinified")) testBuildType = "minified"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -150,4 +161,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    "minifiedImplementation"(libs.androidx.compose.ui.test.manifest)
 }

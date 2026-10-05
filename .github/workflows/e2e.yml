@@ -4,6 +4,15 @@ name: End-to-end (emulator + real Jellyfin)
 # demand (Actions → "End-to-end" → Run workflow) instead of on every push.
 on:
   workflow_dispatch:
+    inputs:
+      minified:
+        description: Test the R8-shrunk build (like the published APK)
+        type: boolean
+        default: false
+      test_class:
+        description: Only this test class (empty = all)
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -38,6 +47,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run instrumented tests on an emulator
+        env:
+          E2E_MINIFIED: ${{ inputs.minified }}
+          E2E_CLASS: ${{ inputs.test_class }}
         run: ./e2e/run-emulator-tests.sh
 
       - name: Publish logs

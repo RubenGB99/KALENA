@@ -53,7 +53,12 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell input keyevent 82 || true
 
-./gradlew connectedDebugAndroidTest \
+# E2E_MINIFIED=true tests the R8-shrunk build (like the published APK); E2E_CLASS runs one class.
+TASK=connectedDebugAndroidTest
+EXTRA=()
+if [ "${E2E_MINIFIED:-false}" = "true" ]; then TASK=connectedMinifiedAndroidTest; EXTRA+=(-Pe2eMinified); fi
+if [ -n "${E2E_CLASS:-}" ]; then EXTRA+=("-Pandroid.testInstrumentationRunnerArguments.class=$E2E_CLASS"); fi
+./gradlew "$TASK" "${EXTRA[@]}" \
   -Pandroid.testInstrumentationRunnerArguments.jellyfinLan=http://10.0.2.2:8098 \
   -Pandroid.testInstrumentationRunnerArguments.jellyfinWan=http://10.0.2.2:8096 > "$OUT/e2e.log" 2>&1
 STATUS=$?

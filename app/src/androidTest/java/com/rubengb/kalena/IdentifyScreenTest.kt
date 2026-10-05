@@ -3,7 +3,14 @@ package com.rubengb.kalena
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.rubengb.kalena.ui.navigation.HomeRoute
+import com.rubengb.kalena.ui.navigation.IdentifyRoute
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -55,6 +62,27 @@ class IdentifyScreenTest {
     private fun shell(cmd: String) {
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
         android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+    }
+
+    /** Like tapping the ear in the bar: navigates to the typed route that hosts the screen. */
+    @Test
+    fun navigatingToIdentifyOpensTheScreen() {
+        runBlocking { container.auddTokens.clear() }
+        Log.i("SonoraE2E", "STEP: identify navigate")
+        compose.setContent {
+            val nav = rememberNavController()
+            SonoraTheme {
+                CompositionLocalProvider(LocalAppContainer provides container, LocalNavigator provides navigator) {
+                    NavHost(nav, startDestination = HomeRoute) {
+                        composable<HomeRoute> { Text("Inicio") }
+                        composable<IdentifyRoute> { IdentifyScreen(PaddingValues()) }
+                    }
+                }
+            }
+            LaunchedEffect(Unit) { nav.navigate(IdentifyRoute) }
+        }
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Identificador no configurado").fetchSemanticsNodes().isNotEmpty() }
+        Log.i("SonoraE2E", "identify navigate ok")
     }
 
     @Test
