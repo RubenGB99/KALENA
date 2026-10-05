@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "1.4.3",
+      "date": "2026-10-05",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "La letra completa llega hasta el borde inferior de la pantalla, sin cortarse"
+        },
+        {
+          "type": "mejora",
+          "text": "Se quita la línea de origen y sincronización de la letra"
+        }
+      ]
+    },
+    {
       "version": "1.4.2",
       "date": "2026-10-05",
       "changes": [

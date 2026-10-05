@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.platform.LocalDensity
@@ -275,7 +276,8 @@ fun FullPlayer(
                     TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
                     AnimatedContent(
                         targetState = panel,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        // No clipping, so the lyrics can run down to the bottom edge of the screen.
+                        transitionSpec = { (fadeIn() togetherWith fadeOut()).using(androidx.compose.animation.SizeTransform(clip = false)) },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         label = "panel",
                     ) { current ->
@@ -337,7 +339,12 @@ fun FullPlayer(
                             }
                             PlayerPanel.LYRICS -> Column {
                                 MiniHeader(song)
-                                LyricsPanel(song, Modifier.weight(1f))
+                                LyricsPanel(
+                                    song,
+                                    Modifier.weight(1f).extendLyricsBelow(
+                                        androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                                    ),
+                                )
                             }
                             PlayerPanel.QUEUE -> Column {
                                 MiniHeader(song)
@@ -741,7 +748,16 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Cola") }, selectedContentColor = Color.White, unselectedContentColor = Color.White.copy(alpha = 0.5f))
         }
         Box(Modifier.weight(1f)) {
-            if (tab == 0) LyricsPanel(song, Modifier.fillMaxSize(), PaddingValues(0.dp)) else QueuePanel(state, Modifier.fillMaxSize())
+            if (tab == 0) {
+                // Down to the bottom edge of the screen (below the margin and the navigation bar).
+                LyricsPanel(
+                    song,
+                    Modifier.fillMaxSize().extendLyricsBelow(
+                        androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp,
+                    ),
+                    PaddingValues(0.dp),
+                )
+            } else QueuePanel(state, Modifier.fillMaxSize())
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -235,22 +236,6 @@ private fun SyncedLyrics(
                 }
             }
         }
-        Text(
-            buildString {
-                append("Letra: ").append(lyrics.source)
-                append(
-                    when (lyrics.sync) {
-                        LyricsSync.WORD -> " · sincronizada palabra por palabra"
-                        LyricsSync.LINE -> " · sincronizada por líneas"
-                        LyricsSync.NONE -> " · sin sincronizar"
-                    }
-                )
-                if (karaoke && lyrics.karaokeIsApproximate) append(" · karaoke aproximado")
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.5f),
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
-        )
     }
 }
 
@@ -434,3 +419,16 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
     }
 }
 
+/**
+ * Lets the lyrics run down to the very bottom of the screen: the list is measured [extra] taller
+ * than its slot (into the navigation bar / bottom margin), so lines are not cut above it.
+ */
+fun Modifier.extendLyricsBelow(extra: androidx.compose.ui.unit.Dp): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val px = extra.roundToPx()
+        val placeable = measurable.measure(
+            if (constraints.hasBoundedHeight) constraints.copy(minHeight = constraints.minHeight + px, maxHeight = constraints.maxHeight + px) else constraints,
+        )
+        layout(placeable.width, (placeable.height - px).coerceAtLeast(0)) { placeable.place(0, 0) }
+    },
+)
