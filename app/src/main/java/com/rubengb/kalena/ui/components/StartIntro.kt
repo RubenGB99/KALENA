@@ -85,10 +85,8 @@ fun StartIntro() {
             )
             // The name slides out from behind the logo.
             Box(Modifier.clipToBounds()) {
-                Text(
-                    "Kalena",
-                    style = TextStyle(fontFamily = KalenaWordmarkFont, fontWeight = FontWeight.Bold, fontSize = 40.sp, letterSpacing = (-0.5).sp),
-                    color = colors.textPrimary,
+                KalenaName(
+                    height = 30.dp,
                     modifier = Modifier.graphicsLayer {
                         val p = if (reduceMotion) phase(t.value, 0f, 0.4f) else phase(t.value, NAME_START, NAME_END)
                         alpha = p

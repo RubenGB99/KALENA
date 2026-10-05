@@ -435,11 +435,13 @@ fun MainScaffold(
                 }
                 val panelShown by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value > 0f } }
                 val panelSettled by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value >= 1f } }
-                // The mini-player hands over to the panel without its own fade (the morph does it).
+                // The real mini-player stays under the growing / shrinking panel while it is small, so
+                // the hand-over is a cross-fade (no flash of colour, no fades of its own).
+                val miniUnderPanel by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value < MINI_HANDOFF } }
                 var miniHandOff by remember { mutableStateOf(false) }
                 androidx.compose.runtime.SideEffect { if (panelShown) miniHandOff = true }
-                val miniShown = miniVisible && !panelShown
-                LaunchedEffect(miniShown) { if (miniShown) { kotlinx.coroutines.delay(500); miniHandOff = false } }
+                val miniShown = miniVisible && miniUnderPanel
+                LaunchedEffect(panelShown) { if (!panelShown) { kotlinx.coroutines.delay(500); miniHandOff = false } }
                 val panelWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.3f).dp.coerceIn(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH)
                 val gutter = if (Sonora.colors.isDark) Color.Black else Color(0xFFE4E3E9)
                 val divider = Sonora.colors.divider
@@ -503,7 +505,7 @@ fun MainScaffold(
                                         // The docked panel already shows what is playing.
                                         visible = miniShown,
                                         enter = if (miniHandOff) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
-                                        exit = if (panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
+                                        exit = if (miniHandOff || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                                     ) {
                                         MiniPlayer(onExpand = { playerExpanded = true })
                                     }
@@ -512,18 +514,10 @@ fun MainScaffold(
                         }
                     }
                     if (panelShown) {
-                        // The panel's slot grows with the transformation, so the content makes room smoothly.
-                        val widthPx = with(androidx.compose.ui.platform.LocalDensity.current) { panelWidth.roundToPx() }
-                        Box(
-                            Modifier
-                                .fillMaxHeight()
-                                .layout { measurable, constraints ->
-                                    val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(widthPx, constraints.maxHeight))
-                                    val w = (widthPx * panelMorph.value.coerceIn(0f, 1f)).toInt()
-                                    layout(w, constraints.maxHeight) { placeable.place(0, 0) }
-                                }
-                                .clipToBounds(),
-                        ) {
+                        // The panel's room is taken at once when it starts opening and given back
+                        // once it has closed: the content re-lays out a single time instead of on
+                        // every frame (which made long grids shake).
+                        Box(Modifier.fillMaxHeight().width(panelWidth)) {
                             // While it grows, the copy in the overlay is the one shown.
                             Box(Modifier.graphicsLayer { alpha = if (panelSettled) 1f else 0f }) {
                                 com.rubengb.kalena.ui.player.PlayerSidePanel(
@@ -657,6 +651,9 @@ fun MainScaffold(
 
 internal val BAR_HEIGHT = 64.dp
 
+/** Below this progress the real mini-player shows under the panel (Tablet hand-over). */
+private const val MINI_HANDOFF = 0.3f
+
 /** Space between the content and the integrated player (Tablet), and the content's corner radius there. */
 private val PANEL_GAP = 8.dp
 private val PANEL_GAP_RADIUS = 24.dp
@@ -694,6 +691,8 @@ private fun PanelMorphOverlay(
                     val p = progress().coerceIn(0f, 1f)
                     clip = true
                     shape = com.rubengb.kalena.ui.player.SheetShape(morph.miniBounds?.translate(-origin), miniRadius, p)
+                    // Near the mini-player it fades into the real one underneath.
+                    alpha = (p / MINI_HANDOFF).coerceIn(0f, 1f)
                 }
                 // Nothing behind reacts while it moves.
                 .pointerInput(Unit) { detectTapGestures { } },
@@ -705,19 +704,6 @@ private fun PanelMorphOverlay(
                 contentAlpha = { ((progress() - 0.45f) / 0.55f).coerceIn(0f, 1f) },
                 coverHidden = { true },
             )
-        }
-        // The mini-player's texts and controls fade out inside the growing panel.
-        val mini = morph.miniBounds
-        if (mini != null) {
-            val r = mini.translate(-rootOrigin)
-            Box(
-                Modifier
-                    .offset { androidx.compose.ui.unit.IntOffset(r.left.toInt(), r.top.toInt()) }
-                    .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() })
-                    .graphicsLayer { alpha = (1f - progress() / 0.35f).coerceIn(0f, 1f) },
-            ) {
-                MiniPlayer(onExpand = {}, ghost = true)
-            }
         }
         PanelTravellingCover(morph, progress, rootOrigin)
     }

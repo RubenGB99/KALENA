@@ -56,14 +56,23 @@ fun KalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier, white: Boolean =
     )
 }
 
+/** Width / height of Rubén's «Kalena» name artwork (transparent margins removed). */
+private const val WORDMARK_ASPECT = 1034f / 260f
+
 /**
- * Typeface of the name «Kalena» (wordmark only; the rest of the app keeps the user's font):
- * Manrope Bold, a sober grotesque with a two-storey «a» and straight terminals.
+ * The name «Kalena», drawn from the supplied artwork exactly as it is (no font involved), in
+ * [tint] (the theme's text colour by default).
  */
-val KalenaWordmarkFont = androidx.compose.ui.text.font.FontFamily(
-    androidx.compose.ui.text.font.Font(R.font.manrope_bold, FontWeight.Bold),
-    androidx.compose.ui.text.font.Font(R.font.manrope_extrabold, FontWeight.ExtraBold),
-)
+@Composable
+fun KalenaName(height: Dp, modifier: Modifier = Modifier, tint: Color = Sonora.colors.textPrimary) {
+    Image(
+        painter = painterResource(R.drawable.kalena_wordmark),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        colorFilter = ColorFilter.tint(tint, BlendMode.SrcIn),
+        modifier = modifier.height(height).aspectRatio(WORDMARK_ASPECT),
+    )
+}
 
 /** Official colour of the Kalena logo (the default palette, and the app icon). */
 val KalenaLogoColor = Color(0xFF3D7F7E)
@@ -90,15 +99,6 @@ fun SonoraWordmark(modifier: Modifier = Modifier, large: Boolean = false, home: 
         horizontalArrangement = Arrangement.spacedBy(if (large) 14.dp else if (home) 11.dp else 10.dp),
     ) {
         ThemedKalenaLogo(size = if (large) 52.dp else if (home) 36.dp else 30.dp)
-        if (showText) Text(
-            "Kalena",
-            style = (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).copy(
-                fontFamily = KalenaWordmarkFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = if (home) 24.sp else (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).fontSize,
-                letterSpacing = if (large) 0.sp else (-0.2).sp,
-            ),
-            color = Sonora.colors.textPrimary,
-        )
+        if (showText) KalenaName(height = if (large) 24.dp else if (home) 19.dp else 16.dp)
     }
 }

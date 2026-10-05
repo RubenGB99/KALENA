@@ -257,15 +257,8 @@ private fun LoginBrand(intro: androidx.compose.animation.core.Animatable<Float, 
             },
         )
         Spacer(Modifier.height(18.dp))
-        Text(
-            "Kalena",
-            style = androidx.compose.ui.text.TextStyle(
-                fontFamily = com.rubengb.kalena.ui.components.KalenaWordmarkFont,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                fontSize = 44.sp,
-                letterSpacing = (-0.5).sp,
-            ),
-            color = Sonora.colors.textPrimary,
+        com.rubengb.kalena.ui.components.KalenaName(
+            height = 34.dp,
             modifier = Modifier.introStep(intro, 0.22f, rise = 18.dp),
         )
     }

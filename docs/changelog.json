@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "1.3.7",
+      "date": "2026-10-05",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "El nombre «Kalena» usa el diseño oficial"
+        },
+        {
+          "type": "correccion",
+          "text": "En Tablet, al minimizar el reproductor integrado la pantalla ya no tiembla"
+        },
+        {
+          "type": "correccion",
+          "text": "En Tablet, el minirreproductor ya no parpadea de color al volver"
+        }
+      ]
+    },
+    {
       "version": "1.3.6",
       "date": "2026-10-05",
       "changes": [
