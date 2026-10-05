@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 1.3.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 1.3.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -34,8 +34,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   publicación); las novedades salen de la entrada del historial de `docs/TECNICO.md`.
 
 ## Reglas de Rubén
-- Logo: siempre la forma oficial (`kalena_logo*.png`) y su color oficial #3D7F7E, en la app y en
-  el icono; nunca redibujarlo.
+- Logo: siempre la forma oficial (`kalena_logo*.png`), nunca redibujarlo. Color: el de la paleta
+  (la predeterminada «Kalena» = #3D7F7E); el icono, #3D7F7E sobre negro.
 - Con cada versión, añadir también su entrada en `docs/changelog.json` (tipo novedad / mejora /
   correccion, fecha ISO): es el historial que se ve en la pantalla de actualización.
 - Subir la versión con cada cambio: pequeño +0.0.1; moderado, la última cifra al siguiente 5 o 0

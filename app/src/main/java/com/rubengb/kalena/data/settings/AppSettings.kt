@@ -80,6 +80,8 @@ enum class HomeSection(val title: String, val description: String? = null) {
 
 /** Accent palettes. Each one has three colours used for accents, gradients and backgrounds. */
 enum class AccentPalette(val label: String, val colors: List<Long>) {
+    /** Kalena's own colour (the logo's teal); the default. */
+    KALENA("Kalena", listOf(0xFF3D7F7E, 0xFF5FA8A6, 0xFF2F6E8E)),
     SUNSET("Atardecer", listOf(0xFFFF4F7B, 0xFFFF9A62, 0xFFB04DFF)),
     AURORA("Aurora", listOf(0xFF34D399, 0xFF22B8F0, 0xFF7C5CFF)),
     OCEAN("Océano", listOf(0xFF3B82F6, 0xFF22D3EE, 0xFF6366F1)),
@@ -176,7 +178,7 @@ data class AppSettings(
     val tabletPlayerView: TabletPlayerView = TabletPlayerView.FULL,
     /** Version the user chose not to be reminded about ("No recordar"). */
     val skippedUpdate: String? = null,
-    val palette: AccentPalette = AccentPalette.SUNSET,
+    val palette: AccentPalette = AccentPalette.KALENA,
     /** ARGB colours of the CUSTOM palette (1–3). */
     val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),
     val font: FontChoice = FontChoice.FIGTREE,

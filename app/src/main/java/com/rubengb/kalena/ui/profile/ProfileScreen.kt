@@ -212,89 +212,96 @@ fun ProfileScreen(contentPadding: PaddingValues) {
         )
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(bottom = contentPadding.calculateBottomPadding() + 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.height(24.dp))
-        Box {
-            UserAvatar(size = 112.dp)
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Sonora.colors.accent)
-                    .clickable(role = Role.Button, onClickLabel = "Cambiar foto de perfil") {
-                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.PhotoCamera, contentDescription = "Cambiar foto de perfil", tint = Color.White, modifier = Modifier.size(20.dp)) }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                settings.localDisplayName ?: profile?.name ?: session?.userName.orEmpty(),
-                style = MaterialTheme.typography.headlineMedium,
-                color = Sonora.colors.textPrimary,
-            )
-            if (profile?.isAdministrator == true) {
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.Rounded.Verified, contentDescription = "Administrador", tint = Sonora.colors.accent, modifier = Modifier.size(20.dp))
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .padding(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(24.dp))
+            Box {
+                UserAvatar(size = 112.dp)
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Sonora.colors.accent)
+                        .clickable(role = Role.Button, onClickLabel = "Cambiar foto de perfil") {
+                            pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.PhotoCamera, contentDescription = "Cambiar foto de perfil", tint = Color.White, modifier = Modifier.size(20.dp)) }
             }
-        }
-        Text(
-            "Usuario de Jellyfin: ${profile?.name ?: session?.userName.orEmpty()}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Sonora.colors.textSecondary,
-        )
-        Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    settings.localDisplayName ?: profile?.name ?: session?.userName.orEmpty(),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Sonora.colors.textPrimary,
+                )
+                if (profile?.isAdministrator == true) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Rounded.Verified, contentDescription = "Administrador", tint = Sonora.colors.accent, modifier = Modifier.size(20.dp))
+                }
+            }
+            Text(
+                "Usuario de Jellyfin: ${profile?.name ?: session?.userName.orEmpty()}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Sonora.colors.textSecondary,
+            )
+            Spacer(Modifier.height(20.dp))
 
-        counts?.let { c ->
-            Row(
-                Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                Stat(c.songs, "canciones")
-                Stat(c.albums, "álbumes")
-                Stat(c.artists, "artistas")
+            counts?.let { c ->
+                Row(
+                    Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(vertical = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    Stat(c.songs, "canciones")
+                    Stat(c.albums, "álbumes")
+                    Stat(c.artists, "artistas")
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
+            Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(16.dp)) {
+                Text("Servidor", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
+                Spacer(Modifier.height(6.dp))
+                val connected = connection as? ConnectionState.Connected
+                ProfileLine("Nombre", connected?.endpoint?.serverName ?: session?.serverName ?: "—")
+                connected?.endpoint?.serverVersion?.let { ProfileLine("Versión de Jellyfin", it) }
+                ProfileLine("Conexión", connectionText(connection))
+                ProfileLine(
+                    "Sincronización",
+                    when (syncStatus) {
+                        SyncStatus.CONNECTED -> "En tiempo real (WebSocket)"
+                        SyncStatus.CONNECTING -> "Conectando…"
+                        SyncStatus.DISCONNECTED -> "Sin conexión en tiempo real"
+                    },
+                )
+                TextButton(onClick = { container.endpoints.refresh() }) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Reconectar")
+                }
             }
             Spacer(Modifier.height(16.dp))
-        }
-
-        Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(16.dp)) {
-            Text("Servidor", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
-            Spacer(Modifier.height(6.dp))
-            val connected = connection as? ConnectionState.Connected
-            ProfileLine("Nombre", connected?.endpoint?.serverName ?: session?.serverName ?: "—")
-            connected?.endpoint?.serverVersion?.let { ProfileLine("Versión de Jellyfin", it) }
-            ProfileLine("Conexión", connectionText(connection))
-            ProfileLine(
-                "Sincronización",
-                when (syncStatus) {
-                    SyncStatus.CONNECTED -> "En tiempo real (WebSocket)"
-                    SyncStatus.CONNECTING -> "Conectando…"
-                    SyncStatus.DISCONNECTED -> "Sin conexión en tiempo real"
-                },
-            )
-            TextButton(onClick = { container.endpoints.refresh() }) {
-                Icon(Icons.Rounded.Refresh, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text("Reconectar")
+            Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
+                ProfileAction(Icons.Rounded.Edit, "Cambiar nombre visible") { editingName = true }
+                HorizontalDivider(color = Sonora.colors.divider)
+                ProfileAction(Icons.Rounded.Settings, "Ajustes") { navigator.openSettings() }
+                HorizontalDivider(color = Sonora.colors.divider)
+                ProfileAction(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión", danger = true) { confirmLogout = true }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
-            ProfileAction(Icons.Rounded.Edit, "Cambiar nombre visible") { editingName = true }
-            HorizontalDivider(color = Sonora.colors.divider)
-            ProfileAction(Icons.Rounded.Settings, "Ajustes") { navigator.openSettings() }
-            HorizontalDivider(color = Sonora.colors.divider)
-            ProfileAction(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión", danger = true) { confirmLogout = true }
-        }
+        // No tab bar here: the same back arrow as Settings returns to the previous screen.
+        com.rubengb.kalena.ui.settings.SettingsBackButton(
+            onBack = navigator::back,
+            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 12.dp, top = 8.dp),
+        )
     }
 }
 

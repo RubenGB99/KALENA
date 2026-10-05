@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.login
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -210,6 +211,8 @@ private fun rememberLoginIntro(): androidx.compose.animation.core.Animatable<Flo
     val reduceMotion = Sonora.visual.reduceMotion
     val intro = remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
+        // Starts once Kalena's opening animation has finished.
+        androidx.compose.runtime.snapshotFlow { com.rubengb.kalena.ui.components.StartIntroState.done }.first { it }
         intro.animateTo(
             1f,
             androidx.compose.animation.core.tween(
@@ -257,49 +260,13 @@ private fun LoginBrand(intro: androidx.compose.animation.core.Animatable<Float, 
         Text(
             "Kalena",
             style = androidx.compose.ui.text.TextStyle(
-                fontFamily = KalenaWordmarkFont,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                fontSize = 40.sp,
-                letterSpacing = 0.5.sp,
+                fontFamily = com.rubengb.kalena.ui.components.KalenaWordmarkFont,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontSize = 44.sp,
+                letterSpacing = (-0.5).sp,
             ),
             color = Sonora.colors.textPrimary,
             modifier = Modifier.introStep(intro, 0.22f, rise = 18.dp),
         )
     }
 }
-
-/** Typeface of the name on the first screen (Unbounded, SIL Open Font License). */
-private val KalenaWordmarkFont = androidx.compose.ui.text.font.FontFamily(
-    androidx.compose.ui.text.font.Font(com.rubengb.kalena.R.font.unbounded_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
-)
-
-@Composable
-private fun Field(
-    value: String,
-    onChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    icon: ImageVector,
-    keyboardType: KeyboardType,
-    tag: String,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        placeholder = { if (placeholder.isNotEmpty()) Text(placeholder) },
-        leadingIcon = { Icon(icon, contentDescription = null) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-        colors = fieldColors(),
-        modifier = Modifier.fillMaxWidth().testTag(tag),
-    )
-}
-
-@Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Sonora.colors.accent,
-    unfocusedBorderColor = Sonora.colors.divider,
-    focusedLabelColor = Sonora.colors.accent,
-    cursorColor = Sonora.colors.accent,
-)

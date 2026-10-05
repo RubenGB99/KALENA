@@ -56,13 +56,26 @@ fun KalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier, white: Boolean =
     )
 }
 
-/** Official colour of the Kalena logo (the same in every theme and palette, and in the app icon). */
+/**
+ * Typeface of the name «Kalena» (wordmark only; the rest of the app keeps the user's font):
+ * Manrope Bold, a sober grotesque with a two-storey «a» and straight terminals.
+ */
+val KalenaWordmarkFont = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(R.font.manrope_bold, FontWeight.Bold),
+    androidx.compose.ui.text.font.Font(R.font.manrope_extrabold, FontWeight.ExtraBold),
+)
+
+/** Official colour of the Kalena logo (the default palette, and the app icon). */
 val KalenaLogoColor = Color(0xFF3D7F7E)
 
-/** The logo in its official colour (Rubén's artwork: only the colour is applied, never the shape). */
+/**
+ * The logo in the accent of the active palette: the official teal with the default palette
+ * (Kalena), animated when the palette changes. Only the colour is applied, never the shape.
+ */
 @Composable
 fun ThemedKalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier) {
-    KalenaLogo(size = size, modifier = modifier, tint = KalenaLogoColor)
+    val accent by animateColorAsState(Sonora.colors.accent, tween(450), label = "logoTint")
+    KalenaLogo(size = size, modifier = modifier, tint = accent)
 }
 
 /**
@@ -80,9 +93,10 @@ fun SonoraWordmark(modifier: Modifier = Modifier, large: Boolean = false, home: 
         if (showText) Text(
             "Kalena",
             style = (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).copy(
-                fontWeight = FontWeight.ExtraBold,
+                fontFamily = KalenaWordmarkFont,
+                fontWeight = FontWeight.Bold,
                 fontSize = if (home) 24.sp else (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).fontSize,
-                letterSpacing = if (large) 1.5.sp else 0.8.sp,
+                letterSpacing = if (large) 0.sp else (-0.2).sp,
             ),
             color = Sonora.colors.textPrimary,
         )

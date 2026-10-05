@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui
 
+import kotlinx.coroutines.flow.first
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -65,7 +66,7 @@ fun SonoraRoot(
         AccentPalette.WALLPAPER -> if (android.os.Build.VERSION.SDK_INT >= 31) {
             val scheme = androidx.compose.material3.dynamicDarkColorScheme(context)
             listOf(scheme.primary, scheme.tertiary, scheme.secondary)
-        } else AccentPalette.SUNSET.colors.map { Color(it) }
+        } else AccentPalette.KALENA.colors.map { Color(it) }
         else -> settings.palette.colors.map { Color(it) }
     }
     SonoraTheme(
@@ -106,7 +107,11 @@ fun SonoraRoot(
                         val mode = settings.effectiveScreenMode(large)
                         androidx.compose.runtime.key(mode) { MainScaffold(layout, openPlayerRequests, mode) }
                         // New versions are looked for once per start; the window appears over everything.
-                        LaunchedEffect(Unit) { container.updates.checkOnStart() }
+                        LaunchedEffect(Unit) {
+                            // After the opening animation, so the update screen never covers it.
+                            androidx.compose.runtime.snapshotFlow { com.rubengb.kalena.ui.components.StartIntroState.done }.first { it }
+                            container.updates.checkOnStart()
+                        }
                         // Móvil and Tablet: the full update screen with the history; Coche keeps the simple window.
                         if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
                             com.rubengb.kalena.ui.update.UpdateDialog(container.updates)
@@ -122,6 +127,8 @@ fun SonoraRoot(
                         .navigationBarsPadding()
                         .padding(bottom = if (session is SessionState.Active) 160.dp else 16.dp),
                 )
+                // Opening animation of Kalena, once per launch, over everything.
+                com.rubengb.kalena.ui.components.StartIntro()
             }
         }
     }

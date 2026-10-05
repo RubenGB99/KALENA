@@ -62,6 +62,12 @@ class AppNavigator(
         }
     }
     override fun openEqualizer() = go(EqualizerRoute)
+
+    /** Profile opens as a page over the current screen; its back arrow returns exactly there. */
+    fun openProfile() {
+        if (nav.currentDestination?.hasRoute(ProfileRoute::class) == true) return
+        go(ProfileRoute)
+    }
     override fun openPlayer() = setPlayerExpanded(true)
     override fun openLibrary(search: String?) = openTab(LibraryRoute(search))
     override fun openOffline() = go(OfflineRoute)
@@ -97,7 +103,7 @@ class AppNavigator(
 /** Destinations that can be tabs: switching between them fades through instead of sliding. */
 internal fun isTopLevelDestination(dest: androidx.navigation.NavDestination): Boolean = dest.hierarchy.any {
     it.hasRoute(HomeRoute::class) || it.hasRoute(SearchRoute::class) || it.hasRoute(LibraryRoute::class) ||
-        it.hasRoute(ProfileRoute::class) || it.hasRoute(SongsRoute::class) || it.hasRoute(AlbumsRoute::class) ||
+        it.hasRoute(SongsRoute::class) || it.hasRoute(AlbumsRoute::class) ||
         it.hasRoute(ArtistsRoute::class) || it.hasRoute(GenresRoute::class) || it.hasRoute(PlaylistsRoute::class) ||
         it.hasRoute(FavoritesRoute::class) || it.hasRoute(OfflineRoute::class) || it.hasRoute(CarHomeRoute::class)
 }

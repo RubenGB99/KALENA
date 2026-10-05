@@ -734,7 +734,15 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
  * player; the button next to the arrow switches back to the full-screen view.
  */
 @Composable
-fun PlayerSidePanel(onClose: () -> Unit, onFullScreen: () -> Unit, modifier: Modifier = Modifier) {
+fun PlayerSidePanel(
+    onClose: () -> Unit,
+    onFullScreen: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** While it grows out of the mini-player, its texts and controls fade in. */
+    contentAlpha: () -> Float = { 1f },
+    /** While the cover travels from the mini-player, the panel's own cover is hidden. */
+    coverHidden: () -> Boolean = { false },
+) {
     val container = LocalAppContainer.current
     val state by container.player.state.collectAsStateWithLifecycle()
     val song = state.current ?: return
@@ -774,6 +782,7 @@ fun PlayerSidePanel(onClose: () -> Unit, onFullScreen: () -> Unit, modifier: Mod
         Column(
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = contentAlpha() }
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -792,7 +801,7 @@ fun PlayerSidePanel(onClose: () -> Unit, onFullScreen: () -> Unit, modifier: Mod
                         morph.panelArtCornerPx = with(density) { (r.width * 0.12f).coerceIn(8.dp.toPx(), 28.dp.toPx()) }
                     }
                     // While the full player opens or closes, the travelling cover is drawn by the morph.
-                    .graphicsLayer { alpha = if (morph.progress.value > 0f) 0f else 1f },
+                    .graphicsLayer { alpha = if (morph.progress.value > 0f || coverHidden()) 0f else 1f },
             ) { s ->
                 com.rubengb.kalena.ui.components.Artwork(
                     s.artwork,

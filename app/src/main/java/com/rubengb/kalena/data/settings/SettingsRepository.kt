@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.launch
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -33,6 +34,19 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         .stateIn(scope, SharingStarted.Eagerly, AppSettings())
 
     val current: AppSettings get() = settings.value
+
+    init {
+        // Once: the new default palette (Kalena) replaces the old default (Atardecer) for anyone
+        // who still had it; any other palette chosen by the user is kept.
+        scope.launch {
+            dataStore.edit { prefs ->
+                if (prefs[PALETTE_DEFAULT_KALENA] == null) {
+                    if (prefs[PALETTE] == null || prefs[PALETTE] == AccentPalette.SUNSET.name) prefs[PALETTE] = AccentPalette.KALENA.name
+                    prefs[PALETTE_DEFAULT_KALENA] = true
+                }
+            }
+        }
+    }
 
     /** Only real stored values (no placeholder default before the first read). */
     val stored: kotlinx.coroutines.flow.Flow<AppSettings> = dataStore.data.map { it.toSettings() }
@@ -206,6 +220,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val TABLET_PLAYER_VIEW = stringPreferencesKey("tablet_player_view")
         val UPDATE_SKIPPED = stringPreferencesKey("update_skipped")
         val PALETTE = stringPreferencesKey("accent_palette")
+        val PALETTE_DEFAULT_KALENA = booleanPreferencesKey("palette_default_kalena")
         val CUSTOM_COLORS = stringPreferencesKey("custom_colors")
         val FONT = stringPreferencesKey("font")
         val NAV_SLOTS = stringPreferencesKey("nav_slots")

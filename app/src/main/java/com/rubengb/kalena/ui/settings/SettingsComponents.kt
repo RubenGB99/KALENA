@@ -179,17 +179,23 @@ fun SettingsTopBar(title: String, onBack: () -> Unit) {
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val backSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-        androidx.compose.material3.IconButton(
-            onClick = onBack,
-            modifier = Modifier
-                .pressScale(backSource, pressedScale = 0.92f)
-                .glass(androidx.compose.foundation.shape.CircleShape, strength = 0.9f),
-            interactionSource = backSource,
-        ) {
-            com.rubengb.kalena.ui.components.BackArrowIcon(backSource, tint = Sonora.colors.textPrimary)
-        }
+        SettingsBackButton(onBack)
         Spacer(Modifier.width(12.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium, color = Sonora.colors.textPrimary)
+    }
+}
+
+/** The round glass back arrow of Settings (also used by Profile). */
+@Composable
+fun SettingsBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val backSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.IconButton(
+        onClick = onBack,
+        modifier = modifier
+            .pressScale(backSource, pressedScale = 0.92f)
+            .glass(androidx.compose.foundation.shape.CircleShape, strength = 0.9f),
+        interactionSource = backSource,
+    ) {
+        com.rubengb.kalena.ui.components.BackArrowIcon(backSource, tint = Sonora.colors.textPrimary)
     }
 }
