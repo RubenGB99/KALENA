@@ -3,6 +3,7 @@ package com.rubengb.kalena.ui.update
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -145,10 +146,11 @@ fun UpdateScreen(manager: UpdateManager) {
         } else Box(Modifier.fillMaxSize().background(colors.background)) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val wide = maxWidth >= 720.dp && maxWidth > maxHeight
+                val sideWidth = minOf(maxWidth * 0.4f, 420.dp)
                 val versions = history
                 if (wide) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-                        Column(Modifier.width(minOf(maxWidth * 0.4f, 420.dp)).fillMaxHeight()) {
+                        Column(Modifier.width(sideWidth).fillMaxHeight()) {
                             Header(update, onClose = manager::later, closeEnabled = !busy)
                             Spacer(Modifier.height(20.dp))
                             Summary(current, update, versions)
