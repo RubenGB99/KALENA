@@ -41,10 +41,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -342,7 +344,7 @@ fun FullPlayer(
                                 LyricsPanel(
                                     song,
                                     Modifier.weight(1f).extendLyricsBelow(
-                                        androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                                     ),
                                 )
                             }
@@ -753,7 +755,7 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
                 LyricsPanel(
                     song,
                     Modifier.fillMaxSize().extendLyricsBelow(
-                        androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp,
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp,
                     ),
                     PaddingValues(0.dp),
                 )
