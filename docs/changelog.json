@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.4.4",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "correccion",
+          "text": "Deslizar de lado sobre el reproductor ya no lo encoge por error: minimizar solo responde a deslizar hacia abajo"
+        }
+      ]
+    },
+    {
       "version": "1.4.3",
       "date": "2026-10-05",
       "changes": [
