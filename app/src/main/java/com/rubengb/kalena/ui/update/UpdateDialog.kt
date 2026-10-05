@@ -221,7 +221,7 @@ private fun Notes(update: AppUpdate) {
 }
 
 @Composable
-private fun DownloadProgress(bytes: Long, total: Long, onCancel: () -> Unit) {
+internal fun DownloadProgress(bytes: Long, total: Long, onCancel: () -> Unit) {
     val colors = Sonora.colors
     val fraction = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else 0f
     Column {
@@ -268,7 +268,7 @@ private fun DownloadProgress(bytes: Long, total: Long, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun Working(text: String) {
+internal fun Working(text: String) {
     val colors = Sonora.colors
     Row(
         Modifier
@@ -285,7 +285,7 @@ private fun Working(text: String) {
 }
 
 @Composable
-private fun Notice(text: String) {
+internal fun Notice(text: String) {
     val colors = Sonora.colors
     Text(
         text,
@@ -300,7 +300,7 @@ private fun Notice(text: String) {
 }
 
 @Composable
-private fun PrimaryButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
+internal fun PrimaryButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
     val colors = Sonora.colors
     val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Button(

@@ -120,6 +120,9 @@ jobs:
           if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then cp signed-release.apk "out/Kalena-$V.apk"; fi
           cp app/build/outputs/apk/debug/*.apk "out/Kalena-$V-pruebas.apk"
           cp app/build/outputs/bundle/release/*.aab "out/Kalena-$V.aab"
+          # History of versions for the in-app update screen (validated JSON).
+          python3 -c "import json,sys; json.load(open('docs/changelog.json'))"
+          cp docs/changelog.json out/kalena-changelog.json
 
       - uses: actions/upload-artifact@v4
         with:
@@ -162,7 +165,9 @@ jobs:
           target_commitish: main
           make_latest: true
           body_path: release-body.md
-          files: out/Kalena-${{ steps.version.outputs.name }}.apk
+          files: |
+            out/Kalena-${{ steps.version.outputs.name }}.apk
+            out/kalena-changelog.json
 
       # Only the newest version stays published (the in-app updater only needs that one): older
       # releases and their tags are removed from the public repository, and any release left in

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -45,12 +46,12 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         }
         if (inForeground) return Result.success()
-        if (notify()) prefs.edit().putString(KEY_NOTIFIED, update.version).apply()
+        if (notify(update.version)) prefs.edit().putString(KEY_NOTIFIED, update.version).apply()
         return Result.success()
     }
 
     /** Posts the notification; false if Android does not allow Kalena to show notifications. */
-    private fun notify(): Boolean {
+    private fun notify(version: String): Boolean {
         val context = applicationContext
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -73,12 +74,16 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val text = "La versión $version está lista para instalar"
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Kalena")
-            .setContentText(MESSAGE)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(MESSAGE))
+            .setColor(com.rubengb.kalena.ui.components.KalenaLogoColor.toArgb())
+            .setContentTitle(TITLE)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(pending)
+            // "Novedades": opens the update screen with the history of changes.
+            .addAction(0, "Novedades", pending)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
@@ -91,7 +96,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val NOTIFICATION_ID = 4201
         private const val PREFS = "kalena_updates"
         private const val KEY_NOTIFIED = "notified_version"
-        const val MESSAGE = "Hay una nueva versión de Kalena disponible para instalar"
+        const val TITLE = "Actualización de Kalena disponible"
 
         /** Every 30 minutes with any connection (an older schedule is replaced). Not in test builds. */
         fun schedule(context: Context) {

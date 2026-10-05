@@ -116,6 +116,27 @@ class UpdateManager(
         }
     }
 
+    private val changelogCache = mutableMapOf<String, Changelog>()
+
+    /**
+     * History of versions of [update] (downloaded once per version, over HTTPS with the plain
+     * client). Null if the release has none or it cannot be read: the screen then shows the
+     * notes of the new version only.
+     */
+    suspend fun changelog(update: AppUpdate): Changelog? {
+        val url = update.changelogUrl ?: return null
+        changelogCache[url]?.let { return it }
+        return runCatching {
+            withContext(Dispatchers.IO) {
+                val request = Request.Builder().url(url).header("User-Agent", "Kalena/$currentVersion").build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) error("HTTP ${response.code}")
+                    json.decodeFromString(Changelog.serializer(), response.body!!.string())
+                }
+            }
+        }.getOrNull()?.also { changelogCache[url] = it }
+    }
+
     /** Shows the window for [update] (also used by the automated tests). */
     fun present(update: AppUpdate) {
         _state.value = UpdateState.Available(update)

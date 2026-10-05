@@ -27,10 +27,48 @@ data class AppUpdate(
     val notes: List<String>,
     val apkUrl: String,
     val sizeBytes: Long,
+    /** History of every version (published next to the APK), if the release has it. */
+    val changelogUrl: String? = null,
 )
+
+/** Kind of change in the history. */
+enum class ChangeKind(val single: String, val plural: String) {
+    NEW("novedad", "Novedades"),
+    IMPROVEMENT("mejora", "Mejoras"),
+    FIX("corrección", "Correcciones"),
+}
+
+/** History of versions (`kalena-changelog.json`, written from docs/changelog.json). */
+@Serializable
+data class Changelog(val versions: List<ChangelogVersion> = emptyList())
+
+@Serializable
+data class ChangelogVersion(
+    val version: String,
+    /** ISO date, e.g. "2026-10-05". */
+    val date: String = "",
+    val changes: List<ChangelogItem> = emptyList(),
+) {
+    fun count(kind: ChangeKind) = changes.count { it.kind == kind }
+}
+
+@Serializable
+data class ChangelogItem(
+    /** "novedad", "mejora" or "correccion". */
+    val type: String,
+    val text: String,
+) {
+    val kind: ChangeKind
+        get() = when (type.lowercase()) {
+            "mejora" -> ChangeKind.IMPROVEMENT
+            "correccion", "corrección" -> ChangeKind.FIX
+            else -> ChangeKind.NEW
+        }
+}
 
 object UpdateRules {
     private val apkName = Regex("""^Kalena-(\d+(?:\.\d+)*)\.apk$""")
+    const val CHANGELOG_ASSET = "kalena-changelog.json"
     private const val NOTES_START = "<!-- kalena-notes -->"
     private const val NOTES_END = "<!-- /kalena-notes -->"
     private val buildMark = Regex("""<!--\s*kalena-build:\s*(\d+)\s*-->""")
@@ -64,7 +102,8 @@ object UpdateRules {
         else compare(version, currentVersion.substringBefore('-')) > 0
         if (!newer) return null
         if (!asset.url.startsWith("https://")) return null
-        return AppUpdate(version, notes(release.body), asset.url, asset.size)
+        val changelog = release.assets.firstOrNull { it.name == CHANGELOG_ASSET }?.url?.takeIf { it.startsWith("https://") }
+        return AppUpdate(version, notes(release.body), asset.url, asset.size, changelog)
     }
 
     /** "Novedades": the notes block written by the build, one point per item. */

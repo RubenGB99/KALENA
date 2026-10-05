@@ -1,0 +1,66 @@
+{
+  "versions": [
+    {
+      "version": "1.3.0",
+      "date": "2026-10-05",
+      "changes": [
+        { "type": "novedad", "text": "Nueva pantalla de actualización con todas las versiones y sus cambios agrupados en novedades, mejoras y correcciones" },
+        { "type": "novedad", "text": "Descarga e instalación a pantalla completa, con el progreso en un anillo" },
+        { "type": "mejora", "text": "La notificación de versión nueva incluye el botón «Novedades»" }
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-10-05",
+      "changes": [
+        { "type": "novedad", "text": "Cristal esmerilado en barras, minirreproductor y paneles, igual en los temas Oscuro y Negro" },
+        { "type": "novedad", "text": "En Tablet, el minirreproductor abre el reproductor integrado y desde él se pasa a pantalla completa, con transiciones continuas" },
+        { "type": "mejora", "text": "Los diálogos aparecen sobre la pantalla desenfocada" },
+        { "type": "mejora", "text": "En Tablet, la barra inferior se centra junto al reproductor integrado" },
+        { "type": "mejora", "text": "El logo y el icono de la app usan su color oficial" },
+        { "type": "correccion", "text": "Kalena ya no pasa a «sin conexión» si hay red y Jellyfin solo va lento" }
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-10-05",
+      "changes": [
+        { "type": "novedad", "text": "Primera pantalla con logo y nombre más grandes, nueva tipografía y animación de entrada" },
+        { "type": "mejora", "text": "El botón atrás de las categorías de Ajustes queda fijo arriba" },
+        { "type": "mejora", "text": "Se quita «Transparencia del cristal»: el cristal lo decide el diseño" }
+      ]
+    },
+    {
+      "version": "1.0.6",
+      "date": "2026-10-04",
+      "changes": [
+        { "type": "novedad", "text": "Notificación cuando hay una versión nueva de Kalena, aunque la app esté cerrada" }
+      ]
+    },
+    {
+      "version": "1.0.5",
+      "date": "2026-10-03",
+      "changes": [
+        { "type": "novedad", "text": "En Móvil, la barra de navegación se contrae al desplazarte y deja Inicio y Buscar a los lados" },
+        { "type": "novedad", "text": "Estilos para la barra de progreso del reproductor: Clásica, Cápsula, Con punto y Onda" },
+        { "type": "mejora", "text": "En Tablet, la navegación pasa a la izquierda y el minirreproductor a la derecha" }
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-10-03",
+      "changes": [
+        { "type": "correccion", "text": "Las actualizaciones se buscan en la cuenta de GitHub renombrada" }
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-10-03",
+      "changes": [
+        { "type": "novedad", "text": "Nueva numeración de versiones, con firma propia" },
+        { "type": "mejora", "text": "Las actualizaciones se instalan desde la propia app" },
+        { "type": "mejora", "text": "Solo se mantiene publicada la última versión" }
+      ]
+    }
+  ]
+}

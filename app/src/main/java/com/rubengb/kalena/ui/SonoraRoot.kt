@@ -107,7 +107,12 @@ fun SonoraRoot(
                         androidx.compose.runtime.key(mode) { MainScaffold(layout, openPlayerRequests, mode) }
                         // New versions are looked for once per start; the window appears over everything.
                         LaunchedEffect(Unit) { container.updates.checkOnStart() }
-                        com.rubengb.kalena.ui.update.UpdateDialog(container.updates)
+                        // Móvil and Tablet: the full update screen with the history; Coche keeps the simple window.
+                        if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
+                            com.rubengb.kalena.ui.update.UpdateDialog(container.updates)
+                        } else {
+                            com.rubengb.kalena.ui.update.UpdateScreen(container.updates)
+                        }
                     }
                 }
                 SnackbarHost(
