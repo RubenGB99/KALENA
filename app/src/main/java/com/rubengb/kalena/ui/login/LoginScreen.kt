@@ -270,3 +270,34 @@ private fun LoginBrand(intro: androidx.compose.animation.core.Animatable<Float, 
         )
     }
 }
+
+@Composable
+private fun Field(
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    icon: ImageVector,
+    keyboardType: KeyboardType,
+    tag: String,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        placeholder = { if (placeholder.isNotEmpty()) Text(placeholder) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next, autoCorrectEnabled = false),
+        colors = fieldColors(),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+    )
+}
+
+@Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = Sonora.colors.accent,
+    unfocusedBorderColor = Sonora.colors.divider,
+    focusedLabelColor = Sonora.colors.accent,
+    cursorColor = Sonora.colors.accent,
+)

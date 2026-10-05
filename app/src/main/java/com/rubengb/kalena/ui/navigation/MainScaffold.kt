@@ -662,6 +662,7 @@ private val PANEL_GAP = 8.dp
 private val PANEL_GAP_RADIUS = 24.dp
 
 /** Where the integrated player sits (Tablet): on the right, a gutter away from the content. */
+@Composable
 private fun panelModifier(width: androidx.compose.ui.unit.Dp): Modifier = Modifier
     .fillMaxHeight()
     .width(width)
