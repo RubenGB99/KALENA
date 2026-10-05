@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.4.2",
+      "date": "2026-10-05",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "La frase de la letra bajo la portada tiene un espacio fijo de dos líneas, sin huecos de más ni empujar el título"
+        }
+      ]
+    },
+    {
       "version": "1.4.1",
       "date": "2026-10-05",
       "changes": [

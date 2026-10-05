@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
@@ -292,9 +293,16 @@ fun FullPlayer(
                                 // Same size as always (area minus its 12 dp margins); with lyrics the
                                 // margins give their room to the preview instead.
                                 val margin = 12.dp
+                                // Room for exactly two lines of the preview (its text style + padding):
+                                // one line does not shrink it, two never push the title.
+                                val previewStyle = MaterialTheme.typography.titleMedium
+                                val previewSlot = with(LocalDensity.current) {
+                                    val line = if (previewStyle.lineHeight.isSpecified) previewStyle.lineHeight.toDp() else (previewStyle.fontSize * 1.3f).toDp()
+                                    line * 2 + 8.dp
+                                }
                                 // Full size whenever it fits; only on very short screens it leaves the
                                 // lyrics line its room.
-                                val side = minOf(maxWidth, (maxHeight - margin * 2 - PREVIEW_ROOM * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
+                                val side = minOf(maxWidth, (maxHeight - margin * 2 - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
                                 // Cover and lyrics line form one compact block, centred in the free
                                 // space (no big empty gaps between the cover, the line and the title).
                                 Column(
@@ -308,10 +316,10 @@ fun FullPlayer(
                                     Box(
                                         Modifier
                                             .fillMaxWidth()
-                                            .animateContentSize(com.rubengb.kalena.ui.theme.KalenaMotion.change(com.rubengb.kalena.ui.theme.KalenaMotion.LONG))
                                             .padding(top = 14.dp * withPreview)
+                                            .height(previewSlot * withPreview)
                                             .graphicsLayer { alpha = withPreview },
-                                        contentAlignment = Alignment.Center,
+                                        contentAlignment = Alignment.TopCenter,
                                     ) {
                                         val p = previewLyrics
                                         // Nothing from the previous song while the new lyrics load. The
@@ -833,6 +841,3 @@ fun PlayerSidePanel(
         }
     }
 }
-
-/** Height kept for the two-line lyrics preview under the cover (Móvil). */
-private val PREVIEW_ROOM = 74.dp
