@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.4.1",
+      "date": "2026-10-05",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reproductor en Móvil más compacto: la frase de la letra queda junto a la portada y sin grandes huecos hasta el título"
+        }
+      ]
+    },
+    {
       "version": "1.4.0",
       "date": "2026-10-05",
       "changes": [
