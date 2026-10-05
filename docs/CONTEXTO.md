@@ -72,11 +72,14 @@ Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al 
 ## Pendiente o conocido
 - Identificador de canciones (ShazamKit): FASE DE PREPARACIÓN hecha (rama, sin publicar; esperando
   confirmación de Rubén para seguir). Hecho: `IdentifyRoute`, `openIdentify()`, acceso fijo
-  «Identificar canción» (icono GraphicEq) antes de Perfil e independiente de `navSlots`,
+  «Identificar canción» (icono `Hearing`, oreja) antes de Perfil e independiente de `navSlots`,
   `ui/identify/` (pantalla + ViewModel con todos los estados), `data/recognition/` (interfaces
   `DeveloperTokenProvider`, `RecognitionEngine`, `MatchEvaluator`, `SpotifyLinkResolver`, sus
   versiones NotConfigured, `SongRecognitionService`, `MicrophoneCapture` solo en memoria, checks de
   `SpotifyLinks`) y tests. Hoy la pantalla muestra «Identificador no configurado».
+  REQUISITO para el motor real: el reconocimiento empieza SOLO tras una acción explícita del
+  usuario; si Android restaura la app con esta pantalla abierta, NO debe empezar a escuchar solo
+  (hoy `IdentifyScreen` llama a `start()` al componerse: cambiarlo al integrar ShazamKit).
   NO hecho a propósito (Rubén): AAR de ShazamKit 2.1.1, `RECORD_AUDIO` en el manifiesto, claves de
   Apple, Cloudflare Worker, Odesli en producción, lógica propia de confianza (se decidirá con lo que
   dé el AAR real). Rubén quiere revisar antes las condiciones de licencia de ShazamKit y de Odesli.

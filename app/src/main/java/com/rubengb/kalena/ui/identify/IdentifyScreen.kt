@@ -47,7 +47,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.SearchOff
@@ -112,6 +112,11 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
             !activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
         vm.onPermissionResult(granted, permanentlyDenied)
     }
+    // TODO(ShazamKit): when the real engine is added, listening must start ONLY after an explicit
+    // user action (tapping «Identificar canción» or a button on this screen), never because the
+    // screen was composed. If Android restores the app with this screen in the back stack, it must
+    // show an idle state and wait for the user. Today the engine is not configured, so this call
+    // only shows «Identificador no configurado» and never opens the microphone.
     LaunchedEffect(Unit) { vm.start() }
     // Leaving the screen stops listening at once.
     DisposableEffect(Unit) { onDispose { vm.cancel() } }
@@ -202,7 +207,7 @@ private fun ListeningOrb(state: IdentifyUiState, onTap: () -> Unit) {
                 .clickable(enabled = canRetry, role = Role.Button, onClickLabel = "Volver a identificar", onClick = onTap),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = colors.accent, modifier = Modifier.size(52.dp))
+            Icon(Icons.Rounded.Hearing, contentDescription = null, tint = colors.accent, modifier = Modifier.size(52.dp))
         }
     }
 }

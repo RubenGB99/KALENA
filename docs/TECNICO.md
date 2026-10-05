@@ -236,7 +236,9 @@ ver la lista de comprobación manual más abajo.
   (estados: no configurado, sin permiso, preparando, escuchando, buscando, encontrada, sin
   coincidencia fiable, error; dos columnas en pantallas anchas). Navegación: acceso fijo
   `IdentifyTab` entre los 3 configurables y Perfil (no en «Sin conexión» ni en Coche); se abre como
-  página (`openIdentify`), atrás vuelve al origen.
+  página (`openIdentify`), atrás vuelve al origen. Icono `Icons.Rounded.Hearing`. Con el motor real,
+  escuchar solo tras acción explícita del usuario (nunca al restaurar la pantalla; ver TODO en
+  `IdentifyScreen`).
 - Primera pantalla (`LoginScreen`): `LoginBrand` = logo oficial (112 dp, color de la paleta)
   sobre «Kalena» en Manrope Bold. Entrada con `rememberLoginIntro` (1,1 s; logo → nombre → lema → formulario;
   con «Reducir movimiento» solo un fundido corto).

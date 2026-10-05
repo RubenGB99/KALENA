@@ -55,7 +55,10 @@ class IdentifyViewModel(
 
     private var job: Job? = null
 
-    /** Starts (or restarts) listening. */
+    /**
+     * Starts (or restarts) listening. With the real engine this must only be called in response to
+     * an explicit user action, never automatically when the screen is restored by Android.
+     */
     fun start() {
         job?.cancel()
         job = viewModelScope.launch {

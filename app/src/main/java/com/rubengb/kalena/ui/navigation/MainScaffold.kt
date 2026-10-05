@@ -68,7 +68,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
@@ -147,7 +147,7 @@ internal data class TopLevel(
 private val ProfileTab = TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person, isProfile = true, openPage = { it.openProfile() }) { it.hasRoute(ProfileRoute::class) }
 
 /** Fixed entry "Identificar canción" (not one of the three configurable positions). */
-private val IdentifyTab = TopLevel(IdentifyRoute, "Identificar canción", Icons.Rounded.GraphicEq, openPage = { it.openIdentify() }) { it.hasRoute(IdentifyRoute::class) }
+private val IdentifyTab = TopLevel(IdentifyRoute, "Identificar canción", Icons.Rounded.Hearing, openPage = { it.openIdentify() }) { it.hasRoute(IdentifyRoute::class) }
 
 /**
  * Icon of a tab (no text label: the name is only exposed to accessibility). The Profile tab
