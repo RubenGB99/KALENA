@@ -70,6 +70,15 @@ Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al 
   scroll (16).
 
 ## Pendiente o conocido
+- APARCADO (Rubén lo está pensando): identificador de canciones con ShazamKit + «Copiar enlace de
+  Spotify». Análisis hecho el 5/10/2026. Bloqueos: hace falta cuenta Apple Developer Program
+  (Developer Token firmado con clave .p8) y el AAR de ShazamKit Android (se descarga de
+  developer.apple.com con sesión; no está en Maven). Token: opción A (recomendada) servicio
+  propio tipo Cloudflare Worker con la .p8 como secreto; opción B token generado en CI (va dentro
+  de la APK, caduca ≤ 6 meses). ShazamKit Android no da puntuación de confianza: usar
+  frequencySkew/speedSkew bajos + misma canción en 2 coincidencias seguidas. Spotify vía Odesli
+  (sin claves; sin ISRC de Spotify → verificar título/artista y formato open.spotify.com/track).
+  Acceso fijo «Identificar canción» (icono micrófono) antes de Perfil; Coche sin cambios.
 - Confirmar en el móvil la 1.0.5: barra que se contrae (Móvil), estilos de la barra de progreso y
   píldoras intercambiadas (Tablet).
 - Confirmar la 1.0.6: llega la notificación de versión nueva (se verá con la siguiente versión
