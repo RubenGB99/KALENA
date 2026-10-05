@@ -421,25 +421,27 @@ fun MainScaffold(
             if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET) {
                 // Tablet: content across the whole width; tab bar (left) and mini-player (right) at
                 // the bottom. The integrated player is a panel docked on the right, a gutter away
-                // from the content. Opening: the content makes room and the panel fades in there.
-                // Minimising: the content takes the whole width at once (behind the panel) and the
-                // panel shrinks downwards, like a card, into the mini-player. The content changes
-                // width only once per transition, so nothing shakes or fills in abruptly.
+                // from the content. It grows out of the mini-player pill and shrinks back into it
+                // exactly like the phone's player: the panel is clipped to a shape that goes from
+                // the pill to the panel, the cover travels between the two, and the texts fade.
+                // The content changes width only once, at the start of each transition, so
+                // nothing shakes; near the pill the panel cross-fades with the real mini-player.
                 val reduceMotion = Sonora.visual.reduceMotion
                 LaunchedEffect(panelOpen) {
                     val target = if (panelOpen) 1f else 0f
                     if (panelMorph.targetValue != target) {
                         panelMorph.animateTo(
                             target,
-                            if (reduceMotion) tween(160, easing = KalenaMotion.Standard) else tween(PANEL_SLIDE_MS, easing = KalenaMotion.Standard),
+                            if (reduceMotion) tween(160, easing = KalenaMotion.Standard) else com.rubengb.kalena.ui.player.PlayerMorph.Spec,
                         )
                     }
                 }
                 val panelShown by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value > 0f } }
-                // While minimising, the real mini-player is already under the shrinking card near
-                // the end, so the hand-over is a cross-fade (no flash of colour).
+                // Near the pill (both ways) the real mini-player is under the panel, so the hand-over
+                // is a cross-fade (no flash of colour).
                 val nearMini by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value < PANEL_HANDOFF } }
-                val miniShown = miniVisible && !panelOpen && nearMini
+                val panelMoving by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value > 0f && panelMorph.value < 1f } }
+                val miniShown = miniVisible && nearMini
                 var panelOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
                 val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
                 val panelWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.3f).dp.coerceIn(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH)
@@ -510,7 +512,7 @@ fun MainScaffold(
                                     // The docked panel already shows what is playing.
                                     visible = miniShown,
                                     enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
-                                    exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
+                                    exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                                 ) {
                                     MiniPlayer(onExpand = { playerExpanded = true })
                                 }
@@ -518,36 +520,31 @@ fun MainScaffold(
                         }
                     }
                     if (panelShown) {
-                        val closing = !panelOpen
                         Box(
                             panelModifier(panelWidth)
                                 .align(Alignment.TopEnd)
                                 .onGloballyPositioned { panelOrigin = it.positionInRoot() }
                                 .graphicsLayer {
                                     val p = panelMorph.value.coerceIn(0f, 1f)
-                                    if (closing) {
-                                        // Shrinks downwards into the mini-player, then fades into it.
-                                        clip = true
-                                        shape = com.rubengb.kalena.ui.player.SheetShape(morph.miniBounds?.translate(-panelOrigin), miniRadius, p)
-                                        alpha = (p / PANEL_HANDOFF).coerceIn(0f, 1f)
-                                    } else {
-                                        // Fades in, settling from slightly smaller.
-                                        alpha = p
-                                        val s = 0.97f + 0.03f * p
-                                        scaleX = s
-                                        scaleY = s
-                                    }
+                                    // From the mini-player pill to the panel (and back).
+                                    clip = p < 1f
+                                    shape = com.rubengb.kalena.ui.player.SheetShape(morph.miniBounds?.translate(-panelOrigin), miniRadius, p)
+                                    alpha = (p / PANEL_HANDOFF).coerceIn(0f, 1f)
                                 },
                         ) {
                             com.rubengb.kalena.ui.player.PlayerSidePanel(
                                 onClose = { playerExpanded = false },
                                 onFullScreen = { tabletFull = true },
                                 modifier = Modifier.fillMaxSize(),
-                                // While it shrinks, its texts and controls go first.
-                                contentAlpha = { if (closing) ((panelMorph.value - 0.5f) / 0.5f).coerceIn(0f, 1f) else 1f },
+                                // Texts and controls appear in the second half (and leave first).
+                                contentAlpha = { ((panelMorph.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
+                                // While it moves, the travelling cover is the one shown.
+                                coverHidden = { panelMorph.value < 1f },
                             )
                         }
                     }
+                    // The cover travels between the round mini cover and the panel's cover.
+                    if (panelMoving) PanelTravellingCover(morph, { panelMorph.value }, androidx.compose.ui.geometry.Offset.Zero)
                 }
             } else if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
                 // Car: playlists, and at the bottom the mini-player with the profile next to it.
@@ -681,6 +678,53 @@ private const val PANEL_SLIDE_MS = 340
 
 /** Below this progress, while minimising, the real mini-player shows under the shrinking card. */
 private const val PANEL_HANDOFF = 0.25f
+
+/** The cover travelling between the round mini-player cover and the integrated player's cover. */
+@Composable
+private fun PanelTravellingCover(
+    morph: com.rubengb.kalena.ui.player.PlayerMorph,
+    progress: () -> Float,
+    origin: androidx.compose.ui.geometry.Offset,
+) {
+    val container = LocalAppContainer.current
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val song = state.current ?: return
+    val start = morph.miniArt ?: return
+    val end = morph.panelArt ?: return
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    Box(
+        Modifier
+            .size(with(density) { end.width.toDp() }, with(density) { end.height.toDp() })
+            .graphicsLayer {
+                val p = progress().coerceIn(0f, 1f)
+                transformOrigin = TransformOrigin(0f, 0f)
+                val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.width.coerceAtLeast(1f), 1f, p)
+                scaleX = s
+                scaleY = s
+                translationX = com.rubengb.kalena.ui.player.lerpF(start.left, end.left, p) - origin.x
+                translationY = com.rubengb.kalena.ui.player.lerpF(start.top, end.top, p) - origin.y
+                // Round (mini) → the panel cover's corners; radii in the panel cover's scale.
+                shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(end.width / 2f, morph.panelArtCornerPx, p))
+                clip = true
+            },
+    ) {
+        com.rubengb.kalena.ui.components.Artwork(
+            song.artwork,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
+            shape = androidx.compose.ui.graphics.RectangleShape,
+        )
+        com.rubengb.kalena.ui.components.Artwork(
+            song.artwork,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            size = com.rubengb.kalena.ui.components.ArtSize.XL,
+            shape = androidx.compose.ui.graphics.RectangleShape,
+            transparentPlaceholder = true,
+        )
+    }
+}
 
 /** Width limits of the integrated player docked as a side panel (Tablet mode). */
 private val PANEL_MIN_WIDTH = 340.dp
