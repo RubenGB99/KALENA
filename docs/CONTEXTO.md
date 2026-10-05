@@ -34,6 +34,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   publicación); las novedades salen de la entrada del historial de `docs/TECNICO.md`.
 
 ## Reglas de Rubén
+- Logo: siempre la forma oficial (`kalena_logo*.png`) y su color oficial #3D7F7E, en la app y en
+  el icono; nunca redibujarlo.
 - Subir la versión con cada cambio: pequeño +0.0.1; moderado, la última cifra al siguiente 5 o 0
   (1.0.1 → 1.0.5, 1.0.5 → 1.1.0); grande, siguiente «.0» de la cifra del medio (1.0.x → 1.1.0).
   Cada cifra va de 0 a 9.

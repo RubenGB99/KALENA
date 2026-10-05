@@ -56,11 +56,13 @@ fun KalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier, white: Boolean =
     )
 }
 
-/** The logo in the accent colour of the active palette (animated when the palette changes). */
+/** Official colour of the Kalena logo (the same in every theme and palette, and in the app icon). */
+val KalenaLogoColor = Color(0xFF3D7F7E)
+
+/** The logo in its official colour (Rubén's artwork: only the colour is applied, never the shape). */
 @Composable
 fun ThemedKalenaLogo(size: Dp = 30.dp, modifier: Modifier = Modifier) {
-    val accent by animateColorAsState(Sonora.colors.accent, tween(450), label = "logoTint")
-    KalenaLogo(size = size, modifier = modifier, tint = accent)
+    KalenaLogo(size = size, modifier = modifier, tint = KalenaLogoColor)
 }
 
 /**
