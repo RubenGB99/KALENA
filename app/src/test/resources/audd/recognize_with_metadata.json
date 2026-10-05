@@ -1,0 +1,58 @@
+{
+  "status": "success",
+  "result": {
+    "artist": "Tears For Fears",
+    "title": "Everybody Wants To Rule The World",
+    "album": "Songs From The Big Chair",
+    "release_date": "2014-11-10",
+    "label": "UMC (Universal Music Catalogue)",
+    "timecode": "00:56",
+    "song_link": "https://lis.tn/NbkVb",
+    "apple_music": {
+      "artwork": {
+        "width": 1500,
+        "height": 1500,
+        "url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/38/97/cb/3897cb85-279f-6698-0158-ad3f73937050/14UMGIM37917.rgb.jpg/{w}x{h}bb.jpg",
+        "bgColor": "090e0e",
+        "textColor1": "edecea",
+        "textColor2": "d1cecf",
+        "textColor3": "c0c0be",
+        "textColor4": "a9a7a8"
+      },
+      "artistName": "Tears for Fears",
+      "url": "https://music.apple.com/us/album/everybody-wants-to-rule-the-world-alternative-single/1440825207?app=music&at=1000l33QU&i=1440826582&mt=1",
+      "durationInMillis": 261013,
+      "releaseDate": "1985-02-17",
+      "name": "Everybody Wants To Rule the World (Alternative Single Version)",
+      "isrc": "GBUM71403885",
+      "albumName": "Songs From the Big Chair (Super Deluxe Version)"
+    },
+    "spotify": {
+      "album": {
+        "name": "Songs From The Big Chair (Super Deluxe Edition)",
+        "images": [
+          {
+            "height": 640,
+            "width": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b27322463d6939fec9e17b2a6235"
+          }
+        ]
+      },
+      "artists": [
+        {
+          "name": "Tears For Fears"
+        }
+      ],
+      "duration_ms": 261022,
+      "external_ids": {
+        "isrc": "GBUM71403885"
+      },
+      "external_urls": {
+        "spotify": "https://open.spotify.com/track/5B9qVIyjqeWkeOAp2tJgqL"
+      },
+      "id": "5B9qVIyjqeWkeOAp2tJgqL",
+      "name": "Everybody Wants To Rule The World - Alternative Single Version",
+      "uri": "spotify:track:5B9qVIyjqeWkeOAp2tJgqL"
+    }
+  }
+}

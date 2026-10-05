@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 1.4.4. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 1.5.0 (en la rama; 1.4.4 publicada). La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -70,19 +70,18 @@ Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al 
   scroll (16).
 
 ## Pendiente o conocido
-- Identificador de canciones (ShazamKit): FASE DE PREPARACIÓN hecha (rama, sin publicar; esperando
-  confirmación de Rubén para seguir). Hecho: `IdentifyRoute`, `openIdentify()`, acceso fijo
-  «Identificar canción» (icono `Hearing`, oreja) antes de Perfil e independiente de `navSlots`,
-  `ui/identify/` (pantalla + ViewModel con todos los estados), `data/recognition/` (interfaces
-  `DeveloperTokenProvider`, `RecognitionEngine`, `MatchEvaluator`, `SpotifyLinkResolver`, sus
-  versiones NotConfigured, `SongRecognitionService`, `MicrophoneCapture` solo en memoria, checks de
-  `SpotifyLinks`) y tests. Hoy la pantalla muestra «Identificador no configurado».
-  REQUISITO para el motor real: el reconocimiento empieza SOLO tras una acción explícita del
-  usuario; si Android restaura la app con esta pantalla abierta, NO debe empezar a escuchar solo
-  (hoy `IdentifyScreen` llama a `start()` al componerse: cambiarlo al integrar ShazamKit).
-  NO hecho a propósito (Rubén): AAR de ShazamKit 2.1.1, `RECORD_AUDIO` en el manifiesto, claves de
-  Apple, Cloudflare Worker, Odesli en producción, lógica propia de confianza (se decidirá con lo que
-  dé el AAR real). Rubén quiere revisar antes las condiciones de licencia de ShazamKit y de Odesli.
+- Identificar canción: FASE DE PRUEBA con AudD (1.5.0). ShazamKit descartado (Apple Developer de
+  pago). AudD por REST directo desde la app (`api.audd.io`, multipart, `return=apple_music,spotify`,
+  `market=es`), sin SDK. El token NO está en el repo ni en el APK: se escribe en la propia pantalla y
+  se guarda cifrado con el Keystore (`AuddTokenStore`). Clip de 10 s en RAM (WAV en memoria), una
+  petición por intento (sin reintentos), la grabación se borra al terminar. Spotify: solo la URL
+  que devuelve AudD, ofrecida si es una URL de pista válida y es la misma canción (ISRC igual; sin
+  ISRC, título y artista). Sin puntuación de confianza (AudD no la da en este endpoint). Registro
+  de prueba (solo metadatos) copiable desde la pantalla. Cuota agotada → no se envía nada más.
+  Empieza SOLO por acción del usuario (también al restaurar la app: estado inicial «Idle»).
+  PENDIENTE: probar 30–40 canciones con los 300 créditos del trial, decidir plan Indie; después,
+  mover el token a un Cloudflare Worker (solo cambia `AuddEndpoint`). Condiciones de uso de AudD
+  para uso continuado: preguntadas por correo (ver conversación).
 - Confirmar en el móvil la 1.0.5: barra que se contrae (Móvil), estilos de la barra de progreso y
   píldoras intercambiadas (Tablet).
 - Confirmar la 1.0.6: llega la notificación de versión nueva (se verá con la siguiente versión

@@ -1,79 +1,84 @@
 package com.rubengb.kalena.data.recognition
 
 /**
- * Song identification ("Identificar canción"). Everything here is independent of the
- * recognition SDK: the real engine (ShazamKit, not added yet) plugs in through
- * [RecognitionEngine], [DeveloperTokenProvider] and [MatchEvaluator] without touching the
- * service or the UI. Audio is only processed in memory; nothing is recorded or stored.
+ * Song identification ("Identificar canción"). The UI and [SongRecognitionService] only know
+ * these models and [RecognitionProvider]; the concrete service (AudD today) lives behind the
+ * provider, so it can be replaced or put behind Kalena's own server without touching them.
+ * Audio is only kept in memory for one request; nothing is recorded or stored.
  */
 
-/** A song recognised by the engine, with only the metadata it actually provided. */
+/** A song as identified by the provider: only the data it actually returned (never invented). */
 data class RecognizedSong(
     val title: String,
     val artist: String,
     val album: String? = null,
-    /** As given by the engine (a date or a year). */
+    /** As given by the provider (a date or a year). */
     val releaseDate: String? = null,
+    val label: String? = null,
     val artworkUrl: String? = null,
-    /** Kept internally to find the same recording elsewhere (never invented). */
+    /** ISRC from the music metadata (Apple Music block), when present. */
     val isrc: String? = null,
+    val durationMs: Long? = null,
     val appleMusicUrl: String? = null,
-    val appleMusicId: String? = null,
-    val webUrl: String? = null,
+    /** The Spotify track the provider attached, as returned (validated before it is offered). */
+    val spotify: SpotifyTrack? = null,
 )
 
-/**
- * One match proposed by the engine. [signals] holds whatever reliability information the SDK
- * gives (to be filled by the real engine once its API has been checked); the
- * [MatchEvaluator] decides whether the match is reliable.
- */
-data class MatchCandidate(
-    val song: RecognizedSong,
-    val signals: Map<String, Any?> = emptyMap(),
+/** Spotify data exactly as returned by the provider. */
+data class SpotifyTrack(
+    val id: String?,
+    val url: String?,
+    val name: String?,
+    val artists: List<String>,
+    val album: String?,
+    val isrc: String?,
+    val durationMs: Long?,
 )
 
-/** What the engine reports while it listens. */
-sealed interface EngineResult {
-    data class Match(val candidates: List<MatchCandidate>) : EngineResult
-    /** The engine had enough audio but found nothing (it may keep listening). */
-    data object NoMatch : EngineResult
-    data class Error(val kind: RecognitionError) : EngineResult
+/** What one identification request returned. */
+sealed interface ProviderResult {
+    data class Match(val song: RecognizedSong, val diagnostics: Map<String, String?> = emptyMap()) : ProviderResult
+    /** The provider processed the clip and found nothing (AudD: `result: null`). */
+    data class NoMatch(val diagnostics: Map<String, String?> = emptyMap()) : ProviderResult
+    data class Error(val kind: RecognitionError, val diagnostics: Map<String, String?> = emptyMap()) : ProviderResult
 }
 
 /** Why identifying a song failed, without technical details (the UI turns it into text). */
 enum class RecognitionError {
-    /** The recogniser is not set up yet (no SDK or no developer token). */
+    /** No access configured (no token yet). */
     NOT_CONFIGURED,
     PERMISSION_DENIED,
     MICROPHONE_UNAVAILABLE,
-    /** The recognition SDK cannot be used on this device. */
-    ENGINE_UNAVAILABLE,
-    /** The service rejected the credentials. */
-    AUTHENTICATION,
-    /** The developer token is invalid or expired. */
-    TOKEN_INVALID,
     NO_INTERNET,
-    /** The recognition service failed or could not be reached. */
+    TIMEOUT,
+    /** The service rejected the credentials (invalid token or account problem). */
+    AUTHENTICATION,
+    /** No requests left: nothing more is sent until the access is changed. */
+    QUOTA_EXHAUSTED,
+    RATE_LIMITED,
+    /** The service could not use the clip (too short, too large or unsupported format). */
+    AUDIO_REJECTED,
+    /** The answer could not be understood. */
+    INVALID_RESPONSE,
+    /** The service failed or rejected the request for another reason. */
     SERVICE,
-    /** Something went wrong while recognising. */
-    RECOGNITION,
 }
 
-/** Whether the engine can be used right now. */
-sealed interface EngineAvailability {
-    data object Ready : EngineAvailability
-    data object NotConfigured : EngineAvailability
-    data class Unavailable(val reason: RecognitionError) : EngineAvailability
+/** Whether the provider can be used right now. */
+sealed interface ProviderAvailability {
+    data object Ready : ProviderAvailability
+    data object NotConfigured : ProviderAvailability
+    data class Unavailable(val reason: RecognitionError) : ProviderAvailability
 }
 
 /** Progress of one identification, as shown by "Identificar canción". */
 sealed interface RecognitionState {
     data object Preparing : RecognitionState
-    data object Listening : RecognitionState
-    /** Still listening, with enough audio to be looking for a match. */
-    data object Searching : RecognitionState
-    data class Found(val song: RecognizedSong) : RecognitionState
-    /** No reliable match (the engine found nothing, or nothing it proposed was reliable). */
+    /** Recording the clip; [remainingMs] until it is complete. */
+    data class Listening(val remainingMs: Long) : RecognitionState
+    /** The clip has been sent and the answer is awaited. */
+    data object Identifying : RecognitionState
+    data class Found(val song: RecognizedSong, val spotify: SpotifyCheck) : RecognitionState
     data object NoMatch : RecognitionState
     data class Failed(val error: RecognitionError) : RecognitionState
 }

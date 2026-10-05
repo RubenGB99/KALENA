@@ -40,8 +40,7 @@ class MicrophoneCapture(private val context: Context) : AudioSource {
      * Captured audio at [sampleRateHz] in blocks of about [blockMs]. Fails with
      * [MicrophoneUnavailableException] when the microphone cannot be opened.
      */
-    // RECORD_AUDIO is checked right before opening; it will be declared in the manifest when
-    // the recognition engine is enabled (until then this code is never reached).
+    // RECORD_AUDIO is declared in the manifest and checked again right before opening.
     override fun chunks(sampleRateHz: Int): Flow<AudioChunk> = chunks(sampleRateHz, blockMs = 100)
 
     @SuppressLint("MissingPermission")
@@ -74,7 +73,8 @@ class MicrophoneCapture(private val context: Context) : AudioSource {
     }.flowOn(Dispatchers.IO)
 
     companion object {
-        const val DEFAULT_SAMPLE_RATE = 48_000
+        // 44.1 kHz is the one rate every Android device supports for recording.
+        const val DEFAULT_SAMPLE_RATE = 44_100
     }
 }
 

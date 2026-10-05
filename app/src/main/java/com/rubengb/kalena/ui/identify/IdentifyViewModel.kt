@@ -2,77 +2,74 @@ package com.rubengb.kalena.ui.identify
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rubengb.kalena.data.recognition.AuddTokenStore
 import com.rubengb.kalena.data.recognition.RecognitionError
 import com.rubengb.kalena.data.recognition.RecognitionState
+import com.rubengb.kalena.data.recognition.RecognitionTrialLog
 import com.rubengb.kalena.data.recognition.RecognizedSong
 import com.rubengb.kalena.data.recognition.SongRecognitionService
-import com.rubengb.kalena.data.recognition.SpotifyLinkResolver
-import com.rubengb.kalena.data.recognition.SpotifyLinkResult
-import kotlinx.coroutines.CancellationException
+import com.rubengb.kalena.data.recognition.SpotifyCheck
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** What "Identificar canción" shows. */
 sealed interface IdentifyUiState {
-    /** The recogniser is not set up yet (no engine / token): nothing else is attempted. */
+    /** Waiting for the user to start (also after Android restores the screen: never starts alone). */
+    data object Idle : IdentifyUiState
+    /** No access to the identification service yet (test phase: no token typed). */
     data object NotConfigured : IdentifyUiState
     /** The microphone permission is missing; [permanentlyDenied] = only system settings can grant it. */
     data class NeedsPermission(val permanentlyDenied: Boolean = false) : IdentifyUiState
     data object Preparing : IdentifyUiState
-    data object Listening : IdentifyUiState
-    data object Searching : IdentifyUiState
-    data class Found(val song: RecognizedSong, val spotify: SpotifyLinkState) : IdentifyUiState
+    data class Listening(val remainingMs: Long) : IdentifyUiState
+    data object Identifying : IdentifyUiState
+    data class Found(val song: RecognizedSong, val spotify: SpotifyCheck) : IdentifyUiState
     data object NoMatch : IdentifyUiState
     data class Failed(val error: RecognitionError) : IdentifyUiState
 }
 
-/** The Spotify link of an identified song. */
-sealed interface SpotifyLinkState {
-    data object Resolving : SpotifyLinkState
-    data class Available(val url: String) : SpotifyLinkState
-    data object NotFound : SpotifyLinkState
-    /** No link service yet: the section is not shown. */
-    data object NotConfigured : SpotifyLinkState
-    data object Failed : SpotifyLinkState
-}
-
 /**
- * State machine of song identification. It only talks to [SongRecognitionService] and
- * [SpotifyLinkResolver], so the real engine and link service can be plugged in later without
- * changes here. Leaving the screen (or [cancel]) stops listening at once.
+ * State machine of song identification. It only talks to [SongRecognitionService] (no HTTP, no
+ * AudD details). Listening starts exclusively from [start], called by a user action; leaving the
+ * screen ([cancel]) stops the microphone and the request at once.
  */
 class IdentifyViewModel(
     private val recognition: SongRecognitionService,
-    private val spotify: SpotifyLinkResolver,
+    private val tokens: AuddTokenStore,
+    private val trialLog: RecognitionTrialLog,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow<IdentifyUiState>(IdentifyUiState.Preparing)
+    private val _state = MutableStateFlow<IdentifyUiState>(IdentifyUiState.Idle)
     val state: StateFlow<IdentifyUiState> = _state.asStateFlow()
+
+    /** Whether a test token is saved. */
+    val configured: StateFlow<Boolean?> = tokens.configured.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val trialCount: StateFlow<Int> = trialLog.count
 
     private var job: Job? = null
 
-    /**
-     * Starts (or restarts) listening. With the real engine this must only be called in response to
-     * an explicit user action, never automatically when the screen is restored by Android.
-     */
+    init {
+        viewModelScope.launch { trialLog.load() }
+    }
+
+    /** Starts one identification (one request at most). Ignored while one is running. */
     fun start() {
-        job?.cancel()
+        if (job?.isActive == true) return
         job = viewModelScope.launch {
             recognition.recognize().collect { step ->
-                when (step) {
-                    RecognitionState.Preparing -> _state.value = IdentifyUiState.Preparing
-                    RecognitionState.Listening -> _state.value = IdentifyUiState.Listening
-                    RecognitionState.Searching -> _state.value = IdentifyUiState.Searching
-                    RecognitionState.NoMatch -> _state.value = IdentifyUiState.NoMatch
-                    is RecognitionState.Found -> {
-                        _state.value = IdentifyUiState.Found(step.song, SpotifyLinkState.Resolving)
-                        resolveSpotify(step.song)
-                    }
-                    is RecognitionState.Failed -> _state.value = when (step.error) {
+                _state.value = when (step) {
+                    RecognitionState.Preparing -> IdentifyUiState.Preparing
+                    is RecognitionState.Listening -> IdentifyUiState.Listening(step.remainingMs)
+                    RecognitionState.Identifying -> IdentifyUiState.Identifying
+                    RecognitionState.NoMatch -> IdentifyUiState.NoMatch
+                    is RecognitionState.Found -> IdentifyUiState.Found(step.song, step.spotify)
+                    is RecognitionState.Failed -> when (step.error) {
                         RecognitionError.NOT_CONFIGURED -> IdentifyUiState.NotConfigured
                         RecognitionError.PERMISSION_DENIED -> IdentifyUiState.NeedsPermission()
                         else -> IdentifyUiState.Failed(step.error)
@@ -82,36 +79,44 @@ class IdentifyViewModel(
         }
     }
 
-    /** Result of the system permission request. */
+    /** Result of the system permission request (granting it is itself the user's action to start). */
     fun onPermissionResult(granted: Boolean, permanentlyDenied: Boolean) {
         if (granted) start() else _state.value = IdentifyUiState.NeedsPermission(permanentlyDenied)
     }
 
-    /** Stops listening immediately (the microphone is released by the service). */
+    /** Stops the microphone / request immediately and goes back to waiting. */
     fun cancel() {
         job?.cancel()
         job = null
+        if (_state.value.isBusy()) _state.value = IdentifyUiState.Idle
     }
 
-    private fun resolveSpotify(song: RecognizedSong) {
+    fun saveToken(token: String) {
+        if (token.isBlank()) return
         viewModelScope.launch {
-            val link = try {
-                when (val r = spotify.resolve(song)) {
-                    is SpotifyLinkResult.Found -> SpotifyLinkState.Available(r.url)
-                    SpotifyLinkResult.NotFound -> SpotifyLinkState.NotFound
-                    SpotifyLinkResult.NotConfigured -> SpotifyLinkState.NotConfigured
-                    SpotifyLinkResult.Failed -> SpotifyLinkState.Failed
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                SpotifyLinkState.Failed
-            }
-            _state.update { current -> if (current is IdentifyUiState.Found && current.song == song) current.copy(spotify = link) else current }
+            tokens.save(token)
+            _state.value = IdentifyUiState.Idle
         }
     }
 
-    override fun onCleared() {
-        cancel()
+    fun forgetToken() {
+        viewModelScope.launch {
+            cancel()
+            tokens.clear()
+            _state.value = IdentifyUiState.Idle
+        }
     }
+
+    suspend fun exportTrialLog(): String = trialLog.export()
+
+    fun clearTrialLog() {
+        viewModelScope.launch { trialLog.clear() }
+    }
+
+    override fun onCleared() {
+        job?.cancel()
+    }
+
+    private fun IdentifyUiState.isBusy() =
+        this is IdentifyUiState.Preparing || this is IdentifyUiState.Listening || this is IdentifyUiState.Identifying
 }

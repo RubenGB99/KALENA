@@ -149,21 +149,34 @@ class AppContainer(private val app: Application) {
     /** In-app updates from the GitHub releases of Kalena. */
     val updates = com.rubengb.kalena.data.update.UpdateManager(app, settings, appScope, json)
 
-    // ---- Song identification ("Identificar canción"). Not configured yet: the real engine
-    // (ShazamKit), its token service and the Spotify link service replace these placeholders
-    // without touching the service or the screen.
-    val recognitionTokens: com.rubengb.kalena.data.recognition.DeveloperTokenProvider =
-        com.rubengb.kalena.data.recognition.NotConfiguredDeveloperTokenProvider
+    // ---- Song identification ("Identificar canción"), test phase with AudD. The token is typed in
+    // the app and kept encrypted on the device (never in the repository or the APK). To move the
+    // requests to Kalena's own server later, only the AudD endpoint changes.
+    val auddTokens by lazy {
+        com.rubengb.kalena.data.recognition.AuddTokenStore(app, KeystoreCipher(alias = "kalena_audd_key"))
+    }
+    val recognitionTrialLog by lazy {
+        com.rubengb.kalena.data.recognition.RecognitionTrialLog(File(app.filesDir, "recognition/trial-log.jsonl"), json)
+    }
     val songRecognition by lazy {
         com.rubengb.kalena.data.recognition.SongRecognitionService(
-            engine = com.rubengb.kalena.data.recognition.NotConfiguredRecognitionEngine,
-            evaluator = com.rubengb.kalena.data.recognition.NotConfiguredMatchEvaluator,
+            provider = com.rubengb.kalena.data.recognition.AuddRecognitionProvider(
+                bareClient,
+                json,
+                com.rubengb.kalena.data.recognition.DirectAuddEndpoint(auddTokens),
+            ),
             audio = com.rubengb.kalena.data.recognition.MicrophoneCapture(app),
+            record = { entry ->
+                try {
+                    recognitionTrialLog.add(entry)
+                } catch (e: java.io.IOException) {
+                    // The test record is a convenience: never break an identification for it.
+                }
+            },
             hasInternet = { com.rubengb.kalena.data.recognition.InternetCheck.available(app) },
+            debugLog = { if (com.rubengb.kalena.BuildConfig.DEBUG) android.util.Log.d("KalenaIdentify", it) },
         )
     }
-    val spotifyLinks: com.rubengb.kalena.data.recognition.SpotifyLinkResolver =
-        com.rubengb.kalena.data.recognition.NotConfiguredSpotifyLinkResolver
     val mediaCaches = com.rubengb.kalena.player.cache.MediaCaches(app, settings, appScope)
     val playerFactory: PlayerFactory = PlayerFactory(app, httpClient) { cachingSources.playback }
     val cachingSources: com.rubengb.kalena.player.cache.CachingDataSources by lazy {

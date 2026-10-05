@@ -1,74 +1,46 @@
 package com.rubengb.kalena.data.recognition
 
-import kotlinx.coroutines.flow.Flow
-
 /**
- * Provides the developer token the recognition service needs. The real implementation will
- * fetch short-lived tokens from Kalena's own secure service (planned: a Cloudflare Worker that
- * keeps the private key as a server secret). No key or token is ever stored in the app or in
- * the repository.
+ * The song identification service. It receives one short clip and answers once (one request
+ * per call, never retried on its own). Today: [AuddRecognitionProvider]. Moving the requests to
+ * Kalena's own server later only changes the provider's endpoint, not this contract.
  */
-interface DeveloperTokenProvider {
-    suspend fun token(): TokenResult
-}
+interface RecognitionProvider {
+    /** Short name stored with each test record ("audd"). */
+    val name: String
 
-sealed interface TokenResult {
-    data class Available(val token: String, val expiresAtEpochMs: Long? = null) : TokenResult
-    data object NotConfigured : TokenResult
-    data class Failed(val error: RecognitionError) : TokenResult
-}
+    suspend fun availability(): ProviderAvailability
 
-/** Placeholder until the secure token service exists: always "not configured". */
-object NotConfiguredDeveloperTokenProvider : DeveloperTokenProvider {
-    override suspend fun token(): TokenResult = TokenResult.NotConfigured
+    suspend fun identify(clip: AudioClip): ProviderResult
 }
 
 /**
- * The recognition engine (planned: ShazamKit). It receives 16-bit mono PCM from
- * [MicrophoneCapture] through a [RecognitionSession] and reports [EngineResult]s. Replacing
- * [NotConfiguredRecognitionEngine] with the real engine needs no change in
- * [SongRecognitionService] or in the screen.
+ * A recorded clip, only in memory: WAV bytes (16-bit mono PCM with its header). [clear] wipes
+ * the samples as soon as the request is over.
  */
-interface RecognitionEngine {
-    suspend fun availability(): EngineAvailability
+class AudioClip(val wav: ByteArray, val durationMs: Long) {
+    fun clear() = wav.fill(0)
 
-    /** Opens a streaming session for audio at [sampleRateHz] (only called when [availability] is Ready). */
-    suspend fun openSession(sampleRateHz: Int): RecognitionSession
-}
+    companion object {
+        /** Wraps 16-bit little-endian mono [pcm] (first [length] bytes) in a WAV header. */
+        fun fromPcm(pcm: ByteArray, length: Int, sampleRateHz: Int): AudioClip {
+            val wav = ByteArray(WAV_HEADER_BYTES + length)
+            val byteRate = sampleRateHz * 2
+            fun putInt(at: Int, v: Int) {
+                wav[at] = v.toByte(); wav[at + 1] = (v shr 8).toByte(); wav[at + 2] = (v shr 16).toByte(); wav[at + 3] = (v shr 24).toByte()
+            }
+            fun putShort(at: Int, v: Int) {
+                wav[at] = v.toByte(); wav[at + 1] = (v shr 8).toByte()
+            }
+            fun putAscii(at: Int, s: String) = s.forEachIndexed { i, c -> wav[at + i] = c.code.toByte() }
+            putAscii(0, "RIFF"); putInt(4, 36 + length); putAscii(8, "WAVE")
+            putAscii(12, "fmt "); putInt(16, 16); putShort(20, 1); putShort(22, 1)
+            putInt(24, sampleRateHz); putInt(28, byteRate); putShort(32, 2); putShort(34, 16)
+            putAscii(36, "data"); putInt(40, length)
+            System.arraycopy(pcm, 0, wav, WAV_HEADER_BYTES, length)
+            return AudioClip(wav, length * 1000L / byteRate)
+        }
 
-interface RecognitionSession : AutoCloseable {
-    /** Feeds audio captured at [timestampMs] (monotonic, from the start of the capture). */
-    fun feed(pcm: ByteArray, length: Int, timestampMs: Long)
-
-    val results: Flow<EngineResult>
-
-    /** Ends the session and frees its resources (safe to call more than once). */
-    override fun close()
-}
-
-/** Placeholder until the SDK is added: the recogniser is "not configured". */
-object NotConfiguredRecognitionEngine : RecognitionEngine {
-    override suspend fun availability(): EngineAvailability = EngineAvailability.NotConfigured
-
-    override suspend fun openSession(sampleRateHz: Int): RecognitionSession =
-        throw IllegalStateException("The recognition engine is not configured")
-}
-
-/**
- * Decides whether a match is reliable enough to be shown as the identified song. Precision
- * matters more than always showing something: an unreliable match is never shown as a result.
- * The real rules will be based on what the SDK actually reports (checked once it is added).
- */
-fun interface MatchEvaluator {
-    fun evaluate(match: EngineResult.Match): MatchVerdict
-}
-
-sealed interface MatchVerdict {
-    data class Reliable(val song: RecognizedSong) : MatchVerdict
-    data object Unreliable : MatchVerdict
-}
-
-/** Placeholder: with no real engine there is nothing to trust, so nothing is accepted. */
-object NotConfiguredMatchEvaluator : MatchEvaluator {
-    override fun evaluate(match: EngineResult.Match): MatchVerdict = MatchVerdict.Unreliable
+        const val WAV_HEADER_BYTES = 44
+    }
 }
