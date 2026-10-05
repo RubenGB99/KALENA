@@ -43,6 +43,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
@@ -83,16 +88,19 @@ fun LoginScreen(expired: StoredSession?) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            com.rubengb.kalena.ui.components.SonoraWordmark(large = true)
-            Spacer(Modifier.height(10.dp))
+            val intro = rememberLoginIntro()
+            LoginBrand(intro)
+            Spacer(Modifier.height(12.dp))
             Text(
                 "Tu música de Jellyfin, a tu manera",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.textSecondary,
+                modifier = Modifier.introStep(intro, 0.45f),
             )
             Spacer(Modifier.height(28.dp))
             Column(
                 modifier = Modifier
+                    .introStep(intro, 0.6f)
                     .widthIn(max = 460.dp)
                     .fillMaxWidth()
                     .glass(RoundedCornerShape(28.dp), strength = 1.6f)
@@ -186,9 +194,84 @@ fun LoginScreen(expired: StoredSession?) {
                     )
                 }
             }
+            // Lifts the centred block a little, so the brand sits slightly above the middle.
+            Spacer(Modifier.height(40.dp))
         }
     }
 }
+
+/**
+ * Entrance of the first screen: 0 → 1 once, when Kalena opens on it. The logo appears first
+ * (fading in, growing slightly and settling upwards), then the name, the tagline and the form.
+ * With «Reducir movimiento» everything simply fades in quickly.
+ */
+@Composable
+private fun rememberLoginIntro(): androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val reduceMotion = Sonora.visual.reduceMotion
+    val intro = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        intro.animateTo(
+            1f,
+            androidx.compose.animation.core.tween(
+                if (reduceMotion) 220 else 1100,
+                easing = androidx.compose.animation.core.LinearEasing,
+            ),
+        )
+    }
+    return intro
+}
+
+/** Part of the entrance that starts at [start] (0–1 of the whole) and lasts 40 % of it. */
+private fun stepOf(progress: Float, start: Float): Float =
+    com.rubengb.kalena.ui.theme.KalenaMotion.Decelerate.transform(((progress - start) / 0.4f).coerceIn(0f, 1f))
+
+private fun Modifier.introStep(
+    intro: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    start: Float,
+    rise: androidx.compose.ui.unit.Dp = 14.dp,
+): Modifier = this.graphicsLayer {
+    val t = stepOf(intro.value, start)
+    alpha = t
+    translationY = rise.toPx() * (1f - t)
+}
+
+/** Official logo (theme colour) over the name «Kalena», larger than in the rest of the app. */
+@Composable
+private fun LoginBrand(intro: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "Kalena"; heading() },
+    ) {
+        com.rubengb.kalena.ui.components.ThemedKalenaLogo(
+            size = 112.dp,
+            modifier = Modifier.graphicsLayer {
+                val t = stepOf(intro.value, 0f)
+                alpha = t
+                val scale = 0.86f + 0.14f * t
+                scaleX = scale
+                scaleY = scale
+                translationY = 22.dp.toPx() * (1f - t)
+            },
+        )
+        Spacer(Modifier.height(18.dp))
+        Text(
+            "Kalena",
+            style = androidx.compose.ui.text.TextStyle(
+                fontFamily = KalenaWordmarkFont,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                fontSize = 40.sp,
+                letterSpacing = 0.5.sp,
+            ),
+            color = Sonora.colors.textPrimary,
+            modifier = Modifier.introStep(intro, 0.22f, rise = 18.dp),
+        )
+    }
+}
+
+/** Typeface of the name on the first screen (Unbounded, SIL Open Font License). */
+private val KalenaWordmarkFont = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(com.rubengb.kalena.R.font.unbounded_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+)
 
 @Composable
 private fun Field(

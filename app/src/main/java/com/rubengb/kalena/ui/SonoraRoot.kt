@@ -71,7 +71,8 @@ fun SonoraRoot(
     SonoraTheme(
         themeMode = settings.theme,
         visual = VisualPrefs(
-            glassIntensity = settings.glassIntensity,
+            // The glass look is decided by the design and the theme (no user setting).
+            glassIntensity = GLASS_INTENSITY,
             dynamicBackground = settings.dynamicBackground,
             reduceMotion = settings.reduceMotion || systemReduceMotion,
         ),
@@ -128,3 +129,6 @@ private fun Splash() {
         com.rubengb.kalena.ui.components.SonoraWordmark(large = true)
     }
 }
+
+/** Fixed glass see-through level (the old "Transparencia del cristal" default). */
+private const val GLASS_INTENSITY = 0.6f

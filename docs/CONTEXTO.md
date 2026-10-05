@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 1.0.6. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 1.1.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -45,11 +45,11 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 
 ## Plan en curso (tanda de octubre, 20 puntos de Rubén)
 Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al publicarlo.
-- [ ] Bloque A — Ajustes rápidos: quitar «Transparencia del cristal» (Apariencia) (9); quitar
+- [x] Bloque A (1.1.0; 11, 13 y 14 ya estaban hechos) — Ajustes rápidos: quitar «Transparencia del cristal» (Apariencia) (9); quitar
   «Selector de salida de Android» y «Detalles de audio» (Conectar a un dispositivo) (13); botón
   atrás visible en las categorías de Ajustes (17); barra de progreso usable en pausa (14);
   portada circular del minirreproductor (11).
-- [ ] Bloque B — Primera pantalla (conectar servidor): logo y «Kalena» más grandes y algo más
+- [x] Bloque B (1.1.0) — Primera pantalla (conectar servidor): logo y «Kalena» más grandes y algo más
   arriba, tipografía con personalidad para «Kalena», animación de entrada breve (6, 7). El logo
   es siempre el archivo oficial (`kalena_logo*.png`), nunca redibujado (19).
 - [ ] Bloque C — Cristal esmerilado («frosted glass») en barras, minirreproductor, paneles y
