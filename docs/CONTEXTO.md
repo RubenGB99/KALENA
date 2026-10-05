@@ -43,6 +43,27 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   HTTPS y almacenamiento seguro.
 - Comunicación en español.
 
+## Plan en curso (tanda de octubre, 20 puntos de Rubén)
+Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al publicarlo.
+- [ ] Bloque A — Ajustes rápidos: quitar «Transparencia del cristal» (Apariencia) (9); quitar
+  «Selector de salida de Android» y «Detalles de audio» (Conectar a un dispositivo) (13); botón
+  atrás visible en las categorías de Ajustes (17); barra de progreso usable en pausa (14);
+  portada circular del minirreproductor (11).
+- [ ] Bloque B — Primera pantalla (conectar servidor): logo y «Kalena» más grandes y algo más
+  arriba, tipografía con personalidad para «Kalena», animación de entrada breve (6, 7). El logo
+  es siempre el archivo oficial (`kalena_logo*.png`), nunca redibujado (19).
+- [ ] Bloque C — Cristal esmerilado («frosted glass») en barras, minirreproductor, paneles y
+  diálogos; Oscuro y Negro con el mismo tratamiento; resto de temas con su acento (8). Referencia:
+  vídeos de la barra de Samsung Health (claro y oscuro).
+- [ ] Bloque D — Reproductor en Tablet: jerarquía MINI → INTEGRADA (panel lateral) → COMPLETA;
+  la completa solo desde la integrada y al cerrar vuelve a la integrada; transiciones con
+  continuidad de portada/textos/controles; panel de anchura equilibrada; barra inferior centrada
+  y proporcionada en el espacio libre junto al panel; completa con portada, info, controles,
+  progreso, vista previa de letra y cola (1–5, 12). En Móvil y Coche no hay vista integrada.
+- [ ] Bloque E — Conexión y navegación: no entrar en «sin conexión» si hay red y Jellyfin solo
+  va lento o falla un momento (15); atrás vuelve a la pantalla exacta de origen conservando el
+  scroll (16).
+
 ## Pendiente o conocido
 - Confirmar en el móvil la 1.0.5: barra que se contrae (Móvil), estilos de la barra de progreso y
   píldoras intercambiadas (Tablet).
