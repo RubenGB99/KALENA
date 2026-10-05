@@ -70,15 +70,16 @@ Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al 
   scroll (16).
 
 ## Pendiente o conocido
-- APARCADO (Rubén lo está pensando): identificador de canciones con ShazamKit + «Copiar enlace de
-  Spotify». Análisis hecho el 5/10/2026. Bloqueos: hace falta cuenta Apple Developer Program
-  (Developer Token firmado con clave .p8) y el AAR de ShazamKit Android (se descarga de
-  developer.apple.com con sesión; no está en Maven). Token: opción A (recomendada) servicio
-  propio tipo Cloudflare Worker con la .p8 como secreto; opción B token generado en CI (va dentro
-  de la APK, caduca ≤ 6 meses). ShazamKit Android no da puntuación de confianza: usar
-  frequencySkew/speedSkew bajos + misma canción en 2 coincidencias seguidas. Spotify vía Odesli
-  (sin claves; sin ISRC de Spotify → verificar título/artista y formato open.spotify.com/track).
-  Acceso fijo «Identificar canción» (icono micrófono) antes de Perfil; Coche sin cambios.
+- Identificador de canciones (ShazamKit): FASE DE PREPARACIÓN hecha (rama, sin publicar; esperando
+  confirmación de Rubén para seguir). Hecho: `IdentifyRoute`, `openIdentify()`, acceso fijo
+  «Identificar canción» (icono GraphicEq) antes de Perfil e independiente de `navSlots`,
+  `ui/identify/` (pantalla + ViewModel con todos los estados), `data/recognition/` (interfaces
+  `DeveloperTokenProvider`, `RecognitionEngine`, `MatchEvaluator`, `SpotifyLinkResolver`, sus
+  versiones NotConfigured, `SongRecognitionService`, `MicrophoneCapture` solo en memoria, checks de
+  `SpotifyLinks`) y tests. Hoy la pantalla muestra «Identificador no configurado».
+  NO hecho a propósito (Rubén): AAR de ShazamKit 2.1.1, `RECORD_AUDIO` en el manifiesto, claves de
+  Apple, Cloudflare Worker, Odesli en producción, lógica propia de confianza (se decidirá con lo que
+  dé el AAR real). Rubén quiere revisar antes las condiciones de licencia de ShazamKit y de Odesli.
 - Confirmar en el móvil la 1.0.5: barra que se contrae (Móvil), estilos de la barra de progreso y
   píldoras intercambiadas (Tablet).
 - Confirmar la 1.0.6: llega la notificación de versión nueva (se verá con la siguiente versión

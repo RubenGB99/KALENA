@@ -24,5 +24,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object FavoritesRoute
 @Serializable data object OfflineRoute
 
+/** "Identificar canción" (song identification), opened as a page from its fixed tab. */
+@Serializable data object IdentifyRoute
+
 /** Main screen of the car mode (playlists). */
 @Serializable data object CarHomeRoute

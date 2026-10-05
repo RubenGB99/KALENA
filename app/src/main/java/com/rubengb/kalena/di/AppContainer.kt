@@ -148,6 +148,22 @@ class AppContainer(private val app: Application) {
 
     /** In-app updates from the GitHub releases of Kalena. */
     val updates = com.rubengb.kalena.data.update.UpdateManager(app, settings, appScope, json)
+
+    // ---- Song identification ("Identificar canción"). Not configured yet: the real engine
+    // (ShazamKit), its token service and the Spotify link service replace these placeholders
+    // without touching the service or the screen.
+    val recognitionTokens: com.rubengb.kalena.data.recognition.DeveloperTokenProvider =
+        com.rubengb.kalena.data.recognition.NotConfiguredDeveloperTokenProvider
+    val songRecognition by lazy {
+        com.rubengb.kalena.data.recognition.SongRecognitionService(
+            engine = com.rubengb.kalena.data.recognition.NotConfiguredRecognitionEngine,
+            evaluator = com.rubengb.kalena.data.recognition.NotConfiguredMatchEvaluator,
+            audio = com.rubengb.kalena.data.recognition.MicrophoneCapture(app),
+            hasInternet = { com.rubengb.kalena.data.recognition.InternetCheck.available(app) },
+        )
+    }
+    val spotifyLinks: com.rubengb.kalena.data.recognition.SpotifyLinkResolver =
+        com.rubengb.kalena.data.recognition.NotConfiguredSpotifyLinkResolver
     val mediaCaches = com.rubengb.kalena.player.cache.MediaCaches(app, settings, appScope)
     val playerFactory: PlayerFactory = PlayerFactory(app, httpClient) { cachingSources.playback }
     val cachingSources: com.rubengb.kalena.player.cache.CachingDataSources by lazy {

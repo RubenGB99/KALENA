@@ -68,6 +68,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
@@ -138,10 +139,15 @@ internal data class TopLevel(
     val icon: ImageVector,
     /** Drawn with the user's real photo instead of [icon]. */
     val isProfile: Boolean = false,
+    /** Fixed entries that open as a page (Perfil, Identificar canción) instead of switching tab. */
+    val openPage: ((AppNavigator) -> Unit)? = null,
     val matches: (androidx.navigation.NavDestination) -> Boolean,
 )
 
-private val ProfileTab = TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person, isProfile = true) { it.hasRoute(ProfileRoute::class) }
+private val ProfileTab = TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person, isProfile = true, openPage = { it.openProfile() }) { it.hasRoute(ProfileRoute::class) }
+
+/** Fixed entry "Identificar canción" (not one of the three configurable positions). */
+private val IdentifyTab = TopLevel(IdentifyRoute, "Identificar canción", Icons.Rounded.GraphicEq, openPage = { it.openIdentify() }) { it.hasRoute(IdentifyRoute::class) }
 
 /**
  * Icon of a tab (no text label: the name is only exposed to accessibility). The Profile tab
@@ -189,15 +195,15 @@ private val OfflineTab = TopLevel(OfflineRoute, "Sin conexión", Icons.Rounded.C
 private val LocalOfflineMode = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
- * The tabs: three chosen by the user + Profile (fixed, always last). While Jellyfin is
- * unreachable they are replaced by "Sin conexión" + Profile.
+ * The tabs: three chosen by the user + "Identificar canción" + Profile (both fixed, Profile
+ * always last). While Jellyfin is unreachable they are replaced by "Sin conexión" + Profile.
  */
 @Composable
 internal fun rememberTopLevels(): List<TopLevel> {
     val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
     val offline = LocalOfflineMode.current
     return remember(settings.navSlots, offline) {
-        if (offline) listOf(OfflineTab, ProfileTab) else NavSection.sanitize(settings.navSlots).map(::tabFor) + ProfileTab
+        if (offline) listOf(OfflineTab, ProfileTab) else NavSection.sanitize(settings.navSlots).map(::tabFor) + IdentifyTab + ProfileTab
     }
 }
 
@@ -764,7 +770,7 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(50))
                 .background(bubble)
-                .selectable(selected = selected, role = Role.Tab, onClick = { if (item.isProfile) navigator.openProfile() else navigator.openTab(item.route) })
+                .selectable(selected = selected, role = Role.Tab, onClick = { item.openPage?.invoke(navigator) ?: navigator.openTab(item.route) })
                 .semantics { contentDescription = item.label },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -790,7 +796,7 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
             val selected = destination?.hierarchy?.any { item.matches(it) } == true
             NavigationRailItem(
                 selected = selected,
-                onClick = { if (item.isProfile) navigator.openProfile() else navigator.openTab(item.route) },
+                onClick = { item.openPage?.invoke(navigator) ?: navigator.openTab(item.route) },
                 icon = { TabIcon(item, selected, if (selected) Sonora.colors.accent else Sonora.colors.textSecondary) },
                 modifier = Modifier.semantics { contentDescription = item.label },
                 colors = NavigationRailItemDefaults.colors(
@@ -841,6 +847,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
         screen<ProfileRoute> { ProfileScreen(padding) }
+        screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
         screen<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }

@@ -63,6 +63,12 @@ class AppNavigator(
     }
     override fun openEqualizer() = go(EqualizerRoute)
 
+    /** "Identificar canción" opens as a page over the current screen; back returns exactly there. */
+    fun openIdentify() {
+        if (nav.currentDestination?.hasRoute(IdentifyRoute::class) == true) return
+        go(IdentifyRoute)
+    }
+
     /** Profile opens as a page over the current screen; its back arrow returns exactly there. */
     fun openProfile() {
         if (nav.currentDestination?.hasRoute(ProfileRoute::class) == true) return

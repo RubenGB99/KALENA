@@ -226,6 +226,17 @@ ver la lista de comprobación manual más abajo.
 - Letra completa: sin pie de origen/sincronización; `extendLyricsBelow` mide la lista más alta que
   su hueco (barra de navegación y margen inferior) para que llegue al borde de la pantalla; el
   `AnimatedContent` del panel no recorta (`SizeTransform(clip = false)`).
+- Identificar canción (preparación, sin motor real): `data/recognition/` desacoplado del SDK.
+  `SongRecognitionService` (disponibilidad → permiso → Internet propio → sesión; se detiene en la
+  primera coincidencia que `MatchEvaluator` da por fiable, en error o a los 20 s, y siempre libera
+  micrófono y sesión) usa `RecognitionEngine` + `AudioSource` (`MicrophoneCapture`, AudioRecord
+  PCM 16-bit mono 48 kHz solo en memoria). Implementaciones actuales: `NotConfigured…` (motor, token,
+  evaluador, Spotify). `SpotifyLinks`: solo URLs `https://open.spotify.com/(intl-xx/)track/<22>` y
+  misma canción (ISRC si ambos existen; si no, título y artista normalizados). UI: `ui/identify/`
+  (estados: no configurado, sin permiso, preparando, escuchando, buscando, encontrada, sin
+  coincidencia fiable, error; dos columnas en pantallas anchas). Navegación: acceso fijo
+  `IdentifyTab` entre los 3 configurables y Perfil (no en «Sin conexión» ni en Coche); se abre como
+  página (`openIdentify`), atrás vuelve al origen.
 - Primera pantalla (`LoginScreen`): `LoginBrand` = logo oficial (112 dp, color de la paleta)
   sobre «Kalena» en Manrope Bold. Entrada con `rememberLoginIntro` (1,1 s; logo → nombre → lema → formulario;
   con «Reducir movimiento» solo un fundido corto).
