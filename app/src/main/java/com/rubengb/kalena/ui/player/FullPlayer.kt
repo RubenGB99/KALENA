@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.animation.shrinkVertically
@@ -30,10 +31,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -182,15 +180,29 @@ fun FullPlayer(
 
     // Swipe down: the player shrinks back into the mini-player while the finger moves
     // (the panel, the travelling cover and the cross-fade all follow [PlayerMorph.progress]).
-    val dragState = rememberDraggableState { delta -> morph.dragByNow(scope, delta) }
-    val dragModifier = Modifier.draggable(
-        state = dragState,
-        orientation = Orientation.Vertical,
-        onDragStopped = { velocity ->
-            val collapse = morph.progress.value < 0.8f || velocity > 1500f
-            morph.settle(!collapse, -velocity / morph.travelPx)
-        },
-    )
+    // It only starts when the finger moves clearly up or down: sideways movements (even with
+    // some vertical wobble) never move the player.
+    val dragModifier = Modifier.pointerInput(Unit) {
+        val velocity = androidx.compose.ui.input.pointer.util.VelocityTracker()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            velocity.resetTracking()
+            velocity.addPointerInputChange(down)
+            val start = androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation(down.id) { change, over ->
+                if (kotlin.math.abs(over.y) > kotlin.math.abs(over.x)) change.consume()
+            } ?: return@awaitEachGesture
+            velocity.addPointerInputChange(start)
+            morph.dragByNow(scope, start.positionChange().y)
+            androidx.compose.foundation.gestures.verticalDrag(start.id) { change ->
+                velocity.addPointerInputChange(change)
+                morph.dragByNow(scope, change.positionChange().y)
+                change.consume()
+            }
+            val v = velocity.calculateVelocity().y
+            val collapse = morph.progress.value < 0.8f || v > 1500f
+            morph.settle(!collapse, -v / morph.travelPx)
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         when (look.playerBackground) {
