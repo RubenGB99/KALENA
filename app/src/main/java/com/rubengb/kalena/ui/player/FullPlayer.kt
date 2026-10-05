@@ -8,6 +8,10 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.animation.shrinkVertically
@@ -183,17 +187,17 @@ fun FullPlayer(
     // It only starts when the finger moves clearly up or down: sideways movements (even with
     // some vertical wobble) never move the player.
     val dragModifier = Modifier.pointerInput(Unit) {
-        val velocity = androidx.compose.ui.input.pointer.util.VelocityTracker()
+        val velocity = VelocityTracker()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             velocity.resetTracking()
             velocity.addPointerInputChange(down)
-            val start = androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation(down.id) { change, over ->
+            val start = awaitTouchSlopOrCancellation(down.id) { change, over ->
                 if (kotlin.math.abs(over.y) > kotlin.math.abs(over.x)) change.consume()
             } ?: return@awaitEachGesture
             velocity.addPointerInputChange(start)
             morph.dragByNow(scope, start.positionChange().y)
-            androidx.compose.foundation.gestures.verticalDrag(start.id) { change ->
+            verticalDrag(start.id) { change ->
                 velocity.addPointerInputChange(change)
                 morph.dragByNow(scope, change.positionChange().y)
                 change.consume()
