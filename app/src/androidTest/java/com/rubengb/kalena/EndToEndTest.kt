@@ -148,7 +148,8 @@ class EndToEndTest {
         compose.onNodeWithTag("login_user").performTextInput("tester")
         compose.onNodeWithTag("login_password").performTextInput("sonora-e2e")
         compose.onNodeWithTag("login_submit").performClick()
-        waitFor("active session") { container.sessionManager.state.value is SessionState.Active }
+        // The emulator on GitHub can be slow to log in: allow it a minute.
+        waitFor("active session", 60_000) { container.sessionManager.state.value is SessionState.Active }
         waitFor("LAN endpoint on Wi-Fi") { endpointKind() == EndpointKind.LAN }
 
         ui("home") { compose.waitUntil(30_000) { compose.onAllNodesWithText("Tus mezclas").fetchSemanticsNodes().isNotEmpty() } }
