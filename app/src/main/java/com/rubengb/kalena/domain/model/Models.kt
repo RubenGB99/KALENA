@@ -95,7 +95,15 @@ enum class ReleaseKind { ALBUM, EP, SINGLE }
 
 /** Where playback was started from; drives contextual behaviour (smart normalization, mixes). */
 @Serializable
-data class PlaybackContext(val type: ContextType, val id: String? = null, val title: String? = null)
+data class PlaybackContext(val type: ContextType, val id: String? = null, val title: String? = null) {
+    /** Songs Kalena added by itself when the queue ran out («Reproducción automática»). */
+    val isAutoplay: Boolean get() = type == ContextType.MIX && id == AUTOPLAY_ID
+
+    companion object {
+        const val AUTOPLAY_ID = "autoplay"
+        val Autoplay = PlaybackContext(ContextType.MIX, AUTOPLAY_ID, "Reproducción automática")
+    }
+}
 
 @Serializable
 enum class ContextType { ALBUM, ARTIST, PLAYLIST, GENRE, SONG, LIBRARY, FAVORITES, SEARCH, MIX, QUEUE }

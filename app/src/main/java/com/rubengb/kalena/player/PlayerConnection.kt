@@ -92,6 +92,51 @@ class PlayerConnection(
                 Player.EVENT_MEDIA_ITEM_TRANSITION,
             )
             publish(player, rebuildQueue = queueChanged)
+            if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_REPEAT_MODE_CHANGED)) {
+                maybeAutoplay(player)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------- Autoplay
+
+    /** Item the last autoplay request was made for (one request per song reaching the end). */
+    private var autoplaySeed: String? = null
+    /** Songs autoplay already brought, so it does not keep offering the same ones. */
+    private val autoplayed = ArrayDeque<String>()
+
+    /**
+     * «Reproducción automática»: when the song playing is the last one of the queue (and repeat
+     * is off), similar songs from the user's library — Jellyfin's Instant Mix seeded with that
+     * song — are added after it, so the music does not stop. Fetched as soon as the last song
+     * starts, so they are there before it ends.
+     */
+    private fun maybeAutoplay(player: Player) {
+        if (!settings.current.continueWithInstantMix) return
+        if (player.repeatMode != Player.REPEAT_MODE_OFF || player.hasNextMediaItem()) return
+        val item = player.currentMediaItem ?: return
+        val seedKey = "${player.currentMediaItemIndex}:${item.mediaId}"
+        if (seedKey == autoplaySeed) return
+        autoplaySeed = seedKey
+        val seedId = item.mediaId
+        scope.launch {
+            val candidates = try {
+                library.instantMix(seedId)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
+            val c = controller ?: return@launch
+            // Still the end of the queue, on the same song?
+            if (c.currentMediaItem?.mediaId != seedId || c.hasNextMediaItem() || c.repeatMode != Player.REPEAT_MODE_OFF) return@launch
+            val inQueue = (0 until c.mediaItemCount).mapTo(HashSet()) { c.getMediaItemAt(it).mediaId }
+            val fresh = candidates.filter { it.id !in inQueue && it.id !in autoplayed }.distinctBy { it.id }
+            // A small library may have nothing new left: then allow songs heard a while ago.
+            val picked = (fresh.ifEmpty { candidates.filter { it.id !in inQueue }.distinctBy { it.id } }).take(AUTOPLAY_BATCH)
+            if (picked.isEmpty()) return@launch
+            picked.forEach { autoplayed.addLast(it.id) }
+            while (autoplayed.size > AUTOPLAY_MEMORY) autoplayed.removeFirst()
+            c.addMediaItems(picked.map { MediaItems.fromSong(it, PlaybackContext.Autoplay) })
         }
     }
 
@@ -210,26 +255,6 @@ class PlayerConnection(
             if (shuffle) c.shuffleModeEnabled = true
             c.prepare()
             c.play()
-            if (!shuffle && songs.size == 1 && context.type == ContextType.SONG && settings.current.continueWithInstantMix) {
-                appendInstantMix(songs.first())
-            }
-        }
-    }
-
-    /** Jellyfin "Instant Mix" continuation when a single song is played on its own. */
-    private fun appendInstantMix(seed: Song) {
-        scope.launch {
-            val mix = try {
-                library.instantMix(seed.id).filter { it.id != seed.id }.take(50)
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                emptyList()
-            }
-            if (mix.isEmpty()) return@launch
-            val c = controller ?: return@launch
-            if (c.currentMediaItem?.mediaId != seed.id || c.mediaItemCount != 1) return@launch
-            val mixContext = PlaybackContext(ContextType.MIX, seed.id, "Mezcla instantánea de Jellyfin")
-            c.addMediaItems(mix.map { MediaItems.fromSong(it, mixContext) })
         }
     }
 
@@ -332,3 +357,9 @@ class PlayerConnection(
         c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_TOGGLE_FAVORITE, Bundle.EMPTY), Bundle.EMPTY)
     }
 }
+
+/** Songs added each time the queue runs out. */
+private const val AUTOPLAY_BATCH = 25
+
+/** How many autoplayed songs are remembered so they are not offered again soon. */
+private const val AUTOPLAY_MEMORY = 300

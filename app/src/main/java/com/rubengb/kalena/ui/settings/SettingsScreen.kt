@@ -334,8 +334,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                     SettingsGroup("Comportamiento") {
                         SettingSwitch(
-                            "Continuar con mezcla de Jellyfin",
-                            "Al reproducir una canción suelta, añade después la «Mezcla instantánea» que genera tu servidor.",
+                            "Reproducción automática",
+                            "Cuando se acaba lo que estás escuchando, sigue sonando música parecida de tu biblioteca (la elige Jellyfin).",
                             s.continueWithInstantMix,
                             { v -> update { it.copy(continueWithInstantMix = v) } },
                         )

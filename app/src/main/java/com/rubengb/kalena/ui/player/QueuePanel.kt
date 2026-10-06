@@ -124,9 +124,11 @@ fun QueuePanel(state: PlayerUiState, modifier: Modifier = Modifier, contentPaddi
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         ) {
             itemsIndexed(state.queue, key = { _, e -> e.index.toString() + "_" + e.song.id }) { pos, entry ->
-                if (pos == currentPos + 1 && currentPos >= 0) {
+                val autoplayStart = entry.context?.isAutoplay == true && pos > currentPos &&
+                    state.queue.getOrNull(pos - 1)?.context?.isAutoplay != true
+                if (autoplayStart || (pos == currentPos + 1 && currentPos >= 0)) {
                     Text(
-                        "A continuación",
+                        if (autoplayStart) "Reproducción automática" else "A continuación",
                         style = MaterialTheme.typography.titleSmall,
                         color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp),

@@ -551,6 +551,17 @@ class EndToEndTest {
             compose.onAllNodesWithText("Más tarde")[0].performClick()
         }
 
+        ui("autoplay") {
+            // The last song of an album: «Reproducción automática» adds similar songs after it.
+            val songs = runBlocking { container.library.albumSongs(container.library.search("Test Album").albums.first().id) }
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                container.player.play(songs, songs.lastIndex, com.rubengb.kalena.domain.model.PlaybackContext(com.rubengb.kalena.domain.model.ContextType.ALBUM, "e2e", "Test Album"))
+            }
+            waitFor("autoplay adds songs", 30_000) { container.player.state.value.queue.size > songs.size }
+            val added = container.player.state.value.queue.count { it.context?.isAutoplay == true }
+            Log.i("SonoraE2E", "autoplay added $added songs after the album")
+        }
+
         // ---- Logout
         step("logout")
         runBlocking { container.sessionManager.logout { container.api.logout() } }
