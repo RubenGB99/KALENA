@@ -465,7 +465,7 @@ fun MainScaffold(
                     val fullWidth = maxWidth
                     // The content and the integrated player are two windows side by side: both start
                     // just under the status bar (top corners rounded) and run to the bottom edge of
-                    // the screen, with a thin margin at the sides and between them. The bar and the
+                    // the screen, edge to edge at the sides, with a thin gap between them. The bar and the
                     // mini-player float inside the content window.
                     Box(
                         Modifier
@@ -473,7 +473,7 @@ fun MainScaffold(
                             .width(if (panelOpen) fullWidth - panelWidth else fullWidth)
                             // The window takes the status bar (screens inside do not add it again).
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(if (panelOpen) WindowInsetsSides.Top + WindowInsetsSides.Start else WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                            .padding(start = TABLET_SIDE_MARGIN, end = if (panelOpen) 0.dp else TABLET_SIDE_MARGIN, top = TABLET_TOP_GAP)
+                            .padding(top = TABLET_TOP_GAP)
                             .graphicsLayer {
                                 clip = true
                                 shape = TabletWindowShape
@@ -495,7 +495,7 @@ fun MainScaffold(
                             .align(Alignment.BottomStart)
                             .width(fullWidth - panelWidth * reserved)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                            .padding(start = TABLET_SIDE_MARGIN + 8.dp, end = if (panelOpen) 8.dp else TABLET_SIDE_MARGIN + 8.dp, bottom = BAR_MARGIN),
+                            .padding(start = TABLET_BAR_INSET, end = if (panelOpen) 8.dp else TABLET_BAR_INSET, bottom = BAR_MARGIN),
                     ) {
                         OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                         // Tab bar (left half) and mini-player (right half). With the integrated
@@ -671,8 +671,8 @@ internal val BAR_HEIGHT = 64.dp
 /** Space between the content and the integrated player (Tablet). */
 private val PANEL_GAP = 8.dp
 
-/** Tablet: margin between the screen edges and the two windows (content and player). */
-private val TABLET_SIDE_MARGIN = 12.dp
+/** Tablet: space between the screen edges and the tab bar / mini-player. */
+private val TABLET_BAR_INSET = 20.dp
 
 /** Tablet: space between the status bar and the top of both windows. */
 private val TABLET_TOP_GAP = 4.dp
@@ -690,7 +690,7 @@ private fun panelModifier(width: androidx.compose.ui.unit.Dp): Modifier = Modifi
     .width(width)
     // Same frame as the content window: under the status bar, down to the bottom edge.
     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
-    .padding(top = TABLET_TOP_GAP, start = PANEL_GAP, end = TABLET_SIDE_MARGIN)
+    .padding(top = TABLET_TOP_GAP, start = PANEL_GAP)
 
 /** Duration of the integrated player appearing / shrinking into the mini-player (Tablet). */
 private const val PANEL_SLIDE_MS = 340
