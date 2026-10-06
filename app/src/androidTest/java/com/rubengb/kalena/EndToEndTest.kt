@@ -562,6 +562,25 @@ class EndToEndTest {
             Log.i("SonoraE2E", "autoplay added $added songs after the album")
         }
 
+        ui("listening history") {
+            // A listen recorded on this device reaches another one through the Jellyfin account.
+            runBlocking {
+                val c = container
+                val play = com.rubengb.kalena.data.recap.ListeningLog.Play(
+                    t = System.currentTimeMillis(), id = "e2e-song", title = "Canción e2e", artists = listOf("Artista e2e"), ms = 120_000, dur = 180_000,
+                )
+                val month = c.listeningLog.record(play)!!
+                assertTrue("month uploaded", c.listeningLogSync.upload(month, force = true))
+                val dir = java.io.File(compose.activity.cacheDir, "e2e-other-listening").apply { deleteRecursively() }
+                val other = com.rubengb.kalena.data.recap.ListeningLogSync(
+                    c.api, c.sessionManager, com.rubengb.kalena.data.recap.ListeningLog(dir, c.json), c.json, "e2e-other-device",
+                )
+                val seen = other.year(month.year).count { it.id == "e2e-song" }
+                Log.i("SonoraE2E", "listening history: other device sees $seen e2e listens")
+                assertTrue("other device sees the listen", seen >= 1)
+            }
+        }
+
         // ---- Logout
         step("logout")
         runBlocking { container.sessionManager.logout { container.api.logout() } }

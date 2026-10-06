@@ -163,6 +163,11 @@ class AppContainer(private val app: Application) {
     val identifyHistory by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistory(File(app.filesDir, "recognition/history.json"), json)
     }
+    /** Kalena's own listening history (source of Kalena Recap), shared through the Jellyfin account. */
+    val listeningLog by lazy { com.rubengb.kalena.data.recap.ListeningLog(File(app.filesDir, "listening"), json) }
+    val listeningLogSync by lazy {
+        com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
+    }
     /** Same identified-songs history on all the user's devices (through their Jellyfin account). */
     val identifyHistorySync by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistorySync(api, sessionManager, identifyHistory, json)

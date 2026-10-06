@@ -1,0 +1,92 @@
+package com.rubengb.kalena.data.recap
+
+import com.rubengb.kalena.domain.model.ArtworkRef
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
+
+/**
+ * Kalena's own listening history, the source of Kalena Recap: one entry per song listened to,
+ * with when it started and for how long it was heard. Kept per month on this device
+ * (`files/listening/yyyy-MM.json`) and shared with the user's other devices through their
+ * Jellyfin account ([ListeningLogSync]). Only what is needed for the yearly summary is stored.
+ */
+class ListeningLog(
+    private val dir: File,
+    private val json: Json,
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
+) {
+
+    /** One listen. Short field names: a year of listening has to stay small. */
+    @Serializable
+    data class Play(
+        /** Start, epoch milliseconds. */
+        val t: Long,
+        /** Song id. */
+        val id: String,
+        val title: String,
+        val artists: List<String>,
+        /** Id of the main artist (for its picture). */
+        val artistId: String? = null,
+        val album: String? = null,
+        val albumId: String? = null,
+        val genres: List<String> = emptyList(),
+        val year: Int? = null,
+        val art: ArtworkRef? = null,
+        /** Milliseconds actually heard. */
+        val ms: Long,
+        /** Song length. */
+        val dur: Long,
+    )
+
+    private val mutex = Mutex()
+    private val serializer = ListSerializer(Play.serializer())
+
+    fun monthOf(play: Play): YearMonth = YearMonth.from(Instant.ofEpochMilli(play.t).atZone(zone()))
+
+    /** Adds a listen (ignored when too short to count as one). Returns its month. */
+    suspend fun record(play: Play): YearMonth? = withContext(Dispatchers.IO) {
+        if (play.ms < MIN_HEARD_MS) return@withContext null
+        val month = monthOf(play)
+        mutex.withLock { write(month, read(month) + play) }
+        month
+    }
+
+    /** This device's listens of [month]. */
+    suspend fun month(month: YearMonth): List<Play> = withContext(Dispatchers.IO) { mutex.withLock { read(month) } }
+
+    /** This device's listens of [year]. */
+    suspend fun year(year: Int): List<Play> = withContext(Dispatchers.IO) {
+        mutex.withLock { (1..12).flatMap { read(YearMonth.of(year, it)) } }
+    }
+
+    private fun file(month: YearMonth) = File(dir, "$month.json")
+
+    private fun read(month: YearMonth): List<Play> = try {
+        val f = file(month)
+        if (f.exists()) json.decodeFromString(serializer, f.readText()) else emptyList()
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun write(month: YearMonth, plays: List<Play>) {
+        dir.mkdirs()
+        // Written to a temporary file first so a crash never leaves half a month.
+        val tmp = File(dir, "$month.json.tmp")
+        tmp.writeText(json.encodeToString(serializer, plays))
+        tmp.renameTo(file(month))
+    }
+
+    companion object {
+        /** Shorter than this is a skip, not a listen. */
+        const val MIN_HEARD_MS = 10_000L
+    }
+}

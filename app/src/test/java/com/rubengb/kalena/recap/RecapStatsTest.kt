@@ -1,0 +1,77 @@
+package com.rubengb.kalena.recap
+
+import com.rubengb.kalena.data.jellyfin.JellyfinJson
+import com.rubengb.kalena.data.recap.ListeningLog
+import com.rubengb.kalena.data.recap.RecapStats
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.Month
+import java.time.YearMonth
+import java.time.ZoneOffset
+
+class RecapStatsTest {
+
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val utc = ZoneOffset.UTC
+
+    private fun play(day: String, id: String, artist: String, ms: Long = 180_000, genre: String = "Pop", year: Int? = 2018) =
+        ListeningLog.Play(
+            t = LocalDateTime.parse(day + "T12:00:00").toInstant(utc).toEpochMilli(),
+            id = id, title = "Canción $id", artists = listOf(artist), album = "Álbum $artist", albumId = "al-$artist",
+            genres = listOf(genre), year = year, ms = ms, dur = 200_000,
+        )
+
+    @Test
+    fun onlyTheYearCountsAndRankingsFollowListens() {
+        val plays = listOf(
+            play("2025-12-31", "old", "Viejo"),
+            play("2026-10-06", "a", "Aitana"), play("2026-10-07", "a", "Aitana"), play("2026-10-08", "a", "Aitana"),
+            play("2026-10-07", "b", "Rels B", genre = "Urbano"), play("2026-10-07", "b", "Rels B", genre = "Urbano"),
+            play("2026-11-01", "c", "Vicco", ms = 5_000), // a skip: not in rankings
+        )
+        val s = RecapStats.compute(2026, plays, utc)
+        assertEquals(6, s.plays)
+        assertEquals(listOf("a", "b"), s.topSongs.map { it.key })
+        assertEquals("Aitana", s.topArtists.first().name)
+        assertEquals(2, s.artists)
+        assertEquals(listOf("Pop", "Urbano"), s.topGenres.map { it.name })
+        assertEquals(LocalDate.of(2026, 10, 6), s.firstDay)
+        assertEquals(LocalDate.of(2026, 10, 7), s.busiestDay?.first)
+        assertEquals("Aitana", s.artistByMonth[Month.OCTOBER]?.name)
+        assertEquals(3, s.longestStreak?.days)
+        assertEquals("Aitana", s.longestStreak?.artist)
+        assertEquals(2010, s.soundDecade)
+        assertEquals(15L, s.minutes) // 5 × 3 min, plus a 5 s skip
+    }
+
+    @Test
+    fun theSameListenFromTwoSourcesCountsOnce() {
+        val p = play("2026-10-06", "a", "Aitana")
+        assertEquals(1, RecapStats.compute(2026, listOf(p, p), utc).plays)
+    }
+
+    @Test
+    fun emptyYear() {
+        val s = RecapStats.compute(2026, emptyList(), utc)
+        assertTrue(s.isEmpty)
+        assertNull(s.longestStreak)
+    }
+
+    @Test
+    fun logKeepsMonthsAndIgnoresSkips() = runTest {
+        val log = ListeningLog(tmp.root, JellyfinJson.instance) { utc }
+        assertEquals(YearMonth.of(2026, 10), log.record(play("2026-10-06", "a", "Aitana")))
+        assertNull(log.record(play("2026-10-06", "b", "Rels B", ms = 3_000)))
+        log.record(play("2026-11-02", "c", "Vicco"))
+        assertEquals(1, log.month(YearMonth.of(2026, 10)).size)
+        assertEquals(2, ListeningLog(tmp.root, JellyfinJson.instance) { utc }.year(2026).size)
+    }
+}

@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 1.8.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 1.8.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -69,6 +69,28 @@ Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al 
 - [x] Bloque E (1.2.0; el 16 ya funcionaba: pedir a Rubén un caso concreto si falla) — Conexión y navegación: no entrar en «sin conexión» si hay red y Jellyfin solo
   va lento o falla un momento (15); atrás vuelve a la pantalla exacta de origen conservando el
   scroll (16).
+
+## Kalena Recap (en construcción, decidido con Rubén el 6/10/2026)
+Resumen anual tipo «Wrapped», con diseño propio de Claude (no copiar el de Spotify) y distinto cada año.
+- Datos: **solo lo escuchado en ese año** (nada de contadores «desde siempre»). Fuente: historial propio de
+  Kalena (`ListeningLog`, desde 1.8.5) compartido entre dispositivos por la cuenta de Jellyfin
+  (`ListeningLogSync`). El plugin Playback Reporting está activo desde el 6/10/2026, pero el administrador
+  es el hermano de Rubén: su API probablemente exige ser administrador, así que no se depende de él.
+- Acceso: icono en la cabecera de Inicio (arriba a la derecha), opción D: anillo de colores con la portada de
+  la canción del año dentro y etiqueta del año, 64 dp; la portada sale **borrosa hasta ver el Recap entero**
+  (se recuerda por año). Visible del 1 de diciembre al 15 de enero. Solo en vertical: Móvil, y en Tablet la
+  pantalla del Recap se pone en vertical; nunca en Coche.
+- Historias a pantalla completa (barritas arriba, tocar para avanzar/volver, mantener para pausar), fondos
+  coloridos con formas geométricas animadas, «Compartir esta historia», sonido con botón de silencio.
+  Música de cada historia: fragmento de la canción relacionada (pausa lo que sonaba y lo reanuda al salir).
+- Historias previstas: intro, minutos, géneros (top 5), edad sonora, canciones distintas + juego de
+  adivinar el n.º 1, canción principal, **Top 5 apareciendo del 5 al 1, 5 s cada una** (con su música),
+  álbumes y álbum principal, artistas (5 apareciendo en círculos) y artista principal, carrera por meses,
+  racha de días, cierre con el año y el logo; playlist del año. Posible «club» si Rubén aporta ilustraciones.
+- Descartado: vídeo de un artista, podcasts, comparaciones con el resto del mundo.
+- Fases: 1) historial + vista de pruebas (Ajustes → Acerca de → «Kalena Recap (pruebas)», **quitarla cuando
+  el Recap funcione**) — hecho en 1.8.5; 2) historias; 3) música, compartir, playlist e icono.
+  Antes de programar las historias, mandar a Rubén un vídeo de muestra del diseño para aprobarlo.
 
 ## Pendiente o conocido
 - Identificar canción: FASE DE PRUEBA con AudD (1.5.0). ShazamKit descartado (Apple Developer de

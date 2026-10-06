@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "1.8.5",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Kalena empieza a guardar tu historial de escucha para el futuro Kalena Recap, compartido entre tus dispositivos a través de tu cuenta de Jellyfin"
+        },
+        {
+          "type": "novedad",
+          "text": "Opción temporal en Ajustes → Acerca de para ver lo que el Recap lleva registrado este año"
+        }
+      ]
+    },
+    {
       "version": "1.8.0",
       "date": "2026-10-06",
       "changes": [

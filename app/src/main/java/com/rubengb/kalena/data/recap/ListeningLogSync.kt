@@ -1,0 +1,114 @@
+package com.rubengb.kalena.data.recap
+
+import com.rubengb.kalena.data.jellyfin.JellyfinApi
+import com.rubengb.kalena.data.session.SessionManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import java.time.YearMonth
+
+/**
+ * Shares the listening history between the user's devices through their own Jellyfin account
+ * (Kalena's display preferences, stored per user in the server's database — nothing leaves the
+ * user's server). Each device writes only its own months, each in its own entry
+ * (`kalena-listen-<device>-<yyyy-MM>`), so an upload carries one month and devices never
+ * overwrite each other. An index entry lists the devices that have written something.
+ */
+class ListeningLogSync(
+    private val api: JellyfinApi,
+    private val session: SessionManager,
+    private val log: ListeningLog,
+    private val json: Json,
+    deviceId: String,
+) {
+    private val device = deviceId.filter { it.isLetterOrDigit() }.take(16).ifEmpty { "device" }
+    private val mutex = Mutex()
+    private val serializer = ListSerializer(ListeningLog.Play.serializer())
+    @Volatile private var lastUpload = 0L
+    @Volatile private var indexed = false
+
+    /** Uploads this device's [month] (at most every few minutes unless [force]). */
+    suspend fun upload(month: YearMonth, force: Boolean = false): Boolean = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            if (!force && now - lastUpload < UPLOAD_EVERY_MS) return@withContext true
+            safely {
+                val userId = session.activeSession()?.userId ?: return@safely false
+                if (!indexed) {
+                    val index = api.displayPreferences(INDEX_ID, userId, CLIENT)
+                    val custom = (index[CUSTOM] as? JsonObject) ?: JsonObject(emptyMap())
+                    val devices = custom.text(KEY_DEVICES)?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+                    if (device !in devices) {
+                        val updated = JsonObject(custom + (KEY_DEVICES to JsonPrimitive((devices + device).joinToString(","))))
+                        if (!api.updateDisplayPreferences(INDEX_ID, userId, CLIENT, JsonObject(index + (CUSTOM to updated))).isSuccessful) return@safely false
+                    }
+                    indexed = true
+                }
+                val id = entryId(device, month)
+                val prefs = api.displayPreferences(id, userId, CLIENT)
+                val parts = json.encodeToString(serializer, log.month(month)).chunked(PART_SIZE)
+                val custom = mapOf(KEY_PARTS to JsonPrimitive(parts.size.toString())) +
+                    parts.mapIndexed { i, p -> "$KEY_PART$i" to JsonPrimitive(p) }
+                val ok = api.updateDisplayPreferences(id, userId, CLIENT, JsonObject(prefs + (CUSTOM to JsonObject(custom)))).isSuccessful
+                if (ok) lastUpload = now
+                ok
+            } ?: false
+        }
+    }
+
+    /**
+     * Every listen of [year] on all the user's devices: this device's from its own files, the
+     * others' from the account. Unreachable months are simply missing.
+     */
+    suspend fun year(year: Int): List<ListeningLog.Play> = withContext(Dispatchers.IO) {
+        val own = log.year(year)
+        val others = safely {
+            val userId = session.activeSession()?.userId ?: return@safely emptyList()
+            val index = api.displayPreferences(INDEX_ID, userId, CLIENT)
+            val devices = ((index[CUSTOM] as? JsonObject)?.text(KEY_DEVICES)).orEmpty().split(',').filter { it.isNotBlank() && it != device }
+            devices.flatMap { d ->
+                (1..12).flatMap { m ->
+                    safely {
+                        val custom = (api.displayPreferences(entryId(d, YearMonth.of(year, m)), userId, CLIENT)[CUSTOM] as? JsonObject)
+                            ?: return@safely emptyList()
+                        val count = custom.text(KEY_PARTS)?.toIntOrNull() ?: 0
+                        if (count == 0) emptyList()
+                        else json.decodeFromString(serializer, (0 until count).joinToString("") { custom.text("$KEY_PART$it").orEmpty() })
+                    } ?: emptyList()
+                }
+            }
+        } ?: emptyList()
+        (own + others).sortedBy { it.t }
+    }
+
+    private fun entryId(device: String, month: YearMonth) = "kalena-listen-$device-$month"
+
+    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+    /** Sharing is a convenience: a failure (offline, old server) never disturbs playback. */
+    private suspend fun <T> safely(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    companion object {
+        const val CLIENT = "kalena"
+        private const val INDEX_ID = "kalena-listen-index"
+        private const val CUSTOM = "CustomPrefs"
+        private const val KEY_DEVICES = "devices"
+        private const val KEY_PARTS = "parts"
+        private const val KEY_PART = "part."
+        private const val PART_SIZE = 4000
+        private const val UPLOAD_EVERY_MS = 5 * 60_000L
+    }
+}

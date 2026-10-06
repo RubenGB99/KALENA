@@ -472,6 +472,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         onClick = { container.updates.checkNow() },
                     )
                     SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+                    // Temporary, while Kalena Recap is being built: what it would say so far.
+                    var recapTest by remember { mutableStateOf(false) }
+                    SettingClick("Kalena Recap (pruebas)", "Ver lo registrado este año", onClick = { recapTest = true })
+                    if (recapTest) com.rubengb.kalena.ui.recap.RecapTestSheet(onDismiss = { recapTest = false })
                 }
             }
 

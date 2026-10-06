@@ -106,7 +106,13 @@ class PlaybackService : MediaLibraryService() {
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) }
         )
 
-        reporter = PlaybackReporter(player, scope, container.appScope, listOf(JellyfinPlaybackSink(container.api)))
+        reporter = PlaybackReporter(
+            player, scope, container.appScope,
+            listOf(
+                JellyfinPlaybackSink(container.api),
+                com.rubengb.kalena.player.scrobble.ListeningLogSink(container.listeningLog, container.listeningLogSync),
+            ),
+        )
         crossfade = CrossfadeController(
             main = player,
             mixer = mixer,
