@@ -11,6 +11,10 @@
         {
           "type": "mejora",
           "text": "En Tablet, la ventana de contenido queda alineada con el reproductor integrado: mismos márgenes arriba, abajo y a los lados"
+        },
+        {
+          "type": "novedad",
+          "text": "Nuevas portadas ilustradas para los estados de ánimo de Inicio, con tarjetas cuadradas y el logo de Kalena"
         }
       ]
     },

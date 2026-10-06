@@ -34,6 +34,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   publicación); las novedades salen de la entrada del historial de `docs/TECNICO.md`.
 
 ## Reglas de Rubén
+- Portadas de estados de ánimo: ilustraciones de Rubén en `res/drawable-nodpi/mood_*.webp`; el nombre, icono y logo los dibuja Kalena encima (no van en la imagen).
 - Logo: siempre la forma oficial (`kalena_logo*.png`), nunca redibujarlo. Color: el de la paleta
   (la predeterminada «Kalena» = #3D7F7E); el icono, #3D7F7E sobre negro. El nombre «Kalena» es
   siempre la imagen oficial (`kalena_wordmark.png`), nunca una tipografía.

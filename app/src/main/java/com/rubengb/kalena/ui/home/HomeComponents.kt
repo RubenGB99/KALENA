@@ -1,6 +1,14 @@
 package com.rubengb.kalena.ui.home
 
 import androidx.compose.foundation.background
+import com.rubengb.kalena.ui.components.KalenaLogo
+import com.rubengb.kalena.R
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -159,32 +167,79 @@ fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
     }
 }
 
-/** Mood card: gradient tile with an icon; plays random songs of the matching genres. */
+/**
+ * Mood card: the mood's illustration with the Kalena logo in the top-right corner and the
+ * mood's icon and name at the bottom; plays random songs of the matching genres. The name,
+ * icon and logo are drawn by Kalena (always sharp, official logo), not part of the picture.
+ */
 @Composable
 fun MoodCard(mix: SmartMix, onClick: () -> Unit) {
     val mood = mix.mood ?: Mood.CHILL
     val (c1, c2) = moodColors(mood)
     Box(
         Modifier
-            .width(164.dp)
-            .height(104.dp)
+            .width(MOOD_CARD_WIDTH)
+            .height(MOOD_CARD_HEIGHT)
             .clip(KalenaShapes.tile)
             .background(Brush.linearGradient(listOf(c1, c2)))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), KalenaShapes.tile)
             .clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}: ${mix.subtitle}" }
-            .padding(14.dp),
+            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}: ${mix.subtitle}" },
     ) {
-        Icon(
-            moodIcon(mood),
+        Image(
+            painter = painterResource(moodCover(mood)),
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.30f),
-            modifier = Modifier.align(Alignment.TopEnd).size(46.dp),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
         )
-        Column(Modifier.align(Alignment.BottomStart)) {
-            Text(mix.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1)
-            Text(mix.subtitle, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Darker towards the bottom so the name always reads well.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))),
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(8.dp)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.30f))
+                .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            KalenaLogo(size = 14.dp, white = true)
+        }
+        Row(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 6.dp, bottom = 9.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Icon(moodIcon(mood), contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.height(3.dp))
+                Text(mix.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
         }
     }
+}
+
+private val MOOD_CARD_WIDTH = 132.dp
+// Same proportion as the illustrations (1200 × 1255).
+private val MOOD_CARD_HEIGHT = 138.dp
+
+private fun moodCover(mood: Mood): Int = when (mood) {
+    Mood.ENERGY -> R.drawable.mood_energy
+    Mood.PARTY -> R.drawable.mood_party
+    Mood.CHILL -> R.drawable.mood_chill
+    Mood.FOCUS -> R.drawable.mood_focus
+    Mood.NOSTALGIA -> R.drawable.mood_nostalgia
+    Mood.MELANCHOLY -> R.drawable.mood_melancholy
+    Mood.ROMANTIC -> R.drawable.mood_romantic
+    Mood.NIGHT -> R.drawable.mood_night
 }
 
 private fun moodIcon(mood: Mood): ImageVector = when (mood) {
