@@ -70,10 +70,8 @@ fun DetailHero(
     circular: Boolean = false,
     placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
     onSubtitleClick: (() -> Unit)? = null,
-    /** Albums and playlists: the title is written on the cover (with Kalena's logo), not repeated under it. */
+    /** Playlists: the title is written on the cover (with Kalena's logo), not repeated under it. */
     titleOnCover: Boolean = false,
-    /** With [titleOnCover]: Kalena's logo on the cover too (playlists only). */
-    logoOnCover: Boolean = true,
     /** Artists: initials of this name stand in for a missing photo. */
     monogram: String? = null,
     badges: @Composable RowScope.() -> Unit = {},
@@ -110,7 +108,7 @@ fun DetailHero(
                     size = ArtSize.LARGE,
                     shape = if (circular) CircleShape else KalenaShapes.art,
                     placeholderIcon = placeholderIcon,
-                    mark = if (titleOnCover) CoverMark(title, logo = logoOnCover) else null,
+                    mark = if (titleOnCover) CoverMark(title) else null,
                     monogram = monogram,
                 )
             }

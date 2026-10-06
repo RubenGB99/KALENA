@@ -52,7 +52,7 @@ fun Artwork(
     placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
     /** No background or icon while loading (for an image layered over another one). */
     transparentPlaceholder: Boolean = false,
-    /** Kalena's mark (logo, and name when it fits) over album and playlist covers. */
+    /** Kalena's mark (logo, and name when it fits) over playlist covers. */
     mark: CoverMark? = null,
     /**
      * Artists: the name whose initials stand in for a missing photo. Server "no photo" pictures

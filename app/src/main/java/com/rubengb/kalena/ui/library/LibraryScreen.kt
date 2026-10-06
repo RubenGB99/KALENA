@@ -543,7 +543,6 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
             placeholder = Icons.Rounded.Album,
             onClick = { onOpen(LibraryTarget.Album(album.id)) },
             offline = album.id in offline,
-            mark = com.rubengb.kalena.ui.components.CoverMark(album.title, logo = false),
         )
     }
 }

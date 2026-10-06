@@ -118,7 +118,6 @@ fun AlbumCard(
             contentDescription = "Portada de ${album.title}",
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             shape = KalenaShapes.art,
-            mark = CoverMark(album.title, logo = false),
         )
         Spacer(Modifier.height(8.dp))
         Text(album.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)

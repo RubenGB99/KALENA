@@ -67,7 +67,7 @@ data class LibItem(
     val color: Color? = null,
     val offline: Boolean = false,
     val onLongClick: (() -> Unit)? = null,
-    /** Albums and playlists: Kalena's mark over the cover. */
+    /** Playlists: Kalena's mark over the cover. */
     val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
     /** Artists: initials shown when there is no photo. */
     val monogram: String? = null,

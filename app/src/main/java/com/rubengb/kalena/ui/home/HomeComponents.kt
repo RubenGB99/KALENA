@@ -104,11 +104,7 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
                 else -> Icons.Rounded.AutoAwesome
             },
             monogram = if (item.kind == ContextType.ARTIST) item.title else null,
-            mark = when (item.kind) {
-                ContextType.PLAYLIST -> com.rubengb.kalena.ui.components.CoverMark(item.title)
-                ContextType.ALBUM -> com.rubengb.kalena.ui.components.CoverMark(item.title, logo = false)
-                else -> null
-            },
+            mark = if (item.kind == ContextType.PLAYLIST) com.rubengb.kalena.ui.components.CoverMark(item.title) else null,
         )
         Text(
             item.title,
