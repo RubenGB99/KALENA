@@ -252,7 +252,9 @@ class EndToEndTest {
         screenshot("20_identify_idle")
         shell("pm grant ${compose.activity.packageName} android.permission.RECORD_AUDIO")
         step("identify start")
-        compose.onAllNodes(hasText("Identificar canción") and hasClickAction())[0].performClick()
+        compose.onAllNodesWithContentDescription("Empezar a identificar")[0].performClick()
+        Thread.sleep(3_000)
+        screenshot("20b_identify_listening", advanceMs = 300)
         val ends = listOf("Volver a intentar", "Token de AudD no válido", "No se ha encontrado la canción.", "Identificaciones agotadas")
         compose.waitUntil(60_000) { ends.any { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() } }
         Log.i("SonoraE2E", "identify ended with: ${ends.filter { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }}")

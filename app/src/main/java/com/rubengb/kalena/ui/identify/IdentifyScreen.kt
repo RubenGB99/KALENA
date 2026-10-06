@@ -13,6 +13,16 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -53,7 +63,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MusicNote
@@ -109,11 +118,9 @@ import com.rubengb.kalena.ui.components.ConfirmDialog
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.navigation.LocalNavigator
-import com.rubengb.kalena.ui.settings.SettingsTopBar
 import com.rubengb.kalena.ui.theme.KalenaMotion
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import com.rubengb.kalena.ui.theme.Sonora
-import com.rubengb.kalena.ui.theme.liquidGlass
 import kotlinx.coroutines.launch
 import androidx.lifecycle.repeatOnLifecycle
 
@@ -206,50 +213,47 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     // The content scrolls under the floating bottom bar and mini-player, like every other screen:
     // the bottom space goes inside the scroll, not around it.
     val bottomSpace = contentPadding.calculateBottomPadding() + 12.dp
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-    ) {
-        SettingsTopBar("Identificar canción", onBack = back)
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val wide = maxWidth >= 700.dp && maxWidth > maxHeight
-            val body: @Composable (Modifier) -> Unit = { m ->
-                Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Body(state, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed, preview = preview)
-                    if (history.isNotEmpty() && !state.isBusy()) {
-                        Spacer(Modifier.height(28.dp))
-                        HistorySection(history, preview, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
+    val found = state as? IdentifyUiState.Found
+    val main: @Composable (Boolean) -> Unit = { wide ->
+        Main(state, wide, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed, preview = preview)
+    }
+    val lists: @Composable () -> Unit = {
+        if (history.isNotEmpty() && !state.isBusy()) {
+            HistorySection(history, preview, highlighted = found?.song, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
+        }
+        if (configured == true && !state.isBusy()) {
+            Spacer(Modifier.height(24.dp))
+            TrialSection(trialCount, export = vm::exportTrialLog, onClear = vm::clearTrialLog, onForgetToken = vm::forgetToken)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
+        val wide = maxWidth >= 700.dp && maxWidth > maxHeight
+        if (wide) {
+            // Tablet: the button (or the song found) on the left, the history on the right.
+            Column(Modifier.fillMaxSize()) {
+                TopRow(onBack = back, trialChip = true)
+                Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 40.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+                    Box(Modifier.weight(1f).fillMaxHeight().padding(bottom = bottomSpace), contentAlignment = Alignment.Center) {
+                        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                            main(true)
+                        }
                     }
-                    if (configured == true && !state.isBusy()) {
-                        Spacer(Modifier.height(28.dp))
-                        TrialSection(trialCount, export = vm::exportTrialLog, onClear = vm::clearTrialLog, onForgetToken = vm::forgetToken)
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = bottomSpace)) {
+                        lists()
                     }
                 }
             }
-            if (wide) {
-                // Tablet: listening area on the left, status / result on the right.
-                Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).fillMaxHeight().padding(bottom = bottomSpace), contentAlignment = Alignment.Center) {
-                        ListeningOrb(state, onTap = startListening)
-                    }
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = bottomSpace),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        body(Modifier.widthIn(max = 520.dp).fillMaxWidth())
-                    }
-                }
-            } else {
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = bottomSpace),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Spacer(Modifier.height(12.dp))
-                    ListeningOrb(state, onTap = startListening)
-                    Spacer(Modifier.height(28.dp))
-                    body(Modifier.fillMaxWidth())
-                }
+        } else {
+            // Móvil: the same, one under the other.
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = bottomSpace),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TopRow(onBack = back, trialChip = false)
+                Spacer(Modifier.height(8.dp))
+                main(false)
+                Spacer(Modifier.height(28.dp))
+                lists()
             }
         }
     }
@@ -258,112 +262,211 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
 private fun IdentifyUiState.isBusy() =
     this is IdentifyUiState.Preparing || this is IdentifyUiState.Listening || this is IdentifyUiState.Identifying
 
-/** The round frosted-glass button (tap to listen); soft rings ripple out only while recording. */
+/** Back arrow and the title (said once); on a tablet, the test-phase chip at the right. */
 @Composable
-private fun ListeningOrb(state: IdentifyUiState, onTap: () -> Unit) {
+private fun TopRow(onBack: () -> Unit, trialChip: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        com.rubengb.kalena.ui.settings.SettingsBackButton(onBack = onBack, modifier = Modifier.padding(start = 8.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(
+            "Identificar canción",
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = Sonora.colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (trialChip) TrialChip()
+    }
+}
+
+/** «Fase de prueba · AudD», always in sight. */
+@Composable
+private fun TrialChip(modifier: Modifier = Modifier) {
     val colors = Sonora.colors
-    val recording = state is IdentifyUiState.Listening
-    val canStart = state is IdentifyUiState.Idle || state is IdentifyUiState.NoMatch ||
-        state is IdentifyUiState.Failed || state is IdentifyUiState.Found || state is IdentifyUiState.NeedsPermission
-    val reduceMotion = Sonora.visual.reduceMotion
-    Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-        if (recording && !reduceMotion) {
-            val rings = rememberInfiniteTransition(label = "listenRings")
-            val phase by rings.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
-                label = "listenPhase",
-            )
-            val accent = colors.accent
-            Canvas(Modifier.fillMaxSize()) {
-                val base = size.minDimension * 0.28f
-                for (i in 0 until 3) {
-                    val t = (phase + i / 3f) % 1f
-                    drawCircle(
-                        color = accent.copy(alpha = 0.35f * (1f - t)),
-                        radius = base + (size.minDimension / 2f - base) * t,
-                        style = Stroke(width = 2.dp.toPx()),
-                    )
+    Text(
+        "Fase de prueba · AudD",
+        style = MaterialTheme.typography.labelMedium,
+        color = colors.textSecondary,
+        modifier = modifier
+            .border(1.dp, colors.textSecondary.copy(alpha = 0.3f), KalenaShapes.pill)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+}
+
+/** The button with its waves and what is happening under it, or the song found. */
+@Composable
+private fun Main(
+    state: IdentifyUiState,
+    wide: Boolean,
+    onStart: () -> Unit,
+    onCancel: () -> Unit,
+    onSaveToken: (String) -> Unit,
+    tokenSaveFailed: Boolean,
+    preview: PreviewPlayer,
+) {
+    AnimatedContent(
+        targetState = state,
+        contentKey = { if (it is IdentifyUiState.Found) "found" else if (it is IdentifyUiState.NotConfigured) "token" else "orb" },
+        transitionSpec = { fadeIn(KalenaMotion.enter()) togetherWith fadeOut(KalenaMotion.exit()) },
+        modifier = Modifier.fillMaxWidth(),
+        label = "identifyMain",
+    ) { s ->
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            when (s) {
+                is IdentifyUiState.Found -> FoundCard(s.song, s.spotify, wide, onRetry = onStart, preview = preview)
+                IdentifyUiState.NotConfigured -> TokenSetup(onSaveToken, tokenSaveFailed)
+                else -> {
+                    IdentifyOrb(s, if (wide) 230.dp else 150.dp, onTap = onStart)
+                    Spacer(Modifier.height(if (wide) 28.dp else 20.dp))
+                    StateText(s, wide, onStart = onStart, onCancel = onCancel)
                 }
-            }
-        }
-        Box(
-            Modifier
-                .size(116.dp)
-                // No live blur here: the screen is drawn inside the content that is itself the blur
-                // source (Haze does not allow one inside the other), so it uses the solid frosted tint.
-                .liquidGlass(CircleShape, state = null, elevation = 12.dp)
-                .clickable(enabled = canStart, role = Role.Button, onClickLabel = "Identificar canción", onClick = onTap),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (state is IdentifyUiState.Identifying || state is IdentifyUiState.Preparing) {
-                CircularProgressIndicator(color = colors.accent, strokeWidth = 3.dp, modifier = Modifier.size(52.dp))
-            } else {
-                Icon(Icons.Rounded.Hearing, contentDescription = null, tint = colors.accent, modifier = Modifier.size(52.dp))
             }
         }
     }
 }
 
+/**
+ * The round button with three arcs at each side (never whole circles). At rest everything is
+ * still: Kalena never listens by itself, so nothing moves as if it were hearing. While it
+ * listens the arcs light up from the inside out, brighter the louder the microphone hears;
+ * with «Reducir movimiento» they simply stay lit.
+ */
 @Composable
-private fun Body(
-    state: IdentifyUiState,
-    onStart: () -> Unit,
-    onCancel: () -> Unit,
-    onSaveToken: (String) -> Unit,
-    tokenSaveFailed: Boolean = false,
-    preview: PreviewPlayer? = null,
-) {
-    AnimatedContent(
-        targetState = state,
-        contentKey = { it::class },
-        transitionSpec = { fadeIn(KalenaMotion.enter()) togetherWith fadeOut(KalenaMotion.exit()) },
-        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        label = "identifyBody",
-    ) { s ->
-        when (s) {
-            IdentifyUiState.Idle -> Status(
-                "Identificar canción",
-                "Kalena escuchará unos 10 segundos con el micrófono. El audio no se guarda.",
-                action = "Identificar canción",
-                onAction = onStart,
-            )
-            IdentifyUiState.Preparing -> Status("Preparando…", "Un momento", action = "Cancelar", onAction = onCancel, outlined = true)
-            is IdentifyUiState.Listening -> Status(
-                "Escuchando…",
-                "Acerca el dispositivo a la música · ${(s.remainingMs + 999) / 1000} s",
-                action = "Cancelar",
-                onAction = onCancel,
-                outlined = true,
-            )
-            IdentifyUiState.Identifying -> Status("Identificando…", "Un momento", action = "Cancelar", onAction = onCancel, outlined = true)
+private fun IdentifyOrb(state: IdentifyUiState, orbSize: Dp, onTap: () -> Unit) {
+    val colors = Sonora.colors
+    val listening = state as? IdentifyUiState.Listening
+    val active = listening != null || state is IdentifyUiState.Identifying || state is IdentifyUiState.Preparing
+    val canStart = state is IdentifyUiState.Idle || state is IdentifyUiState.NoMatch ||
+        state is IdentifyUiState.Failed || state is IdentifyUiState.NeedsPermission
+    val reduceMotion = Sonora.visual.reduceMotion
+    val animate = listening != null && !reduceMotion
+    val phase = if (animate) {
+        val wave = rememberInfiniteTransition(label = "identifyArcs")
+        wave.animateFloat(0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "identifyPhase").value
+    } else 1f
+    val level by animateFloatAsState(listening?.level ?: 0f, tween(120), label = "identifyLevel")
+    val arcColor = colors.textPrimary
+    val glow = colors.accent
+    Box(Modifier.size(orbSize * 1.7f), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = orbSize.toPx() / 2f
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = if (active) 0.22f else 0.12f), Color.Transparent), center, r * 1.6f), r * 1.6f)
+            val gap = r * 0.2f
+            val lit = (phase * 4).toInt() // 0: none … 3: the three, from the inside out
+            for (i in 0 until 3) {
+                val radius = r + gap * (i + 1)
+                val alpha = when {
+                    !active -> 0.42f - i * 0.11f
+                    !animate -> 0.85f
+                    i < lit -> 0.55f + 0.45f * level
+                    else -> 0.22f
+                }
+                val stroke = Stroke(width = (2.5.dp.toPx() + if (animate) 1.5.dp.toPx() * level else 0f), cap = StrokeCap.Round)
+                val topLeft = Offset(center.x - radius, center.y - radius)
+                val arcSize = Size(radius * 2, radius * 2)
+                drawArc(arcColor.copy(alpha = alpha), 145f, 70f, false, topLeft, arcSize, style = stroke)
+                drawArc(arcColor.copy(alpha = alpha), -35f, 70f, false, topLeft, arcSize, style = stroke)
+            }
+        }
+        Box(
+            Modifier
+                .size(orbSize)
+                .clip(CircleShape)
+                .background(colors.backgroundElevated)
+                .border(1.dp, colors.textPrimary.copy(alpha = 0.12f), CircleShape)
+                .clickable(enabled = canStart, role = Role.Button, onClickLabel = "Identificar canción", onClick = onTap)
+                .semantics { contentDescription = "Empezar a identificar" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textPrimary.copy(alpha = if (active) 1f else 0.85f), modifier = Modifier.size(orbSize * 0.36f))
+        }
+    }
+}
+
+/** What is happening, under the button: one message of its own for each case. */
+@Composable
+private fun StateText(state: IdentifyUiState, wide: Boolean, onStart: () -> Unit, onCancel: () -> Unit) {
+    val device = if (wide) "la tablet" else "el móvil"
+    Column(
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when (state) {
+            IdentifyUiState.Idle -> {
+                Status("Toca para identificar", "Kalena escuchará unos 10 segundos con el micrófono. El audio no se guarda.", big = wide)
+                if (!wide) {
+                    Spacer(Modifier.height(10.dp))
+                    TrialChip()
+                }
+            }
+            IdentifyUiState.Preparing -> Status("Preparando…", "Un momento", action = "Cancelar", onAction = onCancel, outlined = true, big = wide)
+            is IdentifyUiState.Listening -> {
+                Status("Escuchando…", "Acerca $device a la música. El audio no se guarda.", big = wide)
+                Spacer(Modifier.height(18.dp))
+                val progress by animateFloatAsState(
+                    if (state.totalMs > 0) 1f - state.remainingMs.toFloat() / state.totalMs else 0f,
+                    tween(150, easing = LinearEasing),
+                    label = "listenProgress",
+                )
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.width(220.dp).height(5.dp).clip(KalenaShapes.pill),
+                    color = Sonora.colors.accent,
+                    trackColor = Sonora.colors.divider,
+                    drawStopIndicator = {},
+                )
+                Spacer(Modifier.height(22.dp))
+                CancelButton(onCancel)
+            }
+            IdentifyUiState.Identifying -> {
+                Status("Identificando…", "Un momento", big = wide)
+                Spacer(Modifier.height(18.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.width(220.dp).height(5.dp).clip(KalenaShapes.pill),
+                    color = Sonora.colors.accent,
+                    trackColor = Sonora.colors.divider,
+                )
+                Spacer(Modifier.height(22.dp))
+                CancelButton(onCancel)
+            }
             IdentifyUiState.NoMatch -> Status(
                 "No se ha encontrado la canción.",
                 "Prueba con la música más cerca o con menos ruido de fondo.",
                 icon = Icons.Rounded.SearchOff,
                 action = "Volver a intentar",
                 onAction = onStart,
+                big = wide,
             )
-            IdentifyUiState.NotConfigured -> TokenSetup(onSaveToken, tokenSaveFailed)
             is IdentifyUiState.NeedsPermission -> Status(
                 "Kalena necesita el micrófono",
                 "Para identificar una canción, Kalena escucha unos segundos con el micrófono. El audio no se guarda ni se graba.",
                 icon = Icons.Rounded.MicOff,
-                action = if (s.permanentlyDenied) "Abrir ajustes" else "Permitir micrófono",
+                action = if (state.permanentlyDenied) "Abrir ajustes" else "Permitir micrófono",
                 onAction = onStart,
+                big = wide,
             )
             is IdentifyUiState.Failed -> Status(
-                errorTitle(s.error),
-                errorMessage(s.error),
-                icon = if (s.error == RecognitionError.NO_INTERNET) Icons.Rounded.CloudOff else Icons.Rounded.ErrorOutline,
+                errorTitle(state.error),
+                errorMessage(state.error),
+                icon = if (state.error == RecognitionError.NO_INTERNET) Icons.Rounded.CloudOff else Icons.Rounded.ErrorOutline,
                 // With no requests left nothing more is sent: no retry button.
-                action = if (s.error == RecognitionError.QUOTA_EXHAUSTED) null else "Volver a intentar",
+                action = if (state.error == RecognitionError.QUOTA_EXHAUSTED) null else "Volver a intentar",
                 onAction = onStart,
+                big = wide,
             )
-            is IdentifyUiState.Found -> Result(s.song, s.spotify, onStart, preview)
+            IdentifyUiState.NotConfigured, is IdentifyUiState.Found -> Unit
         }
     }
+}
+
+@Composable
+private fun CancelButton(onCancel: () -> Unit) {
+    OutlinedButton(
+        onClick = onCancel,
+        shape = KalenaShapes.pill,
+        border = BorderStroke(1.dp, Sonora.colors.textSecondary.copy(alpha = 0.4f)),
+    ) { Text("Cancelar", color = Sonora.colors.textPrimary) }
 }
 
 private fun errorTitle(error: RecognitionError): String = when (error) {
@@ -400,6 +503,8 @@ private fun Status(
     action: String? = null,
     onAction: (() -> Unit)? = null,
     outlined: Boolean = false,
+    /** Tablet: a larger title. */
+    big: Boolean = false,
 ) {
     val colors = Sonora.colors
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -407,7 +512,12 @@ private fun Status(
             Icon(icon, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(32.dp))
             Spacer(Modifier.height(12.dp))
         }
-        Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary, textAlign = TextAlign.Center)
+        Text(
+            title,
+            style = (if (big) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.Bold),
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+        )
         Spacer(Modifier.height(6.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, textAlign = TextAlign.Center)
         if (action != null && onAction != null) {
@@ -469,123 +579,123 @@ private fun TokenSetup(onSave: (String) -> Unit, saveFailed: Boolean) {
     }
 }
 
-/** The identified song: only the data the provider gave, plus its Spotify link if it checks out. */
+/**
+ * The identified song: big cover on a background tinted with its colour, title and artist, and
+ * «Escuchar 30 s», «Abrir en Spotify» (only with a link that checks out) and «Identificar otra
+ * canción». Only the data the provider gave.
+ */
 @Composable
-private fun Result(song: RecognizedSong, spotify: SpotifyCheck, onRetry: () -> Unit, preview: PreviewPlayer?) {
+private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean, onRetry: () -> Unit, preview: PreviewPlayer) {
     val colors = Sonora.colors
     val context = LocalContext.current
-    val messenger = LocalMessenger.current
+    val tint = com.rubengb.kalena.ui.theme.rememberUrlColors(song.artworkUrl).vibrant
+    val glow by androidx.compose.animation.animateColorAsState(tint, tween(500), label = "foundGlow")
     Column(
         Modifier
             .fillMaxWidth()
             .clip(KalenaShapes.container)
-            .background(colors.backgroundElevated)
-            .padding(20.dp),
+            .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.32f), Color.Transparent)))
+            .padding(horizontal = 16.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ResultArtwork(song.artworkUrl)
+        val coverSize = if (wide) 230.dp else 200.dp
+        Box(
+            Modifier.size(coverSize).clip(KalenaShapes.art).background(colors.divider).border(1.dp, Color.White.copy(alpha = 0.1f), KalenaShapes.art),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(56.dp))
+            if (song.artworkUrl != null) {
+                coil.compose.AsyncImage(model = song.artworkUrl, contentDescription = "Portada", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
         Spacer(Modifier.height(16.dp))
-        Text(song.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(song.artist, style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val extra = listOfNotNull(song.album?.takeIf { it.isNotBlank() }, song.releaseDate?.takeIf { it.isNotBlank() })
+        Text(
+            song.title,
+            style = (if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.Bold),
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            listOfNotNull(song.artist, song.album?.takeIf { it.isNotBlank() }).joinToString(" · "),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        // Test phase: the date and ISRC help to check the exact version.
+        val extra = listOfNotNull(song.releaseDate?.takeIf { it.isNotBlank() }, song.isrc?.let { "ISRC $it" })
         if (extra.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
             Text(extra.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary, textAlign = TextAlign.Center)
         }
-        // Test phase: the ISRC helps to check the exact version.
-        song.isrc?.let {
-            Text("ISRC $it", style = MaterialTheme.typography.bodySmall, color = colors.textTertiary, textAlign = TextAlign.Center)
-        }
-        val previewUrl = song.previewUrl
-        if (previewUrl != null && preview != null) {
-            Spacer(Modifier.height(14.dp))
-            val playing = preview.playingUrl == previewUrl
-            OutlinedButton(
-                onClick = { preview.toggle(previewUrl) },
-                shape = KalenaShapes.pill,
-                border = BorderStroke(1.dp, colors.textSecondary.copy(alpha = 0.4f)),
-            ) {
-                PreviewIcon(playing, playing && preview.loading)
-                Spacer(Modifier.width(8.dp))
-                Text(if (playing) "Detener vista previa" else "Escuchar vista previa", color = colors.textPrimary)
+        Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
+            val previewUrl = song.previewUrl
+            if (previewUrl != null) {
+                val playing = preview.playingUrl == previewUrl
+                Button(
+                    onClick = { preview.toggle(previewUrl) },
+                    shape = KalenaShapes.pill,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = Color.White),
+                ) {
+                    PreviewIcon(playing, playing && preview.loading, tint = Color.White, described = false)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (playing) "Detener" else "Escuchar 30 s")
+                }
+            }
+            val url = spotify.offeredUrl
+            if (url != null) {
+                OutlinedButton(
+                    onClick = { SongLinkActions.open(context, url) },
+                    shape = KalenaShapes.pill,
+                    border = BorderStroke(1.dp, colors.textSecondary.copy(alpha = 0.4f)),
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Abrir en Spotify", color = colors.textPrimary)
+                }
             }
         }
-        val url = spotify.offeredUrl
-        if (url != null) {
-            Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = {
-                    SongLinkActions.copy(context, url)
-                    messenger.show("Enlace de Spotify copiado")
-                },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = KalenaShapes.pill,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = Color.White),
-            ) {
-                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Copiar enlace de Spotify")
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = { SongLinkActions.open(context, url) },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = KalenaShapes.pill,
-                border = BorderStroke(1.dp, colors.textSecondary.copy(alpha = 0.4f)),
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Abrir en Spotify", color = colors.textPrimary)
-            }
-        } else {
+        if (spotify.offeredUrl == null) {
             val note = when (spotify) {
                 is SpotifyCheck.Mismatch, SpotifyCheck.InvalidUrl -> "El enlace de Spotify recibido no corresponde a esta canción, así que no se muestra."
                 else -> "No disponible en Spotify."
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Text(note, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(10.dp))
-        TextButton(onClick = onRetry) { Text("Identificar otra", color = colors.accent) }
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onRetry) { Text("Identificar otra canción", color = colors.textSecondary) }
     }
 }
 
 /** Play / stop for a preview; a small spinner while it loads. */
 @Composable
-private fun PreviewIcon(playing: Boolean, loading: Boolean) {
-    val colors = Sonora.colors
+private fun PreviewIcon(playing: Boolean, loading: Boolean, tint: Color = Sonora.colors.accent, described: Boolean = true) {
     when {
-        loading -> CircularProgressIndicator(color = colors.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-        playing -> Icon(Icons.Rounded.Stop, contentDescription = "Detener vista previa", tint = colors.accent)
-        else -> Icon(Icons.Rounded.PlayArrow, contentDescription = "Escuchar vista previa", tint = colors.accent)
+        loading -> CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+        playing -> Icon(Icons.Rounded.Stop, contentDescription = if (described) "Detener vista previa" else null, tint = tint)
+        else -> Icon(Icons.Rounded.PlayArrow, contentDescription = if (described) "Escuchar vista previa" else null, tint = tint)
     }
 }
 
-/** Cover given by the provider (shown whole, never cropped), or Kalena's usual placeholder. */
+/**
+ * Songs already identified, seen again without sending anything to the service; grouped by
+ * date («Hoy», «Ayer», «Esta semana»…). The song just found is highlighted at the top.
+ */
 @Composable
-private fun ResultArtwork(url: String?) {
-    val colors = Sonora.colors
-    Box(
-        Modifier.size(180.dp).clip(KalenaShapes.art).background(colors.divider),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(56.dp))
-        if (url != null) {
-            coil.compose.AsyncImage(
-                model = url,
-                contentDescription = "Portada",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-/** Songs already identified: seen again without sending anything to the service. */
-@Composable
-private fun HistorySection(items: List<IdentifyHistory.Item>, preview: PreviewPlayer, onRemove: (IdentifyHistory.Item) -> Unit, onClear: () -> Unit) {
+private fun HistorySection(
+    items: List<IdentifyHistory.Item>,
+    preview: PreviewPlayer,
+    highlighted: RecognizedSong?,
+    onRemove: (IdentifyHistory.Item) -> Unit,
+    onClear: () -> Unit,
+) {
     val colors = Sonora.colors
     var confirmClear by remember { mutableStateOf(false) }
+    val today = remember { java.time.LocalDate.now() }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -602,9 +712,24 @@ private fun HistorySection(items: List<IdentifyHistory.Item>, preview: PreviewPl
                 .fillMaxWidth()
                 .clip(KalenaShapes.container)
                 .background(colors.backgroundElevated)
-                .padding(vertical = 4.dp),
+                .padding(8.dp),
         ) {
-            items.forEach { item -> HistoryRow(item, preview, onRemove) }
+            var group: String? = null
+            items.forEachIndexed { i, item ->
+                val g = dayGroup(item.time, today)
+                if (g != group) {
+                    group = g
+                    Text(
+                        g,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(start = 10.dp, top = if (i == 0) 6.dp else 12.dp, bottom = 4.dp).semantics { heading() },
+                    )
+                }
+                val isNew = i == 0 && highlighted != null && item.title.equals(highlighted.title, ignoreCase = true) &&
+                    item.artist.equals(highlighted.artist, ignoreCase = true)
+                HistoryRow(item, preview, isNew, onRemove)
+            }
         }
     }
     if (confirmClear) {
@@ -618,18 +743,34 @@ private fun HistorySection(items: List<IdentifyHistory.Item>, preview: PreviewPl
     }
 }
 
+private fun dayGroup(time: Long, today: java.time.LocalDate): String {
+    val day = java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    val days = java.time.temporal.ChronoUnit.DAYS.between(day, today)
+    return when {
+        days <= 0L -> "Hoy"
+        days == 1L -> "Ayer"
+        days < 7L -> "Esta semana"
+        day.year == today.year && day.month == today.month -> "Este mes"
+        else -> "Antes"
+    }
+}
+
 @Composable
-private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, onRemove: (IdentifyHistory.Item) -> Unit) {
+private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew: Boolean, onRemove: (IdentifyHistory.Item) -> Unit) {
     val colors = Sonora.colors
     val context = LocalContext.current
     val messenger = LocalMessenger.current
     var menu by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(KalenaShapes.tile)
+            .background(if (isNew) colors.accent.copy(alpha = 0.16f) else Color.Transparent)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).clip(KalenaShapes.art).background(colors.divider), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(56.dp).clip(KalenaShapes.art).background(colors.divider), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(24.dp))
             if (item.artworkUrl != null) {
                 coil.compose.AsyncImage(model = item.artworkUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
@@ -645,17 +786,29 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, onRem
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        val previewUrl = item.previewUrl
-        if (previewUrl != null) {
-            val playing = preview.playingUrl == previewUrl
-            IconButton(onClick = { preview.toggle(previewUrl) }) {
-                PreviewIcon(playing, playing && preview.loading)
-            }
-        }
         val url = item.spotifyUrl
-        if (url != null) {
-            IconButton(onClick = { SongLinkActions.open(context, url) }) {
-                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Abrir en Spotify", tint = colors.accent)
+        if (isNew) {
+            // Just found: its preview and link are in the card above.
+            Text(
+                "Nueva",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.textPrimary,
+                modifier = Modifier
+                    .border(1.dp, colors.textSecondary.copy(alpha = 0.5f), KalenaShapes.pill)
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+        } else {
+            val previewUrl = item.previewUrl
+            if (previewUrl != null) {
+                val playing = preview.playingUrl == previewUrl
+                IconButton(onClick = { preview.toggle(previewUrl) }) {
+                    PreviewIcon(playing, playing && preview.loading)
+                }
+            }
+            if (url != null) {
+                IconButton(onClick = { SongLinkActions.open(context, url) }) {
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Abrir en Spotify", tint = colors.textSecondary)
+                }
             }
         }
         Box {

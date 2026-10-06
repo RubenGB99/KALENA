@@ -55,20 +55,17 @@ class SongRecognitionService(
         var sentAt = -1L
         try {
             // 1) Record the clip (the microphone closes as soon as it is complete).
-            send(RecognitionState.Listening(clipMs))
-            var shownSecond = clipMs / 1000
+            send(RecognitionState.Listening(clipMs, clipMs))
             val recorded = withTimeoutOrNull(clipMs + RECORDING_GRACE_MS) {
                 audio.chunks(sampleRateHz).first { chunk ->
                     val n = minOf(chunk.length, pcm.size - filled)
                     System.arraycopy(chunk.pcm, 0, pcm, filled, n)
+                    val level = loudness(chunk.pcm, chunk.length)
                     chunk.pcm.fill(0)
                     filled += n
                     val remaining = clipMs - filled * 1000L / bytesPerSecond
-                    val second = (remaining + 999) / 1000
-                    if (second != shownSecond) {
-                        shownSecond = second
-                        send(RecognitionState.Listening(remaining.coerceAtLeast(0)))
-                    }
+                    // Each block (about a tenth of a second): progress and how loud it sounds.
+                    send(RecognitionState.Listening(remaining.coerceAtLeast(0), clipMs, level))
                     filled >= pcm.size
                 }
             }
@@ -170,4 +167,19 @@ class SongRecognitionService(
         /** If the microphone delivers nothing for this long beyond the clip, give up. */
         const val RECORDING_GRACE_MS = 5_000L
     }
+}
+
+/** How loud a block of 16-bit PCM sounds, 0–1 (root mean square, scaled so music near the phone fills it). */
+internal fun loudness(pcm: ByteArray, length: Int): Float {
+    var sum = 0.0
+    var count = 0
+    var i = 0
+    while (i + 1 < length) {
+        val sample = ((pcm[i].toInt() and 0xFF) or (pcm[i + 1].toInt() shl 8)).toShort() / 32768.0
+        sum += sample * sample
+        count++
+        i += 2
+    }
+    if (count == 0) return 0f
+    return (kotlin.math.sqrt(sum / count) * 4).coerceIn(0.0, 1.0).toFloat()
 }

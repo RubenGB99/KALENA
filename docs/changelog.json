@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "2.1.0",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "«Identificar canción» rediseñada en Móvil y Tablet: el círculo es el botón, con tres ondas a cada lado que se encienden de dentro afuera mientras escucha (y reaccionan al volumen que oye el micrófono), una barra con los 10 segundos y «Cancelar»; en reposo todo está quieto"
+        },
+        {
+          "type": "novedad",
+          "text": "Al encontrar la canción: portada grande sobre su color, «Escuchar 30 s», «Abrir en Spotify» e «Identificar otra canción»; la canción aparece resaltada como «Nueva» arriba del historial"
+        },
+        {
+          "type": "novedad",
+          "text": "El historial de canciones identificadas se agrupa por fechas (Hoy, Ayer, Esta semana…) y con portadas más grandes"
+        },
+        {
+          "type": "novedad",
+          "text": "Icono nuevo de «Identificar canción» (una nota con una onda a cada lado) en la pantalla y en la barra de navegación"
+        },
+        {
+          "type": "arreglo",
+          "text": "En Tablet, «Fase de prueba · AudD» ya no queda tapado por el minirreproductor: ahora está siempre visible arriba a la derecha"
+        }
+      ]
+    },
+    {
       "version": "2.0.5",
       "date": "2026-10-06",
       "changes": [

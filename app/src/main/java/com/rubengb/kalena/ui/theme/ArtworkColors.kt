@@ -63,6 +63,11 @@ fun rememberImageColors(
     fallback: ArtworkColors = ArtworkColors.Default,
 ): ArtworkColors = rememberColors("res:$image", image, fallback)
 
+/** Colours of a picture from the Internet (e.g. the cover of a song identified with the microphone). */
+@Composable
+fun rememberUrlColors(url: String?, fallback: ArtworkColors = ArtworkColors.Default): ArtworkColors =
+    rememberColors(url?.let { "url:$it" }, url, fallback)
+
 @Composable
 private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): ArtworkColors {
     val context = LocalContext.current

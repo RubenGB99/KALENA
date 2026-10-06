@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -108,7 +109,7 @@ class IdentifyScreenTest {
 
         Log.i("SonoraE2E", "STEP: identify start")
         shell("pm grant ${compose.activity.packageName} android.permission.RECORD_AUDIO")
-        compose.onAllNodes(hasText("Identificar canción") and hasClickAction())[0].performClick()
+        compose.onAllNodesWithContentDescription("Empezar a identificar")[0].performClick()
         val ends = listOf("Volver a intentar", "Token de AudD no válido", "No se ha encontrado la canción.", "Identificaciones agotadas")
         compose.waitUntil(60_000) { ends.any { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() } }
         Log.i("SonoraE2E", "identify ended with: ${ends.filter { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }}")

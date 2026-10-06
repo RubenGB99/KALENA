@@ -76,8 +76,11 @@ sealed interface ProviderAvailability {
 /** Progress of one identification, as shown by "Identificar canción". */
 sealed interface RecognitionState {
     data object Preparing : RecognitionState
-    /** Recording the clip; [remainingMs] until it is complete. */
-    data class Listening(val remainingMs: Long) : RecognitionState
+    /**
+     * Recording the clip; [remainingMs] of [totalMs] until it is complete. [level] = how loud the
+     * microphone hears it right now, 0–1 (only for the screen; the sound itself is not kept).
+     */
+    data class Listening(val remainingMs: Long, val totalMs: Long = remainingMs, val level: Float = 0f) : RecognitionState
     /** The clip has been sent and the answer is awaited. */
     data object Identifying : RecognitionState
     data class Found(val song: RecognizedSong, val spotify: SpotifyCheck) : RecognitionState

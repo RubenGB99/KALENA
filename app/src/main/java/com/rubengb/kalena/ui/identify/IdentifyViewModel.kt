@@ -28,7 +28,7 @@ sealed interface IdentifyUiState {
     /** The microphone permission is missing; [permanentlyDenied] = only system settings can grant it. */
     data class NeedsPermission(val permanentlyDenied: Boolean = false) : IdentifyUiState
     data object Preparing : IdentifyUiState
-    data class Listening(val remainingMs: Long) : IdentifyUiState
+    data class Listening(val remainingMs: Long, val totalMs: Long = remainingMs, val level: Float = 0f) : IdentifyUiState
     data object Identifying : IdentifyUiState
     data class Found(val song: RecognizedSong, val spotify: SpotifyCheck) : IdentifyUiState
     data object NoMatch : IdentifyUiState
@@ -96,7 +96,7 @@ class IdentifyViewModel(
         recognition.recognize().collect { step ->
             _state.value = when (step) {
                 RecognitionState.Preparing -> IdentifyUiState.Preparing
-                is RecognitionState.Listening -> IdentifyUiState.Listening(step.remainingMs)
+                is RecognitionState.Listening -> IdentifyUiState.Listening(step.remainingMs, step.totalMs, step.level)
                 RecognitionState.Identifying -> IdentifyUiState.Identifying
                 RecognitionState.NoMatch -> IdentifyUiState.NoMatch
                 is RecognitionState.Found -> {
