@@ -131,6 +131,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         onBack = if (showBack) navigator::back else null,
                         circular = true,
                         placeholderIcon = Icons.Rounded.Person,
+                        monogram = artist.name,
                         topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
                     ) {
                         PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })

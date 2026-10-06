@@ -19,10 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rubengb.kalena.domain.model.Album
+import com.rubengb.kalena.domain.model.Artist
 import com.rubengb.kalena.domain.model.ArtistRef
 import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.ui.components.AlbumCard
 import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.ArtistCard
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.CoverMark
 import com.rubengb.kalena.ui.components.PlaylistCard
@@ -60,6 +62,12 @@ class CoverMarkTest {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Artwork(null, null, Modifier.size(58.dp), ArtSize.SMALL, mark = CoverMark(playlist.name))
                         Artwork(null, null, Modifier.size(140.dp), mark = CoverMark("Cuadrícula redonda"), shape = CircleShape)
+                    }
+                    // Artists without a photo: their initials.
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf("SALMA", "Lola Índigo", "Zahara").forEach { name ->
+                            ArtistCard(Artist(id = name, name = name, artwork = null, backdrop = null, overview = null, isFavorite = false), onClick = {}, width = 100.dp)
+                        }
                     }
                 }
             }

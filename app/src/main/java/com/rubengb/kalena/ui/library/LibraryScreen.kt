@@ -558,6 +558,7 @@ private fun ArtistsTab(vm: LibraryViewModel, contentPadding: PaddingValues, conf
             subtitle = if (config.mode.isGrid) null else "Artista",
             artwork = artist.artwork,
             placeholder = Icons.Rounded.Person,
+            monogram = artist.name,
             onClick = { onOpen(LibraryTarget.Artist(artist.id)) },
             round = true,
         )

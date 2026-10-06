@@ -152,6 +152,7 @@ fun ArtistCard(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             shape = CircleShape,
             placeholderIcon = Icons.Rounded.Person,
+            monogram = artist.name,
         )
         Spacer(Modifier.height(8.dp))
         Text(

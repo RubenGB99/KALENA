@@ -12,6 +12,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -25,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
@@ -49,17 +54,23 @@ fun Artwork(
     transparentPlaceholder: Boolean = false,
     /** Kalena's mark (logo, and name when it fits) over album and playlist covers. */
     mark: CoverMark? = null,
+    /**
+     * Artists: the name whose initials stand in for a missing photo. Server "no photo" pictures
+     * (a figure on a transparent background) are treated as missing too.
+     */
+    monogram: String? = null,
 ) {
     val context = LocalContext.current
     val data: Any? = localPath?.let { File(it.substringBefore('?')) }
         ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) }
         ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) }
     val colors = Sonora.colors
+    var rejected by remember(data) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .clip(shape)
             .then(
-                if (transparentPlaceholder) Modifier else Modifier.background(
+                if (transparentPlaceholder || monogram != null) Modifier else Modifier.background(
                     Brush.linearGradient(
                         listOf(
                             colors.accent.copy(alpha = 0.35f),
@@ -71,22 +82,30 @@ fun Artwork(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (!transparentPlaceholder) Icon(
+        if (monogram != null) {
+            Monogram(monogram)
+        } else if (!transparentPlaceholder) Icon(
             imageVector = placeholderIcon,
             contentDescription = null,
             tint = colors.textPrimary.copy(alpha = 0.35f),
             modifier = Modifier.fillMaxSize(0.38f),
         )
-        if (data != null) {
+        if (data != null && !rejected) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(data)
                     .memoryCacheKey(localPath)
                     .crossfade(true)
+                    // Pixels are read to spot a "no photo" picture, so not a hardware bitmap.
+                    .apply { if (monogram != null) allowHardware(false) }
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
+                onSuccess = if (monogram == null) null else { state ->
+                    val bitmap = (state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                    if (bitmap != null && isNoPhotoPicture(bitmap)) rejected = true
+                },
             )
         }
         if (mark != null) CoverMarkOverlay(mark, round = shape == androidx.compose.foundation.shape.CircleShape)
@@ -139,6 +158,58 @@ fun ArtworkBackdrop(
                         1f to fadeTo,
                     )
                 )
+        )
+    }
+}
+
+/**
+ * A server's "no photo" picture: a figure drawn on a transparent background (all four corners
+ * see-through). Real photos are opaque.
+ */
+internal fun isNoPhotoPicture(bitmap: android.graphics.Bitmap): Boolean {
+    if (!bitmap.hasAlpha() || bitmap.width < 4 || bitmap.height < 4) return false
+    val w = bitmap.width - 2
+    val h = bitmap.height - 2
+    return listOf(1 to 1, w to 1, 1 to h, w to h).all { (x, y) -> android.graphics.Color.alpha(bitmap.getPixel(x, y)) < 24 }
+}
+
+/** Initials of an artist's name (up to two words), e.g. «Rosalía» → «R», «Lola Índigo» → «LÍ». */
+internal fun monogramOf(name: String): String =
+    name.split(' ', '-', '_', '.', '&', '/')
+        .mapNotNull { word -> word.firstOrNull { it.isLetterOrDigit() } }
+        .take(2)
+        .joinToString("") { it.uppercase() }
+        .ifEmpty { "♪" }
+
+/**
+ * Stand-in for an artist without a photo: the initials on a soft gradient whose hue comes from
+ * the name, so each artist keeps the same colour (like contacts in One UI).
+ */
+@Composable
+private fun Monogram(name: String) {
+    val hue = ((name.lowercase().hashCode() % 360) + 360) % 360f
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        Color.hsl(hue, 0.42f, 0.46f),
+                        Color.hsl((hue + 28f) % 360f, 0.48f, 0.28f),
+                    )
+                )
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        val initials = monogramOf(name)
+        val side = minOf(maxWidth, maxHeight)
+        androidx.compose.material3.Text(
+            initials,
+            color = Color.White.copy(alpha = 0.94f),
+            fontSize = (side.value * if (initials.length > 1) 0.34f else 0.42f).sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

@@ -69,6 +69,8 @@ data class LibItem(
     val onLongClick: (() -> Unit)? = null,
     /** Albums and playlists: Kalena's mark over the cover. */
     val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
+    /** Artists: initials shown when there is no photo. */
+    val monogram: String? = null,
 )
 
 fun gridCells(config: ViewConfig): GridCells {
@@ -104,7 +106,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         if (item.color != null && item.artwork == null) {
             Box(m.clip(shape).background(Brush.linearGradient(listOf(item.color, item.color.copy(alpha = 0.5f), colors.backgroundElevated))))
         } else {
-            Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder, mark = mark)
+            Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder, mark = mark, monogram = item.monogram)
         }
     }
     @Composable

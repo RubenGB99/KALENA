@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.7.1",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Los artistas sin foto muestran sus iniciales sobre un degradado de color propio, en lugar del icono genérico"
+        }
+      ]
+    },
+    {
       "version": "1.7.0",
       "date": "2026-10-06",
       "changes": [

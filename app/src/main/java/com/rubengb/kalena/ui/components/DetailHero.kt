@@ -72,6 +72,8 @@ fun DetailHero(
     onSubtitleClick: (() -> Unit)? = null,
     /** Albums and playlists: the title is written on the cover (with Kalena's logo), not repeated under it. */
     titleOnCover: Boolean = false,
+    /** Artists: initials of this name stand in for a missing photo. */
+    monogram: String? = null,
     badges: @Composable RowScope.() -> Unit = {},
     /** Secondary actions shown at the top-right of the header (e.g. an overflow menu). */
     topActions: @Composable RowScope.() -> Unit = {},
@@ -107,6 +109,7 @@ fun DetailHero(
                     shape = if (circular) CircleShape else KalenaShapes.art,
                     placeholderIcon = placeholderIcon,
                     mark = if (titleOnCover) CoverMark(title) else null,
+                    monogram = monogram,
                 )
             }
             if (wide) {
