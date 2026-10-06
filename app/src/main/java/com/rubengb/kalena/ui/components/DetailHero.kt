@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +70,8 @@ fun DetailHero(
     circular: Boolean = false,
     placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
     onSubtitleClick: (() -> Unit)? = null,
+    /** Albums and playlists: the title is written on the cover (with Kalena's logo), not repeated under it. */
+    titleOnCover: Boolean = false,
     badges: @Composable RowScope.() -> Unit = {},
     /** Secondary actions shown at the top-right of the header (e.g. an overflow menu). */
     topActions: @Composable RowScope.() -> Unit = {},
@@ -102,6 +106,7 @@ fun DetailHero(
                     size = ArtSize.LARGE,
                     shape = if (circular) CircleShape else KalenaShapes.art,
                     placeholderIcon = placeholderIcon,
+                    mark = if (titleOnCover) CoverMark(title) else null,
                 )
             }
             if (wide) {
@@ -112,7 +117,7 @@ fun DetailHero(
                     art(Modifier.size(260.dp))
                     Spacer(Modifier.width(28.dp))
                     Column(Modifier.weight(1f)) {
-                        HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges)
+                        HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges, titleOnCover)
                         Spacer(Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
                     }
@@ -121,7 +126,7 @@ fun DetailHero(
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     art(Modifier.size(248.dp))
                     Spacer(Modifier.height(20.dp))
-                    HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges)
+                    HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges, titleOnCover)
                     Spacer(Modifier.height(16.dp))
                     Row(
                         Modifier.fillMaxWidth(),
@@ -145,28 +150,34 @@ private fun ColumnScope.HeroTexts(
     colors: ArtworkColors,
     align: TextAlign,
     badges: @Composable RowScope.() -> Unit,
+    titleOnCover: Boolean,
 ) {
     val horizontal = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start
-    Text(
-        title,
-        style = MaterialTheme.typography.headlineMedium,
-        color = Color.White,
-        textAlign = align,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.align(horizontal).semantics { heading() },
-    )
+    if (titleOnCover) {
+        // Shown on the cover; kept here only for TalkBack (the page's heading).
+        Box(Modifier.semantics { heading(); text = AnnotatedString(title) })
+    } else {
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = Color.White,
+            textAlign = align,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(horizontal).semantics { heading() },
+        )
+    }
     if (!subtitle.isNullOrBlank()) {
         Text(
             subtitle,
-            style = MaterialTheme.typography.titleMedium,
+            style = if (titleOnCover) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
             color = colors.vibrant,
             textAlign = align,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(horizontal)
-                .padding(top = 4.dp)
+                .padding(top = if (titleOnCover) 0.dp else 4.dp)
                 .then(if (onSubtitleClick != null) Modifier.clickable(role = Role.Button, onClick = onSubtitleClick) else Modifier),
         )
     }

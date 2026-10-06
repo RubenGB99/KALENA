@@ -1,7 +1,6 @@
 package com.rubengb.kalena.ui.home
 
 import androidx.compose.foundation.background
-import com.rubengb.kalena.ui.components.KalenaLogo
 import com.rubengb.kalena.R
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +103,7 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
                 ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
                 else -> Icons.Rounded.AutoAwesome
             },
+            mark = if (item.kind == ContextType.ALBUM || item.kind == ContextType.PLAYLIST) com.rubengb.kalena.ui.components.CoverMark(item.title) else null,
         )
         Text(
             item.title,
@@ -198,18 +198,8 @@ fun MoodCard(mix: SmartMix, onClick: () -> Unit) {
                 .fillMaxSize()
                 .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))),
         )
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(8.dp)
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.30f))
-                .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            KalenaLogo(size = 14.dp, white = true)
-        }
+        // The logo sits on the picture (soft shade from the corner, no badge), as on the covers.
+        com.rubengb.kalena.ui.components.CoverMarkOverlay(com.rubengb.kalena.ui.components.CoverMark(null), round = false)
         Row(
             Modifier
                 .align(Alignment.BottomStart)

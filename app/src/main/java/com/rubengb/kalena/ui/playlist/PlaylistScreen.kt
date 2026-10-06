@@ -240,6 +240,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
                 item(key = "hero") {
                     DetailHero(
+                        titleOnCover = true,
                         artwork = playlist.artwork,
                         localCover = playlist.localCoverPath,
                         colors = colors,

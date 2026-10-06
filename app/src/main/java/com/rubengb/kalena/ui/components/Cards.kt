@@ -118,6 +118,7 @@ fun AlbumCard(
             contentDescription = "Portada de ${album.title}",
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             shape = KalenaShapes.art,
+            mark = CoverMark(album.title),
         )
         Spacer(Modifier.height(8.dp))
         Text(album.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
@@ -184,6 +185,7 @@ fun PlaylistCard(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             shape = KalenaShapes.art,
             placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+            mark = CoverMark(playlist.name),
         )
         Spacer(Modifier.height(8.dp))
         Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)

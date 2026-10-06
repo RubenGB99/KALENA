@@ -47,6 +47,8 @@ fun Artwork(
     placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
     /** No background or icon while loading (for an image layered over another one). */
     transparentPlaceholder: Boolean = false,
+    /** Kalena's mark (logo, and name when it fits) over album and playlist covers. */
+    mark: CoverMark? = null,
 ) {
     val context = LocalContext.current
     val data: Any? = localPath?.let { File(it.substringBefore('?')) }
@@ -87,6 +89,7 @@ fun Artwork(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        if (mark != null) CoverMarkOverlay(mark, round = shape == androidx.compose.foundation.shape.CircleShape)
     }
 }
 

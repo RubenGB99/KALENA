@@ -543,6 +543,7 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
             placeholder = Icons.Rounded.Album,
             onClick = { onOpen(LibraryTarget.Album(album.id)) },
             offline = album.id in offline,
+            mark = com.rubengb.kalena.ui.components.CoverMark(album.title),
         )
     }
 }
@@ -647,6 +648,7 @@ private fun PlaylistsTab(
                             placeholder = Icons.AutoMirrored.Rounded.QueueMusic,
                             onClick = { onOpen(LibraryTarget.Playlist(playlist.id)) },
                             offline = playlist.id in offline,
+                            mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name),
                         ),
                         config.mode,
                     )

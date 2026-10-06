@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "1.7.0",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Las portadas de álbumes y playlists llevan su nombre y el logo de Kalena en todos los modos de visualización (en las miniaturas pequeñas, solo el logo)"
+        },
+        {
+          "type": "mejora",
+          "text": "En la página de un álbum o una playlist el nombre aparece en la portada y ya no se repite debajo"
+        },
+        {
+          "type": "mejora",
+          "text": "El logo de Kalena queda integrado en las portadas y en las tarjetas de estado de ánimo, sin el círculo de fondo"
+        }
+      ]
+    },
+    {
       "version": "1.6.6",
       "date": "2026-10-06",
       "changes": [

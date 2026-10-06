@@ -67,6 +67,8 @@ data class LibItem(
     val color: Color? = null,
     val offline: Boolean = false,
     val onLongClick: (() -> Unit)? = null,
+    /** Albums and playlists: Kalena's mark over the cover. */
+    val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
 )
 
 fun gridCells(config: ViewConfig): GridCells {
@@ -98,11 +100,11 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         .combinedClickable(role = Role.Button, onClick = item.onClick, onLongClick = item.onLongClick)
     val artShape = if (item.round) CircleShape else KalenaShapes.art
     @Composable
-    fun Art(m: Modifier, shape: androidx.compose.ui.graphics.Shape, size: ArtSize = ArtSize.MEDIUM) {
+    fun Art(m: Modifier, shape: androidx.compose.ui.graphics.Shape, size: ArtSize = ArtSize.MEDIUM, mark: com.rubengb.kalena.ui.components.CoverMark? = item.mark) {
         if (item.color != null && item.artwork == null) {
             Box(m.clip(shape).background(Brush.linearGradient(listOf(item.color, item.color.copy(alpha = 0.5f), colors.backgroundElevated))))
         } else {
-            Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder)
+            Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder, mark = mark)
         }
     }
     @Composable
@@ -208,7 +210,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(KalenaShapes.art).then(clickable)
                 .semantics(mergeDescendants = true) {},
         ) {
-            Art(Modifier.fillMaxSize(), KalenaShapes.art)
+            // The name is already written over the picture here: only the logo.
+            Art(Modifier.fillMaxSize(), KalenaShapes.art, mark = item.mark?.copy(title = null))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)

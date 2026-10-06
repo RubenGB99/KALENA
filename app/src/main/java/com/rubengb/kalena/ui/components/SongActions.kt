@@ -279,6 +279,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                                 size = ArtSize.SMALL,
                                 shape = KalenaShapes.art,
                                 placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+                                mark = CoverMark(playlist.name),
                             )
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
