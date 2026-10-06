@@ -431,7 +431,8 @@ private fun TopSongs(t: Long, top: List<RecapStats.Entry>, title: String) {
     Waves(seconds(t), listOf(P.teal, P.coral), Modifier.fillMaxSize(), baseline = 0.9f, top = true)
     val n = top.size
     val reduce = Sonora.visual.reduceMotion
-    StoryColumn(top = 104.dp) {
+    // Under the top wave, so nothing crosses the title.
+    StoryColumn(top = 190.dp) {
         StoryText(title, text(30.sp, spacing = (-1).sp, line = 32.sp), Color.White, t, 100)
         Spacer(Modifier.height(22.dp))
         top.forEachIndexed { i, e ->
@@ -467,7 +468,7 @@ private fun TopSongs(t: Long, top: List<RecapStats.Entry>, title: String) {
     }
     // What is coming: «n.º 3»… and the intrigue before the first.
     val next = (n - ((t - 700) / 5_000L).toInt()).coerceIn(1, n)
-    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(24.dp)) {
+    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 120.dp)) {
         Text(
             if (next == 1 && t < (n - 1) * 5_000L + 700) "Y tu n.º 1…" else "n.º $next",
             style = text(16.sp, FontWeight.Bold),
@@ -723,7 +724,8 @@ private fun Waves(sec: Float, colors: List<Color>, modifier: Modifier, baseline:
 @Composable
 private fun RotatingArcs(sec: Float, modifier: Modifier) {
     Canvas(modifier) {
-        val c = Offset(size.width * 0.55f, size.height * 0.72f)
+        // Low enough to leave the text above it clear.
+        val c = Offset(size.width * 0.55f, size.height * 0.88f)
         val big = size.width * 0.62f
         val small = size.width * 0.42f
         drawArc(
