@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 1.8.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 1.8.6. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -83,7 +83,8 @@ Resumen anual tipo «Wrapped», con diseño propio de Claude (no copiar el de Sp
 - Historias a pantalla completa (barritas arriba, tocar para avanzar/volver, mantener para pausar), fondos
   coloridos con formas geométricas animadas, «Compartir esta historia», sonido con botón de silencio.
   Música de cada historia: fragmento de la canción relacionada (pausa lo que sonaba y lo reanuda al salir).
-- Historias previstas: intro, minutos, géneros (top 5), edad sonora, canciones distintas + juego de
+- Historias previstas: intro, minutos, géneros (top 5), edad sonora (una **edad de 1 a 100** según lo
+  antigua que es la música escuchada, no una década: actual ≈ 20–40, años 70–80 ≈ 60–80), canciones distintas + juego de
   adivinar el n.º 1, canción principal, **Top 5 apareciendo del 5 al 1, 5 s cada una** (con su música),
   álbumes y álbum principal, artistas (5 apareciendo en círculos) y artista principal, carrera por meses,
   racha de días, cierre con el año y el logo; playlist del año. Posible «club» si Rubén aporta ilustraciones.

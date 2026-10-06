@@ -113,7 +113,7 @@ private fun RecapTestText(s: RecapStats) {
     line("Día con más música", s.busiestDay?.let { "${it.first} (${it.second} min)" } ?: "—")
     line("Día de la semana favorito", s.favouriteWeekday?.getDisplayName(TextStyle.FULL, es) ?: "—")
     line("Racha más larga", s.longestStreak?.let { "${it.artist}, ${it.days} días desde ${it.from}" } ?: "—")
-    line("Edad sonora", s.soundDecade?.let { "años ${it % 100}" } ?: "—")
+    line("Edad sonora", s.soundAge?.let { "$it años" } ?: "—")
     list("Top canciones", s.topSongs)
     list("Top artistas", s.topArtists)
     list("Top álbumes", s.topAlbums)

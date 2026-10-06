@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.8.6",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "La edad sonora del Kalena Recap pasa a ser una edad de 1 a 100 años según lo antigua que es la música que escuchas (música actual, unos 20–40 años; de los 70 u 80, unos 60–80)"
+        }
+      ]
+    },
+    {
       "version": "1.8.5",
       "date": "2026-10-06",
       "changes": [

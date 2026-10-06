@@ -48,7 +48,7 @@ class RecapStatsTest {
         assertEquals("Aitana", s.artistByMonth[Month.OCTOBER]?.name)
         assertEquals(3, s.longestStreak?.days)
         assertEquals("Aitana", s.longestStreak?.artist)
-        assertEquals(2010, s.soundDecade)
+        assertEquals(30, s.soundAge) // music from 2018 heard in 2026: 8 years + 22
         assertEquals(15L, s.minutes) // 5 × 3 min, plus a 5 s skip
     }
 
@@ -56,6 +56,16 @@ class RecapStatsTest {
     fun theSameListenFromTwoSourcesCountsOnce() {
         val p = play("2026-10-06", "a", "Aitana")
         assertEquals(1, RecapStats.compute(2026, listOf(p, p), utc).plays)
+    }
+
+    @Test
+    fun soundAgeFollowsHowOldTheMusicIs() {
+        fun age(vararg years: Int) = RecapStats.compute(2026, years.mapIndexed { i, y -> play("2026-10-06", "s$i", "A", year = y, time = "12:%02d:00".format(i)) }, utc).soundAge
+        assertEquals(22, age(2026))
+        assertEquals(72, age(1976))
+        assertEquals(47, age(2026, 1976)) // a mix lands in between
+        assertEquals(100, age(1910))
+        assertNull(RecapStats.compute(2026, listOf(play("2026-10-06", "a", "A", year = null)), utc).soundAge)
     }
 
     @Test

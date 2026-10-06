@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /** Everything Kalena Recap shows for one year, worked out from the listening history. */
 data class RecapStats(
@@ -29,8 +30,11 @@ data class RecapStats(
     val favouriteWeekday: DayOfWeek?,
     /** Longest run of consecutive days listening to the same artist. */
     val longestStreak: Streak?,
-    /** «Musical age»: the decade most of what was heard comes from. */
-    val soundDecade: Int?,
+    /**
+     * «Sound age», 1–100: how old someone would be whose favourite music is as old as what was
+     * heard (today's music ≈ 20–40, the 70s–80s ≈ 60–80). Null without release years.
+     */
+    val soundAge: Int?,
 ) {
     /** A ranked song / artist / album / genre: how many listens and minutes. */
     data class Entry(
@@ -50,6 +54,9 @@ data class RecapStats(
     companion object {
         /** A listen counts for rankings when at least this long or half the song was heard. */
         const val COUNTED_MS = 30_000L
+
+        /** Age at which the music of the moment usually becomes «your» music. */
+        const val FORMATIVE_AGE = 22
 
         fun compute(year: Int, all: List<ListeningLog.Play>, zone: ZoneId = ZoneId.systemDefault()): RecapStats {
             fun dateOf(p: ListeningLog.Play): LocalDate = Instant.ofEpochMilli(p.t).atZone(zone).toLocalDate()
@@ -101,8 +108,13 @@ data class RecapStats(
                 }
             }
 
-            val decade = counted.mapNotNull { p -> p.year?.let { (it / 10) * 10 to p.ms } }
-                .groupBy({ it.first }, { it.second }).maxByOrNull { (_, l) -> l.sum() }?.key
+            // Release year of what was heard, weighted by time listened; the age is how long ago
+            // that was plus the age at which music usually marks someone.
+            val dated = counted.filter { (it.year ?: 0) in 1900..year }
+            val soundAge = dated.sumOf { it.ms }.takeIf { it > 0 }?.let { total ->
+                val meanYear = dated.sumOf { it.year!!.toDouble() * it.ms } / total
+                (year - meanYear + FORMATIVE_AGE).roundToInt().coerceIn(1, 100)
+            }
 
             return RecapStats(
                 year = year,
@@ -122,7 +134,7 @@ data class RecapStats(
                 busiestDay = busiest,
                 favouriteWeekday = weekday,
                 longestStreak = streak,
-                soundDecade = decade,
+                soundAge = soundAge,
             )
         }
     }
