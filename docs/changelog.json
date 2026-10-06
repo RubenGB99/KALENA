@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.7.7",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "El logo de Kalena en las portadas toma el color más vivo de cada portada; el nombre sigue en blanco y vuelve la sombra oscura de antes detrás"
+        }
+      ]
+    },
+    {
       "version": "1.7.6",
       "date": "2026-10-06",
       "changes": [

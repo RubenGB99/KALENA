@@ -45,11 +45,8 @@ private val LOGO_MIN_WIDTH = 36.dp
 internal fun CoverMarkOverlay(
     mark: CoverMark,
     round: Boolean,
-    /**
-     * Colour of the area behind the logo and the name: taken from each cover's own colours (like
-     * Spotify's labels), so every cover gets its own. The picture itself is never recoloured.
-     */
-    tone: Color = com.rubengb.kalena.ui.theme.ArtworkColors.Default.dominant,
+    /** Colour of the logo: the most vivid colour of each cover (the name stays white). */
+    logoTint: Color = Color.White,
 ) {
     val showName = com.rubengb.kalena.ui.theme.Sonora.visual.playlistCoverName
     BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics {}) {
@@ -58,13 +55,13 @@ internal fun CoverMarkOverlay(
         val wPx = constraints.maxWidth.toFloat()
         val inset = (w * 0.065f).coerceIn(4.dp, 18.dp)
         val logo = (w * 0.13f).coerceIn(9.dp, 30.dp)
-        // A soft shade of the cover's colour from the logo's corner, so the white mark reads on
-        // light covers too (no badge: the logo sits on the picture itself).
+        // A soft shade from the logo's corner, so the white mark reads on light covers too
+        // (no badge: the logo sits on the picture itself).
         val corner = if (round) Offset(wPx / 2f, 0f) else Offset(wPx, 0f)
         Box(
             Modifier.fillMaxSize().background(
                 Brush.radialGradient(
-                    0f to tone.copy(alpha = 0.62f),
+                    0f to Color.Black.copy(alpha = 0.34f),
                     1f to Color.Transparent,
                     center = corner,
                     radius = wPx * 0.42f,
@@ -73,51 +70,44 @@ internal fun CoverMarkOverlay(
         )
         val title = mark.title?.takeIf { it.isNotBlank() && w >= TITLE_MIN_WIDTH && showName }
         if (title != null) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.66f))))
             val fontSize = (w.value * 0.088f).coerceIn(12f, 30f).sp
-            // The name sits on a band of the cover's colour (soft top edge), like Spotify's labels;
-            // the band wraps the text, which keeps its place and look.
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
+            Text(
+                title,
+                style = TextStyle(
+                    color = Color.White,
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 1.12.em,
+                    letterSpacing = (-0.01).em,
+                    shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 6f),
+                    textAlign = if (round) TextAlign.Center else TextAlign.Start,
+                ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(if (round) Alignment.BottomCenter else Alignment.BottomStart)
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(0f to tone.copy(alpha = 0f), 0.4f to tone.copy(alpha = 0.88f), 1f to tone.copy(alpha = 0.94f)))
-                    .padding(top = inset * 2f),
-            ) {
-                Text(
-                    title,
-                    style = TextStyle(
-                        color = Color.White,
-                        fontSize = fontSize,
-                        fontWeight = FontWeight.ExtraBold,
-                        lineHeight = 1.12.em,
-                        letterSpacing = (-0.01).em,
-                        shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 6f),
-                        textAlign = if (round) TextAlign.Center else TextAlign.Start,
+                    .padding(
+                        start = if (round) w * 0.17f else inset,
+                        end = if (round) w * 0.17f else inset,
+                        bottom = if (round) w * 0.14f else inset,
                     ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = if (round) w * 0.17f else inset,
-                            end = if (round) w * 0.17f else inset,
-                            bottom = if (round) w * 0.14f else inset,
-                        ),
-                )
-            }
+            )
         }
         CoverLogo(
             logo,
-            Modifier
+            tint = logoTint,
+            modifier = Modifier
                 .align(if (round) Alignment.TopCenter else Alignment.TopEnd)
                 .padding(top = if (round) w * 0.07f else inset, end = if (round) 0.dp else inset),
         )
     }
 }
 
-/** The white logo with a soft shadow under it (Android 12+), part of the picture rather than a badge. */
+/** The logo (white, or [tint]) with a soft shadow under it (Android 12+), part of the picture rather than a badge. */
 @Composable
-fun CoverLogo(size: Dp, modifier: Modifier) {
+fun CoverLogo(size: Dp, modifier: Modifier, tint: Color = Color.White) {
     Box(modifier) {
         if (Build.VERSION.SDK_INT >= 31) {
             KalenaLogo(
@@ -126,6 +116,6 @@ fun CoverLogo(size: Dp, modifier: Modifier) {
                 modifier = Modifier.offset(y = 1.dp).blur(size * 0.12f, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
             )
         }
-        KalenaLogo(size = size, tint = Color.White.copy(alpha = 0.94f))
+        KalenaLogo(size = size, tint = tint.copy(alpha = 0.94f))
     }
 }

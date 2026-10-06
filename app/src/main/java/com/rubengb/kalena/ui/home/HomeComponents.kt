@@ -177,8 +177,10 @@ fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
 fun MoodCard(mix: SmartMix, onClick: () -> Unit) {
     val mood = mix.mood ?: Mood.CHILL
     val (c1, c2) = moodColors(mood)
-    // The area behind the name and the logo takes the illustration's own colour.
-    val tone = com.rubengb.kalena.ui.theme.rememberImageColors(moodCover(mood)).dominant
+    // Kalena's logo takes the illustration's most vivid colour (white until it is known).
+    val logoTint = com.rubengb.kalena.ui.theme.logoTintOf(
+        com.rubengb.kalena.ui.theme.rememberImageColors(moodCover(mood), com.rubengb.kalena.ui.theme.LogoFallbackColors).vibrant
+    )
     Box(
         Modifier
             .width(MOOD_CARD_WIDTH)
@@ -195,14 +197,14 @@ fun MoodCard(mix: SmartMix, onClick: () -> Unit) {
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
-        // Towards the bottom, the illustration's colour so the name always reads well.
+        // Darker towards the bottom so the name always reads well.
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to tone.copy(alpha = 0.9f))),
+                .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))),
         )
         // The logo sits on the picture (soft shade from the corner, no badge), as on the covers.
-        com.rubengb.kalena.ui.components.CoverMarkOverlay(com.rubengb.kalena.ui.components.CoverMark(null), round = false, tone = tone)
+        com.rubengb.kalena.ui.components.CoverMarkOverlay(com.rubengb.kalena.ui.components.CoverMark(null), round = false, logoTint = logoTint)
         Row(
             Modifier
                 .align(Alignment.BottomStart)

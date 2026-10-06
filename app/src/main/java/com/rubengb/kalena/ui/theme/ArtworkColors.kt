@@ -47,21 +47,26 @@ fun rememberArtworkColors(
     ref: ArtworkRef?,
     /** A cover kept on the device (e.g. a playlist's own picture) takes precedence over [ref]. */
     localPath: String? = null,
+    /** Colours shown until the cover's are known (and when there is no cover). */
+    fallback: ArtworkColors = ArtworkColors.Default,
 ): ArtworkColors {
     val local = localPath?.substringBefore('?')
     val key = local?.let { "file:$localPath" } ?: ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
     val data: Any? = local?.let { java.io.File(it) } ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, 96, it.type) }
-    return rememberColors(key, data)
+    return rememberColors(key, data, fallback)
 }
 
 /** Colours of a picture bundled with Kalena (e.g. a mood illustration). */
 @Composable
-fun rememberImageColors(@androidx.annotation.DrawableRes image: Int): ArtworkColors = rememberColors("res:$image", image)
+fun rememberImageColors(
+    @androidx.annotation.DrawableRes image: Int,
+    fallback: ArtworkColors = ArtworkColors.Default,
+): ArtworkColors = rememberColors("res:$image", image, fallback)
 
 @Composable
-private fun rememberColors(key: String?, data: Any?): ArtworkColors {
+private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): ArtworkColors {
     val context = LocalContext.current
-    var target by remember(key) { mutableStateOf(key?.let { paletteCache.get(it) } ?: ArtworkColors.Default) }
+    var target by remember(key) { mutableStateOf(key?.let { paletteCache.get(it) } ?: fallback) }
     LaunchedEffect(key) {
         if (key == null || data == null || paletteCache.get(key) != null) return@LaunchedEffect
         val request = ImageRequest.Builder(context)
@@ -109,3 +114,19 @@ private fun ensureVisible(color: Color): Color =
         (color.green + 0.35f).coerceAtMost(1f),
         (color.blue + 0.35f).coerceAtMost(1f),
     ) else color
+
+/** Colours that start (and stay, without a cover) white: for Kalena's logo on covers. */
+val LogoFallbackColors = ArtworkColors(Color.White, Color.White, Color.White)
+
+/**
+ * The logo's colour on a cover: the cover's most vivid colour, made bright and saturated enough
+ * to read on the dark shade behind the logo. White stays white.
+ */
+fun logoTintOf(vibrant: Color): Color {
+    val hsl = FloatArray(3)
+    androidx.core.graphics.ColorUtils.colorToHSL(android.graphics.Color.argb(255, (vibrant.red * 255).toInt(), (vibrant.green * 255).toInt(), (vibrant.blue * 255).toInt()), hsl)
+    if (hsl[1] < 0.12f) return vibrant
+    hsl[1] = hsl[1].coerceIn(0.7f, 1f)
+    hsl[2] = 0.68f
+    return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
+}

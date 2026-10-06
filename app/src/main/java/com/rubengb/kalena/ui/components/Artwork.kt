@@ -109,12 +109,17 @@ fun Artwork(
             )
         }
         if (mark != null) {
-            // The area behind the logo and the name takes this cover's own colour.
-            val tone = com.rubengb.kalena.ui.theme.rememberArtworkColors(
+            // Kalena's logo takes this cover's most vivid colour (white until it is known).
+            val vibrant = com.rubengb.kalena.ui.theme.rememberArtworkColors(
                 ref,
                 localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref),
-            ).dominant
-            CoverMarkOverlay(mark, round = shape == androidx.compose.foundation.shape.CircleShape, tone = tone)
+                fallback = com.rubengb.kalena.ui.theme.LogoFallbackColors,
+            ).vibrant
+            CoverMarkOverlay(
+                mark,
+                round = shape == androidx.compose.foundation.shape.CircleShape,
+                logoTint = com.rubengb.kalena.ui.theme.logoTintOf(vibrant),
+            )
         }
     }
 }
