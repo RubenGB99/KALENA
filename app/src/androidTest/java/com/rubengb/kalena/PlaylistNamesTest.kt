@@ -79,9 +79,9 @@ class PlaylistNamesTest {
             compose.waitForIdle()
             // Lists, «Solo texto», wide grid and the overlay always have the name in text; the
             // grids with text under the cover follow the setting.
-            val titles = compose.onAllNodesWithText(title, useUnmergedTree = true).fetchSemanticsNodes().size
+            val titles = compose.onAllNodesWithText(title).fetchSemanticsNodes().size
             assertEquals("${s.name}: names", 5 + if (s.nameBelow) 2 else 0, titles)
-            val counts = compose.onAllNodesWithText(count, useUnmergedTree = true).fetchSemanticsNodes().size
+            val counts = compose.onAllNodesWithText(count).fetchSemanticsNodes().size
             assertEquals("${s.name}: song counts", 4 + if (s.countBelow) 3 else 0, counts)
             // Not written under the cover: TalkBack still gets the name.
             if (!s.nameBelow) {
