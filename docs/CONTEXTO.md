@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 1.9.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.0.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -39,7 +39,9 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   (la predeterminada «Kalena» = #3D7F7E); el icono, #3D7F7E sobre negro. El nombre «Kalena» es
   siempre la imagen oficial (`kalena_wordmark.png`), nunca una tipografía.
 - Con cada versión, añadir también su entrada en `docs/changelog.json` (tipo novedad / mejora /
-  correccion, fecha ISO): es el historial que se ve en la pantalla de actualización.
+  arreglo, fecha ISO): es el historial que se ve en la pantalla de actualización y en Perfil →
+  Actualizaciones (va dentro del APK). Desde 2.0.0 se muestra en dos bloques, «Novedades» (novedad y
+  mejora) y «Arreglos»: **cada versión se publica con sus Novedades y, si los hay, sus Arreglos**.
 - Subir la versión con cada cambio: pequeño +0.0.1; moderado, la última cifra al siguiente 5 o 0
   (1.0.1 → 1.0.5, 1.0.5 → 1.1.0); grande, siguiente «.0» de la cifra del medio (1.0.x → 1.1.0).
   Cada cifra va de 0 a 9.

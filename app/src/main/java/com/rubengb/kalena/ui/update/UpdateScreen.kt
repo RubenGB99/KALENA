@@ -77,7 +77,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubengb.kalena.data.update.AppUpdate
-import com.rubengb.kalena.data.update.ChangeKind
+import com.rubengb.kalena.data.update.ChangeBlock
 import com.rubengb.kalena.data.update.ChangelogItem
 import com.rubengb.kalena.data.update.ChangelogVersion
 import com.rubengb.kalena.data.update.UpdateManager
@@ -97,7 +97,7 @@ import java.util.Locale
  * "Hay una actualización disponible" (Móvil and Tablet): what changes from the installed
  * version to the new one, and the history of every version as a timeline (newest first, the
  * installed one marked, older ones under "Versiones anteriores"), each with its changes grouped
- * into Novedades, Mejoras and Correcciones. Download and install work as always (Android always
+ * into Novedades and Arreglos (older versions: their notes as they were, in one block). Download and install work as always (Android always
  * asks to confirm). On a phone everything scrolls in one column with the actions at the bottom;
  * on a wide screen the summary and actions sit on the left and the history on the right.
  */
@@ -344,7 +344,9 @@ private fun Summary(current: String, update: AppUpdate, history: List<ChangelogV
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = colors.textPrimary,
         )
-        val totals = ChangeKind.entries.map { kind -> kind to newer.sumOf { it.count(kind) } }.filter { it.second > 0 }
+        val totals = newer.flatMap { it.blocks() }.groupBy { it.kind }
+            .map { (kind, blocks) -> kind to blocks.sumOf { it.items.size } }
+            .sortedBy { it.first.ordinal }
         if (totals.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -368,26 +370,22 @@ private fun VersionPill(text: String, highlighted: Boolean) {
     )
 }
 
-private fun kindColor(kind: ChangeKind, accent: Color, hiRes: Color): Color = when (kind) {
-    ChangeKind.NEW -> accent
-    ChangeKind.IMPROVEMENT -> Color(0xFF4FB6A8)
-    ChangeKind.FIX -> hiRes
+private fun kindColor(kind: ChangeBlock.Kind, accent: Color, hiRes: Color): Color = when (kind) {
+    ChangeBlock.Kind.NEW -> accent
+    ChangeBlock.Kind.ALL -> Color(0xFF4FB6A8)
+    ChangeBlock.Kind.FIXES -> hiRes
 }
 
-private fun kindIcon(kind: ChangeKind): ImageVector = when (kind) {
-    ChangeKind.NEW -> Icons.Rounded.AutoAwesome
-    ChangeKind.IMPROVEMENT -> Icons.AutoMirrored.Rounded.TrendingUp
-    ChangeKind.FIX -> Icons.Rounded.Build
+private fun kindIcon(kind: ChangeBlock.Kind): ImageVector = when (kind) {
+    ChangeBlock.Kind.NEW -> Icons.Rounded.AutoAwesome
+    ChangeBlock.Kind.ALL -> Icons.AutoMirrored.Rounded.TrendingUp
+    ChangeBlock.Kind.FIXES -> Icons.Rounded.Build
 }
 
-private fun countLabel(kind: ChangeKind, n: Int): String = when (kind) {
-    ChangeKind.NEW -> if (n == 1) "1 novedad" else "$n novedades"
-    ChangeKind.IMPROVEMENT -> if (n == 1) "1 mejora" else "$n mejoras"
-    ChangeKind.FIX -> if (n == 1) "1 corrección" else "$n correcciones"
-}
+private fun countLabel(kind: ChangeBlock.Kind, n: Int): String = ChangeBlock(kind, List(n) { ChangelogItem("", "") }).label
 
 @Composable
-private fun CountChip(kind: ChangeKind, n: Int) {
+private fun CountChip(kind: ChangeBlock.Kind, n: Int) {
     val colors = Sonora.colors
     val tint = kindColor(kind, colors.accent, colors.hiRes)
     Row(
@@ -410,7 +408,7 @@ private sealed interface TimelineRow {
 
 /** Newest first; the installed version is marked; older ones go under "Versiones anteriores". */
 @Composable
-private fun Timeline(
+internal fun Timeline(
     history: List<ChangelogVersion>?,
     current: String,
     latest: String,
@@ -501,9 +499,7 @@ private fun VersionEntry(row: TimelineRow.Version, initiallyOpen: Boolean) {
                         if (row.installed) Badge("Instalada", Color(0xFF4FB6A8))
                     }
                     Text(
-                        listOfNotNull(dateLabel(v.date)).plus(
-                            ChangeKind.entries.mapNotNull { k -> v.count(k).takeIf { it > 0 }?.let { countLabel(k, it) } },
-                        ).joinToString(" · "),
+                        (listOfNotNull(dateLabel(v.date)) + v.blocks().map { it.label }).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                         maxLines = 2,
@@ -523,10 +519,7 @@ private fun VersionEntry(row: TimelineRow.Version, initiallyOpen: Boolean) {
                 exit = shrinkVertically(KalenaMotion.exit()) + fadeOut(KalenaMotion.exit()),
             ) {
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ChangeKind.entries.forEach { kind ->
-                        val items = v.changes.filter { it.kind == kind }
-                        if (items.isNotEmpty()) ChangeGroup(kind, items)
-                    }
+                    v.blocks().forEach { ChangeGroup(it.kind, it.items) }
                 }
             }
         }
@@ -547,9 +540,9 @@ private fun Badge(text: String, tint: Color) {
     )
 }
 
-/** One kind of change of a version; long lists show the first ones and "Mostrar todos (N)". */
+/** One block of changes of a version; long lists show the first ones and "Mostrar todos (N)". */
 @Composable
-private fun ChangeGroup(kind: ChangeKind, items: List<ChangelogItem>) {
+private fun ChangeGroup(kind: ChangeBlock.Kind, items: List<ChangelogItem>) {
     val colors = Sonora.colors
     val tint = kindColor(kind, colors.accent, colors.hiRes)
     var all by rememberSaveable(kind, items.size) { mutableStateOf(false) }
@@ -568,7 +561,7 @@ private fun ChangeGroup(kind: ChangeKind, items: List<ChangelogItem>) {
                 contentAlignment = Alignment.Center,
             ) { Icon(kindIcon(kind), contentDescription = null, tint = tint, modifier = Modifier.size(16.dp)) }
             Spacer(Modifier.width(10.dp))
-            Text(kind.plural, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(kind.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary, modifier = Modifier.weight(1f))
             Text("${items.size}", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         }
         Spacer(Modifier.height(8.dp))

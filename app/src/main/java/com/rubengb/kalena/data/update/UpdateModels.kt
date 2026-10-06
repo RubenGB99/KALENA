@@ -50,18 +50,43 @@ data class ChangelogVersion(
     val changes: List<ChangelogItem> = emptyList(),
 ) {
     fun count(kind: ChangeKind) = changes.count { it.kind == kind }
+
+    /**
+     * The changes as shown: from [UpdateRules.TWO_BLOCKS_FROM] on, «Novedades» (new things and
+     * improvements) and «Arreglos»; older versions keep their notes as they were, in one block.
+     */
+    fun blocks(): List<ChangeBlock> =
+        if (UpdateRules.compare(version, UpdateRules.TWO_BLOCKS_FROM) < 0) {
+            listOfNotNull(ChangeBlock(ChangeBlock.Kind.ALL, changes).takeIf { changes.isNotEmpty() })
+        } else {
+            listOf(
+                ChangeBlock(ChangeBlock.Kind.NEW, changes.filter { it.kind != ChangeKind.FIX }),
+                ChangeBlock(ChangeBlock.Kind.FIXES, changes.filter { it.kind == ChangeKind.FIX }),
+            ).filter { it.items.isNotEmpty() }
+        }
+}
+
+/** A group of changes of a version, as the history shows it. */
+data class ChangeBlock(val kind: Kind, val items: List<ChangelogItem>) {
+    enum class Kind(val title: String, val single: String, val plural: String) {
+        NEW("Novedades", "novedad", "novedades"),
+        FIXES("Arreglos", "arreglo", "arreglos"),
+        ALL("Cambios", "cambio", "cambios"),
+    }
+
+    val label: String get() = if (items.size == 1) "1 ${kind.single}" else "${items.size} ${kind.plural}"
 }
 
 @Serializable
 data class ChangelogItem(
-    /** "novedad", "mejora" or "correccion". */
+    /** "novedad", "mejora", "correccion" or "arreglo". */
     val type: String,
     val text: String,
 ) {
     val kind: ChangeKind
         get() = when (type.lowercase()) {
             "mejora" -> ChangeKind.IMPROVEMENT
-            "correccion", "corrección" -> ChangeKind.FIX
+            "correccion", "corrección", "arreglo" -> ChangeKind.FIX
             else -> ChangeKind.NEW
         }
 }
@@ -69,6 +94,9 @@ data class ChangelogItem(
 object UpdateRules {
     private val apkName = Regex("""^Kalena-(\d+(?:\.\d+)*)\.apk$""")
     const val CHANGELOG_ASSET = "kalena-changelog.json"
+
+    /** First version whose changes are shown as «Novedades» and «Arreglos». */
+    const val TWO_BLOCKS_FROM = "2.0.0"
     private const val NOTES_START = "<!-- kalena-notes -->"
     private const val NOTES_END = "<!-- /kalena-notes -->"
     private val buildMark = Regex("""<!--\s*kalena-build:\s*(\d+)\s*-->""")

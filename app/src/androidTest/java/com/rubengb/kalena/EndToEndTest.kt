@@ -409,6 +409,13 @@ class EndToEndTest {
             compose.onAllNodesWithContentDescription("Perfil")[0].performClick()
             screenshot("07_profile")
         }
+        ui("updates") {
+            compose.onAllNodesWithText("Actualizaciones")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Historial de versiones").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("07b_updates")
+            compose.onAllNodesWithContentDescription("Atrás")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Ajustes").fetchSemanticsNodes().isNotEmpty() }
+        }
         ui("settings") {
             compose.onAllNodesWithText("Ajustes")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Personalización", ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }

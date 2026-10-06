@@ -1,5 +1,8 @@
 package com.rubengb.kalena.update
 
+import com.rubengb.kalena.data.update.ChangeBlock
+import com.rubengb.kalena.data.update.ChangelogItem
+import com.rubengb.kalena.data.update.ChangelogVersion
 import com.rubengb.kalena.data.update.GithubAsset
 import com.rubengb.kalena.data.update.GithubRelease
 import com.rubengb.kalena.data.update.UpdateRules
@@ -53,5 +56,17 @@ class UpdateRulesTest {
         val body = "<!-- kalena-notes -->\nmodos de pantalla renovados; actualizaciones desde la app\n<!-- /kalena-notes -->\n\nCompilación automática."
         assertEquals(listOf("Modos de pantalla renovados", "Actualizaciones desde la app"), UpdateRules.notes(body))
         assertEquals(emptyList<String>(), UpdateRules.notes("Compilación automática."))
+    }
+
+    @Test
+    fun versionsFromTwoZeroShowNovedadesAndArreglos() {
+        val changes = listOf(ChangelogItem("novedad", "a"), ChangelogItem("mejora", "b"), ChangelogItem("corrección", "c"), ChangelogItem("arreglo", "d"))
+        val old = ChangelogVersion("1.9.5", changes = changes).blocks()
+        assertEquals(listOf(ChangeBlock.Kind.ALL), old.map { it.kind })
+        assertEquals(changes, old.single().items)
+        val new = ChangelogVersion("2.0.0", changes = changes).blocks()
+        assertEquals(listOf(ChangeBlock.Kind.NEW, ChangeBlock.Kind.FIXES), new.map { it.kind })
+        assertEquals(listOf("2 novedades", "2 arreglos"), new.map { it.label })
+        assertEquals(listOf(ChangeBlock.Kind.NEW), ChangelogVersion("2.1.0", changes = changes.take(1)).blocks().map { it.kind })
     }
 }

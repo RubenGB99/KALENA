@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.0.0",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Nueva fila «Actualizaciones» en tu perfil (Móvil, Tablet y Coche): muestra la versión instalada y su estado, con un punto cuando hay una versión nueva"
+        },
+        {
+          "type": "novedad",
+          "text": "Pantalla «Actualizaciones» con el botón «Buscar actualizaciones» (antes en Ajustes → Acerca de) y el historial de todas las versiones, que se ve también sin conexión; la última aparece desplegada y el resto se abren al tocarlas"
+        },
+        {
+          "type": "novedad",
+          "text": "Desde esta versión, los cambios de cada versión se agrupan en «Novedades» y «Arreglos»; las versiones anteriores muestran sus notas tal cual"
+        }
+      ]
+    },
+    {
       "version": "1.9.5",
       "date": "2026-10-06",
       "changes": [

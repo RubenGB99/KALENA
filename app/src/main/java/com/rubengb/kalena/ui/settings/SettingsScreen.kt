@@ -463,18 +463,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
                 SettingsCategory.ABOUT -> SettingsGroup("Kalena") {
                     SettingClick("Versión", BuildConfig.VERSION_NAME, onClick = {})
-                    val updateState by container.updates.state.collectAsStateWithLifecycle()
-                    SettingClick(
-                        "Buscar actualizaciones",
-                        when (val u = updateState) {
-                            com.rubengb.kalena.data.update.UpdateState.Checking -> "Comprobando…"
-                            com.rubengb.kalena.data.update.UpdateState.UpToDate -> "Tienes la última versión"
-                            is com.rubengb.kalena.data.update.UpdateState.Available -> "Versión ${u.update.version} disponible"
-                            is com.rubengb.kalena.data.update.UpdateState.Failed -> if (u.update == null) "No se pudo comprobar" else null
-                            else -> null
-                        },
-                        onClick = { container.updates.checkNow() },
-                    )
                     SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
                     // Temporary, while Kalena Recap is being built: what it would say so far.
                     var recapTest by remember { mutableStateOf(false) }

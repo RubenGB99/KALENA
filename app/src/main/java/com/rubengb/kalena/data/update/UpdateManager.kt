@@ -69,6 +69,10 @@ class UpdateManager(
     private val _visible = MutableStateFlow(false)
     val visible: StateFlow<Boolean> = _visible.asStateFlow()
 
+    /** The newest version found by the last check (also one skipped with «No recordar»). */
+    private val _latest = MutableStateFlow<AppUpdate?>(null)
+    val latest: StateFlow<AppUpdate?> = _latest.asStateFlow()
+
     private var checkedThisSession = false
     private var downloadJob: Job? = null
     private val dir get() = File(context.cacheDir, "updates")
@@ -82,6 +86,7 @@ class UpdateManager(
         cleanUp()
         scope.launch {
             val update = fetch() ?: return@launch
+            _latest.value = update
             if (settings.current.skippedUpdate == update.version) return@launch
             _state.value = UpdateState.Available(update)
             _visible.value = true
@@ -108,6 +113,7 @@ class UpdateManager(
         scope.launch {
             _state.value = UpdateState.Checking
             val result = runCatching { fetchOrThrow() }
+            result.onSuccess { _latest.value = it }
             _state.value = result.fold(
                 onSuccess = { it?.let(UpdateState::Available) ?: UpdateState.UpToDate },
                 onFailure = { UpdateState.Failed(null, "No se pudo comprobar si hay una versión nueva. Revisa la conexión e inténtalo más tarde.") },
@@ -135,6 +141,16 @@ class UpdateManager(
                 }
             }
         }.getOrNull()?.also { changelogCache[url] = it }
+    }
+
+    /**
+     * The history of versions that came inside this app (works without connection). Empty if it
+     * cannot be read.
+     */
+    suspend fun bundledChangelog(): Changelog = withContext(Dispatchers.IO) {
+        runCatching {
+            context.assets.open(UpdateRules.CHANGELOG_ASSET).bufferedReader().use { json.decodeFromString(Changelog.serializer(), it.readText()) }
+        }.getOrDefault(Changelog())
     }
 
     /** Shows the window for [update] (also used by the automated tests). */

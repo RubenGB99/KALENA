@@ -9,6 +9,8 @@ import kotlinx.serialization.Serializable
 /** [category] = a [com.rubengb.kalena.ui.settings.SettingsCategory] name, or null for the list of categories. */
 @Serializable data class SettingsRoute(val category: String? = null)
 @Serializable data object EqualizerRoute
+/** Perfil → «Actualizaciones»: state of the app and history of versions. */
+@Serializable data object UpdatesRoute
 @Serializable data class AlbumRoute(val id: String)
 @Serializable data class ArtistRoute(val id: String)
 @Serializable data class PlaylistRoute(val id: String)

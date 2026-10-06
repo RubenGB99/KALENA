@@ -62,6 +62,7 @@ class AppNavigator(
         }
     }
     override fun openEqualizer() = go(EqualizerRoute)
+    override fun openUpdates() = go(UpdatesRoute)
 
     /** "Identificar canción" opens as a page over the current screen; back returns exactly there. */
     fun openIdentify() {

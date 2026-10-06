@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +55,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -292,6 +295,8 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
                 ProfileAction(Icons.Rounded.Edit, "Cambiar nombre visible") { editingName = true }
                 HorizontalDivider(color = Sonora.colors.divider)
+                UpdatesAction { navigator.openUpdates() }
+                HorizontalDivider(color = Sonora.colors.divider)
                 ProfileAction(Icons.Rounded.Settings, "Ajustes") { navigator.openSettings() }
                 HorizontalDivider(color = Sonora.colors.divider)
                 ProfileAction(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión", danger = true) { confirmLogout = true }
@@ -336,6 +341,43 @@ private fun ProfileLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, modifier = Modifier.width(130.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textPrimary)
+    }
+}
+
+/** «Actualizaciones»: the installed version and its state, with a dot when a new one is out. */
+@Composable
+private fun UpdatesAction(onClick: () -> Unit) {
+    val updates = LocalAppContainer.current.updates
+    val state by updates.state.collectAsStateWithLifecycle()
+    val latest by updates.latest.collectAsStateWithLifecycle()
+    val current = updates.currentVersion
+    val newer = latest?.let { com.rubengb.kalena.data.update.UpdateRules.compare(it.version, current) > 0 } == true
+    val status = com.rubengb.kalena.ui.update.updateStatusText(state, latest, current)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box {
+            Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = Sonora.colors.textSecondary)
+            if (newer) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(9.dp).clip(CircleShape).background(Sonora.colors.accent)
+                        .semantics { contentDescription = "Hay una versión nueva" },
+                )
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Actualizaciones", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary)
+            Text(
+                listOfNotNull("Versión $current", status).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (newer) Sonora.colors.accent else Sonora.colors.textSecondary,
+            )
+        }
     }
 }
 

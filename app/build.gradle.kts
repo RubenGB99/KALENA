@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.9.5"
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -103,6 +103,16 @@ android {
         checkReleaseBuilds = false
     }
 }
+
+// The history of versions travels inside the app, so Perfil → Actualizaciones shows it offline
+// (the copy published next to the APK is only used to show what a new version brings).
+val bundleChangelog = tasks.register<Copy>("bundleChangelog") {
+    from(rootProject.file("docs/changelog.json"))
+    rename { "kalena-changelog.json" }
+    into(layout.buildDirectory.dir("generated/changelog"))
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/changelog"))
+tasks.named("preBuild") { dependsOn(bundleChangelog) }
 
 // Output files carry the app name and version (Kalena-2.0.5-release.apk…).
 base {

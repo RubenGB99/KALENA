@@ -331,7 +331,8 @@ fun MainScaffold(
     val destination = entry?.destination
     // Profile and settings are "about you / the app" screens: no mini-player there.
     val miniAllowed = destination?.hierarchy?.none {
-        it.hasRoute(ProfileRoute::class) || it.hasRoute(SettingsRoute::class) || it.hasRoute(EqualizerRoute::class)
+        it.hasRoute(ProfileRoute::class) || it.hasRoute(SettingsRoute::class) || it.hasRoute(EqualizerRoute::class) ||
+            it.hasRoute(UpdatesRoute::class)
     } ?: true
     val showMini = player.hasMedia && miniAllowed
     // Profile is a page of its own: no tab bar there, only its back arrow.
@@ -863,6 +864,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
+        screen<UpdatesRoute> { com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
         screen<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
         screen<ArtistRoute> { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }
         screen<PlaylistRoute> { PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding) }

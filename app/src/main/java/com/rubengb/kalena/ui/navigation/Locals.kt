@@ -20,6 +20,7 @@ interface Navigator {
     fun openSong(id: String)
     fun openSettings(category: String? = null)
     fun openEqualizer()
+    fun openUpdates() {}
     fun openPlayer()
     fun openLibrary(search: String? = null)
     fun openOffline()
