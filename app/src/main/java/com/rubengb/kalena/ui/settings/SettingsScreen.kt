@@ -429,6 +429,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
                     Divider()
+                    SettingSwitch("Nombre en las portadas de las playlists", "Escribe el nombre de la playlist sobre su portada. El logo de Kalena se mantiene siempre.", s.playlistCoverName, { v -> update { it.copy(playlistCoverName = v) } })
+                    Divider()
                     SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
                     }
                 }

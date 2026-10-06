@@ -80,6 +80,8 @@ fun DetailHero(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
+    // The name goes on the cover only while that option is on; otherwise it shows under it as usual.
+    val nameOnCover = titleOnCover && Sonora.visual.playlistCoverName
     Box(modifier.fillMaxWidth()) {
         ArtworkBackdrop(artwork, colors, height = if (wide) 400.dp else 520.dp, localPath = localCover)
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
@@ -108,7 +110,7 @@ fun DetailHero(
                     size = ArtSize.LARGE,
                     shape = if (circular) CircleShape else KalenaShapes.art,
                     placeholderIcon = placeholderIcon,
-                    mark = if (titleOnCover) CoverMark(title) else null,
+                    mark = if (titleOnCover) CoverMark(if (nameOnCover) title else null) else null,
                     monogram = monogram,
                 )
             }
@@ -120,7 +122,7 @@ fun DetailHero(
                     art(Modifier.size(260.dp))
                     Spacer(Modifier.width(28.dp))
                     Column(Modifier.weight(1f)) {
-                        HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges, titleOnCover)
+                        HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges, nameOnCover)
                         Spacer(Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
                     }
@@ -129,7 +131,7 @@ fun DetailHero(
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     art(Modifier.size(248.dp))
                     Spacer(Modifier.height(20.dp))
-                    HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges, titleOnCover)
+                    HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges, nameOnCover)
                     Spacer(Modifier.height(16.dp))
                     Row(
                         Modifier.fillMaxWidth(),

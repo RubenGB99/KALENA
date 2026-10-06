@@ -11,6 +11,10 @@
         {
           "type": "mejora",
           "text": "El nombre y el logo de Kalena quedan solo en las portadas de las playlists; los álbumes vuelven a su portada original, con el título debajo"
+        },
+        {
+          "type": "novedad",
+          "text": "Nueva opción en Ajustes → Apariencia para mostrar u ocultar el nombre en las portadas de las playlists (el logo de Kalena se mantiene)"
         }
       ]
     },

@@ -170,6 +170,8 @@ data class AppSettings(
     val dynamicBackground: Boolean = true,
     val glassIntensity: Float = 0.6f,
     val reduceMotion: Boolean = false,
+    /** Playlist covers show the playlist's name (the Kalena logo is always there). */
+    val playlistCoverName: Boolean = true,
     val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.RECENT_PLAYED,
     val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
     /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */

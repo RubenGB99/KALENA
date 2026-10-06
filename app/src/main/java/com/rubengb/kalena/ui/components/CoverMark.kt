@@ -43,6 +43,7 @@ private val LOGO_MIN_WIDTH = 36.dp
 
 @Composable
 internal fun CoverMarkOverlay(mark: CoverMark, round: Boolean) {
+    val showName = com.rubengb.kalena.ui.theme.Sonora.visual.playlistCoverName
     BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val w = maxWidth
         if (w < LOGO_MIN_WIDTH) return@BoxWithConstraints
@@ -62,7 +63,7 @@ internal fun CoverMarkOverlay(mark: CoverMark, round: Boolean) {
                 )
             )
         )
-        val title = mark.title?.takeIf { it.isNotBlank() && w >= TITLE_MIN_WIDTH }
+        val title = mark.title?.takeIf { it.isNotBlank() && w >= TITLE_MIN_WIDTH && showName }
         if (title != null) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.66f))))
             val fontSize = (w.value * 0.088f).coerceIn(12f, 30f).sp
