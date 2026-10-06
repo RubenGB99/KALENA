@@ -123,6 +123,18 @@ class EndToEndTest {
         waitFor(if (playing) "playback resumed" else "playback paused", 20_000) { container.player.state.value.isPlaying == playing }
     }
 
+
+    /** Taps the ear in the bar, as a user does, and checks that the screen opens (never closes the app). */
+    private fun openIdentify(shot: String) {
+        compose.onAllNodesWithContentDescription("Identificar canción")[0].performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Identificador no configurado").fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText("Kalena escuchará", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        screenshot(shot)
+        Log.i("SonoraE2E", "identify opened ($shot)")
+    }
+
     private fun endpointKind(): EndpointKind? = (container.endpoints.state.value as? ConnectionState.Connected)?.endpoint?.kind
 
     @Test
@@ -141,6 +153,9 @@ class EndToEndTest {
 
         ui("home") { compose.waitUntil(30_000) { compose.onAllNodesWithText("Tus mezclas").fetchSemanticsNodes().isNotEmpty() } }
         screenshot("02_home")
+        step("identify from home")
+        openIdentify("02b_identify")
+        compose.onAllNodesWithContentDescription("Inicio")[0].performClick()
 
         // ---- Navigate: Library → album → play
         step("library")
@@ -159,6 +174,29 @@ class EndToEndTest {
         Thread.sleep(3_000)
         assertTrue("position must advance", container.player.position.value > p0 + 1_500)
         screenshot("04_album_playing")
+        // ---- Identificar canción (AudD test phase): open it, save a dummy token and run one
+        // attempt. AudD rejects the dummy token (no credit used); the app must show an error,
+        // never close.
+        step("identify")
+        openIdentify("04b_identify_playing")
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("e2e-invalid-token")
+        compose.onNodeWithText("Guardar").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Kalena escuchará", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        screenshot("20_identify_idle")
+        shell("pm grant ${compose.activity.packageName} android.permission.RECORD_AUDIO")
+        step("identify start")
+        compose.onAllNodes(hasText("Identificar canción") and hasClickAction())[0].performClick()
+        val ends = listOf("Volver a intentar", "Token de AudD no válido", "No se ha encontrado la canción.", "Identificaciones agotadas")
+        compose.waitUntil(60_000) { ends.any { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() } }
+        Log.i("SonoraE2E", "identify ended with: ${ends.filter { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }}")
+        screenshot("21_identify_result")
+        Log.i("SonoraE2E", "identify record:\n" + runBlocking { container.recognitionTrialLog.export() })
+        runBlocking {
+            container.auddTokens.clear()
+            container.recognitionTrialLog.clear()
+        }
+
+        compose.onAllNodesWithContentDescription("Atrás")[0].performClick()
 
         // ---- Verified technical metadata
         step("quality")
@@ -441,30 +479,6 @@ class EndToEndTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Actualización disponible").fetchSemanticsNodes().isNotEmpty() }
             screenshot("18_update_window")
             compose.onAllNodesWithText("Más tarde")[0].performClick()
-        }
-
-        // ---- Identificar canción (AudD test phase): open it, save a dummy token and run one
-        // attempt. AudD rejects the dummy token (no credit used); the app must show an error,
-        // never close.
-        step("identify")
-        compose.onAllNodesWithContentDescription("Identificar canción")[0].performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Identificador no configurado").fetchSemanticsNodes().isNotEmpty() }
-        screenshot("19_identify_token")
-        compose.onAllNodes(hasSetTextAction())[0].performTextInput("e2e-invalid-token")
-        compose.onNodeWithText("Guardar").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Kalena escuchará", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        screenshot("20_identify_idle")
-        shell("pm grant ${compose.activity.packageName} android.permission.RECORD_AUDIO")
-        step("identify start")
-        compose.onAllNodes(hasText("Identificar canción") and hasClickAction())[0].performClick()
-        val ends = listOf("Volver a intentar", "Token de AudD no válido", "No se ha encontrado la canción.", "Identificaciones agotadas")
-        compose.waitUntil(60_000) { ends.any { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() } }
-        Log.i("SonoraE2E", "identify ended with: ${ends.filter { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }}")
-        screenshot("21_identify_result")
-        Log.i("SonoraE2E", "identify record:\n" + runBlocking { container.recognitionTrialLog.export() })
-        runBlocking {
-            container.auddTokens.clear()
-            container.recognitionTrialLog.clear()
         }
 
         // ---- Logout
