@@ -3,6 +3,7 @@ package com.rubengb.kalena.ui.identify
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rubengb.kalena.data.recognition.AuddTokenStore
+import com.rubengb.kalena.data.recognition.IdentifyHistory
 import com.rubengb.kalena.data.recognition.RecognitionError
 import com.rubengb.kalena.data.recognition.RecognitionState
 import com.rubengb.kalena.data.recognition.RecognitionTrialLog
@@ -42,6 +43,7 @@ class IdentifyViewModel(
     private val recognition: SongRecognitionService,
     private val tokens: AuddTokenStore,
     private val trialLog: RecognitionTrialLog,
+    private val history: IdentifyHistory,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<IdentifyUiState>(IdentifyUiState.Idle)
@@ -52,10 +54,14 @@ class IdentifyViewModel(
 
     val trialCount: StateFlow<Int> = trialLog.count
 
+    /** Songs already identified (no request needed to see them again). */
+    val historyItems: StateFlow<List<IdentifyHistory.Item>> = history.items
+
     private var job: Job? = null
 
     init {
         viewModelScope.launch { trialLog.load() }
+        viewModelScope.launch { safely { history.load() } }
     }
 
     /** Starts one identification (one request at most). Ignored while one is running. */
@@ -68,7 +74,10 @@ class IdentifyViewModel(
                     is RecognitionState.Listening -> IdentifyUiState.Listening(step.remainingMs)
                     RecognitionState.Identifying -> IdentifyUiState.Identifying
                     RecognitionState.NoMatch -> IdentifyUiState.NoMatch
-                    is RecognitionState.Found -> IdentifyUiState.Found(step.song, step.spotify)
+                    is RecognitionState.Found -> {
+                        safely { history.add(step.song, step.spotify.offeredUrl) }
+                        IdentifyUiState.Found(step.song, step.spotify)
+                    }
                     is RecognitionState.Failed -> when (step.error) {
                         RecognitionError.NOT_CONFIGURED -> IdentifyUiState.NotConfigured
                         RecognitionError.PERMISSION_DENIED -> IdentifyUiState.NeedsPermission()
@@ -104,6 +113,23 @@ class IdentifyViewModel(
             cancel()
             tokens.clear()
             _state.value = IdentifyUiState.Idle
+        }
+    }
+
+    fun removeFromHistory(item: IdentifyHistory.Item) {
+        viewModelScope.launch { safely { history.remove(item) } }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch { safely { history.clear() } }
+    }
+
+    /** The history is a convenience: a storage problem never breaks an identification. */
+    private suspend fun safely(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: java.io.IOException) {
+            // Ignored on purpose (see above).
         }
     }
 

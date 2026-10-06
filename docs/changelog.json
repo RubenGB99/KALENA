@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.5.5",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Historial en «Identificar canción»: las canciones identificadas quedan guardadas, con su enlace de Spotify, para no tener que identificarlas otra vez"
+        }
+      ]
+    },
+    {
       "version": "1.5.1",
       "date": "2026-10-06",
       "changes": [

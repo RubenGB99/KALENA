@@ -158,6 +158,9 @@ class AppContainer(private val app: Application) {
     val recognitionTrialLog by lazy {
         com.rubengb.kalena.data.recognition.RecognitionTrialLog(File(app.filesDir, "recognition/trial-log.jsonl"), json)
     }
+    val identifyHistory by lazy {
+        com.rubengb.kalena.data.recognition.IdentifyHistory(File(app.filesDir, "recognition/history.json"), json)
+    }
     val songRecognition by lazy {
         com.rubengb.kalena.data.recognition.SongRecognitionService(
             provider = com.rubengb.kalena.data.recognition.AuddRecognitionProvider(

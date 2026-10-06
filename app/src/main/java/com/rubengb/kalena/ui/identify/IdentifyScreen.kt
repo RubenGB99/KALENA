@@ -49,6 +49,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Hearing
@@ -59,7 +61,10 @@ import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -93,6 +98,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rubengb.kalena.data.recognition.IdentifyHistory
 import com.rubengb.kalena.data.recognition.RecognitionError
 import com.rubengb.kalena.data.recognition.RecognizedSong
 import com.rubengb.kalena.data.recognition.SpotifyCheck
@@ -120,11 +126,12 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val vm: IdentifyViewModel = viewModel {
-        IdentifyViewModel(container.songRecognition, container.auddTokens, container.recognitionTrialLog)
+        IdentifyViewModel(container.songRecognition, container.auddTokens, container.recognitionTrialLog, container.identifyHistory)
     }
     val rawState by vm.state.collectAsStateWithLifecycle()
     val configured by vm.configured.collectAsStateWithLifecycle()
     val trialCount by vm.trialCount.collectAsStateWithLifecycle()
+    val history by vm.historyItems.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Without a token there is nothing to start: the screen asks for it.
     val state = if (configured == false && (rawState is IdentifyUiState.Idle || rawState is IdentifyUiState.NotConfigured)) {
@@ -172,6 +179,10 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
             val body: @Composable (Modifier) -> Unit = { m ->
                 Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
                     Body(state, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken)
+                    if (history.isNotEmpty() && !state.isBusy()) {
+                        Spacer(Modifier.height(28.dp))
+                        HistorySection(history, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
+                    }
                     if (configured == true && !state.isBusy()) {
                         Spacer(Modifier.height(28.dp))
                         TrialSection(trialCount, export = vm::exportTrialLog, onClear = vm::clearTrialLog, onForgetToken = vm::forgetToken)
@@ -497,6 +508,105 @@ private fun ResultArtwork(url: String?) {
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+    }
+}
+
+/** Songs already identified: seen again without sending anything to the service. */
+@Composable
+private fun HistorySection(items: List<IdentifyHistory.Item>, onRemove: (IdentifyHistory.Item) -> Unit, onClear: () -> Unit) {
+    val colors = Sonora.colors
+    var confirmClear by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Canciones identificadas",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { confirmClear = true }) { Text("Borrar", color = colors.textSecondary) }
+        }
+        Spacer(Modifier.height(4.dp))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(KalenaShapes.container)
+                .background(colors.backgroundElevated)
+                .padding(vertical = 4.dp),
+        ) {
+            items.forEach { item -> HistoryRow(item, onRemove) }
+        }
+    }
+    if (confirmClear) {
+        ConfirmDialog(
+            title = "Borrar historial",
+            message = "Se borrarán todas las canciones identificadas de este dispositivo.",
+            confirmLabel = "Borrar",
+            onConfirm = onClear,
+            onDismiss = { confirmClear = false },
+        )
+    }
+}
+
+@Composable
+private fun HistoryRow(item: IdentifyHistory.Item, onRemove: (IdentifyHistory.Item) -> Unit) {
+    val colors = Sonora.colors
+    val context = LocalContext.current
+    val messenger = LocalMessenger.current
+    var menu by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(48.dp).clip(KalenaShapes.art).background(colors.divider), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(22.dp))
+            if (item.artworkUrl != null) {
+                coil.compose.AsyncImage(model = item.artworkUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(item.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(item.artist, item.album?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val url = item.spotifyUrl
+        if (url != null) {
+            IconButton(onClick = { SongLinkActions.open(context, url) }) {
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Abrir en Spotify", tint = colors.accent)
+            }
+        }
+        Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones", tint = colors.textSecondary)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                if (url != null) {
+                    DropdownMenuItem(
+                        text = { Text("Copiar enlace de Spotify") },
+                        leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+                        onClick = {
+                            menu = false
+                            SongLinkActions.copy(context, url)
+                            messenger.show("Enlace de Spotify copiado")
+                        },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("Quitar del historial") },
+                    leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                    onClick = {
+                        menu = false
+                        onRemove(item)
+                    },
+                )
+            }
         }
     }
 }
