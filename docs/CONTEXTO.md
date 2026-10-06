@@ -78,6 +78,12 @@ Resumen anual tipo «Wrapped», con diseño propio de Claude (no copiar el de Sp
   Kalena (`ListeningLog`, desde 1.8.5) compartido entre dispositivos por la cuenta de Jellyfin
   (`ListeningLogSync`). El plugin Playback Reporting está activo desde el 6/10/2026, pero el administrador
   es el hermano de Rubén: su API probablemente exige ser administrador, así que no se depende de él.
+  Confirmado por Rubén al revisar la nota de Jorge (6/10/2026): se sigue con el historial propio y el
+  nombre «Kalena Recap». Lo escuchado sin conexión se guarda y se sube al volver la conexión (1.9.0).
+- El Recap 2026 se presenta como **«tus últimos meses»** (hay datos desde el 6/10/2026); el año completo,
+  desde 2027.
+- Jorge (hermano de Rubén) propone cambios con notas en PDF hechas desde otra conversación; Rubén las
+  pasa aquí y decide. Su boceto de «Identificar canción» se aplicó en 2.1.0.
 - Acceso: icono en la cabecera de Inicio (arriba a la derecha), opción D: anillo de colores con la portada de
   la canción del año dentro y etiqueta del año, 64 dp; la portada sale **borrosa hasta ver el Recap entero**
   (se recuerda por año). Visible del 1 de diciembre al 15 de enero. Solo en vertical: Móvil, y en Tablet la

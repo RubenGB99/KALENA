@@ -5,7 +5,7 @@
 > publicaciones los sigue haciendo Rubén con su propia sesión de Claude Code. Desde esa otra
 > conversación no se cambia nada del repositorio ni se publica nada.
 >
-> Actualizado: 6 de octubre de 2026, versión 1.8.0.
+> Actualizado: 6 de octubre de 2026, versión 2.1.0.
 
 ## Qué es Kalena
 
@@ -33,10 +33,12 @@ tienda de Google Play.
   - Álbumes recientes, olvidados o por descubrir, favoritos, playlists y más.
   - Las secciones se pueden ocultar.
 - **Portadas de playlists:**
-  - Kalena dibuja encima el nombre y el logo (la K).
-  - El logo toma el color más vivo de cada portada.
+  - Kalena dibuja encima el logo (la K) y, según el ajuste, el nombre.
+  - El logo toma el color más vivo de cada portada, y la portada lleva un contorno fino de ese
+    color (en las vistas de cuadrícula, no en las listas).
   - El nombre es blanco, sobre una sombra oscura.
-  - El nombre se puede ocultar en Ajustes.
+  - Ajuste «Nombre de las playlists» con cuatro opciones: en la portada y debajo; en la portada con
+    las canciones debajo; solo en la portada; solo debajo.
   - Los álbumes no llevan ninguna marca.
 - **Artistas sin foto:** muestran sus iniciales sobre un degradado de color propio.
 - **Biblioteca:** varios modos de vista (listas, cuadrículas, tarjetas…) y orden de las playlists
@@ -47,11 +49,21 @@ tienda de Google Play.
   - Varios estilos de barra de progreso.
 - **Reproducción automática** (1.8.0): al acabarse la cola, sigue con canciones parecidas de la
   biblioteca, elegidas por Jellyfin, como el Autoplay de Spotify.
-- **Identificar canción** (en fase de prueba):
+- **Identificar canción** (en fase de prueba; solo Móvil y Tablet):
   - Escucha 10 segundos con el micrófono y reconoce la canción con el servicio AudD.
-  - Muestra el resultado con enlace a Spotify y una vista previa de unos 30 segundos.
-  - Guarda un historial, compartido entre el móvil y la tablet a través de la cuenta de Jellyfin.
+  - Rediseñada en 2.1.0: el círculo es el botón, con tres ondas a cada lado que se encienden
+    mientras escucha; en reposo, todo quieto.
+  - Muestra el resultado con portada grande, «Escuchar 30 s», «Abrir en Spotify» e «Identificar
+    otra canción».
+  - Guarda un historial agrupado por fechas, compartido entre el móvil y la tablet a través de la
+    cuenta de Jellyfin.
   - Nunca empieza a escuchar sola.
+- **Perfil → Actualizaciones:** versión instalada, estado, «Buscar actualizaciones» y el historial
+  de versiones (se ve sin conexión).
+- **Ajustes → Acerca de:** descripción, versión, créditos (Rubengb y Jorge Lion) y licencias de las
+  bibliotecas de código abierto. El servidor está en Ajustes → Conexión.
+- **Historial de escucha propio** (desde 1.8.5): base del Kalena Recap. Se guarda en cada
+  dispositivo, también sin conexión, y se comparte por la cuenta de Jellyfin.
 - **Sin conexión:** descargas, caché automática y letras guardadas.
 
 ## Cómo trabaja Rubén
@@ -65,7 +77,7 @@ Estas reglas importan si se proponen ideas:
 - **Versiones:**
   - Cada cambio sube la versión: pequeño +0.0.1, moderado al siguiente 5 o 0, grande al siguiente
     «.0».
-  - Cada versión tiene sus novedades en la pantalla de actualización.
+  - Cada versión se publica con sus «Novedades» y, si los hay, sus «Arreglos».
 - **Seguridad:**
   - Nada de contraseñas, tokens ni claves en el código, los registros o GitHub.
   - Conexiones por HTTPS y almacenamiento cifrado.
@@ -75,10 +87,14 @@ Estas reglas importan si se proponen ideas:
 
 ## Ideas y temas pendientes
 
-- **Resumen anual («Wrapped»):** falta decidir dos cosas.
-  - El nombre: «Tu año en Kalena», «Kalena Rewind» o «Resumen 2026».
-  - De dónde salen los datos: del historial de escucha guardado en el propio móvil, o del plugin
-    Playback Reporting de Jellyfin, que registra todo lo que se escucha en el servidor.
+- **Kalena Recap** (el resumen anual, como el Wrapped), decidido por Rubén:
+  - Nombre: «Kalena Recap».
+  - Datos: el historial de escucha propio de Kalena (desde 1.8.5), no el plugin Playback
+    Reporting. Solo cuenta lo escuchado ese año.
+  - El de 2026 se presentará como «tus últimos meses» (hay datos desde el 6 de octubre); el año
+    completo, desde 2027.
+  - Historias a pantalla completa, coloridas y distintas cada año; el diseño de 2026 está en
+    muestra para que Rubén lo apruebe.
 - **Identificar canción, prueba de AudD:**
   - Rubén va a probar 30–40 canciones y revisar los aciertos.
   - Hay pendiente un correo a AudD sobre licencia, privacidad y facturación.
