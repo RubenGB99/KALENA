@@ -55,7 +55,8 @@ fun KaraokeText(
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val feather = with(density) { 10.dp.toPx() }
+    // Short soft edge, inside the letter being sung only (see the draw below).
+    val feather = with(density) { 4.dp.toPx() }
     // The letters that are still to be sung sink in softly when the line becomes the current one.
     val appear = remember { Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(320, easing = KalenaMotion.Decelerate)) }
@@ -97,16 +98,17 @@ fun KaraokeText(
                             // Alpha always explicit: a measured letter keeps the paint alpha of
                             // its previous draw otherwise (the dim one), which darkened the letter
                             // being sung.
-                            right <= x -> drawText(g.layout, color = litColor, alpha = 1f, shadow = shadow)
-                            left >= x + feather -> drawText(g.layout, color = dimColor, alpha = 1f, shadow = Shadow.None)
+                            // Letters already sung are fully lit, letters not reached are dim; only
+                            // the letter being sung gets the soft edge, which trails the voice, so
+                            // nothing that has not been sung is ever lit, not even partly.
+                            g.start + g.layout.layoutInput.text.length <= f -> drawText(g.layout, color = litColor, alpha = 1f, shadow = shadow)
+                            g.start >= f || left >= x -> drawText(g.layout, color = dimColor, alpha = 1f, shadow = Shadow.None)
                             else -> drawText(
                                 g.layout,
                                 brush = Brush.horizontalGradient(
                                     listOf(litColor, dimColor),
-                                    // The soft edge runs ahead of the voice, so a finished
-                                    // word is fully lit while the next one has not started.
-                                    startX = x - left,
-                                    endX = x + feather - left,
+                                    startX = x - feather - left,
+                                    endX = x - left,
                                 ),
                                 alpha = 1f,
                                 shadow = shadow,

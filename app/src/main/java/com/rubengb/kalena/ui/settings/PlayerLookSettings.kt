@@ -106,7 +106,7 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     SettingSwitch(
         "Modo karaoke",
         "La línea que suena se ilumina palabra a palabra, en la letra completa y en la vista previa del reproductor. " +
-            "Exacto con letras sincronizadas palabra por palabra (Jellyfin 10.11+ o .lrc mejorado); con letras por líneas el avance es aproximado.",
+            "Solo con letras sincronizadas palabra por palabra (Jellyfin 10.11+ o .lrc mejorado); las sincronizadas por líneas se resaltan línea a línea.",
         s.lyricsKaraoke,
         { v -> update { it.copy(lyricsKaraoke = v) } },
         enabled = s.showLyrics,

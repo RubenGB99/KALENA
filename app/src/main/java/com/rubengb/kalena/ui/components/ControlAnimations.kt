@@ -7,6 +7,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -83,22 +87,25 @@ fun SkipIcon(next: Boolean, trigger: Int, tint: Color, modifier: Modifier = Modi
         progress.snapTo(0f)
         progress.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
     }
-    Canvas(modifier) {
+    // Drawn opaque and faded as a whole (one offscreen layer): where shapes overlap, a
+    // translucent tint would add up into brighter spots.
+    val solid = tint.copy(alpha = 1f)
+    Canvas(modifier.graphicsLayer { alpha = tint.alpha; compositingStrategy = CompositingStrategy.Offscreen }) {
         val u = size.minDimension / 24f
         val mirror = !next
         withTransform({ if (mirror) scale(-1f, 1f, pivot = center) }) {
             val a = progress.value
             // Bar (fixed).
-            drawRoundRect(tint, topLeft = Offset(16f * u, 6f * u), size = Size(2f * u, 12f * u), cornerRadius = CornerRadius(u, u))
+            drawRoundRect(solid, topLeft = Offset(16f * u, 6f * u), size = Size(2f * u, 12f * u), cornerRadius = CornerRadius(u, u))
             // Arrows never cross the bar: whatever passes it is clipped away.
             clipRect(right = 15.4f * u) {
                 if (a >= 1f) {
-                    drawArrow(tint, u, 0f, 1f, 1f)
+                    drawArrow(solid, u, 0f, 1f, 1f)
                 } else {
                     // Leaving: slides right into the bar, shrinking towards its tip.
-                    drawArrow(tint, u, dx = 3.6f * a, scale = 1f - a, alpha = 1f - a, pivotAtTip = true)
+                    drawArrow(solid, u, dx = 3.6f * a, scale = 1f - a, alpha = 1f - a, pivotAtTip = true)
                     // Arriving: grows in from the left.
-                    drawArrow(tint, u, dx = -5f * (1f - a), scale = a, alpha = a)
+                    drawArrow(solid, u, dx = -5f * (1f - a), scale = a, alpha = a)
                 }
             }
         }
@@ -122,12 +129,15 @@ private fun DrawScope.drawArrow(
         close()
     }
     val pivot = if (pivotAtTip) Offset(13.2f * u, 12f * u) else Offset(9.6f * u, 12f * u)
+    // Fill and outline overlap at the edges: drawn opaque in a layer that is faded as a whole.
+    drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint().apply { this.alpha = alpha }) }
     translate(left = dx * u) {
         scale(scale, scale, pivot = pivot) {
-            drawPath(path, color.copy(alpha = color.alpha * alpha), style = Fill)
-            drawPath(path, color.copy(alpha = color.alpha * alpha), style = Stroke(width = 1.6f * u, join = StrokeJoin.Round))
+            drawPath(path, color, style = Fill)
+            drawPath(path, color, style = Stroke(width = 1.6f * u, join = StrokeJoin.Round))
         }
     }
+    drawIntoCanvas { it.restore() }
 }
 
 /**
@@ -235,7 +245,9 @@ fun ShuffleIcon(enabled: Boolean, tint: Color, modifier: Modifier = Modifier) {
         progress.snapTo(0f)
         progress.animateTo(1f, tween(560, easing = FastOutSlowInEasing))
     }
-    Canvas(modifier) {
+    // Opaque strokes faded as a whole: where the arrows cross, a translucent tint would add up.
+    val solid = tint.copy(alpha = 1f)
+    Canvas(modifier.graphicsLayer { alpha = tint.alpha; compositingStrategy = CompositingStrategy.Offscreen }) {
         val u = size.minDimension / 24f
         val t = progress.value
         // 1 = crossed (resting), -1 = the two arrows straight and parallel (half-way).
@@ -243,8 +255,8 @@ fun ShuffleIcon(enabled: Boolean, tint: Color, modifier: Modifier = Modifier) {
         val push = kotlin.math.sin(Math.PI.toFloat() * t) * 1.6f
         val stroke = Stroke(width = 2f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = StrokeJoin.Round)
         // Arrow 1: from top-left to the right end at (12 + 5k); arrow 2 mirrors it.
-        drawShuffleArrow(tint, u, startY = 7f, endY = 12f + 5f * k, push = push, stroke = stroke)
-        drawShuffleArrow(tint, u, startY = 17f, endY = 12f - 5f * k, push = push, stroke = stroke)
+        drawShuffleArrow(solid, u, startY = 7f, endY = 12f + 5f * k, push = push, stroke = stroke)
+        drawShuffleArrow(solid, u, startY = 17f, endY = 12f - 5f * k, push = push, stroke = stroke)
     }
 }
 

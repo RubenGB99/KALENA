@@ -92,7 +92,8 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             textScale = settings.lyricsTextScale,
             reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
             highlight = settings.lyricsHighlight,
-            karaoke = settings.lyricsKaraoke,
+            // Karaoke only with real word timings: line-synced lyrics are never filled by estimate.
+            karaoke = settings.lyricsKaraoke && r.lyrics.sync == LyricsSync.WORD,
             positionNow = { container.player.currentPositionNow() },
             isPlaying = { container.player.state.value.isPlaying },
             onSeek = { container.player.seekTo(it) },
@@ -367,7 +368,8 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
             }
         }
     }
-    val karaoke = settings.lyricsKaraoke && l.sync != LyricsSync.NONE
+    // Karaoke only with real word timings (see the full lyrics): never an estimated fill.
+    val karaoke = settings.lyricsKaraoke && l.sync == LyricsSync.WORD
     // During an instrumental pause the preview shows the "•••" instead of the last line.
     val gaps = remember(l) { l.gaps() }
     val pause by remember(l) { derivedStateOf { Lyrics.gapAt(gaps, position) } }
