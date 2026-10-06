@@ -1,6 +1,8 @@
 package com.rubengb.kalena.data.recognition
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -91,7 +93,10 @@ class AuddRecognitionProvider(
         else -> ProviderAvailability.Ready
     }
 
-    override suspend fun identify(clip: AudioClip): ProviderResult {
+    // Network and parsing off the main thread (the answer is read where the call resumes).
+    override suspend fun identify(clip: AudioClip): ProviderResult = withContext(Dispatchers.IO) { send(clip) }
+
+    private suspend fun send(clip: AudioClip): ProviderResult {
         val target = endpoint.target() ?: return ProviderResult.Error(RecognitionError.NOT_CONFIGURED)
         val url = target.url.toHttpUrlOrNull()
         if (url == null || (requireHttps && !url.isHttps)) return ProviderResult.Error(RecognitionError.NOT_CONFIGURED)

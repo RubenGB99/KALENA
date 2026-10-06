@@ -242,7 +242,9 @@ private fun ListeningOrb(state: IdentifyUiState, onTap: () -> Unit) {
         Box(
             Modifier
                 .size(116.dp)
-                .liquidGlass(CircleShape, elevation = 12.dp)
+                // No live blur here: the screen is drawn inside the content that is itself the blur
+                // source (Haze does not allow one inside the other), so it uses the solid frosted tint.
+                .liquidGlass(CircleShape, state = null, elevation = 12.dp)
                 .clickable(enabled = canStart, role = Role.Button, onClickLabel = "Identificar canción", onClick = onTap),
             contentAlignment = Alignment.Center,
         ) {

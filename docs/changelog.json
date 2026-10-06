@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.5.1",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "correccion",
+          "text": "Kalena ya no se cierra al abrir «Identificar canción»"
+        }
+      ]
+    },
+    {
       "version": "1.5.0",
       "date": "2026-10-06",
       "changes": [
