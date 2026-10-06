@@ -464,28 +464,30 @@ fun MainScaffold(
                 )
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(gutter)) {
                     val fullWidth = maxWidth
+                    // The content is a rounded card framed exactly like the integrated player
+                    // panel: same top (under the status bar), same bottom and the same side margin,
+                    // so both line up. The bar and the mini-player float inside it.
                     Box(
                         Modifier
                             .fillMaxHeight()
                             .width(if (panelOpen) fullWidth - panelWidth else fullWidth)
-                            // With the panel, the content becomes a rounded surface of its own.
+                            // The card takes the system bars (so screens inside do not add them again).
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(if (panelOpen) WindowInsetsSides.Vertical + WindowInsetsSides.Start else WindowInsetsSides.Vertical + WindowInsetsSides.Horizontal))
+                            .padding(start = TABLET_SIDE_MARGIN, end = if (panelOpen) 0.dp else TABLET_SIDE_MARGIN, top = 8.dp, bottom = BAR_MARGIN)
                             .graphicsLayer {
-                                val t = panelMorph.value.coerceIn(0f, 1f)
-                                clip = t > 0f
-                                shape = RoundedCornerShape(topEnd = radius * t, bottomEnd = radius * t)
+                                clip = true
+                                shape = RoundedCornerShape(radius)
                             }
                             .background(Sonora.colors.background)
                             .drawWithContent {
                                 drawContent()
-                                val t = panelMorph.value.coerceIn(0f, 1f)
-                                if (t > 0f) {
-                                    val outline = RoundedCornerShape(topEnd = radius * t, bottomEnd = radius * t).createOutline(size, layoutDirection, this)
-                                    drawOutline(outline, divider.copy(alpha = divider.alpha * t), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                                }
+                                val outline = RoundedCornerShape(radius).createOutline(size, layoutDirection, this)
+                                drawOutline(outline, divider, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
                             },
                     ) {
-                        val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + BAR_HEIGHT + 16.dp)
-                        Box(Modifier.fillMaxSize().haze(hazeState).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                        // Measured from the card's bottom edge: the floating bar sits inside it.
+                        val bottomPadding = PaddingValues(bottom = TABLET_BAR_INSET + BAR_HEIGHT + 16.dp)
+                        Box(Modifier.fillMaxSize().haze(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
                     }
@@ -494,7 +496,7 @@ fun MainScaffold(
                             .align(Alignment.BottomStart)
                             .width(fullWidth - panelWidth * reserved)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                            .padding(start = 20.dp, end = 20.dp, bottom = BAR_MARGIN),
+                            .padding(start = TABLET_SIDE_MARGIN + 8.dp, end = if (panelOpen) 8.dp else TABLET_SIDE_MARGIN + 8.dp, bottom = BAR_MARGIN + TABLET_BAR_INSET),
                     ) {
                         OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                         // Tab bar (left half) and mini-player (right half). With the integrated
@@ -669,6 +671,12 @@ internal val BAR_HEIGHT = 64.dp
 
 /** Space between the content and the integrated player (Tablet), and the content's corner radius there. */
 private val PANEL_GAP = 8.dp
+
+/** Tablet: margin between the screen edge and the content card (same as the panel's end margin). */
+private val TABLET_SIDE_MARGIN = 12.dp
+
+/** Tablet: space between the bottom of the content card and the floating bar inside it. */
+private val TABLET_BAR_INSET = 10.dp
 private val PANEL_GAP_RADIUS = 24.dp
 
 /** Where the integrated player sits (Tablet): on the right, a gutter away from the content. */

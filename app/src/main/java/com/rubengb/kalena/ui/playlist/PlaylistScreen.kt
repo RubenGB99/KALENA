@@ -8,6 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -80,6 +85,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rubengb.kalena.data.settings.PlaylistSort
 
 class PlaylistViewModel(
     private val library: LibraryRepository,
@@ -182,6 +188,9 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
     val favorites by container.favorites.overrides.collectAsStateWithLifecycle()
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val toggleFavorite = rememberFavoriteToggler()
+    // The order chosen for this playlist stays until another one is chosen.
+    val sort by remember(playlistId) { container.playlistSort.sort(playlistId) }.collectAsStateWithLifecycle(null)
+    var sortMenu by remember { mutableStateOf(false) }
     var sheetSong by remember { mutableStateOf<Song?>(null) }
     var editing by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -224,6 +233,10 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             val playlist = detail.playlist
             val colors = rememberArtworkColors(playlist.artwork)
             val context = PlaybackContext(ContextType.PLAYLIST, playlist.id, playlist.name)
+            // What is shown (and played from the list) follows the chosen order; editing always
+            // works on the playlist's own order, which is the one saved in Jellyfin.
+            val currentSort = sort ?: PlaylistSort.CUSTOM
+            val songs = remember(detail.songs, currentSort, editing) { if (editing) detail.songs else currentSort.apply(detail.songs) }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
                 item(key = "hero") {
                     DetailHero(
@@ -293,8 +306,8 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                         }
                         },
                     ) {
-                        PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
-                        ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
+                        PlayButton(onClick = { container.player.play(songs, 0, context) }, enabled = songs.isNotEmpty())
+                        ShuffleButton(onClick = { container.player.play(songs, 0, context, shuffle = true) }, enabled = songs.isNotEmpty())
                     }
                 }
                 if (detail.songs.isEmpty()) {
@@ -302,17 +315,40 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                         EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».")
                     }
                 }
+                if (!editing && detail.songs.size > 1) {
+                    item(key = "sort") {
+                        Box(Modifier.padding(horizontal = 12.dp)) {
+                            TextButton(onClick = { sortMenu = true }) {
+                                Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(currentSort.label, color = Sonora.colors.textSecondary, style = MaterialTheme.typography.labelLarge)
+                            }
+                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                PlaylistSort.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option.label) },
+                                        trailingIcon = { if (option == currentSort) Icon(Icons.Rounded.Check, contentDescription = "Seleccionado", tint = Sonora.colors.accent) },
+                                        onClick = {
+                                            sortMenu = false
+                                            container.appScope.launch { container.playlistSort.set(playlist.id, option) }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 if (editing) {
                     item(key = "edit_hint") {
                         Text(
-                            "Modo edición: usa las flechas para reordenar o el botón para quitar. Los cambios se guardan en Jellyfin.",
+                            "Modo edición: se muestra el orden personalizado. Usa las flechas para reordenar o el botón para quitar. Los cambios se guardan en Jellyfin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Sonora.colors.textTertiary,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         )
                     }
                 }
-                itemsIndexed(detail.songs, key = { i, s -> "${s.playlistItemId ?: s.id}_$i" }) { index, song ->
+                itemsIndexed(songs, key = { i, s -> "${s.playlistItemId ?: s.id}_$i" }) { index, song ->
                     if (editing) {
                         EditableRow(
                             song = song,
@@ -326,7 +362,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                         val fav = favorites[song.id] ?: song.isFavorite
                         SongRow(
                             song = song,
-                            onClick = { container.player.play(detail.songs, index, context) },
+                            onClick = { container.player.play(songs, index, context) },
                             onMore = { sheetSong = song },
                             isCurrent = player.current?.id == song.id,
                             isPlaying = player.isPlaying,

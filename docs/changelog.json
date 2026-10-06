@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "1.6.5",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Ordenar las canciones de una playlist por orden personalizado, título, artista, álbum o añadidas recientemente; cada playlist recuerda el orden elegido"
+        },
+        {
+          "type": "mejora",
+          "text": "En Tablet, la ventana de contenido queda alineada con el reproductor integrado: mismos márgenes arriba, abajo y a los lados"
+        }
+      ]
+    },
+    {
       "version": "1.6.1",
       "date": "2026-10-06",
       "changes": [

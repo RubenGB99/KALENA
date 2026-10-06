@@ -158,6 +158,8 @@ class AppContainer(private val app: Application) {
     val recognitionTrialLog by lazy {
         com.rubengb.kalena.data.recognition.RecognitionTrialLog(File(app.filesDir, "recognition/trial-log.jsonl"), json)
     }
+    /** Order chosen for each playlist (kept until another is chosen). */
+    val playlistSort by lazy { com.rubengb.kalena.data.settings.PlaylistSortStore(app) }
     val identifyHistory by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistory(File(app.filesDir, "recognition/history.json"), json)
     }
