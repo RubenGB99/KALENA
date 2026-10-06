@@ -154,7 +154,24 @@ class EndToEndTest {
         ui("home") { compose.waitUntil(30_000) { compose.onAllNodesWithText("Tus mezclas").fetchSemanticsNodes().isNotEmpty() } }
         screenshot("02_home")
         step("identify from home")
+        // One song already in the history (as if identified before): shown without any request.
+        runBlocking {
+            container.identifyHistory.clear()
+            container.identifyHistory.add(
+                com.rubengb.kalena.data.recognition.RecognizedSong(title = "Ain't In LA", artist = "ADÉLA", album = "Ain't In LA"),
+                "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            )
+        }
         openIdentify("02b_identify")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Canciones identificadas").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodesWithText("Ain't In LA").fetchSemanticsNodes().isNotEmpty())
+        screenshot("02c_identify_history")
+        compose.onAllNodesWithContentDescription("Más opciones")[0].performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Quitar del historial").fetchSemanticsNodes().isNotEmpty() }
+        screenshot("02d_identify_history_menu")
+        compose.onNodeWithText("Quitar del historial").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Canciones identificadas").fetchSemanticsNodes().isEmpty() }
+        Log.i("SonoraE2E", "identify history shown and removed")
         compose.onAllNodesWithContentDescription("Inicio")[0].performClick()
 
         // ---- Navigate: Library → album → play
