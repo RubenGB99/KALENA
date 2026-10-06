@@ -143,7 +143,7 @@ private fun CarPlaylistCard(playlist: Playlist, modifier: Modifier, onClick: () 
             size = ArtSize.LARGE,
             shape = KalenaShapes.art,
             placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-            mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name),
+            mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name, outline = true),
         )
         Spacer(Modifier.height(8.dp))
         Text(

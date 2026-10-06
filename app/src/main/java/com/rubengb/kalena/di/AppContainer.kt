@@ -232,6 +232,7 @@ class AppContainer(private val app: Application) {
                 .distinctUntilChanged()
                 .collect { (active, connected) ->
                     if (!active) return@collect
+                    if (connected) launch { listeningLogSync.flush() }
                     users.restore()
                     if (connected) {
                         users.refresh()

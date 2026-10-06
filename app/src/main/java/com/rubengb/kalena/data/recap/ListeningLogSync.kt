@@ -33,12 +33,21 @@ class ListeningLogSync(
     private val serializer = ListSerializer(ListeningLog.Play.serializer())
     @Volatile private var lastUpload = 0L
     @Volatile private var indexed = false
+    /** Months with listens not uploaded yet (offline, or waiting for the next upload). */
+    private val pending = mutableSetOf<YearMonth>()
+    @Volatile private var flushedSinceStart = false
 
     /** Uploads this device's [month] (at most every few minutes unless [force]). */
     suspend fun upload(month: YearMonth, force: Boolean = false): Boolean = mutex.withLock {
         withContext(Dispatchers.IO) {
+            pending += month
             val now = System.currentTimeMillis()
             if (!force && now - lastUpload < UPLOAD_EVERY_MS) return@withContext true
+            val plays = log.month(month)
+            if (plays.isEmpty()) {
+                pending -= month
+                return@withContext true
+            }
             safely {
                 val userId = session.activeSession()?.userId ?: return@safely false
                 if (!indexed) {
@@ -53,14 +62,31 @@ class ListeningLogSync(
                 }
                 val id = entryId(device, month)
                 val prefs = api.displayPreferences(id, userId, CLIENT)
-                val parts = json.encodeToString(serializer, log.month(month)).chunked(PART_SIZE)
+                val parts = json.encodeToString(serializer, plays).chunked(PART_SIZE)
                 val custom = mapOf(KEY_PARTS to JsonPrimitive(parts.size.toString())) +
                     parts.mapIndexed { i, p -> "$KEY_PART$i" to JsonPrimitive(p) }
                 val ok = api.updateDisplayPreferences(id, userId, CLIENT, JsonObject(prefs + (CUSTOM to JsonObject(custom)))).isSuccessful
-                if (ok) lastUpload = now
+                if (ok) {
+                    lastUpload = now
+                    pending -= month
+                }
                 ok
             } ?: false
         }
+    }
+
+    /**
+     * Uploads what is still waiting: listens heard without connection (e.g. downloads in the car)
+     * or in the last minutes before the app closed. Called whenever the server becomes reachable;
+     * the first time after start-up it also covers this month and the previous one.
+     */
+    suspend fun flush() {
+        val months = mutex.withLock {
+            val now = YearMonth.now()
+            pending.toSet() + if (flushedSinceStart) emptySet() else setOf(now, now.minusMonths(1))
+        }
+        flushedSinceStart = true
+        months.forEach { upload(it, force = true) }
     }
 
     /**

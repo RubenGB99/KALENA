@@ -648,7 +648,7 @@ private fun PlaylistsTab(
                             placeholder = Icons.AutoMirrored.Rounded.QueueMusic,
                             onClick = { onOpen(LibraryTarget.Playlist(playlist.id)) },
                             offline = playlist.id in offline,
-                            mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name),
+                            mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name, outline = true),
                         ),
                         config.mode,
                     )

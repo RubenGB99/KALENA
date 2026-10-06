@@ -110,7 +110,7 @@ fun DetailHero(
                     size = ArtSize.LARGE,
                     shape = if (circular) CircleShape else KalenaShapes.art,
                     placeholderIcon = placeholderIcon,
-                    mark = if (titleOnCover) CoverMark(if (nameOnCover) title else null) else null,
+                    mark = if (titleOnCover) CoverMark(if (nameOnCover) title else null, outline = true) else null,
                     monogram = monogram,
                 )
             }

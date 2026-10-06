@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "1.9.0",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Las portadas de las playlists llevan un contorno fino del color más vivo de cada portada (el mismo que la K), para distinguirlas de un vistazo de los álbumes; en las listas, con la portada pequeña junto al nombre, no se dibuja"
+        },
+        {
+          "type": "mejora",
+          "text": "Lo que escuchas sin conexión (por ejemplo, descargas en el coche) se sube a tu historial del Kalena Recap en cuanto vuelve la conexión"
+        }
+      ]
+    },
+    {
       "version": "1.8.6",
       "date": "2026-10-06",
       "changes": [

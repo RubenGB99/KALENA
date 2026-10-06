@@ -1,7 +1,10 @@
 package com.rubengb.kalena.ui.components
 
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,12 +13,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
@@ -32,8 +38,10 @@ import androidx.compose.ui.unit.sp
  * when the cover is big enough to read it, the name at the bottom. Drawn by Kalena over the
  * picture (never baked into it), so it is sharp at any size and follows renames.
  * [title] = null shows only the logo (e.g. when the name is already drawn over the cover).
+ * [outline]: a thin border in the logo's colour around the cover, so playlists stand out from
+ * albums at a glance (on covers shown as tiles; not on small covers next to their title in a list).
  */
-data class CoverMark(val title: String?)
+data class CoverMark(val title: String?, val outline: Boolean = false)
 
 /** Below this width the name would not read: only the logo. */
 private val TITLE_MIN_WIDTH = 96.dp
@@ -47,10 +55,17 @@ internal fun CoverMarkOverlay(
     round: Boolean,
     /** Colour of the logo: the most vivid colour of each cover (the name stays white). */
     logoTint: Color = Color.White,
+    /** Shape of the cover, for the [CoverMark.outline]. */
+    shape: Shape = RectangleShape,
 ) {
     val showName = com.rubengb.kalena.ui.theme.Sonora.visual.playlistCoverName
     BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val w = maxWidth
+        if (mark.outline) {
+            // Inside the cover's edge (never reaching a neighbour), as thick as the cover is big.
+            val outline by animateColorAsState(logoTint, tween(400), label = "outline")
+            Box(Modifier.fillMaxSize().border((w * 0.011f).coerceIn(1.dp, 3.dp), outline.copy(alpha = 0.9f), shape))
+        }
         if (w < LOGO_MIN_WIDTH) return@BoxWithConstraints
         val wPx = constraints.maxWidth.toFloat()
         val inset = (w * 0.065f).coerceIn(4.dp, 18.dp)

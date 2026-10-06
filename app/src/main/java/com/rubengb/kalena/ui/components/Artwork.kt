@@ -119,6 +119,7 @@ fun Artwork(
                 mark,
                 round = shape == androidx.compose.foundation.shape.CircleShape,
                 logoTint = com.rubengb.kalena.ui.theme.logoTintOf(vibrant),
+                shape = shape,
             )
         }
     }

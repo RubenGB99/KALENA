@@ -120,7 +120,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 modifier.fillMaxWidth().then(clickable).padding(horizontal = 20.dp, vertical = if (compact) 5.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Art(Modifier.size(if (compact) 40.dp else 58.dp), artShape, ArtSize.SMALL)
+                Art(Modifier.size(if (compact) 40.dp else 58.dp), artShape, ArtSize.SMALL, mark = item.mark?.copy(outline = false))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.title, style = if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

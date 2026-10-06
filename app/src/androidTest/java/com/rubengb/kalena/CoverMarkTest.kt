@@ -61,7 +61,7 @@ class CoverMarkTest {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Artwork(null, null, Modifier.size(58.dp), ArtSize.SMALL, mark = CoverMark(playlist.name))
-                        Artwork(null, null, Modifier.size(140.dp), mark = CoverMark("Cuadrícula redonda"), shape = CircleShape)
+                        Artwork(null, null, Modifier.size(140.dp), mark = CoverMark("Cuadrícula redonda", outline = true), shape = CircleShape)
                     }
                     // Artists without a photo: their initials.
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

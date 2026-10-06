@@ -184,7 +184,7 @@ fun PlaylistCard(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             shape = KalenaShapes.art,
             placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-            mark = CoverMark(playlist.name),
+            mark = CoverMark(playlist.name, outline = true),
         )
         Spacer(Modifier.height(8.dp))
         Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
