@@ -5,7 +5,7 @@
 > publicaciones los sigue haciendo Rubén con su propia sesión de Claude Code. Desde esa otra
 > conversación no se cambia nada del repositorio ni se publica nada.
 >
-> Actualizado: 6 de octubre de 2026, versión 2.1.0.
+> Actualizado: 6 de octubre de 2026, versión 2.2.0.
 
 ## Qué es Kalena
 
@@ -17,7 +17,8 @@ tienda de Google Play.
   animaciones suaves.
 - **Modos de pantalla:** tres, independientes entre sí.
   - **Móvil:** en vertical.
-  - **Tablet:** en horizontal, con el reproductor integrado como panel lateral.
+  - **Tablet:** en horizontal, con el reproductor integrado como panel lateral. Las ventanas van
+    enmarcadas arriba y abajo, y el panel se cierra deslizándolo hacia abajo.
   - **Coche:** pantallas grandes y simples.
 - **Tecnología:** Kotlin, Jetpack Compose y Media3 (ExoPlayer). Se compila y publica sola en
   GitHub cuando se sube un cambio.

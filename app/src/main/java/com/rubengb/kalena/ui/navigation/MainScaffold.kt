@@ -463,17 +463,22 @@ fun MainScaffold(
                 )
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(gutter)) {
                     val fullWidth = maxWidth
-                    // The content and the integrated player are two windows side by side: both start
-                    // just under the status bar (top corners rounded) and run to the bottom edge of
-                    // the screen, edge to edge at the sides, with a thin gap between them. The bar and the
-                    // mini-player float inside the content window.
+                    // The content and the integrated player are two windows side by side, framed
+                    // the same at the top and at the bottom: they start just under the status bar
+                    // and end just above the gesture bar (which falls in the dark strip below them),
+                    // all corners rounded, edge to edge at the sides, with a thin gap between them.
+                    // The bar and the mini-player float inside the content window.
                     Box(
                         Modifier
                             .fillMaxHeight()
                             .width(if (panelOpen) fullWidth - panelWidth else fullWidth)
                             // The window takes the status bar (screens inside do not add it again).
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(if (panelOpen) WindowInsetsSides.Top + WindowInsetsSides.Start else WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                            .padding(top = TABLET_TOP_GAP)
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(
+                                    if (panelOpen) WindowInsetsSides.Vertical + WindowInsetsSides.Start else WindowInsetsSides.Vertical + WindowInsetsSides.Horizontal,
+                                ),
+                            )
+                            .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP)
                             .graphicsLayer {
                                 clip = true
                                 shape = TabletWindowShape
@@ -485,7 +490,8 @@ fun MainScaffold(
                                 drawOutline(outline, divider, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
                             },
                     ) {
-                        val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + BAR_HEIGHT + 16.dp)
+                        // The window already ends above the gesture bar.
+                        val bottomPadding = PaddingValues(bottom = BAR_MARGIN + BAR_HEIGHT + 16.dp)
                         Box(Modifier.fillMaxSize().haze(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
@@ -495,7 +501,8 @@ fun MainScaffold(
                             .align(Alignment.BottomStart)
                             .width(fullWidth - panelWidth * reserved)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                            .padding(start = TABLET_BAR_INSET, end = if (panelOpen) 8.dp else TABLET_BAR_INSET, bottom = BAR_MARGIN),
+                            // Same distance from the window's bottom edge as before from the screen's.
+                            .padding(start = TABLET_BAR_INSET, end = if (panelOpen) 8.dp else TABLET_BAR_INSET, bottom = BAR_MARGIN + TABLET_TOP_GAP),
                     ) {
                         OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                         // Tab bar (left half) and mini-player (right half). With the integrated
@@ -527,6 +534,10 @@ fun MainScaffold(
                         }
                     }
                     if (panelShown) {
+                        // Pulling the panel down (from the top of whatever scrolls in it) closes it
+                        // like its close button, with the same animation.
+                        val pullThreshold = with(density) { PULL_TO_CLOSE.toPx() }
+                        val pullToClose = remember(pullThreshold) { PullDownToClose(pullThreshold) { playerExpanded = false } }
                         Box(
                             panelModifier(panelWidth)
                                 .align(Alignment.TopEnd)
@@ -542,7 +553,7 @@ fun MainScaffold(
                             com.rubengb.kalena.ui.player.PlayerSidePanel(
                                 onClose = { playerExpanded = false },
                                 onFullScreen = { tabletFull = true },
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().nestedScroll(pullToClose),
                                 // Texts and controls appear in the second half (and leave first).
                                 contentAlpha = { ((panelMorph.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
                                 // While it moves, the travelling cover is the one shown.
@@ -674,23 +685,68 @@ private val PANEL_GAP = 8.dp
 /** Tablet: space between the screen edges and the tab bar / mini-player. */
 private val TABLET_BAR_INSET = 20.dp
 
-/** Tablet: space between the status bar and the top of both windows. */
+/** Tablet: space between the status bar and the top of both windows (and the same at the bottom). */
 private val TABLET_TOP_GAP = 4.dp
 
-/** Tablet windows: rounded at the top, running off the bottom edge of the screen. */
-internal val TabletWindowShape = RoundedCornerShape(
-    topStart = com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS,
-    topEnd = com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS,
-)
+/** Tablet windows: framed alike at the top and at the bottom, all corners rounded. */
+internal val TabletWindowShape = RoundedCornerShape(com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS)
 
 /** Where the integrated player sits (Tablet): on the right, a gutter away from the content. */
 @Composable
 private fun panelModifier(width: androidx.compose.ui.unit.Dp): Modifier = Modifier
     .fillMaxHeight()
     .width(width)
-    // Same frame as the content window: under the status bar, down to the bottom edge.
-    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
-    .padding(top = TABLET_TOP_GAP, start = PANEL_GAP)
+    // Same frame as the content window: under the status bar, above the gesture bar.
+    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+    .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP, start = PANEL_GAP)
+
+/** Tablet: how far the integrated player has to be pulled down (past the top of its content) to close. */
+private val PULL_TO_CLOSE = 96.dp
+
+/**
+ * Tablet: closes the integrated player when it is pulled down. Only what is left over once the
+ * content has scrolled counts, so the lyrics or the queue close it only from their very top; a
+ * quick flick down from there closes it too.
+ */
+private class PullDownToClose(
+    private val thresholdPx: Float,
+    private val onClose: () -> Unit,
+) : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    private var pulled = 0f
+
+    override fun onPostScroll(
+        consumed: androidx.compose.ui.geometry.Offset,
+        available: androidx.compose.ui.geometry.Offset,
+        source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+    ): androidx.compose.ui.geometry.Offset {
+        if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return androidx.compose.ui.geometry.Offset.Zero
+        if (available.y > 0f) {
+            pulled += available.y
+            if (pulled >= thresholdPx) {
+                pulled = 0f
+                onClose()
+            }
+            return androidx.compose.ui.geometry.Offset(0f, available.y)
+        }
+        if (consumed.y != 0f || available.y < 0f) pulled = 0f
+        return androidx.compose.ui.geometry.Offset.Zero
+    }
+
+    override suspend fun onPostFling(
+        consumed: androidx.compose.ui.unit.Velocity,
+        available: androidx.compose.ui.unit.Velocity,
+    ): androidx.compose.ui.unit.Velocity {
+        val flick = pulled > 0f && available.y > FLICK_TO_CLOSE
+        pulled = 0f
+        if (flick) onClose()
+        return androidx.compose.ui.unit.Velocity.Zero
+    }
+
+    private companion object {
+        /** Pixels per second of a downward flick that closes the panel. */
+        const val FLICK_TO_CLOSE = 1800f
+    }
+}
 
 /** Duration of the integrated player appearing / shrinking into the mini-player (Tablet). */
 private const val PANEL_SLIDE_MS = 340

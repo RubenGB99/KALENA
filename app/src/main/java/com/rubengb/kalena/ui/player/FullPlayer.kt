@@ -823,7 +823,7 @@ fun PlayerSidePanel(
         modifier
             // The full player grows out of this panel (and shrinks back into it).
             .onGloballyPositioned { morph.panelBounds = it.rectInRoot() }
-            // Rounded at the top like the content window next to it; it runs off the bottom edge.
+            // Framed like the content window next to it (all corners rounded).
             .clip(com.rubengb.kalena.ui.navigation.TabletWindowShape)
             .background(colors.dark),
     ) {

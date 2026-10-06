@@ -538,7 +538,17 @@ class EndToEndTest {
             screenshot("15e_tablet_player_full")
             compose.onAllNodesWithContentDescription("Ver como panel lateral")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Ver a pantalla completa").fetchSemanticsNodes().isNotEmpty() }
-            compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
+            screenshot("15f_tablet_frame")
+            // Pulling the panel down closes it, like its close button.
+            compose.onAllNodesWithContentDescription("Ver a pantalla completa")[0].performTouchInput {
+                swipeDown(startY = centerY, endY = centerY + 700f, durationMillis = 400)
+            }
+            compose.mainClock.advanceTimeBy(1_500)
+            val closed = runCatching {
+                compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Ver a pantalla completa").fetchSemanticsNodes().isEmpty() }
+            }.isSuccess
+            Log.i("SonoraE2E", "tablet panel closed by pulling down = $closed")
+            if (!closed) compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
         }
         ui("car mode") {
             // A few playlists so the car layout has something to show.

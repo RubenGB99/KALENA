@@ -1,6 +1,26 @@
 {
   "versions": [
     {
+      "version": "2.2.0",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "En Tablet, deslizar hacia abajo sobre el reproductor integrado lo cierra con la misma animación que su botón; en la letra o la cola, solo cuando están arriba del todo"
+        }
+      ]
+    },
+    {
+      "version": "2.1.5",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "En Tablet, las ventanas del contenido y del reproductor integrado se cierran también por abajo, con las mismas esquinas redondeadas y el mismo margen que arriba; la barra de gestos de Android queda en la franja oscura inferior"
+        }
+      ]
+    },
+    {
       "version": "2.1.0",
       "date": "2026-10-06",
       "changes": [
