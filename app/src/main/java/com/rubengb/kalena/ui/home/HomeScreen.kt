@@ -62,7 +62,6 @@ import com.rubengb.kalena.ui.components.EmptyState
 import com.rubengb.kalena.ui.components.ErrorState
 import com.rubengb.kalena.ui.components.LoadingState
 import com.rubengb.kalena.ui.components.HomeSkeleton
-import com.rubengb.kalena.ui.components.MixCard
 import com.rubengb.kalena.ui.components.PlaylistCard
 import com.rubengb.kalena.ui.components.SectionHeader
 import com.rubengb.kalena.ui.components.SongActionsSheet
@@ -141,16 +140,6 @@ fun HomeScreen(contentPadding: PaddingValues) {
                             container.player.play(songs, index, ctx)
                         }, onSongMore = { sheetSong = it }, navigatorAlbum = navigator::openAlbum, navigatorArtist = navigator::openArtist,
                             navigatorPlaylist = navigator::openPlaylist,
-                            onMix = { seed ->
-                                scope.launch {
-                                    when (val r = outcome { container.library.instantMix(seed.itemId) }) {
-                                        is Outcome.Success ->
-                                            if (r.value.isEmpty()) messenger.show("Jellyfin no ha podido generar esta mezcla")
-                                            else container.player.play(r.value, 0, PlaybackContext(ContextType.MIX, seed.itemId, seed.title))
-                                        is Outcome.Failure -> messenger.show(r.error.message)
-                                    }
-                                }
-                            },
                             onSeeAllPlaylists = { navigator.openLibrary() },
                             onPlayMix = playMix,
                             onQuick = { q ->
@@ -178,7 +167,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
     navigatorAlbum: (String) -> Unit,
     navigatorArtist: (String) -> Unit,
     navigatorPlaylist: (String) -> Unit,
-    onMix: (com.rubengb.kalena.data.repository.MixSeed) -> Unit,
     onSeeAllPlaylists: () -> Unit,
     onPlayMix: (SmartMix) -> Unit,
     onQuick: (QuickItem) -> Unit,
@@ -280,15 +268,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 Column {
                     SectionHeader(section.title)
                     Carousel(feed.recentlyAdded, key = { it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }, width = 180.dp) }
-                    Spacer(Modifier.height(16.dp))
-                }
-            }
-        }
-        HomeSection.MIXES -> if (feed.mixes.isNotEmpty()) {
-            item(key = "mixes") {
-                Column {
-                    SectionHeader(section.title, subtitle = "Generadas por Jellyfin a partir de tus artistas recientes")
-                    Carousel(feed.mixes, key = { it.itemId }) { MixCard(it, onClick = { onMix(it) }) }
                     Spacer(Modifier.height(16.dp))
                 }
             }

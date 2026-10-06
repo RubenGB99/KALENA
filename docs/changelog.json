@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.7.8",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Se quita de Inicio la sección «Mezclas de Jellyfin»"
+        }
+      ]
+    },
+    {
       "version": "1.7.7",
       "date": "2026-10-06",
       "changes": [

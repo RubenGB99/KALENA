@@ -69,7 +69,6 @@ enum class HomeSection(val title: String, val description: String? = null) {
     UNDISCOVERED("Aún por descubrir", "Álbumes con canciones que nunca has puesto"),
     DECADE("Viaje en el tiempo", "Una década al azar de tu biblioteca"),
     RECENTLY_ADDED("Añadido recientemente"),
-    MIXES("Mezclas de Jellyfin", "Mezclas instantáneas del servidor"),
     RECENT_ARTISTS("Artistas recientes"),
     MOST_PLAYED("Lo que más escuchas"),
     FAVORITES("Tus favoritos"),

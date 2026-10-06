@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rubengb.kalena.data.repository.MixSeed
 import com.rubengb.kalena.domain.model.Album
 import com.rubengb.kalena.domain.model.Artist
 import com.rubengb.kalena.domain.model.Playlist
@@ -219,29 +218,6 @@ fun SongCard(
         Spacer(Modifier.height(8.dp))
         Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
         Text(song.artistLine, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary)
-    }
-}
-
-/** Large "mix" tile with the artist image and a glass label. */
-@Composable
-fun MixCard(mix: MixSeed, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 156.dp) {
-    Column(
-        modifier = modifier
-            .width(width)
-            .combinedClickable(onClick = onClick, role = Role.Button)
-            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
-    ) {
-        Artwork(
-            ref = mix.artwork,
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = KalenaShapes.art,
-            placeholderIcon = Icons.Rounded.AutoAwesome,
-            size = ArtSize.MEDIUM,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(mix.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary)
     }
 }
 

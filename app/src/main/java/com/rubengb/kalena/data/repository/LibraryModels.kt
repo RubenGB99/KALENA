@@ -45,8 +45,6 @@ data class LibraryFilter(
     val isActive: Boolean get() = favoritesOnly || genre != null || year != null
 }
 
-data class MixSeed(val itemId: String, val title: String, val subtitle: String, val artwork: ArtworkRef?)
-
 /** A shortcut in the home "quick access" grid. */
 data class QuickItem(
     val id: String,
@@ -119,7 +117,6 @@ data class HomeFeed(
     val playlists: List<Playlist> = emptyList(),
     val mostPlayed: List<Song> = emptyList(),
     val rediscover: List<Album> = emptyList(),
-    val mixes: List<MixSeed> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = recentSongs.isEmpty() && recentlyAdded.isEmpty() && playlists.isEmpty() && rediscover.isEmpty() &&

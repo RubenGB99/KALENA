@@ -182,7 +182,6 @@ class LibraryRepository(
         val recentSongs = recent.map { it.toSong() }
         val recentAlbums = albumsOf(recentSongs, 16)
         val artists = recentArtists.map { it.toArtist() }
-        val mixSeeds = artists.take(4).map { MixSeed(it.id, "Mezcla: ${it.name}", "Mezcla instantánea de Jellyfin", it.artwork) }
         val playlistModels = playlists.map { it.toPlaylist(covers) }
         val randomAlbums = rediscover.map { it.toAlbum() }
         val favoriteSongModels = favoriteSongs.map { it.toSong() }
@@ -262,7 +261,6 @@ class LibraryRepository(
             playlists = playlistModels,
             mostPlayed = mostPlayedSongs,
             rediscover = randomAlbums.take(16),
-            mixes = mixSeeds,
         )
     }
 
