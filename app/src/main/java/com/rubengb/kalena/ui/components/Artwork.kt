@@ -108,7 +108,14 @@ fun Artwork(
                 },
             )
         }
-        if (mark != null) CoverMarkOverlay(mark, round = shape == androidx.compose.foundation.shape.CircleShape)
+        if (mark != null) {
+            // The area behind the logo and the name takes this cover's own colour.
+            val tone = com.rubengb.kalena.ui.theme.rememberArtworkColors(
+                ref,
+                localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref),
+            ).dominant
+            CoverMarkOverlay(mark, round = shape == androidx.compose.foundation.shape.CircleShape, tone = tone)
+        }
     }
 }
 

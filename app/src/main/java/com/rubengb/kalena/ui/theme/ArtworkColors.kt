@@ -43,14 +43,29 @@ private val paletteCache = LruCache<String, ArtworkColors>(120)
  * cached, and the returned colours animate smoothly when the artwork changes.
  */
 @Composable
-fun rememberArtworkColors(ref: ArtworkRef?): ArtworkColors {
+fun rememberArtworkColors(
+    ref: ArtworkRef?,
+    /** A cover kept on the device (e.g. a playlist's own picture) takes precedence over [ref]. */
+    localPath: String? = null,
+): ArtworkColors {
+    val local = localPath?.substringBefore('?')
+    val key = local?.let { "file:$localPath" } ?: ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
+    val data: Any? = local?.let { java.io.File(it) } ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, 96, it.type) }
+    return rememberColors(key, data)
+}
+
+/** Colours of a picture bundled with Kalena (e.g. a mood illustration). */
+@Composable
+fun rememberImageColors(@androidx.annotation.DrawableRes image: Int): ArtworkColors = rememberColors("res:$image", image)
+
+@Composable
+private fun rememberColors(key: String?, data: Any?): ArtworkColors {
     val context = LocalContext.current
-    val key = ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
     var target by remember(key) { mutableStateOf(key?.let { paletteCache.get(it) } ?: ArtworkColors.Default) }
     LaunchedEffect(key) {
-        if (ref == null || key == null || paletteCache.get(key) != null) return@LaunchedEffect
+        if (key == null || data == null || paletteCache.get(key) != null) return@LaunchedEffect
         val request = ImageRequest.Builder(context)
-            .data(JellyfinUrls.image(ref.itemId, ref.tag, 96, ref.type))
+            .data(data)
             .size(96)
             .allowHardware(false)
             .build()

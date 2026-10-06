@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.7.6",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "El fondo detrás del logo y del nombre en las portadas toma el color predominante de cada portada, como en Spotify"
+        }
+      ]
+    },
+    {
       "version": "1.7.5",
       "date": "2026-10-06",
       "changes": [
