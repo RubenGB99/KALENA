@@ -75,6 +75,7 @@ fun SonoraRoot(
             // The glass look is decided by the design and the theme (no user setting).
             glassIntensity = GLASS_INTENSITY,
             dynamicBackground = settings.dynamicBackground,
+            animatedCovers = settings.animatedCovers,
             reduceMotion = settings.reduceMotion || systemReduceMotion,
             playlistNames = settings.playlistNames,
         ),

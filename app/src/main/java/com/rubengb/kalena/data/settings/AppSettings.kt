@@ -178,6 +178,8 @@ data class AppSettings(
     val bitPerfect: Boolean = false,
     val theme: ThemeMode = ThemeMode.DARK,
     val dynamicBackground: Boolean = true,
+    /** Animated covers (animated WebP / GIF in Jellyfin) move on the big covers. */
+    val animatedCovers: Boolean = true,
     val glassIntensity: Float = 0.6f,
     val reduceMotion: Boolean = false,
     /** Where playlists show their name (the Kalena logo is always on the cover). */

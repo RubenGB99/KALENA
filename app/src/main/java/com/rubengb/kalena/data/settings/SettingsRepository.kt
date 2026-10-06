@@ -73,6 +73,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             bitPerfect = this[BIT_PERFECT] ?: d.bitPerfect,
             theme = enumOr(this[THEME], d.theme),
             dynamicBackground = this[DYNAMIC_BG] ?: d.dynamicBackground,
+            animatedCovers = this[ANIMATED_COVERS] ?: d.animatedCovers,
             // Up to 1.9.0 a switch: on = name on the cover (and under it), off = only under it.
             playlistNames = enumOr(
                 this[PLAYLIST_NAMES],
@@ -149,6 +150,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[BIT_PERFECT] = s.bitPerfect
         this[THEME] = s.theme.name
         this[DYNAMIC_BG] = s.dynamicBackground
+        this[ANIMATED_COVERS] = s.animatedCovers
         this[PLAYLIST_NAMES] = s.playlistNames.name
         this[GLASS] = s.glassIntensity
         this[REDUCE_MOTION] = s.reduceMotion
@@ -220,6 +222,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val BIT_PERFECT = booleanPreferencesKey("bit_perfect")
         val THEME = stringPreferencesKey("theme")
         val DYNAMIC_BG = booleanPreferencesKey("dynamic_background")
+        val ANIMATED_COVERS = booleanPreferencesKey("animated_covers")
         val LEGACY_PLAYLIST_COVER_NAME = booleanPreferencesKey("playlist_cover_name")
         val PLAYLIST_NAMES = stringPreferencesKey("playlist_names")
         val GLASS = floatPreferencesKey("glass_intensity")

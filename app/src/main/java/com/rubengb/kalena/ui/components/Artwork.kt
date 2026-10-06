@@ -67,7 +67,7 @@ fun Artwork(
 ) {
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
-    val animatedUrl = if (animate && !reduceMotion && ref != null && localPath == null && Build.VERSION.SDK_INT >= 28) {
+    val animatedUrl = if (animate && !reduceMotion && Sonora.visual.animatedCovers && ref != null && localPath == null && Build.VERSION.SDK_INT >= 28) {
         val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.animatedCovers
         androidx.compose.runtime.produceState<String?>(null, ref) { value = covers.animatedUrl(ref) }.value
     } else null

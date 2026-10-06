@@ -435,6 +435,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
                     Divider()
+                    SettingSwitch("Portadas animadas", "Si la portada de un álbum o una playlist es animada, se mueve en el reproductor y en su cabecera. Apagado, se ven fijas.", s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
+                    Divider()
                     SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios. El logo de Kalena se mantiene siempre.")
                     Divider()
                     SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
