@@ -133,6 +133,23 @@ interface JellyfinApi {
 
     // ---- Lyrics ----
 
+    // ---- Per-user storage of a client's own data (the identified-songs history)
+
+    @GET("DisplayPreferences/{id}")
+    suspend fun displayPreferences(
+        @Path("id") id: String,
+        @Query("userId") userId: String,
+        @Query("client") client: String,
+    ): kotlinx.serialization.json.JsonObject
+
+    @POST("DisplayPreferences/{id}")
+    suspend fun updateDisplayPreferences(
+        @Path("id") id: String,
+        @Query("userId") userId: String,
+        @Query("client") client: String,
+        @Body body: kotlinx.serialization.json.JsonObject,
+    ): Response<Unit>
+
     @GET("Audio/{id}/Lyrics")
     suspend fun lyrics(@Path("id") id: String): LyricDto
 

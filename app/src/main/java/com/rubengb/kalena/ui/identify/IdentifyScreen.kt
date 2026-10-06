@@ -77,6 +77,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -114,6 +115,7 @@ import com.rubengb.kalena.ui.theme.KalenaShapes
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.liquidGlass
 import kotlinx.coroutines.launch
+import androidx.lifecycle.repeatOnLifecycle
 
 /**
  * "Identificar canción": on the user's request, listens about 10 seconds with the microphone
@@ -128,7 +130,13 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val vm: IdentifyViewModel = viewModel {
-        IdentifyViewModel(container.songRecognition, container.auddTokens, container.recognitionTrialLog, container.identifyHistory)
+        IdentifyViewModel(
+            container.songRecognition,
+            container.auddTokens,
+            container.recognitionTrialLog,
+            container.identifyHistory,
+            syncHistory = { container.appScope.launch { container.identifyHistorySync.sync() } },
+        )
     }
     val rawState by vm.state.collectAsStateWithLifecycle()
     val configured by vm.configured.collectAsStateWithLifecycle()
@@ -159,9 +167,20 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) preview.stop()
+            // Back on screen: bring in what the other devices identified meanwhile.
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) vm.refreshHistory()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // While the screen is on view, a song identified on the other device shows up within half a minute.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                kotlinx.coroutines.delay(HISTORY_REFRESH_MS)
+                vm.refreshHistory()
+            }
+        }
     }
 
     /** The user's explicit action: asks for the microphone first if needed, then listens. */
@@ -738,3 +757,6 @@ private fun Context.findActivity(): Activity? {
     }
     return null
 }
+
+/** How often the history is brought up to date with the other devices while the screen is shown. */
+private const val HISTORY_REFRESH_MS = 30_000L

@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "1.7.5",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "El historial de canciones identificadas se comparte entre tus dispositivos (móvil y tablet) a través de tu cuenta de Jellyfin, con su vista previa y enlace de Spotify"
+        },
+        {
+          "type": "mejora",
+          "text": "Quitar una canción o vaciar el historial también se aplica en tus otros dispositivos"
+        }
+      ]
+    },
+    {
       "version": "1.7.1",
       "date": "2026-10-06",
       "changes": [

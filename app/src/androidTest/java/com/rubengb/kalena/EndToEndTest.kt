@@ -69,6 +69,41 @@ class EndToEndTest {
 
     private fun step(name: String) = Log.i("SonoraE2E", "STEP: $name")
 
+    /**
+     * The identified-songs history travels through the real Jellyfin: this device uploads it,
+     * a second device (another history file) receives it, and a full history (200 songs with
+     * long links) fits in the user's account.
+     */
+    private fun historySyncThroughJellyfin() = runBlocking {
+        step("identify history sync")
+        val c = container
+        assertTrue("history uploaded", c.identifyHistorySync.sync())
+        val dir = java.io.File(compose.activity.cacheDir, "e2e-other-device").apply { deleteRecursively() }
+        val otherDevice = com.rubengb.kalena.data.recognition.IdentifyHistory(java.io.File(dir, "history.json"), c.json)
+        assertTrue("history downloaded", com.rubengb.kalena.data.recognition.IdentifyHistorySync(c.api, c.sessionManager, otherDevice, c.json).sync())
+        assertTrue("other device sees the song", otherDevice.items.value.any { it.title == "Ain't In LA" })
+        // Capacity, in a separate entry so the real history is not touched.
+        val full = com.rubengb.kalena.data.recognition.IdentifyHistory(java.io.File(dir, "full.json"), c.json)
+        full.mergeWith(
+            com.rubengb.kalena.data.recognition.IdentifyHistory.Snapshot(
+                items = (1..200).map { i ->
+                    com.rubengb.kalena.data.recognition.IdentifyHistory.Item(
+                        time = i.toLong(), title = "Canción de prueba número $i", artist = "Artista $i", album = "Álbum $i",
+                        artworkUrl = "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/aa/bb/cc/aabbcc-$i/cover.jpg/1000x1000bb.jpg",
+                        isrc = "ESX0124000%02d".format(i % 100) + i,
+                        spotifyUrl = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKU$i",
+                        previewUrl = "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2a/c5/8e/$i/mzaf_15145928605517237933.plus.aac.p.m4a",
+                    )
+                },
+            )
+        )
+        assertTrue("full history uploaded", com.rubengb.kalena.data.recognition.IdentifyHistorySync(c.api, c.sessionManager, full, c.json, prefsId = "kalena-e2e-capacity").sync())
+        val readBack = com.rubengb.kalena.data.recognition.IdentifyHistory(java.io.File(dir, "readback.json"), c.json)
+        assertTrue("full history read back", com.rubengb.kalena.data.recognition.IdentifyHistorySync(c.api, c.sessionManager, readBack, c.json, prefsId = "kalena-e2e-capacity").sync())
+        assertEquals(200, readBack.items.value.size)
+        Log.i("SonoraE2E", "identify history synced through Jellyfin (200 songs fit)")
+    }
+
     private fun waitFor(what: String, timeoutMs: Long = 30_000, condition: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) {
@@ -169,6 +204,7 @@ class EndToEndTest {
                 "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
             )
         }
+        historySyncThroughJellyfin()
         openIdentify("02b_identify")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Canciones identificadas").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(compose.onAllNodesWithText("Ain't In LA").fetchSemanticsNodes().isNotEmpty())

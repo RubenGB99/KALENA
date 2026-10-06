@@ -45,6 +45,8 @@ class IdentifyViewModel(
     private val tokens: AuddTokenStore,
     private val trialLog: RecognitionTrialLog,
     private val history: IdentifyHistory,
+    /** Shares the history with the user's other devices; runs outside this screen's lifetime. */
+    private val syncHistory: () -> Unit = {},
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<IdentifyUiState>(IdentifyUiState.Idle)
@@ -66,8 +68,14 @@ class IdentifyViewModel(
 
     init {
         viewModelScope.launch { safely { trialLog.load() } }
-        viewModelScope.launch { safely { history.load() } }
+        viewModelScope.launch {
+            safely { history.load() }
+            syncHistory()
+        }
     }
+
+    /** Brings in what the user's other devices identified or removed (screen shown again). */
+    fun refreshHistory() = syncHistory()
 
     /** Starts one identification (one request at most). Ignored while one is running. */
     fun start() {
@@ -93,6 +101,7 @@ class IdentifyViewModel(
                 RecognitionState.NoMatch -> IdentifyUiState.NoMatch
                 is RecognitionState.Found -> {
                     safely { history.add(step.song, step.spotify.offeredUrl) }
+                    syncHistory()
                     IdentifyUiState.Found(step.song, step.spotify)
                 }
                 is RecognitionState.Failed -> when (step.error) {
@@ -140,11 +149,17 @@ class IdentifyViewModel(
     }
 
     fun removeFromHistory(item: IdentifyHistory.Item) {
-        viewModelScope.launch { safely { history.remove(item) } }
+        viewModelScope.launch {
+            safely { history.remove(item) }
+            syncHistory()
+        }
     }
 
     fun clearHistory() {
-        viewModelScope.launch { safely { history.clear() } }
+        viewModelScope.launch {
+            safely { history.clear() }
+            syncHistory()
+        }
     }
 
     /** History, record and token storage are conveniences: a storage problem never closes the app. */
