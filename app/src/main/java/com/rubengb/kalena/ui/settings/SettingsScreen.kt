@@ -302,6 +302,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         onClick = { dialog = Dialog.MODE },
                         enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
                     )
+                    Divider()
+                    SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
                     if (wan != null && !wan.isHttps) {
                         SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
                     }
@@ -462,8 +464,22 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 }
 
                 SettingsCategory.ABOUT -> SettingsGroup("Kalena") {
+                    Text(
+                        ABOUT_DESCRIPTION,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Sonora.colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                    )
+                    Divider()
                     SettingClick("Versión", BuildConfig.VERSION_NAME, onClick = {})
-                    SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+                    Divider()
+                    var credits by remember { mutableStateOf(false) }
+                    SettingClick("Créditos", "Rubengb y Jorge Lion", onClick = { credits = true })
+                    if (credits) CreditsSheet(onDismiss = { credits = false })
+                    Divider()
+                    var licenses by remember { mutableStateOf(false) }
+                    SettingClick("Licencias", "Bibliotecas de código abierto", onClick = { licenses = true })
+                    if (licenses) LicensesSheet(onDismiss = { licenses = false })
                     // Temporary, while Kalena Recap is being built: what it would say so far.
                     var recapTest by remember { mutableStateOf(false) }
                     SettingClick("Kalena Recap (pruebas)", "Ver lo registrado este año", onClick = { recapTest = true })

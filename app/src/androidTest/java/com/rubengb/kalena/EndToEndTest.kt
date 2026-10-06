@@ -424,6 +424,19 @@ class EndToEndTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Guardar letras en el dispositivo").fetchSemanticsNodes().isNotEmpty() }
             screenshot("13_settings_lyrics")
         }
+        ui("about") {
+            compose.onAllNodesWithContentDescription("Atrás")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Acerca de").fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodesWithText("Acerca de")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Licencias").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("13b_settings_about")
+            compose.onAllNodesWithText("Licencias")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Apache", substring = true).fetchSemanticsNodes().isNotEmpty() }
+            Log.i("SonoraE2E", "licences listed: ${compose.onAllNodesWithText("Licen", substring = true).fetchSemanticsNodes().size} rows with a licence on screen")
+            screenshot("13c_licenses")
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+        }
         ui("home again") {
             compose.onAllNodesWithContentDescription("Inicio")[0].performClick()
             screenshot("08_home_playing")

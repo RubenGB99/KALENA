@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.0.0"
+        versionName = "2.0.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -113,6 +113,60 @@ val bundleChangelog = tasks.register<Copy>("bundleChangelog") {
 }
 android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/changelog"))
 tasks.named("preBuild") { dependsOn(bundleChangelog) }
+
+// Licences of the open-source libraries inside the app (Ajustes → Acerca de → Licencias), worked
+// out at build time from the app's dependencies and their Maven POMs (following parent POMs when
+// the licence is declared there): never written by hand.
+val generateLicenses = tasks.register("generateLicenses") {
+    val outDir = layout.buildDirectory.dir("generated/licenses")
+    inputs.file(rootProject.file("gradle/libs.versions.toml"))
+    inputs.file(project.file("build.gradle.kts"))
+    outputs.dir(outDir)
+    doLast {
+        fun pom(group: String, module: String, version: String): org.w3c.dom.Element? {
+            val file = dependencies.createArtifactResolutionQuery()
+                .forModule(group, module, version)
+                .withArtifacts(org.gradle.maven.MavenModule::class.java, org.gradle.maven.MavenPomArtifact::class.java)
+                .execute()
+                .resolvedComponents
+                .flatMap { it.getArtifacts(org.gradle.maven.MavenPomArtifact::class.java) }
+                .filterIsInstance<org.gradle.api.artifacts.result.ResolvedArtifactResult>()
+                .firstOrNull()?.file ?: return null
+            return runCatching {
+                javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+            }.getOrNull()
+        }
+        fun org.w3c.dom.Element.child(name: String): org.w3c.dom.Element? =
+            (0 until childNodes.length).map { childNodes.item(it) }.filterIsInstance<org.w3c.dom.Element>().firstOrNull { it.tagName == name }
+        fun org.w3c.dom.Element.children(name: String): List<org.w3c.dom.Element> =
+            (0 until childNodes.length).map { childNodes.item(it) }.filterIsInstance<org.w3c.dom.Element>().filter { it.tagName == name }
+        fun org.w3c.dom.Element.text(name: String): String? = child(name)?.textContent?.trim()?.takeIf { it.isNotEmpty() }
+
+        val modules = configurations.getByName("releaseRuntimeClasspath").incoming.resolutionResult.allComponents
+            .mapNotNull { it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+            .distinctBy { "${it.group}:${it.module}" }
+        val libraries = modules.map { id ->
+            var element = pom(id.group, id.module, id.version)
+            val name = element?.text("name")?.takeUnless { it.startsWith("\${") } ?: id.module
+            var licenses = emptyList<Map<String, String?>>()
+            var depth = 0
+            while (element != null && depth < 4) {
+                licenses = element.child("licenses")?.children("license").orEmpty()
+                    .mapNotNull { l -> l.text("name")?.let { mapOf("name" to it, "url" to l.text("url")) } }
+                if (licenses.isNotEmpty()) break
+                val parent = element.child("parent") ?: break
+                element = pom(parent.text("groupId") ?: break, parent.text("artifactId") ?: break, parent.text("version") ?: break)
+                depth++
+            }
+            mapOf("name" to name, "id" to "${id.group}:${id.module}", "version" to id.version, "licenses" to licenses)
+        }.sortedBy { (it["name"] as String).lowercase() }
+        val out = outDir.get().file("kalena-licenses.json").asFile
+        out.parentFile.mkdirs()
+        out.writeText(groovy.json.JsonOutput.toJson(libraries))
+    }
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/licenses"))
+tasks.named("preBuild") { dependsOn(generateLicenses) }
 
 // Output files carry the app name and version (Kalena-2.0.5-release.apk…).
 base {

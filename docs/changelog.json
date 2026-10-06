@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.0.5",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "«Acerca de» renovado: descripción de Kalena, versión, créditos (Rubengb y Jorge Lion, las ilustraciones de los estados de ánimo, Jellyfin y AudD) y las licencias de las bibliotecas de código abierto que usa la app"
+        },
+        {
+          "type": "mejora",
+          "text": "El nombre del servidor pasa de «Acerca de» al apartado «Conexión» de Ajustes"
+        }
+      ]
+    },
+    {
       "version": "2.0.0",
       "date": "2026-10-06",
       "changes": [
