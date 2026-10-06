@@ -51,7 +51,9 @@ class MoodCardsTest {
         }
         compose.waitForIdle()
         Mood.entries.forEach { m -> assertEquals(1, compose.onAllNodesWithText(m.title).fetchSemanticsNodes().size) }
-        Thread.sleep(1_000)
+        // The test owns the Compose clock: push it so the frame with the cards is drawn on screen.
+        compose.mainClock.advanceTimeBy(1_500)
+        Thread.sleep(1_500)
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /data/local/tmp/sonora_mood_cards.png")
         android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
         Log.i("SonoraE2E", "mood cards captured")

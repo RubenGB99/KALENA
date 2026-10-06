@@ -465,18 +465,21 @@ class EndToEndTest {
             screenshot("15b_tablet_library")
         }
         ui("tablet player views") {
+            // Tablet: the mini-player opens the integrated player (panel) next to the content.
             compose.onAllNodes(clickLabel("Abrir reproductor"))[0].performClick()
-            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Ver como panel lateral").fetchSemanticsNodes().isNotEmpty() }
-            screenshot("15c_tablet_player_full")
-            compose.onAllNodesWithContentDescription("Ver como panel lateral")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Ver a pantalla completa").fetchSemanticsNodes().isNotEmpty() }
-            screenshot("15d_tablet_player_panel")
+            screenshot("15c_tablet_player_panel")
             // The panel stays while browsing on the left.
             compose.onAllNodesWithContentDescription("Inicio")[0].performClick()
-            screenshot("15e_tablet_panel_browsing")
+            screenshot("15d_tablet_panel_browsing")
             Log.i("SonoraE2E", "panel kept while browsing = ${compose.onAllNodesWithContentDescription("Ver a pantalla completa").fetchSemanticsNodes().isNotEmpty()}")
+            // Full screen from the panel, and back to it.
+            compose.onAllNodesWithContentDescription("Ver a pantalla completa")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Ver como panel lateral").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("15e_tablet_player_full")
+            compose.onAllNodesWithContentDescription("Ver como panel lateral")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Ver a pantalla completa").fetchSemanticsNodes().isNotEmpty() }
             compose.onAllNodesWithContentDescription("Minimizar reproductor")[0].performClick()
-            runBlocking { container.settings.update { it.copy(tabletPlayerView = com.rubengb.kalena.data.settings.TabletPlayerView.FULL) } }
         }
         ui("car mode") {
             // A few playlists so the car layout has something to show.
