@@ -22,9 +22,9 @@ class RecapStatsTest {
 
     private val utc = ZoneOffset.UTC
 
-    private fun play(day: String, id: String, artist: String, ms: Long = 180_000, genre: String = "Pop", year: Int? = 2018) =
+    private fun play(day: String, id: String, artist: String, ms: Long = 180_000, genre: String = "Pop", year: Int? = 2018, time: String = "12:00:00") =
         ListeningLog.Play(
-            t = LocalDateTime.parse(day + "T12:00:00").toInstant(utc).toEpochMilli(),
+            t = LocalDateTime.parse(day + "T" + time).toInstant(utc).toEpochMilli(),
             id = id, title = "Canción $id", artists = listOf(artist), album = "Álbum $artist", albumId = "al-$artist",
             genres = listOf(genre), year = year, ms = ms, dur = 200_000,
         )
@@ -34,7 +34,7 @@ class RecapStatsTest {
         val plays = listOf(
             play("2025-12-31", "old", "Viejo"),
             play("2026-10-06", "a", "Aitana"), play("2026-10-07", "a", "Aitana"), play("2026-10-08", "a", "Aitana"),
-            play("2026-10-07", "b", "Rels B", genre = "Urbano"), play("2026-10-07", "b", "Rels B", genre = "Urbano"),
+            play("2026-10-07", "b", "Rels B", genre = "Urbano"), play("2026-10-07", "b", "Rels B", genre = "Urbano", time = "13:00:00"),
             play("2026-11-01", "c", "Vicco", ms = 5_000), // a skip: not in rankings
         )
         val s = RecapStats.compute(2026, plays, utc)
