@@ -434,7 +434,15 @@ private fun TopSongs(t: Long, top: List<RecapStats.Entry>, title: String) {
     // Under the top wave, so nothing crosses the title.
     StoryColumn(top = 190.dp) {
         StoryText(title, text(30.sp, spacing = (-1).sp, line = 32.sp), Color.White, t, 100)
-        Spacer(Modifier.height(22.dp))
+        // The rank just shown, and the intrigue while the n.º 1 is still to come.
+        val shown = (n - ((t - 700).coerceAtLeast(0) / 5_000L).toInt()).coerceIn(1, n)
+        Text(
+            if (shown == 2 && n > 1) "Y tu n.º 1…" else "n.º $shown",
+            style = text(16.sp, FontWeight.Bold),
+            color = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.padding(top = 6.dp).enter(t, 400),
+        )
+        Spacer(Modifier.height(16.dp))
         top.forEachIndexed { i, e ->
             val rank = i + 1
             // The last one first: n.º n at once, then one more every 5 s, the n.º 1 last.
@@ -465,16 +473,6 @@ private fun TopSongs(t: Long, top: List<RecapStats.Entry>, title: String) {
                 }
             }
         }
-    }
-    // What is coming: «n.º 3»… and the intrigue before the first.
-    val next = (n - ((t - 700) / 5_000L).toInt()).coerceIn(1, n)
-    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 120.dp)) {
-        Text(
-            if (next == 1 && t < (n - 1) * 5_000L + 700) "Y tu n.º 1…" else "n.º $next",
-            style = text(16.sp, FontWeight.Bold),
-            color = Color.White.copy(alpha = 0.85f),
-            modifier = Modifier.align(Alignment.BottomStart),
-        )
     }
 }
 
