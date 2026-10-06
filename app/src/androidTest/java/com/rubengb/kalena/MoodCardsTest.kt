@@ -53,6 +53,10 @@ class MoodCardsTest {
         Mood.entries.forEach { m -> assertEquals(1, compose.onAllNodesWithText(m.title).fetchSemanticsNodes().size) }
         // The test owns the Compose clock: push it so the frame with the cards is drawn on screen.
         compose.mainClock.advanceTimeBy(1_500)
+        // The colour behind the name and logo comes from each illustration, worked out in the
+        // background: give it time, then let the clock draw the new colours.
+        Thread.sleep(3_000)
+        compose.mainClock.advanceTimeBy(1_500)
         Thread.sleep(1_500)
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /data/local/tmp/sonora_mood_cards.png")
         android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
