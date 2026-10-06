@@ -113,6 +113,7 @@ fun DetailHero(
                     placeholderIcon = placeholderIcon,
                     mark = if (titleOnCover) CoverMark(if (nameOnCover) title else null, outline = true) else null,
                     monogram = monogram,
+                    animate = true,
                 )
             }
             if (wide) {

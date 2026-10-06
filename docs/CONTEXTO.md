@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 2.3.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.3.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -101,6 +101,12 @@ Resumen anual tipo «Wrapped», con diseño propio de Claude (no copiar el de Sp
   el Recap funcione**) — hecho en 1.8.5; 2) historias — hecho en 2.3.0 (`RecapActivity` + `Recap2026`, diseño aprobado
   por Rubén el 6/10/2026 con el vídeo de muestra v2); 3) música, compartir, playlist e icono.
   Antes de programar las historias, mandar a Rubén un vídeo de muestra del diseño para aprobarlo.
+
+## Portadas animadas (desde 2.3.5)
+Se mueven en el reproductor y en la cabecera del álbum/playlist (Android 9+); en listas, sin conexión y con
+«Reducir movimiento», fijas (primer fotograma). Características recomendadas a Rubén para subirlas a Jellyfin:
+WebP animado en bucle, cuadrado de 800×800 px (600–1000), menos de 3 MB (máximo 5), 3–10 s con bucle sin
+cortes, 24 fps (15–30), sRGB sin transparencia, y un primer fotograma que funcione como portada fija.
 
 ## Pendiente o conocido
 - Identificar canción: FASE DE PRUEBA con AudD (1.5.0). ShazamKit descartado (Apple Developer de

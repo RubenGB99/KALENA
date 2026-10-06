@@ -564,7 +564,7 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
     ) {
         // The new cover dissolves over the previous one instead of popping in.
         Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(KalenaMotion.LONG), label = "cover") { ref ->
-            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize())
+            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = true)
         }
     }
 }
@@ -864,6 +864,7 @@ fun PlayerSidePanel(
                     modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                     size = com.rubengb.kalena.ui.components.ArtSize.XL,
                     shape = KalenaShapes.art,
+                    animate = true,
                 )
             }
             val p = previewLyrics

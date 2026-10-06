@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.3.0"
+        versionName = "2.3.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -207,6 +207,7 @@ dependencies {
     implementation(libs.androidx.palette)
 
     implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
     implementation(libs.haze)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)

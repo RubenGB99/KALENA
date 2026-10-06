@@ -59,9 +59,20 @@ fun Artwork(
      * (a figure on a transparent background) are treated as missing too.
      */
     monogram: String? = null,
+    /**
+     * Big covers (player, header): if the picture uploaded to Jellyfin is animated, it moves.
+     * Never with «Reducir movimiento», nor for pictures kept on the device.
+     */
+    animate: Boolean = false,
 ) {
     val context = LocalContext.current
-    val data: Any? = localPath?.let { File(it.substringBefore('?')) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    val animatedUrl = if (animate && !reduceMotion && ref != null && localPath == null && Build.VERSION.SDK_INT >= 28) {
+        val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.animatedCovers
+        androidx.compose.runtime.produceState<String?>(null, ref) { value = covers.animatedUrl(ref) }.value
+    } else null
+    val data: Any? = animatedUrl
+        ?: localPath?.let { File(it.substringBefore('?')) }
         ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) }
         ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) }
     val colors = Sonora.colors

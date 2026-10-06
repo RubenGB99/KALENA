@@ -141,7 +141,15 @@ class AppContainer(private val app: Application) {
         // Jellyfin image URLs carry a content tag, so they are safe to cache regardless of headers.
         .respectCacheHeaders(false)
         .crossfade(true)
+        // Animated covers (animated WebP and GIF): Android's own decoder from Android 9 on.
+        .components {
+            if (android.os.Build.VERSION.SDK_INT >= 28) add(coil.decode.ImageDecoderDecoder.Factory())
+            else add(coil.decode.GifDecoder.Factory())
+        }
         .build()
+
+    /** Which big covers move (animated WebP / GIF uploaded to Jellyfin). */
+    val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(httpClient)
 
     // ---- Playback
     val playerState = PlayerSharedState()

@@ -15,6 +15,12 @@ object JellyfinUrls {
         if (tag != null) append("&tag=").append(tag)
     }
 
+    /** The picture exactly as it was uploaded (no resizing: an animated cover keeps moving). */
+    fun originalImage(itemId: String, tag: String?, type: String = "Primary"): String = buildString {
+        append(VirtualHost.BASE_URL).append("Items/").append(itemId).append("/Images/").append(type)
+        if (tag != null) append("?tag=").append(tag)
+    }
+
     fun userImage(userId: String, tag: String?): String = buildString {
         append(VirtualHost.BASE_URL).append("UserImage?userId=").append(userId)
         if (tag != null) append("&tag=").append(tag)

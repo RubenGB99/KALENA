@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.3.5",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Portadas animadas: si la portada de un álbum o una playlist en Jellyfin es un WebP animado (o un GIF), se mueve en el reproductor y en la cabecera del álbum o la playlist (Android 9 o posterior). En listas, cuadrículas, sin conexión y con «Reducir movimiento» se ve fija"
+        }
+      ]
+    },
+    {
       "version": "2.3.0",
       "date": "2026-10-06",
       "changes": [
