@@ -823,7 +823,8 @@ fun PlayerSidePanel(
         modifier
             // The full player grows out of this panel (and shrinks back into it).
             .onGloballyPositioned { morph.panelBounds = it.rectInRoot() }
-            .clip(KalenaShapes.container)
+            // Rounded at the top like the content window next to it; it runs off the bottom edge.
+            .clip(com.rubengb.kalena.ui.navigation.TabletWindowShape)
             .background(colors.dark),
     ) {
         when (look.playerBackground) {
@@ -836,7 +837,9 @@ fun PlayerSidePanel(
                 .fillMaxSize()
                 .graphicsLayer { alpha = contentAlpha() }
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+                // The panel reaches the bottom edge: its last controls stay above the system bar.
+                .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             TopBar(state, onCollapse = onClose, onMore = { showActions = true }, onToggleView = onFullScreen, toPanel = false)
