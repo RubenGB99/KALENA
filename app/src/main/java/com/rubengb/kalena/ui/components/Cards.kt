@@ -186,9 +186,12 @@ fun PlaylistCard(
             placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
             mark = CoverMark(playlist.name, outline = true),
         )
-        Spacer(Modifier.height(8.dp))
-        Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        playlist.songCount?.let {
+        val names = Sonora.visual.playlistNames
+        if (names.nameBelow || (names.countBelow && playlist.songCount != null)) Spacer(Modifier.height(8.dp))
+        if (names.nameBelow) {
+            Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+        }
+        if (names.countBelow) playlist.songCount?.let {
             Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
         }
     }

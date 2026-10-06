@@ -101,6 +101,12 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val clickable = Modifier
         .combinedClickable(role = Role.Button, onClick = item.onClick, onLongClick = item.onLongClick)
     val artShape = if (item.round) CircleShape else KalenaShapes.art
+    // Playlists (the items with Kalena's mark) follow «Nombre de las playlists» in the views with
+    // text under the cover; when the name is not written there, TalkBack still reads it.
+    val names = Sonora.visual.playlistNames
+    val titleBelow = item.mark == null || names.nameBelow
+    val countBelow = item.mark == null || names.countBelow
+    val spokenTitle = if (titleBelow) Modifier else Modifier.semantics { contentDescription = item.title }
     @Composable
     fun Art(m: Modifier, shape: androidx.compose.ui.graphics.Shape, size: ArtSize = ArtSize.MEDIUM, mark: com.rubengb.kalena.ui.components.CoverMark? = item.mark) {
         if (item.color != null && item.artwork == null) {
@@ -142,25 +148,29 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         ViewMode.GRID, ViewMode.GRID_ROUND -> {
             val round = mode == ViewMode.GRID_ROUND
             Column(
-                modifier.fillMaxWidth().then(clickable).semantics(mergeDescendants = true) {},
+                modifier.fillMaxWidth().then(clickable).semantics(mergeDescendants = true) {}.then(spokenTitle),
                 horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
             ) {
                 Art(Modifier.fillMaxWidth().aspectRatio(1f), if (round) CircleShape else KalenaShapes.art)
-                Spacer(Modifier.height(8.dp))
+                // Round covers show only the name under them; the count only when the name is not there.
+                val subtitle = item.subtitle?.takeIf { countBelow && (!round || !titleBelow) }
+                if (titleBelow || subtitle != null || item.offline) Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        item.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary,
-                        maxLines = if (round) 2 else 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = if (round) TextAlign.Center else TextAlign.Start,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (item.offline) Spacer(Modifier.width(4.dp))
+                    if (titleBelow) {
+                        Text(
+                            item.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.textPrimary,
+                            maxLines = if (round) 2 else 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = if (round) TextAlign.Center else TextAlign.Start,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (item.offline) Spacer(Modifier.width(4.dp))
+                    }
                     OfflineMark()
                 }
-                if (!round) item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
         ViewMode.GRID_CARDS -> {
@@ -175,13 +185,13 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 }
             } else {
                 Column(
-                    modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {},
+                    modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {}.then(spokenTitle),
                 ) {
                     Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else KalenaShapes.art)
-                    Spacer(Modifier.height(8.dp))
-                    Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(item.subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
+                    if (titleBelow) Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         OfflineMark()
                     }
                 }
@@ -191,7 +201,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             modifier.fillMaxWidth().aspectRatio(1f).clip(KalenaShapes.art).then(clickable)
                 .semantics { contentDescription = item.title },
         ) {
-            Art(Modifier.fillMaxSize(), KalenaShapes.art)
+            // No text under these covers: a playlist's name always goes on its cover.
+            Art(Modifier.fillMaxSize(), KalenaShapes.art, mark = item.mark?.copy(alwaysName = true))
             if (item.offline) {
                 Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(16.dp))
             }
@@ -217,7 +228,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                // The view's own text is the name on the cover; the setting only decides the count.
+                item.subtitle?.takeIf { countBelow }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             if (item.offline) {
                 Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(18.dp))

@@ -83,8 +83,8 @@ data class VisualPrefs(
     val glassIntensity: Float = 0.6f,
     val dynamicBackground: Boolean = true,
     val reduceMotion: Boolean = false,
-    /** Playlist covers carry their name (with Kalena's logo); off = only the logo. */
-    val playlistCoverName: Boolean = true,
+    /** Where playlists show their name (on the cover, under it or both). */
+    val playlistNames: com.rubengb.kalena.data.settings.PlaylistNameStyle = com.rubengb.kalena.data.settings.PlaylistNameStyle.COVER_AND_BELOW,
 )
 
 val LocalSonoraColors = staticCompositionLocalOf { DarkSonoraColors }

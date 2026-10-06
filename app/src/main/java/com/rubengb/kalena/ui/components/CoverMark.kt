@@ -40,8 +40,10 @@ import androidx.compose.ui.unit.sp
  * [title] = null shows only the logo (e.g. when the name is already drawn over the cover).
  * [outline]: a thin border in the logo's colour around the cover, so playlists stand out from
  * albums at a glance (on covers shown as tiles; not on small covers next to their title in a list).
+ * [alwaysName]: the name is written whatever the «Nombre de las playlists» setting says (views
+ * with no text at all next to the cover).
  */
-data class CoverMark(val title: String?, val outline: Boolean = false)
+data class CoverMark(val title: String?, val outline: Boolean = false, val alwaysName: Boolean = false)
 
 /** Below this width the name would not read: only the logo. */
 private val TITLE_MIN_WIDTH = 96.dp
@@ -58,7 +60,7 @@ internal fun CoverMarkOverlay(
     /** Shape of the cover, for the [CoverMark.outline]. */
     shape: Shape = RectangleShape,
 ) {
-    val showName = com.rubengb.kalena.ui.theme.Sonora.visual.playlistCoverName
+    val showName = mark.alwaysName || com.rubengb.kalena.ui.theme.Sonora.visual.playlistNames.onCover
     BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val w = maxWidth
         if (mark.outline) {

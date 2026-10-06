@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "1.9.5",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Nuevo ajuste «Nombre de las playlists» (Ajustes → Apariencia) con cuatro opciones: en la portada y debajo, en la portada con las canciones debajo, solo en la portada o solo debajo; vale para Móvil, Tablet y Coche y sustituye a «Nombre en las portadas de las playlists» (se conserva lo que tenías elegido)"
+        },
+        {
+          "type": "mejora",
+          "text": "En la vista «Cuadrícula de imágenes» las playlists llevan siempre su nombre sobre la portada, ya que no hay texto debajo"
+        }
+      ]
+    },
+    {
       "version": "1.9.0",
       "date": "2026-10-06",
       "changes": [

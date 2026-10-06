@@ -31,6 +31,17 @@ enum class ProgressStyle(val label: String, val description: String) {
     KNOB("Con punto", "Línea fina con un punto que marca la posición."),
     WAVE("Onda", "La parte reproducida ondula suavemente mientras suena."),
 }
+/**
+ * Where a playlist's name goes: written on its cover by Kalena ([onCover]) and/or in the text
+ * under the cover ([nameBelow], with the song count when [countBelow]). The K is always there.
+ */
+enum class PlaylistNameStyle(val label: String, val description: String, val onCover: Boolean, val nameBelow: Boolean, val countBelow: Boolean) {
+    COVER_AND_BELOW("En la portada y debajo", "El nombre sobre la portada y, debajo, el nombre y el número de canciones.", true, true, true),
+    COVER_COUNT_BELOW("En la portada, con las canciones debajo", "El nombre sobre la portada y, debajo, solo el número de canciones.", true, false, true),
+    COVER_ONLY("Solo en la portada", "El nombre sobre la portada y nada debajo.", true, false, false),
+    BELOW_ONLY("Solo debajo", "La portada sin nombre y, debajo, el nombre y el número de canciones.", false, true, true),
+}
+
 enum class LyricsSize(val label: String, val scale: Float) { SMALL("Pequeño", 0.8f), NORMAL("Normal", 1f), LARGE("Grande", 1.25f) }
 enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la izquierda") }
 
@@ -169,8 +180,8 @@ data class AppSettings(
     val dynamicBackground: Boolean = true,
     val glassIntensity: Float = 0.6f,
     val reduceMotion: Boolean = false,
-    /** Playlist covers show the playlist's name (the Kalena logo is always there). */
-    val playlistCoverName: Boolean = true,
+    /** Where playlists show their name (the Kalena logo is always on the cover). */
+    val playlistNames: PlaylistNameStyle = PlaylistNameStyle.COVER_AND_BELOW,
     val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.RECENT_PLAYED,
     val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
     /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */

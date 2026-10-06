@@ -80,8 +80,9 @@ fun DetailHero(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
-    // The name goes on the cover only while that option is on; otherwise it shows under it as usual.
-    val nameOnCover = titleOnCover && Sonora.visual.playlistCoverName
+    // The name goes on the cover unless playlists show it «Solo debajo»; then it shows under it
+    // as usual (on the cover it is never repeated under it here).
+    val nameOnCover = titleOnCover && Sonora.visual.playlistNames.onCover
     Box(modifier.fillMaxWidth()) {
         ArtworkBackdrop(artwork, colors, height = if (wide) 400.dp else 520.dp, localPath = localCover)
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {

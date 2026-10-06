@@ -145,15 +145,18 @@ private fun CarPlaylistCard(playlist: Playlist, modifier: Modifier, onClick: () 
             placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
             mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name, outline = true),
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            playlist.name,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = Sonora.colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        playlist.songCount?.let {
+        val names = Sonora.visual.playlistNames
+        if (names.nameBelow || (names.countBelow && playlist.songCount != null)) Spacer(Modifier.height(8.dp))
+        if (names.nameBelow) {
+            Text(
+                playlist.name,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = Sonora.colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (names.countBelow) playlist.songCount?.let {
             Text(pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textSecondary, maxLines = 1)
         }
     }

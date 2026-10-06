@@ -73,7 +73,15 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             bitPerfect = this[BIT_PERFECT] ?: d.bitPerfect,
             theme = enumOr(this[THEME], d.theme),
             dynamicBackground = this[DYNAMIC_BG] ?: d.dynamicBackground,
-            playlistCoverName = this[PLAYLIST_COVER_NAME] ?: d.playlistCoverName,
+            // Up to 1.9.0 a switch: on = name on the cover (and under it), off = only under it.
+            playlistNames = enumOr(
+                this[PLAYLIST_NAMES],
+                when (this[LEGACY_PLAYLIST_COVER_NAME]) {
+                    false -> PlaylistNameStyle.BELOW_ONLY
+                    true -> PlaylistNameStyle.COVER_AND_BELOW
+                    null -> d.playlistNames
+                },
+            ),
             glassIntensity = this[GLASS] ?: d.glassIntensity,
             reduceMotion = this[REDUCE_MOTION] ?: d.reduceMotion,
             homeSections = this[HOME_HIDDEN]?.let { hidden -> HomeSection.entries.filter { it.name !in hidden }.toSet() }
@@ -141,7 +149,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[BIT_PERFECT] = s.bitPerfect
         this[THEME] = s.theme.name
         this[DYNAMIC_BG] = s.dynamicBackground
-        this[PLAYLIST_COVER_NAME] = s.playlistCoverName
+        this[PLAYLIST_NAMES] = s.playlistNames.name
         this[GLASS] = s.glassIntensity
         this[REDUCE_MOTION] = s.reduceMotion
         remove(LEGACY_HOME_SECTIONS)
@@ -212,7 +220,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val BIT_PERFECT = booleanPreferencesKey("bit_perfect")
         val THEME = stringPreferencesKey("theme")
         val DYNAMIC_BG = booleanPreferencesKey("dynamic_background")
-        val PLAYLIST_COVER_NAME = booleanPreferencesKey("playlist_cover_name")
+        val LEGACY_PLAYLIST_COVER_NAME = booleanPreferencesKey("playlist_cover_name")
+        val PLAYLIST_NAMES = stringPreferencesKey("playlist_names")
         val GLASS = floatPreferencesKey("glass_intensity")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         /** Old format (enabled sections); replaced by HOME_HIDDEN so new sections appear by default. */
