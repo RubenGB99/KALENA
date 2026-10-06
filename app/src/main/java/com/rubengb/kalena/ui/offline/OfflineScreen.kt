@@ -241,7 +241,7 @@ private fun CollectionList(
                     size = ArtSize.SMALL,
                     shape = KalenaShapes.art,
                     placeholderIcon = if (c.type == OfflineCollection.Type.ALBUM) Icons.Rounded.Album else Icons.AutoMirrored.Rounded.QueueMusic,
-                    mark = com.rubengb.kalena.ui.components.CoverMark(c.title),
+                    mark = com.rubengb.kalena.ui.components.CoverMark(c.title, logo = c.type == OfflineCollection.Type.PLAYLIST),
                 )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {

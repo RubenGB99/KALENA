@@ -125,6 +125,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                 item(key = "hero") {
                     DetailHero(
                         titleOnCover = true,
+                        logoOnCover = false,
                         artwork = album.artwork,
                         colors = colors,
                         title = album.title,

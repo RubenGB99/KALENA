@@ -32,8 +32,10 @@ import androidx.compose.ui.unit.sp
  * when the cover is big enough to read it, the name at the bottom. Drawn by Kalena over the
  * picture (never baked into it), so it is sharp at any size and follows renames.
  * [title] = null shows only the logo (e.g. when the name is already drawn over the cover).
+ * [logo] = false: only the name (albums carry the name but not Kalena's logo; the logo is for
+ * playlists).
  */
-data class CoverMark(val title: String?)
+data class CoverMark(val title: String?, val logo: Boolean = true)
 
 /** Below this width the name would not read: only the logo. */
 private val TITLE_MIN_WIDTH = 96.dp
@@ -46,13 +48,14 @@ internal fun CoverMarkOverlay(mark: CoverMark, round: Boolean) {
     BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val w = maxWidth
         if (w < LOGO_MIN_WIDTH) return@BoxWithConstraints
+        if (!mark.logo && (mark.title.isNullOrBlank() || w < TITLE_MIN_WIDTH)) return@BoxWithConstraints
         val wPx = constraints.maxWidth.toFloat()
         val inset = (w * 0.065f).coerceIn(4.dp, 18.dp)
         val logo = (w * 0.13f).coerceIn(9.dp, 30.dp)
         // A soft shade from the logo's corner, so the white mark reads on light covers too
         // (no badge: the logo sits on the picture itself).
         val corner = if (round) Offset(wPx / 2f, 0f) else Offset(wPx, 0f)
-        Box(
+        if (mark.logo) Box(
             Modifier.fillMaxSize().background(
                 Brush.radialGradient(
                     0f to Color.Black.copy(alpha = 0.34f),
@@ -89,7 +92,7 @@ internal fun CoverMarkOverlay(mark: CoverMark, round: Boolean) {
                     ),
             )
         }
-        CoverLogo(
+        if (mark.logo) CoverLogo(
             logo,
             Modifier
                 .align(if (round) Alignment.TopCenter else Alignment.TopEnd)

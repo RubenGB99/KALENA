@@ -7,6 +7,10 @@
         {
           "type": "mejora",
           "text": "Los artistas sin foto muestran sus iniciales sobre un degradado de color propio, en lugar del icono genérico"
+        },
+        {
+          "type": "mejora",
+          "text": "El logo de Kalena queda solo en las portadas de las playlists; los álbumes mantienen su nombre en la portada, sin el logo"
         }
       ]
     },
