@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -65,8 +67,13 @@ class CoverMarkTest {
         compose.waitForIdle()
         // The name on the cover is drawn for the eye only: the card's own label stays the one text.
         assertEquals(1, compose.onAllNodesWithText(playlist.name).fetchSemanticsNodes().size)
+        compose.onNodeWithText(playlist.name).assertIsDisplayed()
+        // The test owns the Compose clock: push it (twice, as the first test of a cold emulator
+        // can take a while to show its window) so the frame with the covers is on screen.
         compose.mainClock.advanceTimeBy(1_500)
-        Thread.sleep(1_500)
+        Thread.sleep(2_000)
+        compose.mainClock.advanceTimeBy(1_500)
+        Thread.sleep(2_000)
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /data/local/tmp/sonora_cover_marks.png")
         android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
         Log.i("SonoraE2E", "cover marks captured")
