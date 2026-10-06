@@ -132,6 +132,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     val configured by vm.configured.collectAsStateWithLifecycle()
     val trialCount by vm.trialCount.collectAsStateWithLifecycle()
     val history by vm.historyItems.collectAsStateWithLifecycle()
+    val tokenSaveFailed by vm.tokenSaveFailed.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Without a token there is nothing to start: the screen asks for it.
     val state = if (configured == false && (rawState is IdentifyUiState.Idle || rawState is IdentifyUiState.NotConfigured)) {
@@ -178,7 +179,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
             val wide = maxWidth >= 700.dp && maxWidth > maxHeight
             val body: @Composable (Modifier) -> Unit = { m ->
                 Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Body(state, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken)
+                    Body(state, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed)
                     if (history.isNotEmpty() && !state.isBusy()) {
                         Spacer(Modifier.height(28.dp))
                         HistorySection(history, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
@@ -274,6 +275,7 @@ private fun Body(
     onStart: () -> Unit,
     onCancel: () -> Unit,
     onSaveToken: (String) -> Unit,
+    tokenSaveFailed: Boolean = false,
 ) {
     AnimatedContent(
         targetState = state,
@@ -305,7 +307,7 @@ private fun Body(
                 action = "Volver a intentar",
                 onAction = onStart,
             )
-            IdentifyUiState.NotConfigured -> TokenSetup(onSaveToken)
+            IdentifyUiState.NotConfigured -> TokenSetup(onSaveToken, tokenSaveFailed)
             is IdentifyUiState.NeedsPermission -> Status(
                 "Kalena necesita el micrófono",
                 "Para identificar una canción, Kalena escucha unos segundos con el micrófono. El audio no se guarda ni se graba.",
@@ -391,7 +393,7 @@ private fun Status(
 
 /** Test phase: the AudD token is typed here once and kept encrypted on this device only. */
 @Composable
-private fun TokenSetup(onSave: (String) -> Unit) {
+private fun TokenSetup(onSave: (String) -> Unit, saveFailed: Boolean) {
     val colors = Sonora.colors
     var token by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -415,6 +417,10 @@ private fun TokenSetup(onSave: (String) -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (saveFailed) {
+            Spacer(Modifier.height(8.dp))
+            Text("No se pudo guardar el token. Inténtalo de nuevo.", style = MaterialTheme.typography.bodySmall, color = colors.danger, textAlign = TextAlign.Center)
+        }
         Spacer(Modifier.height(16.dp))
         Button(
             onClick = { onSave(token); token = "" },
@@ -613,7 +619,7 @@ private fun HistoryRow(item: IdentifyHistory.Item, onRemove: (IdentifyHistory.It
 
 /** Test phase: the record of attempts (to copy and analyse) and the token. */
 @Composable
-private fun TrialSection(count: Int, export: suspend () -> String, onClear: () -> Unit, onForgetToken: () -> Unit) {
+private fun TrialSection(count: Int, export: suspend () -> String?, onClear: () -> Unit, onForgetToken: () -> Unit) {
     val colors = Sonora.colors
     val context = LocalContext.current
     val messenger = LocalMessenger.current
@@ -640,8 +646,12 @@ private fun TrialSection(count: Int, export: suspend () -> String, onClear: () -
                 onClick = {
                     scope.launch {
                         val text = export()
-                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Registro de identificaciones", text))
-                        messenger.show("Registro copiado")
+                        if (text == null) {
+                            messenger.show("No se pudo leer el registro")
+                        } else {
+                            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Registro de identificaciones", text))
+                            messenger.show("Registro copiado")
+                        }
                     }
                 },
             ) { Text("Copiar registro", color = colors.accent) }

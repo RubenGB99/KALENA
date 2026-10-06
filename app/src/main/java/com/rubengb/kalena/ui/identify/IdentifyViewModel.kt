@@ -10,6 +10,7 @@ import com.rubengb.kalena.data.recognition.RecognitionTrialLog
 import com.rubengb.kalena.data.recognition.RecognizedSong
 import com.rubengb.kalena.data.recognition.SongRecognitionService
 import com.rubengb.kalena.data.recognition.SpotifyCheck
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -59,8 +60,12 @@ class IdentifyViewModel(
 
     private var job: Job? = null
 
+    /** The token could not be saved (shown under the field). */
+    private val _tokenSaveFailed = MutableStateFlow(false)
+    val tokenSaveFailed: StateFlow<Boolean> = _tokenSaveFailed.asStateFlow()
+
     init {
-        viewModelScope.launch { trialLog.load() }
+        viewModelScope.launch { safely { trialLog.load() } }
         viewModelScope.launch { safely { history.load() } }
     }
 
@@ -68,21 +73,32 @@ class IdentifyViewModel(
     fun start() {
         if (job?.isActive == true) return
         job = viewModelScope.launch {
-            recognition.recognize().collect { step ->
-                _state.value = when (step) {
-                    RecognitionState.Preparing -> IdentifyUiState.Preparing
-                    is RecognitionState.Listening -> IdentifyUiState.Listening(step.remainingMs)
-                    RecognitionState.Identifying -> IdentifyUiState.Identifying
-                    RecognitionState.NoMatch -> IdentifyUiState.NoMatch
-                    is RecognitionState.Found -> {
-                        safely { history.add(step.song, step.spotify.offeredUrl) }
-                        IdentifyUiState.Found(step.song, step.spotify)
-                    }
-                    is RecognitionState.Failed -> when (step.error) {
-                        RecognitionError.NOT_CONFIGURED -> IdentifyUiState.NotConfigured
-                        RecognitionError.PERMISSION_DENIED -> IdentifyUiState.NeedsPermission()
-                        else -> IdentifyUiState.Failed(step.error)
-                    }
+            try {
+                collectRecognition()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Anything unexpected (storage, keystore, audio driver) is an error on screen, never a crash.
+                _state.value = IdentifyUiState.Failed(RecognitionError.SERVICE)
+            }
+        }
+    }
+
+    private suspend fun collectRecognition() {
+        recognition.recognize().collect { step ->
+            _state.value = when (step) {
+                RecognitionState.Preparing -> IdentifyUiState.Preparing
+                is RecognitionState.Listening -> IdentifyUiState.Listening(step.remainingMs)
+                RecognitionState.Identifying -> IdentifyUiState.Identifying
+                RecognitionState.NoMatch -> IdentifyUiState.NoMatch
+                is RecognitionState.Found -> {
+                    safely { history.add(step.song, step.spotify.offeredUrl) }
+                    IdentifyUiState.Found(step.song, step.spotify)
+                }
+                is RecognitionState.Failed -> when (step.error) {
+                    RecognitionError.NOT_CONFIGURED -> IdentifyUiState.NotConfigured
+                    RecognitionError.PERMISSION_DENIED -> IdentifyUiState.NeedsPermission()
+                    else -> IdentifyUiState.Failed(step.error)
                 }
             }
         }
@@ -103,15 +119,22 @@ class IdentifyViewModel(
     fun saveToken(token: String) {
         if (token.isBlank()) return
         viewModelScope.launch {
-            tokens.save(token)
-            _state.value = IdentifyUiState.Idle
+            _tokenSaveFailed.value = false
+            try {
+                tokens.save(token)
+                _state.value = IdentifyUiState.Idle
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _tokenSaveFailed.value = true
+            }
         }
     }
 
     fun forgetToken() {
         viewModelScope.launch {
             cancel()
-            tokens.clear()
+            safely { tokens.clear() }
             _state.value = IdentifyUiState.Idle
         }
     }
@@ -124,19 +147,26 @@ class IdentifyViewModel(
         viewModelScope.launch { safely { history.clear() } }
     }
 
-    /** The history is a convenience: a storage problem never breaks an identification. */
+    /** History, record and token storage are conveniences: a storage problem never closes the app. */
     private suspend fun safely(block: suspend () -> Unit) {
         try {
             block()
-        } catch (e: java.io.IOException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             // Ignored on purpose (see above).
         }
     }
 
-    suspend fun exportTrialLog(): String = trialLog.export()
+    /** The test record as text, or null if it could not be read. */
+    suspend fun exportTrialLog(): String? {
+        var text: String? = null
+        safely { text = trialLog.export() }
+        return text
+    }
 
     fun clearTrialLog() {
-        viewModelScope.launch { trialLog.clear() }
+        viewModelScope.launch { safely { trialLog.clear() } }
     }
 
     override fun onCleared() {

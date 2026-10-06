@@ -56,7 +56,11 @@ class MicrophoneCapture(private val context: Context) : AudioSource {
         }
         try {
             if (record.state != AudioRecord.STATE_INITIALIZED) throw MicrophoneUnavailableException()
-            record.startRecording()
+            try {
+                record.startRecording()
+            } catch (e: IllegalStateException) {
+                throw MicrophoneUnavailableException()
+            }
             if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw MicrophoneUnavailableException()
             val start = SystemClock.elapsedRealtime()
             while (currentCoroutineContext().isActive) {

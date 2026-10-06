@@ -172,7 +172,9 @@ class AppContainer(private val app: Application) {
             record = { entry ->
                 try {
                     recognitionTrialLog.add(entry)
-                } catch (e: java.io.IOException) {
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
                     // The test record is a convenience: never break an identification for it.
                 }
             },
