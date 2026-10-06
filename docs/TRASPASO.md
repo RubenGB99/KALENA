@@ -60,7 +60,7 @@ tienda de Google Play.
   - Nunca empieza a escuchar sola.
 - **Perfil → Actualizaciones:** versión instalada, estado, «Buscar actualizaciones» y el historial
   de versiones (se ve sin conexión).
-- **Ajustes → Acerca de:** descripción, versión, créditos (Rubengb y Jorge Lion) y licencias de las
+- **Ajustes → Acerca de:** descripción, versión, créditos (RubenGB y Jorge Lion) y licencias de las
   bibliotecas de código abierto. El servidor está en Ajustes → Conexión.
 - **Historial de escucha propio** (desde 1.8.5): base del Kalena Recap. Se guarda en cada
   dispositivo, también sin conexión, y se comparte por la cuenta de Jellyfin.

@@ -474,7 +474,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingClick("Versión", BuildConfig.VERSION_NAME, onClick = {})
                     Divider()
                     var credits by remember { mutableStateOf(false) }
-                    SettingClick("Créditos", "Rubengb y Jorge Lion", onClick = { credits = true })
+                    SettingClick("Créditos", "RubenGB y Jorge Lion", onClick = { credits = true })
                     if (credits) CreditsSheet(onDismiss = { credits = false })
                     Divider()
                     var licenses by remember { mutableStateOf(false) }

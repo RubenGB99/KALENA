@@ -45,8 +45,8 @@ fun CreditsSheet(onDismiss: () -> Unit) {
         com.rubengb.kalena.ui.theme.FrostedBackdrop()
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             SheetTitle("Créditos")
-            Credit("Autores", "Rubengb y Jorge Lion")
-            Credit("Ilustraciones de «Según tu estado de ánimo»", "Rubengb")
+            Credit("Autores", "RubenGB y Jorge Lion")
+            Credit("Ilustraciones de «Según tu estado de ánimo»", "RubenGB")
             Credit("Jellyfin", "El servidor multimedia libre donde vive tu música (jellyfin.org).")
             Credit("AudD", "El servicio que reconoce las canciones en «Identificar canción» (audd.io).")
         }
