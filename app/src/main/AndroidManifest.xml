@@ -33,6 +33,12 @@
         android:theme="@style/Theme.Kalena"
         tools:targetApi="34">
 
+        <!-- Kalena Recap: always upright (a tablet turns to portrait just for it). -->
+        <activity
+            android:name=".ui.recap.RecapActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Kalena" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

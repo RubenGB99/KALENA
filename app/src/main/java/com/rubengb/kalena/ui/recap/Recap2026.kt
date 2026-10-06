@@ -1,0 +1,740 @@
+package com.rubengb.kalena.ui.recap
+
+import android.os.Build
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.key
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rubengb.kalena.R
+import com.rubengb.kalena.data.recap.RecapStats
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.components.KalenaLogo
+import com.rubengb.kalena.ui.theme.Sonora
+import java.time.Month
+import java.time.format.TextStyle as DateTextStyle
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Kalena Recap 2026 — the design approved by Rubén (sample video of 6/10/2026): colourful stories
+ * with geometric backgrounds that move, one after another like Instagram's. Each year gets a new
+ * design; this one belongs to 2026 only.
+ */
+object Recap2026Palette {
+    val ink = Color(0xFF0E0F14)
+    val cream = Color(0xFFF3EEE4)
+    val teal = Color(0xFF46B3A9)
+    val deep = Color(0xFF1F5E5B)
+    val coral = Color(0xFFFF5A4E)
+    val violet = Color(0xFF6B4CFF)
+    val lime = Color(0xFFC6F432)
+    val sun = Color(0xFFFFC23D)
+    /** Colours of the bars, bubbles and ranks, in turn. */
+    val accents = listOf(teal, lime, sun, coral, violet)
+}
+
+private val P = Recap2026Palette
+
+private val Jakarta = FontFamily(
+    Font(R.font.jakarta_medium, FontWeight.Medium),
+    Font(R.font.jakarta_bold, FontWeight.Bold),
+    Font(R.font.jakarta_extrabold, FontWeight.ExtraBold),
+)
+
+private fun text(size: TextUnit, weight: FontWeight = FontWeight.ExtraBold, spacing: TextUnit = 0.sp, line: TextUnit = TextUnit.Unspecified) =
+    TextStyle(fontFamily = Jakarta, fontSize = size, fontWeight = weight, letterSpacing = spacing, lineHeight = line)
+
+private val es = Locale("es", "ES")
+
+private fun Long.dots(): String = "%,d".format(this).replace(',', '.')
+
+/** One story: how long it lasts, its background and what it shows at [t] milliseconds. */
+private class Story(
+    val key: String,
+    val ms: Long,
+    val background: Color,
+    val content: @Composable (t: Long) -> Unit,
+)
+
+/**
+ * The stories of [stats], one after another: tap on the right to go on, on the left to go back,
+ * hold to pause. Stories without data are left out (a short first year has no genres yet, for
+ * example). The last one stays until it is closed.
+ */
+@Composable
+fun Recap2026(stats: RecapStats, name: String, onClose: () -> Unit) {
+    val stories = remember(stats, name) { buildStories(stats, name) }
+    var index by remember { mutableIntStateOf(0) }
+    var timeMs by remember { mutableLongStateOf(0L) }
+    var paused by remember { mutableStateOf(false) }
+    val story = stories[index]
+    LaunchedEffect(index, paused) {
+        if (paused) return@LaunchedEffect
+        var last = withFrameMillis { it }
+        while (timeMs < story.ms) {
+            val now = withFrameMillis { it }
+            timeMs = (timeMs + (now - last)).coerceAtMost(story.ms)
+            last = now
+        }
+        if (index < stories.lastIndex) {
+            timeMs = 0
+            index++
+        }
+    }
+    fun go(to: Int) {
+        val target = to.coerceIn(0, stories.lastIndex)
+        if (target == index) timeMs = 0 else {
+            timeMs = 0
+            index = target
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(story.background),
+    ) {
+        // Taps and holds anywhere that is not a button of the story itself.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(stories.size) {
+                    detectTapGestures(
+                        onPress = {
+                            paused = true
+                            tryAwaitRelease()
+                            paused = false
+                        },
+                        onTap = { offset -> if (offset.x < size.width / 3f) go(index - 1) else go(index + 1) },
+                    )
+                },
+        ) {}
+        Box(
+            Modifier
+                .fillMaxSize()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            key(story.key) { story.content(timeMs) }
+        }
+        // Progress bars, the brand and the close button.
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val onBg = onColor(story.background)
+                stories.forEachIndexed { i, s ->
+                    val fill = when {
+                        i < index -> 1f
+                        i > index -> 0f
+                        else -> (timeMs.toFloat() / s.ms).coerceIn(0f, 1f)
+                    }
+                    Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(onBg.copy(alpha = 0.3f))) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(onBg))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val onBg = onColor(story.background)
+                KalenaLogo(size = 20.dp, tint = onBg)
+                Spacer(Modifier.width(8.dp))
+                Text("Kalena Recap", style = text(15.sp, FontWeight.Bold), color = onBg, modifier = Modifier.weight(1f))
+                IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = "Cerrar Kalena Recap", tint = onBg) }
+            }
+        }
+    }
+}
+
+/** Text colour that reads on each background. */
+private fun onColor(bg: Color): Color = if (bg == P.lime || bg == P.sun || bg == P.cream) P.ink else Color.White
+
+// ---------------------------------------------------------------------------------------------
+// The stories
+
+private fun buildStories(s: RecapStats, name: String): List<Story> {
+    val year = s.year
+    // A first Recap that starts after January (2026: from 6 October) talks of «tus últimos meses».
+    val partial = (s.firstDay?.monthValue ?: 1) > 1
+    val firstName = name.trim().split(' ').firstOrNull().orEmpty().ifEmpty { "Hola" }
+    val list = mutableListOf<Story>()
+    list += Story("intro", 5_000, P.teal) { t -> Intro(t, firstName, partial, year) }
+    list += Story("minutes", 6_000, P.coral) { t -> Minutes(t, s.minutes) }
+    if (s.topGenres.isNotEmpty()) list += Story("genres", 6_000, P.lime) { t -> Genres(t, s.genres, s.topGenres) }
+    s.soundAge?.let { age -> list += Story("age", 5_000, P.violet) { t -> SoundAge(t, age) } }
+    if (s.topSongs.size >= 3) list += Story("quiz", 7_000, P.sun) { t -> Quiz(t, s.songs, s.topSongs) }
+    if (s.topSongs.isNotEmpty()) {
+        val n = s.topSongs.size
+        list += Story("top", n * 5_000L + 1_500, P.ink) { t -> TopSongs(t, s.topSongs, if (partial) "Tus $n canciones de estos meses" else "Tus $n canciones de $year") }
+        list += Story("song", 7_000, P.teal) { t -> SongOfTheYear(t, s.topSongs.first(), partial) }
+    }
+    if (s.topArtists.isNotEmpty()) list += Story("artists", 8_000, P.cream) { t -> Artists(t, s.artists, s.topArtists) }
+    val months = monthsWithMusic(s)
+    if (months.size >= 2) list += Story("months", 7_000, P.ink) { t -> MonthByMonth(t, months, partial) }
+    s.longestStreak?.takeIf { it.days >= 2 }?.let { streak -> list += Story("streak", 6_000, P.coral) { t -> Streak(t, streak) } }
+    list += Story("outro", 6_000, P.teal) { t -> Outro(t, year) }
+    return list
+}
+
+/** Month, its minutes and who led it, from the first month with music to the last one. */
+private fun monthsWithMusic(s: RecapStats): List<Triple<Month, Long, String?>> {
+    val first = s.minutesByMonth.indexOfFirst { it > 0 }
+    val last = s.minutesByMonth.indexOfLast { it > 0 }
+    if (first < 0) return emptyList()
+    return (first..last).map { i -> Month.of(i + 1).let { m -> Triple(m, s.minutesByMonth[i], s.artistByMonth[m]?.name) } }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Motion helpers: everything enters softly and in turn; «Reducir movimiento» shows it at once.
+
+private fun ease(x: Float): Float = FastOutSlowInEasing.transform(x.coerceIn(0f, 1f))
+
+/** 0 → 1 over [durationMs] starting at [delayMs]. */
+private fun progress(t: Long, delayMs: Long, durationMs: Long = 600): Float = ease((t - delayMs).toFloat() / durationMs)
+
+@Composable
+private fun Modifier.enter(t: Long, delayMs: Long, rise: Dp = 18.dp): Modifier {
+    val reduce = Sonora.visual.reduceMotion
+    val p = if (reduce) 1f else progress(t, delayMs)
+    return graphicsLayer {
+        alpha = p
+        translationY = (1f - p) * rise.toPx()
+    }
+}
+
+/** Seconds since the story started, for the backgrounds that keep moving. */
+@Composable
+private fun seconds(t: Long): Float = if (Sonora.visual.reduceMotion) 0f else t / 1000f
+
+@Composable
+private fun StoryText(
+    value: String,
+    style: TextStyle,
+    color: Color,
+    t: Long,
+    delayMs: Long,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    Text(value, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier.enter(t, delayMs))
+}
+
+@Composable
+private fun StoryColumn(top: Dp = 110.dp, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = top)) { content() }
+}
+
+// ---------------------------------------------------------------------------------------------
+// 1 · Intro
+
+@Composable
+private fun Intro(t: Long, firstName: String, partial: Boolean, year: Int) {
+    val sec = seconds(t)
+    EqualizerBars(sec, colors = P.accents, modifier = Modifier.fillMaxSize(), heightFraction = 0.34f)
+    Box(Modifier.fillMaxSize()) {
+        KalenaLogo(
+            size = 300.dp,
+            tint = P.deep.copy(alpha = 0.55f),
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = 70.dp, y = 120.dp).graphicsLayer { rotationZ = 8f * sin(sec * 0.6f) },
+        )
+    }
+    StoryColumn(top = 180.dp) {
+        StoryText(if (partial) "$firstName, tus últimos meses" else "$firstName, tu año", text(20.sp, FontWeight.Medium), Color.White, t, 200)
+        StoryText(if (partial) "sonaron así." else "sonó así.", text(64.sp, spacing = (-2).sp, line = 64.sp), Color.White, t, 600)
+        Spacer(Modifier.height(16.dp))
+        StoryText("Kalena Recap $year", text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.85f), t, 1_200)
+    }
+}
+
+// 2 · Minutes
+
+@Composable
+private fun Minutes(t: Long, minutes: Long) {
+    VinylGrooves(seconds(t), Modifier.fillMaxSize())
+    val shown = if (Sonora.visual.reduceMotion) minutes else (minutes * ease((t - 700) / 2_400f)).roundToInt().toLong()
+    StoryColumn {
+        StoryText("Le diste al play durante", text(18.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText(shown.dots(), text(88.sp, spacing = (-4).sp, line = 92.sp), P.ink, t, 400, maxLines = 1)
+        StoryText("minutos", text(26.sp), P.ink, t, 400)
+        Spacer(Modifier.height(12.dp))
+        val days = minutes / 1440f
+        val line = when {
+            days >= 1.5f -> "Casi ${days.roundToInt()} días enteros con música."
+            minutes >= 120 -> "Unas ${(minutes / 60f).roundToInt()} horas de música. Y subiendo."
+            else -> "Y esto no ha hecho más que empezar."
+        }
+        StoryText(line, text(16.sp, FontWeight.Medium), P.ink, t, 1_400)
+    }
+}
+
+// 3 · Genres
+
+@Composable
+private fun Genres(t: Long, count: Int, top: List<RecapStats.Entry>) {
+    Waves(seconds(t), listOf(P.ink, P.violet), Modifier.fillMaxSize(), baseline = 0.82f)
+    StoryColumn {
+        StoryText(if (count == 1) "Un género te bastó." else "Pasaste por $count géneros.", text(17.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText(if (top.size == 1) "Este fue el tuyo:" else "Estos fueron los tuyos:", text(26.sp), P.ink, t, 300)
+        Spacer(Modifier.height(16.dp))
+        top.forEachIndexed { i, g ->
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.enter(t, 800L + i * 350L)) {
+                Text("${i + 1}", style = text(14.sp, FontWeight.Bold), color = P.ink, modifier = Modifier.width(18.dp).padding(bottom = 6.dp))
+                Text(g.name, style = text((40 - i * 5).sp, spacing = (-1).sp), color = P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+// 4 · Sound age
+
+@Composable
+private fun SoundAge(t: Long, age: Int) {
+    RotatingArcs(seconds(t), Modifier.fillMaxSize())
+    StoryColumn {
+        StoryText("Tu edad sonora", text(18.sp, FontWeight.Medium), Color.White, t, 100)
+        StoryText("$age", text(150.sp, spacing = (-7).sp, line = 150.sp), Color.White, t, 400, maxLines = 1)
+        StoryText("años", text(28.sp), Color.White, t, 500)
+        Spacer(Modifier.height(10.dp))
+        val line = when {
+            age < 30 -> "Vives en lo que suena ahora mismo."
+            age < 45 -> "Lo de ahora, con un buen puñado de clásicos de hace unos años."
+            age < 60 -> "Tu música tiene unas cuantas décadas de historia."
+            else -> "Lo tuyo son los clásicos de siempre."
+        }
+        StoryText(line, text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.9f), t, 1_200)
+    }
+}
+
+// 5 · Guess your n.º 1
+
+@Composable
+private fun Quiz(t: Long, songs: Int, top: List<RecapStats.Entry>) {
+    val options = remember(top) { top.take(4).shuffled(java.util.Random(top.first().key.hashCode().toLong())) }
+    var picked by remember { mutableStateOf<String?>(null) }
+    // Nobody answered: it answers itself.
+    val answer = picked ?: if (t > 4_800) top.first().key else null
+    StoryColumn {
+        StoryText(if (songs == 1) "Escuchaste 1 canción." else "Escuchaste ${songs.toLong().dots()} canciones distintas.", text(16.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText("¿Adivinas cuál fue tu n.º 1?", text(26.sp, line = 30.sp), P.ink, t, 300)
+        Spacer(Modifier.height(18.dp))
+        options.forEachIndexed { i, e ->
+            val correct = e.key == top.first().key
+            val revealed = answer != null
+            val bg = when {
+                revealed && correct -> P.ink
+                else -> Color.Transparent
+            }
+            Row(
+                Modifier
+                    .padding(bottom = 10.dp)
+                    .enter(t, 700L + i * 150L)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(bg)
+                    .border(2.dp, P.ink.copy(alpha = if (revealed && !correct) 0.25f else 1f), RoundedCornerShape(16.dp))
+                    .clickable(enabled = !revealed, role = Role.Button) { picked = e.key }
+                    .padding(8.dp)
+                    .graphicsLayer { alpha = if (revealed && !correct) 0.45f else 1f },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Artwork(e.art, null, Modifier.size(44.dp), ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    e.name + if (revealed && correct) "  ✓" else "",
+                    style = text(17.sp, FontWeight.Bold),
+                    color = if (revealed && correct) P.lime else P.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (answer != null) {
+            val right = picked == top.first().key
+            Text(
+                when {
+                    picked == null -> "Era «${top.first().name}»."
+                    right -> "¡Exacto!"
+                    else -> "Casi. Era «${top.first().name}»."
+                },
+                style = text(20.sp),
+                color = P.ink,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+// 6 · Top songs, from the 5th to the 1st, 5 seconds each
+
+@Composable
+private fun TopSongs(t: Long, top: List<RecapStats.Entry>, title: String) {
+    Waves(seconds(t), listOf(P.teal, P.coral), Modifier.fillMaxSize(), baseline = 0.9f, top = true)
+    val n = top.size
+    val reduce = Sonora.visual.reduceMotion
+    StoryColumn(top = 104.dp) {
+        StoryText(title, text(30.sp, spacing = (-1).sp, line = 32.sp), Color.White, t, 100)
+        Spacer(Modifier.height(22.dp))
+        top.forEachIndexed { i, e ->
+            val rank = i + 1
+            // The last one first: n.º n at once, then one more every 5 s, the n.º 1 last.
+            val at = (n - rank) * 5_000L + 700
+            val p = if (reduce) (if (t >= at) 1f else 0f) else progress(t, at, 900)
+            Row(
+                Modifier
+                    .padding(bottom = 10.dp)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = p
+                        val s = 0.92f + 0.08f * p
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .then(if (Build.VERSION.SDK_INT >= 31 && p < 1f) Modifier.blur((14 * (1f - p)).dp) else Modifier)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (rank == 1) P.teal.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("$rank", style = text(30.sp), color = P.accents[i % P.accents.size], modifier = Modifier.width(34.dp))
+                Artwork(e.art, null, Modifier.size(54.dp), ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(e.name, style = text(18.sp, FontWeight.Bold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    e.detail?.let { Text(it, style = text(13.sp, FontWeight.Medium), color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+        }
+    }
+    // What is coming: «n.º 3»… and the intrigue before the first.
+    val next = (n - ((t - 700) / 5_000L).toInt()).coerceIn(1, n)
+    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(24.dp)) {
+        Text(
+            if (next == 1 && t < (n - 1) * 5_000L + 700) "Y tu n.º 1…" else "n.º $next",
+            style = text(16.sp, FontWeight.Bold),
+            color = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.align(Alignment.BottomStart),
+        )
+    }
+}
+
+// 7 · Song of the year
+
+@Composable
+private fun SongOfTheYear(t: Long, song: RecapStats.Entry, partial: Boolean) {
+    EqualizerBars(seconds(t), colors = listOf(P.ink, P.cream, P.deep), modifier = Modifier.fillMaxSize(), heightFraction = 0.24f)
+    Column(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(top = 120.dp, start = 24.dp, end = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Artwork(
+            song.art,
+            "Portada de ${song.name}",
+            Modifier.size(230.dp).enter(t, 200, rise = 40.dp),
+            ArtSize.LARGE,
+            shape = RoundedCornerShape(24.dp),
+        )
+        Spacer(Modifier.height(26.dp))
+        StoryText(if (partial) "Tu canción de estos meses" else "Tu canción del año", text(16.sp, FontWeight.Medium), P.ink, t, 700)
+        StoryText(song.name, text(38.sp, spacing = (-1).sp, line = 40.sp), P.ink, t, 900, maxLines = 2)
+        StoryText(
+            listOfNotNull(song.detail, "la escuchaste ${song.plays} ${if (song.plays == 1) "vez" else "veces"}").joinToString(" · "),
+            text(15.sp, FontWeight.Medium),
+            P.ink,
+            t,
+            1_300,
+        )
+    }
+}
+
+// 8 · Top artists, as bubbles
+
+@Composable
+private fun Artists(t: Long, count: Int, top: List<RecapStats.Entry>) {
+    StoryColumn {
+        StoryText(if (count == 1) "Escuchaste a 1 artista." else "Escuchaste a $count artistas.", text(17.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText(if (top.size == 1) "Y no te soltó:" else "Y estos no te soltaron:", text(26.sp), P.ink, t, 300)
+    }
+    // Where each bubble goes (fractions of the screen) and how big it is: the n.º 1, the biggest.
+    val spots = listOf(
+        Triple(0.62f, 0.33f, 150.dp),
+        Triple(0.22f, 0.44f, 118.dp),
+        Triple(0.66f, 0.56f, 100.dp),
+        Triple(0.28f, 0.66f, 88.dp),
+        Triple(0.68f, 0.76f, 78.dp),
+    )
+    val sec = seconds(t)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        top.take(5).forEachIndexed { i, e ->
+            val (fx, fy, size) = spots[i]
+            // Smallest first, the n.º 1 last.
+            val delay = 800L + (top.size - 1 - i) * 450L
+            val bob = 6f * sin(sec * 1.3f + i)
+            Column(
+                Modifier
+                    .offset(x = maxWidth * fx - size / 2, y = maxHeight * fy - size / 2 + bob.dp)
+                    .enter(t, delay, rise = 30.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Artwork(
+                    e.id?.let { ArtworkRef(it, null) },
+                    null,
+                    Modifier.size(size).border(4.dp, P.accents[i % P.accents.size], CircleShape),
+                    ArtSize.MEDIUM,
+                    shape = CircleShape,
+                    monogram = e.name,
+                )
+                Text("${i + 1}. ${e.name}", style = text(13.sp, FontWeight.Bold), color = P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(size + 40.dp).padding(top = 6.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+    }
+}
+
+// 9 · Month by month
+
+@Composable
+private fun MonthByMonth(t: Long, months: List<Triple<Month, Long, String?>>, partial: Boolean) {
+    StoryColumn {
+        StoryText(if (partial) "Tus meses, uno a uno" else "Tu año, mes a mes", text(30.sp, spacing = (-1).sp), Color.White, t, 100)
+        StoryText("Cada barra, tus minutos. Encima, quién mandaba.", text(15.sp, FontWeight.Medium), Color.White.copy(alpha = 0.8f), t, 300)
+    }
+    val max = months.maxOf { it.second }.coerceAtLeast(1)
+    val reduce = Sonora.visual.reduceMotion
+    Row(
+        Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 260.dp, bottom = 60.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        months.forEachIndexed { i, (month, minutes, artist) ->
+            val grow = if (reduce) 1f else progress(t, 600L + i * 180L, 900)
+            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                if (artist != null) {
+                    Text(
+                        artist,
+                        style = text(11.sp, FontWeight.Bold),
+                        color = Color.White.copy(alpha = grow),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(bottom = 6.dp).vertical(),
+                    )
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.78f * (minutes.toFloat() / max) * grow + 0.004f)
+                        .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                        .background(P.accents[i % P.accents.size]),
+                )
+                Text(
+                    month.getDisplayName(DateTextStyle.NARROW, es).uppercase(es),
+                    style = text(12.sp, FontWeight.Bold),
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Text written upwards (for the artist over each bar), at most 110 dp long. */
+private fun Modifier.vertical(): Modifier = layout { measurable, _ ->
+    val p = measurable.measure(androidx.compose.ui.unit.Constraints(maxWidth = 110.dp.roundToPx()))
+    layout(p.height, p.width) {
+        // Turned around its centre, so it fits the rotated box.
+        p.placeWithLayer(p.height / 2 - p.width / 2, p.width / 2 - p.height / 2) { rotationZ = -90f }
+    }
+}
+
+// 10 · Longest streak
+
+@Composable
+private fun Streak(t: Long, streak: RecapStats.Streak) {
+    StoryColumn {
+        StoryText("Tu racha más larga", text(18.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText("${streak.days} días", text(80.sp, spacing = (-4).sp, line = 84.sp), P.ink, t, 400, maxLines = 1)
+        StoryText("seguidos escuchando a ${streak.artist}", text(20.sp, FontWeight.Bold), P.ink, t, 700)
+    }
+    // A calendar: one circle per day, filling up day by day.
+    val total = ((streak.days + 6) / 7 * 7).coerceIn(7, 35)
+    val reduce = Sonora.visual.reduceMotion
+    Column(
+        Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 380.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        (0 until total / 7).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                (0 until 7).forEach { col ->
+                    val day = row * 7 + col
+                    val filled = day < streak.days && (reduce || t > 1_000 + day * (3_000L / streak.days.coerceAtLeast(1)))
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(if (filled) P.ink else Color.Transparent)
+                            .border(2.dp, P.ink.copy(alpha = if (day < streak.days) 0.9f else 0.3f), CircleShape),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// 11 · Thanks
+
+@Composable
+private fun Outro(t: Long, year: Int) {
+    EqualizerBars(seconds(t), colors = P.accents, modifier = Modifier.fillMaxSize(), heightFraction = 0.28f)
+    Column(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(top = 170.dp, start = 24.dp, end = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        KalenaLogo(size = 150.dp, tint = P.deep, modifier = Modifier.enter(t, 100, rise = 30.dp))
+        Spacer(Modifier.height(24.dp))
+        StoryText("Gracias por sonar conmigo en $year", text(32.sp, spacing = (-1).sp, line = 36.sp), Color.White, t, 500)
+        Spacer(Modifier.height(8.dp))
+        StoryText("Nos vemos en el Recap ${year + 1}.", text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.9f), t, 900)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Backgrounds (geometric, drawn by Kalena)
+
+@Composable
+private fun EqualizerBars(sec: Float, colors: List<Color>, modifier: Modifier, heightFraction: Float, bars: Int = 16) {
+    Canvas(modifier) {
+        val w = size.width / bars
+        for (i in 0 until bars) {
+            val phase = sin(sec * (1.6f + (i % 5) * 0.35f) + i * 1.7f) * 0.5f + 0.5f
+            val h = size.height * heightFraction * (0.25f + 0.75f * phase)
+            drawRoundRect(
+                colors[i % colors.size],
+                topLeft = Offset(i * w + w * 0.18f, size.height - h),
+                size = Size(w * 0.64f, h + 20f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.32f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VinylGrooves(sec: Float, modifier: Modifier) {
+    Canvas(modifier) {
+        val c = Offset(size.width / 2, size.height * 0.86f)
+        val stroke = Stroke(2.dp.toPx())
+        for (i in 0 until 16) {
+            drawCircle(P.ink.copy(alpha = 0.8f), radius = size.width * 0.18f + i * 14.dp.toPx(), center = c, style = stroke)
+        }
+        val pulse = 1f + 0.04f * sin(sec * 2.4f)
+        drawCircle(P.cream, radius = size.width * 0.14f * pulse, center = c)
+    }
+}
+
+@Composable
+private fun Waves(sec: Float, colors: List<Color>, modifier: Modifier, baseline: Float, top: Boolean = false) {
+    Canvas(modifier) {
+        colors.forEachIndexed { k, color ->
+            val path = Path()
+            val y0 = size.height * (baseline + k * 0.04f)
+            val amp = 26.dp.toPx()
+            var x = 0f
+            path.moveTo(0f, y0)
+            while (x <= size.width) {
+                path.lineTo(x, y0 + amp * sin((x / size.width) * 2f * PI.toFloat() + sec * (1.2f + k * 0.5f) + k).toFloat())
+                x += 8f
+            }
+            drawPath(path, color, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
+            if (top) {
+                val p2 = Path()
+                val y1 = size.height * (0.16f + k * 0.03f)
+                x = 0f
+                p2.moveTo(0f, y1)
+                while (x <= size.width) {
+                    p2.lineTo(x, y1 + amp * sin((x / size.width) * 2f * PI.toFloat() - sec * (1f + k * 0.4f) + 2 * k).toFloat())
+                    x += 8f
+                }
+                drawPath(p2, colors[(k + 1) % colors.size].copy(alpha = 0.9f), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RotatingArcs(sec: Float, modifier: Modifier) {
+    Canvas(modifier) {
+        val c = Offset(size.width * 0.55f, size.height * 0.72f)
+        val big = size.width * 0.62f
+        val small = size.width * 0.42f
+        drawArc(
+            P.sun, sec * 40f, 270f, false,
+            topLeft = Offset(c.x - big, c.y - big), size = Size(big * 2, big * 2),
+            style = Stroke(34.dp.toPx(), cap = StrokeCap.Butt),
+        )
+        drawArc(
+            P.coral, -sec * 55f + 90f, 300f, false,
+            topLeft = Offset(c.x - small, c.y - small), size = Size(small * 2, small * 2),
+            style = Stroke(26.dp.toPx(), cap = StrokeCap.Butt),
+        )
+    }
+}

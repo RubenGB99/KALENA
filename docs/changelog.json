@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.3.0",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Primeras historias del Kalena Recap 2026, con el diseño aprobado: intro, minutos, géneros, edad sonora, el juego de adivinar tu n.º 1, tu top 5 del 5 al 1, canción del año, artistas, mes a mes, tu racha y despedida. De momento, para probarlas: Ajustes → Acerca de → Kalena Recap (pruebas) → Ver las historias"
+        },
+        {
+          "type": "novedad",
+          "text": "El Recap siempre se ve en vertical: en Tablet la pantalla gira solo para él"
+        }
+      ]
+    },
+    {
       "version": "2.2.0",
       "date": "2026-10-06",
       "changes": [

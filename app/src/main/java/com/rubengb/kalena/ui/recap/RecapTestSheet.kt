@@ -61,6 +61,8 @@ fun RecapTestSheet(onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = colors.textSecondary,
             )
             Spacer(Modifier.height(8.dp))
+            val context = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.material3.Button(onClick = { context.startActivity(RecapActivity.intent(context, year)) }) { Text("Ver las historias") }
             androidx.compose.foundation.layout.Row {
                 TextButton(onClick = { year -= 1 }) { Text("← ${year - 1}") }
                 TextButton(onClick = { reload++ }) { Text("Actualizar") }
