@@ -25,7 +25,12 @@
       "releaseDate": "1985-02-17",
       "name": "Everybody Wants To Rule the World (Alternative Single Version)",
       "isrc": "GBUM71403885",
-      "albumName": "Songs From the Big Chair (Super Deluxe Version)"
+      "albumName": "Songs From the Big Chair (Super Deluxe Version)",
+      "previews": [
+        {
+          "url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2a/c5/8e/2ac58ef1-094d-97f6-3f62-a9f6e7684ccd/mzaf_15145928605517237933.plus.aac.p.m4a"
+        }
+      ]
     },
     "spotify": {
       "album": {
@@ -52,7 +57,8 @@
       },
       "id": "5B9qVIyjqeWkeOAp2tJgqL",
       "name": "Everybody Wants To Rule The World - Alternative Single Version",
-      "uri": "spotify:track:5B9qVIyjqeWkeOAp2tJgqL"
+      "uri": "spotify:track:5B9qVIyjqeWkeOAp2tJgqL",
+      "preview_url": "https://p.scdn.co/mp3-preview/940337832c3fb5397834300ddf7738d732d380fb?cid=e44e7b8278114c7db211c00ea273ac69"
     }
   }
 }

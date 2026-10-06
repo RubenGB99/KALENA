@@ -30,6 +30,7 @@ class IdentifyHistory(private val file: File, private val json: Json) {
         val artworkUrl: String? = null,
         val isrc: String? = null,
         val spotifyUrl: String? = null,
+        val previewUrl: String? = null,
     ) {
         /** Same recording: same ISRC when both have one, otherwise same title and artist. */
         fun sameSongAs(other: Item): Boolean =
@@ -47,7 +48,7 @@ class IdentifyHistory(private val file: File, private val json: Json) {
     }
 
     suspend fun add(song: RecognizedSong, spotifyUrl: String?, time: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
-        val item = Item(time, song.title, song.artist, song.album, song.releaseDate, song.artworkUrl, song.isrc, spotifyUrl)
+        val item = Item(time, song.title, song.artist, song.album, song.releaseDate, song.artworkUrl, song.isrc, spotifyUrl, song.previewUrl)
         mutex.withLock {
             val updated = (listOf(item) + read().filterNot { it.sameSongAs(item) }).take(MAX_ITEMS)
             write(updated)

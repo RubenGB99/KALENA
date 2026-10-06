@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "1.6.0",
+      "date": "2026-10-06",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Vista previa de unos 30 segundos de las canciones identificadas, en el resultado y en el historial"
+        },
+        {
+          "type": "correccion",
+          "text": "«Identificar canción» se desplaza por debajo de la barra inferior, sin la franja negra"
+        }
+      ]
+    },
+    {
       "version": "1.5.5",
       "date": "2026-10-06",
       "changes": [

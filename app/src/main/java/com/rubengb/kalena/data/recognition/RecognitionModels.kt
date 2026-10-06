@@ -20,6 +20,8 @@ data class RecognizedSong(
     val isrc: String? = null,
     val durationMs: Long? = null,
     val appleMusicUrl: String? = null,
+    /** Short official preview (about 30 s) returned with the result, streamed only on request. */
+    val previewUrl: String? = null,
     /** The Spotify track the provider attached, as returned (validated before it is offered). */
     val spotify: SpotifyTrack? = null,
 )

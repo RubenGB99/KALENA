@@ -86,6 +86,8 @@ class AuddRecognitionProviderTest {
         assertEquals(listOf("Tears For Fears"), spotify.artists)
         assertEquals("GBUM71403885", spotify.isrc)
         assertEquals("00:56", result.diagnostics["timecode"])
+        // The Apple Music preview is preferred over Spotify's.
+        assertTrue(song.previewUrl!!.startsWith("https://audio-ssl.itunes.apple.com/"))
         // Same ISRC in the music data and in Spotify: the link is offered as it came.
         assertEquals(SpotifyCheck.IsrcMatch("https://open.spotify.com/track/5B9qVIyjqeWkeOAp2tJgqL"), SpotifyLinks.check(song))
     }

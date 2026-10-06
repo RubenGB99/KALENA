@@ -218,6 +218,9 @@ object AuddResponseParser {
             isrc = apple?.string("isrc")?.takeIf { it.isNotBlank() },
             durationMs = apple?.long("durationInMillis"),
             appleMusicUrl = apple?.string("url"),
+            // Apple Music's preview first (the most reliable), else Spotify's when it has one.
+            previewUrl = ((apple?.get("previews") as? JsonArray)?.firstOrNull() as? JsonObject)?.string("url")?.takeIf { it.startsWith("https://") }
+                ?: spotify?.string("preview_url")?.takeIf { it.startsWith("https://") },
             spotify = spotify?.let { s ->
                 SpotifyTrack(
                     id = s.string("id"),

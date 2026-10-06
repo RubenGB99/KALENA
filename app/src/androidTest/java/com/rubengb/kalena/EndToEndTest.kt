@@ -158,7 +158,13 @@ class EndToEndTest {
         runBlocking {
             container.identifyHistory.clear()
             container.identifyHistory.add(
-                com.rubengb.kalena.data.recognition.RecognizedSong(title = "Ain't In LA", artist = "ADÉLA", album = "Ain't In LA"),
+                com.rubengb.kalena.data.recognition.RecognizedSong(
+                    title = "Ain't In LA",
+                    artist = "ADÉLA",
+                    album = "Ain't In LA",
+                    // A real Apple Music preview (from AudD's published sample response).
+                    previewUrl = "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2a/c5/8e/2ac58ef1-094d-97f6-3f62-a9f6e7684ccd/mzaf_15145928605517237933.plus.aac.p.m4a",
+                ),
                 "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
             )
         }
@@ -166,6 +172,13 @@ class EndToEndTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Canciones identificadas").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(compose.onAllNodesWithText("Ain't In LA").fetchSemanticsNodes().isNotEmpty())
         screenshot("02c_identify_history")
+        // The preview plays on request and stops on request.
+        compose.onAllNodesWithContentDescription("Escuchar vista previa")[0].performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Detener vista previa").fetchSemanticsNodes().isNotEmpty() }
+        screenshot("02e_identify_preview_playing")
+        compose.onAllNodesWithContentDescription("Detener vista previa")[0].performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Escuchar vista previa").fetchSemanticsNodes().isNotEmpty() }
+        Log.i("SonoraE2E", "identify preview played and stopped")
         compose.onAllNodesWithContentDescription("Más opciones")[0].performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Quitar del historial").fetchSemanticsNodes().isNotEmpty() }
         screenshot("02d_identify_history_menu")

@@ -57,6 +57,8 @@ import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -147,11 +149,25 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
             !activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
         vm.onPermissionResult(granted, permanentlyDenied)
     }
-    // Leaving the screen stops listening at once.
+    // Leaving the screen stops listening at once (and any preview).
     DisposableEffect(Unit) { onDispose { vm.cancel() } }
+    val screenMessenger = LocalMessenger.current
+    val preview = remember { PreviewPlayer(context) { screenMessenger.show("No se pudo reproducir la vista previa") } }
+    DisposableEffect(Unit) { onDispose { preview.release() } }
+    // A preview never keeps sounding when Kalena goes to the background.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) preview.stop()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     /** The user's explicit action: asks for the microphone first if needed, then listens. */
     val startListening: () -> Unit = {
+        // The microphone must not hear a preview.
+        preview.stop()
         val s = state
         when {
             s is IdentifyUiState.NeedsPermission && s.permanentlyDenied -> context.startActivity(
@@ -168,21 +184,23 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
         navigator.back()
     }
 
+    // The content scrolls under the floating bottom bar and mini-player, like every other screen:
+    // the bottom space goes inside the scroll, not around it.
+    val bottomSpace = contentPadding.calculateBottomPadding() + 12.dp
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .padding(bottom = contentPadding.calculateBottomPadding()),
+            .statusBarsPadding(),
     ) {
         SettingsTopBar("Identificar canción", onBack = back)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val wide = maxWidth >= 700.dp && maxWidth > maxHeight
             val body: @Composable (Modifier) -> Unit = { m ->
                 Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Body(state, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed)
+                    Body(state, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed, preview = preview)
                     if (history.isNotEmpty() && !state.isBusy()) {
                         Spacer(Modifier.height(28.dp))
-                        HistorySection(history, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
+                        HistorySection(history, preview, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
                     }
                     if (configured == true && !state.isBusy()) {
                         Spacer(Modifier.height(28.dp))
@@ -193,11 +211,11 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
             if (wide) {
                 // Tablet: listening area on the left, status / result on the right.
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).fillMaxHeight().padding(bottom = bottomSpace), contentAlignment = Alignment.Center) {
                         ListeningOrb(state, onTap = startListening)
                     }
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = bottomSpace),
                         contentAlignment = Alignment.Center,
                     ) {
                         body(Modifier.widthIn(max = 520.dp).fillMaxWidth())
@@ -205,7 +223,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = bottomSpace),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(12.dp))
@@ -276,6 +294,7 @@ private fun Body(
     onCancel: () -> Unit,
     onSaveToken: (String) -> Unit,
     tokenSaveFailed: Boolean = false,
+    preview: PreviewPlayer? = null,
 ) {
     AnimatedContent(
         targetState = state,
@@ -323,7 +342,7 @@ private fun Body(
                 action = if (s.error == RecognitionError.QUOTA_EXHAUSTED) null else "Volver a intentar",
                 onAction = onStart,
             )
-            is IdentifyUiState.Found -> Result(s.song, s.spotify, onStart)
+            is IdentifyUiState.Found -> Result(s.song, s.spotify, onStart, preview)
         }
     }
 }
@@ -433,7 +452,7 @@ private fun TokenSetup(onSave: (String) -> Unit, saveFailed: Boolean) {
 
 /** The identified song: only the data the provider gave, plus its Spotify link if it checks out. */
 @Composable
-private fun Result(song: RecognizedSong, spotify: SpotifyCheck, onRetry: () -> Unit) {
+private fun Result(song: RecognizedSong, spotify: SpotifyCheck, onRetry: () -> Unit, preview: PreviewPlayer?) {
     val colors = Sonora.colors
     val context = LocalContext.current
     val messenger = LocalMessenger.current
@@ -457,6 +476,20 @@ private fun Result(song: RecognizedSong, spotify: SpotifyCheck, onRetry: () -> U
         // Test phase: the ISRC helps to check the exact version.
         song.isrc?.let {
             Text("ISRC $it", style = MaterialTheme.typography.bodySmall, color = colors.textTertiary, textAlign = TextAlign.Center)
+        }
+        val previewUrl = song.previewUrl
+        if (previewUrl != null && preview != null) {
+            Spacer(Modifier.height(14.dp))
+            val playing = preview.playingUrl == previewUrl
+            OutlinedButton(
+                onClick = { preview.toggle(previewUrl) },
+                shape = KalenaShapes.pill,
+                border = BorderStroke(1.dp, colors.textSecondary.copy(alpha = 0.4f)),
+            ) {
+                PreviewIcon(playing, playing && preview.loading)
+                Spacer(Modifier.width(8.dp))
+                Text(if (playing) "Detener vista previa" else "Escuchar vista previa", color = colors.textPrimary)
+            }
         }
         val url = spotify.offeredUrl
         if (url != null) {
@@ -498,6 +531,17 @@ private fun Result(song: RecognizedSong, spotify: SpotifyCheck, onRetry: () -> U
     }
 }
 
+/** Play / stop for a preview; a small spinner while it loads. */
+@Composable
+private fun PreviewIcon(playing: Boolean, loading: Boolean) {
+    val colors = Sonora.colors
+    when {
+        loading -> CircularProgressIndicator(color = colors.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+        playing -> Icon(Icons.Rounded.Stop, contentDescription = "Detener vista previa", tint = colors.accent)
+        else -> Icon(Icons.Rounded.PlayArrow, contentDescription = "Escuchar vista previa", tint = colors.accent)
+    }
+}
+
 /** Cover given by the provider (shown whole, never cropped), or Kalena's usual placeholder. */
 @Composable
 private fun ResultArtwork(url: String?) {
@@ -520,7 +564,7 @@ private fun ResultArtwork(url: String?) {
 
 /** Songs already identified: seen again without sending anything to the service. */
 @Composable
-private fun HistorySection(items: List<IdentifyHistory.Item>, onRemove: (IdentifyHistory.Item) -> Unit, onClear: () -> Unit) {
+private fun HistorySection(items: List<IdentifyHistory.Item>, preview: PreviewPlayer, onRemove: (IdentifyHistory.Item) -> Unit, onClear: () -> Unit) {
     val colors = Sonora.colors
     var confirmClear by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
@@ -541,7 +585,7 @@ private fun HistorySection(items: List<IdentifyHistory.Item>, onRemove: (Identif
                 .background(colors.backgroundElevated)
                 .padding(vertical = 4.dp),
         ) {
-            items.forEach { item -> HistoryRow(item, onRemove) }
+            items.forEach { item -> HistoryRow(item, preview, onRemove) }
         }
     }
     if (confirmClear) {
@@ -556,7 +600,7 @@ private fun HistorySection(items: List<IdentifyHistory.Item>, onRemove: (Identif
 }
 
 @Composable
-private fun HistoryRow(item: IdentifyHistory.Item, onRemove: (IdentifyHistory.Item) -> Unit) {
+private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, onRemove: (IdentifyHistory.Item) -> Unit) {
     val colors = Sonora.colors
     val context = LocalContext.current
     val messenger = LocalMessenger.current
@@ -581,6 +625,13 @@ private fun HistoryRow(item: IdentifyHistory.Item, onRemove: (IdentifyHistory.It
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        val previewUrl = item.previewUrl
+        if (previewUrl != null) {
+            val playing = preview.playingUrl == previewUrl
+            IconButton(onClick = { preview.toggle(previewUrl) }) {
+                PreviewIcon(playing, playing && preview.loading)
+            }
         }
         val url = item.spotifyUrl
         if (url != null) {
