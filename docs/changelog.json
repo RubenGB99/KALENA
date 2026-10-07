@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.5.5",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Kalena Recap (pruebas): al terminar las historias llega tu resumen en una tarjeta para guardar o compartir, con tu artista n.º 1, tus 5 artistas, tus 5 canciones, los minutos y tu género, y botones para compartirla o volver a verlo todo"
+        }
+      ]
+    },
+    {
       "version": "2.5.0",
       "date": "2026-10-07",
       "changes": [

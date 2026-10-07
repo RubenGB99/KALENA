@@ -49,6 +49,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -159,9 +163,11 @@ fun Recap2026(
     var timeMs by remember { mutableLongStateOf(0L) }
     var paused by remember { mutableStateOf(false) }
     var muted by rememberSaveable { mutableStateOf(false) }
+    // After the last story: the summary of the year (a card, not a story).
+    var summary by rememberSaveable { mutableStateOf(false) }
     val story = stories[index]
     LaunchedEffect(index) { if (index == stories.lastIndex) onSeenAll() }
-    val songNow = story.song(timeMs)
+    val songNow = if (summary) stats.topSongs.firstOrNull()?.id else story.song(timeMs)
     LaunchedEffect(songNow) { music?.play(songNow) }
     LaunchedEffect(paused, rewinding != null) { music?.setPaused(paused || rewinding != null) }
     LaunchedEffect(muted) { music?.setMuted(muted) }
@@ -191,8 +197,8 @@ fun Recap2026(
             index++
         }
     }
-    LaunchedEffect(index, paused, rewinding != null) {
-        if (paused || rewinding != null) return@LaunchedEffect
+    LaunchedEffect(index, paused, rewinding != null, summary) {
+        if (paused || rewinding != null || summary) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (timeMs < story.ms) {
             val now = withFrameMillis { it }
@@ -202,14 +208,37 @@ fun Recap2026(
         if (index < stories.lastIndex) {
             timeMs = 0
             index++
+        } else {
+            summary = true
         }
     }
     fun go(to: Int) {
+        if (to > stories.lastIndex) {
+            summary = true
+            return
+        }
         val target = to.coerceIn(0, stories.lastIndex)
         if (target == index) timeMs = 0 else {
             timeMs = 0
             index = target
         }
+    }
+    if (summary) {
+        RecapSummaryScreen(
+            stats = stats,
+            name = name,
+            muted = muted,
+            onMute = if (music != null) ({ muted = !muted }) else null,
+            onShare = onShare,
+            onBack = { summary = false },
+            onAgain = {
+                summary = false
+                timeMs = 0
+                index = 0
+            },
+            onClose = onClose,
+        )
+        return
     }
     Box(Modifier.fillMaxSize()) {
         // What a shared picture shows: the story with its background and the brand, no buttons.
@@ -967,5 +996,198 @@ private fun RotatingArcs(sec: Float, modifier: Modifier) {
             topLeft = Offset(c.x - small, c.y - small), size = Size(small * 2, small * 2),
             style = Stroke(26.dp.toPx(), cap = StrokeCap.Butt),
         )
+    }
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// The summary: once the stories are over, the year on one card (to keep or share).
+
+@Composable
+private fun RecapSummaryScreen(
+    stats: RecapStats,
+    name: String,
+    muted: Boolean,
+    onMute: (() -> Unit)?,
+    onShare: ((ImageBitmap) -> Unit)?,
+    onBack: () -> Unit,
+    onAgain: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val card = rememberGraphicsLayer()
+    val scope = rememberCoroutineScope()
+    val elapsed by produceState(0L) {
+        val start = withFrameMillis { it }
+        while (true) value = withFrameMillis { it } - start
+    }
+    Box(Modifier.fillMaxSize().background(P.ink)) {
+        Waves(seconds(elapsed), listOf(P.teal, P.violet), Modifier.fillMaxSize(), baseline = 0.95f)
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver a la última historia", tint = Color.White) }
+                Text("Tu resumen", style = text(16.sp, FontWeight.Bold), color = Color.White, modifier = Modifier.weight(1f))
+                if (onMute != null) {
+                    IconButton(onClick = onMute) {
+                        Icon(
+                            if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = if (muted) "Activar el sonido" else "Silenciar",
+                            tint = Color.White,
+                        )
+                    }
+                }
+                IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = "Cerrar Kalena Recap", tint = Color.White) }
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                // As big as fits, in the proportion of a phone screen (good for sharing).
+                val width = minOf(maxWidth, maxHeight * 0.58f)
+                Box(
+                    Modifier
+                        .size(width, width / 0.58f)
+                        .drawWithContent {
+                            card.record { this@drawWithContent.drawContent() }
+                            drawLayer(card)
+                        },
+                ) {
+                    SummaryCard(stats, name)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            ) {
+                SummaryButton(Icons.Rounded.Replay, "Ver otra vez", P.cream.copy(alpha = 0.14f), Color.White, onAgain)
+                if (onShare != null) {
+                    SummaryButton(Icons.Rounded.Share, "Compartir", P.lime, P.ink) {
+                        scope.launch { runCatching { card.toImageBitmap() }.getOrNull()?.let(onShare) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, bg: Color, fg: Color, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = text(15.sp, FontWeight.Bold), color = fg)
+    }
+}
+
+/**
+ * The card itself: the n.º 1 artist framed by the Recap's shapes, the year standing up on the
+ * side, the five artists and five songs, the minutes and the genre, and Kalena's mark.
+ */
+@Composable
+private fun SummaryCard(s: RecapStats, name: String) {
+    val partial = (s.firstDay?.monthValue ?: 1) > 1
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(26.dp))
+            .background(P.cream),
+    ) {
+        val w = maxWidth
+        val pad = w * 0.06f
+        Column(Modifier.fillMaxSize()) {
+            // Top: the year on a coral band and the n.º 1 artist on the Recap's shapes.
+            Row(Modifier.fillMaxWidth().weight(0.48f)) {
+                Box(
+                    Modifier.fillMaxHeight().width(w * 0.2f).background(P.coral),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${s.year}",
+                        style = text((w.value * 0.15f).sp, spacing = (-1).sp),
+                        color = P.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.standingUp(),
+                    )
+                }
+                Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawCircle(P.lime, radius = size.minDimension * 0.42f, center = Offset(size.width * 0.78f, size.height * 0.24f))
+                        drawRect(P.teal, topLeft = Offset(0f, size.height * 0.62f), size = Size(size.width * 0.5f, size.height * 0.38f))
+                        drawArc(P.violet, 180f, 90f, useCenter = true, topLeft = Offset(size.width * 0.55f, size.height * 0.6f), size = Size(size.width * 0.9f, size.height * 0.9f))
+                    }
+                    val artist = s.topArtists.firstOrNull()
+                    Artwork(
+                        artist?.id?.let { ArtworkRef(it, null) } ?: s.topSongs.firstOrNull()?.art,
+                        artist?.name,
+                        Modifier.fillMaxHeight(0.78f).aspectRatio(1f).border(4.dp, P.ink, RoundedCornerShape(18.dp)),
+                        ArtSize.LARGE,
+                        shape = RoundedCornerShape(18.dp),
+                        monogram = artist?.name,
+                    )
+                }
+            }
+            // The lists.
+            Row(Modifier.fillMaxWidth().weight(0.32f).padding(start = pad, end = pad, top = pad * 0.8f)) {
+                SummaryList("Tus artistas", s.topArtists.map { it.name }, Modifier.weight(1f))
+                Spacer(Modifier.width(pad * 0.6f))
+                SummaryList("Tus canciones", s.topSongs.map { it.name }, Modifier.weight(1f))
+            }
+            // The numbers.
+            Row(Modifier.fillMaxWidth().weight(0.12f).padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+                SummaryFigure("Minutos en bucle", s.minutes.dots(), Modifier.weight(1f))
+                Spacer(Modifier.width(pad * 0.6f))
+                SummaryFigure("Tu género", s.topGenres.firstOrNull()?.name ?: "—", Modifier.weight(1f))
+            }
+            // Kalena's mark.
+            Row(
+                Modifier.fillMaxWidth().weight(0.08f).background(P.ink).padding(horizontal = pad),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                KalenaLogo(size = 20.dp, tint = P.lime)
+                Spacer(Modifier.width(8.dp))
+                Text("Kalena Recap", style = text(14.sp, FontWeight.Bold), color = Color.White, modifier = Modifier.weight(1f))
+                Text(
+                    listOfNotNull(name.trim().split(' ').firstOrNull()?.takeIf { it.isNotBlank() }, if (partial) "tus últimos meses" else "${s.year}").joinToString(" · "),
+                    style = text(12.sp, FontWeight.Medium),
+                    color = P.cream.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryList(title: String, items: List<String>, modifier: Modifier) {
+    Column(modifier) {
+        Text(title, style = text(13.sp, FontWeight.Medium), color = P.ink.copy(alpha = 0.7f))
+        Spacer(Modifier.height(4.dp))
+        items.take(5).forEachIndexed { i, item ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 1.dp)) {
+                Text("${i + 1}", style = text(14.sp), color = P.accents[i % P.accents.size].let { if (it == P.lime || it == P.sun) P.deep else it }, modifier = Modifier.width(16.dp))
+                Text(item, style = text(14.sp, FontWeight.Bold), color = P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryFigure(title: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(title, style = text(13.sp, FontWeight.Medium), color = P.ink.copy(alpha = 0.7f))
+        Text(value, style = text(24.sp, spacing = (-0.5).sp), color = P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Text turned to stand up (bottom to top), taking the rotated room. */
+private fun Modifier.standingUp(): Modifier = layout { measurable, _ ->
+    val p = measurable.measure(androidx.compose.ui.unit.Constraints())
+    layout(p.height, p.width) {
+        p.placeWithLayer(p.height / 2 - p.width / 2, p.width / 2 - p.height / 2) { rotationZ = -90f }
     }
 }

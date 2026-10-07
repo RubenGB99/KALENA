@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 2.5.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.5.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -96,6 +96,9 @@ Resumen anual tipo «Wrapped», con diseño propio de Claude (no copiar el de Sp
   adivinar el n.º 1, canción principal, **Top 5 apareciendo del 5 al 1, 5 s cada una** (con su música),
   álbumes y álbum principal, artistas (5 apareciendo en círculos) y artista principal, carrera por meses,
   racha de días, cierre con el año y el logo; playlist del año. Posible «club» si Rubén aporta ilustraciones.
+- Resumen final (2.5.5, pedido por Rubén con una muestra del Wrapped): tras la última historia, una tarjeta
+  (no es una historia) con el artista n.º 1, top 5 de artistas y de canciones, minutos y género; diseño propio del
+  Recap (año de pie en una banda, formas de la paleta), para compartir o volver a verlo.
 - Voz propia (2.4.2, en prueba con Rubén): el Recap habla como un disco que se rebobina (rebobinar, en bucle,
   volumen, cara A / cara B), cercano y con algo de humor; evitar las frases típicas del Wrapped.
 - Descartado: vídeo de un artista, podcasts, comparaciones con el resto del mundo.

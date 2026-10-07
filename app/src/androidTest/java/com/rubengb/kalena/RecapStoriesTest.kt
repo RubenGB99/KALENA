@@ -78,6 +78,14 @@ class RecapStoriesTest {
             if (i < shots.lastIndex) compose.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.92f, height * 0.97f)) }
             compose.mainClock.advanceTimeBy(100)
         }
+        // After the last story, the summary card.
+        compose.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.92f, height * 0.6f)) }
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
+        Thread.sleep(700)
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /data/local/tmp/sonora_recap_12_summary.png")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+        Log.i("SonoraE2E", "recap summary captured")
         assertEquals(11, shots.size)
     }
 }
