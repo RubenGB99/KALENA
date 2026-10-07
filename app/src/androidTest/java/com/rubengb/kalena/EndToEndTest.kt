@@ -183,8 +183,19 @@ class EndToEndTest {
         compose.onNodeWithTag("login_user").performTextInput("tester")
         compose.onNodeWithTag("login_password").performTextInput("sonora-e2e")
         compose.onNodeWithTag("login_submit").performClick()
-        // The emulator on GitHub can be slow to log in: allow it a minute.
-        waitFor("active session", 60_000) { container.sessionManager.state.value is SessionState.Active }
+        // The emulator on GitHub can be slow to log in: allow it a minute. If it does not log in,
+        // record what the login screen shows (error text, still loading…) before failing.
+        try {
+            waitFor("active session", 60_000) { container.sessionManager.state.value is SessionState.Active }
+        } catch (e: AssertionError) {
+            screenshot("01b_login_stuck", advanceMs = 0)
+            val texts = runCatching {
+                compose.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+                    .flatMap { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } }
+            }.getOrElse { listOf("(no tree: ${it.message})") }
+            Log.w("SonoraE2E", "login stuck: session=${container.sessionManager.state.value::class.simpleName}, screen texts=$texts")
+            throw e
+        }
         waitFor("LAN endpoint on Wi-Fi") { endpointKind() == EndpointKind.LAN }
 
         ui("home") { compose.waitUntil(30_000) { compose.onAllNodesWithText("Tus mezclas").fetchSemanticsNodes().isNotEmpty() } }

@@ -67,6 +67,7 @@ for f in $(adb shell ls /data/local/tmp 2>/dev/null | tr -d '\r' | grep '^sonora
   adb pull "/data/local/tmp/$f" "$OUT/shots/" > /dev/null 2>&1 || true
 done
 adb logcat -d '*:W' > "$OUT/logcat.txt" 2>&1 || true
+adb logcat -d '*:I' > "$OUT/logcat-info.txt" 2>&1 || true
 adb logcat -d -s SonoraE2E > "$OUT/e2e-steps.txt" 2>&1 || true
 cp -r app/build/outputs/androidTest-results "$OUT/" 2>/dev/null || true
 adb emu kill > /dev/null 2>&1 || true
