@@ -95,6 +95,17 @@
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
 
+        <!-- The picture of a Kalena Recap story, while it is being shared (read-only, by permission). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.recapshare"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/recap_share_paths" />
+        </provider>
+
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />

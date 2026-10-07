@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "2.4.0",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Kalena Recap con música: cada historia suena con un fragmento de una de tus canciones del año (en el top 5, la de cada puesto). Lo que estabas escuchando se pausa al abrir el Recap y sigue al cerrarlo; botón para silenciar arriba"
+        },
+        {
+          "type": "novedad",
+          "text": "«Compartir esta historia»: comparte la historia que estás viendo como imagen"
+        },
+        {
+          "type": "novedad",
+          "text": "«Crear playlist» al final del Recap: guarda en Jellyfin la playlist «Kalena Recap» del año con tus canciones más escuchadas"
+        },
+        {
+          "type": "novedad",
+          "text": "Del 1 de diciembre al 15 de enero, el Recap aparece arriba a la derecha de Inicio: un anillo de colores con la portada de tu canción del año, borrosa hasta que veas el Recap entero (Móvil y Tablet)"
+        }
+      ]
+    },
+    {
       "version": "2.3.5",
       "date": "2026-10-07",
       "changes": [

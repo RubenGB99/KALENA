@@ -35,6 +35,10 @@ data class RecapStats(
      * heard (today's music ≈ 20–40, the 70s–80s ≈ 60–80). Null without release years.
      */
     val soundAge: Int?,
+    /** The year's most played songs (ids, up to 50, the n.º 1 first): the year's playlist. */
+    val yearSongs: List<String> = emptyList(),
+    /** Most played song (id) of each top artist and of the streak's artist: their music in the stories. */
+    val songOfArtist: Map<String, String> = emptyMap(),
 ) {
     /** A ranked song / artist / album / genre: how many listens and minutes. */
     data class Entry(
@@ -57,6 +61,8 @@ data class RecapStats(
 
         /** Age at which the music of the moment usually becomes «your» music. */
         const val FORMATIVE_AGE = 22
+
+        const val YEAR_PLAYLIST_SIZE = 50
 
         fun compute(year: Int, all: List<ListeningLog.Play>, zone: ZoneId = ZoneId.systemDefault()): RecapStats {
             fun dateOf(p: ListeningLog.Play): LocalDate = Instant.ofEpochMilli(p.t).atZone(zone).toLocalDate()
@@ -135,6 +141,10 @@ data class RecapStats(
                 favouriteWeekday = weekday,
                 longestStreak = streak,
                 soundAge = soundAge,
+                yearSongs = topSongs.mapNotNull { it.id }.take(YEAR_PLAYLIST_SIZE),
+                songOfArtist = (topArtists.take(5).map { it.key } + listOfNotNull(streak?.artist)).distinct().mapNotNull { artist ->
+                    counted.filter { artist in it.artists }.groupBy { it.id }.maxByOrNull { (_, l) -> l.size }?.let { artist to it.key }
+                }.toMap(),
             )
         }
     }

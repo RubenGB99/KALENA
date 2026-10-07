@@ -94,8 +94,11 @@ Estas reglas importan si se proponen ideas:
     Reporting. Solo cuenta lo escuchado ese año.
   - El de 2026 se presentará como «tus últimos meses» (hay datos desde el 6 de octubre); el año
     completo, desde 2027.
-  - Historias a pantalla completa, coloridas y distintas cada año; el diseño de 2026 está en
-    muestra para que Rubén lo apruebe.
+  - Historias a pantalla completa, coloridas y distintas cada año; el diseño de 2026 lo aprobó
+    Rubén y está hecho (2.3.0).
+  - Desde 2.4.0: música en cada historia, «Compartir esta historia», «Crear playlist» del año e
+    icono en Inicio del 1 de diciembre al 15 de enero. Hasta entonces se prueba desde Ajustes →
+    Acerca de → «Kalena Recap (pruebas)»; esa opción se quita cuando el Recap funcione.
 - **Identificar canción, prueba de AudD:**
   - Rubén va a probar 30–40 canciones y revisar los aciertos.
   - Hay pendiente un correo a AudD sobre licencia, privacidad y facturación.

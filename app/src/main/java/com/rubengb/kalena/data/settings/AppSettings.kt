@@ -180,6 +180,10 @@ data class AppSettings(
     val dynamicBackground: Boolean = true,
     /** Animated covers (animated WebP / GIF in Jellyfin) move on the big covers. */
     val animatedCovers: Boolean = true,
+    /** Years whose Kalena Recap was seen to the end (the Home icon's cover is no longer blurred). */
+    val recapSeen: Set<Int> = emptySet(),
+    /** The year's playlist already created from the Recap (year → playlist id), so it is made once. */
+    val recapPlaylists: Map<Int, String> = emptyMap(),
     val glassIntensity: Float = 0.6f,
     val reduceMotion: Boolean = false,
     /** Where playlists show their name (the Kalena logo is always on the cover). */

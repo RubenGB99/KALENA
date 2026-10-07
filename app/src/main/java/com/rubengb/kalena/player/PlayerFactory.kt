@@ -61,6 +61,12 @@ class PlayerFactory(
         .setHandleAudioBecomingNoisy(false)
         .build()
 
+    /** Kalena Recap's music: takes the audio focus (other apps pause) but is not the session's player. */
+    fun createRecap(): ExoPlayer = builder(false)
+        .setAudioAttributes(audioAttributes, true)
+        .setHandleAudioBecomingNoisy(true)
+        .build()
+
     private fun builder(floatOutput: Boolean): ExoPlayer.Builder {
         val renderers = DefaultRenderersFactory(context)
             .setEnableAudioFloatOutput(floatOutput)

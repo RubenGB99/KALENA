@@ -53,6 +53,18 @@ class RecapStatsTest {
     }
 
     @Test
+    fun yearPlaylistAndEachArtistsSong() {
+        val plays = (1..7).flatMap { i -> List(8 - i) { k -> play("2026-10-0${1 + k % 7}", "s$i", if (i % 2 == 0) "Rels B" else "Aitana", time = "1$i:0$k:00") } } +
+            play("2026-10-09", "skip", "Vicco", ms = 5_000)
+        val s = RecapStats.compute(2026, plays, utc)
+        // All the counted songs, the most played first (the top 5 is only the beginning).
+        assertEquals(listOf("s1", "s2", "s3", "s4", "s5", "s6", "s7"), s.yearSongs)
+        assertEquals(5, s.topSongs.size)
+        assertEquals("s1", s.songOfArtist["Aitana"])
+        assertEquals("s2", s.songOfArtist["Rels B"])
+    }
+
+    @Test
     fun theSameListenFromTwoSourcesCountsOnce() {
         val p = play("2026-10-06", "a", "Aitana")
         assertEquals(1, RecapStats.compute(2026, listOf(p, p), utc).plays)

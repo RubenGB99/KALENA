@@ -26,7 +26,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -37,12 +42,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -79,6 +90,7 @@ import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.launch
 
 /**
  * Kalena Recap 2026 — the design approved by Rubén (sample video of 6/10/2026): colourful stories
@@ -118,6 +130,8 @@ private class Story(
     val key: String,
     val ms: Long,
     val background: Color,
+    /** The song whose fragment sounds at [t] (null: no change). */
+    val song: (t: Long) -> String? = { null },
     val content: @Composable (t: Long) -> Unit,
 )
 
@@ -127,12 +141,29 @@ private class Story(
  * example). The last one stays until it is closed.
  */
 @Composable
-fun Recap2026(stats: RecapStats, name: String, onClose: () -> Unit) {
-    val stories = remember(stats, name) { buildStories(stats, name) }
+fun Recap2026(
+    stats: RecapStats,
+    name: String,
+    onClose: () -> Unit,
+    music: RecapMusic? = null,
+    onShare: ((ImageBitmap) -> Unit)? = null,
+    onCreatePlaylist: (suspend () -> Boolean)? = null,
+    playlistMade: Boolean = false,
+    onSeenAll: () -> Unit = {},
+) {
+    val stories = remember(stats, name) { buildStories(stats, name, onCreatePlaylist, playlistMade) }
     var index by remember { mutableIntStateOf(0) }
     var timeMs by remember { mutableLongStateOf(0L) }
     var paused by remember { mutableStateOf(false) }
+    var muted by rememberSaveable { mutableStateOf(false) }
     val story = stories[index]
+    LaunchedEffect(index) { if (index == stories.lastIndex) onSeenAll() }
+    val songNow = story.song(timeMs)
+    LaunchedEffect(songNow) { music?.play(songNow) }
+    LaunchedEffect(paused) { music?.setPaused(paused) }
+    LaunchedEffect(muted) { music?.setMuted(muted) }
+    val shot = rememberGraphicsLayer()
+    val scope = rememberCoroutineScope()
     LaunchedEffect(index, paused) {
         if (paused) return@LaunchedEffect
         var last = withFrameMillis { it }
@@ -153,34 +184,50 @@ fun Recap2026(stats: RecapStats, name: String, onClose: () -> Unit) {
             index = target
         }
     }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(story.background),
-    ) {
-        // Taps and holds anywhere that is not a button of the story itself.
+    Box(Modifier.fillMaxSize()) {
+        // What a shared picture shows: the story with its background and the brand, no buttons.
         Box(
             Modifier
                 .fillMaxSize()
-                .pointerInput(stories.size) {
-                    detectTapGestures(
-                        onPress = {
-                            paused = true
-                            tryAwaitRelease()
-                            paused = false
-                        },
-                        onTap = { offset -> if (offset.x < size.width / 3f) go(index - 1) else go(index + 1) },
-                    )
-                },
-        ) {}
-        Box(
-            Modifier
-                .fillMaxSize()
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .drawWithContent {
+                    shot.record { this@drawWithContent.drawContent() }
+                    drawLayer(shot)
+                }
+                .background(story.background),
         ) {
-            key(story.key) { story.content(timeMs) }
+            // Taps and holds anywhere that is not a button of the story itself.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(stories.size) {
+                        detectTapGestures(
+                            onPress = {
+                                paused = true
+                                tryAwaitRelease()
+                                paused = false
+                            },
+                            onTap = { offset -> if (offset.x < size.width / 3f) go(index - 1) else go(index + 1) },
+                        )
+                    },
+            ) {}
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                key(story.key) { story.content(timeMs) }
+            }
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, top = 19.dp).height(48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val onBg = onColor(story.background)
+                KalenaLogo(size = 20.dp, tint = onBg)
+                Spacer(Modifier.width(8.dp))
+                Text("Kalena Recap", style = text(15.sp, FontWeight.Bold), color = onBg)
+            }
         }
-        // Progress bars, the brand and the close button.
+        // Progress bars, sound and the close button.
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 val onBg = onColor(story.background)
@@ -197,10 +244,37 @@ fun Recap2026(stats: RecapStats, name: String, onClose: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val onBg = onColor(story.background)
-                KalenaLogo(size = 20.dp, tint = onBg)
-                Spacer(Modifier.width(8.dp))
-                Text("Kalena Recap", style = text(15.sp, FontWeight.Bold), color = onBg, modifier = Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
+                if (music != null) {
+                    IconButton(onClick = { muted = !muted }) {
+                        Icon(
+                            if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = if (muted) "Activar el sonido" else "Silenciar",
+                            tint = onBg,
+                        )
+                    }
+                }
                 IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = "Cerrar Kalena Recap", tint = onBg) }
+            }
+        }
+        if (onShare != null) {
+            val onBg = onColor(story.background)
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 14.dp)
+                    .clip(CircleShape)
+                    .background(onBg.copy(alpha = 0.16f))
+                    .clickable(role = Role.Button) {
+                        scope.launch { runCatching { shot.toImageBitmap() }.getOrNull()?.let(onShare) }
+                    }
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Share, contentDescription = null, tint = onBg, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Compartir esta historia", style = text(14.sp, FontWeight.Bold), color = onBg)
             }
         }
     }
@@ -212,27 +286,39 @@ private fun onColor(bg: Color): Color = if (bg == P.lime || bg == P.sun || bg ==
 // ---------------------------------------------------------------------------------------------
 // The stories
 
-private fun buildStories(s: RecapStats, name: String): List<Story> {
+private fun buildStories(s: RecapStats, name: String, onCreatePlaylist: (suspend () -> Boolean)?, playlistMade: Boolean): List<Story> {
     val year = s.year
+    // The music: each story a song of the top, the n.º 1 kept for its own story (and the quiz
+    // never plays it, it would give the answer away).
+    val ids = s.topSongs.mapNotNull { it.id }
+    fun pick(vararg ranks: Int): String? = ranks.firstNotNullOfOrNull { ids.getOrNull(it) } ?: ids.firstOrNull()
+    val first = ids.firstOrNull()
     // A first Recap that starts after January (2026: from 6 October) talks of «tus últimos meses».
     val partial = (s.firstDay?.monthValue ?: 1) > 1
     val firstName = name.trim().split(' ').firstOrNull().orEmpty().ifEmpty { "Hola" }
     val list = mutableListOf<Story>()
-    list += Story("intro", 5_000, P.teal) { t -> Intro(t, firstName, partial, year) }
-    list += Story("minutes", 6_000, P.coral) { t -> Minutes(t, s.minutes) }
-    if (s.topGenres.isNotEmpty()) list += Story("genres", 6_000, P.lime) { t -> Genres(t, s.genres, s.topGenres) }
-    s.soundAge?.let { age -> list += Story("age", 5_000, P.violet) { t -> SoundAge(t, age) } }
-    if (s.topSongs.size >= 3) list += Story("quiz", 7_000, P.sun) { t -> Quiz(t, s.songs, s.topSongs) }
+    list += Story("intro", 5_000, P.teal, song = { pick(1) }) { t -> Intro(t, firstName, partial, year) }
+    list += Story("minutes", 6_000, P.coral, song = { pick(2, 1) }) { t -> Minutes(t, s.minutes) }
+    if (s.topGenres.isNotEmpty()) list += Story("genres", 6_000, P.lime, song = { pick(3, 2, 1) }) { t -> Genres(t, s.genres, s.topGenres) }
+    s.soundAge?.let { age -> list += Story("age", 5_000, P.violet, song = { pick(4, 3, 2, 1) }) { t -> SoundAge(t, age) } }
+    if (s.topSongs.size >= 3) list += Story("quiz", 7_000, P.sun, song = { pick(2, 1) }) { t -> Quiz(t, s.songs, s.topSongs) }
     if (s.topSongs.isNotEmpty()) {
         val n = s.topSongs.size
-        list += Story("top", n * 5_000L + 1_500, P.ink) { t -> TopSongs(t, s.topSongs, if (partial) "Tus $n canciones de estos meses" else "Tus $n canciones de $year") }
-        list += Story("song", 7_000, P.teal) { t -> SongOfTheYear(t, s.topSongs.first(), partial) }
+        // Each song sounds while it is the last one revealed, as in TopSongs.
+        list += Story("top", n * 5_000L + 1_500, P.ink, song = { t ->
+            val shown = (n - ((t - 700).coerceAtLeast(0) / 5_000L).toInt()).coerceIn(1, n)
+            s.topSongs[shown - 1].id
+        }) { t -> TopSongs(t, s.topSongs, if (partial) "Tus $n canciones de estos meses" else "Tus $n canciones de $year") }
+        list += Story("song", 7_000, P.teal, song = { first }) { t -> SongOfTheYear(t, s.topSongs.first(), partial) }
     }
-    if (s.topArtists.isNotEmpty()) list += Story("artists", 8_000, P.cream) { t -> Artists(t, s.artists, s.topArtists) }
+    if (s.topArtists.isNotEmpty()) list += Story("artists", 8_000, P.cream, song = { s.songOfArtist[s.topArtists.first().key] }) { t -> Artists(t, s.artists, s.topArtists) }
     val months = monthsWithMusic(s)
-    if (months.size >= 2) list += Story("months", 7_000, P.ink) { t -> MonthByMonth(t, months, partial) }
-    s.longestStreak?.takeIf { it.days >= 2 }?.let { streak -> list += Story("streak", 6_000, P.coral) { t -> Streak(t, streak) } }
-    list += Story("outro", 6_000, P.teal) { t -> Outro(t, year) }
+    if (months.size >= 2) list += Story("months", 7_000, P.ink, song = { pick(1) }) { t -> MonthByMonth(t, months, partial) }
+    s.longestStreak?.takeIf { it.days >= 2 }?.let { streak ->
+        list += Story("streak", 6_000, P.coral, song = { s.songOfArtist[streak.artist] }) { t -> Streak(t, streak) }
+    }
+    val playlist = onCreatePlaylist?.takeIf { s.yearSongs.size >= 2 }
+    list += Story("outro", 6_000, P.teal, song = { first }) { t -> Outro(t, year, partial, playlist, playlistMade) }
     return list
 }
 
@@ -643,7 +729,7 @@ private fun Streak(t: Long, streak: RecapStats.Streak) {
 // 11 · Thanks
 
 @Composable
-private fun Outro(t: Long, year: Int) {
+private fun Outro(t: Long, year: Int, partial: Boolean, onCreatePlaylist: (suspend () -> Boolean)?, playlistMade: Boolean) {
     EqualizerBars(seconds(t), colors = P.accents, modifier = Modifier.fillMaxSize(), heightFraction = 0.28f)
     Column(
         Modifier.fillMaxWidth().statusBarsPadding().padding(top = 170.dp, start = 24.dp, end = 24.dp),
@@ -654,6 +740,62 @@ private fun Outro(t: Long, year: Int) {
         StoryText("Gracias por sonar conmigo en $year", text(32.sp, spacing = (-1).sp, line = 36.sp), Color.White, t, 500)
         Spacer(Modifier.height(8.dp))
         StoryText("Nos vemos en el Recap ${year + 1}.", text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.9f), t, 900)
+        if (onCreatePlaylist != null) {
+            Spacer(Modifier.height(28.dp))
+            YearPlaylistButton(t, year, partial, playlistMade, onCreatePlaylist)
+        }
+    }
+}
+
+/** The year's playlist in Jellyfin: the most played songs, the n.º 1 first. */
+@Composable
+private fun YearPlaylistButton(t: Long, year: Int, partial: Boolean, made: Boolean, onCreate: suspend () -> Boolean) {
+    // null: not yet; true: created; false: it failed (try again).
+    var done by rememberSaveable { mutableStateOf(if (made) true else null) }
+    var working by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.enter(t, 1_300)) {
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(if (done == true) P.deep else P.ink)
+                .clickable(enabled = done != true && !working, role = Role.Button) {
+                    working = true
+                    scope.launch {
+                        done = onCreate()
+                        working = false
+                    }
+                }
+                .padding(horizontal = 22.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (done == true) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                contentDescription = null,
+                tint = P.lime,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                when {
+                    working -> "Creando…"
+                    done == true -> "Playlist creada"
+                    else -> "Crear playlist"
+                },
+                style = text(16.sp, FontWeight.Bold),
+                color = Color.White,
+            )
+        }
+        Text(
+            when (done) {
+                true -> "«Kalena Recap $year» ya está en tus playlists."
+                false -> "No se pudo crear. Inténtalo otra vez."
+                null -> if (partial) "Tus canciones más escuchadas de estos meses." else "Tus canciones más escuchadas de $year."
+            },
+            style = text(13.sp, FontWeight.Medium),
+            color = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 

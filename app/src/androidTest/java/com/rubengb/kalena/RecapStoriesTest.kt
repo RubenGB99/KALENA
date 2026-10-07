@@ -55,7 +55,7 @@ class RecapStoriesTest {
     fun everyStory() {
         val stats = RecapStats.compute(2026, plays(), ZoneOffset.UTC)
         compose.mainClock.autoAdvance = false
-        compose.setContent { SonoraTheme { Recap2026(stats, "RubenGB", onClose = {}) } }
+        compose.setContent { SonoraTheme { Recap2026(stats, "RubenGB", onClose = {}, onShare = {}, onCreatePlaylist = { true }) } }
         // When to capture each story (its own time line restarts at each one).
         val shots = listOf(
             "intro" to 2_500L, "minutes" to 3_600L, "genres" to 3_200L, "age" to 2_500L, "quiz" to 6_000L,

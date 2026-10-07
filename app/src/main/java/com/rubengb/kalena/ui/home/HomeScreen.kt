@@ -338,16 +338,22 @@ private fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) 
         style == com.rubengb.kalena.data.settings.HomeHeaderStyle.CENTERED
     val withText = style == com.rubengb.kalena.data.settings.HomeHeaderStyle.CENTERED ||
         style == com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT
-    androidx.compose.animation.Crossfade(targetState = centered to withText, label = "homeHeader") { (c, t) ->
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 10.dp)
-                .height(44.dp),
-            contentAlignment = if (c) Alignment.Center else Alignment.CenterStart,
-        ) {
-            SonoraWordmark(home = true, showText = t)
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 10.dp)) {
+        androidx.compose.animation.Crossfade(
+            targetState = centered to withText,
+            label = "homeHeader",
+            modifier = Modifier.align(Alignment.Center),
+        ) { (c, t) ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                contentAlignment = if (c) Alignment.Center else Alignment.CenterStart,
+            ) {
+                SonoraWordmark(home = true, showText = t)
+            }
         }
+        // Kalena Recap, in its season (1 December – 15 January).
+        com.rubengb.kalena.ui.recap.RecapHomeIcon(modifier = Modifier.align(Alignment.CenterEnd))
     }
 }
