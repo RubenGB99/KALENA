@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.4.2",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Textos nuevos en las historias del Kalena Recap, con voz propia de Kalena (rebobinar, en bucle, la cara A y la cara B del disco), para probarlos desde Ajustes → Acerca de → Kalena Recap (pruebas)"
+        }
+      ]
+    },
+    {
       "version": "2.4.1",
       "date": "2026-10-07",
       "changes": [
