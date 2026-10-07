@@ -714,18 +714,28 @@ private fun BottomActions(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, on
             }
         } else Spacer(Modifier.size(48.dp))
         val device = diagnostics.device
-        // Kalena Connect: while another device is controlled, the chip says which one.
+        // Kalena Connect: while the music plays on another device, the chip says which one
+        // in the accent colour (always shown then, as in Spotify Connect).
         val controlling by container.connect.controlling.collectAsStateWithLifecycle()
-        val (icon, label) = controlling?.let { Icons.Rounded.Devices to "En ${it.name}" } ?: outputChip(device?.kind, device?.name)
-        if (look.showOutputChip) Row(
+        val (icon, label) = controlling?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
+        val chipColor = if (controlling != null) Sonora.colors.accent else Color.White.copy(alpha = 0.8f)
+        if (look.showOutputChip || controlling != null) Row(
             Modifier
+                .weight(1f, fill = false)
                 .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onQuality)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = chipColor, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = chipColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { contentDescription = if (controlling != null) "Sonando en $label" else label },
+            )
         }
         if (showPanelToggles) {
             IconButton(onClick = { onPanel(PlayerPanel.QUEUE) }) {

@@ -42,6 +42,9 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   arreglo, fecha ISO): es el historial que se ve en la pantalla de actualización y en Perfil →
   Actualizaciones (va dentro del APK). Desde 2.0.0 se muestra en dos bloques, «Novedades» (novedad y
   mejora) y «Arreglos»: **cada versión se publica con sus Novedades y, si los hay, sus Arreglos**.
+- Con cada versión, añadir también su entrada en `docs/NOVEDADES-JORGE.md` (arriba, en «Versiones
+  nuevas»): número de versión y qué cambia o se añade, en lenguaje sencillo y sin detalles técnicos,
+  para compartirlo con Jorge (JorgeLion, que colabora en el diseño).
 - Subir la versión con cada cambio: pequeño +0.0.1; moderado, la última cifra al siguiente 5 o 0
   (1.0.1 → 1.0.5, 1.0.5 → 1.1.0); grande, siguiente «.0» de la cifra del medio (1.0.x → 1.1.0).
   Cada cifra va de 0 a 9.
@@ -99,7 +102,7 @@ Resumen anual tipo «Wrapped», con diseño propio de Claude (no copiar el de Sp
 - Resumen final (2.5.5, pedido por Rubén con una muestra del Wrapped): tras la última historia, una tarjeta
   (no es una historia) con el artista n.º 1, top 5 de artistas y de canciones, minutos y género; diseño propio del
   Recap (año de pie en una banda, formas de la paleta), para compartir o volver a verlo.
-- Inicio del Recap (2.6.0, pedido por Rubén): pantalla propia antes de las historias con música ambiental
+- Inicio del Recap (2.6.5, pedido por Rubén): pantalla propia antes de las historias con música ambiental
   (bucle compuesto por Claude) y un botón «Rebobinar» grande en el centro, obligatorio; no es una historia.
 - Voz propia (2.4.2, en prueba con Rubén): el Recap habla como un disco que se rebobina (rebobinar, en bucle,
   volumen, cara A / cara B), cercano y con algo de humor; evitar las frases típicas del Wrapped.
@@ -118,9 +121,21 @@ el de origen se pausa) o controlarlos (play/pausa, siguiente/anterior, barra, sa
 Nombres decididos por Rubén: «modelo de Nombre» («Tab S10 FE de Rubén», «S26 Ultra de Rubén», «Buds4 de Rubén»),
 sin «Galaxy». Límites conocidos: el otro dispositivo tiene que tener Kalena abierta o sonando (Android corta la
 conexión de las apps paradas); hay ~1 s de retardo; la ecualización y la calidad son de cada dispositivo.
+Desde 2.6.0 funciona como Spotify Connect (Rubén lo enseñó con dos vídeos de Spotify grabados a la vez en móvil
+y tablet): con Kalena abierta y nada sonando en ese dispositivo, el reproductor **sigue solo** al otro Kalena que
+suena (misma canción, segundo, letra y pausa) y el chip de abajo a la izquierda dice en color dónde suena; todos
+los botones y las canciones que se elijan van allí; en la ventana «Kalena Connect» (tarjeta arriba con el
+dispositivo donde suena, debajo «Este teléfono»/«Esta tablet» y los demás, abajo «Buscar dispositivos
+Bluetooth») se mueve la música en ambos sentidos en el mismo segundo. Solo suena uno: empezar aquí pausa el que
+se seguía. «Desconectar» (tras la flecha de la tarjeta) deja de seguirlo hasta que cambie de canción. Ojo: si
+otra persona usa la misma cuenta de Jellyfin, su Kalena también se seguiría; si molesta, valorar un ajuste.
+2.6.1 (Rubén: «a veces no funciona el cambio y no sincroniza bien y fluido»): los cambios ya no dependen de la
+ventana (se cancelaban al cerrarla) y se confirman; Jellyfin empuja los cambios de sesión por el socket (solo si
+la cuenta es administradora; si no, se consulta cada segundo); la posición va con reloj propio corregido suave.
+Límite que queda: un dispositivo con Kalena cerrada o dormida en segundo plano puede no recibir órdenes.
 Desde 2.6.5 la música sigue a los auriculares (de la tablet al móvil o al revés, en 20 s, con Kalena abierta en el
-destino); el de origen se queda controlando al otro. Ajuste «Seguir la música con los auriculares» (activado).
-Pendiente de moldear con Rubén tras probarla.
+destino; nota `kalena-handoff` en Jellyfin); el de origen se queda siguiendo al otro. Ajuste «Seguir la música
+con los auriculares» (activado). Pendiente de moldear con Rubén tras probarla.
 
 ## Portadas animadas (desde 2.3.5)
 Se mueven en el reproductor y en la cabecera del álbum/playlist (Android 9+); en listas, sin conexión y con

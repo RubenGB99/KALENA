@@ -14,6 +14,9 @@ import com.rubengb.kalena.data.session.SessionManager
 import com.rubengb.kalena.data.session.SessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonElement
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +71,18 @@ class SyncManager(
     private val _remoteCommands = MutableSharedFlow<SocketMessage>(extraBufferCapacity = 16)
     val remoteCommands: SharedFlow<SocketMessage> = _remoteCommands
 
+    /** Kalena Connect: the user's sessions, pushed by Jellyfin on every change while [watchSessions] is on. */
+    private val _sessionsPush = MutableSharedFlow<JsonElement>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val sessionsPush: SharedFlow<JsonElement> = _sessionsPush
+
+    /** Whether Jellyfin should push the sessions (re-sent after every reconnection). */
+    @Volatile
+    private var sessionsWanted = false
+
+    /** Completed to cut short the wait before reconnecting. */
+    @Volatile
+    private var wake = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     private val _events = MutableSharedFlow<LibraryEvent>(extraBufferCapacity = 32)
     val events: SharedFlow<LibraryEvent> = _events
 
@@ -109,6 +124,7 @@ class SyncManager(
                         }
                     }
                     hadConnection = true
+                    if (sessionsWanted) sendSessionsWatch(webSocket, true)
                     log("connected to ${endpoint.kind}")
                 }
 
@@ -128,7 +144,9 @@ class SyncManager(
             closed.await()
             _status.value = SyncStatus.DISCONNECTED
             keepAliveJob?.cancel()
-            delay(backoff)
+            val woken = wake
+            withTimeoutOrNull(backoff) { woken.await() }
+            if (woken.isCompleted) wake = kotlinx.coroutines.CompletableDeferred()
             backoff = (backoff * 2).coerceAtMost(60_000L)
         }
     }
@@ -164,7 +182,26 @@ class SyncManager(
             }
             "ServerRestarting", "ServerShuttingDown" -> endpoints.refresh()
             "Play", "Playstate", "GeneralCommand" -> _remoteCommands.tryEmit(message)
+            "Sessions" -> message.data?.let { _sessionsPush.tryEmit(it) }
         }
+    }
+
+    /** Reconnects now if the socket is waiting to (Kalena came back to the screen). */
+    fun reconnectNow() {
+        if (_status.value == SyncStatus.DISCONNECTED) wake.complete(Unit)
+    }
+
+    /** Kalena Connect: asks Jellyfin to push the sessions on every change (or to stop). */
+    fun watchSessions(on: Boolean) {
+        if (sessionsWanted == on) return
+        sessionsWanted = on
+        val s = socket
+        if (s != null && _status.value == SyncStatus.CONNECTED) sendSessionsWatch(s, on)
+    }
+
+    private fun sendSessionsWatch(webSocket: WebSocket, on: Boolean) {
+        val message = if (on) OutgoingSocketMessage("SessionsStart", "0,1000") else OutgoingSocketMessage("SessionsStop")
+        webSocket.send(json.encodeToString(OutgoingSocketMessage.serializer(), message))
     }
 
     private fun startKeepAlive(webSocket: WebSocket, periodMs: Long) {

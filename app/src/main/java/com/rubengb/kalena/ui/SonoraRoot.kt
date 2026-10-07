@@ -97,6 +97,9 @@ fun SonoraRoot(
         LaunchedEffect(Unit) {
             container.playerState.notices.collect { messenger.show(it.message) }
         }
+        LaunchedEffect(Unit) {
+            container.connect.notices.collect { messenger.show(it) }
+        }
         CompositionLocalProvider(LocalAppContainer provides container, LocalMessenger provides messenger) {
             Box(Modifier.fillMaxSize().background(Sonora.colors.background)) {
                 when (val s = session) {

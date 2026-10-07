@@ -1,0 +1,87 @@
+# Kalena — novedades para Jorge
+
+Resumen en lenguaje sencillo de lo que se cambia o añade en Kalena, para compartirlo con Jorge.
+Se actualiza con cada versión: las nuevas se añaden arriba, en «Versiones nuevas», con el número de
+versión y lo que cambia, sin detalles técnicos.
+
+## Versiones nuevas
+
+### 2.6.5 — La música sigue a tus auriculares y nuevo inicio del Recap
+- **La música va con los auriculares:** si escuchas en la tablet con los auriculares y te los pasas
+  al móvil (con Kalena abierta en él), la canción sigue sola en el móvil en el mismo segundo, y la
+  tablet se queda mostrando lo que suena para poder manejarlo. Se puede apagar en Ajustes.
+- **Kalena Recap (en pruebas) empieza distinto:** una pantalla con música ambiental tranquila y un
+  gran botón «Rebobinar» en el centro; al pulsarlo suena una cinta rebobinándose y empiezan las
+  historias.
+
+### 2.6.1 — Kalena Connect más fiable y fluido
+- **El cambio de dispositivo ya no falla a veces:** pasar la música a la tablet o traerla al móvil
+  funciona siempre; si el otro dispositivo no responde, la música sigue donde estaba y te avisa.
+- **Más sincronizado:** lo que pasa en un dispositivo (pausa, otra canción, avanzar) se ve en el otro
+  al momento, y la barra y la letra avanzan suaves, sin saltos.
+
+### 2.6.0 — Kalena Connect como Spotify Connect
+- **Te sigue sola:** si la música suena en la tablet y abres Kalena en el móvil (o al revés), el
+  reproductor muestra lo mismo que suena allí: la canción, el segundo exacto, la letra y la pausa.
+  Abajo a la izquierda aparece, en color, el dispositivo donde está sonando.
+- **Mandas desde cualquiera:** play, pausa, siguiente, la barra, aleatorio, repetir y hasta elegir otra
+  canción o playlist se hace en el dispositivo que está sonando.
+- **Ventana «Kalena Connect» nueva:** arriba, el dispositivo donde suena con la canción y unas
+  barritas que se mueven (tocándolo, su volumen y «Desconectar»); debajo, «Este teléfono» o «Esta
+  tablet» para traer la música aquí en el mismo segundo, tus otros dispositivos y tus Bluetooth; y
+  abajo del todo, «Buscar dispositivos Bluetooth».
+- **Solo suena uno:** si pones música en un dispositivo mientras seguías otro, el otro se pausa.
+
+---
+
+## De la 1.8.0 a la 2.5.5
+
+🎧 **Reproducción**
+- **Reproducción automática (1.8.0):** cuando se acaba la cola, Kalena sigue sola con canciones
+  parecidas de tu biblioteca, como el Autoplay de Spotify. Aparecen agrupadas en la cola bajo
+  «Reproducción automática».
+- **Portadas animadas (2.3.5):** si una portada es animada, se mueve en el reproductor y en las
+  cabeceras de álbum y playlist. Se puede desactivar en Ajustes.
+- **Kalena Connect entre dispositivos (2.5.0):** desde el móvil puedes controlar otro dispositivo
+  donde suene Kalena (play/pausa, cambiar de canción, barra, volumen) y pasar la música de uno a
+  otro en el mismo segundo.
+
+🎁 **Kalena Recap (el resumen del año, estilo Wrapped)**
+- **Historial de escucha propio (1.8.5):** Kalena apunta lo que escuchas y lo junta entre todos tus
+  dispositivos a través de Jellyfin.
+- **Edad sonora (1.8.6):** según lo antigua o nueva que sea la música que escuchas.
+- **Historias (2.3.0):** minutos escuchados, top de géneros, edad sonora, el juego «¿Adivinas cuál
+  fue tu n.º 1?», top 5 de canciones, canción del año, artistas, mes a mes, racha y despedida.
+  Diseño propio para 2026.
+- **Fase 3 (2.4.0):**
+  - Cada historia suena con una canción de tu top.
+  - Se puede compartir cada historia como imagen y crear la playlist del año.
+  - En diciembre aparece un icono en Inicio con la portada de tu canción del año.
+- **Ajustes de ritmo y textos (2.4.1–2.4.2):** historias más largas y textos con voz propia de
+  Kalena.
+- **Botón «Rebobinar» (2.5.0):** con efecto de cinta.
+- **Tarjeta resumen final (2.5.5):** reúne tus artistas, tus canciones, los minutos y tu género en
+  una sola imagen para compartir.
+
+🔎 **Identificar canción**
+- **Rediseño según el boceto de Jorge (2.1.0):**
+  - El círculo es el botón, con arcos que se encienden al escuchar.
+  - El resultado sale sobre el color de la portada, con «Escuchar 30 s» y «Abrir en Spotify».
+  - El historial se agrupa por fechas (Hoy, Ayer, Esta semana…).
+  - Icono nuevo en la barra.
+
+🎨 **Playlists y diseño**
+- **Contorno de las portadas de playlist (1.9.0):** un borde fino del color de la K de Kalena.
+- **Ajuste «Nombre de las playlists» (1.9.5):** el nombre puede ir en la portada, debajo, con el
+  número de canciones o solo debajo.
+- **Créditos (2.0.5):** Ajustes → Acerca de tiene descripción, créditos (RubenGB y JorgeLion) y
+  licencias.
+
+🔄 **Actualizaciones**
+- **Pantalla de Actualizaciones en Perfil (2.0.0):** muestra la versión instalada, «Buscar
+  actualizaciones» y el historial de todas las versiones, separado en Novedades y Arreglos.
+
+📱 **Tablet**
+- **Ventanas redondeadas (2.1.5):** contenido y reproductor como dos ventanas con las esquinas
+  redondeadas, separadas de la barra de gestos.
+- **Deslizar para cerrar (2.2.0):** el reproductor integrado se cierra deslizándolo hacia abajo.

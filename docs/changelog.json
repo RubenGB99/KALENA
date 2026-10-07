@@ -7,6 +7,28 @@
         {
           "type": "novedad",
           "text": "Kalena Connect sigue a tus auriculares: si estás escuchando en la tablet y pasas los auriculares al móvil (con Kalena abierta en él), la música sigue sola en el móvil en el mismo segundo, y la tablet se queda mostrándola y puede controlarla. Se puede apagar en Ajustes → Reproducción → «Seguir la música con los auriculares»"
+        },
+        {
+          "type": "novedad",
+          "text": "Kalena Recap (pruebas): ahora empieza en una pantalla propia con música ambiental y un gran botón «Rebobinar» en el centro, que hay que pulsar para empezar; al pulsarlo suena la cinta rebobinándose y arranca la primera historia"
+        }
+      ]
+    },
+    {
+      "version": "2.6.1",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Kalena Connect: pasar la música a otro dispositivo o traerla aquí ya no falla a veces (el cambio se cortaba al cerrarse la ventana de dispositivos)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Kalena Connect: si el otro dispositivo no empieza a sonar en unos segundos, la música sigue aquí y te avisa"
+        },
+        {
+          "type": "mejora",
+          "text": "Kalena Connect más sincronizado y fluido: los cambios del otro dispositivo llegan al momento, la barra y la letra avanzan suaves sin saltos hacia atrás, y las órdenes (pausa, siguiente, saltar…) se cumplen enseguida"
         }
       ]
     },
@@ -16,7 +38,23 @@
       "changes": [
         {
           "type": "novedad",
-          "text": "Kalena Recap (pruebas): ahora empieza en una pantalla propia con música ambiental y un gran botón «Rebobinar» en el centro, que hay que pulsar para empezar; al pulsarlo suena la cinta rebobinándose y arranca la primera historia"
+          "text": "Kalena Connect como Spotify Connect: si otro móvil o tablet tuyo está sonando y en este no suena nada, al abrir Kalena el reproductor lo sigue solo, con la misma canción, el mismo segundo, la letra y la pausa, y abajo a la izquierda aparece en color el dispositivo donde suena"
+        },
+        {
+          "type": "novedad",
+          "text": "Mientras sigues otro dispositivo, todo se hace allí: play, pausa, siguiente, la barra, aleatorio, repetir y también las canciones, álbumes o playlists que elijas"
+        },
+        {
+          "type": "novedad",
+          "text": "Nueva ventana «Kalena Connect»: arriba, el dispositivo donde suena con la canción y unas barritas que se mueven (la flecha abre su volumen y «Desconectar»); debajo, «Este teléfono» o «Esta tablet» para traer aquí la música en el mismo segundo, tus otros dispositivos y tus Bluetooth; y abajo, «Buscar dispositivos Bluetooth»"
+        },
+        {
+          "type": "mejora",
+          "text": "Si pones música en este dispositivo mientras seguías otro, el otro se pausa: solo suena uno a la vez"
+        },
+        {
+          "type": "mejora",
+          "text": "El segundo que se ve al seguir otro dispositivo es más exacto, y aleatorio y repetir se ven al momento en ambos"
         }
       ]
     },

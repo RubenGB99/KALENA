@@ -236,7 +236,7 @@ data class PlaybackStopInfoDto(
 data class ClientCapabilitiesDto(
     @SerialName("PlayableMediaTypes") val playableMediaTypes: List<String> = listOf("Audio"),
     /** Kalena Connect: other devices may change the volume of this one. */
-    @SerialName("SupportedCommands") val supportedCommands: List<String> = listOf("SetVolume", "VolumeUp", "VolumeDown", "ToggleMute", "Mute", "Unmute", "DisplayMessage"),
+    @SerialName("SupportedCommands") val supportedCommands: List<String> = listOf("SetVolume", "VolumeUp", "VolumeDown", "ToggleMute", "Mute", "Unmute", "SetRepeatMode", "SetShuffleQueue", "DisplayMessage"),
     /** Kalena Connect: other devices (Kalena or any Jellyfin app) may control playback here. */
     @SerialName("SupportsMediaControl") val supportsMediaControl: Boolean = true,
     @SerialName("SupportsPersistentIdentifier") val supportsPersistentIdentifier: Boolean = true,
@@ -257,6 +257,8 @@ data class SessionInfoDto(
     @SerialName("PlayState") val playState: SessionPlayStateDto? = null,
     @SerialName("NowPlayingQueue") val nowPlayingQueue: List<QueueItemDto> = emptyList(),
     @SerialName("LastActivityDate") val lastActivityDate: String? = null,
+    /** When that session last reported its playback (Kalena Connect: position and freshness). */
+    @SerialName("LastPlaybackCheckIn") val lastPlaybackCheckIn: String? = null,
 )
 
 @Serializable
@@ -265,6 +267,8 @@ data class SessionPlayStateDto(
     @SerialName("IsPaused") val isPaused: Boolean = false,
     @SerialName("VolumeLevel") val volumeLevel: Int? = null,
     @SerialName("IsMuted") val isMuted: Boolean = false,
+    @SerialName("RepeatMode") val repeatMode: String? = null,
+    @SerialName("PlaybackOrder") val playbackOrder: String? = null,
 )
 
 @Serializable
@@ -307,6 +311,7 @@ data class SocketMessage(
 @Serializable
 data class OutgoingSocketMessage(
     @SerialName("MessageType") val messageType: String,
+    @SerialName("Data") val data: String? = null,
 )
 
 @Serializable
