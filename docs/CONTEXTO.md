@@ -42,6 +42,9 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   arreglo, fecha ISO): es el historial que se ve en la pantalla de actualización y en Perfil →
   Actualizaciones (va dentro del APK). Desde 2.0.0 se muestra en dos bloques, «Novedades» (novedad y
   mejora) y «Arreglos»: **cada versión se publica con sus Novedades y, si los hay, sus Arreglos**.
+- Con cada versión, añadir también su entrada en `docs/NOVEDADES-JORGE.md` (arriba, en «Versiones
+  nuevas»): número de versión y qué cambia o se añade, en lenguaje sencillo y sin detalles técnicos,
+  para compartirlo con Jorge (JorgeLion, que colabora en el diseño).
 - Subir la versión con cada cambio: pequeño +0.0.1; moderado, la última cifra al siguiente 5 o 0
   (1.0.1 → 1.0.5, 1.0.5 → 1.1.0); grande, siguiente «.0» de la cifra del medio (1.0.x → 1.1.0).
   Cada cifra va de 0 a 9.
