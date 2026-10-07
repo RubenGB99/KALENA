@@ -697,7 +697,7 @@ class EndToEndTest {
                 Thread.sleep(300)
             }
             val sounding = onMain { recap.musicSounding() }
-            Log.i("SonoraE2E", "recap music: fragment sounding = $sounding, kalena paused for it = ${onMain { recap.kalenaPaused() }}")
+            Log.i("SonoraE2E", "recap music: start screen sounding = $sounding, kalena paused for it = ${onMain { recap.kalenaPaused() }}")
             screenshot("22_recap_music")
             assertTrue("recap fragment sounds", sounding)
             inst.runOnMainSync { recap.finish() }

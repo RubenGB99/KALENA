@@ -37,8 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,6 +52,7 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -165,11 +164,19 @@ fun Recap2026(
     var muted by rememberSaveable { mutableStateOf(false) }
     // After the last story: the summary of the year (a card, not a story).
     var summary by rememberSaveable { mutableStateOf(false) }
+    // Before the stories: the start screen, whose «Rebobinar» has to be pressed.
+    var started by rememberSaveable { mutableStateOf(false) }
     // «Rebobinar»: 0 → 1 while the story runs backwards; null when not rewinding.
     var rewinding by remember { mutableStateOf<Float?>(null) }
     val story = stories[index]
     LaunchedEffect(index) { if (index == stories.lastIndex) onSeenAll() }
-    val songNow = if (summary) stats.topSongs.firstOrNull()?.id else story.song(timeMs)
+    val songNow = when {
+        !started -> null
+        summary -> stats.topSongs.firstOrNull()?.id
+        else -> story.song(timeMs)
+    }
+    // The start screen has its own calm loop; it stops when the tape is rewound.
+    LaunchedEffect(started) { if (!started) music?.playAmbient() else music?.stopAmbient() }
     LaunchedEffect(songNow) { music?.play(songNow) }
     LaunchedEffect(paused, rewinding != null) { music?.setPaused(paused || rewinding != null) }
     LaunchedEffect(muted) { music?.setMuted(muted) }
@@ -179,7 +186,7 @@ fun Recap2026(
     val reduceMotion = Sonora.visual.reduceMotion
     LaunchedEffect(rewinding != null) {
         if (rewinding == null) return@LaunchedEffect
-        val from = timeMs
+        music?.stopAmbient()
         val sound = if (muted) null else runCatching { android.media.MediaPlayer.create(context, R.raw.recap_rewind) }.getOrNull()
         sound?.setOnCompletionListener { it.release() }
         sound?.start()
@@ -188,17 +195,15 @@ fun Recap2026(
         while (true) {
             val p = ((withFrameMillis { it } - start).toFloat() / total).coerceIn(0f, 1f)
             rewinding = p
-            if (!reduceMotion) timeMs = (from * (1f - ease(p))).toLong()
             if (p >= 1f) break
         }
         rewinding = null
-        if (index < stories.lastIndex) {
-            timeMs = 0
-            index++
-        }
+        timeMs = 0
+        index = 0
+        started = true
     }
-    LaunchedEffect(index, paused, rewinding != null, summary) {
-        if (paused || rewinding != null || summary) return@LaunchedEffect
+    LaunchedEffect(index, paused, started, summary) {
+        if (paused || !started || summary) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (timeMs < story.ms) {
             val now = withFrameMillis { it }
@@ -222,6 +227,19 @@ fun Recap2026(
             timeMs = 0
             index = target
         }
+    }
+    if (!started) {
+        RecapStartScreen(
+            year = stats.year,
+            name = name,
+            partial = (stats.firstDay?.monthValue ?: 1) > 1,
+            rewinding = rewinding,
+            muted = muted,
+            onMute = if (music != null) ({ muted = !muted }) else null,
+            onRewind = { if (rewinding == null) rewinding = 0f },
+            onClose = onClose,
+        )
+        return
     }
     if (summary) {
         RecapSummaryScreen(
@@ -271,11 +289,8 @@ fun Recap2026(
                     .fillMaxSize()
                     .semantics { liveRegion = LiveRegionMode.Polite },
             ) {
-                CompositionLocalProvider(LocalRewind provides { if (rewinding == null) rewinding = 0f }) {
-                    key(story.key) { story.content(timeMs) }
-                }
+                key(story.key) { story.content(timeMs) }
             }
-            rewinding?.let { RewindOverlay(it, onColor(story.background)) }
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, top = 19.dp).height(48.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -446,33 +461,13 @@ private fun Intro(t: Long, firstName: String, partial: Boolean, year: Int) {
         )
     }
     StoryColumn(top = 180.dp) {
-        StoryText("$firstName, pulsa rebobinar.", text(20.sp, FontWeight.Medium), Color.White, t, 200)
+        StoryText("$firstName, ya está rebobinado.", text(20.sp, FontWeight.Medium), Color.White, t, 200)
         StoryText(if (partial) "Tus últimos meses," else "Tu $year,", text(30.sp, spacing = (-1).sp), Color.White, t, 450)
         StoryText("en bucle.", text(64.sp, spacing = (-2).sp, line = 64.sp), Color.White, t, 700)
         Spacer(Modifier.height(16.dp))
         StoryText("Kalena Recap $year", text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.85f), t, 1_200)
-        val rewind = LocalRewind.current
-        if (rewind != null) {
-            Spacer(Modifier.height(28.dp))
-            Row(
-                Modifier
-                    .enter(t, 1_600)
-                    .clip(CircleShape)
-                    .background(P.ink)
-                    .clickable(role = Role.Button, onClick = rewind)
-                    .padding(horizontal = 22.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = P.lime, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
-                Text("Rebobinar", style = text(16.sp, FontWeight.Bold), color = Color.White)
-            }
-        }
     }
 }
-
-/** The intro's «Rebobinar» button (null: no button). */
-private val LocalRewind = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /**
  * The rewind: the story plays backwards fast (its own entrances undone), with the lines of a
@@ -1189,5 +1184,107 @@ private fun Modifier.standingUp(): Modifier = layout { measurable, _ ->
     val p = measurable.measure(androidx.compose.ui.unit.Constraints())
     layout(p.height, p.width) {
         p.placeWithLayer(p.height / 2 - p.width / 2, p.width / 2 - p.height / 2) { rotationZ = -90f }
+    }
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// The start: the tape is recorded; «Rebobinar» (which has to be pressed) starts the Recap.
+
+@Composable
+private fun RecapStartScreen(
+    year: Int,
+    name: String,
+    partial: Boolean,
+    rewinding: Float?,
+    muted: Boolean,
+    onMute: (() -> Unit)?,
+    onRewind: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val elapsed by produceState(0L) {
+        val start = withFrameMillis { it }
+        while (true) value = withFrameMillis { it } - start
+    }
+    val sec = seconds(elapsed)
+    val firstName = name.trim().split(' ').firstOrNull().orEmpty()
+    val p = rewinding ?: 0f
+    Box(Modifier.fillMaxSize().background(P.ink)) {
+        // The reels: grooves turning slowly, and fast backwards while rewinding.
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2, size.height * 0.52f)
+            val turn = sec * 24f - ease(p) * 900f
+            for (i in 0 until 9) {
+                val r = size.width * 0.2f + i * 16.dp.toPx()
+                drawArc(
+                    color = P.accents[i % P.accents.size].copy(alpha = 0.55f - i * 0.04f),
+                    startAngle = turn * (1f + i * 0.08f) + i * 37f,
+                    sweepAngle = 200f - i * 12f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - r, c.y - r),
+                    size = Size(r * 2, r * 2),
+                    style = Stroke(5.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            if (onMute != null) {
+                IconButton(onClick = onMute) {
+                    Icon(
+                        if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = if (muted) "Activar el sonido" else "Silenciar",
+                        tint = Color.White,
+                    )
+                }
+            }
+            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = "Cerrar Kalena Recap", tint = Color.White) }
+        }
+        Column(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(top = 84.dp, start = 28.dp, end = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                KalenaLogo(size = 22.dp, tint = P.lime)
+                Spacer(Modifier.width(8.dp))
+                Text("Kalena Recap $year", style = text(17.sp, FontWeight.Bold), color = Color.White)
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                (if (firstName.isNotBlank()) "$firstName, " else "") + if (partial) "tus últimos meses ya están grabados." else "tu $year ya está grabado.",
+                style = text(24.sp, line = 30.sp),
+                color = Color.White,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+        // The button, in the middle of the reels.
+        Box(
+            Modifier.fillMaxSize().padding(bottom = 0.dp),
+            contentAlignment = BiasAlignment(0f, 0.04f),
+        ) {
+            val pulse = if (rewinding != null || Sonora.visual.reduceMotion) 1f else 1f + 0.05f * sin(sec * 3f)
+            Box(
+                Modifier
+                    .size(132.dp)
+                    .graphicsLayer {
+                        scaleX = pulse
+                        scaleY = pulse
+                        rotationZ = -ease(p) * 360f
+                    }
+                    .clip(CircleShape)
+                    .background(P.lime)
+                    .clickable(enabled = rewinding == null, role = Role.Button, onClickLabel = "Rebobinar y empezar", onClick = onRewind),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.FastRewind, contentDescription = "Rebobinar", tint = P.ink, modifier = Modifier.size(64.dp))
+            }
+        }
+        Text(
+            if (rewinding != null) "Rebobinando…" else "Pulsa para rebobinar",
+            style = text(16.sp, FontWeight.Bold),
+            color = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 56.dp),
+        )
+        rewinding?.let { RewindOverlay(it, Color.White) }
     }
 }

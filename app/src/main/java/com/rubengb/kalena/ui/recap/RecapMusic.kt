@@ -43,7 +43,48 @@ class RecapMusic(
     /** Kalena's playback is paused (or there was none): only then may the fragments sound. */
     private val ready = CompletableDeferred<Unit>()
 
-    val isSounding: Boolean get() = player.isPlaying
+    val isSounding: Boolean get() = player.isPlaying || ambient?.isPlaying == true
+
+    /** The calm loop of the start screen, before «Rebobinar» (Kalena's own, made for the Recap). */
+    private var ambient: android.media.MediaPlayer? = null
+    private var ambientJob: Job? = null
+
+    /** Starts the start screen's ambient loop (once Kalena's own playback is paused). */
+    fun playAmbient() {
+        if (ambient != null) return
+        ambientJob?.cancel()
+        ambientJob = scope.launch {
+            ready.await()
+            val mp = runCatching { android.media.MediaPlayer.create(context, com.rubengb.kalena.R.raw.recap_ambient) }.getOrNull() ?: return@launch
+            mp.isLooping = true
+            mp.setVolume(0f, 0f)
+            ambient = mp
+            if (!held && !hidden) mp.start()
+            val steps = 15
+            for (i in 1..steps) {
+                val v = if (muted) 0f else AMBIENT_VOLUME * i / steps
+                mp.setVolume(v, v)
+                delay(80)
+            }
+        }
+    }
+
+    /** Fades the ambient loop out and lets it go. */
+    fun stopAmbient() {
+        val mp = ambient ?: return
+        ambient = null
+        ambientJob?.cancel()
+        ambientJob = scope.launch {
+            val steps = 8
+            for (i in steps - 1 downTo 0) {
+                val v = if (muted) 0f else AMBIENT_VOLUME * i / steps
+                runCatching { mp.setVolume(v, v) }
+                delay(40)
+            }
+            runCatching { mp.stop() }
+            mp.release()
+        }
+    }
     val pausedKalena: Boolean get() = resumeMain
 
     /** Pauses Kalena's own playback (remembering whether it was playing). */
@@ -97,6 +138,8 @@ class RecapMusic(
     fun setMuted(mute: Boolean) {
         muted = mute
         player.volume = if (mute) 0f else 1f
+        val v = if (mute) 0f else AMBIENT_VOLUME
+        ambient?.let { runCatching { it.setVolume(v, v) } }
     }
 
     /** Hold to pause: the music pauses with the story. */
@@ -106,6 +149,7 @@ class RecapMusic(
     }
 
     private fun follow() {
+        ambient?.let { runCatching { if (held || hidden) it.pause() else it.start() } }
         if (current == null) return
         if (held || hidden) player.pause() else player.play()
     }
@@ -119,6 +163,9 @@ class RecapMusic(
     /** Stops the fragments and gives Kalena's playback back, as it was. */
     fun release() {
         job?.cancel()
+        ambientJob?.cancel()
+        ambient?.let { runCatching { it.stop() }; it.release() }
+        ambient = null
         player.release()
         main?.let { c ->
             if (resumeMain) c.play()
@@ -139,5 +186,6 @@ class RecapMusic(
     private companion object {
         const val START_FRACTION = 0.3
         const val FRAGMENT_MS = 35_000L
+        const val AMBIENT_VOLUME = 0.7f
     }
 }

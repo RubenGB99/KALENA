@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.6.0",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Kalena Recap (pruebas): ahora empieza en una pantalla propia con música ambiental y un gran botón «Rebobinar» en el centro, que hay que pulsar para empezar; al pulsarlo suena la cinta rebobinándose y arranca la primera historia"
+        }
+      ]
+    },
+    {
       "version": "2.5.5",
       "date": "2026-10-07",
       "changes": [

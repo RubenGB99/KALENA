@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -61,6 +63,20 @@ class RecapStoriesTest {
             "intro" to 2_500L, "minutes" to 3_600L, "genres" to 3_200L, "age" to 2_500L, "quiz" to 9_000L,
             "top" to 25_000L, "song" to 3_000L, "artists" to 4_500L, "months" to 4_000L, "streak" to 4_800L, "outro" to 3_000L,
         )
+        // The start screen: «Rebobinar» has to be pressed to begin.
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
+        Thread.sleep(700)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /data/local/tmp/sonora_recap_00_start.png")
+            .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { s -> s.readBytes() } }
+        Log.i("SonoraE2E", "recap start captured")
+        compose.onNodeWithContentDescription("Rebobinar").performClick()
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        Thread.sleep(500)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /data/local/tmp/sonora_recap_00b_rewinding.png")
+            .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { s -> s.readBytes() } }
+        compose.mainClock.advanceTimeBy(1_000)
         shots.forEachIndexed { i, (name, at) ->
             var left = at
             while (left > 0) {
