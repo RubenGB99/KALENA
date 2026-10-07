@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 2.6.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.6.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -118,6 +118,8 @@ el de origen se pausa) o controlarlos (play/pausa, siguiente/anterior, barra, sa
 Nombres decididos por Rubén: «modelo de Nombre» («Tab S10 FE de Rubén», «S26 Ultra de Rubén», «Buds4 de Rubén»),
 sin «Galaxy». Límites conocidos: el otro dispositivo tiene que tener Kalena abierta o sonando (Android corta la
 conexión de las apps paradas); hay ~1 s de retardo; la ecualización y la calidad son de cada dispositivo.
+Desde 2.6.5 la música sigue a los auriculares (de la tablet al móvil o al revés, en 20 s, con Kalena abierta en el
+destino); el de origen se queda controlando al otro. Ajuste «Seguir la música con los auriculares» (activado).
 Pendiente de moldear con Rubén tras probarla.
 
 ## Portadas animadas (desde 2.3.5)

@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.6.5",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Kalena Connect sigue a tus auriculares: si estás escuchando en la tablet y pasas los auriculares al móvil (con Kalena abierta en él), la música sigue sola en el móvil en el mismo segundo, y la tablet se queda mostrándola y puede controlarla. Se puede apagar en Ajustes → Reproducción → «Seguir la música con los auriculares»"
+        }
+      ]
+    },
+    {
       "version": "2.6.0",
       "date": "2026-10-07",
       "changes": [

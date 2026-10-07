@@ -132,6 +132,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             lyricsTextScale = this[LYRICS_SCALE] ?: d.lyricsTextScale,
             continueWithInstantMix = this[INSTANT_MIX] ?: d.continueWithInstantMix,
             resumeOnHeadsetReconnect = this[RESUME_RECONNECT] ?: d.resumeOnHeadsetReconnect,
+            followHeadphones = this[FOLLOW_HEADPHONES] ?: d.followHeadphones,
             localDisplayName = this[LOCAL_NAME],
             localAvatarPath = this[LOCAL_AVATAR],
             localPlaylistCovers = this[PLAYLIST_COVERS]?.let {
@@ -203,6 +204,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[LYRICS_SCALE] = s.lyricsTextScale
         this[INSTANT_MIX] = s.continueWithInstantMix
         this[RESUME_RECONNECT] = s.resumeOnHeadsetReconnect
+        this[FOLLOW_HEADPHONES] = s.followHeadphones
         val name = s.localDisplayName
         if (name.isNullOrBlank()) remove(LOCAL_NAME) else this[LOCAL_NAME] = name
         val avatar = s.localAvatarPath
@@ -278,6 +280,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LYRICS_SCALE = floatPreferencesKey("lyrics_scale")
         val INSTANT_MIX = booleanPreferencesKey("instant_mix")
         val RESUME_RECONNECT = booleanPreferencesKey("resume_on_reconnect")
+        val FOLLOW_HEADPHONES = booleanPreferencesKey("follow_headphones")
         val LOCAL_NAME = stringPreferencesKey("local_display_name")
         val LOCAL_AVATAR = stringPreferencesKey("local_avatar_path")
         val PLAYLIST_COVERS = stringPreferencesKey("playlist_covers")

@@ -652,6 +652,8 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             pausedByNoisy = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+            // Kalena Connect: the device the headphones go to may carry on with this music.
+            if (pausedByNoisy) container.connect.markHeadphonesLeft()
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {

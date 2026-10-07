@@ -352,6 +352,13 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             s.resumeOnHeadsetReconnect,
                             { v -> update { it.copy(resumeOnHeadsetReconnect = v) } },
                         )
+                        Divider()
+                        SettingSwitch(
+                            "Seguir la música con los auriculares",
+                            "Si pasas los auriculares de otro dispositivo tuyo con Kalena a este, la música que sonaba allí sigue aquí sola; el otro se queda mostrándola y puede controlarla.",
+                            s.followHeadphones,
+                            { v -> update { it.copy(followHeadphones = v) } },
+                        )
                     }
                 }
 

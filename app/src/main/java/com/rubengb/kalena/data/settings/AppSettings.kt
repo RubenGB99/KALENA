@@ -244,6 +244,8 @@ data class AppSettings(
     val lyricsTextScale: Float = 1f,
     val continueWithInstantMix: Boolean = true,
     val resumeOnHeadsetReconnect: Boolean = false,
+    /** Kalena Connect: headphones moved to this device from another one bring its music along. */
+    val followHeadphones: Boolean = true,
     val localDisplayName: String? = null,
     val localAvatarPath: String? = null,
     val localPlaylistCovers: Map<String, String> = emptyMap(),

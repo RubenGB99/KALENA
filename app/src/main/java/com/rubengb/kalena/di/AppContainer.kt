@@ -215,7 +215,7 @@ class AppContainer(private val app: Application) {
 
     /** Kalena Connect between the user's devices (control another one, move the music). */
     val connect = com.rubengb.kalena.connect.KalenaConnect(
-        app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), api, sessionManager, identity, library, player, sync,
+        app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), api, sessionManager, identity, library, player, sync, settings,
     )
 
     init {

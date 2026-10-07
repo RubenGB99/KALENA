@@ -236,7 +236,7 @@ data class PlaybackStopInfoDto(
 data class ClientCapabilitiesDto(
     @SerialName("PlayableMediaTypes") val playableMediaTypes: List<String> = listOf("Audio"),
     /** Kalena Connect: other devices may change the volume of this one. */
-    @SerialName("SupportedCommands") val supportedCommands: List<String> = listOf("SetVolume", "VolumeUp", "VolumeDown", "ToggleMute", "Mute", "Unmute"),
+    @SerialName("SupportedCommands") val supportedCommands: List<String> = listOf("SetVolume", "VolumeUp", "VolumeDown", "ToggleMute", "Mute", "Unmute", "DisplayMessage"),
     /** Kalena Connect: other devices (Kalena or any Jellyfin app) may control playback here. */
     @SerialName("SupportsMediaControl") val supportsMediaControl: Boolean = true,
     @SerialName("SupportsPersistentIdentifier") val supportsPersistentIdentifier: Boolean = true,

@@ -85,6 +85,7 @@ class KalenaConnect(
     private val library: LibraryRepository,
     private val player: PlayerConnection,
     sync: SyncManager,
+    private val settings: com.rubengb.kalena.data.settings.SettingsRepository,
 ) {
     private val _devices = MutableStateFlow<List<ConnectDevice>>(emptyList())
     /** Other devices that can be controlled, refreshed while the device list is open. */
@@ -101,6 +102,108 @@ class KalenaConnect(
 
     init {
         scope.launch { sync.remoteCommands.collect { obey(it) } }
+        watchHeadphones()
+    }
+
+    // ------------------------------------------------------------- Following the headphones
+
+    /**
+     * Headphones that arrive here (Bluetooth, wired, USB) may come from another of the user's
+     * devices, where they just paused the music: then it follows them ([handoff]). Devices
+     * already connected when Kalena starts do not count.
+     */
+    private fun watchHeadphones() {
+        val audio = context.getSystemService(AudioManager::class.java) ?: return
+        val known = HashSet<Int>()
+        var primed = false
+        audio.registerAudioDeviceCallback(object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>) {
+                val fresh = added.filter { it.isSink && it.id !in known }
+                fresh.forEach { known += it.id }
+                if (!primed) {
+                    primed = true
+                    return
+                }
+                if (fresh.any { it.type in HEADPHONES } && settings.current.followHeadphones) scope.launch { handoff() }
+            }
+
+            override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>) {
+                removed.forEach { known -= it.id }
+            }
+        }, android.os.Handler(android.os.Looper.getMainLooper()))
+    }
+
+    /**
+     * This device's music paused because its headphones left (Android's «becoming noisy»):
+     * noted in the user's Jellyfin for a little while, so the device they go to can carry on.
+     */
+    fun markHeadphonesLeft() {
+        scope.launch { writeMarker(identity.deviceId, System.currentTimeMillis()) }
+    }
+
+    /**
+     * Headphones just arrived: if another device paused for them a moment ago, its queue goes on
+     * here at the same second, and that device is told to show and control this one.
+     */
+    private suspend fun handoff() {
+        // The other device may still be writing its note: a few tries.
+        var marker: Pair<String, Long>? = null
+        for (attempt in 0 until 4) {
+            marker = readMarker()?.takeIf { (device, at) -> device != identity.deviceId && System.currentTimeMillis() - at in 0..HANDOFF_WINDOW_MS }
+            if (marker != null) break
+            delay(1_500)
+        }
+        val (from, _) = marker ?: return
+        val source = read()?.firstOrNull { it.deviceId == from && it.nowPlayingId != null } ?: return
+        val playingId = source.nowPlayingId ?: return
+        val list = try {
+            library.songsByIds(source.queueIds.ifEmpty { listOf(playingId) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        if (list.isEmpty()) return
+        val index = list.indexOfFirst { it.id == playingId }.coerceAtLeast(0)
+        var started = false
+        withService { c ->
+            if (c.isPlaying) return@withService
+            val context = PlaybackContext(ContextType.QUEUE, null, source.name)
+            c.shuffleModeEnabled = false
+            c.setMediaItems(list.map { MediaItems.fromSong(it, context) }, index, source.positionMs)
+            c.prepare()
+            c.play()
+            started = true
+        }
+        if (!started) return
+        if (_controlling.value != null) stopControlling()
+        writeMarker("", 0L)
+        attempt { api.sessionCommand(source.sessionId, GeneralCommandDto("DisplayMessage", mapOf("Header" to HANDOFF_HEADER, "Text" to identity.deviceId, "TimeoutMs" to "1000"))) }
+    }
+
+    private suspend fun readMarker(): Pair<String, Long>? {
+        val userId = session.activeSession()?.userId ?: return null
+        return try {
+            val custom = api.displayPreferences(HANDOFF_ID, userId, CLIENT)["CustomPrefs"] as? kotlinx.serialization.json.JsonObject ?: return null
+            val device = (custom["device"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() } ?: return null
+            val at = (custom["at"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: return null
+            device to at
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun writeMarker(device: String, at: Long) {
+        val userId = session.activeSession()?.userId ?: return
+        attempt {
+            val prefs = api.displayPreferences(HANDOFF_ID, userId, CLIENT)
+            val custom = kotlinx.serialization.json.JsonObject(
+                mapOf("device" to kotlinx.serialization.json.JsonPrimitive(device), "at" to kotlinx.serialization.json.JsonPrimitive(at.toString())),
+            )
+            api.updateDisplayPreferences(HANDOFF_ID, userId, CLIENT, kotlinx.serialization.json.JsonObject(prefs + ("CustomPrefs" to custom)))
+        }
     }
 
     // ------------------------------------------------------------------------------ Listing
@@ -334,13 +437,24 @@ class KalenaConnect(
             when (message.messageType) {
                 "Play" -> play(json.decodeFromJsonElement(PlayRequestDto.serializer(), data))
                 "Playstate" -> playstate(json.decodeFromJsonElement(PlaystateRequestDto.serializer(), data))
-                "GeneralCommand" -> general(json.decodeFromJsonElement(GeneralCommandDto.serializer(), data))
+                "GeneralCommand" -> {
+                    val command = json.decodeFromJsonElement(GeneralCommandDto.serializer(), data)
+                    if (command.name == "DisplayMessage" && command.arguments["Header"] == HANDOFF_HEADER) followedTo(command.arguments["Text"])
+                    else general(command)
+                }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // A command that cannot be understood or carried out is ignored.
         }
+    }
+
+    /** The headphones took this device's music to [deviceId]: show it and control it from here. */
+    private suspend fun followedTo(deviceId: String?) {
+        if (deviceId == null) return
+        val target = refresh().firstOrNull { it.deviceId == deviceId } ?: return
+        control(target)
     }
 
     private suspend fun play(request: PlayRequestDto) {
@@ -424,5 +538,20 @@ class KalenaConnect(
     private companion object {
         /** Songs sent to another device when the music moves there. */
         const val MAX_TRANSFER = 100
+
+        /** Where a device notes that its headphones just left (user's display preferences). */
+        const val HANDOFF_ID = "kalena-handoff"
+        const val CLIENT = "kalena"
+        const val HANDOFF_HEADER = "kalena-handoff"
+        /** How long after the headphones left another device its music may still follow them. */
+        const val HANDOFF_WINDOW_MS = 20_000L
+
+        val HEADPHONES = setOf(
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
+            26, // TYPE_BLE_HEADSET (Android 12+)
+        )
     }
 }
