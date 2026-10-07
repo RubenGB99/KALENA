@@ -291,7 +291,7 @@ private fun buildStories(s: RecapStats, name: String, onCreatePlaylist: (suspend
     // The music: each story a song of the top, the n.º 1 kept for its own story (and the quiz
     // never plays it, it would give the answer away).
     val ids = s.topSongs.mapNotNull { it.id }
-    fun pick(vararg ranks: Int): String? = ranks.firstNotNullOfOrNull { ids.getOrNull(it) } ?: ids.firstOrNull()
+    fun pick(vararg ranks: Int): String? = ranks.asList().firstNotNullOfOrNull { ids.getOrNull(it) } ?: ids.firstOrNull()
     val first = ids.firstOrNull()
     // A first Recap that starts after January (2026: from 6 October) talks of «tus últimos meses».
     val partial = (s.firstDay?.monthValue ?: 1) > 1
