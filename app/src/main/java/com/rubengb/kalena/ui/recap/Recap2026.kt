@@ -165,6 +165,8 @@ fun Recap2026(
     var muted by rememberSaveable { mutableStateOf(false) }
     // After the last story: the summary of the year (a card, not a story).
     var summary by rememberSaveable { mutableStateOf(false) }
+    // «Rebobinar»: 0 → 1 while the story runs backwards; null when not rewinding.
+    var rewinding by remember { mutableStateOf<Float?>(null) }
     val story = stories[index]
     LaunchedEffect(index) { if (index == stories.lastIndex) onSeenAll() }
     val songNow = if (summary) stats.topSongs.firstOrNull()?.id else story.song(timeMs)
@@ -175,8 +177,6 @@ fun Recap2026(
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
-    // «Rebobinar»: 0 → 1 while the story runs backwards; null when not rewinding.
-    var rewinding by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(rewinding != null) {
         if (rewinding == null) return@LaunchedEffect
         val from = timeMs
