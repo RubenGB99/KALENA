@@ -308,7 +308,7 @@ private fun buildStories(s: RecapStats, name: String, onCreatePlaylist: (suspend
         list += Story("top", n * 5_000L + 4_000, P.ink, song = { t ->
             val shown = (n - ((t - 700).coerceAtLeast(0) / 5_000L).toInt()).coerceIn(1, n)
             s.topSongs[shown - 1].id
-        }) { t -> TopSongs(t, s.topSongs, if (partial) "Tus $n canciones de estos meses" else "Tus $n canciones de $year") }
+        }) { t -> TopSongs(t, s.topSongs, "Tu podio, de abajo arriba") }
         list += Story("song", 10_000, P.teal, song = { first }) { t -> SongOfTheYear(t, s.topSongs.first(), partial) }
     }
     if (s.topArtists.isNotEmpty()) list += Story("artists", 11_000, P.cream, song = { s.songOfArtist[s.topArtists.first().key] }) { t -> Artists(t, s.artists, s.topArtists) }
@@ -385,8 +385,9 @@ private fun Intro(t: Long, firstName: String, partial: Boolean, year: Int) {
         )
     }
     StoryColumn(top = 180.dp) {
-        StoryText(if (partial) "$firstName, tus últimos meses" else "$firstName, tu año", text(20.sp, FontWeight.Medium), Color.White, t, 200)
-        StoryText(if (partial) "sonaron así." else "sonó así.", text(64.sp, spacing = (-2).sp, line = 64.sp), Color.White, t, 600)
+        StoryText("$firstName, pulsa rebobinar.", text(20.sp, FontWeight.Medium), Color.White, t, 200)
+        StoryText(if (partial) "Tus últimos meses," else "Tu $year,", text(30.sp, spacing = (-1).sp), Color.White, t, 450)
+        StoryText("en bucle.", text(64.sp, spacing = (-2).sp, line = 64.sp), Color.White, t, 700)
         Spacer(Modifier.height(16.dp))
         StoryText("Kalena Recap $year", text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.85f), t, 1_200)
     }
@@ -399,15 +400,15 @@ private fun Minutes(t: Long, minutes: Long) {
     VinylGrooves(seconds(t), Modifier.fillMaxSize())
     val shown = if (Sonora.visual.reduceMotion) minutes else (minutes * ease((t - 700) / 2_400f)).roundToInt().toLong()
     StoryColumn {
-        StoryText("Le diste al play durante", text(18.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText("El contador de Kalena marca", text(18.sp, FontWeight.Medium), P.ink, t, 100)
         StoryText(shown.dots(), text(88.sp, spacing = (-4).sp, line = 92.sp), P.ink, t, 400, maxLines = 1)
         StoryText("minutos", text(26.sp), P.ink, t, 400)
         Spacer(Modifier.height(12.dp))
         val days = minutes / 1440f
         val line = when {
-            days >= 1.5f -> "Casi ${days.roundToInt()} días enteros con música."
-            minutes >= 120 -> "Unas ${(minutes / 60f).roundToInt()} horas de música. Y subiendo."
-            else -> "Y esto no ha hecho más que empezar."
+            days >= 1.5f -> "Eso son ${days.roundToInt()} días sin bajar el volumen."
+            minutes >= 120 -> "${(minutes / 60f).roundToInt()} horas: ninguna película aguanta tanto."
+            else -> "Esto solo está calentando."
         }
         StoryText(line, text(16.sp, FontWeight.Medium), P.ink, t, 1_400)
     }
@@ -419,8 +420,8 @@ private fun Minutes(t: Long, minutes: Long) {
 private fun Genres(t: Long, count: Int, top: List<RecapStats.Entry>) {
     Waves(seconds(t), listOf(P.ink, P.violet), Modifier.fillMaxSize(), baseline = 0.82f)
     StoryColumn {
-        StoryText(if (count == 1) "Un género te bastó." else "Pasaste por $count géneros.", text(17.sp, FontWeight.Medium), P.ink, t, 100)
-        StoryText(if (top.size == 1) "Este fue el tuyo:" else "Estos fueron los tuyos:", text(26.sp), P.ink, t, 300)
+        StoryText(if (count == 1) "Un solo género, sin dudarlo." else "Saltaste entre $count géneros.", text(17.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText(if (top.size == 1) "Fiel a un solo género:" else "Tu mezcla, por orden:", text(26.sp), P.ink, t, 300)
         Spacer(Modifier.height(16.dp))
         top.forEachIndexed { i, g ->
             Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.enter(t, 800L + i * 350L)) {
@@ -437,15 +438,15 @@ private fun Genres(t: Long, count: Int, top: List<RecapStats.Entry>) {
 private fun SoundAge(t: Long, age: Int) {
     RotatingArcs(seconds(t), Modifier.fillMaxSize())
     StoryColumn {
-        StoryText("Tu edad sonora", text(18.sp, FontWeight.Medium), Color.White, t, 100)
+        StoryText("Si tu música fuera una persona, tendría", text(18.sp, FontWeight.Medium), Color.White, t, 100)
         StoryText("$age", text(150.sp, spacing = (-7).sp, line = 150.sp), Color.White, t, 400, maxLines = 1)
         StoryText("años", text(28.sp), Color.White, t, 500)
         Spacer(Modifier.height(10.dp))
         val line = when {
-            age < 30 -> "Vives en lo que suena ahora mismo."
-            age < 45 -> "Lo de ahora, con un buen puñado de clásicos de hace unos años."
-            age < 60 -> "Tu música tiene unas cuantas décadas de historia."
-            else -> "Lo tuyo son los clásicos de siempre."
+            age < 30 -> "Recién salida del horno."
+            age < 45 -> "Mitad estreno, mitad recuerdo."
+            age < 60 -> "Con canas bien puestas y mucho que contar."
+            else -> "Una leyenda de las de antes."
         }
         StoryText(line, text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.9f), t, 1_200)
     }
@@ -460,8 +461,8 @@ private fun Quiz(t: Long, songs: Int, top: List<RecapStats.Entry>) {
     // Nobody answered: it answers itself.
     val answer = picked ?: if (t > 8_000) top.first().key else null
     StoryColumn {
-        StoryText(if (songs == 1) "Escuchaste 1 canción." else "Escuchaste ${songs.toLong().dots()} canciones distintas.", text(16.sp, FontWeight.Medium), P.ink, t, 100)
-        StoryText("¿Adivinas cuál fue tu n.º 1?", text(26.sp, line = 30.sp), P.ink, t, 300)
+        StoryText(if (songs == 1) "Por tus oídos pasó 1 canción." else "Por tus oídos pasaron ${songs.toLong().dots()} canciones.", text(16.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText("Una sonó más que ninguna. ¿Cuál?", text(26.sp, line = 30.sp), P.ink, t, 300)
         Spacer(Modifier.height(18.dp))
         options.forEachIndexed { i, e ->
             val correct = e.key == top.first().key
@@ -498,9 +499,9 @@ private fun Quiz(t: Long, songs: Int, top: List<RecapStats.Entry>) {
             val right = picked == top.first().key
             Text(
                 when {
-                    picked == null -> "Era «${top.first().name}»."
-                    right -> "¡Exacto!"
-                    else -> "Casi. Era «${top.first().name}»."
+                    picked == null -> "Te lo decimos: «${top.first().name}»."
+                    right -> "¡Bingo! Te conoces bien."
+                    else -> "Uy, no. Era «${top.first().name}»."
                 },
                 style = text(20.sp),
                 color = P.ink,
@@ -523,7 +524,7 @@ private fun TopSongs(t: Long, top: List<RecapStats.Entry>, title: String) {
         // The rank just shown, and the intrigue while the n.º 1 is still to come.
         val shown = (n - ((t - 700).coerceAtLeast(0) / 5_000L).toInt()).coerceIn(1, n)
         Text(
-            if (shown == 2 && n > 1) "Y tu n.º 1…" else "n.º $shown",
+            if (shown == 2 && n > 1) "Redoble de tambores…" else "n.º $shown",
             style = text(16.sp, FontWeight.Bold),
             color = Color.White.copy(alpha = 0.85f),
             modifier = Modifier.padding(top = 6.dp).enter(t, 400),
@@ -579,10 +580,10 @@ private fun SongOfTheYear(t: Long, song: RecapStats.Entry, partial: Boolean) {
             shape = RoundedCornerShape(24.dp),
         )
         Spacer(Modifier.height(26.dp))
-        StoryText(if (partial) "Tu canción de estos meses" else "Tu canción del año", text(16.sp, FontWeight.Medium), P.ink, t, 700)
+        StoryText("La que más pusiste en bucle", text(16.sp, FontWeight.Medium), P.ink, t, 700)
         StoryText(song.name, text(38.sp, spacing = (-1).sp, line = 40.sp), P.ink, t, 900, maxLines = 2)
         StoryText(
-            listOfNotNull(song.detail, "la escuchaste ${song.plays} ${if (song.plays == 1) "vez" else "veces"}").joinToString(" · "),
+            listOfNotNull(song.detail, "sonó ${song.plays} ${if (song.plays == 1) "vez" else "veces"}").joinToString(" · "),
             text(15.sp, FontWeight.Medium),
             P.ink,
             t,
@@ -596,8 +597,8 @@ private fun SongOfTheYear(t: Long, song: RecapStats.Entry, partial: Boolean) {
 @Composable
 private fun Artists(t: Long, count: Int, top: List<RecapStats.Entry>) {
     StoryColumn {
-        StoryText(if (count == 1) "Escuchaste a 1 artista." else "Escuchaste a $count artistas.", text(17.sp, FontWeight.Medium), P.ink, t, 100)
-        StoryText(if (top.size == 1) "Y no te soltó:" else "Y estos no te soltaron:", text(26.sp), P.ink, t, 300)
+        StoryText(if (count == 1) "1 artista pasó por tus auriculares." else "$count artistas pasaron por tus auriculares.", text(17.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText(if (top.size == 1) "Y se quedó a vivir:" else "Estos se quedaron a vivir:", text(26.sp), P.ink, t, 300)
     }
     // Where each bubble goes (fractions of the screen) and how big it is: the n.º 1, the biggest.
     val spots = listOf(
@@ -639,8 +640,8 @@ private fun Artists(t: Long, count: Int, top: List<RecapStats.Entry>) {
 @Composable
 private fun MonthByMonth(t: Long, months: List<Triple<Month, Long, String?>>, partial: Boolean) {
     StoryColumn {
-        StoryText(if (partial) "Tus meses, uno a uno" else "Tu año, mes a mes", text(30.sp, spacing = (-1).sp), Color.White, t, 100)
-        StoryText("Cada barra, tus minutos. Encima, quién mandaba.", text(15.sp, FontWeight.Medium), Color.White.copy(alpha = 0.8f), t, 300)
+        StoryText(if (partial) "Tus meses, a todo volumen" else "Tu año, a todo volumen", text(30.sp, spacing = (-1).sp), Color.White, t, 100)
+        StoryText("Más alta la barra, más volumen. Encima, quién sonaba.", text(15.sp, FontWeight.Medium), Color.White.copy(alpha = 0.8f), t, 300)
     }
     val max = months.maxOf { it.second }.coerceAtLeast(1)
     val reduce = Sonora.visual.reduceMotion
@@ -697,9 +698,9 @@ private fun Modifier.vertical(): Modifier = layout { measurable, _ ->
 @Composable
 private fun Streak(t: Long, streak: RecapStats.Streak) {
     StoryColumn {
-        StoryText("Tu racha más larga", text(18.sp, FontWeight.Medium), P.ink, t, 100)
+        StoryText("Tu racha más fiel", text(18.sp, FontWeight.Medium), P.ink, t, 100)
         StoryText("${streak.days} días", text(80.sp, spacing = (-4).sp, line = 84.sp), P.ink, t, 400, maxLines = 1)
-        StoryText("seguidos escuchando a ${streak.artist}", text(20.sp, FontWeight.Bold), P.ink, t, 700)
+        StoryText("seguidos con ${streak.artist} en tu día a día", text(20.sp, FontWeight.Bold), P.ink, t, 700)
     }
     // A calendar: one circle per day, filling up day by day.
     val total = ((streak.days + 6) / 7 * 7).coerceIn(7, 35)
@@ -737,9 +738,15 @@ private fun Outro(t: Long, year: Int, partial: Boolean, onCreatePlaylist: (suspe
     ) {
         KalenaLogo(size = 150.dp, tint = P.deep, modifier = Modifier.enter(t, 100, rise = 30.dp))
         Spacer(Modifier.height(24.dp))
-        StoryText("Gracias por sonar conmigo en $year", text(32.sp, spacing = (-1).sp, line = 36.sp), Color.White, t, 500)
+        StoryText(if (partial) "Esto ha sido la cara A." else "Fin del disco de $year.", text(32.sp, spacing = (-1).sp, line = 36.sp), Color.White, t, 500)
         Spacer(Modifier.height(8.dp))
-        StoryText("Nos vemos en el Recap ${year + 1}.", text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.9f), t, 900)
+        StoryText(
+            if (partial) "La cara B empieza ahora. Nos vemos en el Recap ${year + 1}." else "Dale la vuelta: nos vemos en el Recap ${year + 1}.",
+            text(16.sp, FontWeight.Medium),
+            Color.White.copy(alpha = 0.9f),
+            t,
+            900,
+        )
         if (onCreatePlaylist != null) {
             Spacer(Modifier.height(28.dp))
             YearPlaylistButton(t, year, partial, playlistMade, onCreatePlaylist)
