@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 2.6.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.6.1. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -127,6 +127,10 @@ dispositivo donde suena, debajo «Este teléfono»/«Esta tablet» y los demás,
 Bluetooth») se mueve la música en ambos sentidos en el mismo segundo. Solo suena uno: empezar aquí pausa el que
 se seguía. «Desconectar» (tras la flecha de la tarjeta) deja de seguirlo hasta que cambie de canción. Ojo: si
 otra persona usa la misma cuenta de Jellyfin, su Kalena también se seguiría; si molesta, valorar un ajuste.
+2.6.1 (Rubén: «a veces no funciona el cambio y no sincroniza bien y fluido»): los cambios ya no dependen de la
+ventana (se cancelaban al cerrarla) y se confirman; Jellyfin empuja los cambios de sesión por el socket (solo si
+la cuenta es administradora; si no, se consulta cada segundo); la posición va con reloj propio corregido suave.
+Límite que queda: un dispositivo con Kalena cerrada o dormida en segundo plano puede no recibir órdenes.
 
 ## Portadas animadas (desde 2.3.5)
 Se mueven en el reproductor y en la cabecera del álbum/playlist (Android 9+); en listas, sin conexión y con

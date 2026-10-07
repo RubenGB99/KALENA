@@ -30,7 +30,17 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import java.time.Instant
+import com.rubengb.kalena.data.repository.UserRepository
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -92,13 +102,20 @@ data class ConnectDevice(
  * like Spotify Connect:
  *
  * - This device tells Jellyfin it can be controlled (capabilities) and obeys the «Play»,
- *   «Playstate» and «GeneralCommand» messages that arrive through the socket ([SyncManager]).
+ *   «Playstate» and «GeneralCommand» messages that arrive through the socket ([SyncManager]),
+ *   through one media controller kept for a minute (orders are carried out at once, in order).
  * - While Kalena is open and nothing plays here, it looks at the user's other devices: when
  *   another Kalena is playing, the player follows it on its own — same song, second, lyrics and
  *   pause — and every button acts there (also choosing songs, shuffle and repeat).
+ *   Jellyfin pushes every change of the sessions through the socket (administrators), so the
+ *   player follows at once; otherwise, and as a safety net, they are read every second.
+ * - The position shown runs on its own clock and is corrected smoothly (never jumping back
+ *   for small differences); the lyrics read it on every frame.
  * - The music can move: to another device (its queue from the current song, at the same
- *   second; this one pauses) or back here (the other one pauses). Starting music here while
- *   following another device pauses that one.
+ *   second; this one pauses) or back here (the other one pauses). Moves run in this object's
+ *   scope (closing the device list never cuts them) and are confirmed: if the other device does
+ *   not start, the music goes on here. Starting music here while following another device
+ *   pauses that one.
  *
  * [scope] runs on the main thread (media controllers live there).
  */
@@ -110,7 +127,8 @@ class KalenaConnect(
     private val identity: DeviceIdentity,
     private val library: LibraryRepository,
     private val player: PlayerConnection,
-    sync: SyncManager,
+    private val sync: SyncManager,
+    private val users: UserRepository,
 ) {
     private val _devices = MutableStateFlow<List<ConnectDevice>>(emptyList())
     /** Other devices that can be controlled, refreshed while Kalena is open. */
@@ -120,24 +138,42 @@ class KalenaConnect(
     /** The device whose playback the player shows and controls (null: this one). */
     val controlling: StateFlow<ConnectDevice?> = _controlling.asStateFlow()
 
+    private val _notices = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** Short messages for the user («Sonando en …», «… no respondió»), shown by the app. */
+    val notices: SharedFlow<String> = _notices.asSharedFlow()
+
     /** «Este teléfono» or «Esta tablet», as this device is called in the device list. */
     val thisDeviceLabel: String
-        get() = if (context.resources.configuration.smallestScreenWidthDp >= 600) "Esta tablet" else "Este teléfono"
+        get() = if (isTablet) "Esta tablet" else "Este teléfono"
 
     /** Whether this device is a tablet (for its icon). */
     val isTablet: Boolean get() = context.resources.configuration.smallestScreenWidthDp >= 600
 
     private val songs = HashMap<String, Song>()
     private val commandLock = Mutex()
+    private val moveLock = Mutex()
     private val foreground = MutableStateFlow(false)
     /** Last raw reading of each device, to know when a report is new. */
     private val lastSeen = HashMap<String, ConnectDevice>()
     private var lastReadAt = 0L
-    /** After a command, the device needs a moment to report it: until then polls do not undo it. */
-    private var holdUntil = 0L
+    /** When Jellyfin last pushed the sessions (no need to ask while it keeps doing so). */
+    private var lastPushAt = 0L
     private var missing = 0
     /** A device the user stopped following, and the song it had then (not followed again until it changes). */
     private var dismissed: Pair<String, String?>? = null
+
+    /**
+     * A command sent to the followed device: until it reports the result (or [until] passes),
+     * readings do not undo what the player already shows.
+     */
+    private class Pending(val until: Long, val done: (ConnectDevice) -> Boolean, val onTimeout: (() -> Unit)? = null)
+    private var pending: Pending? = null
+
+    /** The position shown for the followed device (see [shownPosition]). */
+    private var clockPos = 0L
+    private var clockAt = 0L
+    private var clockRate = 1.0
+    private var clockUntil = 0L
 
     init {
         scope.launch { sync.remoteCommands.collect { obey(it) } }
@@ -146,6 +182,20 @@ class KalenaConnect(
                 override fun onStart(owner: LifecycleOwner) { foreground.value = true }
                 override fun onStop(owner: LifecycleOwner) { foreground.value = false }
             })
+        }
+        // Back on screen: a socket waiting to reconnect does so now (orders and pushes go through it).
+        scope.launch { foreground.collect { if (it) sync.reconnectNow() } }
+        // Jellyfin pushes the sessions while Kalena is open (only for administrators).
+        scope.launch {
+            combine(foreground, users.profile.map { it?.isAdministrator == true }) { visible, admin -> visible && admin }
+                .distinctUntilChanged()
+                .collect { sync.watchSessions(it) }
+        }
+        scope.launch {
+            sync.sessionsPush.conflate().collect { data ->
+                onPush(data)
+                delay(200)
+            }
         }
         scope.launch { watch() }
         // Music starting here while another device was followed: that one stops (one device plays).
@@ -166,18 +216,24 @@ class KalenaConnect(
 
     private suspend fun read(): List<ConnectDevice>? {
         val userId = session.activeSession()?.userId ?: return null
-        val now = System.currentTimeMillis()
-        val list = try {
+        val sessions = try {
             api.sessions(userId)
-                .filter { it.deviceId != identity.deviceId && it.supportsRemoteControl && ("Audio" in it.playableMediaTypes || it.client == "Kalena") }
-                .map { it.toDevice(now) }
-                .distinctBy { it.key }
-                .sortedWith(compareByDescending<ConnectDevice> { it.isPlaying && !it.isStale }.thenBy { it.name.lowercase() })
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             return null
         }
+        return ingest(sessions)
+    }
+
+    /** The user's other devices from Jellyfin's sessions, each position anchored in time. */
+    private fun ingest(sessions: List<SessionInfoDto>): List<ConnectDevice> {
+        val now = System.currentTimeMillis()
+        val list = sessions
+            .filter { it.deviceId != identity.deviceId && it.supportsRemoteControl && ("Audio" in it.playableMediaTypes || it.client == "Kalena") }
+            .map { it.toDevice(now) }
+            .distinctBy { it.key }
+            .sortedWith(compareByDescending<ConnectDevice> { it.isPlaying && !it.isStale }.thenBy { it.name.lowercase() })
         val sincePrevious = if (lastReadAt == 0L) Long.MAX_VALUE else now - lastReadAt
         lastReadAt = now
         val merged = list.map { fresh -> settle(fresh, lastSeen[fresh.key], now, sincePrevious) }
@@ -185,6 +241,22 @@ class KalenaConnect(
         merged.forEach { lastSeen[it.key] = it }
         return merged
     }
+
+    /** Sessions pushed by Jellyfin (all of the server's for an administrator: only the user's own count). */
+    private fun onPush(data: JsonElement) {
+        val userId = session.activeSession()?.userId ?: return
+        val sessions = try {
+            JellyfinJson.instance.decodeFromJsonElement(ListSerializer(SessionInfoDto.serializer()), data)
+        } catch (_: Exception) {
+            return
+        }.filter { s -> s.userId?.let { sameId(it, userId) } == true }
+        lastPushAt = System.currentTimeMillis()
+        val list = ingest(sessions)
+        _devices.value = list
+        if (_controlling.value != null) applyReading(list) else if (!localBusy()) autoFollow(list)
+    }
+
+    private fun sameId(a: String, b: String) = a.replace("-", "").equals(b.replace("-", ""), ignoreCase = true)
 
     /**
      * When the position read now was true. The same report as last time keeps its moment; a new
@@ -238,9 +310,9 @@ class KalenaConnect(
     // ------------------------------------------------------------------------------ Watching
 
     /**
-     * While Kalena is on screen: follows the controlled device (every 1.5 s, the position moving
-     * on in between) or, with nothing playing here, looks for another Kalena that plays (every
-     * 3 s) and follows it. Nothing is polled in the background.
+     * While Kalena is on screen: the position of the followed device moves on every 250 ms; the
+     * sessions are read (every second while following, every 3 s otherwise) only when Jellyfin
+     * has not pushed them lately. Nothing is read in the background.
      */
     private suspend fun watch() {
         foreground.collectLatest { visible ->
@@ -253,12 +325,15 @@ class KalenaConnect(
                     }
                 }
                 while (isActive) {
-                    val target = _controlling.value
-                    if (target != null) {
-                        follow(target)
+                    val pushed = System.currentTimeMillis() - lastPushAt < PUSH_FRESH_MS
+                    if (_controlling.value != null) {
+                        if (!pushed) read()?.let { list ->
+                            _devices.value = list
+                            applyReading(list)
+                        }
                         delay(FOLLOW_POLL_MS)
                     } else {
-                        if (!localBusy()) read()?.let { list ->
+                        if (!pushed && !localBusy()) read()?.let { list ->
                             _devices.value = list
                             autoFollow(list)
                         }
@@ -269,21 +344,32 @@ class KalenaConnect(
         }
     }
 
-    private suspend fun follow(target: ConnectDevice) {
-        val list = read() ?: return
-        _devices.value = list
+    /** A fresh reading of the followed device reaches the player (unless a command is still on its way). */
+    private fun applyReading(list: List<ConnectDevice>) {
         val current = _controlling.value ?: return
-        if (!current.sameDevice(target)) return
-        // Right after a command the device has not reported it yet: what is shown stays.
-        if (System.currentTimeMillis() < holdUntil) return
         val fresh = list.firstOrNull { it.sameDevice(current) }
+        val now = System.currentTimeMillis()
+        val waiting = pending
+        if (waiting != null) {
+            when {
+                fresh != null && waiting.done(fresh) -> pending = null
+                now < waiting.until -> return
+                else -> {
+                    pending = null
+                    waiting.onTimeout?.invoke()
+                    if (_controlling.value?.sameDevice(current) != true) return
+                }
+            }
+        }
         if (fresh == null || fresh.isStale || fresh.nowPlayingId == null) {
             // Closed, without connection or without music: back to this device after a few tries.
             if (++missing >= 4) stopControlling()
             return
         }
         missing = 0
+        val jump = fresh.nowPlayingId != current.nowPlayingId || fresh.isPaused != current.isPaused
         _controlling.value = fresh
+        retime(fresh, jump)
         publish(fresh)
     }
 
@@ -293,7 +379,7 @@ class KalenaConnect(
     }
 
     private fun autoFollow(list: List<ConnectDevice>) {
-        if (_controlling.value != null || localBusy()) return
+        if (_controlling.value != null || localBusy() || moveLock.isLocked) return
         dismissed?.let { (key, song) ->
             val device = list.firstOrNull { it.key == key }
             if (device == null || device.nowPlayingId != song) dismissed = null
@@ -311,19 +397,59 @@ class KalenaConnect(
         if (followed.isPlaying) scope.launch { attempt { api.sessionPlaystate(followed.sessionId, "Pause") } }
     }
 
+    // ------------------------------------------------------------------------- Position clock
+
+    /**
+     * Moves the shown position to [device]'s. A new song, a pause or a command jumps; a small
+     * difference (a report that arrived a little late) is absorbed by running the clock slightly
+     * faster or slower for a moment, so the bar and the lyrics never stutter or go back.
+     */
+    private fun retime(device: ConnectDevice, jump: Boolean) {
+        val now = System.currentTimeMillis()
+        val target = device.positionNow(now)
+        val shown = if (jump) target else clockPosition(device, now)
+        val error = target - shown
+        if (jump || !device.isPlaying || abs(error) > SLEW_LIMIT_MS || abs(error) < 120) {
+            clockPos = target
+            clockAt = now
+            clockRate = 1.0
+            clockUntil = now
+            return
+        }
+        val duration = maxOf(1_000L, abs(error) * 5 / 2)
+        clockPos = shown
+        clockAt = now
+        clockRate = 1.0 + error.toDouble() / duration
+        clockUntil = now + duration
+    }
+
+    /** Where the clock is for [device] at [now] (the previous line while it is being corrected). */
+    private fun clockPosition(device: ConnectDevice, now: Long): Long {
+        if (!device.isPlaying) return device.positionMs
+        val max = device.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
+        if (now >= clockUntil) return (clockPos + (now - clockAt)).coerceIn(0L, max)
+        return (clockPos + ((now - clockAt) * clockRate).toLong()).coerceIn(0L, max)
+    }
+
+    private fun shownPosition(now: Long = System.currentTimeMillis()): Long {
+        val device = _controlling.value ?: return 0L
+        return clockPosition(device, now)
+    }
+
     // ---------------------------------------------------------------------------- Controlling
 
     /** Controls [device] from here: the player shows what plays there. */
     fun control(device: ConnectDevice) {
         missing = 0
         _controlling.value = device
+        retime(device, jump = true)
         publish(device)
     }
 
     /** Back to showing and controlling this device (what plays elsewhere keeps playing). */
     fun stopControlling() {
         missing = 0
-        holdUntil = 0L
+        pending = null
         _controlling.value = null
         player.clearRemote()
     }
@@ -337,12 +463,31 @@ class KalenaConnect(
         stopControlling()
     }
 
+    /** The music goes to [device] (from here or from the followed device), in Kalena Connect's own scope. */
+    fun moveTo(device: ConnectDevice) {
+        scope.launch {
+            val ok = moveLock.withLock { transferTo(device) }
+            if (!ok) _notices.tryEmit("No se pudo pasar la música a «${device.name}»")
+        }
+    }
+
+    /** The music of the followed device comes here ([outputId]: through that output), in Kalena Connect's own scope. */
+    fun bringHere(outputId: Int?) {
+        val from = _controlling.value?.name
+        scope.launch {
+            val ok = moveLock.withLock { transferHere() }
+            if (outputId != null) player.setOutputDevice(outputId)
+            if (!ok) _notices.tryEmit("No se pudo traer la música de «${from ?: "el otro dispositivo"}»")
+        }
+    }
+
     /**
      * The music moves to [device]: this device's queue from a little before the current song,
-     * at the same second; then this device pauses and the player controls [device].
+     * at the same second; then this device pauses and the player controls [device]. If [device]
+     * does not start within a few seconds, the music goes on here.
      * With nothing playing here, it only starts controlling it.
      */
-    suspend fun transferTo(device: ConnectDevice): Boolean {
+    private suspend fun transferTo(device: ConnectDevice): Boolean {
         dismissed = null
         _controlling.value?.let { source -> if (!source.sameDevice(device)) return moveBetween(source, device) }
         val local = player.localState.value
@@ -351,6 +496,7 @@ class KalenaConnect(
             control(device)
             return true
         }
+        val wasPlaying = local.isPlaying
         val order = local.queue.map { it.song.id }
         local.queue.forEach { songs[it.song.id] = it.song }
         val at = local.queue.indexOfFirst { it.index == local.currentIndex }.coerceAtLeast(0)
@@ -362,7 +508,6 @@ class KalenaConnect(
         }
         if (!ok) return false
         player.pauseLocal()
-        holdUntil = System.currentTimeMillis() + HOLD_MS
         control(
             device.copy(
                 nowPlayingId = current.id,
@@ -375,6 +520,13 @@ class KalenaConnect(
                 shuffle = false,
             )
         )
+        expect(START_TIMEOUT_MS, { it.nowPlayingId == current.id && !it.isPaused }) {
+            // It never started there (closed, asleep, without connection): the music goes on here.
+            stopControlling()
+            if (wasPlaying) player.togglePlayPause()
+            _notices.tryEmit("«${device.name}» no respondió: la música sigue aquí")
+        }
+        _notices.tryEmit("Sonando en «${device.name}»")
         return true
     }
 
@@ -387,11 +539,10 @@ class KalenaConnect(
         }
         val ids = source.queueIds.ifEmpty { listOf(playingId) }.take(MAX_TRANSFER)
         val at = ids.indexOf(playingId).coerceAtLeast(0)
-        val position = source.positionNow()
+        val position = shownPosition()
         val ok = attempt { api.playOnSession(target.sessionId, "PlayNow", ids.joinToString(","), at, position.msToTicks()) }
         if (!ok) return false
         attempt { api.sessionPlaystate(source.sessionId, "Pause") }
-        holdUntil = System.currentTimeMillis() + HOLD_MS
         control(
             target.copy(
                 nowPlayingId = playingId,
@@ -404,19 +555,29 @@ class KalenaConnect(
                 queueIds = ids,
             )
         )
+        expect(START_TIMEOUT_MS, { it.nowPlayingId == playingId && !it.isPaused }) {
+            _notices.tryEmit("«${target.name}» no respondió")
+        }
+        _notices.tryEmit("Sonando en «${target.name}»")
         return true
     }
 
-    /** The music of the controlled device moves here, at the same second; that one pauses. */
-    suspend fun transferHere(): Boolean {
+    /**
+     * The music of the followed device moves here, at the same second; that one pauses first
+     * (so both never sound at once) and the player keeps showing it until the music is here.
+     */
+    private suspend fun transferHere(): Boolean {
         val device = _controlling.value ?: return false
         val fresh = read()?.firstOrNull { it.sameDevice(device) } ?: device
         val playingId = fresh.nowPlayingId
-        stopControlling()
-        if (playingId == null) return true
+        if (playingId == null) {
+            stopControlling()
+            return true
+        }
         val ids = fresh.queueIds.ifEmpty { listOf(playingId) }
-        val list = ids.mapNotNull { songs[it] }.takeIf { it.size == ids.size } ?: try {
-            library.songsByIds(ids)
+        val known = ids.mapNotNull { songs[it] }
+        val list = if (known.size == ids.size) known else try {
+            library.songsByIds(ids).also { fetched -> fetched.forEach { songs[it.id] = it } }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -424,9 +585,12 @@ class KalenaConnect(
         }
         if (list.isEmpty()) return false
         val index = list.indexOfFirst { it.id == playingId }.coerceAtLeast(0)
-        // Paused first, so both devices never sound at once.
         attempt { api.sessionPlaystate(fresh.sessionId, "Pause") }
-        player.play(list, index, PlaybackContext(ContextType.QUEUE, null, fresh.name), startPositionMs = fresh.positionNow())
+        // The second where it stopped there.
+        val position = if (_controlling.value?.sameDevice(fresh) == true) shownPosition() else fresh.positionNow()
+        stopControlling()
+        player.play(list, index, PlaybackContext(ContextType.QUEUE, null, fresh.name), startPositionMs = position)
+        _notices.tryEmit("Sonando en ${thisDeviceLabel.lowercase()}")
         return true
     }
 
@@ -438,9 +602,13 @@ class KalenaConnect(
     }
 
     private val remoteControl = object : PlayerConnection.RemoteControl {
+        override fun positionNow(): Long = shownPosition()
+
         override fun playPause() = command { d ->
-            update(d.copy(isPaused = !d.isPaused, positionMs = d.positionNow(), readAtMs = System.currentTimeMillis()))
-            api.sessionPlaystate(d.sessionId, if (d.isPaused) "Unpause" else "Pause")
+            val pause = !d.isPaused
+            update(d.copy(isPaused = pause, positionMs = shownPosition(), readAtMs = System.currentTimeMillis()))
+            expect(COMMAND_TIMEOUT_MS, { it.isPaused == pause })
+            api.sessionPlaystate(d.sessionId, if (pause) "Pause" else "Unpause")
         }
 
         override fun next() = command { d -> api.sessionPlaystate(d.sessionId, "NextTrack") }
@@ -448,13 +616,17 @@ class KalenaConnect(
 
         override fun seekTo(positionMs: Long) = command { d ->
             update(d.copy(positionMs = positionMs, readAtMs = System.currentTimeMillis()))
+            val reported = d.reportedPositionMs
+            expect(COMMAND_TIMEOUT_MS, { it.reportedPositionMs != reported || it.nowPlayingId != d.nowPlayingId })
             api.sessionPlaystate(d.sessionId, "Seek", positionMs.msToTicks())
         }
 
         override fun skipTo(queueIndex: Int) = command { d ->
             val ids = d.queueIds
             if (queueIndex in ids.indices) {
-                update(d.copy(nowPlayingId = ids[queueIndex], positionMs = 0L, isPaused = false, readAtMs = System.currentTimeMillis()))
+                val id = ids[queueIndex]
+                update(d.copy(nowPlayingId = id, nowPlayingTitle = songs[id]?.title, durationMs = songs[id]?.durationMs ?: 0L, positionMs = 0L, isPaused = false, readAtMs = System.currentTimeMillis()))
+                expect(START_TIMEOUT_MS, { it.nowPlayingId == id })
                 api.playOnSession(d.sessionId, "PlayNow", ids.joinToString(","), queueIndex, 0L)
             }
         }
@@ -477,6 +649,7 @@ class KalenaConnect(
                     readAtMs = System.currentTimeMillis(),
                 )
             )
+            expect(START_TIMEOUT_MS, { it.nowPlayingId == song.id && !it.isPaused })
             api.playOnSession(d.sessionId, if (shuffle) "PlayShuffle" else "PlayNow", ids.joinToString(","), start - from, startPositionMs.coerceAtLeast(0).msToTicks())
         }
 
@@ -487,6 +660,7 @@ class KalenaConnect(
 
         override fun setShuffle(enabled: Boolean) = command { d ->
             update(d.copy(shuffle = enabled))
+            expect(COMMAND_TIMEOUT_MS, { it.shuffle == enabled })
             api.sessionCommand(d.sessionId, GeneralCommandDto("SetShuffleQueue", mapOf("ShuffleMode" to if (enabled) "Shuffle" else "Sorted")))
         }
 
@@ -497,14 +671,20 @@ class KalenaConnect(
                 else -> "RepeatNone"
             }
             update(d.copy(repeatMode = mode))
+            expect(COMMAND_TIMEOUT_MS, { it.repeatMode == mode })
             api.sessionCommand(d.sessionId, GeneralCommandDto("SetRepeatMode", mapOf("RepeatMode" to mode)))
         }
     }
 
+    /** Readings that do not show [done] yet are ignored for [timeoutMs]; then [onTimeout]. */
+    private fun expect(timeoutMs: Long, done: (ConnectDevice) -> Boolean, onTimeout: (() -> Unit)? = null) {
+        pending = Pending(System.currentTimeMillis() + timeoutMs, done, onTimeout)
+    }
+
     /** Shows a change at once (the device confirms it in its next report). */
     private fun update(device: ConnectDevice) {
-        holdUntil = System.currentTimeMillis() + HOLD_MS
         _controlling.value = device
+        retime(device, jump = true)
         publish(device)
     }
 
@@ -517,7 +697,7 @@ class KalenaConnect(
     private fun publish(device: ConnectDevice) {
         val id = device.nowPlayingId
         val known = id?.let { songs[it] }
-        player.showRemote(remoteControl, uiState(device, known), device.positionNow())
+        player.showRemote(remoteControl, uiState(device, known), shownPosition())
         if (id != null && known == null || device.queueIds.any { it !in songs }) {
             scope.launch {
                 val wanted = (listOfNotNull(id) + device.queueIds).distinct().filter { it !in songs }.take(150)
@@ -531,13 +711,13 @@ class KalenaConnect(
                 }
                 fetched.forEach { songs[it.id] = it }
                 val now = _controlling.value ?: return@launch
-                if (now.sameDevice(device)) player.showRemote(remoteControl, uiState(now, now.nowPlayingId?.let { songs[it] }), now.positionNow())
+                if (now.sameDevice(device)) player.showRemote(remoteControl, uiState(now, now.nowPlayingId?.let { songs[it] }), shownPosition())
             }
         }
     }
 
     private fun publishPosition(device: ConnectDevice) {
-        player.showRemote(remoteControl, uiState(device, device.nowPlayingId?.let { songs[it] }), device.positionNow())
+        player.showRemote(remoteControl, uiState(device, device.nowPlayingId?.let { songs[it] }), shownPosition())
     }
 
     private fun uiState(device: ConnectDevice, song: Song?): PlayerUiState {
@@ -670,29 +850,48 @@ class KalenaConnect(
         }
     }
 
+    private var serviceController: MediaController? = null
+    private var releaseJob: Job? = null
+
     /**
      * Runs [block] on this device's player through a controller of its own (the app's screen may
-     * be closed while another device sends orders), released a little later.
+     * be closed while another device sends orders). It is kept for a minute after the last order,
+     * so orders that follow each other are carried out at once.
      */
     private suspend fun withService(block: (MediaController) -> Unit) {
-        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val c = MediaController.Builder(context, token).buildAsync().await()
+        releaseJob?.cancel()
+        val c = serviceController?.takeIf { it.isConnected } ?: run {
+            serviceController?.release()
+            val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+            MediaController.Builder(context, token).buildAsync().await().also { serviceController = it }
+        }
         try {
             block(c)
-            delay(1_500)
         } finally {
-            c.release()
+            releaseJob = scope.launch {
+                delay(CONTROLLER_KEEP_MS)
+                serviceController?.release()
+                serviceController = null
+            }
         }
     }
 
     private companion object {
         /** Songs sent to another device when the music moves there. */
         const val MAX_TRANSFER = 100
-        /** How often the followed device is read. */
-        const val FOLLOW_POLL_MS = 1_500L
+        /** How often the followed device is read when Jellyfin is not pushing the sessions. */
+        const val FOLLOW_POLL_MS = 1_000L
         /** How often the other devices are looked at while nothing plays here. */
         const val IDLE_POLL_MS = 3_000L
-        /** Time a device gets to report a command before polls may change what is shown. */
-        const val HOLD_MS = 3_500L
+        /** Pushes newer than this make reading unnecessary. */
+        const val PUSH_FRESH_MS = 4_000L
+        /** Time a device gets to carry out a command before readings may change what is shown. */
+        const val COMMAND_TIMEOUT_MS = 4_000L
+        /** Time a device gets to start a song (fetch it, prepare it, buffer). */
+        const val START_TIMEOUT_MS = 10_000L
+        /** Larger differences jump instead of being absorbed smoothly. */
+        const val SLEW_LIMIT_MS = 3_000L
+        /** The controller that carries out other devices' orders is kept this long. */
+        const val CONTROLLER_KEEP_MS = 60_000L
     }
 }

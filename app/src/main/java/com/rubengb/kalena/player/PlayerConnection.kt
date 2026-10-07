@@ -85,6 +85,8 @@ class PlayerConnection(
      * there and its buttons act on it.
      */
     interface RemoteControl {
+        /** The other device's position right now (read on every frame by the lyrics). */
+        fun positionNow(): Long
         fun playPause()
         fun next()
         fun previous()
@@ -217,7 +219,7 @@ class PlayerConnection(
 
     /** Live position for smooth UI (lyrics); MediaController extrapolates it locally. */
     fun currentPositionNow(): Long =
-        if (remoteState.value != null) remotePosition.value else controller?.currentPosition ?: _position.value
+        remoteOrNull()?.positionNow() ?: controller?.currentPosition ?: _position.value
 
     /** This device's own position, whatever is being controlled. */
     fun localPositionNow(): Long = controller?.currentPosition ?: _position.value

@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.6.1",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Kalena Connect: pasar la música a otro dispositivo o traerla aquí ya no falla a veces (el cambio se cortaba al cerrarse la ventana de dispositivos)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Kalena Connect: si el otro dispositivo no empieza a sonar en unos segundos, la música sigue aquí y te avisa"
+        },
+        {
+          "type": "mejora",
+          "text": "Kalena Connect más sincronizado y fluido: los cambios del otro dispositivo llegan al momento, la barra y la letra avanzan suaves sin saltos hacia atrás, y las órdenes (pausa, siguiente, saltar…) se cumplen enseguida"
+        }
+      ]
+    },
+    {
       "version": "2.6.0",
       "date": "2026-10-07",
       "changes": [

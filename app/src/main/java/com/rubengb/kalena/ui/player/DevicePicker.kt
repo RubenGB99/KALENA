@@ -71,7 +71,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -94,7 +93,6 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.theme.Sonora
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** A connected audio output Sonora can play through right now. */
 private data class OutputOption(val id: Int, val name: String, val kind: OutputKind)
@@ -144,7 +142,6 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
     val controlling by connect.controlling.collectAsStateWithLifecycle()
     val owner by container.settings.settings.collectAsStateWithLifecycle()
     val ownerName = owner.localDisplayName ?: container.identity.ownerName
-    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         while (true) {
             connect.refresh()
@@ -170,25 +167,14 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
     val cardIcon = remote?.let { connectIcon(it) } ?: activeOutput?.let { outputIcon(it) } ?: thisIcon
     val cardBadge = remote?.let { if (it.isKalena) "Kalena" else it.client } ?: activeOutput?.kind?.takeIf { it != OutputKind.SPEAKER }?.let { shortLabel(it) }
 
+    // The moves run in Kalena Connect's own scope: closing this list never cuts them.
     fun moveTo(d: com.rubengb.kalena.connect.ConnectDevice) {
-        val hadMusic = shown.current != null
-        scope.launch {
-            when {
-                !connect.transferTo(d) -> messenger.show("No se pudo pasar la música a «${d.name}»")
-                hadMusic -> messenger.show("Sonando en «${d.name}»")
-                else -> messenger.show("Conectado a «${d.name}»")
-            }
-        }
+        connect.moveTo(d)
         onDismiss()
     }
 
     fun bringHere(outputId: Int?) {
-        val from = controlling?.name
-        scope.launch {
-            if (connect.transferHere()) messenger.show("Sonando en ${thisDevice.lowercase()}")
-            else messenger.show("No se pudo traer la música de «$from»")
-            if (outputId != null) container.player.setOutputDevice(outputId)
-        }
+        connect.bringHere(outputId)
         onDismiss()
     }
 

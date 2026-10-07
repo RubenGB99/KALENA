@@ -311,6 +311,7 @@ data class SocketMessage(
 @Serializable
 data class OutgoingSocketMessage(
     @SerialName("MessageType") val messageType: String,
+    @SerialName("Data") val data: String? = null,
 )
 
 @Serializable

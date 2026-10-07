@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.6.1 — Kalena Connect más fiable y fluido
+- **El cambio de dispositivo ya no falla a veces:** pasar la música a la tablet o traerla al móvil
+  funciona siempre; si el otro dispositivo no responde, la música sigue donde estaba y te avisa.
+- **Más sincronizado:** lo que pasa en un dispositivo (pausa, otra canción, avanzar) se ve en el otro
+  al momento, y la barra y la letra avanzan suaves, sin saltos.
+
 ### 2.6.0 — Kalena Connect como Spotify Connect
 - **Te sigue sola:** si la música suena en la tablet y abres Kalena en el móvil (o al revés), el
   reproductor muestra lo mismo que suena allí: la canción, el segundo exacto, la letra y la pausa.
