@@ -297,28 +297,28 @@ private fun buildStories(s: RecapStats, name: String, onCreatePlaylist: (suspend
     val partial = (s.firstDay?.monthValue ?: 1) > 1
     val firstName = name.trim().split(' ').firstOrNull().orEmpty().ifEmpty { "Hola" }
     val list = mutableListOf<Story>()
-    list += Story("intro", 5_000, P.teal, song = { pick(1) }) { t -> Intro(t, firstName, partial, year) }
-    list += Story("minutes", 6_000, P.coral, song = { pick(2, 1) }) { t -> Minutes(t, s.minutes) }
-    if (s.topGenres.isNotEmpty()) list += Story("genres", 6_000, P.lime, song = { pick(3, 2, 1) }) { t -> Genres(t, s.genres, s.topGenres) }
-    s.soundAge?.let { age -> list += Story("age", 5_000, P.violet, song = { pick(4, 3, 2, 1) }) { t -> SoundAge(t, age) } }
-    if (s.topSongs.size >= 3) list += Story("quiz", 7_000, P.sun, song = { pick(2, 1) }) { t -> Quiz(t, s.songs, s.topSongs) }
+    list += Story("intro", 8_000, P.teal, song = { pick(1) }) { t -> Intro(t, firstName, partial, year) }
+    list += Story("minutes", 9_000, P.coral, song = { pick(2, 1) }) { t -> Minutes(t, s.minutes) }
+    if (s.topGenres.isNotEmpty()) list += Story("genres", 10_000, P.lime, song = { pick(3, 2, 1) }) { t -> Genres(t, s.genres, s.topGenres) }
+    s.soundAge?.let { age -> list += Story("age", 9_000, P.violet, song = { pick(4, 3, 2, 1) }) { t -> SoundAge(t, age) } }
+    if (s.topSongs.size >= 3) list += Story("quiz", 12_000, P.sun, song = { pick(2, 1) }) { t -> Quiz(t, s.songs, s.topSongs) }
     if (s.topSongs.isNotEmpty()) {
         val n = s.topSongs.size
         // Each song sounds while it is the last one revealed, as in TopSongs.
-        list += Story("top", n * 5_000L + 1_500, P.ink, song = { t ->
+        list += Story("top", n * 5_000L + 4_000, P.ink, song = { t ->
             val shown = (n - ((t - 700).coerceAtLeast(0) / 5_000L).toInt()).coerceIn(1, n)
             s.topSongs[shown - 1].id
         }) { t -> TopSongs(t, s.topSongs, if (partial) "Tus $n canciones de estos meses" else "Tus $n canciones de $year") }
-        list += Story("song", 7_000, P.teal, song = { first }) { t -> SongOfTheYear(t, s.topSongs.first(), partial) }
+        list += Story("song", 10_000, P.teal, song = { first }) { t -> SongOfTheYear(t, s.topSongs.first(), partial) }
     }
-    if (s.topArtists.isNotEmpty()) list += Story("artists", 8_000, P.cream, song = { s.songOfArtist[s.topArtists.first().key] }) { t -> Artists(t, s.artists, s.topArtists) }
+    if (s.topArtists.isNotEmpty()) list += Story("artists", 11_000, P.cream, song = { s.songOfArtist[s.topArtists.first().key] }) { t -> Artists(t, s.artists, s.topArtists) }
     val months = monthsWithMusic(s)
-    if (months.size >= 2) list += Story("months", 7_000, P.ink, song = { pick(1) }) { t -> MonthByMonth(t, months, partial) }
+    if (months.size >= 2) list += Story("months", 10_000, P.ink, song = { pick(1) }) { t -> MonthByMonth(t, months, partial) }
     s.longestStreak?.takeIf { it.days >= 2 }?.let { streak ->
-        list += Story("streak", 6_000, P.coral, song = { s.songOfArtist[streak.artist] }) { t -> Streak(t, streak) }
+        list += Story("streak", 9_000, P.coral, song = { s.songOfArtist[streak.artist] }) { t -> Streak(t, streak) }
     }
     val playlist = onCreatePlaylist?.takeIf { s.yearSongs.size >= 2 }
-    list += Story("outro", 6_000, P.teal, song = { first }) { t -> Outro(t, year, partial, playlist, playlistMade) }
+    list += Story("outro", 8_000, P.teal, song = { first }) { t -> Outro(t, year, partial, playlist, playlistMade) }
     return list
 }
 
@@ -458,7 +458,7 @@ private fun Quiz(t: Long, songs: Int, top: List<RecapStats.Entry>) {
     val options = remember(top) { top.take(4).shuffled(java.util.Random(top.first().key.hashCode().toLong())) }
     var picked by remember { mutableStateOf<String?>(null) }
     // Nobody answered: it answers itself.
-    val answer = picked ?: if (t > 4_800) top.first().key else null
+    val answer = picked ?: if (t > 8_000) top.first().key else null
     StoryColumn {
         StoryText(if (songs == 1) "Escuchaste 1 canción." else "Escuchaste ${songs.toLong().dots()} canciones distintas.", text(16.sp, FontWeight.Medium), P.ink, t, 100)
         StoryText("¿Adivinas cuál fue tu n.º 1?", text(26.sp, line = 30.sp), P.ink, t, 300)

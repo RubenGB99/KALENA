@@ -58,7 +58,7 @@ class RecapStoriesTest {
         compose.setContent { SonoraTheme { Recap2026(stats, "RubenGB", onClose = {}, onShare = {}, onCreatePlaylist = { true }) } }
         // When to capture each story (its own time line restarts at each one).
         val shots = listOf(
-            "intro" to 2_500L, "minutes" to 3_600L, "genres" to 3_200L, "age" to 2_500L, "quiz" to 6_000L,
+            "intro" to 2_500L, "minutes" to 3_600L, "genres" to 3_200L, "age" to 2_500L, "quiz" to 9_000L,
             "top" to 25_000L, "song" to 3_000L, "artists" to 4_500L, "months" to 4_000L, "streak" to 4_800L, "outro" to 3_000L,
         )
         shots.forEachIndexed { i, (name, at) ->
