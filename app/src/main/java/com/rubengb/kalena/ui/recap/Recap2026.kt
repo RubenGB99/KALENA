@@ -474,7 +474,7 @@ private fun Intro(t: Long, firstName: String, partial: Boolean, year: Int) {
  * tape being rewound and the ◀◀ sign, while [progress] goes from 0 to 1.
  */
 @Composable
-private fun RewindOverlay(progress: Float, onBg: Color) {
+private fun RewindOverlay(progress: Float, onBg: Color, showIcon: Boolean = true) {
     Canvas(Modifier.fillMaxSize()) {
         val lines = 14
         val gap = size.height / lines
@@ -484,7 +484,7 @@ private fun RewindOverlay(progress: Float, onBg: Color) {
             drawRect(onBg.copy(alpha = 0.10f), topLeft = Offset(0f, y), size = Size(size.width, 3.dp.toPx()))
         }
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    if (showIcon) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val pulse = 1f + 0.12f * sin(progress * 6f * PI.toFloat())
         Icon(
             Icons.Rounded.FastRewind,
@@ -1285,6 +1285,6 @@ private fun RecapStartScreen(
             color = Color.White.copy(alpha = 0.85f),
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 56.dp),
         )
-        rewinding?.let { RewindOverlay(it, Color.White) }
+        rewinding?.let { RewindOverlay(it, Color.White, showIcon = false) }
     }
 }
