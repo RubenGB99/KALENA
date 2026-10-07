@@ -45,7 +45,7 @@ class RecapMusic(
 
     val isSounding: Boolean get() = player.isPlaying || ambient?.isPlaying == true
 
-    /** The lively loop of the start screen, before «Rebobinar» (Kalena's own, made for the Recap). */
+    /** The calm loop of the start screen, before «Rebobinar» (Kalena's own, made for the Recap). */
     private var ambient: android.media.MediaPlayer? = null
     private var ambientJob: Job? = null
 

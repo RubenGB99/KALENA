@@ -6,10 +6,6 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.6.6 — Música más alegre al empezar el Recap
-- **Kalena Recap (en pruebas):** la música de la pantalla de «Rebobinar» ya no es tan tranquila;
-  ahora tiene ritmo y es más alegre.
-
 ### 2.6.5 — La música sigue a tus auriculares y nuevo inicio del Recap
 - **La música va con los auriculares:** si escuchas en la tablet con los auriculares y te los pasas
   al móvil (con Kalena abierta en él), la canción sigue sola en el móvil en el mismo segundo, y la
