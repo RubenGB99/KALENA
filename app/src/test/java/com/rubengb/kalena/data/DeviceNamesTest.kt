@@ -14,6 +14,10 @@ class DeviceNamesTest {
         // Already named after its owner, or nobody known yet.
         assertEquals("Móvil de Rubén", DeviceNames.withOwner("Móvil de Rubén", "Rubén"))
         assertEquals("Pixel 9", DeviceNames.withOwner("Pixel 9", null))
+        // Named in Android after someone else's first name: shown as it is (no «de JorgeLion»).
+        assertEquals("S26 Ultra de Jorge", DeviceNames.withOwner("S26 Ultra de Jorge", "JorgeLion"))
+        assertEquals("Galaxy S26 Ultra de Jorge", DeviceNames.withOwner("Galaxy S26 Ultra de Jorge", "JorgeLion"))
+        assertEquals("Jorge's S26", DeviceNames.withOwner("Jorge's S26", "JorgeLion"))
         assertEquals("Pixel 9", DeviceNames.withOwner("Pixel 9", "  "))
     }
 }

@@ -136,6 +136,8 @@ internal data class TopLevel(
     val route: Any,
     val label: String,
     val icon: ImageVector,
+    /** Drawn instead of [icon] on the active screen (the same drawing, filled). */
+    val selectedIcon: ImageVector = icon,
     /** Drawn with the user's real photo instead of [icon]. */
     val isProfile: Boolean = false,
     /** Fixed entries that open as a page (Perfil, Identificar canción) instead of switching tab. */
@@ -146,7 +148,7 @@ internal data class TopLevel(
 private val ProfileTab = TopLevel(ProfileRoute, "Perfil", Icons.Rounded.Person, isProfile = true, openPage = { it.openProfile() }) { it.hasRoute(ProfileRoute::class) }
 
 /** Fixed entry "Identificar canción" (not one of the three configurable positions). */
-private val IdentifyTab = TopLevel(IdentifyRoute, "Identificar canción", com.rubengb.kalena.ui.identify.IdentifyIcon, openPage = { it.openIdentify() }) { it.hasRoute(IdentifyRoute::class) }
+private val IdentifyTab = TopLevel(IdentifyRoute, "Identificar canción", com.rubengb.kalena.ui.identify.IdentifyIcon, com.rubengb.kalena.ui.identify.IdentifyIconFilled, openPage = { it.openIdentify() }) { it.hasRoute(IdentifyRoute::class) }
 
 /**
  * Icon of a tab (no text label: the name is only exposed to accessibility). The Profile tab
@@ -168,20 +170,20 @@ internal fun TabIcon(item: TopLevel, selected: Boolean, tint: Color) {
             com.rubengb.kalena.ui.profile.UserAvatar(size = 30.dp, decorative = true)
         }
     } else {
-        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(30.dp))
+        Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(30.dp))
     }
 }
 
 /** Tab for a configurable slot. Every section maps to a real screen. */
 private fun tabFor(section: NavSection): TopLevel = when (section) {
-    NavSection.HOME -> TopLevel(HomeRoute, section.label, Icons.Rounded.Home) { it.hasRoute(HomeRoute::class) }
+    NavSection.HOME -> TopLevel(HomeRoute, section.label, NavIcons.Home, NavIcons.HomeFilled) { it.hasRoute(HomeRoute::class) }
     NavSection.SEARCH -> TopLevel(SearchRoute, section.label, Icons.Rounded.Search) { it.hasRoute(SearchRoute::class) }
-    NavSection.LIBRARY -> TopLevel(LibraryRoute(), section.label, Icons.Rounded.LibraryMusic) { it.hasRoute(LibraryRoute::class) }
+    NavSection.LIBRARY -> TopLevel(LibraryRoute(), section.label, NavIcons.Library, NavIcons.LibraryFilled) { it.hasRoute(LibraryRoute::class) }
     NavSection.SONGS -> TopLevel(SongsRoute, section.label, Icons.Rounded.MusicNote) { it.hasRoute(SongsRoute::class) }
     NavSection.ALBUMS -> TopLevel(AlbumsRoute, section.label, Icons.Rounded.Album) { it.hasRoute(AlbumsRoute::class) }
     NavSection.ARTISTS -> TopLevel(ArtistsRoute, section.label, Icons.Rounded.Mic) { it.hasRoute(ArtistsRoute::class) }
     NavSection.GENRES -> TopLevel(GenresRoute, section.label, Icons.Rounded.Category) { it.hasRoute(GenresRoute::class) }
-    NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, Icons.AutoMirrored.Rounded.QueueMusic) { it.hasRoute(PlaylistsRoute::class) }
+    NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, NavIcons.Playlists, NavIcons.PlaylistsFilled) { it.hasRoute(PlaylistsRoute::class) }
     NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
     NavSection.OFFLINE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
 }

@@ -258,7 +258,7 @@ private fun FoldingBar(shown: () -> Float, collapsed: Boolean, destination: NavD
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Home, contentDescription = null, tint = homeTint, modifier = Modifier.size(28.dp))
+                Icon(if (homeSelected) NavIcons.HomeFilled else NavIcons.Home, contentDescription = null, tint = homeTint, modifier = Modifier.size(28.dp))
             }
         }
     }

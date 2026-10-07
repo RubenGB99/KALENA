@@ -87,6 +87,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -327,10 +332,13 @@ private fun Main(
 }
 
 /**
- * The round button with three arcs at each side (never whole circles). At rest everything is
- * still: Kalena never listens by itself, so nothing moves as if it were hearing. While it
- * listens the arcs light up from the inside out, brighter the louder the microphone hears;
- * with «Reducir movimiento» they simply stay lit.
+ * The round button with green waves leaving it to each side. At rest nothing moves: Kalena never
+ * listens by itself, so nothing moves as if it were hearing. While it listens, each side sends out
+ * arcs at a fixed rhythm (its own: 2,2 s and 2,5 s to cross); every arc keeps its size and
+ * thickness and travels straight outwards at a constant speed, fading in quickly and out slowly.
+ * Each arc's length is drawn at random over how loud the microphone hears, never close to the one
+ * before it. The button breathes, with a soft green glow beating with it. With «Reducir
+ * movimiento» the waves stay still and so does the button.
  */
 @Composable
 private fun IdentifyOrb(state: IdentifyUiState, orbSize: Dp, onTap: () -> Unit) {
@@ -341,45 +349,147 @@ private fun IdentifyOrb(state: IdentifyUiState, orbSize: Dp, onTap: () -> Unit) 
         state is IdentifyUiState.Failed || state is IdentifyUiState.NeedsPermission
     val reduceMotion = Sonora.visual.reduceMotion
     val animate = listening != null && !reduceMotion
-    val phase = if (animate) {
-        val wave = rememberInfiniteTransition(label = "identifyArcs")
-        wave.animateFloat(0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "identifyPhase").value
-    } else 1f
-    val level by animateFloatAsState(listening?.level ?: 0f, tween(120), label = "identifyLevel")
-    val arcColor = colors.textPrimary
-    val glow = colors.accent
+    val level by rememberUpdatedState(listening?.level ?: 0f)
+    val left = remember { WaveSide(OrbWaves.LEFT_MS, kotlin.random.Random(11)) }
+    val right = remember { WaveSide(OrbWaves.RIGHT_MS, kotlin.random.Random(29)) }
+    var now by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(animate) {
+        if (!animate) return@LaunchedEffect
+        val begin = withFrameMillis { it }
+        left.reset()
+        right.reset()
+        while (true) {
+            withFrameMillis { frame ->
+                now = frame - begin
+                left.emit(now, level)
+                right.emit(now, level)
+            }
+        }
+    }
+    val breath = if (animate) {
+        val pulse = rememberInfiniteTransition(label = "identifyBreath")
+        pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(OrbWaves.BREATH_MS / 2, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "identifyBreathValue").value
+    } else 0f
+    val accent = colors.accent
     Box(Modifier.size(orbSize * 1.7f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = orbSize.toPx() / 2f
-            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = if (active) 0.22f else 0.12f), Color.Transparent), center, r * 1.6f), r * 1.6f)
-            val gap = r * 0.2f
-            val lit = (phase * 4).toInt() // 0: none … 3: the three, from the inside out
-            for (i in 0 until 3) {
-                val radius = r + gap * (i + 1)
-                val alpha = when {
-                    !active -> 0.42f - i * 0.11f
-                    !animate -> 0.85f
-                    i < lit -> 0.55f + 0.45f * level
-                    else -> 0.22f
+            val glowR = r * (1.5f + 0.15f * breath)
+            val glowAlpha = when {
+                animate -> 0.16f + 0.14f * breath
+                active -> 0.22f
+                else -> 0.12f
+            }
+            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = glowAlpha), Color.Transparent), center, glowR), glowR)
+            val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            val start = r * OrbWaves.START
+            val travel = r * OrbWaves.TRAVEL
+            fun wave(side: Int, progress: Float, length: Float, alpha: Float) {
+                val radius = r * OrbWaves.RADIUS
+                val sweep = OrbWaves.MAX_SWEEP * length
+                // The arc's own circle slides sideways; the arc itself never grows.
+                val cx = center.x + side * (start + travel * progress - radius)
+                val topLeft = Offset(cx - radius, center.y - radius)
+                val startAngle = (if (side > 0) 0f else 180f) - sweep / 2
+                drawArc(accent.copy(alpha = alpha), startAngle, sweep, false, topLeft, Size(radius * 2, radius * 2), style = stroke)
+            }
+            if (animate) {
+                for ((side, waves) in listOf(-1 to left, 1 to right)) {
+                    waves.forEachVisible(now) { progress, length ->
+                        wave(side, progress, length, OrbWaves.alpha(progress))
+                    }
                 }
-                val stroke = Stroke(width = (2.5.dp.toPx() + if (animate) 1.5.dp.toPx() * level else 0f), cap = StrokeCap.Round)
-                val topLeft = Offset(center.x - radius, center.y - radius)
-                val arcSize = Size(radius * 2, radius * 2)
-                drawArc(arcColor.copy(alpha = alpha), 145f, 70f, false, topLeft, arcSize, style = stroke)
-                drawArc(arcColor.copy(alpha = alpha), -35f, 70f, false, topLeft, arcSize, style = stroke)
+            } else {
+                // Still: a few arcs where moving ones would be, dimmer at rest.
+                val strength = if (active) 0.9f else 0.4f
+                OrbWaves.STILL.forEachIndexed { i, (progress, length) ->
+                    wave(-1, progress, length, strength * OrbWaves.alpha(progress))
+                    wave(1, progress, OrbWaves.STILL[(i + 1) % OrbWaves.STILL.size].second, strength * OrbWaves.alpha(progress))
+                }
             }
         }
         Box(
             Modifier
                 .size(orbSize)
+                .graphicsLayer {
+                    val scale = 1f + OrbWaves.BREATH_SCALE * breath
+                    scaleX = scale
+                    scaleY = scale
+                }
                 .clip(CircleShape)
                 .background(colors.backgroundElevated)
-                .border(1.dp, colors.textPrimary.copy(alpha = 0.12f), CircleShape)
+                .border(1.dp, if (active) accent.copy(alpha = 0.45f) else colors.textPrimary.copy(alpha = 0.12f), CircleShape)
                 .clickable(enabled = canStart, role = Role.Button, onClickLabel = "Identificar canción", onClick = onTap)
                 .semantics { contentDescription = "Empezar a identificar" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textPrimary.copy(alpha = if (active) 1f else 0.85f), modifier = Modifier.size(orbSize * 0.36f))
+            Icon(
+                if (active) IdentifyIconFilled else IdentifyIcon,
+                contentDescription = null,
+                tint = if (active) accent else colors.textPrimary.copy(alpha = 0.85f),
+                modifier = Modifier.size(orbSize * 0.5f),
+            )
+        }
+    }
+}
+
+/** The values of the approved sketch. */
+private object OrbWaves {
+    const val LEFT_MS = 2_200L
+    const val RIGHT_MS = 2_500L
+    /** Arcs on screen at once on each side. */
+    const val PER_SIDE = 4
+    /** Longest arc (degrees) and the shortest, as a part of it. */
+    const val MAX_SWEEP = 116f
+    const val MIN_LENGTH = 0.25f
+    /** Two arcs in a row are never closer than this (part of the longest). */
+    const val MIN_STEP = 0.25f
+    /** Where an arc is born and how far it goes, in button radii; the radius of its curve. */
+    const val START = 1.08f
+    const val TRAVEL = 1.05f
+    const val RADIUS = 1.15f
+    const val BREATH_MS = 900
+    const val BREATH_SCALE = 0.06f
+    /** Quick fade in, slow fade out until the end of the way. */
+    fun alpha(progress: Float): Float = (progress / 0.08f).coerceAtMost(1f) * (1f - progress).coerceIn(0f, 1f)
+    /** Arcs standing still (position on the way, length). */
+    val STILL = listOf(0.12f to 0.6f, 0.45f to 1f, 0.78f to 0.4f)
+}
+
+/** One side's arcs: one leaves every [crossMs] / 4, so they never catch each other up. */
+private class WaveSide(private val crossMs: Long, private val random: kotlin.random.Random) {
+    private val interval = crossMs / OrbWaves.PER_SIDE
+    private val born = ArrayDeque<Pair<Long, Float>>()
+    private var next = 0L
+    private var lastDraw = -1f
+
+    fun reset() {
+        born.clear()
+        next = 0L
+        lastDraw = -1f
+    }
+
+    /** Sends out the arcs due by [now], each as long as chance and the [level] heard say. */
+    fun emit(now: Long, level: Float) {
+        while (next <= now) {
+            var draw: Float
+            do {
+                draw = random.nextFloat()
+            } while (lastDraw >= 0f && kotlin.math.abs(draw - lastDraw) < OrbWaves.MIN_STEP / (1f - OrbWaves.MIN_LENGTH))
+            lastDraw = draw
+            // Loud music: long arcs; silence: short ones. Chance works on top of that.
+            val loudness = 0.35f + 0.65f * level.coerceIn(0f, 1f)
+            val length = (OrbWaves.MIN_LENGTH + (1f - OrbWaves.MIN_LENGTH) * draw) * loudness
+            born.addLast(next to length.coerceAtLeast(OrbWaves.MIN_LENGTH * 0.6f))
+            next += interval
+        }
+        while (born.isNotEmpty() && now - born.first().first >= crossMs) born.removeFirst()
+    }
+
+    fun forEachVisible(now: Long, draw: (progress: Float, length: Float) -> Unit) {
+        for ((at, length) in born) {
+            val progress = (now - at).toFloat() / crossMs
+            if (progress in 0f..1f) draw(progress, length)
         }
     }
 }

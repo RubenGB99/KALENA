@@ -6,6 +6,18 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.7.0 — Tu nota: iconos nuevos, ondas al identificar y nombres de dispositivos
+- **Iconos de la barra:** Inicio, Playlists y Biblioteca son ahora de la misma familia, en línea, y
+  se rellenan en verde en la pantalla en la que estás.
+- **Identificar con tu nota musical:** tu nota, tal cual, con dos ondas a la izquierda, en la barra
+  y en el botón grande de «Identificar canción».
+- **Ondas al identificar:** mientras escucha, salen ondas verdes a los lados del botón, cada una de
+  un tamaño, más grandes cuanto más fuerte suena la música; el botón respira con un brillo verde.
+- **Barra de navegación (Ajustes):** ya no sale la fila fija del perfil; se explica que Identificar
+  y el perfil van siempre al final.
+- **Nombres de dispositivos:** si el móvil ya se llama «S26 Ultra de Jorge», sale así, sin el
+  «de JorgeLion» de más.
+
 ### 2.6.5 — La música sigue a tus auriculares y nuevo inicio del Recap
 - **La música va con los auriculares:** si escuchas en la tablet con los auriculares y te los pasas
   al móvil (con Kalena abierta en él), la canción sigue sola en el móvil en el mismo segundo, y la

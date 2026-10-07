@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "2.7.0",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Iconos nuevos en la barra: Inicio, Playlists y Biblioteca son ahora de la misma familia, en línea, y se rellenan en verde en la pantalla en la que estás"
+        },
+        {
+          "type": "novedad",
+          "text": "Identificar canción tiene icono propio: la nota musical de Jorge con dos ondas, en la barra y en el botón central"
+        },
+        {
+          "type": "mejora",
+          "text": "Al identificar, salen ondas verdes a los lados del botón, cada una de un tamaño, más grandes cuanto más fuerte suena la música; el botón respira con un brillo verde. Con «Reducir movimiento» todo se queda quieto"
+        },
+        {
+          "type": "mejora",
+          "text": "Ajustes → Barra de navegación: desaparece la fila fija del perfil y se explica que Identificar y el perfil van siempre al final"
+        },
+        {
+          "type": "arreglo",
+          "text": "Si el dispositivo ya tiene en Android un nombre con dueño («S26 Ultra de Jorge»), Kalena lo muestra tal cual, sin añadir otra vez el usuario («… de JorgeLion»)"
+        }
+      ]
+    },
+    {
       "version": "2.6.5",
       "date": "2026-10-07",
       "changes": [

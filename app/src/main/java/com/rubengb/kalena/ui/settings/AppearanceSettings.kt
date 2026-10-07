@@ -295,17 +295,16 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
     }
 }
 
-/** Three configurable tab-bar slots; Profile is fixed in the fourth position. */
+/** The three configurable tab-bar slots (Identificar and Profile are fixed at the end). */
 @Composable
 fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
     val slots = com.rubengb.kalena.data.settings.NavSection.sanitize(s.navSlots)
     var editing by remember { mutableIntStateOf(-1) }
     slots.forEachIndexed { i, section ->
+        if (i > 0) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
         SettingClick("Posición ${i + 1}", section.label, onClick = { editing = i })
-        androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
     }
-    SettingClick("Posición 4", "Perfil · tu foto (fija)", onClick = {}, enabled = false)
-    SettingNote("Los cambios se ven al momento en la barra. La app se abre en la sección de la posición 1. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión» y «Perfil» hasta que vuelva.")
+    SettingNote("Los cambios se ven al momento en la barra. La app se abre en la sección de la posición 1. Identificar y el perfil, con tu foto, van siempre al final de la barra y no se pueden mover. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión» y «Perfil» hasta que vuelva.")
     if (editing >= 0) {
         val others = slots.filterIndexed { i, _ -> i != editing }.toSet()
         ChoiceDialog(

@@ -156,7 +156,7 @@ private fun SettingsHome(contentPadding: PaddingValues) {
             CategoryRow(SettingsCategory.PLAYER, "${s.artworkMotion.label} · ${s.playerBackground.label}", open); Divider()
             CategoryRow(
                 SettingsCategory.NAV_BAR,
-                (NavSection.sanitize(s.navSlots).map { it.label } + "Perfil").joinToString(" · "),
+                (NavSection.sanitize(s.navSlots).map { it.label } + "Identificar" + "Perfil").joinToString(" · "),
                 open,
             ); Divider()
             CategoryRow(

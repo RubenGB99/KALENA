@@ -60,11 +60,19 @@ class DeviceIdentity(context: Context) {
 
 /** Names of devices as Kalena shows them: short, and with whose they are. */
 object DeviceNames {
-    /** «Galaxy Tab S10 FE» + «Rubén» → «Tab S10 FE de Rubén» (unless the name already says whose it is). */
+    /**
+     * «Galaxy Tab S10 FE» + «Rubén» → «Tab S10 FE de Rubén». A name that already says whose it is
+     * («S26 Ultra de Jorge») is kept just as it is in Android, never «S26 Ultra de Jorge de JorgeLion».
+     */
     fun withOwner(name: String, owner: String?): String {
-        val short = name.trim().replace(Regex("^(?i)(samsung\\s+)?galaxy\\s+"), "").ifBlank { name.trim() }
+        val trimmed = name.trim()
+        if (OWNED.containsMatchIn(trimmed)) return trimmed
+        val short = trimmed.replace(Regex("^(?i)(samsung\\s+)?galaxy\\s+"), "").ifBlank { trimmed }
         val first = owner?.trim()?.split(' ')?.firstOrNull()?.takeIf { it.isNotBlank() } ?: return short
         if (short.contains(first, ignoreCase = true)) return short
         return "$short de $first"
     }
+
+    /** «… de Jorge», «… del Rubén», «…'s Phone»: the name already carries its owner. */
+    private val OWNED = Regex("(?i)(\\s(de|del)\\s+\\S.*$)|('s\\s)")
 }
