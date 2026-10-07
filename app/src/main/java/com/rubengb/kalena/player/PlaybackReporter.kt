@@ -71,6 +71,15 @@ class PlaybackReporter(
         if (reason == Player.DISCONTINUITY_REASON_SEEK) report { sink, event -> sink.onProgress(event) }
     }
 
+    /** Shuffle and repeat too, so a device following this one (Kalena Connect) shows them at once. */
+    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+        report { sink, event -> sink.onProgress(event) }
+    }
+
+    override fun onRepeatModeChanged(repeatMode: Int) {
+        report { sink, event -> sink.onProgress(event) }
+    }
+
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_ENDED) finish(completed = true)
     }

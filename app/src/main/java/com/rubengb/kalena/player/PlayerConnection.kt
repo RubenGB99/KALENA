@@ -90,6 +90,11 @@ class PlayerConnection(
         fun previous()
         fun seekTo(positionMs: Long)
         fun skipTo(queueIndex: Int)
+        /** Songs chosen while the music plays on the other device go there (as in Spotify Connect). */
+        fun play(songs: List<Song>, startIndex: Int, shuffle: Boolean, startPositionMs: Long)
+        fun enqueue(songs: List<Song>, next: Boolean)
+        fun setShuffle(enabled: Boolean)
+        fun cycleRepeat()
     }
 
     private var remote: RemoteControl? = null
@@ -290,6 +295,7 @@ class PlayerConnection(
      */
     fun play(songs: List<Song>, startIndex: Int = 0, context: PlaybackContext, shuffle: Boolean = false, startPositionMs: Long = 0L) {
         if (songs.isEmpty()) return
+        remoteOrNull()?.let { it.play(songs, startIndex, shuffle, startPositionMs); return }
         withController { c ->
             val items = songs.map { MediaItems.fromSong(it, context) }
             val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
@@ -311,6 +317,7 @@ class PlayerConnection(
 
     private fun enqueue(songs: List<Song>, context: PlaybackContext, next: Boolean) {
         if (songs.isEmpty()) return
+        remoteOrNull()?.let { it.enqueue(songs, next); return }
         withController { c ->
             if (c.mediaItemCount == 0) {
                 play(songs, 0, context)
@@ -397,9 +404,17 @@ class PlayerConnection(
         }
     }
 
-    fun setShuffle(enabled: Boolean) = withController { it.shuffleModeEnabled = enabled }
+    fun setShuffle(enabled: Boolean) {
+        remoteOrNull()?.let { it.setShuffle(enabled); return }
+        withController { it.shuffleModeEnabled = enabled }
+    }
 
-    fun cycleRepeat() = withController { c ->
+    fun cycleRepeat() {
+        remoteOrNull()?.let { it.cycleRepeat(); return }
+        cycleRepeatLocal()
+    }
+
+    private fun cycleRepeatLocal() = withController { c ->
         c.repeatMode = when (c.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
@@ -407,17 +422,20 @@ class PlayerConnection(
         }
     }
 
-    fun removeAt(index: Int) = withController { c ->
+    /** Whether the player is showing another device (Kalena Connect): its queue cannot be edited from here. */
+    val isRemote: Boolean get() = remoteOrNull() != null
+
+    fun removeAt(index: Int) = if (isRemote) Unit else withController { c ->
         if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
     }
 
     /** Moves an item in the underlying list (only offered when shuffle is off). */
-    fun move(from: Int, to: Int) = withController { c ->
+    fun move(from: Int, to: Int) = if (isRemote) Unit else withController { c ->
         if (from in 0 until c.mediaItemCount && to in 0 until c.mediaItemCount && from != to) c.moveMediaItem(from, to)
     }
 
     /** Clears everything except the song that is playing. */
-    fun clearUpcoming() = withController { c ->
+    fun clearUpcoming() = if (isRemote) Unit else withController { c ->
         val current = c.currentMediaItemIndex
         if (current == C.INDEX_UNSET) {
             c.clearMediaItems()

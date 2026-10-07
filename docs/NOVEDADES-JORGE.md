@@ -6,7 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-_(Aún ninguna después de la 2.5.5.)_
+### 2.6.0 — Kalena Connect como Spotify Connect
+- **Te sigue sola:** si la música suena en la tablet y abres Kalena en el móvil (o al revés), el
+  reproductor muestra lo mismo que suena allí: la canción, el segundo exacto, la letra y la pausa.
+  Abajo a la izquierda aparece, en color, el dispositivo donde está sonando.
+- **Mandas desde cualquiera:** play, pausa, siguiente, la barra, aleatorio, repetir y hasta elegir otra
+  canción o playlist se hace en el dispositivo que está sonando.
+- **Ventana «Kalena Connect» nueva:** arriba, el dispositivo donde suena con la canción y unas
+  barritas que se mueven (tocándolo, su volumen y «Desconectar»); debajo, «Este teléfono» o «Esta
+  tablet» para traer la música aquí en el mismo segundo, tus otros dispositivos y tus Bluetooth; y
+  abajo del todo, «Buscar dispositivos Bluetooth».
+- **Solo suena uno:** si pones música en un dispositivo mientras seguías otro, el otro se pausa.
 
 ---
 

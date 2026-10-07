@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 2.5.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.6.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -119,7 +119,14 @@ el de origen se pausa) o controlarlos (play/pausa, siguiente/anterior, barra, sa
 Nombres decididos por Rubén: «modelo de Nombre» («Tab S10 FE de Rubén», «S26 Ultra de Rubén», «Buds4 de Rubén»),
 sin «Galaxy». Límites conocidos: el otro dispositivo tiene que tener Kalena abierta o sonando (Android corta la
 conexión de las apps paradas); hay ~1 s de retardo; la ecualización y la calidad son de cada dispositivo.
-Pendiente de moldear con Rubén tras probarla.
+Desde 2.6.0 funciona como Spotify Connect (Rubén lo enseñó con dos vídeos de Spotify grabados a la vez en móvil
+y tablet): con Kalena abierta y nada sonando en ese dispositivo, el reproductor **sigue solo** al otro Kalena que
+suena (misma canción, segundo, letra y pausa) y el chip de abajo a la izquierda dice en color dónde suena; todos
+los botones y las canciones que se elijan van allí; en la ventana «Kalena Connect» (tarjeta arriba con el
+dispositivo donde suena, debajo «Este teléfono»/«Esta tablet» y los demás, abajo «Buscar dispositivos
+Bluetooth») se mueve la música en ambos sentidos en el mismo segundo. Solo suena uno: empezar aquí pausa el que
+se seguía. «Desconectar» (tras la flecha de la tarjeta) deja de seguirlo hasta que cambie de canción. Ojo: si
+otra persona usa la misma cuenta de Jellyfin, su Kalena también se seguiría; si molesta, valorar un ajuste.
 
 ## Portadas animadas (desde 2.3.5)
 Se mueven en el reproductor y en la cabecera del álbum/playlist (Android 9+); en listas, sin conexión y con
