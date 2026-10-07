@@ -184,7 +184,9 @@ class EndToEndTest {
         compose.onNodeWithTag("login_wan").performTextInput(wan)
         compose.onNodeWithTag("login_user").performTextInput("tester")
         compose.onNodeWithTag("login_password").performTextInput("sonora-e2e")
-        compose.onNodeWithTag("login_submit").performClick()
+        // The on-screen keyboard can cover «Conectar» (a tap would land on the keyboard), so the
+        // button is pressed through its own action, not by touching the screen.
+        compose.onNodeWithTag("login_submit").performSemanticsAction(SemanticsActions.OnClick)
         // The emulator on GitHub can be slow to log in: allow it a minute. If it does not log in,
         // record what the login screen shows (error text, still loading…) before failing.
         try {
