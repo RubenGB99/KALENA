@@ -63,6 +63,7 @@ import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.ViewSidebar
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FormatQuote
@@ -713,7 +714,9 @@ private fun BottomActions(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, on
             }
         } else Spacer(Modifier.size(48.dp))
         val device = diagnostics.device
-        val (icon, label) = outputChip(device?.kind, device?.name)
+        // Kalena Connect: while another device is controlled, the chip says which one.
+        val controlling by container.connect.controlling.collectAsStateWithLifecycle()
+        val (icon, label) = controlling?.let { Icons.Rounded.Devices to "En ${it.name}" } ?: outputChip(device?.kind, device?.name)
         if (look.showOutputChip) Row(
             Modifier
                 .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onQuality)

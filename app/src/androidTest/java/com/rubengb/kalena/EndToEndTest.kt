@@ -36,6 +36,8 @@ import com.rubengb.kalena.data.session.SessionState
 import com.rubengb.kalena.domain.model.AudioQualityFormatter
 import com.rubengb.kalena.domain.model.LyricsSync
 import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -603,6 +605,46 @@ class EndToEndTest {
             waitFor("autoplay adds songs", 30_000) { container.player.state.value.queue.size > songs.size }
             val added = container.player.state.value.queue.count { it.context?.isAutoplay == true }
             Log.i("SonoraE2E", "autoplay added $added songs after the album")
+        }
+
+        ui("kalena connect") {
+            // Another app of the same user controls this device through Jellyfin: it sees it by
+            // its name, pauses it, resumes it and makes it play another song.
+            val http = okhttp3.OkHttpClient()
+            val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            val auth = "MediaBrowser Client=\"e2e\", Device=\"e2e-remote\", DeviceId=\"e2e-remote-1\", Version=\"1\""
+            fun call(method: String, path: String, body: String? = null, token: String? = null): String {
+                val request = okhttp3.Request.Builder().url(lan.trimEnd('/') + path)
+                    .header("Authorization", auth + (token?.let { ", Token=\"$it\"" } ?: ""))
+                    .method(method, if (method == "POST") (body ?: "").toRequestBody("application/json".toMediaType()) else null)
+                    .build()
+                http.newCall(request).execute().use { r ->
+                    assertTrue("$method $path → ${r.code}", r.isSuccessful)
+                    return r.body?.string().orEmpty()
+                }
+            }
+            fun obj(text: String) = json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject
+            fun kotlinx.serialization.json.JsonObject.str(key: String) = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content
+            val token = obj(call("POST", "/Users/AuthenticateByName", """{"Username":"tester","Pw":"sonora-e2e"}""")).str("AccessToken")!!
+            val userId = container.sessionManager.activeSession()!!.userId
+            var mine: kotlinx.serialization.json.JsonObject? = null
+            waitFor("this device controllable in Jellyfin", 30_000) {
+                val list = json.parseToJsonElement(call("GET", "/Sessions?controllableByUserId=$userId", token = token)) as kotlinx.serialization.json.JsonArray
+                mine = list.map { it as kotlinx.serialization.json.JsonObject }.firstOrNull { it.str("DeviceId") == container.identity.deviceId }
+                mine?.str("SupportsRemoteControl") == "true"
+            }
+            val sessionId = mine!!.str("Id")!!
+            Log.i("SonoraE2E", "kalena connect: this device is «${mine!!.str("DeviceName")}», controllable = true")
+            setPlaying(true)
+            call("POST", "/Sessions/$sessionId/Playing/Pause", token = token)
+            waitFor("paused from another app", 15_000) { !container.player.localState.value.isPlaying }
+            call("POST", "/Sessions/$sessionId/Playing/Unpause", token = token)
+            waitFor("resumed from another app", 15_000) { container.player.localState.value.isPlaying }
+            val songs = runBlocking { container.library.albumSongs(container.library.search("Test Album").albums.first().id) }
+            val target = songs.first { it.id != container.player.localState.value.current?.id }
+            call("POST", "/Sessions/$sessionId/Playing?playCommand=PlayNow&itemIds=${target.id}&startIndex=0&startPositionTicks=0", token = token)
+            waitFor("song sent from another app plays", 20_000) { container.player.localState.value.current?.id == target.id }
+            Log.i("SonoraE2E", "kalena connect: pause, resume and play from another app = true")
         }
 
         ui("listening history") {

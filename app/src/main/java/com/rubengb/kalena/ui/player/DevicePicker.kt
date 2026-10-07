@@ -36,6 +36,10 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothSearching
 import androidx.compose.material.icons.rounded.Cable
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.TabletAndroid
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -45,9 +49,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +68,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -67,6 +78,8 @@ import com.rubengb.kalena.player.audio.OutputKind
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.theme.Sonora
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** A connected audio output Sonora can play through right now. */
 private data class OutputOption(val id: Int, val name: String, val kind: OutputKind)
@@ -104,8 +117,21 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
         onDispose { audioManager.unregisterAudioDeviceCallback(callback) }
     }
 
+    // Kalena Connect: the user's other devices, refreshed while the list is open.
+    val connect = container.connect
+    val others by connect.devices.collectAsStateWithLifecycle()
+    val controlling by connect.controlling.collectAsStateWithLifecycle()
+    val owner by container.settings.settings.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        while (true) {
+            connect.refresh()
+            delay(4_000)
+        }
+    }
+
     val current = diagnostics.device
-    fun isActive(o: OutputOption): Boolean = when {
+    fun isActive(o: OutputOption): Boolean = controlling == null && when {
         preferred != null -> preferred == o.id
         current == null -> false
         else -> current.kind == o.kind && (o.kind == OutputKind.SPEAKER || current.name == null || current.name.equals(o.name, ignoreCase = true))
@@ -116,27 +142,72 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
             Text("Conectar a un dispositivo", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 24.dp))
             Text(
-                "Escuchando en: " + (current?.let { it.name?.takeIf { n -> it.kind != OutputKind.SPEAKER && n.isNotBlank() } ?: it.kind.label } ?: "—"),
+                "Escuchando en: " + (controlling?.name ?: current?.let { it.name?.takeIf { n -> it.kind != OutputKind.SPEAKER && n.isNotBlank() }?.let { n -> btName(n, it.kind, owner.localDisplayName ?: container.identity.ownerName) } ?: it.kind.label } ?: "—"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Sonora.colors.accent,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
             )
+            controlling?.let { d -> ControllingCard(d, onVolume = connect::setRemoteVolume, onStop = { connect.stopControlling(); onDismiss() }) }
             Spacer(Modifier.height(8.dp))
-            SectionTitle("Disponibles")
+            SectionTitle(if (controlling != null) "En este dispositivo" else "Disponibles")
             outputs.forEach { o ->
                 DeviceRow(
                     icon = iconFor(o.kind),
-                    title = if (o.kind == OutputKind.SPEAKER) "Este dispositivo" else o.name,
-                    subtitle = o.kind.label,
+                    title = if (o.kind == OutputKind.SPEAKER) "Este dispositivo · ${container.identity.deviceName}" else btName(o.name, o.kind, owner.localDisplayName ?: container.identity.ownerName),
+                    subtitle = if (controlling != null) "Toca para pasar aquí la música" else o.kind.label,
                     active = isActive(o),
                 ) {
-                    container.player.setOutputDevice(o.id)
+                    if (controlling != null) {
+                        val from = controlling?.name
+                        scope.launch {
+                            if (connect.transferHere()) messenger.show("La música de «$from» sigue aquí")
+                            else messenger.show("No se pudo traer la música de «$from»")
+                            container.player.setOutputDevice(o.id)
+                        }
+                    } else {
+                        container.player.setOutputDevice(o.id)
+                    }
                     onDismiss()
                 }
             }
             DeviceRow(Icons.Rounded.AutoMode, "Automático", "Android elige la salida (lo último que se conectó)", active = preferred == null && outputs.none { isActive(it) }) {
                 container.player.setOutputDevice(null)
                 onDismiss()
+            }
+            HorizontalDivider(color = Sonora.colors.divider, modifier = Modifier.padding(vertical = 8.dp))
+            SectionTitle("Otros dispositivos")
+            if (others.isEmpty()) {
+                Text(
+                    "Abre Kalena con tu cuenta en otro móvil o tablet y aparecerá aquí.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Sonora.colors.textTertiary,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+            }
+            others.forEach { d ->
+                val isControlled = controlling?.let { c -> if (c.deviceId != null && d.deviceId != null) c.deviceId == d.deviceId else c.sessionId == d.sessionId } == true
+                DeviceRow(
+                    icon = connectIcon(d),
+                    title = d.name,
+                    subtitle = when {
+                        d.nowPlayingTitle != null -> (if (d.isPlaying) "Sonando: " else "En pausa: ") + listOfNotNull(d.nowPlayingTitle, d.nowPlayingArtist).joinToString(" · ")
+                        d.isKalena -> "Kalena · sin música ahora mismo"
+                        else -> d.client ?: "Jellyfin"
+                    },
+                    active = isControlled,
+                ) {
+                    if (!isControlled) {
+                        val hadMusic = container.player.localState.value.current != null
+                        scope.launch {
+                            when {
+                                !connect.transferTo(d) -> messenger.show("No se pudo pasar la música a «${d.name}»")
+                                hadMusic -> messenger.show("Sonando en «${d.name}»")
+                                else -> messenger.show("Controlando «${d.name}»")
+                            }
+                        }
+                    }
+                    onDismiss()
+                }
             }
             HorizontalDivider(color = Sonora.colors.divider, modifier = Modifier.padding(vertical = 8.dp))
             SectionTitle("Bluetooth vinculados")
@@ -151,7 +222,7 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 )
                 else -> notConnected.forEach { name ->
-                    DeviceRow(Icons.Rounded.Bluetooth, name, "Vinculado · toca para conectarlo") {
+                    DeviceRow(Icons.Rounded.Bluetooth, btName(name, OutputKind.BLUETOOTH, owner.localDisplayName ?: container.identity.ownerName), "Vinculado · toca para conectarlo") {
                         openSystemOutputSwitcher(context)
                         messenger.show("Elige «$name» en el selector de Android para conectarlo")
                         onDismiss()
@@ -161,6 +232,55 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
         }
     }
 }
+
+/** The device being controlled: its volume, and going back to this one without moving the music. */
+@Composable
+private fun ControllingCard(device: com.rubengb.kalena.connect.ConnectDevice, onVolume: (Int) -> Unit, onStop: () -> Unit) {
+    val colors = Sonora.colors
+    var volume by remember(device.sessionId) { mutableStateOf((device.volume ?: 50) / 100f) }
+    Column(
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+            .background(colors.accent.copy(alpha = 0.14f))
+            .padding(16.dp),
+    ) {
+        Text("Controlando «${device.name}»", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+        Text(
+            "Los botones del reproductor actúan en ese dispositivo.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = colors.textSecondary)
+            Slider(
+                value = volume,
+                onValueChange = { volume = it },
+                onValueChangeFinished = { onVolume((volume * 100).toInt()) },
+                modifier = Modifier.weight(1f).padding(start = 8.dp).semantics { contentDescription = "Volumen de ${device.name}" },
+                colors = SliderDefaults.colors(thumbColor = colors.accent, activeTrackColor = colors.accent),
+            )
+        }
+        TextButton(onClick = onStop, modifier = Modifier.align(Alignment.End)) {
+            Text("Dejar de controlarlo", color = colors.accent)
+        }
+    }
+}
+
+private fun connectIcon(device: com.rubengb.kalena.connect.ConnectDevice): ImageVector {
+    val name = device.name.lowercase()
+    return when {
+        !device.isKalena && device.client?.contains("web", ignoreCase = true) == true -> Icons.Rounded.Computer
+        "tab" in name || "pad" in name -> Icons.Rounded.TabletAndroid
+        device.isKalena -> Icons.Rounded.PhoneAndroid
+        else -> Icons.Rounded.Devices
+    }
+}
+
+/** Bluetooth headphones and speakers carry whose they are: «Buds4 de Rubén». */
+private fun btName(name: String, kind: OutputKind, owner: String?): String =
+    if (kind == OutputKind.BLUETOOTH) com.rubengb.kalena.data.jellyfin.DeviceNames.withOwner(name, owner) else name
 
 @Composable
 private fun SectionTitle(text: String) {

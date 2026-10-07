@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.5.0",
+      "date": "2026-10-07",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Kalena Connect entre tus dispositivos (primera versión para probar): en «Conectar a un dispositivo» aparecen tus otros móviles y tablets con Kalena abierta. Al elegir uno, la música pasa a sonar allí en el mismo segundo y este reproductor lo controla (play, pausa, canciones, barra y volumen); al elegir «Este dispositivo», vuelve aquí"
+        },
+        {
+          "type": "novedad",
+          "text": "Cada dispositivo se llama con tu nombre: «Tab S10 FE de Rubén», «S26 Ultra de Rubén», «Buds4 de Rubén»"
+        },
+        {
+          "type": "novedad",
+          "text": "Kalena Recap (pruebas): botón «Rebobinar» en la primera historia, con sonido y animación de cinta rebobinándose, que pasa a la siguiente"
+        }
+      ]
+    },
+    {
       "version": "2.4.2",
       "date": "2026-10-07",
       "changes": [

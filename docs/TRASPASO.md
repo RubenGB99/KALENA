@@ -99,6 +99,10 @@ Estas reglas importan si se proponen ideas:
   - Desde 2.4.0: música en cada historia, «Compartir esta historia», «Crear playlist» del año e
     icono en Inicio del 1 de diciembre al 15 de enero. Hasta entonces se prueba desde Ajustes →
     Acerca de → «Kalena Recap (pruebas)»; esa opción se quita cuando el Recap funcione.
+- **Kalena Connect entre dispositivos** (desde 2.5.0, en prueba): pasar la música entre el móvil
+  y la tablet y controlar uno desde el otro, como Spotify, a través del propio Jellyfin. Cada
+  dispositivo se llama «modelo de Nombre» («Tab S10 FE de Rubén»). Rubén la probará y se irá
+  ajustando.
 - **Identificar canción, prueba de AudD:**
   - Rubén va a probar 30–40 canciones y revisar los aciertos.
   - Hay pendiente un correo a AudD sobre licencia, privacidad y facturación.

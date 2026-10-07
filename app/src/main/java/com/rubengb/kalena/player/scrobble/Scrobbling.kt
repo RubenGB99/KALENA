@@ -22,5 +22,7 @@ data class PlayEvent(
     val transcoded: Boolean,
     val repeatMode: String,
     val shuffle: Boolean,
+    /** Song ids of the queue in play order, for Kalena Connect (other devices see it). */
+    val queue: List<String> = emptyList(),
     val timestampMs: Long = System.currentTimeMillis(),
 )

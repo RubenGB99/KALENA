@@ -64,6 +64,10 @@ class SyncManager(
     private val favorites: FavoritesStore,
     private val onInvalidate: suspend () -> Unit,
 ) {
+    /** Kalena Connect: «Play», «Playstate» and «GeneralCommand» sent by other devices. */
+    private val _remoteCommands = MutableSharedFlow<SocketMessage>(extraBufferCapacity = 16)
+    val remoteCommands: SharedFlow<SocketMessage> = _remoteCommands
+
     private val _events = MutableSharedFlow<LibraryEvent>(extraBufferCapacity = 32)
     val events: SharedFlow<LibraryEvent> = _events
 
@@ -159,6 +163,7 @@ class SyncManager(
                 scope.launch { _events.emit(LibraryEvent.UserData(info.userDataList.mapNotNull { it.itemId })) }
             }
             "ServerRestarting", "ServerShuttingDown" -> endpoints.refresh()
+            "Play", "Playstate", "GeneralCommand" -> _remoteCommands.tryEmit(message)
         }
     }
 

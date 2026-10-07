@@ -163,4 +163,37 @@ interface JellyfinApi {
 
     @POST("Sessions/Playing/Stopped")
     suspend fun reportPlaybackStopped(@Body body: PlaybackStopInfoDto): Response<Unit>
+
+    // ---- Kalena Connect: other sessions of the same user ----
+
+    @GET("Sessions")
+    suspend fun sessions(
+        @Query("controllableByUserId") userId: String,
+        @Query("activeWithinSeconds") activeWithinSeconds: Int = 960,
+    ): List<com.rubengb.kalena.data.jellyfin.dto.SessionInfoDto>
+
+    /** Plays [itemIds] on another session ([playCommand] PlayNow, PlayNext, PlayLast). */
+    @POST("Sessions/{id}/Playing")
+    suspend fun playOnSession(
+        @Path("id") sessionId: String,
+        @Query("playCommand") playCommand: String,
+        @Query("itemIds") itemIds: String,
+        @Query("startIndex") startIndex: Int,
+        @Query("startPositionTicks") startPositionTicks: Long,
+    ): Response<Unit>
+
+    /** Stop, Pause, Unpause, PlayPause, NextTrack, PreviousTrack, Seek… on another session. */
+    @POST("Sessions/{id}/Playing/{command}")
+    suspend fun sessionPlaystate(
+        @Path("id") sessionId: String,
+        @Path("command") command: String,
+        @Query("seekPositionTicks") seekPositionTicks: Long? = null,
+    ): Response<Unit>
+
+    /** A general command (SetVolume…) to another session. */
+    @POST("Sessions/{id}/Command")
+    suspend fun sessionCommand(
+        @Path("id") sessionId: String,
+        @Body body: com.rubengb.kalena.data.jellyfin.dto.GeneralCommandDto,
+    ): Response<Unit>
 }

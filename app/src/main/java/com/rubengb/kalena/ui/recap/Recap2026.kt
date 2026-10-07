@@ -31,11 +31,14 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -160,12 +163,36 @@ fun Recap2026(
     LaunchedEffect(index) { if (index == stories.lastIndex) onSeenAll() }
     val songNow = story.song(timeMs)
     LaunchedEffect(songNow) { music?.play(songNow) }
-    LaunchedEffect(paused) { music?.setPaused(paused) }
+    LaunchedEffect(paused, rewinding != null) { music?.setPaused(paused || rewinding != null) }
     LaunchedEffect(muted) { music?.setMuted(muted) }
     val shot = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(index, paused) {
-        if (paused) return@LaunchedEffect
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val reduceMotion = Sonora.visual.reduceMotion
+    // «Rebobinar»: 0 → 1 while the story runs backwards; null when not rewinding.
+    var rewinding by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(rewinding != null) {
+        if (rewinding == null) return@LaunchedEffect
+        val from = timeMs
+        val sound = if (muted) null else runCatching { android.media.MediaPlayer.create(context, R.raw.recap_rewind) }.getOrNull()
+        sound?.setOnCompletionListener { it.release() }
+        sound?.start()
+        val total = if (reduceMotion) 400L else REWIND_MS
+        val start = withFrameMillis { it }
+        while (true) {
+            val p = ((withFrameMillis { it } - start).toFloat() / total).coerceIn(0f, 1f)
+            rewinding = p
+            if (!reduceMotion) timeMs = (from * (1f - ease(p))).toLong()
+            if (p >= 1f) break
+        }
+        rewinding = null
+        if (index < stories.lastIndex) {
+            timeMs = 0
+            index++
+        }
+    }
+    LaunchedEffect(index, paused, rewinding != null) {
+        if (paused || rewinding != null) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (timeMs < story.ms) {
             val now = withFrameMillis { it }
@@ -215,8 +242,11 @@ fun Recap2026(
                     .fillMaxSize()
                     .semantics { liveRegion = LiveRegionMode.Polite },
             ) {
-                key(story.key) { story.content(timeMs) }
+                CompositionLocalProvider(LocalRewind provides { if (rewinding == null) rewinding = 0f }) {
+                    key(story.key) { story.content(timeMs) }
+                }
             }
+            rewinding?.let { RewindOverlay(it, onColor(story.background)) }
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, top = 19.dp).height(48.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -281,6 +311,8 @@ fun Recap2026(
 }
 
 /** Text colour that reads on each background. */
+private const val REWIND_MS = 1_250L
+
 private fun onColor(bg: Color): Color = if (bg == P.lime || bg == P.sun || bg == P.cream) P.ink else Color.White
 
 // ---------------------------------------------------------------------------------------------
@@ -390,6 +422,56 @@ private fun Intro(t: Long, firstName: String, partial: Boolean, year: Int) {
         StoryText("en bucle.", text(64.sp, spacing = (-2).sp, line = 64.sp), Color.White, t, 700)
         Spacer(Modifier.height(16.dp))
         StoryText("Kalena Recap $year", text(16.sp, FontWeight.Medium), Color.White.copy(alpha = 0.85f), t, 1_200)
+        val rewind = LocalRewind.current
+        if (rewind != null) {
+            Spacer(Modifier.height(28.dp))
+            Row(
+                Modifier
+                    .enter(t, 1_600)
+                    .clip(CircleShape)
+                    .background(P.ink)
+                    .clickable(role = Role.Button, onClick = rewind)
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = P.lime, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text("Rebobinar", style = text(16.sp, FontWeight.Bold), color = Color.White)
+            }
+        }
+    }
+}
+
+/** The intro's «Rebobinar» button (null: no button). */
+private val LocalRewind = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/**
+ * The rewind: the story plays backwards fast (its own entrances undone), with the lines of a
+ * tape being rewound and the ◀◀ sign, while [progress] goes from 0 to 1.
+ */
+@Composable
+private fun RewindOverlay(progress: Float, onBg: Color) {
+    Canvas(Modifier.fillMaxSize()) {
+        val lines = 14
+        val gap = size.height / lines
+        val shift = (progress * 9f % 1f) * gap
+        for (i in -1..lines) {
+            val y = size.height - (i * gap + shift)
+            drawRect(onBg.copy(alpha = 0.10f), topLeft = Offset(0f, y), size = Size(size.width, 3.dp.toPx()))
+        }
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val pulse = 1f + 0.12f * sin(progress * 6f * PI.toFloat())
+        Icon(
+            Icons.Rounded.FastRewind,
+            contentDescription = "Rebobinando",
+            tint = onBg,
+            modifier = Modifier.size(120.dp).graphicsLayer {
+                scaleX = pulse
+                scaleY = pulse
+                alpha = (if (progress < 0.85f) 1f else (1f - progress) / 0.15f) * 0.9f
+            },
+        )
     }
 }
 

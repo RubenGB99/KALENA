@@ -213,6 +213,11 @@ class AppContainer(private val app: Application) {
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches)
     val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings)
 
+    /** Kalena Connect between the user's devices (control another one, move the music). */
+    val connect = com.rubengb.kalena.connect.KalenaConnect(
+        app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), api, sessionManager, identity, library, player, sync,
+    )
+
     init {
         sessionManager.addLogoutListener {
             cache.clear()
@@ -247,6 +252,14 @@ class AppContainer(private val app: Application) {
                         users.reportCapabilities()
                     }
                 }
+        }
+        // «Tab S10 FE de Rubén»: the device is named after its owner in Kalena Connect and Jellyfin.
+        appScope.launch {
+            combine(settings.settings, users.profile, sessionManager.state) { s, profile, state ->
+                s.localDisplayName ?: profile?.name ?: (state as? SessionState.Active)?.session?.userName
+            }
+                .distinctUntilChanged()
+                .collect { identity.ownerName = it }
         }
     }
 

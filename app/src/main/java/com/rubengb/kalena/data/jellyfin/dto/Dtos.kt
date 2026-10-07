@@ -220,6 +220,7 @@ data class PlaybackProgressInfoDto(
     @SerialName("PlaySessionId") val playSessionId: String? = null,
     @SerialName("RepeatMode") val repeatMode: String = "RepeatNone",
     @SerialName("PlaybackOrder") val playbackOrder: String = "Default",
+    @SerialName("NowPlayingQueue") val nowPlayingQueue: List<QueueItemDto> = emptyList(),
 )
 
 @Serializable
@@ -234,9 +235,64 @@ data class PlaybackStopInfoDto(
 @Serializable
 data class ClientCapabilitiesDto(
     @SerialName("PlayableMediaTypes") val playableMediaTypes: List<String> = listOf("Audio"),
-    @SerialName("SupportedCommands") val supportedCommands: List<String> = emptyList(),
-    @SerialName("SupportsMediaControl") val supportsMediaControl: Boolean = false,
+    /** Kalena Connect: other devices may change the volume of this one. */
+    @SerialName("SupportedCommands") val supportedCommands: List<String> = listOf("SetVolume", "VolumeUp", "VolumeDown", "ToggleMute", "Mute", "Unmute"),
+    /** Kalena Connect: other devices (Kalena or any Jellyfin app) may control playback here. */
+    @SerialName("SupportsMediaControl") val supportsMediaControl: Boolean = true,
     @SerialName("SupportsPersistentIdentifier") val supportsPersistentIdentifier: Boolean = true,
+)
+
+// ---- Kalena Connect (sessions) ----
+
+@Serializable
+data class SessionInfoDto(
+    @SerialName("Id") val id: String,
+    @SerialName("UserId") val userId: String? = null,
+    @SerialName("Client") val client: String? = null,
+    @SerialName("DeviceId") val deviceId: String? = null,
+    @SerialName("DeviceName") val deviceName: String? = null,
+    @SerialName("SupportsRemoteControl") val supportsRemoteControl: Boolean = false,
+    @SerialName("PlayableMediaTypes") val playableMediaTypes: List<String> = emptyList(),
+    @SerialName("NowPlayingItem") val nowPlayingItem: BaseItemDto? = null,
+    @SerialName("PlayState") val playState: SessionPlayStateDto? = null,
+    @SerialName("NowPlayingQueue") val nowPlayingQueue: List<QueueItemDto> = emptyList(),
+    @SerialName("LastActivityDate") val lastActivityDate: String? = null,
+)
+
+@Serializable
+data class SessionPlayStateDto(
+    @SerialName("PositionTicks") val positionTicks: Long? = null,
+    @SerialName("IsPaused") val isPaused: Boolean = false,
+    @SerialName("VolumeLevel") val volumeLevel: Int? = null,
+    @SerialName("IsMuted") val isMuted: Boolean = false,
+)
+
+@Serializable
+data class QueueItemDto(
+    @SerialName("Id") val id: String,
+    @SerialName("PlaylistItemId") val playlistItemId: String? = null,
+)
+
+@Serializable
+data class GeneralCommandDto(
+    @SerialName("Name") val name: String,
+    @SerialName("Arguments") val arguments: Map<String, String> = emptyMap(),
+)
+
+/** «Play» pushed through the socket by another session. */
+@Serializable
+data class PlayRequestDto(
+    @SerialName("ItemIds") val itemIds: List<String> = emptyList(),
+    @SerialName("StartPositionTicks") val startPositionTicks: Long? = null,
+    @SerialName("PlayCommand") val playCommand: String? = null,
+    @SerialName("StartIndex") val startIndex: Int? = null,
+)
+
+/** «Playstate» pushed through the socket by another session. */
+@Serializable
+data class PlaystateRequestDto(
+    @SerialName("Command") val command: String,
+    @SerialName("SeekPositionTicks") val seekPositionTicks: Long? = null,
 )
 
 // ---- WebSocket ----

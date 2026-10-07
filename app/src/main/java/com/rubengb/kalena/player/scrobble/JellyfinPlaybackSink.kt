@@ -37,6 +37,7 @@ class JellyfinPlaybackSink(private val api: JellyfinApi) : ScrobbleSink {
         playSessionId = playSessionId,
         repeatMode = repeatMode,
         playbackOrder = if (shuffle) "Shuffle" else "Default",
+        nowPlayingQueue = queue.mapIndexed { i, id -> com.rubengb.kalena.data.jellyfin.dto.QueueItemDto(id, "playlistItem$i") },
     )
 
     /** Reporting is best-effort: a failed report must never disturb playback. */

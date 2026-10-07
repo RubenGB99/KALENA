@@ -21,6 +21,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
@@ -76,11 +79,49 @@ class PlayerConnection(
     private var positionJob: Job? = null
 
     private val _state = MutableStateFlow(PlayerUiState())
-    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    /**
+     * Kalena Connect: while another device is being controlled, the player shows what plays
+     * there and its buttons act on it.
+     */
+    interface RemoteControl {
+        fun playPause()
+        fun next()
+        fun previous()
+        fun seekTo(positionMs: Long)
+        fun skipTo(queueIndex: Int)
+    }
+
+    private var remote: RemoteControl? = null
+    private val remoteState = MutableStateFlow<PlayerUiState?>(null)
+    private val remotePosition = MutableStateFlow(0L)
+
+    /** What the UI shows: this device, or the device being controlled through Kalena Connect. */
+    val state: StateFlow<PlayerUiState> = combine(_state, remoteState) { local, other -> other ?: local }
+        .stateIn(scope, SharingStarted.Eagerly, PlayerUiState())
+
+    /** What plays on this device, whatever is being controlled. */
+    val localState: StateFlow<PlayerUiState> = _state.asStateFlow()
 
     private val _position = MutableStateFlow(0L)
     /** Playback position, refreshed 4× per second while playing. */
-    val position: StateFlow<Long> = _position.asStateFlow()
+    val position: StateFlow<Long> = combine(_position, remoteState, remotePosition) { local, other, otherPosition -> if (other != null) otherPosition else local }
+        .stateIn(scope, SharingStarted.Eagerly, 0L)
+
+    /** Shows [state] of another device and sends it the player's commands (Kalena Connect). */
+    fun showRemote(control: RemoteControl, state: PlayerUiState, positionMs: Long) {
+        remote = control
+        remoteState.value = state
+        remotePosition.value = positionMs
+    }
+
+    /** Back to this device's own playback. */
+    fun clearRemote() {
+        remote = null
+        remoteState.value = null
+    }
+
+    private fun remoteOrNull(): RemoteControl? = remote?.takeIf { remoteState.value != null }
 
     private val songCache = HashMap<String, Pair<String, Song>>()
 
@@ -170,7 +211,11 @@ class PlayerConnection(
     }
 
     /** Live position for smooth UI (lyrics); MediaController extrapolates it locally. */
-    fun currentPositionNow(): Long = controller?.currentPosition ?: _position.value
+    fun currentPositionNow(): Long =
+        if (remoteState.value != null) remotePosition.value else controller?.currentPosition ?: _position.value
+
+    /** This device's own position, whatever is being controlled. */
+    fun localPositionNow(): Long = controller?.currentPosition ?: _position.value
 
     private fun startPositionUpdates() {
         positionJob?.cancel()
@@ -243,7 +288,7 @@ class PlayerConnection(
      * Plays [songs] starting at [startIndex]. With [shuffle], a random song starts and shuffle
      * mode is enabled (the service puts the starting song first in the shuffle order).
      */
-    fun play(songs: List<Song>, startIndex: Int = 0, context: PlaybackContext, shuffle: Boolean = false) {
+    fun play(songs: List<Song>, startIndex: Int = 0, context: PlaybackContext, shuffle: Boolean = false, startPositionMs: Long = 0L) {
         if (songs.isEmpty()) return
         withController { c ->
             val items = songs.map { MediaItems.fromSong(it, context) }
@@ -251,7 +296,7 @@ class PlayerConnection(
             // Shuffle is switched on *after* setting the queue so the service places the first
             // song at the start of the shuffle order.
             c.shuffleModeEnabled = false
-            c.setMediaItems(items, start, 0L)
+            c.setMediaItems(items, start, startPositionMs.coerceAtLeast(0))
             if (shuffle) c.shuffleModeEnabled = true
             c.prepare()
             c.play()
@@ -282,7 +327,15 @@ class PlayerConnection(
         }
     }
 
-    fun togglePlayPause() = withController { c ->
+    /** Pauses this device's own playback (the music went to another device). */
+    fun pauseLocal() = withController { it.pause() }
+
+    fun togglePlayPause() {
+        remoteOrNull()?.let { it.playPause(); return }
+        togglePlayPauseLocal()
+    }
+
+    private fun togglePlayPauseLocal() = withController { c ->
         if (c.isPlaying) c.pause() else {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
             if (c.playbackState == Player.STATE_ENDED) c.seekToDefaultPosition()
@@ -296,14 +349,30 @@ class PlayerConnection(
         c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_SET_OUTPUT, Bundle.EMPTY), args)
     }
 
-    fun next() = withController { it.seekToNext() }
-    fun previous() = withController { it.seekToPrevious() }
+    fun next() {
+        remoteOrNull()?.let { it.next(); return }
+        withController { it.seekToNext() }
+    }
+
+    fun previous() {
+        remoteOrNull()?.let { it.previous(); return }
+        withController { it.seekToPrevious() }
+    }
     /**
      * Seeks within the current song. Uses "seek to item + position" because it is accepted in
      * every state: while paused after the queue was restored (player not prepared yet) the
      * current item does not count as seekable and a plain seek was silently ignored.
      */
-    fun seekTo(positionMs: Long) = withController { c ->
+    fun seekTo(positionMs: Long) {
+        remoteOrNull()?.let {
+            it.seekTo(positionMs)
+            remotePosition.value = positionMs.coerceAtLeast(0)
+            return
+        }
+        seekToLocal(positionMs)
+    }
+
+    private fun seekToLocal(positionMs: Long) = withController { c ->
         val target = positionMs.coerceAtLeast(0)
         val index = c.currentMediaItemIndex
         if (index != C.INDEX_UNSET && index < c.mediaItemCount && c.isCommandAvailable(Player.COMMAND_SEEK_TO_MEDIA_ITEM)) {
@@ -315,7 +384,12 @@ class PlayerConnection(
         _position.value = c.currentPosition.coerceAtLeast(0)
     }
 
-    fun skipTo(queueIndex: Int) = withController { c ->
+    fun skipTo(queueIndex: Int) {
+        remoteOrNull()?.let { it.skipTo(queueIndex); return }
+        skipToLocal(queueIndex)
+    }
+
+    private fun skipToLocal(queueIndex: Int) = withController { c ->
         if (queueIndex in 0 until c.mediaItemCount) {
             c.seekTo(queueIndex, 0L)
             if (c.playbackState == Player.STATE_IDLE) c.prepare()

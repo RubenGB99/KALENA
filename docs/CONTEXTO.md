@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 2.4.2. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.5.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -104,6 +104,16 @@ Resumen anual tipo «Wrapped», con diseño propio de Claude (no copiar el de Sp
   por Rubén el 6/10/2026 con el vídeo de muestra v2); 3) música, compartir, playlist e icono — hecho en 2.4.0. La
   vista de pruebas sigue hasta que el icono de Inicio aparezca (1 de diciembre) y Rubén confirme que todo va bien.
   Antes de programar las historias, mandar a Rubén un vídeo de muestra del diseño para aprobarlo.
+
+## Kalena Connect entre dispositivos (desde 2.5.0, en prueba con Rubén)
+Como Spotify Connect, pero a través del propio Jellyfin del usuario (sin servidores nuevos). Cada Kalena se anuncia
+como controlable y obedece las órdenes que le llegan por el WebSocket; desde «Conectar a un dispositivo» se ven los
+otros dispositivos del mismo usuario y se puede pasar la música (misma cola desde la canción actual, mismo segundo;
+el de origen se pausa) o controlarlos (play/pausa, siguiente/anterior, barra, saltar en la cola, volumen).
+Nombres decididos por Rubén: «modelo de Nombre» («Tab S10 FE de Rubén», «S26 Ultra de Rubén», «Buds4 de Rubén»),
+sin «Galaxy». Límites conocidos: el otro dispositivo tiene que tener Kalena abierta o sonando (Android corta la
+conexión de las apps paradas); hay ~1 s de retardo; la ecualización y la calidad son de cada dispositivo.
+Pendiente de moldear con Rubén tras probarla.
 
 ## Portadas animadas (desde 2.3.5)
 Se mueven en el reproductor y en la cabecera del álbum/playlist (Android 9+); en listas, sin conexión y con

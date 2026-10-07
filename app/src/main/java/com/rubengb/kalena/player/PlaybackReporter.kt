@@ -66,6 +66,11 @@ class PlaybackReporter(
         if (isPlaying) startProgressLoop() else progressJob?.cancel()
     }
 
+    /** A seek is reported at once, so other devices (Kalena Connect) see the new position. */
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        if (reason == Player.DISCONTINUITY_REASON_SEEK) report { sink, event -> sink.onProgress(event) }
+    }
+
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_ENDED) finish(completed = true)
     }
@@ -113,5 +118,22 @@ class PlaybackReporter(
             else -> "RepeatNone"
         },
         shuffle = player.shuffleModeEnabled,
+        queue = queueAround(),
     )
+
+    /** The queue in play order (up to 100 songs from a little before the current one). */
+    private fun queueAround(): List<String> {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+        val shuffle = player.shuffleModeEnabled
+        val order = ArrayList<Int>(timeline.windowCount)
+        var index = timeline.getFirstWindowIndex(shuffle)
+        while (index != androidx.media3.common.C.INDEX_UNSET && order.size < timeline.windowCount) {
+            order += index
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffle)
+        }
+        val at = order.indexOf(player.currentMediaItemIndex).coerceAtLeast(0)
+        val from = (at - 10).coerceAtLeast(0)
+        return order.subList(from, (from + 100).coerceAtMost(order.size)).map { player.getMediaItemAt(it).mediaId }
+    }
 }
