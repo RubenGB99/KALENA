@@ -173,6 +173,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                     onClick = { confirming = true },
                     enabled = changed && !saving,
                     colors = ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.testTag("song_editor_save"),
                 ) {
                     if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
@@ -281,7 +282,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
         if (shadowed) {
             AlertDialog(
                 onDismissRequest = { shadowed = false; onDismiss() },
-                title = { Text("La letra no se ve todavía") },
+                title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("La letra no se ve todavía") },
                 text = {
                     Text(
                         "Jellyfin ha guardado la letra nueva, pero sigue mostrando un archivo de letra (.lrc) que hay junto a la canción en tu carpeta de música.\n\n" +
@@ -295,7 +296,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
         if (leaving) {
             AlertDialog(
                 onDismissRequest = { leaving = false },
-                title = { Text("¿Salir sin guardar?") },
+                title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
                 text = { Text("Los cambios que has hecho no se guardarán.") },
                 confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
                 dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
@@ -353,6 +354,7 @@ private fun Field(label: String, value: String, tag: String, hint: String? = nul
         label = { Text(label) },
         supportingText = hint?.let { h -> @Composable { Text(h) } },
         singleLine = true,
+        colors = fieldColors(),
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag(tag),
     )
 }
@@ -365,9 +367,19 @@ private fun NumberField(label: String, value: Int?, modifier: Modifier, onChange
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        colors = fieldColors(),
         modifier = modifier.padding(vertical = 4.dp),
     )
 }
+
+/** The text fields of Kalena (as in the login screen). */
+@Composable
+private fun fieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = Sonora.colors.accent,
+    unfocusedBorderColor = Sonora.colors.divider,
+    focusedLabelColor = Sonora.colors.accent,
+    cursorColor = Sonora.colors.accent,
+)
 
 @Composable
 private fun Note(text: String) {
@@ -472,6 +484,7 @@ private fun LyricsTab(
                 },
                 placeholder = { Text("[00:12.50]Primera línea\n[00:16.20]Segunda línea\n\nO la letra sin tiempos, una línea por verso.") },
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                colors = fieldColors(),
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).testTag("edit_lyrics_raw"),
             )
         } else {
@@ -544,6 +557,7 @@ private fun LyricLineRow(
             value = line.text,
             onValueChange = onText,
             placeholder = { Text("(instrumental)") },
+            colors = fieldColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         )
     }
@@ -583,7 +597,7 @@ private fun describeChanges(before: SongInfo, after: SongInfo): List<String> = b
 private fun ConfirmChanges(infoChanges: List<String>, lyricsChanged: Boolean, lyricsLines: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("¿Guardar en Jellyfin?") },
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Guardar en Jellyfin?") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 infoChanges.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
