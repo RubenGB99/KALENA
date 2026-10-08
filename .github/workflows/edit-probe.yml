@@ -27,6 +27,11 @@ jobs:
           MEDIA_MODE: ${{ matrix.media_mode }}
         run: ./e2e/setup-jellyfin.sh > jellyfin-setup.log 2>&1 || (tail -50 jellyfin-setup.log; exit 1)
 
+      - name: Lyrics inside the audio files
+        env:
+          MEDIA_MODE: ${{ matrix.media_mode }}
+        run: python3 e2e/probe-embedded-lyrics.py
+
       - name: Edit, scan and compare
         env:
           MEDIA_MODE: ${{ matrix.media_mode }}
