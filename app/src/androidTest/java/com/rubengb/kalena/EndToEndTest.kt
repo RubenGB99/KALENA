@@ -832,6 +832,23 @@ class EndToEndTest {
                 }
                 compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Dolby Atmos").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23e_atmos_badge")
+                // The quality panel, in plain words, for the Hi-Res test song.
+                val hiRes = runBlocking { container.library.search("HiRes Tone").songs.first() }
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    compose.activity.setContent {
+                        androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalAppContainer provides container) {
+                            com.rubengb.kalena.ui.theme.SonoraTheme(themeMode = container.settings.current.theme) {
+                                androidx.compose.foundation.layout.Box(
+                                    androidx.compose.ui.Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background),
+                                )
+                                com.rubengb.kalena.ui.player.QualitySheet(hiRes, onDismiss = {})
+                            }
+                        }
+                    }
+                }
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("La canción").fetchSemanticsNodes().isNotEmpty() }
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("FLAC, sin pérdida").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23f_quality_sheet")
             }
 
             // Back as it was, for the other tests.
