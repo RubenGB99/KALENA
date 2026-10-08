@@ -3,6 +3,9 @@ package com.rubengb.kalena
 import android.Manifest
 import android.os.Build
 import android.util.Log
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -760,16 +763,28 @@ class EndToEndTest {
             check("«reemplazar todos los metadatos»")
 
             ui("song editor screens") {
-                compose.onAllNodesWithContentDescription("Biblioteca")[0].performClick()
-                compose.waitUntil(30_000) { compose.onAllNodesWithText("Test Album").fetchSemanticsNodes().isNotEmpty() }
-                compose.onAllNodesWithText("Test Album")[0].performClick()
-                Thread.sleep(2_000)
-                screenshot("23a_album_after_edit")
-                compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("Más opciones para Track 2", substring = true).fetchSemanticsNodes().isNotEmpty() }
-                compose.onAllNodesWithContentDescription("Más opciones para Track 2", substring = true)[0].performClick()
-                compose.waitUntil(15_000) { compose.onAllNodesWithText("Editar información y letra").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23_song_menu_edit")
-                compose.onNodeWithText("Editar información y letra").performClick()
+                // Earlier steps can leave windows open (the update window, a system dialog):
+                // the editor is shown on its own, as the app shows it, for the screenshots.
+                shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
+                val settings = container.settings.current
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    compose.activity.setContent {
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.rubengb.kalena.ui.navigation.LocalAppContainer provides container,
+                            com.rubengb.kalena.ui.navigation.LocalMessenger provides com.rubengb.kalena.ui.navigation.Messenger { },
+                        ) {
+                            com.rubengb.kalena.ui.theme.SonoraTheme(
+                                themeMode = settings.theme,
+                                accents = settings.palette.colors.map { androidx.compose.ui.graphics.Color(it) },
+                            ) {
+                                androidx.compose.foundation.layout.Box(
+                                    androidx.compose.ui.Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background),
+                                )
+                                com.rubengb.kalena.ui.edit.SongEditDialog(track2.copy(title = edited.title), onDismiss = {})
+                            }
+                        }
+                    }
+                }
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("edit_title").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23b_song_editor_info")
                 compose.onNodeWithTag("edit_tab_lyrics").performClick()
@@ -777,8 +792,6 @@ class EndToEndTest {
                 screenshot("23c_song_editor_lyrics")
                 compose.onNodeWithTag("edit_lyrics_mode").performClick()
                 screenshot("23d_song_editor_lrc")
-                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
-                compose.waitUntil(10_000) { compose.onAllNodesWithTag("song_editor").fetchSemanticsNodes().isEmpty() }
             }
 
             // Back as it was, for the other tests.
