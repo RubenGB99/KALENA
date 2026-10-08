@@ -51,7 +51,7 @@ class AudioQualityTest {
 
     @Test
     fun atmosOnlyWhenJellyfinDetectsIt() {
-        assertEquals("Dolby Atmos • Dolby Digital Plus", AudioQualityFormatter.compactLabel(file("eac3", channels = 6, spatial = SpatialFormat.DOLBY_ATMOS), null))
+        assertEquals("Dolby Atmos", AudioQualityFormatter.compactLabel(file("eac3", channels = 6, spatial = SpatialFormat.DOLBY_ATMOS), null))
         // Multichannel is NOT Atmos
         val multichannel = AudioQualityFormatter.compactLabel(file("flac", 24, 48_000, channels = 6), null)!!
         assertFalse(multichannel.contains("Atmos"))

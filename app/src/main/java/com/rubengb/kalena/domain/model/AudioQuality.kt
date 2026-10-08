@@ -54,6 +54,9 @@ data class StreamDelivery(val method: DeliveryMethod, val transcodeBitrate: Int?
 
 object AudioQualityFormatter {
 
+    /** The compact label of a Dolby Atmos song ([com.rubengb.kalena.ui.components.QualityBadge] draws the logo). */
+    const val DOLBY_ATMOS = "Dolby Atmos"
+
     private val losslessCodecs = setOf("flac", "alac", "wavpack", "ape", "tta", "truehd", "mlp")
     private val lossyCodecs = setOf("mp3", "aac", "opus", "vorbis", "ac3", "eac3", "dts", "mp2", "wmav2", "wma")
 
@@ -132,7 +135,8 @@ object AudioQualityFormatter {
         }
         file ?: return null
         val name = codecName(file.codec, file.container) ?: return null
-        if (file.spatial == SpatialFormat.DOLBY_ATMOS) return "Dolby Atmos • $name"
+        // Atmos is shown as its logo alone: the codec (Dolby Digital Plus…) is in the details.
+        if (file.spatial == SpatialFormat.DOLBY_ATMOS) return DOLBY_ATMOS
         if (file.spatial == SpatialFormat.DTS_X) return "DTS:X • $name"
         return when (isLossless(file.codec)) {
             true -> listOfNotNull(name, resolution(file), if (isHiRes(file)) "Hi-Res" else "Lossless").joinToString(" • ")

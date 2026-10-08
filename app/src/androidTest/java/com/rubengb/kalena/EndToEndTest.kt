@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
@@ -811,6 +812,26 @@ class EndToEndTest {
                 screenshot("23c_song_editor_lyrics")
                 compose.onNodeWithTag("edit_lyrics_mode").performClick()
                 screenshot("23d_song_editor_lrc")
+            }
+            ui("quality badges") {
+                // The Dolby Atmos badge (logo instead of words) next to a text one, as in the player.
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    compose.activity.setContent {
+                        com.rubengb.kalena.ui.theme.SonoraTheme(themeMode = container.settings.current.theme) {
+                            androidx.compose.foundation.layout.Column(
+                                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF15151A)),
+                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp, androidx.compose.ui.Alignment.CenterVertically),
+                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            ) {
+                                com.rubengb.kalena.ui.components.QualityBadge("Dolby Atmos", tint = com.rubengb.kalena.ui.theme.Sonora.colors.hiRes)
+                                com.rubengb.kalena.ui.components.QualityBadge("FLAC • 24-bit/96 kHz • Hi-Res", tint = com.rubengb.kalena.ui.theme.Sonora.colors.hiRes)
+                                com.rubengb.kalena.ui.components.QualityBadge("Dolby Atmos")
+                            }
+                        }
+                    }
+                }
+                compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Dolby Atmos").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23e_atmos_badge")
             }
 
             // Back as it was, for the other tests.

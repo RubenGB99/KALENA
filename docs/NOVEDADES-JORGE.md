@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.8.3 — Logo de Dolby Atmos
+- **Dolby Atmos con su logo:** en el reproductor, las canciones en Atmos muestran el logo de Dolby
+  Atmos en la etiqueta de calidad en lugar del texto «Dolby Atmos • Dolby Digital Plus».
+
 ### 2.8.2 — Orden por título y deslizar con intención
 - **Canciones por título, en orden de verdad:** en la Biblioteca salen por orden alfabético, sin
   importar tildes ni mayúsculas. Antes se mezclaban según el número de pista y las .m4a quedaban
