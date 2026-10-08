@@ -1,0 +1,37 @@
+name: Edit probe (Jellyfin only)
+
+# Manual proof before building «Editar» (metadata + lyrics): edits songs on a real Jellyfin the
+# way Kalena would, runs every kind of scan and reports what survives. No emulator, no app.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        media_mode: [rw, ro]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg socat
+
+      - name: Start Jellyfin with a test library
+        env:
+          MEDIA_MODE: ${{ matrix.media_mode }}
+        run: ./e2e/setup-jellyfin.sh > jellyfin-setup.log 2>&1 || (tail -50 jellyfin-setup.log; exit 1)
+
+      - name: Edit, scan and compare
+        env:
+          MEDIA_MODE: ${{ matrix.media_mode }}
+        run: python3 e2e/probe-edit-persistence.py
+
+      - name: Jellyfin log (tail)
+        if: always()
+        run: docker logs jellyfin 2>&1 | grep -iE "lyric|error|denied|read-only|lock" | tail -40 || true

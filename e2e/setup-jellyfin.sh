@@ -34,7 +34,7 @@ ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=880:duration=30" \
   -metadata album="HiRes Album" -metadata track=1 -metadata genre="Electronic" -metadata date=2025 \
   "$MEDIA/Test Artist/HiRes Album/01 HiRes Tone.flac"
 
-docker run -d --name jellyfin -p 8096:8096 -v "$PWD/e2e/media:/media:ro" "$IMAGE"
+docker run -d --name jellyfin -p 8096:8096 -v "$PWD/e2e/media:/media:${MEDIA_MODE:-ro}" "$IMAGE"
 
 echo "Waiting for Jellyfin…"
 # On busy CI runners Jellyfin sometimes stalls during start-up: restart it once if needed.
