@@ -107,7 +107,7 @@ class LibraryRepository(
         }
         val favSongs = async {
             safe {
-                api.items(songQuery().favoritesOnly().sort(ItemQuery.DATE_PLAYED, ItemQuery.SORT_NAME, descending = true).limit(20).build()).items
+                api.items(songQuery().favoritesOnly().sort(ItemQuery.DATE_PLAYED, ItemQuery.NAME, descending = true).limit(20).build()).items
             }
         }
         val favAlbums = async {
@@ -121,7 +121,7 @@ class LibraryRepository(
         val playlists = async { safe { playlistDtos(limit = 20) } }
         val most = async {
             safe {
-                api.items(songQuery().sort(ItemQuery.PLAY_COUNT, ItemQuery.SORT_NAME, descending = true).filters("IsPlayed").limit(20).build()).items
+                api.items(songQuery().sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).filters("IsPlayed").limit(20).build()).items
             }
         }
         val rediscover = async {
@@ -420,7 +420,7 @@ class LibraryRepository(
             coroutineScope {
                 val artist = async { api.item(artistId, uid()) }
                 val top = async {
-                    api.items(songQuery().artistIds(artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.SORT_NAME, descending = true).limit(10).build()).items
+                    api.items(songQuery().artistIds(artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(10).build()).items
                 }
                 val own = async {
                     api.items(
@@ -474,7 +474,7 @@ class LibraryRepository(
                     ).items
                 }
                 val songs = async {
-                    api.items(songQuery().genreIds(genreId).sort(ItemQuery.PLAY_COUNT, ItemQuery.SORT_NAME, descending = true).limit(50).build()).items
+                    api.items(songQuery().genreIds(genreId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(50).build()).items
                 }
                 GenreDetail(genre.await().toGenre(), albums.await().map { it.toAlbum() }, songs.await().map { it.toSong() })
             }
@@ -577,7 +577,7 @@ class LibraryRepository(
 
     suspend fun favoriteSongs(shuffle: Boolean): List<Song> {
         val q = songQuery().favoritesOnly().limit(MAX_QUEUE)
-        if (shuffle) q.sort(ItemQuery.RANDOM) else q.sort(ItemQuery.SORT_NAME)
+        if (shuffle) q.sort(ItemQuery.RANDOM) else q.sort(ItemQuery.NAME)
         return api.items(q.build()).items.map { it.toSong() }
     }
 

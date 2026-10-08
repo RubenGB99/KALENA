@@ -47,6 +47,13 @@ class ItemQuery(userId: String) {
 
         // ItemSortBy
         const val SORT_NAME = "SortName"
+        /**
+         * The title itself, compared the way people read it (accents and case ignored). For songs
+         * use this, not [SORT_NAME]: Jellyfin builds a song's SortName as «disc - track - title»
+         * («0001 - 0002 - Árbol»), so «by title» came out grouped by track number, and songs with
+         * a disc number (most .m4a) apart from those without (many FLAC).
+         */
+        const val NAME = "Name"
         const val ALBUM = "Album"
         const val ALBUM_ARTIST = "AlbumArtist"
         const val ARTIST = "Artist"

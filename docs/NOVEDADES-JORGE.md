@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.8.2 — Orden por título y deslizar con intención
+- **Canciones por título, en orden de verdad:** en la Biblioteca salen por orden alfabético, sin
+  importar tildes ni mayúsculas. Antes se mezclaban según el número de pista y las .m4a quedaban
+  separadas de las FLAC.
+- **Deslizar sin sustos:** para añadir una canción a la cola o a favoritos hay que deslizarla de
+  verdad (casi media fila) y soltar. El móvil vibra cuando llegas a ese punto; un roce ya no hace
+  nada.
+
 ### 2.8.1 — Cada artista a su página
 - **Como en Spotify:** en una canción con varios artistas, tocar el nombre de cualquiera en el
   reproductor abre su página, no solo la del primero. En los tres puntos y en las fichas de canción

@@ -11,13 +11,13 @@ import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.Song
 
 enum class SongSort(val label: String, val sortBy: Array<String>, val descending: Boolean = false) {
-    TITLE("Título", arrayOf(ItemQuery.SORT_NAME)),
+    TITLE("Título", arrayOf(ItemQuery.NAME)),
     ARTIST("Artista", arrayOf(ItemQuery.ARTIST, ItemQuery.ALBUM, ItemQuery.PARENT_INDEX, ItemQuery.INDEX)),
     ALBUM("Álbum", arrayOf(ItemQuery.ALBUM, ItemQuery.PARENT_INDEX, ItemQuery.INDEX)),
     YEAR("Año", arrayOf(ItemQuery.PRODUCTION_YEAR, ItemQuery.ALBUM, ItemQuery.PARENT_INDEX, ItemQuery.INDEX), true),
-    ADDED("Añadido recientemente", arrayOf(ItemQuery.DATE_CREATED, ItemQuery.SORT_NAME), true),
-    DURATION("Duración", arrayOf(ItemQuery.RUNTIME, ItemQuery.SORT_NAME), true),
-    PLAYS("Más escuchadas", arrayOf(ItemQuery.PLAY_COUNT, ItemQuery.SORT_NAME), true),
+    ADDED("Añadido recientemente", arrayOf(ItemQuery.DATE_CREATED, ItemQuery.NAME), true),
+    DURATION("Duración", arrayOf(ItemQuery.RUNTIME, ItemQuery.NAME), true),
+    PLAYS("Más escuchadas", arrayOf(ItemQuery.PLAY_COUNT, ItemQuery.NAME), true),
     RANDOM("Aleatorio", arrayOf(ItemQuery.RANDOM)),
 }
 
