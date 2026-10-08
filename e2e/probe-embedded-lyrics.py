@@ -95,6 +95,13 @@ def main():
             say(f"    · {title}: {win}")
 
     say("")
+    say("3b) Se bloquea la canción FLAC (como haría Kalena al guardar); M4A queda sin bloquear")
+    it = probe.item(token, uid, ids["Embedded FLAC"])
+    it["LockData"] = True
+    s, _ = call("POST", f"/Items/{ids['Embedded FLAC']}", token, body=it)
+    say(f"  · FLAC bloqueada → HTTP {s}")
+
+    say("")
     say("4) Escaneos")
     call("POST", "/Library/Refresh", token)
     wait_scan(token, "escaneo normal")
