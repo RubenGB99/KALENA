@@ -10,7 +10,7 @@
         },
         {
           "type": "mejora",
-          "text": "El panel de «Calidad de audio» (al tocar la etiqueta) ahora se entiende sin ser experto: una frase que dice qué estás escuchando, y solo lo importante: formato, calidad y sonido de la canción, si te llega el original o comprimida, por dónde suena y los efectos activos. Los datos técnicos completos del archivo siguen en la ficha de la canción"
+          "text": "El panel de «Calidad de audio» (al tocar la etiqueta) muestra solo lo importante: del archivo, códec, frecuencia, bits, bitrate, canales y si es Dolby Atmos; de la reproducción, si llega el original o transcodificado (y por qué), el dispositivo, el procesamiento activo y, con un DAC USB, el bit-perfect. El resto de datos técnicos del archivo siguen en la ficha de la canción"
         }
       ]
     },

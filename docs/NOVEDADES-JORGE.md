@@ -9,9 +9,9 @@ versión y lo que cambia, sin detalles técnicos.
 ### 2.8.5 — Logo de Dolby Atmos y calidad más clara
 - **Dolby Atmos con su logo:** en el reproductor, las canciones en Atmos muestran el logo de Dolby
   Atmos en la etiqueta de calidad en lugar del texto «Dolby Atmos • Dolby Digital Plus».
-- **Calidad de audio para todos:** al tocar la etiqueta, una frase dice qué estás escuchando y solo
-  aparece lo importante (formato, calidad, sonido, si llega el original, por dónde suena), sin
-  términos de experto.
+- **Calidad de audio, solo lo importante:** al tocar la etiqueta aparecen los datos del archivo
+  (códec, frecuencia, bits, bitrate, canales, Atmos) y cómo se reproduce (original o transcodificado,
+  dispositivo, procesamiento), sin el resto de datos técnicos.
 
 ### 2.8.2 — Orden por título y deslizar con intención
 - **Canciones por título, en orden de verdad:** en la Biblioteca salen por orden alfabético, sin

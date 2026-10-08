@@ -33,9 +33,9 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.theme.Sonora
 
 /**
- * What the quality badge opens: in plain words, what is playing (the song's format and quality),
- * how it reaches the phone and where it sounds. Only what matters to a listener; the file's full
- * technical data is in the song's page. Nothing is estimated: unknown values are left out.
+ * What the quality badge opens: only what is worth knowing about the file and how it is being
+ * played (codec and resolution, original or transcoded, output device, processing, bit-perfect
+ * with a USB DAC). The file's full technical data is in the song's page. Nothing is estimated.
  */
 @Composable
 fun QualitySheet(song: Song, onDismiss: () -> Unit) {
@@ -54,6 +54,7 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
     }
     val delivery = diagnostics.delivery
     val device = diagnostics.device
+    val unknown = "No disponible"
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
         com.rubengb.kalena.ui.theme.FrostedBackdrop()
@@ -67,56 +68,44 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
             Text("Calidad de audio", style = MaterialTheme.typography.headlineSmall, color = Sonora.colors.textPrimary)
             Spacer(Modifier.height(8.dp))
             AudioQualityFormatter.compactLabel(file, delivery)?.let { QualityBadge(it) }
-            AudioQualityFormatter.plainSummary(file, delivery)?.let {
-                Spacer(Modifier.height(12.dp))
-                Text(it, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary)
-            }
             Spacer(Modifier.height(8.dp))
 
-            InfoSection("La canción", null) {
+            InfoSection("Archivo", null) {
                 val f = file
                 when {
                     f != null -> {
-                        AudioQualityFormatter.plainFormat(f)?.let { InfoRow("Formato", it) }
-                        AudioQualityFormatter.plainResolution(f)?.let { InfoRow("Calidad", it) }
-                        AudioQualityFormatter.plainSound(f)?.let { InfoRow("Sonido", it) }
+                        InfoRow("Códec", AudioQualityFormatter.codecName(f.codec, f.container) ?: unknown)
+                        f.sampleRate?.let { InfoRow("Frecuencia de muestreo", AudioQualityFormatter.formatSampleRate(it)) }
+                        f.bitDepth?.let { InfoRow("Profundidad de bits", "$it bits") }
+                        f.bitrate?.let { InfoRow("Bitrate", AudioQualityFormatter.formatBitrate(it)) }
+                        AudioQualityFormatter.channelsLabel(f.channels, null)?.let { InfoRow("Canales", it) }
+                        when (f.spatial) {
+                            SpatialFormat.DOLBY_ATMOS -> InfoRow("Formato inmersivo", "Dolby Atmos")
+                            SpatialFormat.DTS_X -> InfoRow("Formato inmersivo", "DTS:X")
+                            SpatialFormat.NONE -> Unit
+                        }
                     }
-                    fileLoaded -> Text("Jellyfin no tiene datos de este archivo.", color = Sonora.colors.textSecondary)
+                    fileLoaded -> Text("Jellyfin no ha proporcionado información técnica de este archivo.", color = Sonora.colors.textSecondary)
                     else -> Text("Cargando…", color = Sonora.colors.textSecondary)
                 }
             }
 
-            InfoSection("Cómo la escuchas", null) {
-                when (delivery?.method) {
-                    DeliveryMethod.ORIGINAL -> InfoRow("Llega", "El archivo original, sin cambios")
-                    DeliveryMethod.TRANSCODED -> InfoRow(
-                        "Llega",
-                        "Comprimida a AAC" + (delivery?.transcodeBitrate?.let { " ${AudioQualityFormatter.formatBitrate(it)}" } ?: ""),
-                    )
-                    null -> Unit
-                }
-                device?.let { d -> InfoRow("Suena por", d.name?.takeIf { it.isNotBlank() } ?: d.kind.label) }
-                val effects = buildList {
-                    if (diagnostics.normalizationDb != null) add("Normalización de volumen")
-                    if (diagnostics.equalizerActive) add("Ecualizador")
-                    if (diagnostics.crossfadeActive) add("Fundido entre canciones")
-                }
-                if (effects.isNotEmpty()) InfoRow("Efectos", effects.joinToString(", "))
-                // Bit-perfect only matters (and is only possible) with a USB DAC.
+            InfoSection("Reproducción", null) {
+                InfoRow(
+                    "Entrega",
+                    when (delivery?.method) {
+                        DeliveryMethod.ORIGINAL -> "Archivo original"
+                        DeliveryMethod.TRANSCODED -> "Transcodificado a AAC" +
+                            (delivery?.transcodeBitrate?.let { " ${AudioQualityFormatter.formatBitrate(it)}" } ?: "")
+                        null -> unknown
+                    },
+                )
+                if (delivery?.method == DeliveryMethod.TRANSCODED) delivery?.reason?.let { InfoRow("Motivo", it) }
+                InfoRow("Dispositivo", device?.let { d -> d.name?.takeIf { it.isNotBlank() } ?: d.kind.label } ?: unknown)
+                val processing = diagnostics.activeProcessing
+                InfoRow("Procesamiento", if (processing.isEmpty()) "Ninguno" else processing.joinToString(", "))
+                // Bit-perfect is only possible with a USB DAC: anywhere else it would always say «no».
                 if (device?.kind == OutputKind.USB) InfoRow("Bit-perfect", diagnostics.bitPerfect.label)
-
-                val notes = buildList {
-                    if (delivery?.method == DeliveryMethod.TRANSCODED) add(
-                        if (delivery?.reason?.startsWith("Formato") == true) "Tu móvil no puede reproducir el archivo original, así que Jellyfin lo convierte."
-                        else "Es por tu ajuste de calidad de streaming (Ajustes → Reproducción)."
-                    )
-                    if (device?.kind == OutputKind.BLUETOOTH) add("Por Bluetooth el sonido siempre se vuelve a comprimir antes de llegar a los auriculares.")
-                    if (file?.spatial == SpatialFormat.DOLBY_ATMOS) add("Para oírlo en Dolby Atmos, tu móvil o tus auriculares tienen que ser compatibles con Dolby Atmos.")
-                }
-                notes.forEach {
-                    Spacer(Modifier.height(6.dp))
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary)
-                }
             }
             Spacer(Modifier.height(24.dp))
         }

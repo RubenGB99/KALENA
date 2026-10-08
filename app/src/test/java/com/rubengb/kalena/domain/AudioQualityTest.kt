@@ -101,26 +101,4 @@ class AudioQualityTest {
         assertEquals(DeliveryMethod.TRANSCODED, StreamDecision.decide(StreamQuality.ORIGINAL, flac, true).first)
         assertEquals(DeliveryMethod.TRANSCODED, StreamDecision.decide(StreamQuality.AAC_256, null, false).first)
     }
-
-    @Test
-    fun plainWords() {
-        val hiRes = file("flac", 24, 96_000)
-        val original = StreamDelivery(DeliveryMethod.ORIGINAL)
-        assertEquals("Estás escuchando el archivo original en alta resolución, sin pérdida de calidad.", AudioQualityFormatter.plainSummary(hiRes, original))
-        assertEquals("La canción está sin pérdida de calidad.", AudioQualityFormatter.plainSummary(file("flac", 16, 44_100), null))
-        assertEquals(
-            "Estás escuchando una versión comprimida de la canción (320 kbps), no el archivo original.",
-            AudioQualityFormatter.plainSummary(hiRes, StreamDelivery(DeliveryMethod.TRANSCODED, 320_000)),
-        )
-        val atmos = file("eac3", bitrate = 768_000, channels = 6, spatial = SpatialFormat.DOLBY_ATMOS)
-        assertEquals("Estás escuchando el archivo original en Dolby Atmos.", AudioQualityFormatter.plainSummary(atmos, original))
-        assertEquals("FLAC, sin pérdida", AudioQualityFormatter.plainFormat(hiRes))
-        assertEquals("Dolby Digital Plus, comprimido", AudioQualityFormatter.plainFormat(atmos))
-        assertEquals("24 bits · 96 kHz (alta resolución)", AudioQualityFormatter.plainResolution(hiRes))
-        assertEquals("768 kbps", AudioQualityFormatter.plainResolution(atmos))
-        assertEquals("Dolby Atmos", AudioQualityFormatter.plainSound(atmos))
-        assertEquals("Estéreo", AudioQualityFormatter.plainSound(hiRes))
-        assertEquals("5.1 envolvente", AudioQualityFormatter.plainSound(file("ac3", channels = 6)))
-        assertNull(AudioQualityFormatter.plainSummary(null, null))
-    }
 }

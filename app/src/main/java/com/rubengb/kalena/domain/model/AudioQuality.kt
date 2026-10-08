@@ -145,62 +145,6 @@ object AudioQualityFormatter {
         }
     }
 
-    // ---------------------------------------------------- In plain words (the quality panel)
-
-    /** One sentence saying what is being heard, for people who are not audio experts. */
-    fun plainSummary(file: FileAudioInfo?, delivery: StreamDelivery?): String? {
-        if (delivery?.method == DeliveryMethod.TRANSCODED) {
-            val kbps = delivery.transcodeBitrate?.let { " (${formatBitrate(it)})" }.orEmpty()
-            return "Estás escuchando una versión comprimida de la canción$kbps, no el archivo original."
-        }
-        file ?: return null
-        val quality = when {
-            file.spatial == SpatialFormat.DOLBY_ATMOS -> "en Dolby Atmos"
-            file.spatial == SpatialFormat.DTS_X -> "en DTS:X"
-            isHiRes(file) -> "en alta resolución, sin pérdida de calidad"
-            isLossless(file.codec) == true -> "sin pérdida de calidad"
-            isLossless(file.codec) == false -> "en un formato comprimido"
-            else -> null
-        }
-        val start = if (delivery?.method == DeliveryMethod.ORIGINAL) "Estás escuchando el archivo original" else "La canción está"
-        return when {
-            quality != null -> "$start $quality."
-            delivery?.method == DeliveryMethod.ORIGINAL -> "$start, sin cambios."
-            else -> null
-        }
-    }
-
-    /** «FLAC, sin pérdida», «AAC, comprimido»… */
-    fun plainFormat(file: FileAudioInfo): String? {
-        val name = codecName(file.codec, file.container) ?: return null
-        return when (isLossless(file.codec)) {
-            true -> "$name, sin pérdida"
-            false -> "$name, comprimido"
-            null -> name
-        }
-    }
-
-    /** «24 bits · 96 kHz (alta resolución)» for lossless files, «256 kbps» for compressed ones. */
-    fun plainResolution(file: FileAudioInfo): String? = when (isLossless(file.codec)) {
-        false -> file.bitrate?.let(::formatBitrate)
-        else -> {
-            val parts = listOfNotNull(file.bitDepth?.let { "$it bits" }, file.sampleRate?.let(::formatSampleRate))
-            if (parts.isEmpty()) null else parts.joinToString(" · ") + if (isHiRes(file)) " (alta resolución)" else ""
-        }
-    }
-
-    /** «Estéreo», «5.1 envolvente», «Dolby Atmos»… */
-    fun plainSound(file: FileAudioInfo): String? = when (file.spatial) {
-        SpatialFormat.DOLBY_ATMOS -> "Dolby Atmos"
-        SpatialFormat.DTS_X -> "DTS:X"
-        SpatialFormat.NONE -> when (val c = file.channels) {
-            null -> null
-            1 -> "Mono"
-            2 -> "Estéreo"
-            else -> (channelsLabel(c, null) ?: "$c canales") + " envolvente"
-        }
-    }
-
     fun channelsLabel(channels: Int?, layout: String?): String? {
         channels ?: return null
         val base = when (channels) {
