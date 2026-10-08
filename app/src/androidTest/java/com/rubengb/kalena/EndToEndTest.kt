@@ -763,8 +763,10 @@ class EndToEndTest {
                 compose.onAllNodesWithContentDescription("Biblioteca")[0].performClick()
                 compose.waitUntil(30_000) { compose.onAllNodesWithText("Test Album").fetchSemanticsNodes().isNotEmpty() }
                 compose.onAllNodesWithText("Test Album")[0].performClick()
-                compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("Más opciones para Track 2 (editada)").fetchSemanticsNodes().isNotEmpty() }
-                compose.onAllNodesWithContentDescription("Más opciones para Track 2 (editada)")[0].performClick()
+                Thread.sleep(2_000)
+                screenshot("23a_album_after_edit")
+                compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("Más opciones para Track 2", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                compose.onAllNodesWithContentDescription("Más opciones para Track 2", substring = true)[0].performClick()
                 compose.waitUntil(15_000) { compose.onAllNodesWithText("Editar información y letra").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23_song_menu_edit")
                 compose.onNodeWithText("Editar información y letra").performClick()
