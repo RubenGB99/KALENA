@@ -45,13 +45,16 @@ def make_files():
 
 
 def find(token, uid, title):
-    for _ in range(60):
-        s, r = call("GET", "/Items", token, params={"userId": uid, "recursive": "true", "includeItemTypes": "Audio", "searchTerm": title})
+    """The item's id (any type: a .mp4 may be indexed as a video), or None if it never appears."""
+    for _ in range(40):
+        s, r = call("GET", "/Items", token, params={"userId": uid, "recursive": "true", "searchTerm": title})
         for it in (r.get("Items") or []) if s == 200 else []:
-            if it["Name"] == title:
+            if it["Name"] == title or it["Name"].startswith(title):
+                say(f"  · {title}: Jellyfin lo ve como «{it.get('Type')}» ({it.get('MediaType')})")
                 return it["Id"]
         time.sleep(3)
-    raise SystemExit(f"{title} not indexed")
+    say(f"  · {title}: Jellyfin NO lo ha indexado")
+    return None
 
 
 def main():
@@ -60,7 +63,8 @@ def main():
     say(f"Jellyfin {info.get('Version')} · letras DENTRO del archivo · carpeta «{MODE}»")
     make_files()
     call("POST", "/Library/Refresh", token)
-    ids = {title: find(token, uid, title) for title, _, _ in FILES}
+    found = {title: find(token, uid, title) for title, _, _ in FILES}
+    ids = {t: i for t, i in found.items() if i}
     wait_scan(token, "escaneo inicial")
 
     say("")
@@ -99,6 +103,8 @@ def main():
     say("")
     say("3b) Se bloquean FLAC y MP4 (como haría Kalena al guardar); M4A queda sin bloquear")
     for title in ("Embedded FLAC", "Embedded MP4"):
+        if title not in ids:
+            continue
         it = probe.item(token, uid, ids[title])
         it["LockData"] = True
         s, _ = call("POST", f"/Items/{ids[title]}", token, body=it)

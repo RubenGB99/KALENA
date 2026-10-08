@@ -124,17 +124,23 @@ jobs:
           python3 -c "import json,sys; json.load(open('docs/changelog.json'))"
           cp docs/changelog.json out/kalena-changelog.json
 
+      # A copy of the build in Actions (kept a few days). It never blocks publishing: the release
+      # below takes the files from out/, and a full artifact storage must not stop it.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: sonora-build-${{ github.run_number }}
           path: out/*
+          retention-days: 3
 
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: test-reports-${{ github.run_number }}
           path: app/build/reports/tests/
+          retention-days: 3
 
       # Build logs are also pushed to the "ci-logs" branch so they can be read with plain git.
       - name: Publish build logs
