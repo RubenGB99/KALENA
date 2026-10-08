@@ -328,8 +328,8 @@ private fun InfoTab(info: SongInfo, onChange: (SongInfo) -> Unit, canRestore: Bo
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NumberField("Año", info.year, Modifier.weight(1f)) { onChange(info.copy(year = it)) }
-            NumberField("N.º de pista", info.track, Modifier.weight(1f)) { onChange(info.copy(track = it)) }
-            NumberField("N.º de disco", info.disc, Modifier.weight(1f)) { onChange(info.copy(disc = it)) }
+            NumberField("Pista", info.track, Modifier.weight(1f)) { onChange(info.copy(track = it)) }
+            NumberField("Disco", info.disc, Modifier.weight(1f)) { onChange(info.copy(disc = it)) }
         }
         Spacer(Modifier.padding(6.dp))
         Note(
