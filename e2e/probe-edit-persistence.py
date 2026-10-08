@@ -178,6 +178,27 @@ def main():
         say(f"  · Track 2 otra vez → HTTP {s}{'' if s == 200 else ' · ' + str(r)[:160]}")
         say(f"  · Jellyfin devuelve ahora (Track 2): {lyrics(token, locked)}")
 
+    say("")
+    say("2c) Canción que YA tenía su .lrc en la carpeta de música (Track 1)")
+    say(f"  · Jellyfin devuelve justo después de subir: {lyrics(token, with_lrc)}")
+    s, folders = call("GET", "/Library/VirtualFolders", token)
+    music = next(f for f in folders if f.get("CollectionType") == "music")
+    opts = music.get("LibraryOptions") or {}
+    if MODE == "rw":
+        opts["SaveLyricsWithMedia"] = True
+        s, _ = call("POST", "/Library/VirtualFolders/LibraryOptions", token, body={"Id": music["ItemId"], "LibraryOptions": opts})
+        say(f"  · «Guardar letras junto a la música» activado → HTTP {s}")
+        s, r = call("POST", f"/Audio/{with_lrc}/Lyrics", token, params={"fileName": "01 Track 1.lrc"}, raw=LRC, ctype="text/plain")
+        say(f"  · Subida otra vez → HTTP {s}{'' if s == 200 else ' · ' + str(r)[:160]}")
+        with open(os.path.join(MEDIA, "01 Track 1.lrc"), encoding="utf-8") as f:
+            say(f"  · El .lrc de la carpeta de música empieza ahora por: {f.readline().strip()!r}")
+    else:
+        s, r = call("DELETE", f"/Audio/{with_lrc}/Lyrics", token)
+        say(f"  · Borrar la letra existente (carpeta de solo lectura) → HTTP {s}{'' if s < 300 else ' · ' + str(r)[:160]}")
+        s, r = call("POST", f"/Audio/{with_lrc}/Lyrics", token, params={"fileName": "01 Track 1.lrc"}, raw=LRC, ctype="text/plain")
+        say(f"  · Subida otra vez → HTTP {s}")
+    say(f"  · Jellyfin devuelve ahora (Track 1): {lyrics(token, with_lrc)}")
+
     before = {"bloqueada": snapshot(token, uid, locked), "control": snapshot(token, uid, control)}
 
     def check(stage):
