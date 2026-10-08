@@ -1,0 +1,29 @@
+name: M4A probe (Jellyfin only)
+
+# Manual check: which .m4a/.mp4 songs (AAC, ALAC, E-AC-3 as in Dolby Atmos, with cover art,
+# fragmented…) a real Jellyfin indexes as songs. No emulator, no app.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg socat
+
+      - name: Start Jellyfin with a test library
+        run: ./e2e/setup-jellyfin.sh > jellyfin-setup.log 2>&1 || (tail -50 jellyfin-setup.log; exit 1)
+
+      - name: Index .m4a files
+        run: python3 e2e/probe-m4a.py
+
+      - name: Jellyfin log (tail)
+        if: always()
+        run: docker logs jellyfin 2>&1 | grep -iE "m4a|mp4|ffprobe|probe|error|warn" | tail -60 || true
