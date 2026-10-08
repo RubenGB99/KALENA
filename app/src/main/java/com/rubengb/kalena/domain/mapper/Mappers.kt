@@ -99,6 +99,7 @@ fun UserDto.toProfile(): UserProfile = UserProfile(
     imageTag = primaryImageTag,
     isAdministrator = policy?.isAdministrator ?: false,
     lastLogin = lastLoginDate,
+    canManageLyrics = policy?.isAdministrator == true || policy?.enableLyricManagement == true,
 )
 
 /**

@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.8.0 — Editar canciones y letras
+- **Editar desde los tres puntos:** «Editar información y letra» deja cambiar el título, los
+  artistas, el álbum, el género, el año y los números de pista y disco, y la letra tal cual viene,
+  con sus tiempos: línea a línea, marcando el momento mientras suena la canción, o como texto.
+- **Se guarda en Jellyfin:** el cambio se ve en todas las apps y ningún escaneo lo deshace. El
+  archivo de música no se toca y siempre se puede recuperar lo original.
+- **Quién puede:** los administradores de Jellyfin, todo; quien tenga el permiso «Gestionar
+  letras», solo la letra.
+
 ### 2.7.0 — Tu nota: iconos nuevos, ondas al identificar y nombres de dispositivos
 - **Iconos de la barra:** Inicio, Playlists y Biblioteca son ahora de la misma familia, en línea, y
   se rellenan en verde en la pantalla en la que estás.

@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.8.0",
+      "date": "2026-10-08",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Editar canciones: en los tres puntos de una canción, «Editar información y letra» permite cambiar título, artistas, artista del álbum, álbum, género, año y números de pista y disco, y la letra tal cual viene, con sus tiempos (línea a línea, marcando el momento mientras suena, ±0,1 s, mover toda la letra, o como texto LRC con los tiempos por palabra)"
+        },
+        {
+          "type": "novedad",
+          "text": "Los cambios se guardan en tu Jellyfin, así que se ven en todas las apps, y la canción queda bloqueada para que ningún escaneo los deshaga (ni «Reemplazar todos los metadatos»). El archivo de audio no se toca y siempre puedes recuperar lo original"
+        },
+        {
+          "type": "mejora",
+          "text": "Solo aparece para quien puede editar en Jellyfin: los administradores, todo; quien tenga el permiso «Gestionar letras», la letra. No está en el modo Coche"
+        }
+      ]
+    },
+    {
       "version": "2.7.0",
       "date": "2026-10-07",
       "changes": [

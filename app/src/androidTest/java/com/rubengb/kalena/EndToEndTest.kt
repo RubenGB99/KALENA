@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.swipeDown
@@ -706,6 +707,77 @@ class EndToEndTest {
             Thread.sleep(4_000)
             waitFor("kalena resumes after the recap", 20_000) { container.player.state.value.let { it.connected && it.isPlaying } }
             Log.i("SonoraE2E", "recap music: kalena resumed after the recap = true")
+        }
+
+        // ---- «Editar»: details and lyrics saved in Jellyfin survive every kind of scan
+        step("song editor")
+        run {
+            val editor = container.songEditor
+            val http = okhttp3.OkHttpClient()
+            val auth = "MediaBrowser Client=\"e2e\", Device=\"e2e-editor\", DeviceId=\"e2e-editor-1\", Version=\"1\""
+            fun call(method: String, path: String, token: String? = null, body: String? = null): String {
+                val request = okhttp3.Request.Builder().url(lan.trimEnd('/') + path)
+                    .header("Authorization", auth + (token?.let { ", Token=\"$it\"" } ?: ""))
+                    .method(method, if (method == "POST") (body ?: "").toRequestBody("application/json".toMediaType()) else null)
+                    .build()
+                http.newCall(request).execute().use { r -> return r.body?.string().orEmpty() }
+            }
+            val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            val token = (json.parseToJsonElement(call("POST", "/Users/AuthenticateByName", body = """{"Username":"tester","Pw":"sonora-e2e"}""")) as kotlinx.serialization.json.JsonObject)["AccessToken"]!!
+                .let { (it as kotlinx.serialization.json.JsonPrimitive).content }
+            val track2 = runBlocking { container.library.search("Track 2").songs.first { it.title == "Track 2" } }
+            val permissions = runBlocking { editor.permissions() }
+            Log.i("SonoraE2E", "song editor: permissions = $permissions")
+            assertTrue("administrator may edit", permissions.info && permissions.lyrics)
+            val original = (runBlocking { editor.info(track2.id) } as Outcome.Success).value
+            val edited = original.copy(title = "Track 2 (editada)", genres = listOf("Rock"), year = 1999)
+            assertTrue("details saved", runBlocking { editor.saveInfo(track2.id, original, edited) } is Outcome.Success)
+            val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n[00:05.00]Segunda línea\n"
+            val newLyrics = com.rubengb.kalena.data.repository.LrcParser.parse(lrc, "Jellyfin")!!
+            val saved = runBlocking { editor.saveLyrics(track2, newLyrics, editor.currentLyrics(track2)) }
+            Log.i("SonoraE2E", "song editor: lyrics save = $saved")
+            assertEquals(com.rubengb.kalena.data.edit.LyricsSaveResult.Saved, saved)
+
+            fun check(stage: String) {
+                val info = (runBlocking { editor.info(track2.id) } as Outcome.Success).value
+                container.lyrics.invalidate(track2.id)
+                val lyrics = (runBlocking { container.lyrics.lyricsFor(track2) } as? LyricsResult.Found)?.lyrics
+                val ok = info.title == edited.title && info.year == 1999 && lyrics?.lines?.firstOrNull()?.text == "Letra editada en Kalena"
+                Log.i("SonoraE2E", "song editor: after $stage → title «${info.title}», year ${info.year}, lyrics «${lyrics?.lines?.firstOrNull()?.text}» (${lyrics?.sync}) = $ok")
+                assertTrue("edit survives $stage", ok)
+            }
+            check("saving")
+            call("POST", "/Library/Refresh", token)
+            Thread.sleep(25_000)
+            check("a library scan")
+            call("POST", "/Items/${track2.id}/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=Default&replaceAllMetadata=true&replaceAllImages=false", token)
+            Thread.sleep(20_000)
+            check("«reemplazar todos los metadatos»")
+
+            ui("song editor screens") {
+                compose.onAllNodesWithContentDescription("Biblioteca")[0].performClick()
+                compose.waitUntil(30_000) { compose.onAllNodesWithText("Test Album").fetchSemanticsNodes().isNotEmpty() }
+                compose.onAllNodesWithText("Test Album")[0].performClick()
+                compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("Más opciones para Track 2 (editada)").fetchSemanticsNodes().isNotEmpty() }
+                compose.onAllNodesWithContentDescription("Más opciones para Track 2 (editada)")[0].performClick()
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("Editar información y letra").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23_song_menu_edit")
+                compose.onNodeWithText("Editar información y letra").performClick()
+                compose.waitUntil(20_000) { compose.onAllNodesWithTag("edit_title").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23b_song_editor_info")
+                compose.onNodeWithTag("edit_tab_lyrics").performClick()
+                compose.waitUntil(20_000) { compose.onAllNodesWithText("Mover toda la letra").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23c_song_editor_lyrics")
+                compose.onNodeWithTag("edit_lyrics_mode").performClick()
+                screenshot("23d_song_editor_lrc")
+                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("song_editor").fetchSemanticsNodes().isEmpty() }
+            }
+
+            // Back as it was, for the other tests.
+            assertTrue("details restored", runBlocking { editor.restoreInfo(track2.id) } is Outcome.Success)
+            assertEquals(com.rubengb.kalena.data.edit.LyricsSaveResult.Saved, runBlocking { editor.restoreLyrics(track2) })
+            Log.i("SonoraE2E", "song editor: restored = ${(runBlocking { editor.info(track2.id) } as Outcome.Success).value.title}")
         }
 
         // ---- Logout

@@ -91,6 +91,26 @@ class LyricsRepository(
         offlineStore?.remove(songId)
     }
 
+    /** Edited lyrics of [songId]: shown at once, and kept wherever the old ones were saved. */
+    suspend fun replace(songId: String, lyrics: Lyrics) {
+        memory.put(songId, LyricsResult.Found(lyrics))
+        if (offlineStore?.contains(songId) == true) offlineStore.put(songId, Lyrics.serializer(), lyrics)
+        if (cacheEnabled && cacheStore != null) cacheStore.put(songId, Lyrics.serializer(), lyrics)
+    }
+
+    /** Forgets every saved copy of the lyrics of [songId] (they are read from Jellyfin again). */
+    suspend fun forget(songId: String) {
+        memory.remove(songId)
+        cacheStore?.remove(songId)
+        if (offlineStore?.contains(songId) == true) offlineStore.remove(songId)
+    }
+
+    /**
+     * Set by [com.rubengb.kalena.data.edit.SongEditor]: lyrics fresh from Jellyfin go through it,
+     * so edited lyrics that something put back to the original are restored.
+     */
+    var reconcile: (suspend (songId: String, fetched: Lyrics?) -> Lyrics?)? = null
+
     fun invalidate(songId: String? = null) {
         if (songId == null) memory.evictAll() else memory.remove(songId)
     }
@@ -106,9 +126,13 @@ class LyricsRepository(
         (cacheStore?.usage() ?: (0 to 0L)) to (offlineStore?.usage() ?: (0 to 0L))
 
     private suspend fun fromJellyfin(song: Song): LyricsResult {
-        if (song.hasLyrics == false) return LyricsResult.NotFound
+        val check = reconcile
+        if (song.hasLyrics == false && check == null) return LyricsResult.NotFound
         return try {
-            Lyrics.fromJellyfin(api.lyrics(song.id))?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
+            // With edits possible, a song listed without lyrics is still asked (it may have just got them).
+            val fetched = fetchJellyfin(song.id)
+            val shown = check?.invoke(song.id, fetched) ?: fetched
+            shown?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
@@ -116,6 +140,12 @@ class LyricsRepository(
         } catch (e: Exception) {
             LyricsResult.Error(AppError.from(e))
         }
+    }
+
+    private suspend fun fetchJellyfin(songId: String): Lyrics? = try {
+        Lyrics.fromJellyfin(api.lyrics(songId))
+    } catch (e: HttpException) {
+        if (e.code() == 404) null else throw e
     }
 
     private suspend fun fromLrcLib(song: Song): LyricsResult? = withContext(Dispatchers.IO) {

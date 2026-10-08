@@ -18,3 +18,4 @@ keystore.properties
 .env
 .env.*
 google-services.json
+__pycache__/

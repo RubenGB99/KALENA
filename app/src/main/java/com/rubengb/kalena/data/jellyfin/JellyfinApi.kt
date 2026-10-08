@@ -153,6 +153,22 @@ interface JellyfinApi {
     @GET("Audio/{id}/Lyrics")
     suspend fun lyrics(@Path("id") id: String): LyricDto
 
+    // ---- Editing a song (administrators; lyrics also with «Gestionar letras») ----
+
+    /** The whole item as Jellyfin has it, to send it back changed (it replaces every field). */
+    @GET("Items/{id}")
+    suspend fun itemJson(@Path("id") id: String, @Query("userId") userId: String): kotlinx.serialization.json.JsonObject
+
+    @POST("Items/{id}")
+    suspend fun updateItem(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): Response<Unit>
+
+    /** Body: the lyrics file (LRC or plain text). Jellyfin keeps it as the song's lyrics. */
+    @DELETE("Audio/{id}/Lyrics")
+    suspend fun deleteLyrics(@Path("id") id: String): Response<Unit>
+
+    @POST("Audio/{id}/Lyrics")
+    suspend fun uploadLyrics(@Path("id") id: String, @Query("fileName") fileName: String, @Body lyrics: RequestBody): Response<Unit>
+
     // ---- Playstate ----
 
     @POST("Sessions/Playing")

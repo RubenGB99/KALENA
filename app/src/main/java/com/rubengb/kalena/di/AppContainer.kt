@@ -123,6 +123,10 @@ class AppContainer(private val app: Application) {
         offlineStore = JsonDiskCache(File(app.filesDir, "offline/lyrics"), json),
     )
     val users = UserRepository(app, api, sessionManager, settings, cache)
+    /** «Editar» in a song's menu: details and lyrics saved in Jellyfin. */
+    val songEditor = com.rubengb.kalena.data.edit.SongEditor(api, sessionManager, lyrics, json).also { editor ->
+        lyrics.reconcile = editor::reconcileLyrics
+    }
 
     val sync = SyncManager(appScope, httpClient, json, sessionManager, endpoints, favorites) {
         library.invalidate()

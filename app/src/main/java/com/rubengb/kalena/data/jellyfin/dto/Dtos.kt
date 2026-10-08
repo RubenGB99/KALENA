@@ -46,6 +46,7 @@ data class UserDto(
 @Serializable
 data class UserPolicyDto(
     @SerialName("IsAdministrator") val isAdministrator: Boolean = false,
+    @SerialName("EnableLyricManagement") val enableLyricManagement: Boolean = false,
 )
 
 @Serializable

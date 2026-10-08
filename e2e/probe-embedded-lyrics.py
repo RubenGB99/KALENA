@@ -25,6 +25,8 @@ FILES = [
     ("Embedded FLAC", "01 Embedded FLAC.flac", ["-c:a", "flac"]),
     ("Embedded MP3", "02 Embedded MP3.mp3", ["-c:a", "libmp3lame", "-id3v2_version", "3"]),
     ("Embedded M4A", "03 Embedded M4A.m4a", ["-c:a", "aac"]),
+    # Dolby Atmos music usually comes as E-AC-3 in .mp4.
+    ("Embedded MP4", "04 Embedded MP4.mp4", ["-c:a", "eac3", "-ac", "6", "-b:a", "384k"]),
 ]
 
 
@@ -95,11 +97,12 @@ def main():
             say(f"    · {title}: {win}")
 
     say("")
-    say("3b) Se bloquea la canción FLAC (como haría Kalena al guardar); M4A queda sin bloquear")
-    it = probe.item(token, uid, ids["Embedded FLAC"])
-    it["LockData"] = True
-    s, _ = call("POST", f"/Items/{ids['Embedded FLAC']}", token, body=it)
-    say(f"  · FLAC bloqueada → HTTP {s}")
+    say("3b) Se bloquean FLAC y MP4 (como haría Kalena al guardar); M4A queda sin bloquear")
+    for title in ("Embedded FLAC", "Embedded MP4"):
+        it = probe.item(token, uid, ids[title])
+        it["LockData"] = True
+        s, _ = call("POST", f"/Items/{ids[title]}", token, body=it)
+        say(f"  · {title} bloqueada → HTTP {s}")
 
     say("")
     say("4) Escaneos")

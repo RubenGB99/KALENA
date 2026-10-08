@@ -86,6 +86,8 @@ data class UserProfile(
     val imageTag: String?,
     val isAdministrator: Boolean,
     val lastLogin: String?,
+    /** May edit lyrics in Jellyfin (administrators always can). */
+    val canManageLyrics: Boolean = isAdministrator,
 )
 
 data class LibraryCounts(val songs: Int, val albums: Int, val artists: Int)
