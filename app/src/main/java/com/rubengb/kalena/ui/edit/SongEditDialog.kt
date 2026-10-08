@@ -256,18 +256,18 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                     saving = true
                     scope.launch {
                         var ok = true
-                        if (infoChanged) {
-                            when (val r = editor.saveInfo(song.id, originalInfo!!, info!!)) {
-                                is Outcome.Success -> { originalInfo = info; container.library.invalidate() }
-                                is Outcome.Failure -> { ok = false; messenger.show(r.error.message) }
-                            }
-                        }
-                        if (ok && lyricsChanged) {
+                        if (lyricsChanged) {
                             val edited = editedLyrics ?: Lyrics(emptyList(), LyricsSync.NONE, "Jellyfin")
                             when (val r = editor.saveLyrics(song, edited, originalLyrics)) {
                                 LyricsSaveResult.Saved -> originalLyrics = edited
                                 LyricsSaveResult.Shadowed -> { ok = false; shadowed = true }
                                 is LyricsSaveResult.Failed -> { ok = false; messenger.show(r.error.message) }
+                            }
+                        }
+                        if (ok && infoChanged) {
+                            when (val r = editor.saveInfo(song.id, originalInfo!!, info!!)) {
+                                is Outcome.Success -> { originalInfo = info; container.library.invalidate() }
+                                is Outcome.Failure -> { ok = false; messenger.show(r.error.message) }
                             }
                         }
                         saving = false

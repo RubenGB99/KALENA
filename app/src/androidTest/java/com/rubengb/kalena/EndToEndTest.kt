@@ -735,7 +735,12 @@ class EndToEndTest {
             val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n[00:05.00]Segunda línea\n"
             val newLyrics = com.rubengb.kalena.data.repository.LrcParser.parse(lrc, "Jellyfin")!!
             val saved = runBlocking { editor.saveLyrics(track2, newLyrics, editor.currentLyrics(track2)) }
-            Log.i("SonoraE2E", "song editor: lyrics save = $saved")
+            Log.i("SonoraE2E", "song editor: lyrics save = $saved, Jellyfin showed «${editor.lastReadBack}»")
+            if (saved != com.rubengb.kalena.data.edit.LyricsSaveResult.Saved) {
+                Thread.sleep(5_000)
+                val later = runCatching { runBlocking { container.api.lyrics(track2.id) }.lyrics.map { it.text } }
+                Log.i("SonoraE2E", "song editor: 5 s later Jellyfin shows $later")
+            }
             assertEquals(com.rubengb.kalena.data.edit.LyricsSaveResult.Saved, saved)
 
             fun check(stage: String) {

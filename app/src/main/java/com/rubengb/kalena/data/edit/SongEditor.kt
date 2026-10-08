@@ -135,8 +135,16 @@ class SongEditor(
                 keepFirst = mapOf(LYRICS_ORIGINAL + song.id to (original?.let { LrcWriter.write(it) } ?: NO_LYRICS)),
             )
             lyrics.invalidate(song.id)
-            val shown = readBack(song.id)
-            if (LrcWriter.fingerprint(shown) == LrcWriter.fingerprint(edited)) {
+            val wanted = LrcWriter.fingerprint(edited)
+            // Jellyfin may still be refreshing the song (after its details were saved, a scan…) and
+            // show the old lyrics for a moment: it is asked again, and the lyrics sent once more.
+            var shown = settled(song.id, wanted)
+            if (LrcWriter.fingerprint(shown) != wanted) {
+                upload(song.id, lrc)
+                shown = settled(song.id, wanted)
+            }
+            lastReadBack = shown?.lines?.joinToString(" / ") { it.text }
+            if (LrcWriter.fingerprint(shown) == wanted) {
                 lyrics.replace(song.id, shown ?: edited)
                 LyricsSaveResult.Saved
             } else {
@@ -214,6 +222,22 @@ class SongEditor(
         }
     }
 
+    /** What Jellyfin showed the last time lyrics were saved (for the end-to-end test's log). */
+    @Volatile
+    var lastReadBack: String? = null
+        private set
+
+    /** The lyrics Jellyfin shows, asked a few times until they are [wanted] (or it gives up). */
+    private suspend fun settled(songId: String, wanted: String): Lyrics? {
+        var shown: Lyrics? = null
+        for (wait in READ_BACK_WAITS_MS) {
+            kotlinx.coroutines.delay(wait)
+            shown = readBack(songId)
+            if (LrcWriter.fingerprint(shown) == wanted) break
+        }
+        return shown
+    }
+
     private suspend fun readBack(songId: String): Lyrics? = try {
         Lyrics.fromJellyfin(api.lyrics(songId))
     } catch (e: CancellationException) {
@@ -279,6 +303,7 @@ class SongEditor(
         private const val LYRICS_ORIGINAL = "lyrics-original:"
         /** The song had no lyrics before its first edit. */
         private const val NO_LYRICS = "\u0000"
+        private val READ_BACK_WAITS_MS = listOf(0L, 400L, 800L, 1_500L)
 
         /** The editable details of an item as Jellyfin sends it. */
         internal fun JsonObject.toInfo(): SongInfo = SongInfo(
