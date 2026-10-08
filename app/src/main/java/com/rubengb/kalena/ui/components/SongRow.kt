@@ -1,7 +1,6 @@
 package com.rubengb.kalena.ui.components
 
 import androidx.compose.animation.core.RepeatMode
-import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -23,25 +22,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -51,7 +57,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.core.formatDuration
 import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.theme.KalenaShapes
 import com.rubengb.kalena.ui.theme.Sonora
+import kotlin.math.abs
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Song row used in every list. Swipe right → add to queue, swipe left → favourite (with haptic
@@ -152,26 +161,34 @@ fun SongRow(
         return
     }
 
-    val state = rememberSwipeToDismissBoxState(
+    var rowWidth by remember { mutableIntStateOf(0) }
+    lateinit var state: SwipeToDismissBoxState
+    state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.StartToEnd -> {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onQueue?.invoke()
+            // Only a deliberate swipe counts: the row has to be let go of past the threshold. A
+            // quick flick that barely moves it (fast enough for the box to want to settle) or a
+            // scroll drifting sideways does nothing.
+            val dragged = runCatching { abs(state.requireOffset()) }.getOrDefault(0f)
+            if (rowWidth > 0 && dragged >= rowWidth * SWIPE_FRACTION) {
+                when (value) {
+                    SwipeToDismissBoxValue.StartToEnd -> onQueue?.invoke()
+                    SwipeToDismissBoxValue.EndToStart -> onToggleFavorite?.invoke()
+                    SwipeToDismissBoxValue.Settled -> Unit
                 }
-                SwipeToDismissBoxValue.EndToStart -> {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onToggleFavorite?.invoke()
-                }
-                SwipeToDismissBoxValue.Settled -> Unit
             }
             false // always snap back: these are actions, not dismissals
         },
-        positionalThreshold = { distance -> distance * 0.35f },
+        positionalThreshold = { distance -> distance * SWIPE_FRACTION },
     )
+    // A tick when the swipe goes past the point where letting go does the action.
+    LaunchedEffect(state) {
+        snapshotFlow { rowWidth > 0 && runCatching { abs(state.requireOffset()) }.getOrDefault(0f) >= rowWidth * SWIPE_FRACTION }
+            .distinctUntilChanged()
+            .collect { armed -> if (armed) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    }
     SwipeToDismissBox(
         state = state,
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { rowWidth = it.width },
         enableDismissFromStartToEnd = onQueue != null,
         enableDismissFromEndToStart = onToggleFavorite != null,
         backgroundContent = {
@@ -203,6 +220,9 @@ fun SongRow(
         },
     ) { content() }
 }
+
+/** How far (of the row's width) a song has to be swiped for «A la cola» / «Favorito». */
+private const val SWIPE_FRACTION = 0.4f
 
 private data class Quad(val a: Color, val b: ImageVector?, val c: String, val d: Alignment)
 

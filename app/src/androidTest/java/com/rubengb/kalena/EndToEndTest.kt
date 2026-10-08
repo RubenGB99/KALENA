@@ -25,6 +25,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
@@ -260,6 +262,23 @@ class EndToEndTest {
         Thread.sleep(3_000)
         assertTrue("position must advance", container.player.position.value > p0 + 1_500)
         screenshot("04_album_playing")
+        // ---- Swiping a song: a short quick flick must do nothing; only a deliberate swipe (well
+        // past the threshold) adds it to the queue.
+        step("swipe to queue")
+        val rowWidth = compose.onRoot().fetchSemanticsNode().size.width.toFloat()
+        compose.onAllNodesWithText("Track 2")[0].performTouchInput {
+            swipe(start = Offset(5f, centerY), end = Offset(5f + rowWidth * 0.12f, centerY), durationMillis = 60)
+        }
+        compose.waitForIdle()
+        Thread.sleep(1_500)
+        assertEquals("a short flick must not add to the queue", 3, container.player.state.value.queue.size)
+        compose.onAllNodesWithText("Track 2")[0].performTouchInput {
+            swipe(start = Offset(5f, centerY), end = Offset(5f + rowWidth * 0.7f, centerY), durationMillis = 500)
+        }
+        waitFor("deliberate swipe adds to the queue", 10_000) { container.player.state.value.queue.size == 4 }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { container.player.removeAt(3) }
+        waitFor("queue back to the album", 10_000) { container.player.state.value.queue.size == 3 }
+        Log.i("SonoraE2E", "swipe: flick ignored, deliberate swipe queued")
         // ---- Identificar canción (AudD test phase): open it, save a dummy token and run one
         // attempt. AudD rejects the dummy token (no credit used); the app must show an error,
         // never close.
