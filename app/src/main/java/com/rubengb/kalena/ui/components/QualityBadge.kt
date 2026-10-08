@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,12 +52,17 @@ fun QualityBadge(
     ) {
         if (label == AudioQualityFormatter.DOLBY_ATMOS) {
             // The Dolby Atmos logo in place of the words, as tall as the text of other badges.
+            // Centred on its letters: the tail of the «y» hangs below them, so the logo is moved
+            // down by half of it to sit in the middle of the pill.
             Box(Modifier.height(16.dp), contentAlignment = Alignment.Center) {
                 Icon(
                     painterResource(R.drawable.ic_dolby_atmos),
                     contentDescription = "Dolby Atmos",
                     tint = color,
-                    modifier = Modifier.height(12.dp).width(12.dp * ATMOS_ASPECT),
+                    modifier = Modifier
+                        .offset(y = ATMOS_HEIGHT * ATMOS_DESCENDER / 2)
+                        .height(ATMOS_HEIGHT)
+                        .width(ATMOS_HEIGHT * ATMOS_ASPECT),
                 )
             }
             return@Row
@@ -67,5 +73,10 @@ fun QualityBadge(
     }
 }
 
+private val ATMOS_HEIGHT = 12.dp
+
 /** Width / height of the Dolby Atmos logo (its drawable's viewport). */
 private const val ATMOS_ASPECT = 3778f / 537f
+
+/** Part of the logo's height below the letters (the tail of the «y»: rows 413–537 of 537). */
+private const val ATMOS_DESCENDER = 124f / 537f
