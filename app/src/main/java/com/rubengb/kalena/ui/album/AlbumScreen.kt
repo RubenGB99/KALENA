@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.rubengb.kalena.ui.components.withPages
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +122,15 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             val colors = rememberArtworkColors(album.artwork)
             val albumFavorite = rememberIsFavorite(album.id, album.isFavorite)
             val context = PlaybackContext(ContextType.ALBUM, album.id, album.title)
+            var pickArtists by remember { mutableStateOf(false) }
+            if (pickArtists) {
+                com.rubengb.kalena.ui.components.ArtistPickerSheet(
+                    album.artists,
+                    onPick = { id -> pickArtists = false; navigator.openArtist(id) },
+                    onDismiss = { pickArtists = false },
+                )
+            }
+            val withPages = album.artists.withPages()
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
                 item(key = "hero") {
                     DetailHero(
@@ -136,7 +146,12 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             album.durationMs?.let { formatLongDuration(it) },
                         ).joinToString(" · "),
                         onBack = if (showBack) navigator::back else null,
-                        onSubtitleClick = album.artists.firstOrNull { it.id != null }?.id?.let { id -> { navigator.openArtist(id) } },
+                        // Several artists: choose which one (as in Spotify).
+                        onSubtitleClick = when {
+                            withPages.size > 1 -> { { pickArtists = true } }
+                            withPages.size == 1 -> { { navigator.openArtist(withPages.first().id!!) } }
+                            else -> null
+                        },
                         placeholderIcon = Icons.Rounded.Album,
                         badges = {
                             detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }

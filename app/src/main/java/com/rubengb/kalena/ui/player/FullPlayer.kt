@@ -626,15 +626,13 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                             .basicMarquee()
                             .clickable(role = Role.Button, onClickLabel = "Ver canción") { navigator.openSong(s.id) },
                     )
-                    Text(
-                        s.artistLine,
+                    // Each artist's name opens their own page (as in Spotify).
+                    com.rubengb.kalena.ui.components.ArtistLinksText(
+                        artists = s.artists,
+                        fallback = s.artistLine,
                         style = MaterialTheme.typography.titleMedium,
                         color = Color.White.copy(alpha = 0.75f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable(enabled = s.primaryArtist?.id != null, role = Role.Button, onClickLabel = "Ir al artista") {
-                            s.primaryArtist?.id?.let { navigator.openArtist(it) }
-                        },
+                        onArtist = { navigator.openArtist(it) },
                     )
                 }
             }

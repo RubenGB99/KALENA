@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.rubengb.kalena.ui.components.withPages
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -124,6 +125,15 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                     is LyricsResult.Error -> r.error.message
                 }
             }
+            var pickArtists by remember { mutableStateOf(false) }
+            if (pickArtists) {
+                com.rubengb.kalena.ui.components.ArtistPickerSheet(
+                    song.artists,
+                    onPick = { id -> pickArtists = false; navigator.openArtist(id) },
+                    onDismiss = { pickArtists = false },
+                )
+            }
+            val withPages = song.artists.withPages()
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
                 item(key = "hero") {
                     DetailHero(
@@ -133,7 +143,12 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                         subtitle = song.artistLine,
                         meta = listOfNotNull(song.album, song.year?.toString(), formatDuration(song.durationMs)).joinToString(" · "),
                         onBack = navigator::back,
-                        onSubtitleClick = song.primaryArtist?.id?.let { id -> { navigator.openArtist(id) } },
+                        // Several artists: choose which one (as in Spotify).
+                        onSubtitleClick = when {
+                            withPages.size > 1 -> { { pickArtists = true } }
+                            withPages.size == 1 -> { { navigator.openArtist(withPages.first().id!!) } }
+                            else -> null
+                        },
                         badges = {
                             AudioQualityFormatter.compactLabel(detail.file, null)?.let { QualityBadge(it, tint = Color.White.copy(alpha = 0.85f)) }
                         },

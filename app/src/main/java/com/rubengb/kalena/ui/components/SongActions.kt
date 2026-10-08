@@ -89,6 +89,7 @@ fun SongActionsSheet(
     val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
     var showPlaylistPicker by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
+    var showArtists by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
@@ -99,6 +100,10 @@ fun SongActionsSheet(
 
     if (showPlaylistPicker) {
         AddToPlaylistSheet(songIds = listOf(song.id), onDismiss = { showPlaylistPicker = false; onDismiss() })
+        return
+    }
+    if (showArtists) {
+        ArtistPickerSheet(song.artists, onPick = { id -> showArtists = false; onDismiss(); navigator.openArtist(id) }, onDismiss = { showArtists = false; onDismiss() })
         return
     }
     if (showEditor) {
@@ -178,10 +183,12 @@ fun SongActionsSheet(
                     navigator.openAlbum(albumId)
                 }
             }
-            song.primaryArtist?.id?.let { artistId ->
-                SheetAction(Icons.Rounded.Person, "Ir al artista") {
+            val withPages = song.artists.withPages()
+            when {
+                withPages.size > 1 -> SheetAction(Icons.Rounded.Person, "Ir a los artistas") { showArtists = true }
+                withPages.size == 1 -> SheetAction(Icons.Rounded.Person, "Ir al artista") {
                     onDismiss()
-                    navigator.openArtist(artistId)
+                    navigator.openArtist(withPages.first().id!!)
                 }
             }
             if (canEdit) {

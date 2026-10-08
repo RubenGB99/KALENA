@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.8.1 — Cada artista a su página
+- **Como en Spotify:** en una canción con varios artistas, tocar el nombre de cualquiera en el
+  reproductor abre su página, no solo la del primero. En los tres puntos y en las fichas de canción
+  y álbum, «Ir a los artistas» deja elegir a cuál ir.
+
 ### 2.8.0 — Editar canciones y letras
 - **Editar desde los tres puntos:** «Editar información y letra» deja cambiar el título, los
   artistas, el álbum, el género, el año y los números de pista y disco, y la letra tal cual viene,
