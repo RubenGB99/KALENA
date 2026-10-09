@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.9.5 — La IA acierta más
+- **Menos adelantos:** si la IA pone una palabra antes de que se cante, ahora la lleva a donde
+  empieza la voz de verdad.
+- **Números:** si la letra tiene números con cifras («2020»), la IA los entiende como se cantan.
+- **Consejos:** en la tarjeta de la IA hay unos consejos para escribir la letra y que acierte más.
+
 ### 2.9.1 — La IA ya no calienta tanto el móvil
 - **Sincronizar palabras con IA, más fresca:** usa menos el procesador y, si el móvil se calienta,
   descansa un momento antes de seguir (la notificación lo indica). El resultado es el mismo; solo

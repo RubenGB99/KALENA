@@ -3,6 +3,7 @@ package com.rubengb.kalena.lyricsai
 import com.rubengb.kalena.domain.model.LyricCue
 import com.rubengb.kalena.domain.model.LyricLine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,8 +47,39 @@ class LyricsAiTest {
     @Test
     fun tokensAndBackingWords() {
         val words = splitWords("¿Qué pasa? (oh, oh) Canción I’m Ñandú 2")
-        assertEquals(listOf("que", "pasa", "oh", "oh", "cancion", "i'm", "nandu", ""), words.map { it.tokens })
+        assertEquals(listOf("que", "pasa", "oh", "oh", "cancion", "i'm", "nandu", "dos"), words.map { it.tokens })
         assertEquals(listOf(false, false, true, true, false, false, false, false), words.map { it.backing })
+    }
+
+    @Test
+    fun numbersAreSaidAsTheyAreSung() {
+        assertEquals("dos mil veinte", Numbers.spanish(2020))
+        assertEquals("mil novecientos noventa y nueve", Numbers.spanish(1999))
+        assertEquals("cien", Numbers.spanish(100))
+        assertEquals("ciento uno", Numbers.spanish(101))
+        assertEquals("veintiun mil", Numbers.spanish(21_000))
+        assertEquals("un millon doscientos mil", Numbers.spanish(1_200_000))
+        assertEquals("dosmilveinte", toTokens("2020"))
+        assertEquals("twentytwenty", toTokens("2020", english = true))
+        assertEquals("nineteenninetynine", toTokens("1999", english = true))
+        assertEquals("twothousandfive", toTokens("2005", english = true))
+        assertEquals("cien", toTokens("100"))
+        assertEquals("dosxdos", toTokens("2x2"))
+        assertTrue(Numbers.isEnglish(listOf("I love you baby", "and the night is mine")))
+        assertFalse(Numbers.isEnglish(listOf("Te quiero con todo mi amor", "y no me importa nada")))
+    }
+
+    @Test
+    fun skipSilenceMovesAnEarlyStartToTheVoice() {
+        // Silence (−80 dB) until 1,6 s, voice (−10 dB) until 2,4 s; 10 ms per value.
+        val e = DoubleArray(300) { i -> if (i in 160 until 240) -10.0 else -80.0 }
+        assertEquals(1_600, Ctc.skipSilence(1_000, 2_300, e))
+        // The voice already sounds where the AI put it: unchanged.
+        assertEquals(1_650, Ctc.skipSilence(1_650, 2_300, e))
+        // Continuous voice: unchanged.
+        assertEquals(1_000, Ctc.skipSilence(1_000, 2_300, DoubleArray(300) { -10.0 }))
+        // Never leaves the word without room: at most 60 ms before its end.
+        assertEquals(1_560, Ctc.skipSilence(1_000, 1_620, e))
     }
 
     @Test

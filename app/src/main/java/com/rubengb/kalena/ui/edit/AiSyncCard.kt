@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.edit
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (List<LyricLine>) ->
     val state by flow.collectAsState(initial = AiSyncState.Idle)
     val models by ai.models.state.collectAsState()
     var asking by remember { mutableStateOf(false) }
+    var tips by remember { mutableStateOf(false) }
     val hasLyrics = lines.any { it.text.isNotBlank() }
 
     Column(
@@ -104,12 +106,28 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (List<LyricLine>) ->
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textSecondary,
                 )
-                TextButton(
-                    onClick = { if (models is AiModelsState.Ready) ai.start(song.id, song.title, lines) else asking = true },
-                    enabled = hasLyrics,
-                    modifier = Modifier.testTag("ai_sync_start"),
-                ) {
-                    Text(if (hasLyrics) "Sincronizar" else "Escribe primero la letra", color = if (hasLyrics) Sonora.colors.accent else Sonora.colors.textTertiary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = { if (models is AiModelsState.Ready) ai.start(song.id, song.title, lines) else asking = true },
+                        enabled = hasLyrics,
+                        modifier = Modifier.testTag("ai_sync_start"),
+                    ) {
+                        Text(if (hasLyrics) "Sincronizar" else "Escribe primero la letra", color = if (hasLyrics) Sonora.colors.accent else Sonora.colors.textTertiary)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { tips = !tips }, modifier = Modifier.testTag("ai_sync_tips")) {
+                        Text(if (tips) "Ocultar consejos" else "Consejos", color = Sonora.colors.textSecondary)
+                    }
+                }
+                AnimatedVisibility(tips) {
+                    Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp)) {
+                        TIPS.forEach { tip ->
+                            Row(Modifier.padding(vertical = 3.dp)) {
+                                Text("•", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.accent, modifier = Modifier.width(14.dp))
+                                Text(tip, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -138,6 +156,14 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (List<LyricLine>) ->
         )
     }
 }
+
+/** How to write the lyric so the AI places every word well. */
+private val TIPS = listOf(
+    "Escríbela tal y como se canta: los estribillos enteros cada vez que suenan, sin «(x2)», «[Estribillo]» ni «Verso 1».",
+    "Los coros, entre paréntesis. Los «oh», «yeah» o «eh» del cantante, escríbelos si se oyen claros.",
+    "Las palabras como se pronuncian: «pa'» o «na'» si es lo que dice.",
+    "Si la letra ya tiene tiempos por línea, la IA los usa como guía y acierta más. Puedes marcarlos reproduciéndola arriba.",
+)
 
 internal fun formatSize(bytes: Long): String =
     if (bytes >= 1_000_000_000) String.format(java.util.Locale("es", "ES"), "%.1f GB", bytes / 1e9)

@@ -11,7 +11,7 @@ class AiWord(
     val startChar: Int,
     val endChar: Int,
     val backing: Boolean,
-    /** Letters the alignment model knows («¿Qué?» -> «que»); empty for «2» or «—». */
+    /** Letters the alignment model knows («¿Qué?» -> «que», «2» -> «dos»); empty for «—». */
     val tokens: String,
 ) {
     var startMs: Int? = null
@@ -25,8 +25,10 @@ class AiLine(
     val startMs: Int?,
     /** The line already had word times (kept when the AI is not sure of it). */
     val hadWordTimes: Boolean = false,
+    /** The lyric is in English (numbers written with digits are said in English). */
+    val english: Boolean = false,
 ) {
-    val words: List<AiWord> = splitWords(text)
+    val words: List<AiWord> = splitWords(text, english)
     var confidence: Double = 0.0
     /** The AI gave it word times. */
     var timed: Boolean = false
@@ -34,7 +36,7 @@ class AiLine(
     val leadWords: List<AiWord> get() = words.filter { !it.backing && it.tokens.isNotEmpty() }
     val backingWords: List<AiWord> get() = words.filter { it.backing && it.tokens.isNotEmpty() }
 
-    fun copy(): AiLine = AiLine(text, startMs, hadWordTimes).also { c ->
+    fun copy(): AiLine = AiLine(text, startMs, hadWordTimes, english).also { c ->
         c.confidence = confidence
         c.timed = timed
         words.forEachIndexed { i, w ->
@@ -60,8 +62,8 @@ class AiLine(
 private const val ALIGN_CHARS = "abcdefghijklmnopqrstuvwxyz'"
 
 /** «Canción» -> «cancion», «¿Qué?» -> «que», «I’m» -> «i'm». */
-fun toTokens(word: String): String {
-    val text = Normalizer.normalize(word, Normalizer.Form.NFKC).replace('’', '\'').replace('`', '\'')
+fun toTokens(word: String, english: Boolean = false): String {
+    val text = Normalizer.normalize(Numbers.spell(word, english), Normalizer.Form.NFKC).replace('’', '\'').replace('`', '\'')
     val ascii = Normalizer.normalize(text, Normalizer.Form.NFKD)
         .replace(Regex("\\p{M}+"), "")
         .replace("ß", "ss").replace("æ", "ae").replace("Æ", "ae").replace("ø", "o").replace("Ø", "o")
@@ -71,7 +73,7 @@ fun toTokens(word: String): String {
 }
 
 /** Words of a line, marking the ones between brackets (the backing vocals). */
-fun splitWords(text: String): List<AiWord> {
+fun splitWords(text: String, english: Boolean = false): List<AiWord> {
     val words = ArrayList<AiWord>()
     var depth = 0
     for (m in Regex("\\S+").findAll(text)) {
@@ -80,7 +82,7 @@ fun splitWords(text: String): List<AiWord> {
         val closes = raw.count { it == ')' || it == ']' }
         val backing = depth > 0 || opens > 0
         depth = maxOf(0, depth + opens - closes)
-        words += AiWord(raw, m.range.first, m.range.last + 1, backing, toTokens(raw))
+        words += AiWord(raw, m.range.first, m.range.last + 1, backing, toTokens(raw, english))
     }
     return words
 }

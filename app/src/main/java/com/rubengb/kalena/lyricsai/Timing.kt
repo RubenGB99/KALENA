@@ -69,7 +69,9 @@ object Timing {
     fun apply(pairs: List<Pair<AiWord, Ctc.WordTiming>>, voice: Voice, earliestMs: Int) {
         var prev = earliestMs
         for ((word, t) in pairs) {
-            var start = Ctc.refineStart(t.startMs, voice.energy, earliestMs = prev)
+            // First out of the silence if the AI went early; then the fine adjustment to the onset.
+            var start = Ctc.skipSilence(t.startMs, t.endMs, voice.energy)
+            start = Ctc.refineStart(start, voice.energy, earliestMs = prev)
             start = max(start, prev)
             val end = max(t.endMs, start + MIN_WORD_MS)
             word.startMs = start

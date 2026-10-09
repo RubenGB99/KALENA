@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.9.5",
+      "date": "2026-10-09",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Sincronizar palabras con IA, más precisa: si la IA pone una palabra antes de que se cante (en silencio), la lleva a donde la voz empieza de verdad; las palabras que ya estaban bien no cambian"
+        },
+        {
+          "type": "mejora",
+          "text": "Los números escritos con cifras («2020») ya se sincronizan: la IA los lee como se cantan («dos mil veinte», o en inglés si la letra está en inglés)"
+        },
+        {
+          "type": "novedad",
+          "text": "«Consejos» en la tarjeta de la IA: cómo escribir la letra para que acierte más (estribillos enteros, coros entre paréntesis, palabras como se pronuncian y tiempos por línea como guía)"
+        }
+      ]
+    },
+    {
       "version": "2.9.1",
       "date": "2026-10-09",
       "changes": [

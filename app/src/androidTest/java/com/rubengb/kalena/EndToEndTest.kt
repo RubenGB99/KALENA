@@ -830,6 +830,9 @@ class EndToEndTest {
                 }
                 screenshot("23g_ai_download")
                 compose.onNodeWithText("Ahora no").performClick()
+                compose.onNodeWithTag("ai_sync_tips").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("Ocultar consejos").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23g2_ai_tips")
                 val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n" +
                     "[00:05.00]<00:05.00>Segunda <00:05.70>línea\n"
                 container.lyricsAi.saveResult(

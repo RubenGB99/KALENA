@@ -153,6 +153,38 @@ object Ctc {
         return startMs
     }
 
+    /**
+     * If the AI put the start of a word where the voice is still silent, moves it to where the
+     * voice really starts (within the word). Only when the start is clearly silent: its first
+     * 30 ms are under 40 % (in dB) between the silence and the word's peak, with at least 15 dB
+     * between them. If the voice already sounds there, nothing changes (Kalena Letras' skip_silence).
+     */
+    fun skipSilence(
+        startMs: Int, endMs: Int, energy: DoubleArray, hopMs: Int = ENERGY_HOP_MS,
+        minRiseDb: Double = 15.0, minShiftMs: Int = 60, minWordMs: Int = 60,
+    ): Int {
+        val i0 = startMs / hopMs
+        val i1 = min(energy.size, endMs / hopMs)
+        if (i1 - i0 < 4) return startMs
+        var peak = -Double.MAX_VALUE
+        var floor = Double.MAX_VALUE
+        for (i in i0 until i1) {
+            peak = max(peak, energy[i])
+            floor = min(floor, energy[i])
+        }
+        if (peak - floor < minRiseDb) return startMs
+        val threshold = floor + 0.4 * (peak - floor)
+        if ((energy[i0] + energy[i0 + 1] + energy[i0 + 2]) / 3 >= threshold) return startMs
+        for (i in i0 until i1 - 1) {
+            if (energy[i] >= threshold && energy[i + 1] >= threshold) {
+                val new = i * hopMs
+                if (new - startMs < minShiftMs) return startMs
+                return min(new, max(startMs, endMs - minWordMs))
+            }
+        }
+        return startMs
+    }
+
     /** Python's int(x) for the window arithmetic (towards zero for these positive values, floor otherwise). */
     private fun floorDiv(a: Int, b: Int): Int = Math.floorDiv(a, b).let { if (a < 0) (a.toDouble() / b).toInt() else it }
 

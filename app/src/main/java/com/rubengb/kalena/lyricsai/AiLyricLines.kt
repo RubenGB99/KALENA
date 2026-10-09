@@ -6,8 +6,10 @@ import com.rubengb.kalena.domain.model.LyricLine
 /** Between Kalena's lyric lines and the AI's. */
 object AiLyricLines {
     /** Kalena's lines -> lines for the AI (the ones that already had word times are marked). */
-    fun toAiLines(lines: List<LyricLine>): List<AiLine> =
-        lines.map { AiLine(it.text, it.startMs?.toInt(), hadWordTimes = it.cues.size >= 2) }
+    fun toAiLines(lines: List<LyricLine>): List<AiLine> {
+        val english = Numbers.isEnglish(lines.map { it.text })
+        return lines.map { AiLine(it.text, it.startMs?.toInt(), hadWordTimes = it.cues.size >= 2, english = english) }
+    }
 
     /**
      * The AI's result back as Kalena's lines: word times for the lines it was sure of; the
