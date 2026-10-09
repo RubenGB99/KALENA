@@ -2,8 +2,12 @@ package com.rubengb.kalena.ui.player
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.Role
 import com.rubengb.kalena.ui.components.PlayPauseIcon
 import com.rubengb.kalena.ui.components.ShuffleIcon
 import com.rubengb.kalena.ui.components.SkipIcon
@@ -156,6 +160,9 @@ fun SeekBar(
     }
 }
 
+/** The play/pause circle while it is pressed: white darkened about a quarter. */
+private val PressedPlayColor = Color(0xFFBDBABC)
+
 @Composable
 fun TransportControls(
     state: PlayerUiState,
@@ -212,23 +219,25 @@ fun TransportControls(
                 modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" },
             )
         }
+        // While it is held, the whole circle turns grey (as in Spotify) instead of showing a ripple.
+        val playPressed by playSource.collectIsPressedAsState()
+        val playColor by animateColorAsState(if (playPressed) PressedPlayColor else Color.White, tween(90), label = "playPressed")
         Box(
             Modifier
                 .size(main)
                 .pressScale(playSource, pressedScale = 0.92f)
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(playColor)
+                .clickable(interactionSource = playSource, indication = null, role = Role.Button, onClick = onPlayPause),
             contentAlignment = Alignment.Center,
         ) {
-            IconButton(onClick = onPlayPause, modifier = Modifier.size(main), interactionSource = playSource) {
-                PlayPauseIcon(
-                    isPlaying = state.isPlaying,
-                    tint = Color.Black,
-                    modifier = Modifier
-                        .size((if (large) 42.dp else 34.dp) * scale)
-                        .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
-                )
-            }
+            PlayPauseIcon(
+                isPlaying = state.isPlaying,
+                tint = Color.Black,
+                modifier = Modifier
+                    .size((if (large) 42.dp else 34.dp) * scale)
+                    .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
+            )
             if (state.isBuffering && state.playWhenReady) {
                 CircularProgressIndicator(color = Color.Black.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
             }
