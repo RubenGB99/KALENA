@@ -57,16 +57,17 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
     private suspend fun find(): Result {
         val c = app.container
         runCatching { setForeground(foreground("Buscando letras sincronizadas…", null, 0f)) }
-        if (!c.songEditor.permissions().lyrics) {
-            lib.update { it.copy(problem = NO_PERMISSION) }
-            return Result.failure()
-        }
+        // The songs first: if Jellyfin cannot be reached, it is tried again later (not «no permission»).
         val songs = try {
             allSongs()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             return Result.retry()
+        }
+        if (!c.songEditor.permissions().lyrics) {
+            lib.update { it.copy(problem = NO_PERMISSION) }
+            return Result.failure()
         }
         lib.update { it.copy(order = songs.map { s -> s.id }, problem = null) }
         songs.forEachIndexed { i, song ->
