@@ -214,6 +214,43 @@ def main(argv: list[str]) -> int:
                     first_bad = next(((i, x) for i, x in errs if abs(x) > 3000), None)
                     if first_bad:
                         details.append(f"- Primera línea que se va más de 3 s: la {first_bad[0] + 1} ({first_bad[1] / 1000:+.1f} s).")
+            # Diagnóstico: la misma pasada aceptando todas las líneas, para ver si las que la IA
+            # rechaza estaban bien colocadas (error de cada línea según su confianza).
+            conf_of = {e["index"]: e["confidence"] for e in report["lines"]}
+            saved = T.MIN_LINE_CONFIDENCE
+            T.MIN_LINE_CONFIDENCE = 0.0
+            try:
+                all_lines = [L.Line(l.get("Text", ""), truth_line[i] if synced else None, L.split_words(l.get("Text", "")))
+                             for i, l in enumerate(lyric)]
+                with tempfile.TemporaryDirectory() as work:
+                    align_audio(aligner, mix, all_lines, synced, work)
+            finally:
+                T.MIN_LINE_CONFIDENCE = saved
+            rows = []
+            for i in considered:
+                cues = truth[i]
+                got = [(w.start_ms - cues[w.start_char]) for w in all_lines[i].words
+                       if w.start_ms is not None and w.start_char in cues]
+                if got and i in conf_of:
+                    rows.append((conf_of[i], float(np.median(np.abs(got))), got))
+            if rows:
+                details.append("- Si aceptara todas las líneas (error de cada línea según su confianza):")
+                details.append("")
+                details.append("| Confianza | Líneas | Error mediano de la línea | Palabras ≤ 150 ms | Palabras ≤ 300 ms |")
+                details.append("|---|---|---|---|---|")
+                for lo, hi in ((0, .05), (.05, .1), (.1, .15), (.15, .2), (.2, .3), (.3, 1.01)):
+                    sel = [r for r in rows if lo <= r[0] < hi]
+                    if not sel:
+                        continue
+                    ws = np.abs(np.concatenate([np.array(r[2]) for r in sel]))
+                    details.append(f"| {lo:.2f}–{min(hi, 1):.2f} | {len(sel)} | {np.median([r[1] for r in sel]):.0f} ms | "
+                                   f"{np.mean(ws <= 150):.0%} | {np.mean(ws <= 300):.0%} |")
+                for cut in (0.05, 0.08, 0.1, 0.15, 0.2):
+                    sel = [r for r in rows if r[0] >= cut]
+                    if sel:
+                        ws = np.abs(np.concatenate([np.array(r[2]) for r in sel]))
+                        details.append(f"- Con límite {cut:.2f}: {len(sel)} de {len(considered)} líneas, palabras ≤ 150 ms {np.mean(ws <= 150):.0%}, ≤ 300 ms {np.mean(ws <= 300):.0%}.")
+                details.append("")
             off = [(i, m, text) for i, m, text in per_line if abs(m) > 250]
             for i, m, text in off[:12]:
                 words = " ".join(text.split()[:6])
