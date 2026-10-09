@@ -73,6 +73,8 @@ data class Playlist(
     val artwork: ArtworkRef?,
     val localCoverPath: String? = null,
     val canDelete: Boolean = false,
+    /** When it was created in Jellyfin (ISO 8601), for «Fecha de creación». */
+    val dateCreated: String? = null,
 )
 
 data class UserProfile(

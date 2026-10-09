@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "2.11.0",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Orden de las playlists: en «Visualización · Playlists» eliges ordenarlas por nombre (A-Z o Z-A), última escuchada, fecha de creación, número de canciones o «Personalizado», que se coloca a mano manteniendo pulsada una playlist y arrastrándola. Se guarda en tu cuenta de Jellyfin, así que es el mismo en el móvil, la tablet y el coche"
+        },
+        {
+          "type": "novedad",
+          "text": "Opción para desactivar Favoritos (Ajustes → Apariencia): oculta el corazón, la sección de favoritos de Inicio, «Tus favoritas al azar», el filtro de la Biblioteca y el corazón de la notificación. Tus favoritos siguen guardados y vuelven al encenderlo"
+        },
+        {
+          "type": "novedad",
+          "text": "La fuente KalenaZuneki en los títulos: cabeceras de pantalla, títulos de sección y el título de la canción en el reproductor (si tiene letras que la fuente no trae, se queda con la de siempre)"
+        },
+        {
+          "type": "mejora",
+          "text": "Portadas animadas: ahora se mueven también en la cuadrícula de Álbumes de la Biblioteca (quietas al hacer scroll o con el ahorro de batería); la ficha de la canción pasa a verse fija"
+        },
+        {
+          "type": "mejora",
+          "text": "Identificar canción: la nota del botón central es más grande y, en el móvil, «Abrir en Spotify» pasa al menú de tres puntos para que el título de cada canción identificada quepa (hasta en dos líneas)"
+        }
+      ]
+    },
+    {
       "version": "2.10.1",
       "date": "2026-10-10",
       "changes": [

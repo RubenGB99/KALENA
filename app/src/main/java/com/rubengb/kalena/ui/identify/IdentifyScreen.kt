@@ -275,7 +275,7 @@ private fun TopRow(onBack: () -> Unit, trialChip: Boolean) {
         Spacer(Modifier.width(14.dp))
         Text(
             "Identificar canción",
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineSmall, "Identificar canción"),
             color = Sonora.colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -427,7 +427,9 @@ private fun IdentifyOrb(state: IdentifyUiState, orbSize: Dp, onTap: () -> Unit) 
                 if (active) IdentifyIconFilled else IdentifyIcon,
                 contentDescription = null,
                 tint = if (active) accent else colors.textPrimary.copy(alpha = 0.85f),
-                modifier = Modifier.size(orbSize * 0.5f),
+                // The note (77 % of the icon's height) a bit over half the circle's height, the
+                // same in every state; the bar's icon keeps its size.
+                modifier = Modifier.size(orbSize * 0.73f),
             )
         }
     }
@@ -810,7 +812,7 @@ private fun HistorySection(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Canciones identificadas",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.titleMedium, "Canciones identificadas"),
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f),
             )
@@ -871,6 +873,9 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
     val context = LocalContext.current
     val messenger = LocalMessenger.current
     var menu by remember { mutableStateOf(false) }
+    // On a phone the title has little room beside three buttons: «Abrir en Spotify» goes into the
+    // menu and the title may take two lines. The tablet keeps the button.
+    val phone = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600
     Row(
         Modifier
             .fillMaxWidth()
@@ -887,7 +892,7 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary, maxLines = if (phone) 2 else 1, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(item.artist, item.album?.takeIf { it.isNotBlank() }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
@@ -915,7 +920,7 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
                     PreviewIcon(playing, playing && preview.loading)
                 }
             }
-            if (url != null) {
+            if (url != null && !phone) {
                 IconButton(onClick = { SongLinkActions.open(context, url) }) {
                     Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Abrir en Spotify", tint = colors.textSecondary)
                 }
@@ -926,6 +931,16 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
                 Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones", tint = colors.textSecondary)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                if (url != null && phone && !isNew) {
+                    DropdownMenuItem(
+                        text = { Text("Abrir en Spotify") },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null) },
+                        onClick = {
+                            menu = false
+                            SongLinkActions.open(context, url)
+                        },
+                    )
+                }
                 if (url != null) {
                     DropdownMenuItem(
                         text = { Text("Copiar enlace de Spotify") },

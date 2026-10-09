@@ -200,8 +200,10 @@ private val LocalOfflineMode = androidx.compose.runtime.compositionLocalOf { fal
 internal fun rememberTopLevels(): List<TopLevel> {
     val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
     val offline = LocalOfflineMode.current
-    return remember(settings.navSlots, offline) {
-        if (offline) listOf(OfflineTab, ProfileTab) else NavSection.sanitize(settings.navSlots).map(::tabFor) + IdentifyTab + ProfileTab
+    return remember(settings.navSlots, offline, settings.favorites) {
+        // «Favoritos» off: its tab leaves the bar (the others close up).
+        if (offline) listOf(OfflineTab, ProfileTab)
+        else NavSection.sanitize(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor) + IdentifyTab + ProfileTab
     }
 }
 
@@ -341,7 +343,10 @@ fun MainScaffold(
     // Where the app opens: the first tab, or the playlists screen in car mode (read once).
     val startRoute = remember {
         if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) CarHomeRoute
-        else startRouteFor(NavSection.sanitize(container.settings.current.navSlots).first())
+        else startRouteFor(
+            NavSection.sanitize(container.settings.current.navSlots)
+                .firstOrNull { container.settings.current.favorites || it != NavSection.FAVORITES } ?: NavSection.HOME,
+        )
     }
     val offlineMode = rememberOfflineMode()
     val showOfflineChip = rememberConnectionLost() &&

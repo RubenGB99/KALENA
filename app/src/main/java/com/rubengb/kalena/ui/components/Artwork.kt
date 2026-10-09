@@ -60,10 +60,13 @@ fun Artwork(
      */
     monogram: String? = null,
     /**
-     * The player's cover and the album's and song's headers: if the picture uploaded to Jellyfin
-     * is animated, it moves. Never with «Reducir movimiento», nor for pictures kept on the device.
+     * The player's cover, the album's header and the albums grid: if the picture uploaded to
+     * Jellyfin is animated, it moves. Never with «Reducir movimiento», nor for pictures kept on
+     * the device.
      */
     animate: Boolean = false,
+    /** An animated cover stands still for now (e.g. while its grid is being scrolled). */
+    paused: Boolean = false,
 ) {
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
@@ -77,6 +80,10 @@ fun Artwork(
         ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) }
     val colors = Sonora.colors
     var rejected by remember(data) { mutableStateOf(false) }
+    var moving by remember(data) { mutableStateOf<android.graphics.drawable.Animatable?>(null) }
+    androidx.compose.runtime.LaunchedEffect(moving, paused) {
+        moving?.let { if (paused) it.stop() else it.start() }
+    }
     Box(
         modifier = modifier
             .clip(shape)
@@ -113,9 +120,12 @@ fun Artwork(
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                onSuccess = if (monogram == null) null else { state ->
-                    val bitmap = (state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
-                    if (bitmap != null && isNoPhotoPicture(bitmap)) rejected = true
+                onSuccess = if (monogram == null && animatedUrl == null) null else { state ->
+                    if (animatedUrl != null) moving = state.result.drawable as? android.graphics.drawable.Animatable
+                    if (monogram != null) {
+                        val bitmap = (state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                        if (bitmap != null && isNoPhotoPicture(bitmap)) rejected = true
+                    }
                 },
             )
         }

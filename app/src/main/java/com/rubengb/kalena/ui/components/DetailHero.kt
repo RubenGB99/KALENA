@@ -234,6 +234,8 @@ fun ShuffleButton(onClick: () -> Unit, enabled: Boolean = true) {
 
 @Composable
 fun FavoriteIconButton(isFavorite: Boolean, onToggle: () -> Unit, tint: Color = Color.White) {
+    // «Favoritos» off: no heart (the buttons beside it close up).
+    if (!Sonora.visual.favorites) return
     val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     IconButton(onClick = onToggle, modifier = Modifier.pressScale(source).glass(CircleShape, strength = 0.8f), interactionSource = source) {
         FavoriteIcon(

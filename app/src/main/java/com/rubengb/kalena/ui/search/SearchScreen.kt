@@ -115,7 +115,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-            Text("Buscar", style = MaterialTheme.typography.headlineLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+            Text("Buscar", style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineLarge, "Buscar"), color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
             Spacer(Modifier.height(10.dp))
             SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…")
         }

@@ -94,6 +94,7 @@ import com.rubengb.kalena.ui.components.ListSkeleton
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.components.reorderable
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
 import com.rubengb.kalena.ui.theme.Sonora
@@ -175,7 +176,7 @@ fun LibraryScreen(
                 Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         title,
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineLarge, title),
                         color = Sonora.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -350,7 +351,7 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
                 }
             }
         }
-        if (!state.favoritesLocked) FilterChip(
+        if (!state.favoritesLocked && (Sonora.visual.favorites || state.filter.favoritesOnly)) FilterChip(
             selected = state.filter.favoritesOnly,
             onClick = vm::toggleFavoritesOnly,
             label = { Text("Favoritos") },
@@ -465,10 +466,16 @@ private fun <T : Any> ModeGrid(
     config: ViewConfig,
     contentPadding: PaddingValues,
     key: (T) -> String,
+    /** Animated covers move here (albums), standing still while scrolling and with battery saver on. */
+    animatedCovers: Boolean = false,
     toItem: (T) -> LibItem,
 ) {
     val m = gridMetrics(config)
+    val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val animate = animatedCovers && !com.rubengb.kalena.ui.components.rememberPowerSaveMode()
+    val scrolling = state.isScrollInProgress
     LazyVerticalGrid(
+        state = state,
         columns = gridCells(config),
         contentPadding = PaddingValues(
             start = m.horizontal, end = m.horizontal, top = 8.dp,
@@ -480,7 +487,7 @@ private fun <T : Any> ModeGrid(
     ) {
         items(count = paged.itemCount, key = paged.itemKey { key(it) }) { index ->
             val value = paged[index] ?: return@items
-            LibItemView(toItem(value), config.mode)
+            LibItemView(toItem(value).let { if (animate) it.copy(animate = true, paused = scrolling) else it }, config.mode)
         }
     }
 }
@@ -490,7 +497,7 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
     val paged = vm.albums.collectAsLazyPagingItems()
     val offline = LocalDownloadedCollections.current
     if (PagedState(paged, "No hay álbumes", "Prueba a cambiar la búsqueda o los filtros.")) return
-    ModeGrid(paged, config, contentPadding, key = { "a_" + it.id }) { album ->
+    ModeGrid(paged, config, contentPadding, key = { "a_" + it.id }, animatedCovers = true) { album ->
         LibItem(
             title = album.title,
             subtitle = listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · ").ifBlank { null },
@@ -530,25 +537,49 @@ private fun PlaylistsTab(
     searching: Boolean = false,
 ) {
     val offline = LocalDownloadedCollections.current
+    // The order chosen in «Visualización · Orden» (kept in Jellyfin for every device).
+    val store = LocalAppContainer.current.playlistOrder
+    val order by store.order.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { store.sync() }
+    val ordered = remember(playlists, order) { playlists?.let(order::apply) }
+    var shown by remember(ordered) { mutableStateOf(ordered) }
+    // «Personalizado»: hold a playlist and drag it (not while searching: only part is listed).
+    val dragging = order.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM && !searching
+    LaunchedEffect(ordered, searching) { if (!searching) ordered?.let { list -> store.shown(list.map { it.id }) } }
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val reorder = com.rubengb.kalena.ui.components.rememberGridReorder(
+        gridState,
+        onMove = { from, to ->
+            shown = shown?.toMutableList()?.apply {
+                val a = indexOfFirst { it.id == from }
+                val b = indexOfFirst { it.id == to }
+                if (a >= 0 && b >= 0) add(b, removeAt(a))
+            }
+        },
+        onEnd = { shown?.let { list -> store.setCustom(list.map { it.id }) } },
+        canMoveOver = { key -> shown?.any { it.id == key } == true },
+    )
     when {
         playlists == null && error != null -> ErrorState(error, onRetry)
         playlists == null -> ListSkeleton()
         else -> {
+            val list = shown.orEmpty()
             val m = gridMetrics(config)
             LazyVerticalGrid(
+                state = gridState,
                 columns = gridCells(config),
                 contentPadding = PaddingValues(start = m.horizontal, end = m.horizontal, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(m.spacing),
                 verticalArrangement = Arrangement.spacedBy(m.rowSpacing),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (playlists.isEmpty()) {
+                if (list.isEmpty()) {
                     item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                         if (searching) EmptyState("Sin resultados", "Ninguna playlist coincide con la búsqueda.")
                         else EmptyState("Sin playlists", "Crea tu primera playlist con el botón + de arriba; se guardará en Jellyfin.")
                     }
                 }
-                gridItems(playlists, key = { it.id }) { playlist ->
+                gridItems(list, key = { it.id }) { playlist ->
                     LibItemView(
                         LibItem(
                             title = playlist.name,
@@ -561,6 +592,9 @@ private fun PlaylistsTab(
                             mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name, outline = true),
                         ),
                         config.mode,
+                        modifier = Modifier
+                            .then(if (reorder.dragging == playlist.id) Modifier else Modifier.animateItem())
+                            .reorderable(reorder, playlist.id, enabled = dragging),
                     )
                 }
             }

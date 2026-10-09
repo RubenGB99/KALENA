@@ -601,7 +601,7 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
     val navigator = LocalNavigator.current
     val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
     val toggleFavorite = rememberFavoriteToggler()
-    val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton
+    val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton && Sonora.visual.favorites
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Only title and artists; the change of song slides the new text in softly.
@@ -618,7 +618,8 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                 Column {
                     Text(
                         s.title,
-                        style = MaterialTheme.typography.headlineSmall,
+                        // Jorge's font when the whole title fits it (any other letter: the app's font).
+                        style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineSmall, s.title),
                         color = Color.White,
                         maxLines = 1,
                         modifier = Modifier

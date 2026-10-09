@@ -149,7 +149,6 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                             withPages.size == 1 -> { { navigator.openArtist(withPages.first().id!!) } }
                             else -> null
                         },
-                        animateCover = true,
                         badges = {
                             AudioQualityFormatter.compactLabel(detail.file, null)?.let { QualityBadge(it, tint = Color.White.copy(alpha = 0.85f)) }
                         },

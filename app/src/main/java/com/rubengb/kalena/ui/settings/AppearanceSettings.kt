@@ -309,7 +309,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         val others = slots.filterIndexed { i, _ -> i != editing }.toSet()
         ChoiceDialog(
             title = "Posición ${editing + 1}",
-            options = com.rubengb.kalena.data.settings.NavSection.selectable.filter { it !in others },
+            options = com.rubengb.kalena.data.settings.NavSection.selectable.filter { it !in others && (s.favorites || it != com.rubengb.kalena.data.settings.NavSection.FAVORITES) },
             selected = slots[editing],
             label = { it.label },
             onSelect = { chosen ->

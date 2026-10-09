@@ -74,6 +74,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             theme = enumOr(this[THEME], d.theme),
             dynamicBackground = this[DYNAMIC_BG] ?: d.dynamicBackground,
             animatedCovers = this[ANIMATED_COVERS] ?: d.animatedCovers,
+            favorites = this[FAVORITES_ON] ?: d.favorites,
             recapSeen = this[RECAP_SEEN]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: d.recapSeen,
             recapPlaylists = this[RECAP_PLAYLISTS]?.split(',')?.mapNotNull { e ->
                 e.split('=').takeIf { it.size == 2 }?.let { (y, id) -> y.toIntOrNull()?.let { it to id } }
@@ -156,6 +157,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[THEME] = s.theme.name
         this[DYNAMIC_BG] = s.dynamicBackground
         this[ANIMATED_COVERS] = s.animatedCovers
+        this[FAVORITES_ON] = s.favorites
         this[RECAP_SEEN] = s.recapSeen.map { it.toString() }.toSet()
         this[RECAP_PLAYLISTS] = s.recapPlaylists.entries.joinToString(",") { "${it.key}=${it.value}" }
         this[PLAYLIST_NAMES] = s.playlistNames.name
@@ -231,6 +233,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val THEME = stringPreferencesKey("theme")
         val DYNAMIC_BG = booleanPreferencesKey("dynamic_background")
         val ANIMATED_COVERS = booleanPreferencesKey("animated_covers")
+        val FAVORITES_ON = booleanPreferencesKey("favorites_on")
         val RECAP_SEEN = stringSetPreferencesKey("recap_seen")
         val RECAP_PLAYLISTS = stringPreferencesKey("recap_playlists")
         val LEGACY_PLAYLIST_COVER_NAME = booleanPreferencesKey("playlist_cover_name")

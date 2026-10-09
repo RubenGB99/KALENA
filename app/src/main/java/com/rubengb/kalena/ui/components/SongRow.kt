@@ -84,6 +84,9 @@ fun SongRow(
     /** Denser row (smaller artwork, less padding) for the "compact list" view mode. */
     compact: Boolean = false,
 ) {
+    // «Favoritos» off: no swipe or accessibility action to favourite.
+    @Suppress("NAME_SHADOWING")
+    val onToggleFavorite = onToggleFavorite.takeIf { Sonora.visual.favorites }
     val downloaded = song.id in LocalDownloadedIds.current
     val haptics = LocalHapticFeedback.current
     val colors = Sonora.colors
@@ -143,7 +146,7 @@ fun SongRow(
                 Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = colors.textSecondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
             }
-            if (isFavorite) {
+            if (isFavorite && Sonora.visual.favorites) {
                 Icon(Icons.Rounded.Favorite, contentDescription = "Favorito", tint = colors.accent, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
             }

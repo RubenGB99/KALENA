@@ -170,7 +170,7 @@ fun SongActionsSheet(
                     onDismiss()
                 }
             }
-            SheetAction(
+            if (Sonora.visual.favorites) SheetAction(
                 if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
             ) {

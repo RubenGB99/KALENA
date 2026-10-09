@@ -183,6 +183,11 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
     }
     /** Same identified-songs history on all the user's devices (through their Jellyfin account). */
+    /** The order of the playlists, shared between the user's devices through Jellyfin. */
+    val playlistOrder by lazy {
+        com.rubengb.kalena.data.repository.PlaylistOrderStore(app, api, sessionManager, json, appScope)
+    }
+
     val identifyHistorySync by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistorySync(api, sessionManager, identifyHistory, json)
     }
@@ -217,7 +222,12 @@ class AppContainer(private val app: Application) {
     }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches)
-    val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings)
+    val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings).also { p ->
+        // A playlist started from Kalena: «Última escuchada» in the playlists' order.
+        p.onPlayContext = { context ->
+            if (context.type == com.rubengb.kalena.domain.model.ContextType.PLAYLIST) context.id?.let { playlistOrder.markPlayed(it) }
+        }
+    }
 
     /** Kalena Connect between the user's devices (control another one, move the music). */
     val connect = com.rubengb.kalena.connect.KalenaConnect(

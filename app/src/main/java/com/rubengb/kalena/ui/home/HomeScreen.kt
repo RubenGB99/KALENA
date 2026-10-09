@@ -73,6 +73,7 @@ import com.rubengb.kalena.ui.profile.UserAvatar
 import com.rubengb.kalena.ui.components.SonoraWordmark
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
+import com.rubengb.kalena.data.repository.MixSource
 import com.rubengb.kalena.data.repository.QuickItem
 import com.rubengb.kalena.data.repository.SmartMix
 import com.rubengb.kalena.ui.theme.Sonora
@@ -179,10 +180,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             }
         }
         HomeSection.SMART_MIXES -> if (feed.smartMixes.isNotEmpty()) {
-            item(key = "smart_mixes") {
+            // «Favoritos» off: no «Tus favoritas al azar».
+            val mixes = if (Sonora.visual.favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
+            if (mixes.isNotEmpty()) item(key = "smart_mixes") {
                 Column {
                     SectionHeader(section.title, subtitle = "Creadas al momento con tu propia música")
-                    Carousel(feed.smartMixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+                    Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -268,7 +271,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 }
             }
         }
-        HomeSection.FAVORITES -> if (feed.favoriteAlbums.isNotEmpty() || feed.favoriteSongs.isNotEmpty()) {
+        HomeSection.FAVORITES -> if (Sonora.visual.favorites && (feed.favoriteAlbums.isNotEmpty() || feed.favoriteSongs.isNotEmpty())) {
             item(key = "favorites") {
                 Column {
                     SectionHeader(section.title)

@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.11.0 — Lo de tu nota del 9 de octubre
+- **Orden de las playlists:** en «Visualización · Playlists» eliges el orden (nombre, última
+  escuchada, creación, número de canciones o personalizado arrastrando). Se guarda en Jellyfin, así
+  que es el mismo en el móvil, la tablet y el coche.
+- **Desactivar Favoritos:** un interruptor en Ajustes → Apariencia que oculta todo lo de favoritos
+  sin borrarlos.
+- **Tu fuente KalenaZuneki** en los títulos y en el nombre de la canción del reproductor.
+- **Portadas animadas** en la cuadrícula de Álbumes, la cabecera del álbum y el reproductor.
+- **Identificar:** la nota del botón es más grande y, en el móvil, Spotify pasa al menú para que se
+  lean los títulos.
+
 ### 2.10.1 — Dos arreglos
 - **Editar canción:** la parte de abajo ya no sale cortada en algunos móviles.
 - **Reproductor:** la etiqueta de calidad ya no se mueve cada segundo.

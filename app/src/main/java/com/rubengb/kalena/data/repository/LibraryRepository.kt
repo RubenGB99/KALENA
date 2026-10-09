@@ -329,7 +329,7 @@ class LibraryRepository(
 
     private suspend fun playlistDtos(limit: Int): List<BaseItemDto> = api.items(
         query().types(ItemQuery.PLAYLIST).recursive().mediaTypes("Audio")
-            .fields(ItemQuery.F_CHILD_COUNT, ItemQuery.F_CUMULATIVE_RUNTIME, ItemQuery.F_CAN_DELETE)
+            .fields(ItemQuery.F_CHILD_COUNT, ItemQuery.F_CUMULATIVE_RUNTIME, ItemQuery.F_CAN_DELETE, ItemQuery.F_DATE_CREATED)
             .sort(ItemQuery.SORT_NAME).limit(limit).images().build()
     ).items
 

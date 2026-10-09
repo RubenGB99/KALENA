@@ -181,7 +181,7 @@ fun SettingsTopBar(title: String, onBack: () -> Unit) {
     ) {
         SettingsBackButton(onBack)
         Spacer(Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = Sonora.colors.textPrimary)
+        Text(title, style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineMedium, title), color = Sonora.colors.textPrimary)
     }
 }
 
