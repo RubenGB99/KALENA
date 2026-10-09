@@ -98,10 +98,14 @@ class LyricsAiWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val lines = AiLyricLines.toAiLines(original)
                 val synced = original.any { it.startMs != null }
                 val job = coroutineContext.job
+                // While the phone rests to cool down, the notification and the editor say so.
+                var working: String? = null
+                val cooling = Cooling(app) { resting -> status.value = (if (resting) "enfriando" else working) to status.value.second }
                 val result = withContext(Dispatchers.Default) {
-                    OnnxAiModels(store, manifest).use { models ->
+                    OnnxAiModels(store, manifest, cooling, checkCancelled = { job.ensureActive() }).use { models ->
                         alignAudio(models, mix, lines, synced) { stage, p ->
                             job.ensureActive()
+                            working = stage.name
                             status.value = stage.name to p
                         }
                     }

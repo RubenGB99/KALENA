@@ -10,7 +10,13 @@ import java.nio.FloatBuffer
  * The downloaded models run with ONNX Runtime on this device's processor. Only one separation
  * model is loaded at a time (each one takes hundreds of MB), plus the alignment one.
  */
-class OnnxAiModels(private val store: AiModelStore, private val manifest: AiManifest) : AiModels, Closeable {
+class OnnxAiModels(
+    private val store: AiModelStore,
+    private val manifest: AiManifest,
+    /** Rests between pieces of work while the phone is hot (null = never). */
+    private val cooling: Cooling? = null,
+    private val checkCancelled: () -> Unit = {},
+) : AiModels, Closeable {
     private val env = OrtEnvironment.getEnvironment()
     private var separation: Pair<String, OrtSession>? = null
     private var alignment: OrtSession? = null
@@ -22,7 +28,12 @@ class OnnxAiModels(private val store: AiModelStore, private val manifest: AiMani
     override fun tokenIds(tokens: String): IntArray = tokens.mapNotNull { manifest.letters[it] }.toIntArray()
 
     private fun options() = OrtSession.SessionOptions().apply {
-        setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 8))
+        // Half of the cores (at most 4): the same result, a bit slower and much cooler. Its
+        // threads sleep while they wait instead of spinning (spinning only heats the phone).
+        setIntraOpNumThreads((Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4))
+        setInterOpNumThreads(1)
+        addConfigEntry("session.intra_op.allow_spinning", "0")
+        addConfigEntry("session.inter_op.allow_spinning", "0")
         setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
         // Without ONNX Runtime's memory arena: with models this big it keeps GBs it never gives back.
         setCPUArenaAllocator(false)
@@ -42,6 +53,7 @@ class OnnxAiModels(private val store: AiModelStore, private val manifest: AiMani
         val bins = spec.nFft / 2 + 1
         val shape = longArrayOf(1, (bins * spec.channels).toLong(), spec.frames.toLong(), 2)
         return MaskNetwork { stft ->
+            cooling?.waitIfHot(checkCancelled)
             OnnxTensor.createTensor(env, FloatBuffer.wrap(stft), shape).use { input ->
                 session.run(mapOf("stft" to input)).use { out ->
                     val tensor = out[0] as OnnxTensor
@@ -59,6 +71,7 @@ class OnnxAiModels(private val store: AiModelStore, private val manifest: AiMani
     override fun alignmentNetwork(): AlignmentNetwork {
         val session = alignment ?: env.createSession(store.file(manifest.alignmentFile).absolutePath, options()).also { alignment = it }
         return AlignmentNetwork { audio ->
+            cooling?.waitIfHot(checkCancelled)
             OnnxTensor.createTensor(env, FloatBuffer.wrap(audio), longArrayOf(1, audio.size.toLong())).use { input ->
                 session.run(mapOf("audio" to input)).use { out ->
                     val tensor = out[0] as OnnxTensor

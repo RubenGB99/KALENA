@@ -112,6 +112,7 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
             null -> "En cola…"
             "descarga" -> "Descargando la IA (solo la primera vez)…"
             "audio" -> "Leyendo la canción…"
+            "enfriando" -> "El móvil se ha calentado: descansando un poco antes de seguir…"
             AiStage.SEPARATING_LEAD.name -> "Separando la voz de la música…"
             AiStage.ALIGNING.name -> "Colocando las palabras…"
             AiStage.SEPARATING_VOCALS.name -> "Repasando coros y líneas dudosas…"

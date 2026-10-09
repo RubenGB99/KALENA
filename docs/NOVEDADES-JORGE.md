@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.9.1 — La IA ya no calienta tanto el móvil
+- **Sincronizar palabras con IA, más fresca:** usa menos el procesador y, si el móvil se calienta,
+  descansa un momento antes de seguir (la notificación lo indica). El resultado es el mismo; solo
+  tarda un poco más.
+
 ### 2.9.0 — Sin géneros, logo de Dolby Atmos y calidad más clara
 - **Adiós a los géneros:** desaparecen de toda la app (Biblioteca, búsqueda, barra de navegación,
   fichas, editor y Recap). Las mezclas por género de Inicio también; la sección «Según tu estado de
