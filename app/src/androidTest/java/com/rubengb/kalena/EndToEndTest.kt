@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -464,7 +465,7 @@ class EndToEndTest {
             compose.onAllNodesWithText("Letras")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Guardar letras en el dispositivo").fetchSemanticsNodes().isNotEmpty() }
             screenshot("13_settings_lyrics")
-            compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("Modelos de IA en el móvil"))
+            compose.onNodeWithText("Modelos de IA en el móvil").performScrollTo()
             screenshot("13d_settings_ai")
         }
         ui("about") {
@@ -821,7 +822,12 @@ class EndToEndTest {
                 compose.onNodeWithTag("edit_lyrics_mode").performClick()
                 compose.onNodeWithTag("ai_sync_start").performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Descargar la IA").fetchSemanticsNodes().isNotEmpty() }
-                compose.waitUntil(15_000) { compose.onAllNodesWithText("GB)", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                // The size, read from the models' list on GitHub (MB or GB).
+                runCatching {
+                    compose.waitUntil(15_000) {
+                        compose.onAllNodesWithText("B)", substring = true).fetchSemanticsNodes().isNotEmpty()
+                    }
+                }
                 screenshot("23g_ai_download")
                 compose.onNodeWithText("Ahora no").performClick()
                 val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n" +

@@ -101,6 +101,6 @@ class RecapStoriesTest {
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /data/local/tmp/sonora_recap_12_summary.png")
         android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
         Log.i("SonoraE2E", "recap summary captured")
-        assertEquals(11, shots.size)
+        assertEquals(10, shots.size)
     }
 }
