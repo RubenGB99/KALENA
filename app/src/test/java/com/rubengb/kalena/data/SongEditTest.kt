@@ -78,6 +78,7 @@ class SongEditTest {
         assertEquals(JsonPrimitive(true), edited["LockData"])
         // Everything else is sent back untouched (Jellyfin replaces every field it receives).
         assertEquals(JsonPrimitive("/m/02.flac"), edited["Path"])
+        assertEquals(item["Genres"], edited["Genres"])
         assertEquals("Nueva", edited.toInfo().title)
     }
 }

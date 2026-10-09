@@ -33,7 +33,6 @@ class RecapStoriesTest {
             Triple("Mi verano", "Aitana", 2025), Triple("Fiesta del sábado", "Farruko", 2019), Triple("Volver", "Vicco", 2024),
             Triple("Noches de verano", "Lola Índigo", 2023), Triple("Lejos de ti", "Rels B", 2016), Triple("Otra vez", "Zahara", 2009),
         )
-        val genres = listOf("Pop", "Urbano latino", "Indie español", "Reguetón", "Electrónica", "Pop")
         val out = mutableListOf<ListeningLog.Play>()
         var day = LocalDateTime.of(2026, 8, 3, 18, 0)
         for (d in 0 until 80) {
@@ -44,7 +43,7 @@ class RecapStoriesTest {
                     out += ListeningLog.Play(
                         t = day.plusMinutes((i * 10 + k * 4).toLong()).toInstant(ZoneOffset.UTC).toEpochMilli(),
                         id = "s$i", title = title, artists = listOf(artist), artistId = "a$i", album = "Álbum $i", albumId = "al$i",
-                        genres = listOf(genres[i]), year = year, ms = 200_000, dur = 210_000,
+                        year = year, ms = 200_000, dur = 210_000,
                     )
                 }
             }
@@ -60,7 +59,7 @@ class RecapStoriesTest {
         compose.setContent { SonoraTheme { Recap2026(stats, "RubenGB", onClose = {}, onShare = {}, onCreatePlaylist = { true }) } }
         // When to capture each story (its own time line restarts at each one).
         val shots = listOf(
-            "intro" to 2_500L, "minutes" to 3_600L, "genres" to 3_200L, "age" to 2_500L, "quiz" to 9_000L,
+            "intro" to 2_500L, "minutes" to 3_600L, "age" to 2_500L, "quiz" to 9_000L,
             "top" to 25_000L, "song" to 3_000L, "artists" to 4_500L, "months" to 4_000L, "streak" to 4_800L, "outro" to 3_000L,
         )
         // The start screen: «Rebobinar» has to be pressed to begin.

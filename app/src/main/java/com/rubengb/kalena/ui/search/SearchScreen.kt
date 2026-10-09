@@ -45,7 +45,6 @@ import com.rubengb.kalena.ui.components.PlaylistCard
 import com.rubengb.kalena.ui.components.SectionHeader
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
-import com.rubengb.kalena.ui.library.GenreTile
 import com.rubengb.kalena.ui.library.SearchField
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalNavigator
@@ -118,7 +117,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
             Text("Buscar", style = MaterialTheme.typography.headlineLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
             Spacer(Modifier.height(10.dp))
-            SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, géneros…")
+            SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…")
         }
         val results = state.results
         when {
@@ -177,19 +176,6 @@ fun SearchScreen(contentPadding: PaddingValues) {
                         Column {
                             SectionHeader("Playlists")
                             Carousel(results.playlists, key = { it.id }) { PlaylistCard(it, onClick = { navigator.openPlaylist(it.id) }) }
-                            Spacer(Modifier.height(12.dp))
-                        }
-                    }
-                }
-                if (results.genres.isNotEmpty()) {
-                    item(key = "genres") {
-                        Column {
-                            SectionHeader("Géneros")
-                            Carousel(results.genres, key = { it.id }) { g ->
-                                Column(Modifier.width(170.dp)) {
-                                    GenreTile(g, Sonora.colors.accent.copy(alpha = 0.8f)) { navigator.openGenre(g.id, g.name) }
-                                }
-                            }
                             Spacer(Modifier.height(12.dp))
                         }
                     }

@@ -141,7 +141,6 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         meta = listOfNotNull(
                             "Álbum",
                             album.year?.toString(),
-                            album.genres.firstOrNull(),
                             com.rubengb.kalena.core.pluralEs(detail.songs.size, "canción", "canciones"),
                             album.durationMs?.let { formatLongDuration(it) },
                         ).joinToString(" · "),

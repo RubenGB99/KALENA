@@ -323,9 +323,6 @@ private fun InfoTab(info: SongInfo, onChange: (SongInfo) -> Unit, canRestore: Bo
         }
         Field("Artista del álbum", info.albumArtist, "edit_album_artist") { onChange(info.copy(albumArtist = it)) }
         Field("Álbum", info.album, "edit_album") { onChange(info.copy(album = it)) }
-        Field("Género", info.genres.joinToString("; "), "edit_genres", hint = "Si son varios, sepáralos con «;»") {
-            onChange(info.copy(genres = it.split(';').map(String::trim)))
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NumberField("Año", info.year, Modifier.weight(1f)) { onChange(info.copy(year = it)) }
             NumberField("Pista", info.track, Modifier.weight(1f)) { onChange(info.copy(track = it)) }
@@ -587,7 +584,6 @@ private fun describeChanges(before: SongInfo, after: SongInfo): List<String> = b
     item("Artistas", clean(before.artists), clean(after.artists))
     item("Artista del álbum", before.albumArtist, after.albumArtist)
     item("Álbum", before.album, after.album)
-    item("Género", clean(before.genres), clean(after.genres))
     item("Año", before.year?.toString().orEmpty(), after.year?.toString().orEmpty())
     item("N.º de pista", before.track?.toString().orEmpty(), after.track?.toString().orEmpty())
     item("N.º de disco", before.disc?.toString().orEmpty(), after.disc?.toString().orEmpty())

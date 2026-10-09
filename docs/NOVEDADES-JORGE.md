@@ -6,7 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.8.5 — Logo de Dolby Atmos y calidad más clara
+### 2.9.0 — Sin géneros, logo de Dolby Atmos y calidad más clara
+- **Adiós a los géneros:** desaparecen de toda la app (Biblioteca, búsqueda, barra de navegación,
+  fichas, editor y Recap). Las mezclas por género de Inicio también; la sección «Según tu estado de
+  ánimo» se queda.
 - **Dolby Atmos con su logo:** en el reproductor, las canciones en Atmos muestran el logo de Dolby
   Atmos en la etiqueta de calidad en lugar del texto «Dolby Atmos • Dolby Digital Plus».
 - **Calidad de audio, solo lo importante:** al tocar la etiqueta aparecen los datos del archivo

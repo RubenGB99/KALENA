@@ -50,7 +50,6 @@ enum class ViewSection(val label: String, val modes: List<ViewMode>) {
             ViewMode.GRID_WIDE, ViewMode.LIST, ViewMode.COMPACT_LIST, ViewMode.TEXT,
         ),
     ),
-    GENRES("Géneros", listOf(ViewMode.GRID_CARDS, ViewMode.OVERLAY_WIDE, ViewMode.LIST, ViewMode.TEXT)),
     PLAYLISTS(
         "Playlists",
         listOf(ViewMode.LIST, ViewMode.COMPACT_LIST, ViewMode.TEXT, ViewMode.GRID, ViewMode.GRID_CARDS, ViewMode.GRID_IMAGES, ViewMode.GRID_WIDE, ViewMode.OVERLAY_WIDE),

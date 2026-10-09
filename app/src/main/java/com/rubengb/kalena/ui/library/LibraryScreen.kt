@@ -1,12 +1,10 @@
 package com.rubengb.kalena.ui.library
 
-import androidx.compose.foundation.background
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Person
@@ -41,7 +36,6 @@ import com.rubengb.kalena.ui.components.LocalDownloadedCollections
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -61,7 +55,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
@@ -76,10 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,7 +80,6 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.rubengb.kalena.core.AppError
-import com.rubengb.kalena.domain.model.Genre
 import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.components.AlbumCard
@@ -115,7 +104,6 @@ sealed interface LibraryTarget {
     data class Album(val id: String) : LibraryTarget
     data class Artist(val id: String) : LibraryTarget
     data class Playlist(val id: String) : LibraryTarget
-    data class Genre(val id: String, val name: String) : LibraryTarget
 }
 
 @Composable
@@ -241,7 +229,7 @@ fun LibraryScreen(
                     }
                 }
             }
-            if (tab != LibraryTab.PLAYLISTS && tab != LibraryTab.GENRES) {
+            if (tab != LibraryTab.PLAYLISTS) {
                 FilterBar(state.copy(tab = tab), vm)
             }
         }
@@ -250,7 +238,6 @@ fun LibraryScreen(
                 LibraryTab.SONGS -> SongsTab(vm, contentPadding, config, onError = messenger::show)
                 LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.ARTISTS -> ArtistsTab(vm, contentPadding, config, onOpen)
-                LibraryTab.GENRES -> GenresTab(vm, contentPadding, config, onOpen)
                 LibraryTab.PLAYLISTS -> PlaylistsTab(
                     state.playlists?.let { all ->
                         val q = state.filter.search.trim()
@@ -273,7 +260,6 @@ private val LibraryTab.viewSection: ViewSection
         LibraryTab.SONGS -> ViewSection.SONGS
         LibraryTab.ALBUMS -> ViewSection.ALBUMS
         LibraryTab.ARTISTS -> ViewSection.ARTISTS
-        LibraryTab.GENRES -> ViewSection.GENRES
         LibraryTab.PLAYLISTS -> ViewSection.PLAYLISTS
     }
 
@@ -323,7 +309,6 @@ fun SearchField(
 @Composable
 private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
     var sortMenu by remember { mutableStateOf(false) }
-    var genrePicker by remember { mutableStateOf(false) }
     var yearDialog by remember { mutableStateOf(false) }
     val chipColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = Sonora.colors.accent.copy(alpha = 0.22f),
@@ -372,13 +357,6 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
             leadingIcon = { Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(16.dp)) },
             colors = chipColors,
         )
-        FilterChip(
-            selected = state.filter.genre != null,
-            onClick = { if (state.filter.genre != null) vm.setGenre(null) else genrePicker = true },
-            label = { Text(state.filter.genre?.name ?: "Género") },
-            trailingIcon = { if (state.filter.genre != null) Icon(Icons.Rounded.Close, contentDescription = "Quitar filtro de género", modifier = Modifier.size(16.dp)) },
-            colors = chipColors,
-        )
         if (state.tab != LibraryTab.ARTISTS) {
             FilterChip(
                 selected = state.filter.year != null,
@@ -390,29 +368,6 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
         }
     }
 
-    if (genrePicker) {
-        ModalBottomSheet(onDismissRequest = { genrePicker = false }, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-            com.rubengb.kalena.ui.theme.FrostedBackdrop()
-            Text("Filtrar por género", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-            LazyColumn(Modifier.heightIn(max = 480.dp)) {
-                items(state.genres, key = { it.id }) { genre ->
-                    Text(
-                        genre.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Sonora.colors.textPrimary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) {
-                                vm.setGenre(genre)
-                                genrePicker = false
-                            }
-                            .padding(horizontal = 24.dp, vertical = 14.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
     if (yearDialog) {
         var text by remember { mutableStateOf("") }
         AlertDialog(
@@ -560,51 +515,6 @@ private fun ArtistsTab(vm: LibraryViewModel, contentPadding: PaddingValues, conf
             monogram = artist.name,
             onClick = { onOpen(LibraryTarget.Artist(artist.id)) },
             round = true,
-        )
-    }
-}
-
-private val GenrePalette = listOf(
-    Color(0xFFFF4F7B), Color(0xFF7C4DFF), Color(0xFF00B8D4), Color(0xFFFF9A62),
-    Color(0xFF43A047), Color(0xFFF2C94C), Color(0xFFE040FB), Color(0xFF1E88E5),
-)
-
-@Composable
-private fun GenresTab(vm: LibraryViewModel, contentPadding: PaddingValues, config: ViewConfig, onOpen: (LibraryTarget) -> Unit) {
-    val paged = vm.genres.collectAsLazyPagingItems()
-    if (PagedState(paged, "No hay géneros", "Jellyfin no tiene géneros para tu música.")) return
-    ModeGrid(paged, config, contentPadding, key = { "g_" + it.id }) { genre ->
-        val color = GenrePalette[(genre.name.hashCode() and 0x7fffffff) % GenrePalette.size]
-        LibItem(
-            title = genre.name,
-            subtitle = null,
-            // Coloured tiles keep their original look; other modes show the genre image if any.
-            artwork = if (config.mode == ViewMode.GRID_CARDS) null else genre.artwork,
-            placeholder = Icons.Rounded.Category,
-            onClick = { onOpen(LibraryTarget.Genre(genre.id, genre.name)) },
-            color = color,
-        )
-    }
-}
-
-@Composable
-fun GenreTile(genre: Genre, color: Color, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(1.7f)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.55f), Sonora.colors.backgroundElevated)))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(14.dp),
-    ) {
-        Text(
-            genre.name,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart),
         )
     }
 }

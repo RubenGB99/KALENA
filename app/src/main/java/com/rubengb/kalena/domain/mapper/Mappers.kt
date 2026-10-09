@@ -7,7 +7,6 @@ import com.rubengb.kalena.domain.model.Album
 import com.rubengb.kalena.domain.model.Artist
 import com.rubengb.kalena.domain.model.ArtistRef
 import com.rubengb.kalena.domain.model.ArtworkRef
-import com.rubengb.kalena.domain.model.Genre
 import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.ReleaseKind
 import com.rubengb.kalena.domain.model.Song
@@ -43,7 +42,6 @@ fun BaseItemDto.toSong(): Song {
         trackGainDb = normalizationGain,
         albumGainDb = albumNormalizationGain,
         hasLyrics = hasLyrics,
-        genres = genres.orEmpty(),
         playlistItemId = playlistItemId,
     )
 }
@@ -54,7 +52,6 @@ fun BaseItemDto.toAlbum(): Album = Album(
     artists = (albumArtists ?: artistItems).orEmpty().mapNotNull { p -> p.name?.let { ArtistRef(p.id, it) } }
         .ifEmpty { listOfNotNull(albumArtist?.let { ArtistRef(null, it) }) },
     year = productionYear,
-    genres = genres.orEmpty(),
     songCount = childCount ?: songCount,
     durationMs = (cumulativeRunTimeTicks ?: runTimeTicks)?.ticksToMs(),
     artwork = primaryArtwork(),
@@ -70,17 +67,8 @@ fun BaseItemDto.toArtist(): Artist = Artist(
     backdrop = backdropImageTags?.firstOrNull()?.let { ArtworkRef(id, it, "Backdrop") },
     overview = overview,
     isFavorite = userData?.isFavorite ?: false,
-    genres = genres.orEmpty(),
     albumCount = albumCount,
     songCount = songCount,
-)
-
-fun BaseItemDto.toGenre(): Genre = Genre(
-    id = id,
-    name = name ?: "Género",
-    artwork = primaryArtwork(),
-    songCount = songCount,
-    albumCount = albumCount,
 )
 
 fun BaseItemDto.toPlaylist(localCovers: Map<String, String> = emptyMap()): Playlist = Playlist(

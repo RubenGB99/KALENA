@@ -6,7 +6,6 @@ import com.rubengb.kalena.domain.model.Artist
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.FileAudioInfo
-import com.rubengb.kalena.domain.model.Genre
 import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.Song
 
@@ -39,10 +38,9 @@ enum class ArtistSort(val label: String, val sortBy: Array<String>, val descendi
 data class LibraryFilter(
     val search: String = "",
     val favoritesOnly: Boolean = false,
-    val genre: Genre? = null,
     val year: Int? = null,
 ) {
-    val isActive: Boolean get() = favoritesOnly || genre != null || year != null
+    val isActive: Boolean get() = favoritesOnly || year != null
 }
 
 /** A shortcut in the home "quick access" grid. */
@@ -143,8 +141,6 @@ data class ArtistDetail(
     val similar: List<Artist>,
 )
 
-data class GenreDetail(val genre: Genre, val albums: List<Album>, val songs: List<Song>)
-
 data class PlaylistDetail(val playlist: Playlist, val songs: List<Song>)
 
 data class SongDetail(val song: Song, val file: FileAudioInfo?, val album: Album?, val sizeBytes: Long?)
@@ -155,8 +151,7 @@ data class SearchResults(
     val albums: List<Album> = emptyList(),
     val artists: List<Artist> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
-    val genres: List<Genre> = emptyList(),
 ) {
     val isEmpty: Boolean
-        get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty() && genres.isEmpty()
+        get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
 }

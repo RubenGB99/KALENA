@@ -111,7 +111,6 @@ private fun RecapTestText(s: RecapStats) {
     line("Canciones distintas", s.songs.toString())
     line("Artistas", s.artists.toString())
     line("Álbumes", s.albums.toString())
-    line("Géneros", s.genres.toString())
     line("Día con más música", s.busiestDay?.let { "${it.first} (${it.second} min)" } ?: "—")
     line("Día de la semana favorito", s.favouriteWeekday?.getDisplayName(TextStyle.FULL, es) ?: "—")
     line("Racha más larga", s.longestStreak?.let { "${it.artist}, ${it.days} días desde ${it.from}" } ?: "—")
@@ -119,7 +118,6 @@ private fun RecapTestText(s: RecapStats) {
     list("Top canciones", s.topSongs)
     list("Top artistas", s.topArtists)
     list("Top álbumes", s.topAlbums)
-    list("Top géneros", s.topGenres)
     Spacer(Modifier.height(10.dp))
     Text("Por meses", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
     s.minutesByMonth.forEachIndexed { i, m ->

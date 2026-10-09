@@ -41,13 +41,11 @@ class AppNavigator(
         is LibraryTarget.Album -> openAlbum(target.id)
         is LibraryTarget.Artist -> openArtist(target.id)
         is LibraryTarget.Playlist -> openPlaylist(target.id)
-        is LibraryTarget.Genre -> openGenre(target.id, target.name)
     }
 
     override fun openAlbum(id: String) = go(AlbumRoute(id))
     override fun openArtist(id: String) = go(ArtistRoute(id))
     override fun openPlaylist(id: String) = go(PlaylistRoute(id))
-    override fun openGenre(id: String, name: String) = go(GenreRoute(id, name))
     override fun openSong(id: String) = go(SongRoute(id))
     override fun openSettings(category: String?) {
         if (category == null) {
@@ -98,7 +96,6 @@ class AppNavigator(
             d.hasRoute(SongsRoute::class) -> SongsRoute
             d.hasRoute(AlbumsRoute::class) -> AlbumsRoute
             d.hasRoute(ArtistsRoute::class) -> ArtistsRoute
-            d.hasRoute(GenresRoute::class) -> GenresRoute
             d.hasRoute(PlaylistsRoute::class) -> PlaylistsRoute
             d.hasRoute(FavoritesRoute::class) -> FavoritesRoute
             d.hasRoute(CarHomeRoute::class) -> CarHomeRoute
@@ -111,6 +108,6 @@ class AppNavigator(
 internal fun isTopLevelDestination(dest: androidx.navigation.NavDestination): Boolean = dest.hierarchy.any {
     it.hasRoute(HomeRoute::class) || it.hasRoute(SearchRoute::class) || it.hasRoute(LibraryRoute::class) ||
         it.hasRoute(SongsRoute::class) || it.hasRoute(AlbumsRoute::class) ||
-        it.hasRoute(ArtistsRoute::class) || it.hasRoute(GenresRoute::class) || it.hasRoute(PlaylistsRoute::class) ||
+        it.hasRoute(ArtistsRoute::class) || it.hasRoute(PlaylistsRoute::class) ||
         it.hasRoute(FavoritesRoute::class) || it.hasRoute(OfflineRoute::class) || it.hasRoute(CarHomeRoute::class)
 }

@@ -33,7 +33,6 @@ class ListeningLogSink(
                     artistId = song.primaryArtist?.id,
                     album = song.album,
                     albumId = song.albumId,
-                    genres = song.genres,
                     year = song.year,
                     art = song.artwork,
                     // Where it stopped, never more than the song and never more than real time.

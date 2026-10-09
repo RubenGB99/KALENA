@@ -17,11 +17,9 @@ data class RecapStats(
     val songs: Int,
     val artists: Int,
     val albums: Int,
-    val genres: Int,
     val topSongs: List<Entry>,
     val topArtists: List<Entry>,
     val topAlbums: List<Entry>,
-    val topGenres: List<Entry>,
     /** Minutes per month (January first). */
     val minutesByMonth: List<Long>,
     /** Most heard artist of each month that had listening. */
@@ -40,7 +38,7 @@ data class RecapStats(
     /** Most played song (id) of each top artist and of the streak's artist: their music in the stories. */
     val songOfArtist: Map<String, String> = emptyMap(),
 ) {
-    /** A ranked song / artist / album / genre: how many listens and minutes. */
+    /** A ranked song / artist / album: how many listens and minutes. */
     data class Entry(
         val key: String,
         val name: String,
@@ -88,7 +86,6 @@ data class RecapStats(
                 val p = ps.last()
                 Entry(k, p.album ?: k, p.artists.firstOrNull(), ps.size, min(ps.sumOf { it.ms }), p.art, p.albumId)
             }.sortedByDescending { it.minutes }
-            val topGenres = rank({ it.genres }) { k, ps -> Entry(k, k, null, ps.size, min(ps.sumOf { it.ms })) }
 
             val byMonth = plays.groupBy { dateOf(it).month }
             val minutesByMonth = Month.values().map { m -> min(byMonth[m].orEmpty().sumOf { it.ms }) }
@@ -130,11 +127,9 @@ data class RecapStats(
                 songs = counted.map { it.id }.distinct().size,
                 artists = counted.flatMap { it.artists }.distinct().size,
                 albums = counted.mapNotNull { it.albumId ?: it.album }.distinct().size,
-                genres = counted.flatMap { it.genres }.distinct().size,
                 topSongs = topSongs.take(5),
                 topArtists = topArtists.take(5),
                 topAlbums = topAlbums.take(5),
-                topGenres = topGenres.take(5),
                 minutesByMonth = minutesByMonth,
                 artistByMonth = artistByMonth,
                 busiestDay = busiest,

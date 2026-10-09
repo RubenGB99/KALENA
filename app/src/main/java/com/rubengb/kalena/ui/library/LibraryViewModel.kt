@@ -18,7 +18,6 @@ import com.rubengb.kalena.data.sync.SyncManager
 import com.rubengb.kalena.domain.model.Album
 import com.rubengb.kalena.domain.model.Artist
 import com.rubengb.kalena.domain.model.ContextType
-import com.rubengb.kalena.domain.model.Genre
 import com.rubengb.kalena.domain.model.PlaybackContext
 import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.Song
@@ -41,7 +40,6 @@ enum class LibraryTab(val label: String) {
     SONGS("Canciones"),
     ALBUMS("Álbumes"),
     ARTISTS("Artistas"),
-    GENRES("Géneros"),
     PLAYLISTS("Playlists"),
 }
 
@@ -51,7 +49,6 @@ data class LibraryUiState(
     val albumSort: AlbumSort = AlbumSort.ADDED,
     val artistSort: ArtistSort = ArtistSort.NAME,
     val filter: LibraryFilter = LibraryFilter(),
-    val genres: List<Genre> = emptyList(),
     val playlists: List<Playlist>? = null,
     val playlistsError: AppError? = null,
     val busy: Boolean = false,
@@ -96,18 +93,8 @@ class LibraryViewModel(
         .flatMapLatest { (sort, filter) -> library.artistsPager(sort, filter) }
         .cachedIn(viewModelScope)
 
-    val genres: Flow<PagingData<Genre>> = combine(debouncedFilter.map { it.search }.distinctUntilChanged(), refreshTick) { q, _ -> q }
-        .flatMapLatest { library.genresPager(it) }
-        .cachedIn(viewModelScope)
-
     init {
         loadPlaylists()
-        viewModelScope.launch {
-            when (val r = outcome { library.genres() }) {
-                is Outcome.Success -> _state.update { it.copy(genres = r.value) }
-                is Outcome.Failure -> Unit
-            }
-        }
         viewModelScope.launch {
             sync.events.collect { event ->
                 if (event is LibraryEvent.Changed || event is LibraryEvent.FullRefresh) {
@@ -130,7 +117,6 @@ class LibraryViewModel(
         if (lockFavorites) return
         _state.update { it.copy(filter = it.filter.copy(favoritesOnly = !it.filter.favoritesOnly)) }
     }
-    fun setGenre(g: Genre?) = _state.update { it.copy(filter = it.filter.copy(genre = g)) }
     fun setYear(y: Int?) = _state.update { it.copy(filter = it.filter.copy(year = y)) }
     fun clearFilters() = _state.update { it.copy(filter = LibraryFilter(search = it.filter.search, favoritesOnly = lockFavorites)) }
 

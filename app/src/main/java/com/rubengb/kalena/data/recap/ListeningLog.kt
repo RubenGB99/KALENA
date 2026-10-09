@@ -38,7 +38,6 @@ class ListeningLog(
         val artistId: String? = null,
         val album: String? = null,
         val albumId: String? = null,
-        val genres: List<String> = emptyList(),
         val year: Int? = null,
         val art: ArtworkRef? = null,
         /** Milliseconds actually heard. */

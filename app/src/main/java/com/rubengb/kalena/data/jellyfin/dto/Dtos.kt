@@ -115,8 +115,6 @@ data class BaseItemDto(
     @SerialName("DateCreated") val dateCreated: String? = null,
     @SerialName("IndexNumber") val indexNumber: Int? = null,
     @SerialName("ParentIndexNumber") val parentIndexNumber: Int? = null,
-    @SerialName("Genres") val genres: List<String>? = null,
-    @SerialName("GenreItems") val genreItems: List<NameGuidPair>? = null,
     @SerialName("ImageTags") val imageTags: Map<String, String>? = null,
     @SerialName("BackdropImageTags") val backdropImageTags: List<String>? = null,
     @SerialName("AlbumPrimaryImageTag") val albumPrimaryImageTag: String? = null,

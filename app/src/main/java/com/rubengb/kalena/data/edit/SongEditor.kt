@@ -44,7 +44,6 @@ data class SongInfo(
     val artists: List<String>,
     val albumArtist: String,
     val album: String,
-    val genres: List<String>,
     val year: Int?,
     val track: Int?,
     val disc: Int?,
@@ -311,7 +310,6 @@ class SongEditor(
             artists = strings("Artists"),
             albumArtist = string("AlbumArtist") ?: names("AlbumArtists").firstOrNull().orEmpty(),
             album = string("Album").orEmpty(),
-            genres = strings("Genres"),
             year = int("ProductionYear"),
             track = int("IndexNumber"),
             disc = int("ParentIndexNumber"),
@@ -320,7 +318,6 @@ class SongEditor(
         /** The item with [info] written in (Jellyfin replaces every field with what it receives). */
         internal fun JsonObject.with(info: SongInfo, lock: Boolean): JsonObject {
             val artists = info.artists.map { it.trim() }.filter { it.isNotEmpty() }
-            val genres = info.genres.map { it.trim() }.filter { it.isNotEmpty() }
             val albumArtist = info.albumArtist.trim()
             val changed: Map<String, JsonElement> = mapOf(
                 "Name" to JsonPrimitive(info.title.trim()),
@@ -329,8 +326,6 @@ class SongEditor(
                 "AlbumArtist" to JsonPrimitive(albumArtist),
                 "AlbumArtists" to buildJsonArray { if (albumArtist.isNotEmpty()) add(buildJsonObject { put("Name", JsonPrimitive(albumArtist)) }) },
                 "Album" to JsonPrimitive(info.album.trim()),
-                "Genres" to JsonArray(genres.map { JsonPrimitive(it) }),
-                "GenreItems" to buildJsonArray { genres.forEach { add(buildJsonObject { put("Name", JsonPrimitive(it)) }) } },
                 "ProductionYear" to (info.year?.let { JsonPrimitive(it) } ?: JsonNull),
                 "IndexNumber" to (info.track?.let { JsonPrimitive(it) } ?: JsonNull),
                 "ParentIndexNumber" to (info.disc?.let { JsonPrimitive(it) } ?: JsonNull),

@@ -17,7 +17,6 @@ import com.rubengb.kalena.data.settings.SettingsRepository
 import com.rubengb.kalena.domain.mapper.releaseKind
 import com.rubengb.kalena.domain.mapper.toAlbum
 import com.rubengb.kalena.domain.mapper.toArtist
-import com.rubengb.kalena.domain.mapper.toGenre
 import com.rubengb.kalena.domain.mapper.toPlaylist
 import com.rubengb.kalena.domain.mapper.toSong
 import com.rubengb.kalena.domain.model.Album
@@ -27,7 +26,6 @@ import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.AudioQualityFormatter
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.FileAudioInfo
-import com.rubengb.kalena.domain.model.Genre
 import com.rubengb.kalena.domain.model.LibraryCounts
 import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.ReleaseKind
@@ -187,7 +185,6 @@ class LibraryRepository(
         val favoriteSongModels = favoriteSongs.map { it.toSong() }
         val favoriteAlbumModels = favoriteAlbums.map { it.toAlbum() }
         val mostPlayedSongs = mostPlayed.map { it.toSong() }
-        val genreByName = genres.mapNotNull { g -> g.name?.let { it.lowercase() to g } }.toMap()
 
         // Quick access: what was played last (albums first, then artists and playlists).
         val quick = buildList {
@@ -206,18 +203,6 @@ class LibraryRepository(
                 val art = (favoriteAlbumModels.mapNotNull { it.artwork } + favoriteSongModels.mapNotNull { it.artwork }).distinct().take(4)
                 add(SmartMix("favorites", "Tus favoritas al azar", "Tus canciones con corazón, mezcladas", MixSource.Favorites, art))
             }
-            // Genres the user actually listens to (recent + most played), most frequent first.
-            val listened = (recentSongs + mostPlayedSongs)
-            listened.flatMap { it.genres }
-                .groupingBy { it.lowercase() }.eachCount()
-                .entries.sortedByDescending { it.value }
-                .mapNotNull { (name, _) -> genreByName[name] }
-                .take(4)
-                .forEach { g ->
-                    val name = g.name ?: return@forEach
-                    val art = listened.filter { s -> s.genres.any { it.equals(name, true) } }.mapNotNull { it.artwork }.distinct().take(4)
-                    add(SmartMix("genre_${g.id}", "Mezcla $name", "Lo mejor de $name en tu biblioteca", MixSource.Genres(listOf(g.id)), art))
-                }
         }
 
         val moods = Mood.entries.mapNotNull { mood ->
@@ -226,7 +211,7 @@ class LibraryRepository(
             else SmartMix(
                 key = "mood_${mood.name}",
                 title = mood.title,
-                subtitle = matched.mapNotNull { it.name }.take(3).joinToString(" · "),
+                subtitle = "",
                 source = MixSource.Genres(matched.map { it.id }.take(40)),
                 mood = mood,
             )
@@ -275,7 +260,6 @@ class LibraryRepository(
                 title = song.album ?: "",
                 artists = listOfNotNull(song.albumArtist?.let { ArtistRef(null, it) }).ifEmpty { song.artists.take(1) },
                 year = song.year,
-                genres = emptyList(),
                 songCount = null,
                 durationMs = null,
                 artwork = song.artwork,
@@ -313,7 +297,7 @@ class LibraryRepository(
             fetch = { start, limit ->
                 api.items(
                     query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(*sort.sortBy, descending = sort.descending)
-                        .fields(ItemQuery.F_GENRES).images().applyFilter(filter).page(start, limit).build()
+                        .images().applyFilter(filter).page(start, limit).build()
                 )
             },
             map = { it.toAlbum() },
@@ -326,33 +310,17 @@ class LibraryRepository(
                 val q = query().sort(*sort.sortBy, descending = sort.descending).images().page(start, limit)
                 if (filter.search.isNotBlank()) q.search(filter.search.trim())
                 if (filter.favoritesOnly) q.favoritesOnly()
-                filter.genre?.let { q.genreIds(it.id) }
                 api.albumArtists(q.build())
             },
             map = { it.toArtist() },
         )
     }.flow
 
-    fun genresPager(search: String): Flow<PagingData<Genre>> = Pager(pagingConfig) {
-        ItemsPagingSource(
-            fetch = { start, limit ->
-                val q = query().sort(ItemQuery.SORT_NAME).images().page(start, limit)
-                if (search.isNotBlank()) q.search(search.trim())
-                api.musicGenres(q.build())
-            },
-            map = { it.toGenre() },
-        )
-    }.flow
-
     private fun ItemQuery.applyFilter(filter: LibraryFilter): ItemQuery = apply {
         if (filter.search.isNotBlank()) search(filter.search.trim())
         if (filter.favoritesOnly) favoritesOnly()
-        filter.genre?.let { genreIds(it.id) }
         filter.year?.let { years(it) }
     }
-
-    suspend fun genres(): List<Genre> =
-        api.musicGenres(query().sort(ItemQuery.SORT_NAME).limit(500).build()).items.map { it.toGenre() }
 
     suspend fun playlists(): List<Playlist> {
         val covers = settings.current.localPlaylistCovers
@@ -376,7 +344,7 @@ class LibraryRepository(
                     api.items(
                         query().parent(albumId).types(ItemQuery.AUDIO).recursive()
                             .sort(ItemQuery.PARENT_INDEX, ItemQuery.INDEX, ItemQuery.SORT_NAME)
-                            .fields(ItemQuery.F_MEDIA_SOURCES, ItemQuery.F_GENRES).limit(1000).build()
+                            .fields(ItemQuery.F_MEDIA_SOURCES).limit(1000).build()
                     ).items
                 }
                 val album = albumDto.await()
@@ -426,7 +394,7 @@ class LibraryRepository(
                     api.items(
                         query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
                             .sort(ItemQuery.PRODUCTION_YEAR, ItemQuery.SORT_NAME, descending = true)
-                            .fields(ItemQuery.F_CHILD_COUNT, ItemQuery.F_CUMULATIVE_RUNTIME, ItemQuery.F_GENRES)
+                            .fields(ItemQuery.F_CHILD_COUNT, ItemQuery.F_CUMULATIVE_RUNTIME)
                             .limit(300).images().build()
                     ).items
                 }
@@ -459,24 +427,6 @@ class LibraryRepository(
                     appearsOn = appears.await().map { it.toAlbum() }.filter { it.id !in ownIds },
                     similar = similar.await().map { it.toArtist() },
                 )
-            }
-        })
-    }
-
-    fun genre(genreId: String): Flow<Outcome<GenreDetail>> = flow {
-        emit(outcome {
-            coroutineScope {
-                val genre = async { api.item(genreId, uid()) }
-                val albums = async {
-                    api.items(
-                        query().genreIds(genreId).types(ItemQuery.MUSIC_ALBUM).recursive()
-                            .sort(ItemQuery.PLAY_COUNT, ItemQuery.SORT_NAME, descending = true).limit(40).images().build()
-                    ).items
-                }
-                val songs = async {
-                    api.items(songQuery().genreIds(genreId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(50).build()).items
-                }
-                GenreDetail(genre.await().toGenre(), albums.await().map { it.toAlbum() }, songs.await().map { it.toSong() })
             }
         })
     }
@@ -563,12 +513,6 @@ class LibraryRepository(
         return api.items(q.build()).items.map { it.toSong() }
     }
 
-    suspend fun genreSongs(genreId: String, shuffle: Boolean): List<Song> {
-        val q = songQuery().genreIds(genreId).limit(MAX_QUEUE)
-        if (shuffle) q.sort(ItemQuery.RANDOM) else q.sort(ItemQuery.ALBUM_ARTIST, ItemQuery.ALBUM, ItemQuery.PARENT_INDEX, ItemQuery.INDEX)
-        return api.items(q.build()).items.map { it.toSong() }
-    }
-
     suspend fun librarySongs(sort: SongSort, filter: LibraryFilter, startIndex: Int, shuffle: Boolean): List<Song> {
         val q = if (shuffle) songQuery().sort(ItemQuery.RANDOM).applyFilter(filter).limit(MAX_QUEUE)
         else songListQuery(sort, filter).page(startIndex, MAX_QUEUE)
@@ -635,8 +579,7 @@ class LibraryRepository(
             val covers = settings.current.localPlaylistCovers
             api.items(query().types(ItemQuery.PLAYLIST).recursive().search(t).limit(10).images().build()).items.map { it.toPlaylist(covers) }
         }
-        val genres = async { api.musicGenres(query().search(t).limit(10).build()).items.map { it.toGenre() } }
-        SearchResults(t, songs.await(), albums.await(), artists.await(), playlists.await(), genres.await())
+        SearchResults(t, songs.await(), albums.await(), artists.await(), playlists.await())
     }
 
     // ---------------------------------------------------------------- Favourites

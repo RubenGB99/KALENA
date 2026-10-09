@@ -7,7 +7,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 2.8.5. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.9.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Sin géneros (2.9.0, pedido por Rubén: «no quiero ni rastro»): no aparecen en ningún sitio de la app; «Según tu estado de ánimo» se mantiene y los usa solo por dentro.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
 - Paquete del código `com.rubengb.kalena`; el `applicationId` sigue siendo `com.rubengb.sonora` a
@@ -94,13 +95,13 @@ Resumen anual tipo «Wrapped», con diseño propio de Claude (no copiar el de Sp
 - Historias a pantalla completa (barritas arriba, tocar para avanzar/volver, mantener para pausar), fondos
   coloridos con formas geométricas animadas, «Compartir esta historia», sonido con botón de silencio.
   Música de cada historia: fragmento de la canción relacionada (pausa lo que sonaba y lo reanuda al salir).
-- Historias previstas: intro, minutos, géneros (top 5), edad sonora (una **edad de 1 a 100** según lo
+- Historias previstas: intro, minutos, edad sonora (una **edad de 1 a 100** según lo
   antigua que es la música escuchada, no una década: actual ≈ 20–40, años 70–80 ≈ 60–80), canciones distintas + juego de
   adivinar el n.º 1, canción principal, **Top 5 apareciendo del 5 al 1, 5 s cada una** (con su música),
   álbumes y álbum principal, artistas (5 apareciendo en círculos) y artista principal, carrera por meses,
   racha de días, cierre con el año y el logo; playlist del año. Posible «club» si Rubén aporta ilustraciones.
 - Resumen final (2.5.5, pedido por Rubén con una muestra del Wrapped): tras la última historia, una tarjeta
-  (no es una historia) con el artista n.º 1, top 5 de artistas y de canciones, minutos y género; diseño propio del
+  (no es una historia) con el artista n.º 1, top 5 de artistas y de canciones, minutos y canciones distintas; diseño propio del
   Recap (año de pie en una banda, formas de la paleta), para compartir o volver a verlo.
 - Inicio del Recap (2.6.5, pedido por Rubén): pantalla propia antes de las historias con música ambiental
   (bucle compuesto por Claude) y un botón «Rebobinar» grande en el centro, obligatorio; no es una historia.

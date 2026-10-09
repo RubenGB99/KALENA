@@ -143,7 +143,7 @@ private class Story(
 
 /**
  * The stories of [stats], one after another: tap on the right to go on, on the left to go back,
- * hold to pause. Stories without data are left out (a short first year has no genres yet, for
+ * hold to pause. Stories without data are left out (a short first year has no sound age yet, for
  * example). The last one stays until it is closed.
  */
 @Composable
@@ -375,7 +375,6 @@ private fun buildStories(s: RecapStats, name: String, onCreatePlaylist: (suspend
     val list = mutableListOf<Story>()
     list += Story("intro", 8_000, P.teal, song = { pick(1) }) { t -> Intro(t, firstName, partial, year) }
     list += Story("minutes", 9_000, P.coral, song = { pick(2, 1) }) { t -> Minutes(t, s.minutes) }
-    if (s.topGenres.isNotEmpty()) list += Story("genres", 10_000, P.lime, song = { pick(3, 2, 1) }) { t -> Genres(t, s.genres, s.topGenres) }
     s.soundAge?.let { age -> list += Story("age", 9_000, P.violet, song = { pick(4, 3, 2, 1) }) { t -> SoundAge(t, age) } }
     if (s.topSongs.size >= 3) list += Story("quiz", 12_000, P.sun, song = { pick(2, 1) }) { t -> Quiz(t, s.songs, s.topSongs) }
     if (s.topSongs.isNotEmpty()) {
@@ -517,24 +516,6 @@ private fun Minutes(t: Long, minutes: Long) {
             else -> "Esto solo está calentando."
         }
         StoryText(line, text(16.sp, FontWeight.Medium), P.ink, t, 1_400)
-    }
-}
-
-// 3 · Genres
-
-@Composable
-private fun Genres(t: Long, count: Int, top: List<RecapStats.Entry>) {
-    Waves(seconds(t), listOf(P.ink, P.violet), Modifier.fillMaxSize(), baseline = 0.82f)
-    StoryColumn {
-        StoryText(if (count == 1) "Un solo género, sin dudarlo." else "Saltaste entre $count géneros.", text(17.sp, FontWeight.Medium), P.ink, t, 100)
-        StoryText(if (top.size == 1) "Fiel a un solo género:" else "Tu mezcla, por orden:", text(26.sp), P.ink, t, 300)
-        Spacer(Modifier.height(16.dp))
-        top.forEachIndexed { i, g ->
-            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.enter(t, 800L + i * 350L)) {
-                Text("${i + 1}", style = text(14.sp, FontWeight.Bold), color = P.ink, modifier = Modifier.width(18.dp).padding(bottom = 6.dp))
-                Text(g.name, style = text((40 - i * 5).sp, spacing = (-1).sp), color = P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
     }
 }
 
@@ -1079,7 +1060,7 @@ private fun SummaryButton(icon: androidx.compose.ui.graphics.vector.ImageVector,
 
 /**
  * The card itself: the n.º 1 artist framed by the Recap's shapes, the year standing up on the
- * side, the five artists and five songs, the minutes and the genre, and Kalena's mark.
+ * side, the five artists and five songs, the minutes and the songs heard, and Kalena's mark.
  */
 @Composable
 private fun SummaryCard(s: RecapStats, name: String) {
@@ -1135,7 +1116,7 @@ private fun SummaryCard(s: RecapStats, name: String) {
             Row(Modifier.fillMaxWidth().weight(0.12f).padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
                 SummaryFigure("Minutos en bucle", s.minutes.dots(), Modifier.weight(1f))
                 Spacer(Modifier.width(pad * 0.6f))
-                SummaryFigure("Tu género", s.topGenres.firstOrNull()?.name ?: "—", Modifier.weight(1f))
+                SummaryFigure("Canciones distintas", s.songs.toLong().dots(), Modifier.weight(1f))
             }
             // Kalena's mark.
             Row(

@@ -73,7 +73,6 @@ import com.rubengb.kalena.ui.profile.UserAvatar
 import com.rubengb.kalena.ui.components.SonoraWordmark
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
-import com.rubengb.kalena.data.repository.MixSource
 import com.rubengb.kalena.data.repository.QuickItem
 import com.rubengb.kalena.data.repository.SmartMix
 import com.rubengb.kalena.ui.theme.Sonora
@@ -104,10 +103,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 is Outcome.Success ->
                     if (r.value.isEmpty()) messenger.show("No hay canciones para «${mix.title}»")
                     else {
-                        val single = (mix.source as? MixSource.Genres)?.ids?.singleOrNull()
-                        val ctx = if (single != null) PlaybackContext(ContextType.GENRE, single, mix.title)
-                        else PlaybackContext(ContextType.MIX, null, mix.title)
-                        container.player.play(r.value, 0, ctx)
+                        container.player.play(r.value, 0, PlaybackContext(ContextType.MIX, null, mix.title))
                     }
                 is Outcome.Failure -> messenger.show(r.error.message)
             }
@@ -194,7 +190,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         HomeSection.MOODS -> if (feed.moods.isNotEmpty()) {
             item(key = "moods") {
                 Column {
-                    SectionHeader(section.title, subtitle = "Según los géneros de tu biblioteca")
+                    SectionHeader(section.title, subtitle = "Música para cada momento")
                     Carousel(feed.moods, key = { it.key }, spacing = 12.dp) { MoodCard(it, onClick = { onPlayMix(it) }) }
                     Spacer(Modifier.height(16.dp))
                 }

@@ -54,7 +54,7 @@ import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.glass
 
 /**
- * Immersive header for album / artist / playlist / genre pages: large artwork over a backdrop
+ * Immersive header for album / artist / playlist pages: large artwork over a backdrop
  * derived from it, title, contextual subtitle and the primary actions.
  */
 @Composable

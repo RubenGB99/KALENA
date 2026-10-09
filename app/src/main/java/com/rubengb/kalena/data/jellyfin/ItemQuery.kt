@@ -67,7 +67,6 @@ class ItemQuery(userId: String) {
         const val INDEX = "IndexNumber"
 
         // ItemFields that are not part of the default DTO
-        const val F_GENRES = "Genres"
         const val F_DATE_CREATED = "DateCreated"
         const val F_MEDIA_SOURCES = "MediaSources"
         const val F_OVERVIEW = "Overview"
@@ -77,6 +76,6 @@ class ItemQuery(userId: String) {
         const val F_CAN_DELETE = "CanDelete"
 
         /** Fields every song list needs (lightweight; media sources are fetched on demand). */
-        val SONG_FIELDS = arrayOf(F_GENRES, F_DATE_CREATED)
+        val SONG_FIELDS = arrayOf(F_DATE_CREATED)
     }
 }

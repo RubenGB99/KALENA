@@ -30,7 +30,6 @@ data class Song(
     /** Album gain in dB (Jellyfin 12+). */
     val albumGainDb: Float?,
     val hasLyrics: Boolean?,
-    val genres: List<String> = emptyList(),
     /** Entry id inside a playlist (needed to remove/move the entry). */
     val playlistItemId: String? = null,
 ) {
@@ -45,7 +44,6 @@ data class Album(
     val title: String,
     val artists: List<ArtistRef>,
     val year: Int?,
-    val genres: List<String>,
     val songCount: Int?,
     val durationMs: Long?,
     val artwork: ArtworkRef?,
@@ -63,12 +61,9 @@ data class Artist(
     val backdrop: ArtworkRef?,
     val overview: String?,
     val isFavorite: Boolean,
-    val genres: List<String> = emptyList(),
     val albumCount: Int? = null,
     val songCount: Int? = null,
 )
-
-data class Genre(val id: String, val name: String, val artwork: ArtworkRef?, val songCount: Int?, val albumCount: Int?)
 
 data class Playlist(
     val id: String,
@@ -108,4 +103,4 @@ data class PlaybackContext(val type: ContextType, val id: String? = null, val ti
 }
 
 @Serializable
-enum class ContextType { ALBUM, ARTIST, PLAYLIST, GENRE, SONG, LIBRARY, FAVORITES, SEARCH, MIX, QUEUE }
+enum class ContextType { ALBUM, ARTIST, PLAYLIST, SONG, LIBRARY, FAVORITES, SEARCH, MIX, QUEUE }

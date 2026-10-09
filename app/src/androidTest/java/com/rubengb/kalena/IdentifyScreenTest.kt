@@ -50,7 +50,6 @@ class IdentifyScreenTest {
         override fun openAlbum(id: String) = Unit
         override fun openArtist(id: String) = Unit
         override fun openPlaylist(id: String) = Unit
-        override fun openGenre(id: String, name: String) = Unit
         override fun openSong(id: String) = Unit
         override fun openSettings(category: String?) = Unit
         override fun openEqualizer() = Unit

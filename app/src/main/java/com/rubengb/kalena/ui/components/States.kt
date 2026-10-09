@@ -185,7 +185,7 @@ fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 8, circular: Boolean
     }
 }
 
-/** Album / artist / playlist / genre page while loading: hero cover, titles, buttons and rows. */
+/** Album / artist / playlist page while loading: hero cover, titles, buttons and rows. */
 @Composable
 fun DetailSkeleton(modifier: Modifier = Modifier, circular: Boolean = false) {
     val brush = skeletonBrush()

@@ -753,7 +753,7 @@ class EndToEndTest {
             Log.i("SonoraE2E", "song editor: permissions = $permissions")
             assertTrue("administrator may edit", permissions.info && permissions.lyrics)
             val original = (runBlocking { editor.info(track2.id) } as Outcome.Success).value
-            val edited = original.copy(title = "Track 2 (editada)", genres = listOf("Rock"), year = 1999)
+            val edited = original.copy(title = "Track 2 (editada)", year = 1999)
             assertTrue("details saved", runBlocking { editor.saveInfo(track2.id, original, edited) } is Outcome.Success)
             val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n[00:05.00]Segunda línea\n"
             val newLyrics = com.rubengb.kalena.data.repository.LrcParser.parse(lrc, "Jellyfin")!!

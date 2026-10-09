@@ -123,7 +123,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         artwork = artist.artwork,
                         colors = colors,
                         title = artist.name,
-                        subtitle = artist.genres.take(3).joinToString(" · ").ifBlank { null },
+                        subtitle = null,
                         meta = listOfNotNull(
                             detail.albums.size.takeIf { it > 0 }?.let { "$it álbumes" },
                             detail.singlesAndEps.size.takeIf { it > 0 }?.let { "$it singles y EPs" },

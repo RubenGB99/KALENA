@@ -170,7 +170,7 @@ fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
 
 /**
  * Mood card: the mood's illustration with the Kalena logo in the top-right corner and the
- * mood's icon and name at the bottom; plays random songs of the matching genres. The name,
+ * mood's icon and name at the bottom; plays random songs that fit the mood. The name,
  * icon and logo are drawn by Kalena (always sharp, official logo), not part of the picture.
  */
 @Composable
@@ -189,7 +189,7 @@ fun MoodCard(mix: SmartMix, onClick: () -> Unit) {
             .background(Brush.linearGradient(listOf(c1, c2)))
             .border(1.dp, Color.White.copy(alpha = 0.14f), KalenaShapes.tile)
             .clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}: ${mix.subtitle}" },
+            .semantics(mergeDescendants = true) { contentDescription = mix.title },
     ) {
         Image(
             painter = painterResource(moodCover(mood)),

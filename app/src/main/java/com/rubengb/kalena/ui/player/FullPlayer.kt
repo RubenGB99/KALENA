@@ -435,7 +435,6 @@ private fun TopBar(
                         ContextType.ALBUM -> navigator.openAlbum(id)
                         ContextType.ARTIST -> navigator.openArtist(id)
                         ContextType.PLAYLIST -> navigator.openPlaylist(id)
-                        ContextType.GENRE -> navigator.openGenre(id, ctx.title ?: "")
                         ContextType.SONG, ContextType.MIX -> navigator.openSong(id)
                         else -> Unit
                     }

@@ -22,8 +22,8 @@ class SettingsModelsTest {
         assertEquals(3, dup.size)
         assertEquals(3, dup.toSet().size)
         assertEquals(listOf(NavSection.ALBUMS, NavSection.ARTISTS), dup.take(2))
-        val many = NavSection.sanitize(listOf(NavSection.PLAYLISTS, NavSection.GENRES, NavSection.FAVORITES, NavSection.HOME))
-        assertEquals(listOf(NavSection.PLAYLISTS, NavSection.GENRES, NavSection.FAVORITES), many)
+        val many = NavSection.sanitize(listOf(NavSection.PLAYLISTS, NavSection.ARTISTS, NavSection.FAVORITES, NavSection.HOME))
+        assertEquals(listOf(NavSection.PLAYLISTS, NavSection.ARTISTS, NavSection.FAVORITES), many)
     }
 
     @Test

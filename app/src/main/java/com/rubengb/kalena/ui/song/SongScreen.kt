@@ -181,7 +181,6 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                                 ) { InfoRow("Álbum", album) }
                             }
                             song.trackNumber?.let { InfoRow("Pista", listOfNotNull(song.discNumber?.let { d -> "Disco $d" }, "Pista $it").joinToString(" · ")) }
-                            if (song.genres.isNotEmpty()) InfoRow("Género", song.genres.joinToString(", "))
                             InfoRow("Duración", formatDuration(song.durationMs))
                             InfoRow("Reproducciones", song.playCount.toString())
                             song.trackGainDb?.let { InfoRow("Ganancia de pista", String.format(java.util.Locale.US, "%+.2f dB", it)) }

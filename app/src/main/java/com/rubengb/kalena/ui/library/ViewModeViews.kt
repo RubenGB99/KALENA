@@ -53,7 +53,7 @@ import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.glass
 
-/** What any library item (album, artist, playlist, genre) needs to be drawn in every view mode. */
+/** What any library item (album, artist, playlist) needs to be drawn in every view mode. */
 data class LibItem(
     val title: String,
     val subtitle: String?,
@@ -63,8 +63,6 @@ data class LibItem(
     val localPath: String? = null,
     /** Artists: the photo is naturally round in list modes. */
     val round: Boolean = false,
-    /** Genres without artwork: coloured tile. */
-    val color: Color? = null,
     val offline: Boolean = false,
     val onLongClick: (() -> Unit)? = null,
     /** Playlists: Kalena's mark over the cover. */
@@ -109,11 +107,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val spokenTitle = if (titleBelow) Modifier else Modifier.semantics { contentDescription = item.title }
     @Composable
     fun Art(m: Modifier, shape: androidx.compose.ui.graphics.Shape, size: ArtSize = ArtSize.MEDIUM, mark: com.rubengb.kalena.ui.components.CoverMark? = item.mark) {
-        if (item.color != null && item.artwork == null) {
-            Box(m.clip(shape).background(Brush.linearGradient(listOf(item.color, item.color.copy(alpha = 0.5f), colors.backgroundElevated))))
-        } else {
-            Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder, mark = mark, monogram = item.monogram)
-        }
+        Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder, mark = mark, monogram = item.monogram)
     }
     @Composable
     fun OfflineMark() {
@@ -174,26 +168,15 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             }
         }
         ViewMode.GRID_CARDS -> {
-            if (item.color != null && item.artwork == null) {
-                // Genres: coloured tile, as before.
-                Box(
-                    modifier.fillMaxWidth().aspectRatio(1.7f).clip(KalenaShapes.art)
-                        .background(Brush.linearGradient(listOf(item.color, item.color.copy(alpha = 0.55f), colors.backgroundElevated)))
-                        .then(clickable).padding(14.dp),
-                ) {
-                    Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart))
-                }
-            } else {
-                Column(
-                    modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {}.then(spokenTitle),
-                ) {
-                    Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else KalenaShapes.art)
-                    if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
-                    if (titleBelow) Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        OfflineMark()
-                    }
+            Column(
+                modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {}.then(spokenTitle),
+            ) {
+                Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else KalenaShapes.art)
+                if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
+                if (titleBelow) Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    OfflineMark()
                 }
             }
         }

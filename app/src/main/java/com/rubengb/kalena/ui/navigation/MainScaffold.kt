@@ -106,14 +106,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.rubengb.kalena.ui.album.AlbumScreen
 import com.rubengb.kalena.ui.artist.ArtistScreen
-import com.rubengb.kalena.ui.genre.GenreScreen
 import com.rubengb.kalena.ui.home.HomeScreen
 import com.rubengb.kalena.ui.library.LibraryScreen
 import com.rubengb.kalena.ui.library.LibraryTab
 import com.rubengb.kalena.data.settings.NavSection
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CloudOff
 import kotlinx.coroutines.flow.first
@@ -182,7 +180,6 @@ private fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.SONGS -> TopLevel(SongsRoute, section.label, Icons.Rounded.MusicNote) { it.hasRoute(SongsRoute::class) }
     NavSection.ALBUMS -> TopLevel(AlbumsRoute, section.label, Icons.Rounded.Album) { it.hasRoute(AlbumsRoute::class) }
     NavSection.ARTISTS -> TopLevel(ArtistsRoute, section.label, Icons.Rounded.Mic) { it.hasRoute(ArtistsRoute::class) }
-    NavSection.GENRES -> TopLevel(GenresRoute, section.label, Icons.Rounded.Category) { it.hasRoute(GenresRoute::class) }
     NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, NavIcons.Playlists, NavIcons.PlaylistsFilled) { it.hasRoute(PlaylistsRoute::class) }
     NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
     NavSection.OFFLINE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
@@ -925,15 +922,10 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
         screen<ArtistRoute> { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }
         screen<PlaylistRoute> { PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding) }
-        screen<GenreRoute> {
-            val r = it.toRoute<GenreRoute>()
-            GenreScreen(r.id, r.name, padding)
-        }
         screen<SongRoute> { SongScreen(it.toRoute<SongRoute>().id, padding) }
         screen<SongsRoute> { LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
         screen<AlbumsRoute> { LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
         screen<ArtistsRoute> { LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
-        screen<GenresRoute> { LibrarySection(padding, navigator, "Géneros", listOf(LibraryTab.GENRES)) }
         screen<PlaylistsRoute> { LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
         screen<FavoritesRoute> {
             LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)

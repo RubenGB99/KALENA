@@ -1,9 +1,13 @@
 {
   "versions": [
     {
-      "version": "2.8.5",
+      "version": "2.9.0",
       "date": "2026-10-09",
       "changes": [
+        {
+          "type": "mejora",
+          "text": "Fuera los géneros de Kalena: ya no hay pestaña ni filtro de géneros en la Biblioteca, ni géneros en la búsqueda, la barra de navegación, las fichas de canción, álbum y artista, el editor de canciones ni el Recap. «Tus mezclas» deja las mezclas por género; «Según tu estado de ánimo» se mantiene"
+        },
         {
           "type": "mejora",
           "text": "Las canciones en Dolby Atmos muestran el logo de Dolby Atmos en la etiqueta de calidad del reproductor (y en la ficha de la canción y del álbum), en lugar de «Dolby Atmos • Dolby Digital Plus»"

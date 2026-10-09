@@ -47,7 +47,7 @@ class CoverMarkTest {
         val playlist = Playlist(id = "p", name = "Mi verano 2026", songCount = 24, durationMs = null, artwork = null)
         val album = Album(
             id = "a", title = "Reputación", artists = listOf(ArtistRef(id = "z", name = "Zahara")), year = 2021,
-            genres = emptyList(), songCount = 11, durationMs = null, artwork = null, isFavorite = false, dateAdded = null,
+            songCount = 11, durationMs = null, artwork = null, isFavorite = false, dateAdded = null,
         )
         compose.setContent {
             SonoraTheme {
