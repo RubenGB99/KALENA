@@ -60,12 +60,10 @@ fun Artwork(
      */
     monogram: String? = null,
     /**
-     * The player's cover and the album's header: if the picture uploaded to Jellyfin is animated,
-     * it moves. Never with «Reducir movimiento», nor for pictures kept on the device.
+     * The player's cover and the album's and song's headers: if the picture uploaded to Jellyfin
+     * is animated, it moves. Never with «Reducir movimiento», nor for pictures kept on the device.
      */
     animate: Boolean = false,
-    /** With [animate]: false keeps the animated cover still (the player, while the music is paused). */
-    playing: Boolean = true,
 ) {
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
@@ -79,12 +77,6 @@ fun Artwork(
         ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) }
     val colors = Sonora.colors
     var rejected by remember(data) { mutableStateOf(false) }
-    // The animated cover moves only while [playing]; stopped, it stays on its frame.
-    var motion by remember(data) { mutableStateOf<android.graphics.drawable.Animatable?>(null) }
-    androidx.compose.runtime.LaunchedEffect(motion, playing) {
-        val m = motion ?: return@LaunchedEffect
-        if (!playing) m.stop() else if (!m.isRunning) m.start()
-    }
     Box(
         modifier = modifier
             .clip(shape)
@@ -121,12 +113,9 @@ fun Artwork(
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                onSuccess = if (monogram == null && animatedUrl == null) null else { state ->
-                    if (animatedUrl != null) motion = state.result.drawable as? android.graphics.drawable.Animatable
-                    if (monogram != null) {
-                        val bitmap = (state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
-                        if (bitmap != null && isNoPhotoPicture(bitmap)) rejected = true
-                    }
+                onSuccess = if (monogram == null) null else { state ->
+                    val bitmap = (state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                    if (bitmap != null && isNoPhotoPicture(bitmap)) rejected = true
                 },
             )
         }

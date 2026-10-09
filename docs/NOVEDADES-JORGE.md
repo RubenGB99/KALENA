@@ -18,8 +18,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Auriculares que pausan y reanudan:** al desconectarlos (o guardarlos en su estuche) la música se
   pausa, y al volver a conectarlos sigue sola donde se quedó (si es antes de 30 minutos).
 - **Kalena Connect estable:** los otros dispositivos ya no aparecen y desaparecen de la lista.
-- **Portadas animadas, solo donde toca:** se mueven en el reproductor mientras suena la canción (al
-  pausar se quedan quietas) y en la página del álbum; en el resto, fijas.
+- **Portadas animadas, solo donde toca:** se mueven en el reproductor y en las páginas del álbum y de
+  la canción; en playlists, artistas y el resto, fijas.
 
 ### 2.8.2 — Orden por título y deslizar con intención
 - **Canciones por título, en orden de verdad:** en la Biblioteca salen por orden alfabético, sin

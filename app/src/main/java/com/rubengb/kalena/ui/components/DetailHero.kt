@@ -72,7 +72,7 @@ fun DetailHero(
     onSubtitleClick: (() -> Unit)? = null,
     /** Playlists: the title is written on the cover (with Kalena's logo), not repeated under it. */
     titleOnCover: Boolean = false,
-    /** Albums: an animated cover moves (everywhere else it stays still). */
+    /** Albums and songs: an animated cover moves (playlists and artists keep it still). */
     animateCover: Boolean = false,
     /** Artists: initials of this name stand in for a missing photo. */
     monogram: String? = null,

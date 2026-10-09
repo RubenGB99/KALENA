@@ -26,7 +26,7 @@
         },
         {
           "type": "mejora",
-          "text": "Portadas animadas solo donde lucen: se mueven en el reproductor mientras suena la canción (al pausar se quedan quietas) y en la página del álbum. En las playlists, artistas, fichas de canción y el resto de la app se ven fijas"
+          "text": "Portadas animadas solo donde lucen: se mueven en el reproductor y en las páginas del álbum y de la canción. En las playlists, los artistas y el resto de la app se ven fijas"
         }
       ]
     },

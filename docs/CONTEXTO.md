@@ -146,9 +146,9 @@ se pausa y al volver a conectarlos sigue sola si es antes de 30 min; el ajuste �
 auriculares» pasa a venir activado.
 
 ## Portadas animadas (desde 2.3.5)
-Desde 2.9.0 (pedido por Rubén) solo se mueven en el reproductor mientras suena la canción (en pausa se quedan
-quietas) y en la cabecera del álbum (Android 9+); en playlists, artistas, fichas, listas, sin conexión y con
-«Reducir movimiento», fijas. Características recomendadas a Rubén para subirlas a Jellyfin:
+Desde 2.9.0 (Rubén lo eligió sitio a sitio) solo se mueven en el reproductor (móvil y panel de la tablet, también
+en pausa) y en las cabeceras del álbum y de la ficha de canción (Android 9+); en playlists, artistas,
+minirreproductor, listas, sin conexión y con «Reducir movimiento», fijas. Características recomendadas a Rubén para subirlas a Jellyfin:
 WebP animado en bucle, cuadrado de 800×800 px (600–1000), menos de 3 MB (máximo 5), 3–10 s con bucle sin
 cortes, 24 fps (15–30), sRGB sin transparencia, y un primer fotograma que funcione como portada fija.
 
