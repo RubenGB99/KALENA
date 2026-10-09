@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -52,17 +53,26 @@ def request(path: str, params: dict | None = None, to_file: str | None = None):
 
 
 def simple(text: str) -> str:
-    t = unicodedata.normalize("NFKD", text.replace("’", "'").replace("‘", "'")).encode("ascii", "ignore").decode()
-    return " ".join(t.lower().split())
+    """Para comparar títulos: sin acentos, mayúsculas ni apóstrofos (« Ain’t » = « aint »)."""
+    t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    t = "".join(c for c in t.lower() if c.isalnum() or c.isspace())
+    return " ".join(t.split())
 
 
 def find_song(query: str) -> dict:
     title, _, artist = (p.strip() for p in query.partition(" - "))
-    items = request("/Items", {
-        "searchTerm": title, "IncludeItemTypes": "Audio", "Recursive": "true", "Limit": "50",
-        "Fields": "Path",
-    }).get("Items", [])
+    def search(term: str) -> list[dict]:
+        return request("/Items", {
+            "searchTerm": term, "IncludeItemTypes": "Audio", "Recursive": "true", "Limit": "100",
+        }).get("Items", [])
+
+    items = search(title)
     same = [i for i in items if simple(i.get("Name", "")) == simple(title)]
+    if not same:
+        # Jellyfin no siempre encuentra los títulos con apóstrofos: se busca por su palabra más larga.
+        longest = max(re.findall(r"\w+", title) or [title], key=len)
+        items = search(longest)
+        same = [i for i in items if simple(i.get("Name", "")) == simple(title)]
     if artist:
         same = [i for i in same if any(simple(artist) in simple(a) for a in i.get("Artists", []))]
     if not same:
