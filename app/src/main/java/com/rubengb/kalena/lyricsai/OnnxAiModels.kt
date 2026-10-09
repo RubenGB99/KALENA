@@ -1,0 +1,75 @@
+package com.rubengb.kalena.lyricsai
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import java.io.Closeable
+import java.nio.FloatBuffer
+
+/**
+ * The downloaded models run with ONNX Runtime on this device's processor. Only one separation
+ * model is loaded at a time (each one takes hundreds of MB), plus the alignment one.
+ */
+class OnnxAiModels(private val store: AiModelStore, private val manifest: AiManifest) : AiModels, Closeable {
+    private val env = OrtEnvironment.getEnvironment()
+    private var separation: Pair<String, OrtSession>? = null
+    private var alignment: OrtSession? = null
+
+    override val karaoke: SeparationSpec get() = manifest.karaoke
+    override val vocals: SeparationSpec get() = manifest.vocals
+    override val classes: Int get() = manifest.classes
+
+    override fun tokenIds(tokens: String): IntArray = tokens.mapNotNull { manifest.letters[it] }.toIntArray()
+
+    private fun options() = OrtSession.SessionOptions().apply {
+        setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 8))
+        setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+    }
+
+    private fun separationSession(file: String): OrtSession {
+        separation?.let { (name, s) -> if (name == file) return s else s.close() }
+        separation = null
+        val s = env.createSession(store.file(file).absolutePath, options())
+        separation = file to s
+        return s
+    }
+
+    private fun maskNetwork(file: String, spec: SeparationSpec): MaskNetwork {
+        val session = separationSession(file)
+        val bins = spec.nFft / 2 + 1
+        val shape = longArrayOf(1, (bins * spec.channels).toLong(), spec.frames.toLong(), 2)
+        return MaskNetwork { stft ->
+            OnnxTensor.createTensor(env, FloatBuffer.wrap(stft), shape).use { input ->
+                session.run(mapOf("stft" to input)).use { out ->
+                    val tensor = out[0] as OnnxTensor
+                    val buffer = tensor.floatBuffer
+                    FloatArray(buffer.remaining()).also { buffer.get(it) }
+                }
+            }
+        }
+    }
+
+    override fun karaokeNetwork(): MaskNetwork = maskNetwork(manifest.karaokeFile, manifest.karaoke)
+
+    override fun vocalsNetwork(): MaskNetwork = maskNetwork(manifest.vocalsFile, manifest.vocals)
+
+    override fun alignmentNetwork(): AlignmentNetwork {
+        val session = alignment ?: env.createSession(store.file(manifest.alignmentFile).absolutePath, options()).also { alignment = it }
+        return AlignmentNetwork { audio ->
+            OnnxTensor.createTensor(env, FloatBuffer.wrap(audio), longArrayOf(1, audio.size.toLong())).use { input ->
+                session.run(mapOf("audio" to input)).use { out ->
+                    val tensor = out[0] as OnnxTensor
+                    val buffer = tensor.floatBuffer
+                    FloatArray(buffer.remaining()).also { buffer.get(it) }
+                }
+            }
+        }
+    }
+
+    override fun close() {
+        separation?.second?.close()
+        separation = null
+        alignment?.close()
+        alignment = null
+    }
+}

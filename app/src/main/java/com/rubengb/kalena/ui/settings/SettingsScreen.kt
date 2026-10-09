@@ -422,6 +422,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("Sin conexión") {
                         LyricsOfflineSettings(s) { t -> update(t) }
                     }
+                    SettingsGroup("Sincronizar palabras con IA") {
+                        AiModelsSetting()
+                    }
                 }
 
                 SettingsCategory.APPEARANCE -> {
@@ -597,4 +600,34 @@ private fun EndpointsDialog(lan: String, wan: String, onDismiss: () -> Unit, onS
         confirmButton = { TextButton(onClick = { onSave(l, w) }, enabled = l.isNotBlank() || w.isNotBlank()) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
+}
+
+
+/** The AI models of «Sincronizar palabras con IA»: how much they take and a way to free it. */
+@Composable
+private fun AiModelsSetting() {
+    val ai = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.lyricsAi
+    val state by ai.models.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var confirm by remember { mutableStateOf(false) }
+    val ready = state is com.rubengb.kalena.lyricsai.AiModelsState.Ready
+    SettingClick(
+        "Modelos de IA en el móvil",
+        if (ready) com.rubengb.kalena.ui.edit.formatSize(ai.models.bytesOnDevice()) else "No descargados",
+        onClick = { if (ready) confirm = true },
+        subtitle = if (ready) "Pulsa para borrarlos y liberar espacio; se vuelven a descargar si usas la IA."
+        else "Se descargan la primera vez que usas «Sincronizar palabras con IA» al editar una letra.",
+        enabled = ready,
+    )
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Borrar la IA del móvil?") },
+            text = { Text("Las letras que ya sincronizaste no cambian. Si vuelves a usar la IA, se descargará otra vez.") },
+            confirmButton = {
+                TextButton(onClick = { confirm = false; scope.launch { ai.models.delete() } }) { Text("Borrar", color = Sonora.colors.danger) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
+        )
+    }
 }

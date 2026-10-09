@@ -5,6 +5,10 @@
       "date": "2026-10-09",
       "changes": [
         {
+          "type": "novedad",
+          "text": "Sincronizar palabras con IA: en «Editar letra», pega la letra (con los coros entre paréntesis) y pulsa «Sincronizar». La IA escucha la canción en tu propio móvil, separa la voz de la música y pone el tiempo de cada palabra para verla como karaoke. Va en segundo plano con una notificación, sin servidores ni límites; las líneas que no tenga claras se quedan como estaban y revisas el resultado antes de guardarlo. La primera vez descarga los modelos de IA (se pueden borrar en Ajustes → Letras)"
+        },
+        {
           "type": "mejora",
           "text": "Fuera los géneros de Kalena: ya no hay pestaña ni filtro de géneros en la Biblioteca, ni géneros en la búsqueda, la barra de navegación, las fichas de canción, álbum y artista, el editor de canciones ni el Recap. «Tus mezclas» deja las mezclas por género; «Según tu estado de ánimo» se mantiene"
         },

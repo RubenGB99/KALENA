@@ -18,6 +18,10 @@ versión y lo que cambia, sin detalles técnicos.
 - **Auriculares que pausan y reanudan:** al desconectarlos (o guardarlos en su estuche) la música se
   pausa, y al volver a conectarlos sigue sola donde se quedó (si es antes de 30 minutos).
 - **Kalena Connect estable:** los otros dispositivos ya no aparecen y desaparecen de la lista.
+- **Sincronizar palabras con IA:** en «Editar letra», un botón hace que la IA escuche la canción en
+  el propio móvil y ponga el tiempo de cada palabra (karaoke). Funciona en segundo plano con una
+  notificación, sin límites y sin servidores; la primera vez descarga los modelos (se pueden borrar
+  en Ajustes → Letras). Revisas el resultado y lo guardas como cualquier edición.
 - **Álbumes en Dolby Atmos:** como en Tidal y Apple Music, la página de un álbum con canciones en
   Atmos muestra el logo de Dolby Atmos junto a su calidad.
 - **Portadas animadas, solo donde toca:** se mueven en el reproductor y en las páginas del álbum y de

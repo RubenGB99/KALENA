@@ -160,6 +160,8 @@ class AppContainer(private val app: Application) {
 
     /** In-app updates from the GitHub releases of Kalena. */
     val updates = com.rubengb.kalena.data.update.UpdateManager(app, settings, appScope, json)
+    /** «Sincronizar palabras con IA» (models from GitHub through the client without Jellyfin's credentials). */
+    val lyricsAi by lazy { com.rubengb.kalena.lyricsai.LyricsAi(app, bareClient, json) }
 
     // ---- Song identification ("Identificar canción"), test phase with AudD. The token is typed in
     // the app and kept encrypted on the device (never in the repository or the APK). To move the

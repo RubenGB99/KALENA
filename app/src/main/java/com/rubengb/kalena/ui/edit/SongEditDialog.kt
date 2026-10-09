@@ -471,6 +471,8 @@ private fun LyricsTab(
             }
         }
 
+        AiSyncCard(song, lines, onApply = onChange)
+
         if (raw) {
             OutlinedTextField(
                 value = rawText,

@@ -1,0 +1,144 @@
+package com.rubengb.kalena.ui.edit
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.rubengb.kalena.domain.model.LyricLine
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.lyricsai.AiModelsState
+import com.rubengb.kalena.lyricsai.AiSyncState
+import com.rubengb.kalena.lyricsai.LyricsAi
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.theme.KalenaShapes
+import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.glass
+import kotlinx.coroutines.launch
+
+/**
+ * «Sincronizar palabras con IA» in the lyrics editor: the lyric written here gets the time of
+ * every word, worked out on this device in the background. The result is offered here to apply
+ * (then «Guardar» saves it in Jellyfin like any edit) or to discard.
+ */
+@Composable
+fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (List<LyricLine>) -> Unit) {
+    val ai = LocalAppContainer.current.lyricsAi
+    val scope = rememberCoroutineScope()
+    val flow = remember(song.id) { ai.state(song.id) }
+    val state by flow.collectAsState(initial = AiSyncState.Idle)
+    val models by ai.models.state.collectAsState()
+    var asking by remember { mutableStateOf(false) }
+    val hasLyrics = lines.any { it.text.isNotBlank() }
+
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(KalenaShapes.container).padding(14.dp).testTag("ai_sync"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Sincronizar palabras con IA", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Sonora.colors.textPrimary)
+        }
+        Spacer(Modifier.padding(3.dp))
+        when (val s = state) {
+            is AiSyncState.Running -> {
+                Text(LyricsAi.stageText(s.stage), style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
+                Spacer(Modifier.padding(4.dp))
+                if (s.stage == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Sonora.colors.accent)
+                else LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth(), color = Sonora.colors.accent)
+                Spacer(Modifier.padding(4.dp))
+                Text(
+                    "Puedes cerrar esta ventana y seguir usando Kalena: te avisaremos al terminar. Mejor con el móvil cargando.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Sonora.colors.textTertiary,
+                )
+                TextButton(onClick = { ai.cancel(song.id) }) { Text("Cancelar", color = Sonora.colors.danger) }
+            }
+            is AiSyncState.Done -> {
+                val r = s.result
+                Text(
+                    "Lista: ${r.timedLines} de ${r.totalLines} líneas sincronizadas palabra por palabra. " +
+                        "Las demás se quedan como estaban.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Sonora.colors.textPrimary,
+                )
+                Row {
+                    TextButton(onClick = { onApply(r.lines); ai.forget(song.id) }, modifier = Modifier.testTag("ai_sync_apply")) {
+                        Text("Aplicar", color = Sonora.colors.accent)
+                    }
+                    TextButton(onClick = { ai.forget(song.id) }) { Text("Descartar", color = Sonora.colors.textSecondary) }
+                }
+                Text("Después pulsa «Guardar» para guardarla en Jellyfin.", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary)
+            }
+            else -> {
+                if (s is AiSyncState.Failed) {
+                    Text(s.message, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.danger)
+                    Spacer(Modifier.padding(2.dp))
+                }
+                Text(
+                    "La IA escucha la canción en este móvil y coloca cada palabra de la letra en su momento. " +
+                        "Pon los coros entre paréntesis para que los sincronice aparte.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Sonora.colors.textSecondary,
+                )
+                TextButton(
+                    onClick = { if (models is AiModelsState.Ready) ai.start(song.id, song.title, lines) else asking = true },
+                    enabled = hasLyrics,
+                    modifier = Modifier.testTag("ai_sync_start"),
+                ) {
+                    Text(if (hasLyrics) "Sincronizar" else "Escribe primero la letra", color = if (hasLyrics) Sonora.colors.accent else Sonora.colors.textTertiary)
+                }
+            }
+        }
+    }
+
+    if (asking) {
+        LaunchedEffect(Unit) { ai.models.checkSize() }
+        val bytes = (models as? AiModelsState.Missing)?.bytes
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Descargar la IA") },
+            text = {
+                Text(
+                    "La primera vez Kalena descarga los modelos de IA" +
+                        (bytes?.let { " (" + formatSize(it) + ")" } ?: "") +
+                        ". Mejor con Wi-Fi. Después se queda en el móvil, funciona sin límites y puedes borrarla en Ajustes → Letras.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    scope.launch { ai.start(song.id, song.title, lines) }
+                }) { Text("Descargar y sincronizar") }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("Ahora no") } },
+        )
+    }
+}
+
+internal fun formatSize(bytes: Long): String =
+    if (bytes >= 1_000_000_000) String.format(java.util.Locale("es", "ES"), "%.1f GB", bytes / 1e9)
+    else "${bytes / 1_000_000} MB"
