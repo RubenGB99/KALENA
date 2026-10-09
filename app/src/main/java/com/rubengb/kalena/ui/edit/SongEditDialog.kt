@@ -2,16 +2,13 @@ package com.rubengb.kalena.ui.edit
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -19,25 +16,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Tab
@@ -56,36 +46,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubengb.kalena.core.Outcome
 import com.rubengb.kalena.data.edit.EditPermissions
 import com.rubengb.kalena.data.edit.LrcWriter
 import com.rubengb.kalena.data.edit.LyricsSaveResult
 import com.rubengb.kalena.data.edit.SongInfo
-import com.rubengb.kalena.data.repository.LrcParser
-import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.LyricLine
 import com.rubengb.kalena.domain.model.Lyrics
 import com.rubengb.kalena.domain.model.LyricsSync
-import com.rubengb.kalena.domain.model.PlaybackContext
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.settings.SettingsBackButton
-import com.rubengb.kalena.ui.theme.KalenaShapes
 import com.rubengb.kalena.ui.theme.Sonora
-import com.rubengb.kalena.ui.theme.glass
 import kotlinx.coroutines.launch
 
 /**
@@ -115,6 +96,9 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
     var shadowed by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    var lyricStep by remember { mutableStateOf<LyricStep?>(null) }
+    var doubtful by remember { mutableStateOf(emptySet<Int>()) }
+    var tapSync by remember { mutableStateOf(false) }
 
     LaunchedEffect(song.id) {
         val p = editor.permissions()
@@ -136,6 +120,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
             originalLyrics = current
             lines = current?.lines.orEmpty()
             lyricsSource = current?.source
+            lyricStep = firstStep(lines)
             hasOriginalLyrics = runCatching { editor.originalLyrics(song.id) }.getOrNull() != null
         }
         lyricsLoaded = true
@@ -224,7 +209,12 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                                     song = song,
                                     lines = lines,
                                     source = lyricsSource,
+                                    step = lyricStep ?: firstStep(lines),
+                                    onStep = { lyricStep = it },
+                                    doubtful = doubtful,
+                                    onDoubtful = { doubtful = it },
                                     onChange = { lines = it },
+                                    onTapSync = { tapSync = true },
                                     canRestore = hasOriginalLyrics,
                                     onRestore = {
                                         scope.launch {
@@ -243,6 +233,20 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                     }
                 }
             }
+        }
+
+        if (tapSync) {
+            TapSyncScreen(
+                song = song,
+                lines = lines,
+                onDone = {
+                    lines = it
+                    doubtful = emptySet()
+                    tapSync = false
+                    lyricStep = LyricStep.REVIEW
+                },
+                onCancel = { tapSync = false },
+            )
         }
 
         if (confirming) {
@@ -371,7 +375,7 @@ private fun NumberField(label: String, value: Int?, modifier: Modifier, onChange
 
 /** The text fields of Kalena (as in the login screen). */
 @Composable
-private fun fieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+internal fun fieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Sonora.colors.accent,
     unfocusedBorderColor = Sonora.colors.divider,
     focusedLabelColor = Sonora.colors.accent,
@@ -390,193 +394,6 @@ private fun Note(text: String) {
  * moment on a line; −/+ move a line (or the whole lyrics) a tenth of a second. «Texto LRC»
  * shows and edits them exactly as they are saved, word times included.
  */
-@Composable
-private fun LyricsTab(
-    song: Song,
-    lines: List<LyricLine>,
-    source: String?,
-    onChange: (List<LyricLine>) -> Unit,
-    canRestore: Boolean,
-    onRestore: () -> Unit,
-) {
-    val container = LocalAppContainer.current
-    val player by container.player.state.collectAsStateWithLifecycle()
-    val position by container.player.position.collectAsStateWithLifecycle()
-    val isThisSong = player.current?.id == song.id
-    var raw by remember { mutableStateOf(lines.isEmpty()) }
-    var rawText by remember { mutableStateOf("") }
-    val sync = LrcWriter.syncOf(lines)
-
-    fun toRaw() {
-        rawText = if (lines.isEmpty()) "" else LrcWriter.write(Lyrics(lines, sync, "Jellyfin"))
-        raw = true
-    }
-
-    fun fromRaw() {
-        val parsed = LrcParser.parse(rawText, "Jellyfin") ?: LrcParser.plain(rawText, "Jellyfin")
-        onChange(parsed?.lines.orEmpty())
-        raw = false
-    }
-
-    Column(Modifier.fillMaxSize()) {
-        // What there is and how it is synced, and the player for marking times.
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(KalenaShapes.container).padding(14.dp)) {
-            Text(
-                when {
-                    lines.isEmpty() && !raw -> "Sin letra"
-                    sync == LyricsSync.WORD -> "Sincronizada palabra por palabra"
-                    sync == LyricsSync.LINE -> "Sincronizada por líneas"
-                    else -> "Sin tiempos"
-                } + (source?.let { " · ahora viene de $it" } ?: ""),
-                style = MaterialTheme.typography.labelLarge,
-                color = Sonora.colors.textSecondary,
-            )
-            Spacer(Modifier.padding(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = {
-                    if (isThisSong) container.player.togglePlayPause()
-                    else container.player.play(listOf(song), 0, PlaybackContext(ContextType.SONG, song.id, song.title))
-                }) {
-                    Icon(
-                        if (isThisSong && player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (isThisSong && player.isPlaying) "Pausar" else "Reproducir esta canción",
-                        tint = Sonora.colors.accent,
-                    )
-                }
-                Text(
-                    if (isThisSong) LrcWriter.stamp(position) else "Reprodúcela para marcar los tiempos mientras suena",
-                    style = if (isThisSong) MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodySmall,
-                    color = Sonora.colors.textPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                if (isThisSong) {
-                    TextButton(onClick = { container.player.seekTo((position - 5_000).coerceAtLeast(0)) }) { Text("−5 s") }
-                }
-            }
-            if (!raw && sync != LyricsSync.NONE) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Mover toda la letra", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onChange(lines.map { LrcWriter.shift(it, -100) }) }) { Text("−0,1 s") }
-                    TextButton(onClick = { onChange(lines.map { LrcWriter.shift(it, 100) }) }) { Text("+0,1 s") }
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { if (raw) fromRaw() else toRaw() }, modifier = Modifier.testTag("edit_lyrics_mode")) {
-                    Text(if (raw) "Ver línea a línea" else "Editar como texto (LRC)", color = Sonora.colors.accent)
-                }
-                if (canRestore) {
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onRestore) { Text("Recuperar la original", color = Sonora.colors.accent) }
-                }
-            }
-        }
-
-        AiSyncCard(song, lines, onApply = onChange)
-
-        if (raw) {
-            OutlinedTextField(
-                value = rawText,
-                onValueChange = {
-                    rawText = it
-                    val parsed = LrcParser.parse(it, "Jellyfin") ?: LrcParser.plain(it, "Jellyfin")
-                    onChange(parsed?.lines.orEmpty())
-                },
-                placeholder = { Text("[00:12.50]Primera línea\n[00:16.20]Segunda línea\n\nO la letra sin tiempos, una línea por verso.") },
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                colors = fieldColors(),
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).testTag("edit_lyrics_raw"),
-            )
-        } else {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-                itemsIndexed(lines) { index, line ->
-                    LyricLineRow(
-                        line = line,
-                        canMark = isThisSong,
-                        onMark = { onChange(lines.toMutableList().also { it[index] = markAt(line, position) }) },
-                        onShift = { d -> onChange(lines.toMutableList().also { it[index] = LrcWriter.shift(line, d) }) },
-                        onText = { t -> onChange(lines.toMutableList().also { it[index] = LrcWriter.retext(line, t) }) },
-                        onDelete = { onChange(lines.toMutableList().also { it.removeAt(index) }) },
-                    )
-                }
-                item {
-                    TextButton(onClick = {
-                        val start = if (isThisSong) position else lines.lastOrNull()?.startMs?.plus(3_000)
-                        onChange(lines + LyricLine("", if (sync == LyricsSync.NONE && !isThisSong) null else start, emptyList()))
-                    }) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = Sonora.colors.accent)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Añadir línea", color = Sonora.colors.accent)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** [line] starting at [positionMs] (its word times move with it). */
-private fun markAt(line: LyricLine, positionMs: Long): LyricLine {
-    val start = line.startMs ?: return line.copy(startMs = positionMs, cues = emptyList())
-    return LrcWriter.shift(line, positionMs - start)
-}
-
-@Composable
-private fun LyricLineRow(
-    line: LyricLine,
-    canMark: Boolean,
-    onMark: () -> Unit,
-    onShift: (Long) -> Unit,
-    onText: (String) -> Unit,
-    onDelete: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                line.startMs?.let { LrcWriter.stamp(it) } ?: "--:--.--",
-                style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace),
-                color = if (line.startMs != null) Sonora.colors.accent else Sonora.colors.textTertiary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Sonora.colors.accent.copy(alpha = 0.12f))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            if (line.startMs != null) {
-                SmallButton("−0,1") { onShift(-100) }
-                SmallButton("+0,1") { onShift(100) }
-            }
-            if (canMark) SmallButton("Marcar", accent = true, onClick = onMark)
-            if (line.cues.size >= 2) {
-                Text("palabra a palabra", style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(start = 6.dp))
-            }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onDelete, modifier = Modifier.semantics { contentDescription = "Quitar línea" }) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = Sonora.colors.textTertiary)
-            }
-        }
-        OutlinedTextField(
-            value = line.text,
-            onValueChange = onText,
-            placeholder = { Text("(instrumental)") },
-            colors = fieldColors(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        )
-    }
-}
-
-@Composable
-private fun SmallButton(label: String, accent: Boolean = false, onClick: () -> Unit) {
-    Text(
-        label,
-        style = MaterialTheme.typography.labelMedium,
-        color = if (accent) Sonora.colors.background else Sonora.colors.textPrimary,
-        modifier = Modifier
-            .padding(start = 6.dp)
-            .clip(RoundedCornerShape(50))
-            .background(if (accent) Sonora.colors.accent else Sonora.colors.textPrimary.copy(alpha = 0.08f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    )
-}
-
 // ---------------------------------------------------------------------------------- Summary
 
 private fun describeChanges(before: SongInfo, after: SongInfo): List<String> = buildList {

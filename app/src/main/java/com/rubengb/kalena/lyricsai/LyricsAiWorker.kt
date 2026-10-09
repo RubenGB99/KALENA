@@ -116,6 +116,7 @@ class LyricsAiWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     timedLines = result.report.timed,
                     totalLines = result.report.total,
                     seconds = ((System.currentTimeMillis() - start) / 1000).toInt(),
+                    doubtful = lines.indices.filter { lines[it].leadWords.isNotEmpty() && !lines[it].timed },
                 )
                 ai.saveResult(out)
                 reporter.cancel()

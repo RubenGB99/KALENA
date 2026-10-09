@@ -427,6 +427,9 @@ class PlayerConnection(
     /** Whether the player is showing another device (Kalena Connect): its queue cannot be edited from here. */
     val isRemote: Boolean get() = remoteOrNull() != null
 
+    /** Playback speed on this device (1 = normal), for marking lyric times slowly; not on a remote one. */
+    fun setSpeed(speed: Float) = if (isRemote) Unit else withController { c -> c.setPlaybackSpeed(speed) }
+
     fun removeAt(index: Int) = if (isRemote) Unit else withController { c ->
         if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
     }

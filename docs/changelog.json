@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.10.0",
+      "date": "2026-10-09",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Editar letra, en tres pasos claros: «Escribir» (solo el texto, sin tiempos ni botones; las líneas que no tocas conservan sus tiempos), «Sincronizar» (con la IA o tocando) y «Revisar»"
+        },
+        {
+          "type": "novedad",
+          "text": "Sincronizar tocando: suena la canción, la línea grande como en el reproductor, y tocas cuando empieza cada línea o cada palabra (karaoke). Se puede poner a 0,75× y rebobinar 3 s si te equivocas"
+        },
+        {
+          "type": "novedad",
+          "text": "Revisar: la letra con el karaoke en marcha, las líneas que la IA no tenía claras marcadas como «Dudosa», y al tocar una línea suena en bucle para moverla entera o palabra a palabra (o marcarla al oírla)"
+        }
+      ]
+    },
+    {
       "version": "2.9.5",
       "date": "2026-10-09",
       "changes": [

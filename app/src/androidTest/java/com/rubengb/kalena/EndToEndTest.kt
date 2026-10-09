@@ -813,13 +813,20 @@ class EndToEndTest {
                 compose.onNodeWithTag("edit_tab_lyrics").performClick()
                 compose.waitUntil(20_000) { compose.onAllNodesWithText("Mover toda la letra").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23c_song_editor_lyrics")
+                // «1 · Escribir»: only the text; with «Ver con tiempos (LRC)» the times too.
+                compose.onNodeWithTag("lyrics_step_write").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("edit_lyrics_raw").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23d_song_editor_write")
                 compose.onNodeWithTag("edit_lyrics_mode").performClick()
-                screenshot("23d_song_editor_lrc")
+                screenshot("23d2_song_editor_lrc")
+                compose.onNodeWithTag("edit_lyrics_mode").performClick()
             }
             ui("ai sync screens") {
                 // «Sincronizar palabras con IA»: the first time it asks to download the models
                 // (not downloaded here: ~0,8 GB), and a finished result waits to be applied.
-                compose.onNodeWithTag("edit_lyrics_mode").performClick()
+                compose.onNodeWithTag("lyrics_step_sync").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai_sync_start").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23f2_song_editor_sync")
                 compose.onNodeWithTag("ai_sync_start").performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Descargar la IA").fetchSemanticsNodes().isNotEmpty() }
                 // The size, read from the models' list on GitHub (MB or GB).
@@ -833,6 +840,19 @@ class EndToEndTest {
                 compose.onNodeWithTag("ai_sync_tips").performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Ocultar consejos").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23g2_ai_tips")
+                // «Sincronizar tocando»: the song plays and a tap marks where the line starts.
+                compose.onNodeWithTag("ai_sync_tips").performClick()
+                compose.onNodeWithTag("tap_sync_start").performClick()
+                compose.waitUntil(15_000) { compose.onAllNodesWithTag("tap_sync_current").fetchSemanticsNodes().isNotEmpty() }
+                Thread.sleep(2_500)
+                runCatching { compose.onNodeWithTag("tap_sync_tap").performClick() }
+                screenshot("23j_tap_sync", advanceMs = 300)
+                compose.onAllNodesWithContentDescription("Salir sin aplicar")[0].performClick()
+                runCatching {
+                    compose.waitUntil(5_000) { compose.onAllNodesWithText("Salir").fetchSemanticsNodes().isNotEmpty() }
+                    compose.onNodeWithText("Salir").performClick()
+                }
+                setPlaying(false)
                 val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n" +
                     "[00:05.00]<00:05.00>Segunda <00:05.70>línea\n"
                 container.lyricsAi.saveResult(
@@ -842,6 +862,7 @@ class EndToEndTest {
                         timedLines = 2,
                         totalLines = 2,
                         seconds = 214,
+                        doubtful = listOf(1),
                     ),
                 )
                 InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -864,10 +885,19 @@ class EndToEndTest {
                 }
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("edit_title").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("edit_tab_lyrics").performClick()
+                compose.waitUntil(20_000) { compose.onAllNodesWithTag("lyrics_step_sync").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("lyrics_step_sync").performClick()
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("ai_sync_apply").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23h_ai_ready")
+                // «Aplicar» goes to «3 · Revisar», with the line the AI was not sure of marked.
                 compose.onNodeWithTag("ai_sync_apply").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("Dudosa").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23i_ai_applied")
+                compose.onNodeWithTag("review_line_0").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("line_sheet").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23k_line_sheet", advanceMs = 600)
+                compose.onNodeWithTag("line_sheet_done").performClick()
+                setPlaying(false)
             }
             container.lyricsAi.forget(track2.id)
             ui("quality badges") {

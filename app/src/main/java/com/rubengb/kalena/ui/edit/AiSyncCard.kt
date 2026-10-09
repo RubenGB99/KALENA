@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
  * (then «Guardar» saves it in Jellyfin like any edit) or to discard.
  */
 @Composable
-fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (List<LyricLine>) -> Unit) {
+fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (lines: List<LyricLine>, doubtful: Set<Int>) -> Unit) {
     val ai = LocalAppContainer.current.lyricsAi
     val scope = rememberCoroutineScope()
     val flow = remember(song.id) { ai.state(song.id) }
@@ -88,7 +88,7 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (List<LyricLine>) ->
                     color = Sonora.colors.textPrimary,
                 )
                 Row {
-                    TextButton(onClick = { onApply(r.lines); ai.forget(song.id) }, modifier = Modifier.testTag("ai_sync_apply")) {
+                    TextButton(onClick = { onApply(r.lines, r.doubtful.toSet()); ai.forget(song.id) }, modifier = Modifier.testTag("ai_sync_apply")) {
                         Text("Aplicar", color = Sonora.colors.accent)
                     }
                     TextButton(onClick = { ai.forget(song.id) }) { Text("Descartar", color = Sonora.colors.textSecondary) }

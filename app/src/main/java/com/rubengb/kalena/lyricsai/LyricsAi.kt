@@ -32,6 +32,8 @@ data class AiSyncResult(
     val timedLines: Int,
     val totalLines: Int,
     val seconds: Int,
+    /** Lines with lyrics that the AI was not sure of (left as they were), for «Revisar». */
+    val doubtful: List<Int> = emptyList(),
 )
 
 @Serializable

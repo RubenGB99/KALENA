@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.10.0 — Editar la letra, mucho más fácil
+- **Tres pasos:** primero escribes la letra (solo el texto), luego la sincronizas y al final la
+  revisas.
+- **Sincronizar tocando:** suena la canción y tocas la pantalla cuando empieza cada línea, o cada
+  palabra para karaoke. Se puede poner más lenta y rebobinar si te equivocas.
+- **Revisar:** ves el karaoke en marcha, las líneas dudosas salen marcadas y, al tocar una, suena
+  en bucle para ajustarla palabra a palabra.
+
 ### 2.9.5 — La IA acierta más
 - **Menos adelantos:** si la IA pone una palabra antes de que se cante, ahora la lleva a donde
   empieza la voz de verdad.
