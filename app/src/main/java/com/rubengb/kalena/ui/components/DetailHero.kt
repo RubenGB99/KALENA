@@ -72,6 +72,8 @@ fun DetailHero(
     onSubtitleClick: (() -> Unit)? = null,
     /** Playlists: the title is written on the cover (with Kalena's logo), not repeated under it. */
     titleOnCover: Boolean = false,
+    /** Albums: an animated cover moves (everywhere else it stays still). */
+    animateCover: Boolean = false,
     /** Artists: initials of this name stand in for a missing photo. */
     monogram: String? = null,
     badges: @Composable RowScope.() -> Unit = {},
@@ -113,7 +115,7 @@ fun DetailHero(
                     placeholderIcon = placeholderIcon,
                     mark = if (titleOnCover) CoverMark(if (nameOnCover) title else null, outline = true) else null,
                     monogram = monogram,
-                    animate = true,
+                    animate = animateCover,
                 )
             }
             if (wide) {

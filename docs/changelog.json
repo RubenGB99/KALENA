@@ -23,6 +23,10 @@
         {
           "type": "arreglo",
           "text": "Kalena Connect: los otros dispositivos ya no aparecen y desaparecen de la lista sin parar. Jellyfin avisaba de los dispositivos de dos formas que no siempre coincidían; ahora ambas cuentan también los dispositivos que llevan un rato sin usarse, y un dispositivo solo se quita de la lista si deja de verse durante unos segundos"
+        },
+        {
+          "type": "mejora",
+          "text": "Portadas animadas solo donde lucen: se mueven en el reproductor mientras suena la canción (al pausar se quedan quietas) y en la página del álbum. En las playlists, artistas, fichas de canción y el resto de la app se ven fijas"
         }
       ]
     },

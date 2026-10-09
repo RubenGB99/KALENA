@@ -152,6 +152,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             else -> null
                         },
                         placeholderIcon = Icons.Rounded.Album,
+                        animateCover = true,
                         badges = {
                             detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }
                             com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, album.id)
