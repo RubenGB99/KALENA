@@ -464,6 +464,8 @@ class EndToEndTest {
             compose.onAllNodesWithText("Letras")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Guardar letras en el dispositivo").fetchSemanticsNodes().isNotEmpty() }
             screenshot("13_settings_lyrics")
+            compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("Modelos de IA en el móvil"))
+            screenshot("13d_settings_ai")
         }
         ui("about") {
             compose.onAllNodesWithContentDescription("Atrás")[0].performClick()
@@ -813,6 +815,52 @@ class EndToEndTest {
                 compose.onNodeWithTag("edit_lyrics_mode").performClick()
                 screenshot("23d_song_editor_lrc")
             }
+            ui("ai sync screens") {
+                // «Sincronizar palabras con IA»: the first time it asks to download the models
+                // (not downloaded here: ~0,8 GB), and a finished result waits to be applied.
+                compose.onNodeWithTag("edit_lyrics_mode").performClick()
+                compose.onNodeWithTag("ai_sync_start").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("Descargar la IA").fetchSemanticsNodes().isNotEmpty() }
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("GB)", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23g_ai_download")
+                compose.onNodeWithText("Ahora no").performClick()
+                val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n" +
+                    "[00:05.00]<00:05.00>Segunda <00:05.70>línea\n"
+                container.lyricsAi.saveResult(
+                    com.rubengb.kalena.lyricsai.AiSyncResult(
+                        songId = track2.id,
+                        lines = com.rubengb.kalena.data.repository.LrcParser.parse(lrc, "Jellyfin")!!.lines,
+                        timedLines = 2,
+                        totalLines = 2,
+                        seconds = 214,
+                    ),
+                )
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    compose.activity.setContent {
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.rubengb.kalena.ui.navigation.LocalAppContainer provides container,
+                            com.rubengb.kalena.ui.navigation.LocalMessenger provides com.rubengb.kalena.ui.navigation.Messenger { },
+                        ) {
+                            com.rubengb.kalena.ui.theme.SonoraTheme(
+                                themeMode = container.settings.current.theme,
+                                accents = container.settings.current.palette.colors.map { androidx.compose.ui.graphics.Color(it) },
+                            ) {
+                                androidx.compose.foundation.layout.Box(
+                                    androidx.compose.ui.Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background),
+                                )
+                                com.rubengb.kalena.ui.edit.SongEditDialog(track2.copy(title = edited.title), onDismiss = {})
+                            }
+                        }
+                    }
+                }
+                compose.waitUntil(20_000) { compose.onAllNodesWithTag("edit_title").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("edit_tab_lyrics").performClick()
+                compose.waitUntil(20_000) { compose.onAllNodesWithTag("ai_sync_apply").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23h_ai_ready")
+                compose.onNodeWithTag("ai_sync_apply").performClick()
+                screenshot("23i_ai_applied")
+            }
+            container.lyricsAi.forget(track2.id)
             ui("quality badges") {
                 // The Dolby Atmos badge (logo instead of words) next to a text one, as in the player.
                 InstrumentationRegistry.getInstrumentation().runOnMainSync {
