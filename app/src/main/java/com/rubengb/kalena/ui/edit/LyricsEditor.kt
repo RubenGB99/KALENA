@@ -112,7 +112,7 @@ fun LyricsTab(
     Column(Modifier.fillMaxSize()) {
         StepBar(step, enabled = hasText, onStep = onStep)
         when (step) {
-            LyricStep.WRITE -> WriteStep(lines, onChange, onNext = { onStep(LyricStep.SYNC) })
+            LyricStep.WRITE -> WriteStep(lines, onChange, onNext = { onStep(LyricStep.SYNC) }, onReview = { onStep(LyricStep.REVIEW) })
             LyricStep.SYNC -> SyncStep(
                 song, lines, source,
                 onApplyAi = { l, d -> onChange(l); onDoubtful(d); onStep(LyricStep.REVIEW) },
@@ -160,32 +160,55 @@ private fun StepBar(step: LyricStep, enabled: Boolean, onStep: (LyricStep) -> Un
 // ------------------------------------------------------------------------------------ Escribir
 
 @Composable
-private fun WriteStep(lines: List<LyricLine>, onChange: (List<LyricLine>) -> Unit, onNext: () -> Unit) {
+private fun WriteStep(lines: List<LyricLine>, onChange: (List<LyricLine>) -> Unit, onNext: () -> Unit, onReview: () -> Unit) {
     var lrc by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(LyricTiming.plainText(lines)) }
+    // A lyric pasted with its times (LRC, from a web page…) needs no syncing: straight to «Revisar».
+    val pastedTimes = LyricTiming.looksLikeLrc(text) && lines.any { it.startMs != null }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         OutlinedTextField(
             value = text,
             onValueChange = {
                 text = it
+                if (!lrc && LyricTiming.looksLikeLrc(it)) lrc = true
                 onChange(LyricTiming.mergeText(lines, it))
             },
-            placeholder = { Text("Pega o escribe la letra, una línea por verso.\n\nLos coros, entre paréntesis.") },
+            placeholder = {
+                Text(
+                    "Pega o escribe la letra, una línea por verso. Los coros, entre paréntesis.\n\n" +
+                        "También puedes pegar una letra con tiempos copiada de una web (LRC), y se queda con sus tiempos:\n" +
+                        "[00:12.50]Primera línea\n[00:16.20]Segunda línea",
+                )
+            },
             textStyle = if (lrc) MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodyLarge,
             colors = fieldColors(),
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("edit_lyrics_raw"),
         )
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Rounded.Info, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(16.dp).padding(top = 2.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "Una línea por verso. Los coros, entre paréntesis. Los estribillos, enteros cada vez que suenan. " +
-                    "Al cambiar el texto, las líneas que no tocas conservan sus tiempos.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Sonora.colors.textTertiary,
-                modifier = Modifier.weight(1f),
-            )
+            if (pastedTimes) {
+                val timed = lines.count { it.startMs != null }
+                val words = LrcWriter.syncOf(lines) == LyricsSync.WORD
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(16.dp).padding(top = 2.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Letra con tiempos: $timed líneas " + (if (words) "palabra a palabra" else "con su tiempo") +
+                        ". No hace falta sincronizarla; en «Revisar» la ves en marcha y ajustas lo que quieras.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Sonora.colors.textPrimary,
+                    modifier = Modifier.weight(1f).testTag("edit_lyrics_pasted"),
+                )
+            } else {
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(16.dp).padding(top = 2.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Una línea por verso. Los coros, entre paréntesis. Los estribillos, enteros cada vez que suenan. " +
+                        "Al cambiar el texto, las líneas que no tocas conservan sus tiempos. Si la pegas con tiempos (LRC), se quedan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Sonora.colors.textTertiary,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(
@@ -197,13 +220,13 @@ private fun WriteStep(lines: List<LyricLine>, onChange: (List<LyricLine>) -> Uni
             ) { Text(if (lrc) "Ver solo el texto" else "Ver con tiempos (LRC)", color = Sonora.colors.accent) }
             Spacer(Modifier.weight(1f))
             Button(
-                onClick = onNext,
+                onClick = if (pastedTimes) onReview else onNext,
                 enabled = lines.any { it.text.isNotBlank() },
                 colors = ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent),
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.testTag("lyrics_next_sync"),
             ) {
-                Text("Siguiente: sincronizar")
+                Text(if (pastedTimes) "Siguiente: revisar" else "Siguiente: sincronizar")
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
             }

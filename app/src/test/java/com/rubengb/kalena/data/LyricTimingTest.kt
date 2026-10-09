@@ -57,4 +57,14 @@ class LyricTimingTest {
         assertTrue(LyricTiming.lineEnd(timed, 0) == 3_000L)
         assertEquals(1, LyricTiming.activeWord(timed[0], 1_700))
     }
+
+    @Test
+    fun lyricsCopiedFromAWebPageKeepTheirTimes() {
+        // As copied from a lyrics site: a header, a blank line and a time with «:» before the hundredths.
+        val pasted = "[ar:ADÉLA]\n[ti:Ain't In LA]\n\n[00:12.50]Primera línea\n[00:16:20]Segunda línea\n"
+        assertTrue(LyricTiming.looksLikeLrc(pasted))
+        val lines = LyricTiming.mergeText(timed, pasted)
+        assertEquals(listOf("Primera línea", "Segunda línea"), lines.map { it.text })
+        assertEquals(listOf(12_500L, 16_200L), lines.map { it.startMs })
+    }
 }

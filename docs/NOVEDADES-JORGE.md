@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.12.1 — Pegar letras con tiempos
+- **Editar letra:** si pegas una letra con tiempos copiada de una web («[00:12.50]Primera línea»),
+  Kalena te confirma que la ha entendido y te lleva directo a «Revisar», sin volver a sincronizarla.
+
 ### 2.12.0 — Karaoke en todas las canciones
 - **Karaoke para toda la biblioteca:** en Ajustes → Letras, «Empezar». Kalena busca la letra
   sincronizada de cada canción que no la tenga y la guarda en Jellyfin: el karaoke funciona al
