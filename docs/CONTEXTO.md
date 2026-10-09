@@ -147,9 +147,8 @@ auriculares» pasa a venir activado.
 
 ## Logo de Dolby Atmos (2.9.0)
 Rubén mandó el logo oficial y lo pidió primero en la etiqueta de calidad del reproductor y luego en los álbumes
-«como Tidal y Apple Music»: los álbumes con alguna canción en Atmos lo llevan junto al artista y año en todas las
-listas con texto y en la cabecera del álbum. Kalena averigua qué álbumes son leyendo solo las pistas de audio de
-las canciones (la primera vez todas, luego solo las nuevas o cambiadas).
+«como Tidal y Apple Music», solo en la página del álbum (no en las listas: se probó y lo descartó): junto a la
+etiqueta de calidad si alguna canción del álbum es Atmos.
 
 ## Portadas animadas (desde 2.3.5)
 Desde 2.9.0 (Rubén lo eligió sitio a sitio) solo se mueven en el reproductor (móvil y panel de la tablet, también

@@ -120,9 +120,11 @@ fun AlbumCard(
         )
         Spacer(Modifier.height(8.dp))
         Text(album.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        AlbumLine(
-            listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · ").ifBlank { null },
-            atmos = isAtmosAlbum(album.id),
+        Text(
+            listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             color = Sonora.colors.textSecondary,
         )
     }

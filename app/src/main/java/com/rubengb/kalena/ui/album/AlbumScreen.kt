@@ -110,11 +110,6 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val detail = state.data
-    // What this page read of its songs corrects the album's Dolby Atmos logo in the lists.
-    val atmosHere = detail?.quality?.atmos
-    androidx.compose.runtime.LaunchedEffect(albumId, atmosHere) {
-        if (atmosHere != null) container.atmosAlbums.note(albumId, atmosHere)
-    }
     if (addAllToPlaylist && detail != null) {
         AddToPlaylistSheet(detail.songs.map { it.id }, onDismiss = { addAllToPlaylist = false })
     }
