@@ -248,7 +248,7 @@ fun alignAudio(
 
     val first = lines.map { it.copy() }
     val report = Timing.timeLines(first, lead, null, { null }, ids, synced)
-    val unclear = report.lines.filter { it.confidence < Timing.MIN_LINE_CONFIDENCE + 0.15 }.map { it.index }.toSet()
+    val unclear = report.lines.filter { it.confidence < Timing.FULL_VOICE_BELOW }.map { it.index }.toSet()
     val need = unclear + lines.indices.filter { lines[it].backingWords.isNotEmpty() }
     val windows = Timing.lineWindows(lines, lead, ids, synced)
     val wanted = need.sorted().mapNotNull { windows[it] }

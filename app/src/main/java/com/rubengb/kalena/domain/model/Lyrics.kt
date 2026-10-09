@@ -98,19 +98,46 @@ data class Lyrics(
         if (sync == LyricsSync.NONE) return emptyList()
         val words = Regex("""\S+""").findAll(text).toList()
         if (words.isEmpty()) return emptyList()
-        // Estimated singing time of the line: proportional to its length, never beyond the next line.
+        // Sung like this: a syllable takes about the same time whatever its letters ("tres" and
+        // "a" are one each), and after a comma or a full stop there is a breath.
+        val beats = words.map { syllables(it.value) + WORD_BEATS }
+        val breaths = words.map { if (it.value.last() in BREATH_MARKS) BREATH_BEATS else 0.0 }
+        val total = beats.sum() + breaths.dropLast(1).sum()
+        // Estimated singing time of the line: by its syllables, never beyond the next line.
         val gap = (nextStart ?: (start + 6_000)) - start
-        val chars = words.sumOf { it.value.length + 1 }
-        val duration = minOf((gap * 0.92).toLong(), chars * 85L + 600L).coerceAtLeast(minOf(gap, 800L)).coerceAtLeast(1)
+        val duration = minOf((gap * 0.92).toLong(), (total * BEAT_MS).toLong() + 400L).coerceAtLeast(minOf(gap, 800L)).coerceAtLeast(1)
+        val perBeat = duration / total
         var t = start.toDouble()
-        val perChar = duration.toDouble() / chars
-        return words.map { w ->
-            val d = (w.value.length + 1) * perChar
-            KaraokeWord(w.range.first, w.range.last + 1, t.toLong(), (t + d).toLong(), endKnown = false).also { t += d }
+        return words.mapIndexed { i, w ->
+            val d = beats[i] * perBeat
+            KaraokeWord(w.range.first, w.range.last + 1, t.toLong(), (t + d).toLong(), endKnown = false).also { t += d + breaths[i] * perBeat }
         }
     }
 
     companion object {
+        /** Estimated karaoke: time of a syllable, a word's own share and a breath at punctuation (in syllables). */
+        private const val BEAT_MS = 230.0
+        private const val WORD_BEATS = 0.25
+        private const val BREATH_BEATS = 0.8
+        private const val BREATH_MARKS = ",;:.!?…"
+        private const val VOWELS = "aeiouyáéíóúàèìòùâêîôûäëïöüåæøœ"
+
+        /**
+         * Syllables of a sung word, counted by its groups of vowels (Spanish and English alike:
+         * "canción" 2, "love" 2 → close enough, "tres" 1). Words without vowels ("mmm", "17")
+         * count as one.
+         */
+        internal fun syllables(word: String): Int {
+            var count = 0
+            var inVowel = false
+            for (c in word.lowercase()) {
+                val vowel = c in VOWELS
+                if (vowel && !inVowel) count++
+                inVowel = vowel
+            }
+            return count.coerceAtLeast(1)
+        }
+
         /** Shortest pauses shown as "•••": before the first line, at empty lines, in silences. */
         const val INTRO_GAP_MS = 4_000L
         const val BLANK_GAP_MS = 3_000L

@@ -416,6 +416,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             },
                         )
                     }
+                    SettingsGroup("Karaoke para toda la biblioteca") {
+                        LibraryLyricsSetting()
+                    }
                     SettingsGroup("Visualización") {
                         LyricsLookSettings(s) { t -> update(t) }
                     }

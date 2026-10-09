@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.12.0",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Karaoke para toda la biblioteca (Ajustes → Letras): sin ir canción por canción, Kalena busca en LRCLIB la letra sincronizada de cada canción que no la tenga y la guarda en Jellyfin, así que el karaoke funciona al momento en todos tus dispositivos. Después, si quieres, la IA las va pasando a palabra a palabra mientras el móvil carga con Wi-Fi, las más escuchadas primero; lo que no tiene claro se queda por líneas. Las canciones nuevas se miran cada día"
+        },
+        {
+          "type": "mejora",
+          "text": "El karaoke de las letras por líneas avanza por sílabas (no por letras) y hace una pausa en las comas: se parece mucho más a cómo se canta"
+        },
+        {
+          "type": "mejora",
+          "text": "La IA coloca muchas más líneas: su límite de seguridad se ha ajustado midiendo con una canción real. Con tiempos de línea pasa a colocar 22 de 53 líneas (antes, entre 0 y 6) con el 88 % de las palabras a menos de 0,15 s"
+        }
+      ]
+    },
+    {
       "version": "2.11.0",
       "date": "2026-10-10",
       "changes": [

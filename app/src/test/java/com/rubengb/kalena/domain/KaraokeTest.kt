@@ -89,6 +89,25 @@ class KaraokeTest {
     }
 
     @Test
+    fun estimatedWordsFollowSyllablesAndBreatheAtCommas() {
+        assertEquals(2, Lyrics.syllables("canción"))
+        assertEquals(1, Lyrics.syllables("tres"))
+        assertEquals(1, Lyrics.syllables("mmm"))
+        assertEquals(4, Lyrics.syllables("corazones,"))
+        val lyrics = Lyrics(
+            listOf(LyricLine("a corazones, ya", 0, emptyList()), LyricLine("fin", 10_000, emptyList())),
+            LyricsSync.LINE,
+            "LRCLIB",
+        )
+        val (a, corazones, ya) = lyrics.karaokeWords(0)
+        // Four syllables take longer than one, whatever the letters.
+        assertTrue(corazones.endMs - corazones.startMs > 3 * (a.endMs - a.startMs))
+        // A breath after the comma: "ya" does not start right where "corazones," ends.
+        assertTrue(ya.startMs - corazones.endMs > 100)
+        assertEquals(a.endMs, corazones.startMs)
+    }
+
+    @Test
     fun unsyncedLyricsHaveNoKaraoke() {
         val lyrics = Lyrics(listOf(LyricLine("texto", null, emptyList())), LyricsSync.NONE, "Jellyfin")
         assertTrue(lyrics.karaokeWords(0).isEmpty())

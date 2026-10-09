@@ -217,15 +217,19 @@ def main(argv: list[str]) -> int:
             # Diagnóstico: la misma pasada aceptando todas las líneas, para ver si las que la IA
             # rechaza estaban bien colocadas (error de cada línea según su confianza).
             conf_of = {e["index"]: e["confidence"] for e in report["lines"]}
-            saved = T.MIN_LINE_CONFIDENCE
+            saved = T.MIN_LINE_CONFIDENCE, getattr(T, "MIN_LINE_CONFIDENCE_SYNCED", None)
             T.MIN_LINE_CONFIDENCE = 0.0
+            if saved[1] is not None:
+                T.MIN_LINE_CONFIDENCE_SYNCED = 0.0
             try:
                 all_lines = [L.Line(l.get("Text", ""), truth_line[i] if synced else None, L.split_words(l.get("Text", "")))
                              for i, l in enumerate(lyric)]
                 with tempfile.TemporaryDirectory() as work:
                     align_audio(aligner, mix, all_lines, synced, work)
             finally:
-                T.MIN_LINE_CONFIDENCE = saved
+                T.MIN_LINE_CONFIDENCE = saved[0]
+                if saved[1] is not None:
+                    T.MIN_LINE_CONFIDENCE_SYNCED = saved[1]
             rows = []
             for i in considered:
                 cues = truth[i]

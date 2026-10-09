@@ -24,7 +24,15 @@ class Voice(var name: String, val emissions: FloatArray, val classes: Int, val f
  *   it was.
  */
 object Timing {
-    const val MIN_LINE_CONFIDENCE = 0.30
+    /**
+     * Measured with real songs (ia-canciones, October 2026): with line times, from 0.10 the line's
+     * median error drops from ~270 ms to ~45 ms (and a line cannot move more than
+     * [MAX_LINE_SHIFT_MS] from its time); without them a line can land far away, so more is asked.
+     */
+    const val MIN_LINE_CONFIDENCE = 0.20
+    const val MIN_LINE_CONFIDENCE_SYNCED = 0.10
+    /** Below this, a line is also tried on the full voice (lead + backing) and counts as unclear. */
+    const val FULL_VOICE_BELOW = 0.45
     const val MIN_BACKING_CONFIDENCE = 0.35
     const val MIN_BACKING_WORD_CONFIDENCE = 0.5
     const val BACKING_ENERGY_RANGE_DB = 25.0
@@ -175,7 +183,7 @@ object Timing {
             var used = lead.name
             var res = alignWords(lead, line.leadWords, ids, a, b, before, after)
             var conf = res?.confidence ?: 0.0
-            if (conf < MIN_LINE_CONFIDENCE + 0.15) {
+            if (conf < FULL_VOICE_BELOW) {
                 val fv = fullVoice()
                 if (fv != null) {
                     val alt = alignWords(fv, line.leadWords, ids, a, b, before, after)
@@ -188,7 +196,7 @@ object Timing {
                 }
             }
             val voice = if (used == lead.name) lead else fullVoice!!
-            var ok = res != null && conf >= MIN_LINE_CONFIDENCE
+            var ok = res != null && conf >= (if (synced) MIN_LINE_CONFIDENCE_SYNCED else MIN_LINE_CONFIDENCE)
             var reason: String? = if (ok) null else if (res == null) "no encaja en su trozo de audio" else "confianza baja"
             if (ok && synced && line.startMs != null) {
                 val first = res!!.pairs[0].second.startMs

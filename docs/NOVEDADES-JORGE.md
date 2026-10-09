@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.12.0 — Karaoke en todas las canciones
+- **Karaoke para toda la biblioteca:** en Ajustes → Letras, «Empezar». Kalena busca la letra
+  sincronizada de cada canción que no la tenga y la guarda en Jellyfin: el karaoke funciona al
+  momento en todos los dispositivos, sin ir una a una.
+- **Palabra a palabra con la IA:** si lo dejas activado, la IA va pasando las canciones a palabra a
+  palabra mientras el móvil carga con Wi-Fi, las más escuchadas primero.
+- **Karaoke más natural:** en las letras por líneas avanza por sílabas y hace una pausa en las comas.
+- **La IA coloca muchas más líneas** que antes, con la misma precisión.
+
 ### 2.11.0 — Lo de tu nota del 9 de octubre
 - **Orden de las playlists:** en «Visualización · Playlists» eliges el orden (nombre, última
   escuchada, creación, número de canciones o personalizado arrastrando). Se guarda en Jellyfin, así
