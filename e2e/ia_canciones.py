@@ -22,7 +22,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import numpy as np
 
 TICKS_PER_MS = 10_000
 
@@ -72,8 +71,23 @@ def find_song(query: str) -> dict:
     return same[0]
 
 
+def check() -> int:
+    """Solo la conexión: versión del servidor y número de canciones (sin escribir la dirección)."""
+    try:
+        info = request("/System/Info")
+        songs = request("/Items", {"IncludeItemTypes": "Audio", "Recursive": "true", "Limit": "0"})
+    except JellyfinError as e:
+        print(f"Jellyfin: {e}")
+        return 1
+    print(f"Jellyfin {info.get('Version')} conectado: {songs.get('TotalRecordCount')} canciones.")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["--comprobar"]:
+        return check()
     models, addons, songs = argv[:3]
+    import numpy as np
     sys.path.insert(0, os.path.join(addons, "movil"))
     sys.path.insert(0, os.path.join(addons, "kalena_letras", "app"))
     from kalena_letras import lyrics as L

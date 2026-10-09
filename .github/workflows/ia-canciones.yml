@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       canciones:
-        description: Canciones separadas por «;» (Título, o Título - Artista)
+        description: Canciones separadas por «;» (Título, o Título - Artista); «comprobar» solo prueba la conexión
         type: string
         required: true
       comparar:
@@ -35,6 +35,12 @@ jobs:
         run: echo "skip=${{ matrix.version == 'antes' && !inputs.comparar }}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.skip.outputs.skip != 'true'
+      - name: Comprobar Jellyfin
+        if: steps.skip.outputs.skip != 'true'
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+        run: python3 e2e/ia_canciones.py --comprobar
       - name: Alineador de Kalena (referencia de kalena-addons)
         if: steps.skip.outputs.skip != 'true'
         uses: actions/checkout@v4
@@ -48,18 +54,18 @@ jobs:
         with:
           python-version: "3.11"
       - name: Dependencias
-        if: steps.skip.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true' && inputs.canciones != 'comprobar'
         run: |
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends ffmpeg
           pip install --extra-index-url https://download.pytorch.org/whl/cpu -r addons/kalena_letras/requirements.txt
       - name: Modelos publicados (int8)
-        if: steps.skip.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true' && inputs.canciones != 'comprobar'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download modelos-movil-v1-int8 -R RubenGB99/kalena-addons -D modelos
       - name: Medir
-        if: steps.skip.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true' && inputs.canciones != 'comprobar'
         env:
           JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
