@@ -201,28 +201,38 @@ class AiResult(val report: Timing.Report, val leadScores: Pair<Double, Double>, 
  */
 fun alignAudio(
     models: AiModels, mix: Array<FloatArray>, lines: List<AiLine>, synced: Boolean,
+    cache: SeparationCache? = null,
     progress: (AiStage, Float) -> Unit = { _, _ -> },
 ): AiResult {
     val ids: (String) -> IntArray = { models.tokenIds(it) }
     val karaoke = models.karaoke
     Dsp.normalize(mix)
-    progress(AiStage.SEPARATING_LEAD, 0f)
-    val stems = demix(karaoke, models.karaokeNetwork(), mix) { progress(AiStage.SEPARATING_LEAD, it) }.toMutableList()
-    if (karaoke.secondaryIsRest) stems += Array(mix.size) { c -> FloatArray(mix[c].size) { mix[c][it] - stems[0][c][it] } }
-    stems.forEach { Dsp.normalize(it) }
-    val monoA = Dsp.resample(Dsp.mono(stems[0]), karaoke.sampleRate, 16_000)
-    val monoB = Dsp.resample(Dsp.mono(stems[1]), karaoke.sampleRate, 16_000)
-    stems.clear()
-
-    progress(AiStage.ALIGNING, 0f)
-    val network = models.alignmentNetwork()
+    // Loaded only after the separation, so both models are never in memory at once.
+    val network by lazy { models.alignmentNetwork() }
     fun voice(name: String, samples: FloatArray): Voice {
         val (em, frameMs) = emissions(network, models.classes, samples)
         return Voice(name, em, models.classes, frameMs, Ctc.energyDb(samples))
     }
-    val a = voice("voz_a", monoA)
-    progress(AiStage.ALIGNING, 0.25f)
-    val b = voice("voz_b", monoB)
+    // The karaoke separation and what the model hears in each voice: from the cache when this
+    // song (the same file) was synced before, which is the slow part.
+    val separated = cache?.load() ?: run {
+        progress(AiStage.SEPARATING_LEAD, 0f)
+        val stems = demix(karaoke, models.karaokeNetwork(), mix) { progress(AiStage.SEPARATING_LEAD, it) }.toMutableList()
+        if (karaoke.secondaryIsRest) stems += Array(mix.size) { c -> FloatArray(mix[c].size) { mix[c][it] - stems[0][c][it] } }
+        stems.forEach { Dsp.normalize(it) }
+        val monoA = Dsp.resample(Dsp.mono(stems[0]), karaoke.sampleRate, 16_000)
+        val monoB = Dsp.resample(Dsp.mono(stems[1]), karaoke.sampleRate, 16_000)
+        stems.clear()
+        progress(AiStage.ALIGNING, 0f)
+        val a = voice("voz_a", monoA)
+        progress(AiStage.ALIGNING, 0.25f)
+        val b = voice("voz_b", monoB)
+        Separated(monoA, monoB, a, b).also { cache?.save(it) }
+    }
+    val monoA = separated.monoA
+    val monoB = separated.monoB
+    val a = separated.a.also { it.name = "voz_a" }
+    val b = separated.b.also { it.name = "voz_b" }
     progress(AiStage.ALIGNING, 0.5f)
     // The lead voice is the one that fits the whole lyric; the other is the music with the backing vocals.
     fun globalConf(v: Voice): Double {

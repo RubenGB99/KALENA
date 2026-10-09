@@ -15,6 +15,10 @@
         {
           "type": "novedad",
           "text": "Revisar: la letra con el karaoke en marcha, las líneas que la IA no tenía claras marcadas como «Dudosa», y al tocar una línea suena en bucle para moverla entera o palabra a palabra (o marcarla al oírla)"
+        },
+        {
+          "type": "mejora",
+          "text": "La IA gasta mucha menos batería: si vuelves a sincronizar una canción reutiliza la separación de la voz (lo más pesado; mismo resultado en mucho menos tiempo), con poca batería espera a que la cargues, y con «Solo mientras se carga» no empieza hasta que pongas el móvil a cargar"
         }
       ]
     },

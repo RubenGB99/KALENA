@@ -1,6 +1,7 @@
 package com.rubengb.kalena.lyricsai
 
 import android.content.Context
+import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
@@ -37,7 +38,7 @@ data class AiSyncResult(
 )
 
 @Serializable
-private data class AiRequest(val songId: String, val title: String, val lines: List<LyricLine>)
+private data class AiRequest(val songId: String, val title: String, val lines: List<LyricLine>, val onlyWhileCharging: Boolean = false)
 
 /**
  * «Sincronizar palabras con IA»: the lyrics written in Kalena get the time of every word, worked
@@ -51,16 +52,26 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
     private val requests = File(dir, "peticiones")
     private val results = File(dir, "resultados")
 
+    private val prefs = context.getSharedPreferences("lyrics_ai", Context.MODE_PRIVATE)
+
+    /** «Solo mientras se carga»: the AI waits until the phone is charging (no battery spent). */
+    var onlyWhileCharging: Boolean
+        get() = prefs.getBoolean(KEY_ONLY_CHARGING, false)
+        set(value) = prefs.edit().putBoolean(KEY_ONLY_CHARGING, value).apply()
+
     /** Starts (or restarts) the sync of [lines] of the song. */
     fun start(songId: String, title: String, lines: List<LyricLine>) {
         requests.mkdirs()
         File(results, "$songId.json").delete()
-        File(requests, "$songId.json").writeText(json.encodeToString(AiRequest.serializer(), AiRequest(songId, title, lines)))
-        val request = OneTimeWorkRequestBuilder<LyricsAiWorker>()
+        val charging = onlyWhileCharging
+        File(requests, "$songId.json").writeText(json.encodeToString(AiRequest.serializer(), AiRequest(songId, title, lines, charging)))
+        val builder = OneTimeWorkRequestBuilder<LyricsAiWorker>()
             .setInputData(workDataOf(LyricsAiWorker.KEY_SONG to songId, LyricsAiWorker.KEY_TITLE to title))
-            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .addTag(TAG)
-            .build()
+        // Waiting for the charger is a constraint, which urgent (expedited) work cannot have.
+        if (charging) builder.setConstraints(Constraints.Builder().setRequiresCharging(true).build())
+        else builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        val request = builder.build()
         WorkManager.getInstance(context).enqueueUniqueWork(workName(songId), ExistingWorkPolicy.REPLACE, request)
     }
 
@@ -77,6 +88,7 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
             when {
                 stored != null -> AiSyncState.Done(stored)
                 info == null -> AiSyncState.Idle
+                info.state == WorkInfo.State.ENQUEUED && waitsForCharger(songId) -> AiSyncState.Running("carga", 0f)
                 info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED || info.state == WorkInfo.State.BLOCKED ->
                     AiSyncState.Running(info.progress.getString(LyricsAiWorker.KEY_STAGE), info.progress.getFloat(LyricsAiWorker.KEY_PROGRESS, 0f))
                 info.state == WorkInfo.State.FAILED -> AiSyncState.Failed(info.outputData.getString(LyricsAiWorker.KEY_ERROR) ?: "No se ha podido sincronizar")
@@ -94,6 +106,9 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
         WorkManager.getInstance(context).pruneWork()
     }
 
+    private fun waitsForCharger(songId: String): Boolean =
+        runCatching { json.decodeFromString(AiRequest.serializer(), File(requests, "$songId.json").readText()).onlyWhileCharging }.getOrDefault(false)
+
     internal fun request(songId: String): Triple<String, String, List<LyricLine>>? =
         runCatching { json.decodeFromString(AiRequest.serializer(), File(requests, "$songId.json").readText()) }
             .getOrNull()?.let { Triple(it.songId, it.title, it.lines) }
@@ -108,6 +123,7 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
 
     companion object {
         const val TAG = "lyrics-ai"
+        private const val KEY_ONLY_CHARGING = "solo_mientras_carga"
         fun workName(songId: String) = "lyrics-ai-$songId"
 
         fun stageText(stage: String?): String = when (stage) {
@@ -115,6 +131,8 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
             "descarga" -> "Descargando la IA (solo la primera vez)…"
             "audio" -> "Leyendo la canción…"
             "enfriando" -> "El móvil se ha calentado: descansando un poco antes de seguir…"
+            "bateria" -> "Batería baja: sigue cuando pongas el móvil a cargar…"
+            "carga" -> "Esperando a que pongas el móvil a cargar…"
             AiStage.SEPARATING_LEAD.name -> "Separando la voz de la música…"
             AiStage.ALIGNING.name -> "Colocando las palabras…"
             AiStage.SEPARATING_VOCALS.name -> "Repasando coros y líneas dudosas…"

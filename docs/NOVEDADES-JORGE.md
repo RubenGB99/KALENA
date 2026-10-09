@@ -13,6 +13,8 @@ versión y lo que cambia, sin detalles técnicos.
   palabra para karaoke. Se puede poner más lenta y rebobinar si te equivocas.
 - **Revisar:** ves el karaoke en marcha, las líneas dudosas salen marcadas y, al tocar una, suena
   en bucle para ajustarla palabra a palabra.
+- **La IA gasta menos batería:** si repites una canción reutiliza lo más pesado, con poca batería
+  espera a que la cargues, y con «Solo mientras se carga» no empieza hasta que la enchufes.
 
 ### 2.9.5 — La IA acierta más
 - **Menos adelantos:** si la IA pone una palabra antes de que se cante, ahora la lleva a donde

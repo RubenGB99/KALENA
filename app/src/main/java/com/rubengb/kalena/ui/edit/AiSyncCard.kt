@@ -15,6 +15,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +56,7 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (lines: List<LyricLi
     val models by ai.models.state.collectAsState()
     var asking by remember { mutableStateOf(false) }
     var tips by remember { mutableStateOf(false) }
+    var onlyCharging by remember { mutableStateOf(ai.onlyWhileCharging) }
     val hasLyrics = lines.any { it.text.isNotBlank() }
 
     Column(
@@ -118,6 +121,22 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (lines: List<LyricLi
                     TextButton(onClick = { tips = !tips }, modifier = Modifier.testTag("ai_sync_tips")) {
                         Text(if (tips) "Ocultar consejos" else "Consejos", color = Sonora.colors.textSecondary)
                     }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Solo mientras se carga", style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textPrimary)
+                        Text(
+                            "Espera a que pongas el móvil a cargar para empezar: no gasta batería.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Sonora.colors.textTertiary,
+                        )
+                    }
+                    Switch(
+                        checked = onlyCharging,
+                        onCheckedChange = { onlyCharging = it; ai.onlyWhileCharging = it },
+                        colors = SwitchDefaults.colors(checkedTrackColor = Sonora.colors.accent),
+                        modifier = Modifier.testTag("ai_only_charging"),
+                    )
                 }
                 AnimatedVisibility(tips) {
                     Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp)) {
