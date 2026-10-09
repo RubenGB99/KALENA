@@ -93,74 +93,132 @@ def check() -> int:
     return 0
 
 
+def cached(separator, cache_dir: str):
+    """La separación de voces (lo más lento) se guarda por el contenido del audio de entrada: las
+    otras pasadas (con o sin tiempos de línea, la versión anterior de la IA) la reutilizan."""
+    import hashlib
+    import shutil
+
+    def wrap(name, fn):
+        def run(mix_wav, out_dir):
+            key = hashlib.sha1(open(mix_wav, "rb").read()).hexdigest()[:20]
+            d = os.path.join(cache_dir, f"{name}-{key}")
+            index = os.path.join(d, "resultado.json")
+            os.makedirs(out_dir, exist_ok=True)
+            if os.path.exists(index):
+                names = json.load(open(index))
+                paths = [shutil.copy(os.path.join(d, n), os.path.join(out_dir, n)) for n in names]
+                return tuple(paths) if len(paths) > 1 else paths[0]
+            res = fn(mix_wav, out_dir)
+            paths = list(res) if isinstance(res, tuple) else [res]
+            os.makedirs(d, exist_ok=True)
+            for path in paths:
+                shutil.copy(path, os.path.join(d, os.path.basename(path)))
+            json.dump([os.path.basename(path) for path in paths], open(index, "w"))
+            return res
+        return run
+
+    separator.karaoke = wrap("karaoke", separator.karaoke)
+    separator.vocals = wrap("voces", separator.vocals)
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] == ["--comprobar"]:
         return check()
-    models, addons, songs = argv[:3]
+    models, addons, songs, label, cache_dir = argv[:5]
     import numpy as np
     sys.path.insert(0, os.path.join(addons, "movil"))
     sys.path.insert(0, os.path.join(addons, "kalena_letras", "app"))
     from kalena_letras import lyrics as L
+    from kalena_letras import timing as T
     from kalena_letras.__main__ import align_audio
     from kalena_letras.audio import to_wav
     from referencia import OnnxAligner
 
     aligner = OnnxAligner(models, "int8")
-    every = []
-    out = ["| Canción | Palabras comparadas | Mediana | ≤ 150 ms | ≤ 300 ms | Media (− = adelanta) | Líneas sin tiempos |",
-           "|---|---|---|---|---|---|---|"]
+    cached(aligner.separator, cache_dir)
+    # Dónde cree la IA que empieza cada línea cuando la letra no tiene tiempos.
+    global_starts = {}
+    original_global = T.global_line_starts
+
+    def spy(*a, **k):
+        res = original_global(*a, **k)
+        global_starts.clear()
+        global_starts.update(res or {})
+        return res
+    T.global_line_starts = spy
+
+    out = [f"### {label}", "",
+           "| Canción | Modo | Líneas con tiempo | Palabras | Mediana | ≤ 150 ms | ≤ 300 ms | Media (− = adelanta) |",
+           "|---|---|---|---|---|---|---|---|"]
     details = []
+    os.makedirs(cache_dir, exist_ok=True)
     for query in [s.strip() for s in songs.split(";") if s.strip()]:
         try:
             item = find_song(query)
             lyric = request(f"/Audio/{item['Id']}/Lyrics").get("Lyrics", [])
         except JellyfinError as e:
-            out.append(f"| {query} | {e} | | | | | |")
+            out.append(f"| {query} | {e} | | | | | | |")
             continue
         name = f"{item.get('Name')} — {', '.join(item.get('Artists', []))}"
         truth = [{c["Position"]: c["Start"] // TICKS_PER_MS for c in (l.get("Cues") or [])} for l in lyric]
+        truth_line = [l.get("Start") // TICKS_PER_MS if l.get("Start") is not None else None for l in lyric]
         if sum(len(t) >= 2 for t in truth) == 0:
-            out.append(f"| {name} | su letra en Jellyfin no tiene tiempos por palabra | | | | | |")
+            out.append(f"| {name} | su letra en Jellyfin no tiene tiempos por palabra | | | | | | |")
             continue
-        lines = [L.Line(l.get("Text", ""), None, L.split_words(l.get("Text", ""))) for l in lyric]
-        with tempfile.TemporaryDirectory() as work:
-            src = os.path.join(work, "original")
+        mix = os.path.join(cache_dir, f"mezcla-{item['Id']}.wav")
+        if not os.path.exists(mix):
+            src = os.path.join(cache_dir, "original")
             request(f"/Items/{item['Id']}/Download", to_file=src)
-            mix = os.path.join(work, "mezcla.wav")
             to_wav(src, mix, 44_100, 2)
             os.remove(src)
-            t = time.time()
-            align_audio(aligner, mix, lines, False, work)
-            seconds = time.time() - t
-        diffs, untimed, per_line = [], 0, []
-        for i, (line, cues) in enumerate(zip(lines, truth)):
-            if len(cues) < 2:
-                continue
-            got = [(w.start_ms - cues[w.start_char]) for w in line.words
-                   if w.start_ms is not None and w.start_char in cues]
-            if not line.timed:
-                untimed += 1
-            if got:
-                diffs += got
-                per_line.append((i, float(np.median(got)), line.text))
-        if not diffs:
-            out.append(f"| {name} | la IA no ha colocado ninguna palabra comparable | | | | | {untimed} |")
-            continue
-        d = np.array(diffs)
-        every += diffs
-        out.append(f"| {name} | {d.size} | {np.median(np.abs(d)):.0f} ms | {np.mean(np.abs(d) <= 150):.0%} | "
-                   f"{np.mean(np.abs(d) <= 300):.0%} | {d.mean():+.0f} ms | {untimed} |")
-        off = [(i, m, text) for i, m, text in per_line if abs(m) > 250]
-        details.append(f"\n**{name}** ({seconds / 60:.0f} min): " + (
-            "todas las líneas a menos de 250 ms." if not off else "líneas desviadas (mediana de sus palabras):"))
-        for i, m, text in off:
-            words = " ".join(text.split()[:6])
-            details.append(f"- línea {i + 1} «{words}…»: {'se adelanta' if m < 0 else 'se retrasa'} {abs(m) / 1000:.2f} s")
-    if every:
-        d = np.array(every)
-        out.append(f"| **Todas** | {d.size} | {np.median(np.abs(d)):.0f} ms | {np.mean(np.abs(d) <= 150):.0%} | "
-                   f"{np.mean(np.abs(d) <= 300):.0%} | {d.mean():+.0f} ms | |")
-    print("\n".join(out + details))
+        for mode, synced in (("con tiempos de línea", True), ("sin tiempos de línea", False)):
+            lines = [L.Line(l.get("Text", ""), truth_line[i] if synced else None, L.split_words(l.get("Text", "")))
+                     for i, l in enumerate(lyric)]
+            global_starts.clear()
+            with tempfile.TemporaryDirectory() as work:
+                t = time.time()
+                report = align_audio(aligner, mix, lines, synced, work)[0]
+                seconds = time.time() - t
+            diffs, per_line = [], []
+            considered = [i for i, c in enumerate(truth) if len(c) >= 2]
+            for i in considered:
+                line, cues = lines[i], truth[i]
+                got = [(w.start_ms - cues[w.start_char]) for w in line.words
+                       if w.start_ms is not None and w.start_char in cues]
+                if got:
+                    diffs += got
+                    per_line.append((i, float(np.median(got)), line.text))
+            timed = sum(1 for i in considered if lines[i].timed)
+            if diffs:
+                d = np.array(diffs)
+                out.append(f"| {name} | {mode} | {timed} de {len(considered)} | {d.size} | {np.median(np.abs(d)):.0f} ms | "
+                           f"{np.mean(np.abs(d) <= 150):.0%} | {np.mean(np.abs(d) <= 300):.0%} | {d.mean():+.0f} ms |")
+            else:
+                out.append(f"| {name} | {mode} | 0 de {len(considered)} | 0 | | | | |")
+            reasons = {}
+            for entry in report["lines"]:
+                if not entry["timed"]:
+                    reasons[entry.get("motivo", "?")] = reasons.get(entry.get("motivo", "?"), 0) + 1
+            details.append(f"\n**{name}, {mode}** ({seconds / 60:.0f} min). Sin tiempo: "
+                           + (", ".join(f"{n} por «{r}»" for r, n in reasons.items()) or "ninguna") + ".")
+            confs = [e["confidence"] for e in report["lines"]]
+            if confs:
+                details.append(f"- Confianza de las líneas: mediana {np.median(confs):.2f}, mínima {min(confs):.2f}, máxima {max(confs):.2f}.")
+            if not synced and global_starts:
+                errs = [(i, global_starts[i] - truth_line[i]) for i in considered if i in global_starts and truth_line[i] is not None]
+                if errs:
+                    e = np.array([x for _, x in errs])
+                    details.append(f"- Dónde sitúa cada línea al alinear la letra entera: error mediano {np.median(np.abs(e)) / 1000:.1f} s, "
+                                   f"{np.mean(np.abs(e) <= 1000):.0%} a menos de 1 s, peor {np.max(np.abs(e)) / 1000:.1f} s.")
+                    first_bad = next(((i, x) for i, x in errs if abs(x) > 3000), None)
+                    if first_bad:
+                        details.append(f"- Primera línea que se va más de 3 s: la {first_bad[0] + 1} ({first_bad[1] / 1000:+.1f} s).")
+            off = [(i, m, text) for i, m, text in per_line if abs(m) > 250]
+            for i, m, text in off[:12]:
+                words = " ".join(text.split()[:6])
+                details.append(f"- línea {i + 1} «{words}…»: {'se adelanta' if m < 0 else 'se retrasa'} {abs(m) / 1000:.2f} s")
+    print("\n".join(out + details) + "\n")
     return 0
 
 
