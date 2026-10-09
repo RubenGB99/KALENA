@@ -154,6 +154,8 @@ class AppContainer(private val app: Application) {
 
     /** Which big covers move (animated WebP / GIF uploaded to Jellyfin). */
     val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(httpClient)
+    /** Albums with songs in Dolby Atmos (their logo in the lists). */
+    val atmosAlbums = com.rubengb.kalena.data.repository.AtmosAlbums(api, sessionManager, cache)
 
     // ---- Playback
     val playerState = PlayerSharedState()
@@ -254,6 +256,7 @@ class AppContainer(private val app: Application) {
                     if (connected) {
                         users.refresh()
                         users.reportCapabilities()
+                        launch { atmosAlbums.refresh() }
                     }
                 }
         }

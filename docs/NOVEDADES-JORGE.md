@@ -18,6 +18,9 @@ versión y lo que cambia, sin detalles técnicos.
 - **Auriculares que pausan y reanudan:** al desconectarlos (o guardarlos en su estuche) la música se
   pausa, y al volver a conectarlos sigue sola donde se quedó (si es antes de 30 minutos).
 - **Kalena Connect estable:** los otros dispositivos ya no aparecen y desaparecen de la lista.
+- **Álbumes en Dolby Atmos a la vista:** como en Tidal y Apple Music, los álbumes con canciones en
+  Atmos llevan el logo de Dolby Atmos en las listas (Biblioteca, Inicio, búsqueda, artista) y en su
+  cabecera.
 - **Portadas animadas, solo donde toca:** se mueven en el reproductor y en las páginas del álbum y de
   la canción; en playlists, artistas y el resto, fijas.
 

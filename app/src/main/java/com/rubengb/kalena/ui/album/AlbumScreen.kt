@@ -110,6 +110,11 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val detail = state.data
+    // What this page read of its songs corrects the album's Dolby Atmos logo in the lists.
+    val atmosHere = detail?.quality?.atmos
+    androidx.compose.runtime.LaunchedEffect(albumId, atmosHere) {
+        if (atmosHere != null) container.atmosAlbums.note(albumId, atmosHere)
+    }
     if (addAllToPlaylist && detail != null) {
         AddToPlaylistSheet(detail.songs.map { it.id }, onDismiss = { addAllToPlaylist = false })
     }
@@ -155,6 +160,10 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         animateCover = true,
                         badges = {
                             detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }
+                            // Some songs in Atmos (not all, or the badge above is already its logo): its logo too.
+                            if (detail.quality?.atmos == true && detail.quality.label != com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS) {
+                                QualityBadge(com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS, tint = Color.White.copy(alpha = 0.85f))
+                            }
                             com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, album.id)
                         },
                         topActions = {

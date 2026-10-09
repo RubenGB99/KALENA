@@ -122,7 +122,12 @@ data class HomeFeed(
 }
 
 /** Summary of the verified technical quality of an album's tracks. */
-data class AlbumQuality(val label: String, val detail: String?)
+data class AlbumQuality(
+    val label: String,
+    val detail: String?,
+    /** At least one of its songs is in Dolby Atmos. */
+    val atmos: Boolean = false,
+)
 
 data class AlbumDetail(
     val album: Album,

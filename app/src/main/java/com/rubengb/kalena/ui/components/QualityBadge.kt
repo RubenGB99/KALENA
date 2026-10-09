@@ -17,6 +17,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,3 +82,41 @@ private const val ATMOS_ASPECT = 3778f / 537f
 
 /** Part of the logo's height below the letters (the tail of the «y»: rows 413–537 of 537). */
 private const val ATMOS_DESCENDER = 124f / 537f
+
+/**
+ * The Dolby Atmos logo alone, small, beside an album's line of text in the lists (albums with
+ * songs in Atmos, as Tidal and Apple Music mark them). Centred on its letters, like in the badge.
+ */
+@Composable
+fun AtmosMark(tint: Color, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 10.dp) {
+    Icon(
+        painterResource(R.drawable.ic_dolby_atmos),
+        contentDescription = "Dolby Atmos",
+        tint = tint,
+        modifier = modifier
+            .offset(y = height * ATMOS_DESCENDER / 2)
+            .height(height)
+            .width(height * ATMOS_ASPECT),
+    )
+}
+
+/** An album's line of text in a list, after the Dolby Atmos logo when [atmos]. */
+@Composable
+fun AlbumLine(text: String?, atmos: Boolean, color: Color, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (atmos) {
+            AtmosMark(color)
+            if (text != null) Spacer(Modifier.width(6.dp))
+        }
+        if (text != null) {
+            Text(text, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Whether the album [albumId] has songs in Dolby Atmos (known from [com.rubengb.kalena.data.repository.AtmosAlbums]). */
+@Composable
+fun isAtmosAlbum(albumId: String): Boolean {
+    val ids by com.rubengb.kalena.ui.navigation.LocalAppContainer.current.atmosAlbums.ids.collectAsState()
+    return albumId in ids
+}

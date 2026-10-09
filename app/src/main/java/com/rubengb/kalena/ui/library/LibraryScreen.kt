@@ -498,6 +498,7 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
             placeholder = Icons.Rounded.Album,
             onClick = { onOpen(LibraryTarget.Album(album.id)) },
             offline = album.id in offline,
+            atmos = com.rubengb.kalena.ui.components.isAtmosAlbum(album.id),
         )
     }
 }

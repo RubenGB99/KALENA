@@ -101,4 +101,18 @@ class AudioQualityTest {
         assertEquals(DeliveryMethod.TRANSCODED, StreamDecision.decide(StreamQuality.ORIGINAL, flac, true).first)
         assertEquals(DeliveryMethod.TRANSCODED, StreamDecision.decide(StreamQuality.AAC_256, null, false).first)
     }
+
+    @Test
+    fun albumWithSomeSongsInAtmosIsMarked() {
+        val summarize = com.rubengb.kalena.data.repository.LibraryRepository.Companion::summarizeQuality
+        val atmos = file("eac3", channels = 6, spatial = SpatialFormat.DOLBY_ATMOS, container = "m4a")
+        val flac = file("flac", 16, 44_100)
+        val allAtmos = summarize(listOf(atmos, atmos))!!
+        assertEquals(AudioQualityFormatter.DOLBY_ATMOS, allAtmos.label)
+        assertTrue(allAtmos.atmos)
+        val mixed = summarize(listOf(atmos, flac))!!
+        assertEquals("Calidad mixta", mixed.label)
+        assertTrue(mixed.atmos)
+        assertFalse(summarize(listOf(flac, flac))!!.atmos)
+    }
 }

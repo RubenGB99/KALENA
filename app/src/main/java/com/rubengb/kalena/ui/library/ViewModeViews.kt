@@ -69,6 +69,8 @@ data class LibItem(
     val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
     /** Artists: initials shown when there is no photo. */
     val monogram: String? = null,
+    /** Albums with songs in Dolby Atmos: its logo before the text under the title. */
+    val atmos: Boolean = false,
 )
 
 fun gridCells(config: ViewConfig): GridCells {
@@ -110,6 +112,10 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder, mark = mark, monogram = item.monogram)
     }
     @Composable
+    fun SubLine(text: String?, color: Color, m: Modifier = Modifier) {
+        com.rubengb.kalena.ui.components.AlbumLine(text, item.atmos, color, m)
+    }
+    @Composable
     fun OfflineMark() {
         if (item.offline) Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = colors.textSecondary, modifier = Modifier.size(14.dp))
     }
@@ -124,7 +130,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.title, style = if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    SubLine(item.subtitle, colors.textSecondary)
                 }
                 OfflineMark()
             }
@@ -135,7 +141,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                SubLine(item.subtitle, colors.textSecondary)
             }
             OfflineMark()
         }
@@ -164,7 +170,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                     }
                     OfflineMark()
                 }
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                SubLine(subtitle, colors.textSecondary)
             }
         }
         ViewMode.GRID_CARDS -> {
@@ -175,7 +181,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
                 if (titleBelow) Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (item.atmos) SubLine(item.subtitle?.takeIf { countBelow }, colors.textSecondary, Modifier.weight(1f))
+                    else Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     OfflineMark()
                 }
             }
@@ -198,7 +205,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                SubLine(item.subtitle, colors.textSecondary)
             }
             OfflineMark()
         }
@@ -212,7 +219,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The view's own text is the name on the cover; the setting only decides the count.
-                item.subtitle?.takeIf { countBelow }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                SubLine(item.subtitle?.takeIf { countBelow }, Color.White.copy(alpha = 0.8f))
             }
             if (item.offline) {
                 Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(18.dp))

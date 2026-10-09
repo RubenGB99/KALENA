@@ -69,6 +69,8 @@ class ItemQuery(userId: String) {
         // ItemFields that are not part of the default DTO
         const val F_DATE_CREATED = "DateCreated"
         const val F_MEDIA_SOURCES = "MediaSources"
+        /** Only the streams (lighter than [F_MEDIA_SOURCES]): enough to tell a song in Atmos. */
+        const val F_MEDIA_STREAMS = "MediaStreams"
         const val F_OVERVIEW = "Overview"
         const val F_CHILD_COUNT = "ChildCount"
         const val F_CUMULATIVE_RUNTIME = "CumulativeRunTimeTicks"
