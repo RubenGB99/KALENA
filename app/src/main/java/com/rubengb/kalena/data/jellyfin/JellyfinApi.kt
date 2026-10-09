@@ -185,7 +185,8 @@ interface JellyfinApi {
     @GET("Sessions")
     suspend fun sessions(
         @Query("controllableByUserId") userId: String,
-        @Query("activeWithinSeconds") activeWithinSeconds: Int = 960,
+        /** Null: every session, also inactive ones (like the ones Jellyfin pushes). */
+        @Query("activeWithinSeconds") activeWithinSeconds: Int? = null,
     ): List<com.rubengb.kalena.data.jellyfin.dto.SessionInfoDto>
 
     /** Plays [itemIds] on another session ([playCommand] PlayNow, PlayNext, PlayLast). */

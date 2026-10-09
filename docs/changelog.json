@@ -22,7 +22,7 @@
         },
         {
           "type": "arreglo",
-          "text": "Kalena Connect: los otros dispositivos ya no aparecen y desaparecen de la lista sin parar. Jellyfin avisaba de los dispositivos de dos formas que no siempre coincidían; ahora se usa el mismo criterio para ambas y un dispositivo solo se quita de la lista si deja de verse durante unos segundos"
+          "text": "Kalena Connect: los otros dispositivos ya no aparecen y desaparecen de la lista sin parar. Jellyfin avisaba de los dispositivos de dos formas que no siempre coincidían; ahora ambas cuentan también los dispositivos que llevan un rato sin usarse, y un dispositivo solo se quita de la lista si deja de verse durante unos segundos"
         }
       ]
     },

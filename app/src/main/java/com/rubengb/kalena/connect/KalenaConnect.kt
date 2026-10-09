@@ -339,11 +339,9 @@ class KalenaConnect(
     private fun ingest(sessions: List<SessionInfoDto>): List<ConnectDevice> {
         val now = System.currentTimeMillis()
         val list = sessions
-            .filter {
-                it.deviceId != identity.deviceId && it.supportsRemoteControl && ("Audio" in it.playableMediaTypes || it.client == "Kalena") &&
-                    // Same rule as the sessions read ([JellyfinApi.sessions]), also for the pushed ones.
-                    (it.lastActivityDate?.let { date -> ageOf(date, now) }?.let { age -> age <= ACTIVE_WITHIN_MS } ?: true)
-            }
+            .filter { it.deviceId != identity.deviceId && it.supportsRemoteControl && ("Audio" in it.playableMediaTypes || it.client == "Kalena") }
+            // Inactive devices are listed too (Rubén's choice); of several sessions of one device, the latest.
+            .sortedBy { s -> s.lastActivityDate?.let { ageOf(it, now) } ?: Long.MAX_VALUE }
             .map { it.toDevice(now) }
             .distinctBy { it.key }
         val sincePrevious = if (lastReadAt == 0L) Long.MAX_VALUE else now - lastReadAt
@@ -1016,8 +1014,6 @@ class KalenaConnect(
             .thenBy { it.deviceId ?: it.sessionId }
         /** A device left out of the readings stays listed this long (the list does not flicker). */
         const val DEVICE_GRACE_MS = 12_000L
-        /** Sessions active this recently count (as [JellyfinApi.sessions] asks Jellyfin). */
-        const val ACTIVE_WITHIN_MS = 960_000L
         /** Time a device gets to carry out a command before readings may change what is shown. */
         const val COMMAND_TIMEOUT_MS = 4_000L
         /** Time a device gets to start a song (fetch it, prepare it, buffer). */
