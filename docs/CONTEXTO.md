@@ -8,6 +8,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 
 ## Estado actual
 - Última versión al escribir esto: 2.9.0. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Kalena Letras (fase de prueba, pedido por Rubén): complemento de Home Assistant en el repositorio público `RubenGB99/kalena-addons` (solo el complemento, sin claves). En el mini PC de casa (Intel N100, 16 GB, Home Assistant OS, Jellyfin como complemento) separa la voz principal de los coros y pone tiempos por palabra a las letras de Jellyfin; guarda como el editor de Kalena (copia `kalena-edits`, canción bloqueada). Prueba con modelos reales en GitHub: error mediano ~28 ms en la voz principal; los coros solo reciben tiempo si la IA está segura. Pendiente: instalarlo en el mini PC (lo hace el hermano de Rubén con `kalena_letras/DOCS.md`) y probar 3-4 canciones; después, la opción en Kalena y los coros al estilo Apple Music.
 - Sin géneros (2.9.0, pedido por Rubén: «no quiero ni rastro»): no aparecen en ningún sitio de la app; «Según tu estado de ánimo» se mantiene y los usa solo por dentro.
 - Código: `RubenGB99/KALENA` (privado). Versiones: `RubenGB99/kalena-releases` (público, solo la
   APK y sus novedades). El usuario de GitHub antes era `RubenGB-Koala`.
