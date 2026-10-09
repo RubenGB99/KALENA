@@ -112,6 +112,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
     }
 
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
+        val favoritesOn = Sonora.visual.favorites
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
                 // Profile is reached from its tab (the user's photo in the bar), not from here.
@@ -133,7 +134,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     }
                     for (section in HomeSection.entries) {
                         if (section !in settings.homeSections) continue
-                        homeSection(section, feed, favorites = Sonora.visual.favorites, onSongClick = { songs, index, ctx ->
+                        homeSection(section, feed, favorites = favoritesOn, onSongClick = { songs, index, ctx ->
                             container.player.play(songs, index, ctx)
                         }, onSongMore = { sheetSong = it }, navigatorAlbum = navigator::openAlbum, navigatorArtist = navigator::openArtist,
                             navigatorPlaylist = navigator::openPlaylist,
