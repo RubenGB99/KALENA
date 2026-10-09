@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.10.1 — Dos arreglos
+- **Editar canción:** la parte de abajo ya no sale cortada en algunos móviles.
+- **Reproductor:** la etiqueta de calidad ya no se mueve cada segundo.
+
 ### 2.10.0 — Editar la letra, mucho más fácil
 - **Tres pasos:** primero escribes la letra (solo el texto), luego la sincronizas y al final la
   revisas.

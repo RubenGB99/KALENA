@@ -135,7 +135,9 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
 
     val close = { if (changed && !saving) leaving = true else onDismiss() }
 
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // Edge to edge, with the bars' room kept by the content: as a plain dialog, some phones put
+    // the window below the status bar at full height and its bottom (the player) was cut off.
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BackHandler(onBack = close)
         Column(
             Modifier

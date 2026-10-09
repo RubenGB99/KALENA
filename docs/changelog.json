@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.10.1",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "correccion",
+          "text": "Editar canción: en algunos móviles la parte de abajo salía cortada (el reproductor de «Revisar»). Ahora ocupa la pantalla entera y respeta las barras del sistema"
+        },
+        {
+          "type": "correccion",
+          "text": "Reproductor: la etiqueta de calidad (FLAC, Hi-Res, Dolby Atmos…) ya no se mueve cada segundo al cambiar los tiempos de al lado"
+        }
+      ]
+    },
+    {
       "version": "2.10.0",
       "date": "2026-10-09",
       "changes": [

@@ -148,13 +148,17 @@ fun SeekBar(
         ) {
             ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp))
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(formatDuration(shownPosition), style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.7f))
-            Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { center?.invoke() }
+        // The badge stays in the middle of the bar, whatever the width of the times beside it
+        // (centred between them, it moved a little every second); digits all of the same width.
+        val timeStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(formatDuration(shownPosition), style = timeStyle, color = color.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.CenterStart))
+            Box(Modifier.padding(horizontal = 48.dp), contentAlignment = Alignment.Center) { center?.invoke() }
             Text(
                 "-" + formatDuration((durationMs - shownPosition).coerceAtLeast(0)),
-                style = MaterialTheme.typography.labelSmall,
+                style = timeStyle,
                 color = color.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
     }
