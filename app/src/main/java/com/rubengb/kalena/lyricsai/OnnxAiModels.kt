@@ -24,6 +24,9 @@ class OnnxAiModels(private val store: AiModelStore, private val manifest: AiMani
     private fun options() = OrtSession.SessionOptions().apply {
         setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 8))
         setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+        // Without ONNX Runtime's memory arena: with models this big it keeps GBs it never gives back.
+        setCPUArenaAllocator(false)
+        setMemoryPatternOptimization(false)
     }
 
     private fun separationSession(file: String): OrtSession {
