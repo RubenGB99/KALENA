@@ -195,8 +195,8 @@ class AiModelStore(filesDir: File, private val client: OkHttpClient, private val
     }
 
     companion object {
-        /** Which precision is published (fp32 or int8), chosen by measuring both. */
-        const val VARIANT = "fp32"
+        /** int8: measured, the same word times as fp32 with a quarter of the size (~0,86 GB). */
+        const val VARIANT = "int8"
         const val BASE_URL = "https://github.com/RubenGB99/kalena-addons/releases/download/modelos-movil-v1-$VARIANT/"
     }
 }
