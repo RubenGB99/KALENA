@@ -247,9 +247,13 @@ class SongEditor(
 
     private fun parse(lrc: String): Lyrics? = LrcParser.parse(lrc, "Jellyfin") ?: LrcParser.plain(lrc, "Jellyfin")
 
-    private suspend fun backup(): MutableMap<String, String> = mutex.withLock {
+    /**
+     * The copy in Jellyfin. [fresh] reads it again: others write to it too (Kalena on another
+     * device, the «Kalena Letras» add-on), so it is always re-read right before changing it.
+     */
+    private suspend fun backup(fresh: Boolean = false): MutableMap<String, String> = mutex.withLock {
         val userId = session.activeSession()?.userId ?: return@withLock mutableMapOf()
-        backup?.takeIf { backupUser == userId }?.let { return@withLock it }
+        if (!fresh) backup?.takeIf { backupUser == userId }?.let { return@withLock it }
         val custom = api.displayPreferences(BACKUP_ID, userId, CLIENT)["CustomPrefs"] as? JsonObject
         val map = custom.orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap().toMutableMap()
         backup = map
@@ -260,7 +264,7 @@ class SongEditor(
     /** Adds [values] (and [keepFirst] only where there is nothing yet) to the copy in Jellyfin. */
     private suspend fun remember(values: Map<String, String>, keepFirst: Map<String, String> = emptyMap()) {
         val userId = session.activeSession()?.userId ?: return
-        val map = backup()
+        val map = backup(fresh = true)
         mutex.withLock {
             map.putAll(values)
             keepFirst.forEach { (k, v) -> map.putIfAbsent(k, v) }
@@ -270,7 +274,7 @@ class SongEditor(
 
     private suspend fun forget(vararg keys: String) {
         val userId = session.activeSession()?.userId ?: return
-        val map = backup()
+        val map = backup(fresh = true)
         mutex.withLock {
             keys.forEach { map.remove(it) }
             write(userId, map)
