@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -137,6 +138,14 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BackHandler(onBack = close)
+        // The dialog's own window must hand the system bars' insets to Compose: otherwise the
+        // bottom of the screen (the mini player of «Revisar») ends up under the navigation bar.
+        val dialogView = androidx.compose.ui.platform.LocalView.current
+        SideEffect {
+            (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let {
+                androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it, false)
+            }
+        }
         Column(
             Modifier
                 .fillMaxSize()

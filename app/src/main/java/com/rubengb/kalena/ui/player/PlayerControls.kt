@@ -148,17 +148,26 @@ fun SeekBar(
         ) {
             ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp))
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(formatDuration(shownPosition), style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.7f))
-            Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { center?.invoke() }
-            Text(
-                "-" + formatDuration((durationMs - shownPosition).coerceAtLeast(0)),
-                style = MaterialTheme.typography.labelSmall,
-                color = color.copy(alpha = 0.7f),
-            )
+        // The badge is centred on the whole bar (not in what is left between the two times):
+        // otherwise it shifted a few pixels every time a digit of the times changed width.
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 48.dp), contentAlignment = Alignment.Center) { center?.invoke() }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(formatDuration(shownPosition), style = SeekTimeStyle(), color = color.copy(alpha = 0.7f))
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "-" + formatDuration((durationMs - shownPosition).coerceAtLeast(0)),
+                    style = SeekTimeStyle(),
+                    color = color.copy(alpha = 0.7f),
+                )
+            }
         }
     }
 }
+
+/** Times of the seek bar: equal-width digits, so they never change the layout around them. */
+@Composable
+private fun SeekTimeStyle() = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
 
 /** The play/pause circle while it is pressed: white darkened about a quarter. */
 private val PressedPlayColor = Color(0xFFBDBABC)
