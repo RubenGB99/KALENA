@@ -133,7 +133,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     }
                     for (section in HomeSection.entries) {
                         if (section !in settings.homeSections) continue
-                        homeSection(section, feed, onSongClick = { songs, index, ctx ->
+                        homeSection(section, feed, favorites = Sonora.visual.favorites, onSongClick = { songs, index, ctx ->
                             container.player.play(songs, index, ctx)
                         }, onSongMore = { sheetSong = it }, navigatorAlbum = navigator::openAlbum, navigatorArtist = navigator::openArtist,
                             navigatorPlaylist = navigator::openPlaylist,
@@ -159,6 +159,8 @@ fun HomeScreen(contentPadding: PaddingValues) {
 private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
     section: HomeSection,
     feed: HomeFeed,
+    /** «Favoritos» on (off: no favourites section nor «Tus favoritas al azar»). */
+    favorites: Boolean,
     onSongClick: (List<Song>, Int, PlaybackContext) -> Unit,
     onSongMore: (Song) -> Unit,
     navigatorAlbum: (String) -> Unit,
@@ -181,7 +183,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.SMART_MIXES -> if (feed.smartMixes.isNotEmpty()) {
             // «Favoritos» off: no «Tus favoritas al azar».
-            val mixes = if (Sonora.visual.favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
+            val mixes = if (favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
             if (mixes.isNotEmpty()) item(key = "smart_mixes") {
                 Column {
                     SectionHeader(section.title, subtitle = "Creadas al momento con tu propia música")
@@ -271,7 +273,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 }
             }
         }
-        HomeSection.FAVORITES -> if (Sonora.visual.favorites && (feed.favoriteAlbums.isNotEmpty() || feed.favoriteSongs.isNotEmpty())) {
+        HomeSection.FAVORITES -> if (favorites && (feed.favoriteAlbums.isNotEmpty() || feed.favoriteSongs.isNotEmpty())) {
             item(key = "favorites") {
                 Column {
                     SectionHeader(section.title)
