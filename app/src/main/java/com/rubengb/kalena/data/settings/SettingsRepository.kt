@@ -279,7 +279,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LYRICS_AUTO_SAVE = booleanPreferencesKey("lyrics_auto_save")
         val LYRICS_SCALE = floatPreferencesKey("lyrics_scale")
         val INSTANT_MIX = booleanPreferencesKey("instant_mix")
-        val RESUME_RECONNECT = booleanPreferencesKey("resume_on_reconnect")
+        // New key in 2.9.0: on for everyone (the old one was off by default).
+        val RESUME_RECONNECT = booleanPreferencesKey("resume_on_reconnect_v2")
         val FOLLOW_HEADPHONES = booleanPreferencesKey("follow_headphones")
         val LOCAL_NAME = stringPreferencesKey("local_display_name")
         val LOCAL_AVATAR = stringPreferencesKey("local_avatar_path")

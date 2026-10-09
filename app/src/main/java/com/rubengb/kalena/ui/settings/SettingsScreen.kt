@@ -348,7 +348,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         Divider()
                         SettingSwitch(
                             "Reanudar al reconectar auriculares",
-                            "Si la música se pausó al desconectar los auriculares, continúa cuando vuelvan a conectarse.",
+                            "La música se pausa al desconectar los auriculares (o guardarlos en su estuche) y sigue sola cuando vuelven a conectarse, si es antes de 30 minutos.",
                             s.resumeOnHeadsetReconnect,
                             { v -> update { it.copy(resumeOnHeadsetReconnect = v) } },
                         )

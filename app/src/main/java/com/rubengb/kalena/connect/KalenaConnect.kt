@@ -156,6 +156,8 @@ class KalenaConnect(
     private val foreground = MutableStateFlow(false)
     /** Last raw reading of each device, to know when a report is new. */
     private val lastSeen = HashMap<String, ConnectDevice>()
+    /** When each device last appeared in a reading (it stays listed for a moment after). */
+    private val seenAt = HashMap<String, Long>()
     private var lastReadAt = 0L
     /** When Jellyfin last pushed the sessions (no need to ask while it keeps doing so). */
     private var lastPushAt = 0L
@@ -312,9 +314,8 @@ class KalenaConnect(
     // ------------------------------------------------------------------------------ Listing
 
     suspend fun refresh(): List<ConnectDevice> {
-        val list = read() ?: return _devices.value
-        _devices.value = list
-        return list
+        read()
+        return _devices.value
     }
 
     private suspend fun read(): List<ConnectDevice>? {
@@ -329,20 +330,33 @@ class KalenaConnect(
         return ingest(sessions)
     }
 
-    /** The user's other devices from Jellyfin's sessions, each position anchored in time. */
+    /**
+     * The user's other devices from Jellyfin's sessions, each position anchored in time. The list
+     * shown ([devices]) keeps for [DEVICE_GRACE_MS] a device that a reading left out: the sessions
+     * pushed by Jellyfin and the ones read do not always agree for a moment, and the list must not
+     * flicker. The list returned has only what this reading saw.
+     */
     private fun ingest(sessions: List<SessionInfoDto>): List<ConnectDevice> {
         val now = System.currentTimeMillis()
         val list = sessions
-            .filter { it.deviceId != identity.deviceId && it.supportsRemoteControl && ("Audio" in it.playableMediaTypes || it.client == "Kalena") }
+            .filter {
+                it.deviceId != identity.deviceId && it.supportsRemoteControl && ("Audio" in it.playableMediaTypes || it.client == "Kalena") &&
+                    // Same rule as the sessions read ([JellyfinApi.sessions]), also for the pushed ones.
+                    (it.lastActivityDate?.let { date -> ageOf(date, now) }?.let { age -> age <= ACTIVE_WITHIN_MS } ?: true)
+            }
             .map { it.toDevice(now) }
             .distinctBy { it.key }
-            .sortedWith(compareByDescending<ConnectDevice> { it.isPlaying && !it.isStale }.thenBy { it.name.lowercase() })
         val sincePrevious = if (lastReadAt == 0L) Long.MAX_VALUE else now - lastReadAt
         lastReadAt = now
         val merged = list.map { fresh -> settle(fresh, lastSeen[fresh.key], now, sincePrevious) }
-        lastSeen.clear()
-        merged.forEach { lastSeen[it.key] = it }
-        return merged
+        merged.forEach {
+            lastSeen[it.key] = it
+            seenAt[it.key] = now
+        }
+        seenAt.entries.removeAll { (key, at) -> (now - at > DEVICE_GRACE_MS).also { gone -> if (gone) lastSeen.remove(key) } }
+        val shown = lastSeen.values.filter { seenAt.containsKey(it.key) }
+        _devices.value = shown.sortedWith(order)
+        return merged.sortedWith(order)
     }
 
     /** Sessions pushed by Jellyfin (all of the server's for an administrator: only the user's own count). */
@@ -355,7 +369,6 @@ class KalenaConnect(
         }.filter { s -> s.userId?.let { sameId(it, userId) } == true }
         lastPushAt = System.currentTimeMillis()
         val list = ingest(sessions)
-        _devices.value = list
         if (_controlling.value != null) applyReading(list) else if (!localBusy()) autoFollow(list)
     }
 
@@ -430,16 +443,10 @@ class KalenaConnect(
                 while (isActive) {
                     val pushed = System.currentTimeMillis() - lastPushAt < PUSH_FRESH_MS
                     if (_controlling.value != null) {
-                        if (!pushed) read()?.let { list ->
-                            _devices.value = list
-                            applyReading(list)
-                        }
+                        if (!pushed) read()?.let { list -> applyReading(list) }
                         delay(FOLLOW_POLL_MS)
                     } else {
-                        if (!pushed && !localBusy()) read()?.let { list ->
-                            _devices.value = list
-                            autoFollow(list)
-                        }
+                        if (!pushed && !localBusy()) read()?.let { list -> autoFollow(list) }
                         delay(IDLE_POLL_MS)
                     }
                 }
@@ -463,6 +470,10 @@ class KalenaConnect(
                     if (_controlling.value?.sameDevice(current) != true) return
                 }
             }
+        }
+        if (fresh == null && _devices.value.any { it.sameDevice(current) }) {
+            // Left out of this reading only (still listed): wait for the next one.
+            return
         }
         if (fresh == null || fresh.isStale || fresh.nowPlayingId == null) {
             // Closed, without connection or without music: back to this device after a few tries.
@@ -999,6 +1010,14 @@ class KalenaConnect(
         const val IDLE_POLL_MS = 3_000L
         /** Pushes newer than this make reading unnecessary. */
         const val PUSH_FRESH_MS = 4_000L
+        /** Playing devices first, then by name (the same order on every reading). */
+        val order = compareByDescending<ConnectDevice> { it.isPlaying && !it.isStale }
+            .thenBy { it.name.lowercase() }
+            .thenBy { it.deviceId ?: it.sessionId }
+        /** A device left out of the readings stays listed this long (the list does not flicker). */
+        const val DEVICE_GRACE_MS = 12_000L
+        /** Sessions active this recently count (as [JellyfinApi.sessions] asks Jellyfin). */
+        const val ACTIVE_WITHIN_MS = 960_000L
         /** Time a device gets to carry out a command before readings may change what is shown. */
         const val COMMAND_TIMEOUT_MS = 4_000L
         /** Time a device gets to start a song (fetch it, prepare it, buffer). */

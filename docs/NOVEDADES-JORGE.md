@@ -15,6 +15,9 @@ versión y lo que cambia, sin detalles técnicos.
 - **Calidad de audio, solo lo importante:** al tocar la etiqueta aparecen los datos del archivo
   (códec, frecuencia, bits, bitrate, canales, Atmos) y cómo se reproduce (original o transcodificado,
   dispositivo, procesamiento), sin el resto de datos técnicos.
+- **Auriculares que pausan y reanudan:** al desconectarlos (o guardarlos en su estuche) la música se
+  pausa, y al volver a conectarlos sigue sola donde se quedó (si es antes de 30 minutos).
+- **Kalena Connect estable:** los otros dispositivos ya no aparecen y desaparecen de la lista.
 
 ### 2.8.2 — Orden por título y deslizar con intención
 - **Canciones por título, en orden de verdad:** en la Biblioteca salen por orden alfabético, sin

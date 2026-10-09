@@ -15,6 +15,14 @@
         {
           "type": "mejora",
           "text": "El panel de «Calidad de audio» (al tocar la etiqueta) muestra solo lo importante: del archivo, códec, frecuencia, bits, bitrate, canales y si es Dolby Atmos; de la reproducción, si llega el original o transcodificado (y por qué), el dispositivo, el procesamiento activo y, con un DAC USB, el bit-perfect. El resto de datos técnicos del archivo siguen en la ficha de la canción"
+        },
+        {
+          "type": "mejora",
+          "text": "Auriculares: al desconectarlos (o guardarlos en su estuche) la música se pausa, y al volver a conectarlos sigue sola donde se quedó, si es antes de 30 minutos. Ahora viene activado (Ajustes → Reproducción → «Reanudar al reconectar auriculares») y también funciona con auriculares Bluetooth LE Audio"
+        },
+        {
+          "type": "arreglo",
+          "text": "Kalena Connect: los otros dispositivos ya no aparecen y desaparecen de la lista sin parar. Jellyfin avisaba de los dispositivos de dos formas que no siempre coincidían; ahora se usa el mismo criterio para ambas y un dispositivo solo se quita de la lista si deja de verse durante unos segundos"
         }
       ]
     },

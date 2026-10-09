@@ -242,7 +242,8 @@ data class AppSettings(
     val lyricsAutoSave: Boolean = true,
     val lyricsTextScale: Float = 1f,
     val continueWithInstantMix: Boolean = true,
-    val resumeOnHeadsetReconnect: Boolean = false,
+    /** Music paused because the headphones left goes on when they come back. */
+    val resumeOnHeadsetReconnect: Boolean = true,
     /** Kalena Connect: headphones moved to this device from another one bring its music along. */
     val followHeadphones: Boolean = true,
     val localDisplayName: String? = null,

@@ -138,6 +138,11 @@ Límite que queda: un dispositivo con Kalena cerrada o dormida en segundo plano 
 Desde 2.6.5 la música sigue a los auriculares (de la tablet al móvil o al revés, en 20 s, con Kalena abierta en el
 destino; nota `kalena-handoff` en Jellyfin); el de origen se queda siguiendo al otro. Ajuste «Seguir la música
 con los auriculares» (activado). Pendiente de moldear con Rubén tras probarla.
+2.9.0 (Rubén, con vídeo: los dispositivos «aparecen y desaparecen constantemente»): la lista mezclaba dos fuentes
+que no coincidían (lo que empuja Jellyfin y la consulta de la ventana cada 3 s); ahora usan el mismo criterio y un
+dispositivo solo se quita si deja de verse 12 s. Además (pedido por Rubén) al desconectar los auriculares la música
+se pausa y al volver a conectarlos sigue sola si es antes de 30 min; el ajuste «Reanudar al reconectar
+auriculares» pasa a venir activado.
 
 ## Portadas animadas (desde 2.3.5)
 Se mueven en el reproductor y en la cabecera del álbum/playlist (Android 9+); en listas, sin conexión y con

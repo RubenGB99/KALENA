@@ -76,6 +76,7 @@ class PlaybackService : MediaLibraryService() {
     private var floatOutput = false
     private var bitPerfectNoticeShown = false
     private var pausedByNoisy = false
+    private var pausedByNoisyAt = 0L
     private var persistJob: Job? = null
     private var recoveryJob: Job? = null
     private var recoveryAttempts = 0
@@ -433,14 +434,21 @@ class PlaybackService : MediaLibraryService() {
     // ------------------------------------------------------------------------------------------
     // Headsets / Bluetooth
 
+    /**
+     * Headphones back (Bluetooth, also LE Audio, wired or USB) after the music paused because they
+     * left: it goes on by itself, if they come back within [RESUME_WINDOW_MS] (not hours later,
+     * when they connect to something else).
+     */
     private fun onOutputDevicesAdded(added: List<AudioDeviceInfo>) {
         if (!pausedByNoisy || !container.settings.current.resumeOnHeadsetReconnect) return
+        if (System.currentTimeMillis() - pausedByNoisyAt > RESUME_WINDOW_MS) return
         val headphones = added.any {
             it.isSink && it.type in setOf(
                 AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
                 AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
                 AudioDeviceInfo.TYPE_WIRED_HEADSET,
                 AudioDeviceInfo.TYPE_USB_HEADSET,
+                26, // TYPE_BLE_HEADSET (Android 12+)
             )
         }
         if (headphones) {
@@ -448,7 +456,7 @@ class PlaybackService : MediaLibraryService() {
             // Give Bluetooth a moment to finish routing before resuming.
             scope.launch {
                 delay(1_500)
-                player.play()
+                if (!player.playWhenReady && player.mediaItemCount > 0) player.play()
             }
         }
     }
@@ -652,6 +660,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             pausedByNoisy = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+            if (pausedByNoisy) pausedByNoisyAt = System.currentTimeMillis()
             // Kalena Connect: the device the headphones go to may carry on with this music.
             if (pausedByNoisy) container.connect.markHeadphonesLeft()
         }
@@ -829,6 +838,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        /** Headphones that come back later than this after leaving do not resume the music. */
+        private const val RESUME_WINDOW_MS = 30 * 60_000L
         const val ACTION_TOGGLE_FAVORITE = "sonora.TOGGLE_FAVORITE"
         const val ACTION_ENQUEUE = "sonora.ENQUEUE"
         const val ACTION_SET_OUTPUT = "sonora.SET_OUTPUT"
