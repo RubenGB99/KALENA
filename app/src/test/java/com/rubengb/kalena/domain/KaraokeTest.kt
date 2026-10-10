@@ -66,6 +66,20 @@ class KaraokeTest {
     }
 
     @Test
+    fun jellyfinsMadeUpEndOfTheLastWordIsNotTakenAsReal() {
+        // Jellyfin ends the last word where the next line starts when the lyric does not say it.
+        val made = LyricLine("Hola mundo", 1_000, listOf(LyricCue(0, 4, 1_000, 1_500), LyricCue(5, 10, 1_500, 9_000)))
+        val words = Lyrics(listOf(made, LyricLine("Fin", 9_000, emptyList())), LyricsSync.WORD, "Jellyfin").karaokeWords(0)
+        assertFalse("a guess, not a held note", words[1].endKnown)
+        assertEquals(1_500L + 5 * 125L, words[1].endMs)
+        // A real end written in the lyric (anything but the next line's start) is kept.
+        val real = LyricLine("Hola mundo", 1_000, listOf(LyricCue(0, 4, 1_000, 1_500), LyricCue(5, 10, 1_500, 4_200)))
+        val kept = Lyrics(listOf(real, LyricLine("Fin", 9_000, emptyList())), LyricsSync.WORD, "Jellyfin").karaokeWords(0)
+        assertTrue(kept[1].endKnown)
+        assertEquals(4_200L, kept[1].endMs)
+    }
+
+    @Test
     fun lastWordIsNeverStretchedOverAPauseNorPastTheNextLine() {
         // A slow line (0,5 s per letter): the long last word would take 7 s at that pace.
         val cues = listOf(LyricCue(0, 3, 1_000, null), LyricCue(4, 18, 2_500, null))

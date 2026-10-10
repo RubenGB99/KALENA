@@ -90,8 +90,11 @@ data class Lyrics(
         if (sync == LyricsSync.WORD && line.cues.isNotEmpty()) {
             val cues = line.cues.sortedBy { it.startChar }
             return cues.mapIndexed { i, c ->
-                val end = c.endMs ?: cues.getOrNull(i + 1)?.startMs ?: lastWordEnd(cues, c, nextStart)
-                val known = c.endMs != null || i + 1 < cues.size
+                // When the lyric does not say where the last word ends, Jellyfin gives it the next
+                // line's start (its LRC parser): that is not when it is sung, so it is unknown.
+                val ownEnd = c.endMs?.takeUnless { i == cues.lastIndex && it == nextStart }
+                val end = ownEnd ?: cues.getOrNull(i + 1)?.startMs ?: lastWordEnd(cues, c, nextStart)
+                val known = ownEnd != null || i + 1 < cues.size
                 KaraokeWord(c.startChar, c.endChar.coerceAtMost(text.length), c.startMs, end.coerceAtLeast(c.startMs + 1), known)
             }
         }

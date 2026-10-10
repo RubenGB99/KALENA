@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.13.3",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Karaoke: ahora sí, la última palabra de cada línea se canta a su ritmo. Jellyfin decía que acababa justo cuando empieza la línea siguiente y Kalena se lo creía; si la letra guarda el final real de la palabra (como las de Apple Music que trae «Buscar letra y tiempos»), se respeta"
+        }
+      ]
+    },
+    {
       "version": "2.13.2",
       "date": "2026-10-10",
       "changes": [

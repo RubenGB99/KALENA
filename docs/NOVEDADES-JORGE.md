@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.13.3 — Karaoke: la última palabra, bien
+- **Karaoke:** ahora sí, la última palabra de cada línea va al ritmo de la canción. El fallo venía
+  de Jellyfin, que daba por hecho que la última palabra duraba hasta la línea siguiente.
+
 ### 2.13.2 — Título del reproductor
 - **Reproductor:** el título de la canción vuelve a la letra normal de la app. Tu fuente sigue en los
   títulos de las pantallas (Rubén lo prefiere así).
