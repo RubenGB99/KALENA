@@ -92,43 +92,13 @@ fun UserDto.toProfile(): UserProfile = UserProfile(
 )
 
 /**
- * Jellyfin has no "release type" field, so singles/EPs are *inferred*: explicit naming first
- * ("… - Single", "(EP)"), then track count / duration. The UI labels this section generically
- * ("Singles y EPs") so an occasional misclassification is harmless.
- *
- * The count is of the songs in the library, so an album kept only in part looks short. With its
- * songs known ([tracks]: name and track number), it is an album when:
- * - any track number is above 6;
- * - it is not named after one of its songs (singles are);
- * - the song it is named after is not the first track (a single opens with its song, an album
- *   like «Thriller» has it further in).
- * A track number above the songs kept also counts as songs (tracks 1 and 5 = at least 5).
+ * Jellyfin has no "release type" field and only knows the songs kept in the library, so a count
+ * of songs cannot tell an album kept in part from a single. Rubén's rule (10-oct): every release
+ * is an album unless its title says otherwise («… - Single», «(EP)»).
  */
-fun Album.releaseKind(tracks: List<Pair<String, Int?>>? = null): ReleaseKind {
+fun Album.releaseKind(): ReleaseKind {
     val t = title.lowercase()
     if (t.endsWith(" - single") || t.endsWith("(single)") || t.endsWith("[single]")) return ReleaseKind.SINGLE
     if (t.endsWith(" - ep") || t.endsWith(" ep") || t.endsWith("(ep)") || t.endsWith("[ep]")) return ReleaseKind.EP
-    var count = songCount ?: return ReleaseKind.ALBUM
-    if (tracks != null) {
-        val highest = tracks.mapNotNull { it.second }.maxOrNull() ?: 0
-        if (highest > 6) return ReleaseKind.ALBUM
-        val name = releaseName(title)
-        val titleSong = tracks.filter { releaseName(it.first) == name }.minByOrNull { it.second ?: 1 }
-            ?: return ReleaseKind.ALBUM
-        if ((titleSong.second ?: 1) > 1) return ReleaseKind.ALBUM
-        count = maxOf(count, highest)
-    }
-    val minutes = (durationMs ?: 0L) / 60_000L
-    return when {
-        count <= 3 && minutes < 20 -> ReleaseKind.SINGLE
-        count <= 6 && minutes < 30 -> ReleaseKind.EP
-        else -> ReleaseKind.ALBUM
-    }
+    return ReleaseKind.ALBUM
 }
-
-/** A title without its extras («(feat. …)», «[Remix]», « - Radio Edit»), to compare names. */
-private fun releaseName(title: String): String =
-    title.lowercase()
-        .replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ")
-        .substringBefore(" - ")
-        .filter { it.isLetterOrDigit() }

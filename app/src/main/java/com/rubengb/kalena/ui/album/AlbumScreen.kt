@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.album
 
+import com.rubengb.kalena.domain.mapper.releaseKind
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -139,7 +140,12 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         title = album.title,
                         subtitle = album.artistLine,
                         meta = listOfNotNull(
-                            "Álbum",
+                            // The same rule as the artist's «Álbumes» / «Singles y EPs».
+                            when (album.releaseKind()) {
+                                com.rubengb.kalena.domain.model.ReleaseKind.SINGLE -> "Single"
+                                com.rubengb.kalena.domain.model.ReleaseKind.EP -> "EP"
+                                com.rubengb.kalena.domain.model.ReleaseKind.ALBUM -> "Álbum"
+                            },
                             album.year?.toString(),
                             com.rubengb.kalena.core.pluralEs(detail.songs.size, "canción", "canciones"),
                             album.durationMs?.let { formatLongDuration(it) },

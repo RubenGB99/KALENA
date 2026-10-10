@@ -398,18 +398,6 @@ class LibraryRepository(
                             .limit(300).images().build()
                     ).items
                 }
-                // Names and track numbers of the artist's songs, to tell albums kept only in part
-                // from singles and EPs.
-                val tracks = async {
-                    try {
-                        api.items(
-                            query().albumArtistIds(artistId).types(ItemQuery.AUDIO).recursive().userData(false).limit(3000).build()
-                        ).items.filter { it.albumId != null }.groupBy { it.albumId!! }
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        null
-                    }
-                }
                 val appears = async {
                     try {
                         api.items(
@@ -431,16 +419,11 @@ class LibraryRepository(
                 }
                 val ownAlbums = own.await().map { it.toAlbum() }
                 val ownIds = ownAlbums.map { it.id }.toSet()
-                val songsByAlbum = tracks.await()
-                val kinds = ownAlbums.associate { album ->
-                    val songs = songsByAlbum?.get(album.id)
-                    album.id to album.releaseKind(songs?.mapNotNull { song -> song.name?.let { it to song.indexNumber } })
-                }
                 ArtistDetail(
                     artist = artist.await().toArtist(),
                     topSongs = top.await().map { it.toSong() },
-                    albums = ownAlbums.filter { kinds[it.id] == ReleaseKind.ALBUM },
-                    singlesAndEps = ownAlbums.filter { kinds[it.id] != ReleaseKind.ALBUM },
+                    albums = ownAlbums.filter { it.releaseKind() == ReleaseKind.ALBUM },
+                    singlesAndEps = ownAlbums.filter { it.releaseKind() != ReleaseKind.ALBUM },
                     appearsOn = appears.await().map { it.toAlbum() }.filter { it.id !in ownIds },
                     similar = similar.await().map { it.toArtist() },
                 )

@@ -49,17 +49,11 @@ class MappersAndAudioTest {
         ).toAlbum()
         assertEquals(ReleaseKind.SINGLE, album("Hit - Single", 2, 7).releaseKind())
         assertEquals(ReleaseKind.EP, album("Something EP", 5, 20).releaseKind())
-        assertEquals(ReleaseKind.SINGLE, album("Hit", 1, 4).releaseKind())
+        // Short or kept only in part, it is still an album (Rubén's rule).
+        assertEquals(ReleaseKind.ALBUM, album("Hit", 1, 4).releaseKind())
+        assertEquals(ReleaseKind.ALBUM, album("21", 2, 8).releaseKind())
         assertEquals(ReleaseKind.ALBUM, album("Big album", 12, 50).releaseKind())
         assertEquals(ReleaseKind.ALBUM, album("Unknown", null, null).releaseKind())
-        // An album kept only in part is still an album; a single is named after its first song.
-        assertEquals(ReleaseKind.ALBUM, album("21", 2, 8).releaseKind(listOf("Rolling in the Deep" to 1, "Set Fire to the Rain" to 5)))
-        assertEquals(ReleaseKind.ALBUM, album("19", 1, 4).releaseKind(listOf("Make You Feel My Love" to 9)))
-        assertEquals(ReleaseKind.ALBUM, album("Thriller", 2, 10).releaseKind(listOf("Thriller" to 4, "Beat It" to 5)))
-        assertEquals(ReleaseKind.SINGLE, album("Easy On Me", 1, 4).releaseKind(listOf("Easy On Me" to 1)))
-        assertEquals(ReleaseKind.SINGLE, album("Hello (Remixes)", 2, 9).releaseKind(listOf("Hello - Radio Edit" to 1, "Hello (Club Mix)" to 2)))
-        assertEquals(ReleaseKind.EP, album("Hit", 2, 8).releaseKind(listOf("Hit" to 1, "Other" to 5)))
-        assertEquals(ReleaseKind.EP, album("Something EP", 5, 20).releaseKind(listOf("A" to 1, "B" to 5)))
     }
 
     @Test

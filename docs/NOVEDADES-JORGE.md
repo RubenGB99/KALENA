@@ -6,10 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.14.3 — Álbumes que no son singles
-- **Página del artista:** los álbumes de los que solo tenemos algunas canciones (por ejemplo «21» o
-  «19» de Adele) ya no salen en «Singles y EPs». Vale para todos los artistas: un disco solo cuenta
-  como single o EP si lo dice su título o si se llama como su primera canción.
+### 2.14.3 — Todo disco es álbum
+- **Álbumes y singles:** regla de Rubén: todos los discos son álbumes. Solo van a «Singles y EPs»
+  los que lo dicen en el título («- Single», «EP»). Así «21» o «19» de Adele, de los que solo
+  tenemos algunas canciones, vuelven a «Álbumes». La página del disco pone lo mismo: «Álbum»,
+  «Single» o «EP».
 
 ### 2.14.2 — Portadas animadas, ahora sí
 - **Portadas animadas:** en la 2.14.1 algunas se seguían moviendo donde no tocaba (modo Coche,
