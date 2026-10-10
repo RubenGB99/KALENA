@@ -120,7 +120,8 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
             originalLyrics = current
             lines = current?.lines.orEmpty()
             lyricsSource = current?.source
-            lyricStep = firstStep(lines)
+            // An AI result waiting for review (asked here or prepared for the whole library): shown first.
+            lyricStep = if (container.lyricsAi.result(song.id) != null) LyricStep.SYNC else firstStep(lines)
             hasOriginalLyrics = runCatching { editor.originalLyrics(song.id) }.getOrNull() != null
         }
         lyricsLoaded = true

@@ -15,67 +15,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** What a song of the library has, for «Letras para toda la biblioteca». */
-@Serializable
-enum class SongLyricsState {
-    /** Word by word already (from anywhere: Jellyfin, the add-on, the editor). */
-    EXACT,
-    /** By lines: the karaoke is estimated until the AI goes through it. */
-    LINES,
-    /** The AI went through it: [SongLyricsEntry.timed] lines got word times. */
-    AI_DONE,
-    /** Lyrics without times, and none with times in LRCLIB. */
-    PLAIN,
-    /** No lyrics anywhere. */
-    NONE,
-}
-
-@Serializable
-data class SongLyricsEntry(val state: SongLyricsState, val at: Long, val timed: Int = 0, val total: Int = 0)
-
-/** What is known of the library (kept on the device). [order]: song ids, the most played first. */
-@Serializable
-data class LibraryLyricsData(
-    val songs: Map<String, SongLyricsEntry> = emptyMap(),
-    val order: List<String> = emptyList(),
-    val lastRun: Long = 0L,
-    /** Why it cannot go on ([LibraryLyricsWorker.NO_PERMISSION]), shown in Settings. */
-    val problem: String? = null,
-) {
-    /** Songs with word-by-word karaoke (exact), by lines (estimated) and without karaoke. */
-    data class Summary(val total: Int, val exact: Int, val lines: Int, val without: Int, val checked: Int)
-
-    fun summary(): Summary {
-        val known = order.mapNotNull { songs[it] }
-        val exact = known.count { it.state == SongLyricsState.EXACT || (it.state == SongLyricsState.AI_DONE && it.timed > 0) }
-        val without = known.count { it.state == SongLyricsState.PLAIN || it.state == SongLyricsState.NONE }
-        return Summary(order.size, exact, known.size - exact - without, without, known.size)
-    }
-
-    /** The next songs for the AI: with lines and not done yet, the most played first. */
-    fun forAi(): List<String> = order.filter { songs[it]?.state == SongLyricsState.LINES }
-
-    /** Whether [id] has to be looked at again (new, or nothing found a while ago). */
-    fun needsCheck(id: String, now: Long): Boolean {
-        val e = songs[id] ?: return true
-        return when (e.state) {
-            SongLyricsState.PLAIN, SongLyricsState.NONE -> now - e.at > RECHECK_MS
-            else -> false
-        }
-    }
-
-    companion object {
-        /** LRCLIB grows every day: songs without lyrics with times are looked for again after this. */
-        const val RECHECK_MS = 30L * 24 * 60 * 60 * 1000
-    }
-}
-
-/** Where «Letras para toda la biblioteca» is now. */
+/** Where «Karaoke para toda la biblioteca» is now. */
 sealed interface LibraryLyricsRun {
     data object Idle : LibraryLyricsRun
     /** Looking for lyrics with times ([done] of [total] songs). */
@@ -87,17 +31,16 @@ sealed interface LibraryLyricsRun {
 }
 
 /**
- * «Letras para toda la biblioteca»: karaoke for every song without going one by one.
+ * «Karaoke para toda la biblioteca»: lyrics for the songs that have none, without going one by one.
  *
- * 1. **Lyrics with times** (minutes): each song without them gets those of LRCLIB, saved in
- *    Jellyfin like an edit (the original is kept and can be restored), so every device and every
- *    app has them. With lyrics by lines Kalena already shows the karaoke, estimated by syllables.
- * 2. **Word by word with the AI** (optional, slow): only with the phone charging and on Wi-Fi,
- *    one song after another, the most played first; what the AI is sure of is saved in Jellyfin
- *    and the rest keeps its line times.
+ * 1. **Songs without lyrics** (minutes): each one gets LRCLIB's lyrics with times, if they are
+ *    valid ([LibraryLyricsRules]), saved in Jellyfin so every device and app has them. «Recuperar
+ *    original» leaves it without lyrics again. Songs that already have lyrics are never touched.
+ * 2. **Word by word with the AI** (optional, slow): only on the songs filled in step 1, only with
+ *    the phone charging and on Wi-Fi, the most played first. The result is **not saved**: it waits
+ *    in the song's editor (Editar → Letra) to be reviewed, applied and saved, or discarded.
  *
- * New songs are looked at once a day while charging. Songs that already are word by word (from
- * the «Kalena Letras» add-on, the editor…) are never touched.
+ * New songs are looked at once a day while charging.
  */
 class LibraryLyrics(private val context: Context, private val json: Json) {
     private val dir = File(context.filesDir, "letras-biblioteca")

@@ -124,8 +124,10 @@ class SongEditor(
     suspend fun currentLyrics(song: Song): Lyrics? = (lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
 
     /**
-     * [keepCopy] false: no copy in «kalena-edits» (it holds whole lyrics and is sent again on every
-     * save, so it is only for edits made by hand, not for «Letras para toda la biblioteca»).
+     * [keepCopy] false: the lyrics are not copied to «kalena-edits» (it holds whole lyrics and is
+     * sent again on every save, so that is only for edits made by hand, not for «Karaoke para toda
+     * la biblioteca»); only that the song had none is noted, so «Recuperar original» still leaves
+     * it as it was.
      */
     suspend fun saveLyrics(song: Song, edited: Lyrics, original: Lyrics?, keepCopy: Boolean = true): LyricsSaveResult {
         val lrc = LrcWriter.write(edited)
@@ -138,6 +140,8 @@ class SongEditor(
                     mapOf(LYRICS + song.id to lrc),
                     keepFirst = mapOf(LYRICS_ORIGINAL + song.id to (original?.let { LrcWriter.write(it) } ?: NO_LYRICS)),
                 )
+            } else if (original == null) {
+                remember(emptyMap(), keepFirst = mapOf(LYRICS_ORIGINAL + song.id to NO_LYRICS))
             }
             lyrics.invalidate(song.id)
             val wanted = LrcWriter.fingerprint(edited)

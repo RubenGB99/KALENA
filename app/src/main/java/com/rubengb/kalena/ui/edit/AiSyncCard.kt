@@ -31,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.rubengb.kalena.data.edit.LrcWriter
 import com.rubengb.kalena.domain.model.LyricLine
+import com.rubengb.kalena.domain.model.Lyrics
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.lyricsai.AiModelsState
 import com.rubengb.kalena.lyricsai.AiSyncState
@@ -84,15 +86,35 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (lines: List<LyricLi
             }
             is AiSyncState.Done -> {
                 val r = s.result
+                // Made from other lyrics than the ones here now (edited since): applying it would undo that.
+                val changed = r.base != null && r.base != LrcWriter.write(Lyrics(lines, LrcWriter.syncOf(lines), "Jellyfin"))
+                if (r.fromLibrary) {
+                    Text(
+                        "Preparado por «Karaoke para toda la biblioteca». Todavía no está guardado.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Sonora.colors.accent,
+                        modifier = Modifier.testTag("ai_sync_from_library"),
+                    )
+                    Spacer(Modifier.padding(2.dp))
+                }
                 Text(
                     "Lista: ${r.timedLines} de ${r.totalLines} líneas sincronizadas palabra por palabra. " +
                         "Las demás se quedan como estaban.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Sonora.colors.textPrimary,
                 )
+                if (changed) {
+                    Spacer(Modifier.padding(2.dp))
+                    Text(
+                        "La letra ha cambiado desde que la IA la preparó: al aplicarla se perderían esos cambios.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Sonora.colors.danger,
+                        modifier = Modifier.testTag("ai_sync_changed"),
+                    )
+                }
                 Row {
                     TextButton(onClick = { onApply(r.lines, r.doubtful.toSet()); ai.forget(song.id) }, modifier = Modifier.testTag("ai_sync_apply")) {
-                        Text("Aplicar", color = Sonora.colors.accent)
+                        Text(if (changed) "Aplicar igualmente" else "Aplicar", color = if (changed) Sonora.colors.danger else Sonora.colors.accent)
                     }
                     TextButton(onClick = { ai.forget(song.id) }) { Text("Descartar", color = Sonora.colors.textSecondary) }
                 }

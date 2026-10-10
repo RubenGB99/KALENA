@@ -39,7 +39,8 @@ import java.util.Locale
 
 /**
  * Settings → Letras → «Karaoke para toda la biblioteca»: starts [com.rubengb.kalena.lyricsai.LibraryLyrics]
- * and shows how far it is (word by word, by lines, without lyrics) and what it is doing now.
+ * and shows how far it is (lyrics added, songs that already had them, without lyrics, AI results
+ * waiting for review) and what it is doing now.
  */
 @Composable
 internal fun LibraryLyricsSetting() {
@@ -59,16 +60,17 @@ internal fun LibraryLyricsSetting() {
         Spacer(Modifier.padding(3.dp))
         if (!on) {
             Text(
-                "Sin ir canción por canción: Kalena busca en LRCLIB la letra sincronizada de cada canción que no la tenga y la " +
-                    "guarda en Jellyfin, así que el karaoke funciona al momento en todos tus dispositivos. Después, si quieres, " +
-                    "la IA las pone palabra a palabra mientras el móvil carga con Wi-Fi, las más escuchadas primero.",
+                "Sin ir canción por canción: a las canciones que no tienen ninguna letra, Kalena les busca en LRCLIB una " +
+                    "sincronizada y la guarda en Jellyfin, así que tienen karaoke en todos tus dispositivos. Después, si quieres, " +
+                    "la IA les prepara los tiempos palabra a palabra mientras el móvil carga con Wi-Fi; eso no se guarda hasta " +
+                    "que lo revises en Editar → Letra.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textSecondary,
             )
             Spacer(Modifier.padding(2.dp))
             Text(
-                "A lrclib.net solo se envían título, artista, álbum y duración (nunca tus credenciales). Las canciones que ya " +
-                    "están palabra a palabra no se tocan.",
+                "Las canciones que ya tienen letra no se tocan nunca. A lrclib.net solo se envían título, artista, álbum y " +
+                    "duración (nunca tus credenciales).",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textTertiary,
             )
@@ -81,27 +83,44 @@ internal fun LibraryLyricsSetting() {
         val sum = data.summary()
         if (sum.total > 0) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Stat(sum.exact, "palabra a palabra", Sonora.colors.accent)
-                Stat(sum.lines, "por líneas", Sonora.colors.textPrimary)
+                Stat(sum.added, "letras añadidas", Sonora.colors.accent)
+                Stat(sum.untouched, "ya tenían letra", Sonora.colors.textPrimary)
                 Stat(sum.without, "sin letra", Sonora.colors.textTertiary)
             }
+        }
+        val pending = data.pending()
+        if (pending.isNotEmpty()) {
+            Text(
+                "Pendientes de revisar (${count(pending.size)}): la IA ha preparado los tiempos palabra a palabra, sin guardarlos. " +
+                    "Ábrelas en Editar → Letra para aplicarlos o descartarlos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Sonora.colors.textPrimary,
+                modifier = Modifier.padding(bottom = 4.dp).testTag("library_lyrics_pending"),
+            )
+            pending.take(PENDING_SHOWN).forEach { id ->
+                Text("• " + (data.songs[id]?.title ?: id), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+            }
+            if (pending.size > PENDING_SHOWN) {
+                Text("y ${count(pending.size - PENDING_SHOWN)} más", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary)
+            }
+            Spacer(Modifier.padding(3.dp))
         }
         val status: String
         var progress: Float? = null
         when (val r = run) {
             is LibraryLyricsRun.Finding -> {
-                status = if (r.total > 0) "Buscando letras sincronizadas: ${count(r.done)} de ${count(r.total)} canciones…" else "Buscando letras sincronizadas…"
+                status = if (r.total > 0) "Mirando qué canciones no tienen letra: ${count(r.done)} de ${count(r.total)}…" else "Mirando qué canciones no tienen letra…"
                 progress = if (r.total > 0) r.done.toFloat() / r.total else 0f
             }
             is LibraryLyricsRun.Syncing -> {
-                status = "IA: «${r.title}». ${LyricsAi.stageText(r.stage)}"
+                status = "IA preparando «${r.title}» (quedará pendiente de revisar). ${LyricsAi.stageText(r.stage)}"
                 progress = r.progress
             }
             LibraryLyricsRun.WaitingCharger ->
-                status = "La IA sigue con las ${count(data.forAi().size)} que quedan por líneas cuando pongas el móvil a cargar con Wi-Fi."
+                status = "La IA sigue con las ${count(data.forAi().size)} letras añadidas que quedan cuando pongas el móvil a cargar con Wi-Fi."
             LibraryLyricsRun.Idle -> status = when {
                 sum.total == 0 -> "Empezará en cuanto haya conexión."
-                useAi && data.forAi().isNotEmpty() -> "Quedan ${count(data.forAi().size)} por pasar a palabra a palabra."
+                useAi && data.forAi().isNotEmpty() -> "Quedan ${count(data.forAi().size)} letras añadidas por preparar con la IA."
                 else -> "Al día. Las canciones nuevas se miran cada día mientras el móvil carga."
             }
         }
@@ -125,7 +144,8 @@ internal fun LibraryLyricsSetting() {
             Column(Modifier.weight(1f)) {
                 Text("Palabra a palabra con IA", style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textPrimary)
                 Text(
-                    "Solo con el móvil cargando y con Wi-Fi, una canción tras otra. Lo que la IA no tiene claro se queda por líneas.",
+                    "Solo para las letras que añade Kalena, con el móvil cargando y con Wi-Fi. El resultado espera a que lo revises; " +
+                        "no se guarda solo.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textTertiary,
                 )
@@ -156,5 +176,7 @@ private fun Stat(value: Int, label: String, color: Color) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, textAlign = TextAlign.Center)
     }
 }
+
+private const val PENDING_SHOWN = 5
 
 private fun count(n: Int): String = String.format(Locale("es", "ES"), "%,d", n)

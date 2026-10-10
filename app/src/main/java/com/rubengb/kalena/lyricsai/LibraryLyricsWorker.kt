@@ -21,7 +21,6 @@ import com.rubengb.kalena.MainActivity
 import com.rubengb.kalena.R
 import com.rubengb.kalena.data.edit.LrcWriter
 import com.rubengb.kalena.data.edit.LyricsSaveResult
-import com.rubengb.kalena.domain.model.Lyrics
 import com.rubengb.kalena.domain.model.LyricsSync
 import com.rubengb.kalena.domain.model.Song
 import kotlinx.coroutines.CancellationException
@@ -34,8 +33,9 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.coroutineContext
 
 /**
- * The work of [LibraryLyrics]: [MODE_FIND] looks for lyrics with times for every song (and then
- * hands over to the AI); [MODE_AI] syncs word by word, one song after another, while charging.
+ * The work of [LibraryLyrics]: [MODE_FIND] adds lyrics with times to the songs that have none (and
+ * then hands over to the AI); [MODE_AI] prepares word times for those songs, one after another,
+ * while charging, and leaves them for review in each song's editor (never saved here).
  */
 class LibraryLyricsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -56,7 +56,7 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
 
     private suspend fun find(): Result {
         val c = app.container
-        runCatching { setForeground(foreground("Buscando letras sincronizadas…", null, 0f)) }
+        runCatching { setForeground(foreground("Mirando qué canciones no tienen letra…", null, 0f)) }
         // The songs first: if Jellyfin cannot be reached, it is tried again later (not «no permission»).
         val songs = try {
             allSongs()
@@ -72,10 +72,12 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
         lib.update { it.copy(order = songs.map { s -> s.id }, problem = null) }
         songs.forEachIndexed { i, song ->
             coroutineContext.ensureActive()
-            if (lib.data.value.needsCheck(song.id, System.currentTimeMillis())) check(song)
+            val entry = lib.data.value.songs[song.id]
+            if (entry?.state == SongLyricsState.AI_PENDING && c.lyricsAi.result(song.id) == null) reviewed(song)
+            else if (lib.data.value.needsCheck(song.id, System.currentTimeMillis())) check(song)
             if (i % 10 == 0 || i == songs.lastIndex) {
                 setProgress(workDataOf(KEY_DONE to i + 1, KEY_TOTAL to songs.size))
-                runCatching { setForeground(foreground("Buscando letras sincronizadas…", "${i + 1} de ${songs.size} canciones", (i + 1f) / songs.size)) }
+                runCatching { setForeground(foreground("Mirando qué canciones no tienen letra…", "${i + 1} de ${songs.size} canciones", (i + 1f) / songs.size)) }
             }
         }
         lib.update { it.copy(lastRun = System.currentTimeMillis()) }
@@ -94,7 +96,11 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
         }
     }
 
-    /** What [song] has; lyrics with times from LRCLIB when it has none. Failures: tried next time. */
+    /**
+     * What [song] has. Only when it has **no lyrics at all** are LRCLIB's added, and only if they
+     * are valid ([LibraryLyricsRules]); lyrics already there are never overwritten. Failures (no
+     * connection…) never count as «no lyrics»: the song is tried again next time.
+     */
     private suspend fun check(song: Song) {
         val c = app.container
         val now = System.currentTimeMillis()
@@ -105,33 +111,46 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
         } catch (e: Exception) {
             return
         }
-        when (current?.sync) {
-            LyricsSync.WORD -> lib.mark(song.id, SongLyricsEntry(SongLyricsState.EXACT, now))
-            LyricsSync.LINE -> lib.mark(song.id, SongLyricsEntry(SongLyricsState.LINES, now))
-            else -> {
-                val found = try {
-                    c.lyrics.findSynced(song)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    return
-                } finally {
-                    // LRCLIB is free and run by volunteers: one song at a time, with a pause.
-                    delay(LRCLIB_PAUSE_MS)
-                }
-                if (found == null) {
-                    lib.mark(song.id, SongLyricsEntry(if (current != null) SongLyricsState.PLAIN else SongLyricsState.NONE, now))
-                    return
-                }
-                when (c.songEditor.saveLyrics(song, found.copy(source = "Jellyfin"), current, keepCopy = false)) {
-                    LyricsSaveResult.Saved ->
-                        lib.mark(song.id, SongLyricsEntry(if (found.sync == LyricsSync.WORD) SongLyricsState.EXACT else SongLyricsState.LINES, now))
-                    // A lyrics file next to the song wins over what is saved in Jellyfin.
-                    LyricsSaveResult.Shadowed -> lib.mark(song.id, SongLyricsEntry(SongLyricsState.PLAIN, now))
+        val found = if (current != null) null else try {
+            c.lyrics.findSynced(song)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        } finally {
+            // LRCLIB is free and run by volunteers: one song at a time, with a pause.
+            delay(LRCLIB_PAUSE_MS)
+        }
+        when (LibraryLyricsRules.decide(current, found, song.durationMs)) {
+            FillDecision.EXACT -> lib.mark(song.id, SongLyricsEntry(SongLyricsState.EXACT, now))
+            FillDecision.KEEP -> lib.mark(song.id, SongLyricsEntry(SongLyricsState.HAS_LYRICS, now))
+            FillDecision.NOTHING -> lib.mark(song.id, SongLyricsEntry(SongLyricsState.NONE, now))
+            FillDecision.FILL -> {
+                val lyrics = found!!.copy(source = "Jellyfin")
+                when (c.songEditor.saveLyrics(song, lyrics, original = null, keepCopy = false)) {
+                    LyricsSaveResult.Saved -> lib.mark(
+                        song.id,
+                        SongLyricsEntry(if (lyrics.sync == LyricsSync.WORD) SongLyricsState.EXACT else SongLyricsState.FILLED, now, title = song.title, added = true),
+                    )
+                    // A lyrics file next to the song wins over what is saved in Jellyfin: it has lyrics.
+                    LyricsSaveResult.Shadowed -> lib.mark(song.id, SongLyricsEntry(SongLyricsState.HAS_LYRICS, now))
                     is LyricsSaveResult.Failed -> Unit
                 }
             }
         }
+    }
+
+    /** The AI result of [song] was applied or discarded in its editor: what it has now. */
+    private suspend fun reviewed(song: Song) {
+        val current = try {
+            app.container.lyrics.fromServer(song)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        val state = if (current?.sync == LyricsSync.WORD) SongLyricsState.EXACT else SongLyricsState.AI_DONE
+        lib.mark(song.id, SongLyricsEntry(state, System.currentTimeMillis(), title = song.title, added = true))
     }
 
     // ------------------------------------------------------------------ 2. Word by word (AI)
@@ -170,6 +189,8 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
                     break
                 }
                 waitForSongEditorAi()
+                // A result or a sync started from the song's editor is never replaced.
+                if (c.lyricsAi.result(id) != null || c.lyricsAi.request(id) != null) continue
                 val song = runCatching { c.library.songsByIds(listOf(id)).firstOrNull() }.getOrNull() ?: continue
                 val now = System.currentTimeMillis()
                 val current = try {
@@ -179,14 +200,11 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
                 } catch (e: Exception) {
                     continue
                 }
-                // Someone did it meanwhile (the add-on, the editor…) or the lyrics changed.
+                // Changed since Kalena filled it (edited by hand, removed with «Recuperar original»…):
+                // left as the user wants it.
                 if (current == null || current.sync != LyricsSync.LINE) {
-                    val state = when (current?.sync) {
-                        LyricsSync.WORD -> SongLyricsState.EXACT
-                        null -> SongLyricsState.NONE
-                        else -> SongLyricsState.PLAIN
-                    }
-                    lib.mark(id, SongLyricsEntry(state, now))
+                    val state = if (current?.sync == LyricsSync.WORD) SongLyricsState.EXACT else SongLyricsState.HAS_LYRICS
+                    lib.mark(id, SongLyricsEntry(state, now, title = song.title, added = true))
                     continue
                 }
                 title = song.title
@@ -198,18 +216,20 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
                     throw e
                 } catch (e: Throwable) {
                     // Not this one (no memory, an odd file…): marked so it is not tried every night.
-                    lib.mark(id, SongLyricsEntry(SongLyricsState.AI_DONE, now))
+                    lib.mark(id, SongLyricsEntry(SongLyricsState.AI_DONE, now, title = song.title, added = true))
                     null
                 } finally {
                     lib.aiUsed(System.currentTimeMillis(), System.currentTimeMillis() - songStart)
                 }
                 if (result == null) continue
                 if (result.timedLines > 0) {
-                    val synced = Lyrics(result.lines, LrcWriter.syncOf(result.lines), "Jellyfin")
-                    val saved = c.songEditor.saveLyrics(song, synced, current, keepCopy = false)
-                    if (saved is LyricsSaveResult.Failed) continue
+                    // Not saved: it waits in the song's editor, marked as prepared here and with the
+                    // lyrics it was made from, to be reviewed and applied (or discarded).
+                    c.lyricsAi.saveResult(result.copy(fromLibrary = true, base = LrcWriter.write(current)))
+                    lib.mark(id, SongLyricsEntry(SongLyricsState.AI_PENDING, System.currentTimeMillis(), result.timedLines, result.totalLines, song.title, added = true))
+                } else {
+                    lib.mark(id, SongLyricsEntry(SongLyricsState.AI_DONE, System.currentTimeMillis(), 0, result.totalLines, song.title, added = true))
                 }
-                lib.mark(id, SongLyricsEntry(SongLyricsState.AI_DONE, System.currentTimeMillis(), result.timedLines, result.totalLines))
             }
             reporter.cancel()
             Result.success()
@@ -228,7 +248,7 @@ class LibraryLyricsWorker(context: Context, params: WorkerParameters) : Coroutin
         val manager = NotificationManagerCompat.from(applicationContext)
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Letras para toda la biblioteca", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(CHANNEL, "Karaoke para toda la biblioteca", NotificationManager.IMPORTANCE_LOW).apply {
                     description = "Progreso al preparar el karaoke de todas tus canciones."
                 },
             )

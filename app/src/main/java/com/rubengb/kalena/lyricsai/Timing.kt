@@ -25,12 +25,12 @@ class Voice(var name: String, val emissions: FloatArray, val classes: Int, val f
  */
 object Timing {
     /**
-     * Measured with real songs (ia-canciones, October 2026): with line times, from 0.10 the line's
-     * median error drops from ~270 ms to ~45 ms (and a line cannot move more than
-     * [MAX_LINE_SHIFT_MS] from its time); without them a line can land far away, so more is asked.
+     * Provisional (0.30, the value used until 2.11): not to be changed until precision and coverage
+     * are measured with several reference songs. Kept apart for lyrics with and without line times
+     * so each can be measured on its own.
      */
-    const val MIN_LINE_CONFIDENCE = 0.20
-    const val MIN_LINE_CONFIDENCE_SYNCED = 0.10
+    const val MIN_LINE_CONFIDENCE = 0.30
+    const val MIN_LINE_CONFIDENCE_SYNCED = 0.30
     /** Below this, a line is also tried on the full voice (lead + backing) and counts as unclear. */
     const val FULL_VOICE_BELOW = 0.45
     const val MIN_BACKING_CONFIDENCE = 0.35

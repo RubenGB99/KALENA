@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.12.2",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Karaoke para toda la biblioteca: ahora solo añade letra a las canciones que no tienen ninguna (las que ya tienen letra no se tocan nunca) y comprueba que los tiempos de LRCLIB son válidos antes de guardarlos. La IA ya no guarda nada sola: deja los tiempos palabra a palabra pendientes de revisar en Editar → Letra, donde se aplican o se descartan"
+        },
+        {
+          "type": "mejora",
+          "text": "Editar letra: un resultado de la IA pendiente dice si lo preparó «Karaoke para toda la biblioteca» y avisa si la letra ha cambiado desde entonces, antes de aplicarlo"
+        },
+        {
+          "type": "cambio",
+          "text": "La IA vuelve a su límite de seguridad anterior (0,30) hasta medirlo con varias canciones"
+        }
+      ]
+    },
+    {
       "version": "2.12.1",
       "date": "2026-10-10",
       "changes": [

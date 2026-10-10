@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.12.2 — Karaoke para toda la biblioteca, más prudente
+- **Solo canciones sin letra:** las que ya tienen letra no se tocan nunca, y antes de guardar una
+  letra de LRCLIB se comprueba que sus tiempos tienen sentido.
+- **La IA ya no guarda sola:** deja los tiempos palabra a palabra preparados en «Editar → Letra»,
+  y tú decides si aplicarlos o descartarlos. Si la letra cambió mientras tanto, te avisa.
+
 ### 2.12.1 — Pegar letras con tiempos
 - **Editar letra:** si pegas una letra con tiempos copiada de una web («[00:12.50]Primera línea»),
   Kalena te confirma que la ha entendido y te lleva directo a «Revisar», sin volver a sincronizarla.

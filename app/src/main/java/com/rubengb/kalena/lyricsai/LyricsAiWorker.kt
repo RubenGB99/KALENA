@@ -20,6 +20,8 @@ import androidx.work.workDataOf
 import com.rubengb.kalena.KalenaApp
 import com.rubengb.kalena.MainActivity
 import com.rubengb.kalena.R
+import com.rubengb.kalena.data.edit.LrcWriter
+import com.rubengb.kalena.domain.model.Lyrics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -62,6 +64,7 @@ class LyricsAiWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
                 runCatching { setForeground(foreground(null, 0f)) }
                 val out = AiSongSync(app).run(songId, original, status)
+                    .copy(base = LrcWriter.write(Lyrics(original, LrcWriter.syncOf(original), "Jellyfin")))
                 ai.saveResult(out)
                 reporter.cancel()
                 notifyFinished("Letra sincronizada: ${out.timedLines} de ${out.totalLines} líneas. Ábrela en «Editar letra» para revisarla y guardarla.")
