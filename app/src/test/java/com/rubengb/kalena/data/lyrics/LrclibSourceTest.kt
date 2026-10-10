@@ -155,23 +155,32 @@ class LrclibSourceTest {
         assertEquals(SyncLevel.NONE, CandidateCheck.check(plain, song()).level)
     }
 
+    // Each case on a clean server: after a cut connection, a request could reuse the dead socket.
     @Test
-    fun candidatesTellErrorsApartFromNothingFound() {
+    fun candidatesWithNothingFoundAreNotFound() {
         server.enqueue(MockResponse().setResponseCode(404))
         server.enqueue(MockResponse().setBody("[]"))
         assertEquals(ProviderResult.NotFound, source.candidates(song()))
+    }
 
+    @Test
+    fun candidatesWhenLrclibIsBusyAreAnErrorToRetry() {
         server.enqueue(MockResponse().setResponseCode(429))
         server.enqueue(MockResponse().setResponseCode(429))
         val busy = source.candidates(song())
         assertTrue(busy is ProviderResult.Failed && busy.httpCode == 429 && busy.retryable)
+    }
 
+    @Test
+    fun candidatesWithoutConnectionAreAnErrorToRetry() {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
         val offline = source.candidates(song())
         assertTrue(offline is ProviderResult.Failed && offline.retryable)
+    }
 
-        // One of the two requests failed but the other found something: shown.
+    @Test
+    fun candidatesFoundByOneRequestAreShownEvenIfTheOtherFailed() {
         server.enqueue(MockResponse().setResponseCode(503))
         server.enqueue(MockResponse().setBody("[${item(1, 200.0)}]"))
         assertTrue(source.candidates(song()) is ProviderResult.Found)
