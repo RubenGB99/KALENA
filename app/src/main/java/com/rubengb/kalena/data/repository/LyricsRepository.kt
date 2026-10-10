@@ -38,23 +38,65 @@ class LyricsRepository(
     /** Lyrics of downloaded songs: kept until the download is removed. */
     private val offlineStore: JsonDiskCache? = null,
 ) {
-    private val memory = LruCache<String, LyricsResult>(40)
+    /** What was shown recently, with when it was read (checked with Jellyfin again after [FRESH_MS]). */
+    private class Entry(val result: LyricsResult, val at: Long)
+
+    private val memory = LruCache<String, Entry>(40)
+
+    /** Songs whose lyrics were already checked with Jellyfin in this session (see [prefetch]). */
+    private val checked = java.util.Collections.synchronizedSet(HashSet<String>())
 
     private val cacheEnabled: Boolean get() = settings.current.lyricsCacheEnabled
 
+    private fun recent(songId: String): LyricsResult? =
+        memory.get(songId)?.takeIf { System.currentTimeMillis() - it.at < FRESH_MS }?.result
+
+    /**
+     * The lyrics of [song] already on this device (null: none), without asking anyone: shown at
+     * once while [lyricsFor] checks them with Jellyfin.
+     */
+    suspend fun onDevice(song: Song): Lyrics? =
+        (memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics ?: stored(song.id)
+
+    /**
+     * The lyrics of [song] as Jellyfin has them now, so a lyric edited on another device shows here
+     * too (lyrics saved on the device were shown as they were, without asking again). Without
+     * connection, the copy on the device. LRCLIB (if turned on) only when Jellyfin has none.
+     */
     suspend fun lyricsFor(song: Song): LyricsResult {
-        memory.get(song.id)?.let { return it }
-        // Stored lyrics first: no request at all if they are already on the device.
-        stored(song.id)?.let { lyrics ->
-            return LyricsResult.Found(lyrics).also { memory.put(song.id, it) }
+        recent(song.id)?.let { return it }
+        val stored = stored(song.id)
+        checked += song.id
+        val server = fromJellyfin(song)
+        val external = settings.current.externalLyrics
+        val result = when (server) {
+            is LyricsResult.Found -> server
+            // No connection (or the server failed): what is on the device.
+            is LyricsResult.Error -> stored?.let { LyricsResult.Found(it) } ?: (if (external) fromLrcLib(song) else null) ?: server
+            LyricsResult.NotFound -> when {
+                // Found in LRCLIB before: kept without asking it again.
+                stored != null && stored.source != JELLYFIN -> LyricsResult.Found(stored)
+                external -> fromLrcLib(song) ?: LyricsResult.NotFound
+                else -> LyricsResult.NotFound
+            }
         }
-        val result = fromJellyfin(song).let { r ->
-            if (r is LyricsResult.Found || !settings.current.externalLyrics) r
-            else fromLrcLib(song) ?: r
-        }
-        if (result !is LyricsResult.Error) memory.put(song.id, result)
-        if (result is LyricsResult.Found && cacheEnabled) cacheStore?.put(song.id, Lyrics.serializer(), result.lyrics)
+        if (result !is LyricsResult.Error) memory.put(song.id, Entry(result, System.currentTimeMillis()))
+        if (server !is LyricsResult.Error) keep(song.id, stored, (result as? LyricsResult.Found)?.lyrics)
         return result
+    }
+
+    /** The copies on the device follow Jellyfin: changed when they changed there, removed when removed. */
+    private suspend fun keep(songId: String, stored: Lyrics?, now: Lyrics?) {
+        if (now == stored) return
+        if (now == null) {
+            if (stored?.source == JELLYFIN) {
+                cacheStore?.remove(songId)
+                if (offlineStore?.contains(songId) == true) offlineStore.remove(songId)
+            }
+            return
+        }
+        if (offlineStore?.contains(songId) == true) offlineStore.put(songId, Lyrics.serializer(), now)
+        if (cacheEnabled) cacheStore?.put(songId, Lyrics.serializer(), now)
     }
 
     private suspend fun stored(id: String): Lyrics? =
@@ -63,19 +105,21 @@ class LyricsRepository(
     /**
      * Saves the lyrics of a song that is playing (or about to) so they are available later
      * without connection. Only Jellyfin is asked (the external source is used only when the
-     * user opens the lyrics), only when Jellyfin reports that the song has lyrics, and never
-     * again once they are stored.
+     * user opens the lyrics), only when Jellyfin reports that the song has lyrics, and once per
+     * session for lyrics already stored (to catch edits made on another device).
      */
     suspend fun prefetch(song: Song) {
         val s = settings.current
         if (!s.lyricsCacheEnabled || !s.lyricsAutoSave || song.hasLyrics != true || cacheStore == null) return
-        if (memory.get(song.id) != null) return
-        if (offlineStore?.contains(song.id) == true || cacheStore.contains(song.id)) return
+        if (recent(song.id) != null || !checked.add(song.id)) return
+        val stored = stored(song.id)
         val result = fromJellyfin(song)
-        if (result is LyricsResult.Found) {
-            memory.put(song.id, result)
-            cacheStore.put(song.id, Lyrics.serializer(), result.lyrics)
+        if (result is LyricsResult.Error) {
+            checked -= song.id
+            return
         }
+        memory.put(song.id, Entry(result, System.currentTimeMillis()))
+        keep(song.id, stored, (result as? LyricsResult.Found)?.lyrics)
     }
 
     /** Keeps the lyrics of a downloaded song available without connection. */
@@ -91,7 +135,7 @@ class LyricsRepository(
 
     /** Edited lyrics of [songId]: shown at once, and kept wherever the old ones were saved. */
     suspend fun replace(songId: String, lyrics: Lyrics) {
-        memory.put(songId, LyricsResult.Found(lyrics))
+        memory.put(songId, Entry(LyricsResult.Found(lyrics), System.currentTimeMillis()))
         if (offlineStore?.contains(songId) == true) offlineStore.put(songId, Lyrics.serializer(), lyrics)
         if (cacheEnabled && cacheStore != null) cacheStore.put(songId, Lyrics.serializer(), lyrics)
     }
@@ -111,6 +155,13 @@ class LyricsRepository(
 
     fun invalidate(songId: String? = null) {
         if (songId == null) memory.evictAll() else memory.remove(songId)
+    }
+
+    private companion object {
+        const val JELLYFIN = "Jellyfin"
+
+        /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
+        const val FRESH_MS = 2 * 60_000L
     }
 
     /** Forgets the saved lyrics but keeps those of downloaded songs. */

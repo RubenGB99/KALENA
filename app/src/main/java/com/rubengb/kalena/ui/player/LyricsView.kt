@@ -69,7 +69,11 @@ import com.rubengb.kalena.ui.theme.Sonora
 fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
     val container = LocalAppContainer.current
     var result by remember(song.id) { mutableStateOf<LyricsResult?>(null) }
-    LaunchedEffect(song.id) { result = container.lyrics.lyricsFor(song) }
+    LaunchedEffect(song.id) {
+        // The copy on the device at once; then as Jellyfin has them (edited on another device).
+        container.lyrics.onDevice(song)?.let { result = LyricsResult.Found(it) }
+        result = container.lyrics.lyricsFor(song)
+    }
     val settings by container.settings.settings.collectAsStateWithLifecycle()
 
     when (val r = result) {
@@ -331,6 +335,7 @@ fun rememberPreviewLyrics(song: Song): Pair<String, Lyrics>? {
     val container = LocalAppContainer.current
     var current by remember { mutableStateOf<Pair<String, Lyrics>?>(null) }
     LaunchedEffect(song.id) {
+        container.lyrics.onDevice(song)?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }?.let { current = song.id to it }
         val found = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
             ?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
         current = found?.let { song.id to it }

@@ -60,7 +60,7 @@ fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.titleLarge, title), color = Sonora.colors.textPrimary)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
             }

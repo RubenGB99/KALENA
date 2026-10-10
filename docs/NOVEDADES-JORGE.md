@@ -14,6 +14,9 @@ versión y lo que cambia, sin detalles técnicos.
   exportas como archivo LRC. Lo manual sigue en el menú, en «Edición manual».
 - **LiriQo:** la primera vez Kalena pregunta si quieres usarlo (es lo que trae los tiempos de Apple
   Music palabra a palabra).
+- **Letras en todos los dispositivos:** si cambias una letra en un móvil, se ve igual en los demás.
+- **Tu fuente:** queda solo en «Buscar», «Biblioteca» e «Identificar canción» (Rubén lo prefiere así);
+  el resto de títulos vuelve a la letra normal de la app.
 
 ### 2.13.6 — Brillo solo en las notas largas
 - **Karaoke:** brillan solo las palabras que se alargan, y más cuanto más se alargan. La última

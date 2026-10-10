@@ -17,6 +17,14 @@
           "text": "IA: solo entra cuando hace falta (si la letra trae los tiempos por línea pero no por palabra) y muestra sus pasos, el tiempo que lleva y el que le queda"
         },
         {
+          "type": "mejora",
+          "text": "Letras entre dispositivos: Kalena comprueba con Jellyfin la letra guardada en el móvil, así que una letra cambiada en otro dispositivo se ve en todos sin hacer nada (sin conexión, se sigue viendo la que hay en el móvil)"
+        },
+        {
+          "type": "cambio",
+          "text": "La fuente de Kalena (KalenaZuneki) queda solo en «Buscar», «Biblioteca» e «Identificar canción»; el resto de títulos vuelve a la letra normal de la app"
+        },
+        {
           "type": "cambio",
           "text": "LiriQo: la primera vez que buscas una letra, Kalena te pregunta si quieres usarlo, explicando qué se envía. Sigue desactivado hasta que digas que sí"
         }
