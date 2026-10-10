@@ -179,27 +179,30 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (lines: List<LyricLi
     }
 
     if (asking) {
-        LaunchedEffect(Unit) { ai.models.checkSize() }
-        val bytes = (models as? AiModelsState.Missing)?.bytes
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Descargar la IA") },
-            text = {
-                Text(
-                    "La primera vez Kalena descarga los modelos de IA" +
-                        (bytes?.let { " (" + formatSize(it) + ")" } ?: "") +
-                        ". Mejor con Wi-Fi. Después se queda en el móvil, funciona sin límites y puedes borrarla en Ajustes → Letras.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    asking = false
-                    scope.launch { ai.start(song.id, song.title, lines) }
-                }) { Text("Descargar y sincronizar") }
-            },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text("Ahora no") } },
-        )
+        AskAiDownload(onStart = { asking = false; scope.launch { ai.start(song.id, song.title, lines) } }, onDismiss = { asking = false })
     }
+}
+
+/** The first time: the AI is downloaded (its size, read from the models' list) before the sync starts. */
+@Composable
+internal fun AskAiDownload(onStart: () -> Unit, onDismiss: () -> Unit) {
+    val ai = LocalAppContainer.current.lyricsAi
+    val models by ai.models.state.collectAsState()
+    LaunchedEffect(Unit) { ai.models.checkSize() }
+    val bytes = (models as? AiModelsState.Missing)?.bytes
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Descargar la IA") },
+        text = {
+            Text(
+                "La primera vez Kalena descarga los modelos de IA" +
+                    (bytes?.let { " (" + formatSize(it) + ")" } ?: "") +
+                    ". Mejor con Wi-Fi. Después se queda en el móvil, funciona sin límites y puedes borrarla en Ajustes → Letras.",
+            )
+        },
+        confirmButton = { TextButton(onClick = onStart) { Text("Descargar y sincronizar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Ahora no") } },
+    )
 }
 
 /** How to write the lyric so the AI places every word well. */

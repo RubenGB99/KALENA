@@ -56,7 +56,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubengb.kalena.core.Outcome
+import com.rubengb.kalena.data.lyrics.AiNeed
+import com.rubengb.kalena.data.lyrics.LyricsFlow
 import com.rubengb.kalena.data.edit.EditPermissions
 import com.rubengb.kalena.data.edit.LrcWriter
 import com.rubengb.kalena.data.edit.LyricsSaveResult
@@ -103,6 +106,17 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     var tapSync by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var searchNote by remember { mutableStateOf<String?>(null) }
+    // The guided editor: the step open over the editor, the lyric chosen to preview, what is left
+    // for the AI and where the times come from (until «Guardar»).
+    var guide by remember { mutableStateOf<Guide?>(null) }
+    var manual by remember { mutableStateOf(false) }
+    var choice by remember { mutableStateOf<LyricsChoice?>(null) }
+    var aiNeed by remember { mutableStateOf(AiNeed.WORDS_IN_LINES) }
+    var linesFrom by remember { mutableStateOf<String?>(null) }
+    var provenance by remember { mutableStateOf<LyricsProvenance?>(null) }
+    val search = remember { LyricsSearch(container.lyricsSources, scope) }
+    val appSettings by container.settings.settings.collectAsStateWithLifecycle()
+    val liriqoOn = appSettings.liriqoLyrics
 
     LaunchedEffect(song.id) {
         val p = editor.permissions()
@@ -126,6 +140,11 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
             lyricsSource = current?.source
             // An AI result waiting for review (asked here or prepared for the whole library): shown first.
             lyricStep = if (container.lyricsAi.result(song.id) != null) LyricStep.SYNC else firstStep(lines)
+            // An AI result waiting (or the AI still working on this song): its screen, first.
+            if (container.lyricsAi.result(song.id) != null || container.lyricsAi.startedAt(song.id) != null) {
+                aiNeed = LyricsFlow.aiNeed(lines)
+                guide = Guide.AI
+            }
             hasOriginalLyrics = runCatching { editor.originalLyrics(song.id) }.getOrNull() != null
         }
         lyricsLoaded = true
@@ -139,6 +158,28 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     val changed = infoChanged || lyricsChanged
 
     val close = { if (changed && !saving) leaving = true else onDismiss() }
+    val restore: () -> Unit = {
+        scope.launch {
+            saving = true
+            when (val r = editor.restoreLyrics(song)) {
+                LyricsSaveResult.Saved -> { messenger.show("Se ha recuperado la letra original"); onDismiss() }
+                LyricsSaveResult.Shadowed -> onDismiss()
+                is LyricsSaveResult.Failed -> messenger.show(r.error.message)
+            }
+            saving = false
+        }
+    }
+    /** After using times found online: the AI only if words are missing (it asks first). */
+    fun afterTimes(newLines: List<LyricLine>, from: String) {
+        val need = LyricsFlow.aiNeed(newLines)
+        if (need == AiNeed.WORDS_IN_LINES) {
+            aiNeed = need
+            linesFrom = from
+            guide = Guide.AI
+        } else {
+            guide = null
+        }
+    }
 
     // Edge to edge, with the bars' room kept by the content: as a plain dialog, some phones put
     // the window below the status bar at full height and its bottom (the player) was cut off.
@@ -215,32 +256,48 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                                             }
                                         },
                                     )
+                                } else if (manual) {
+                                    Column(Modifier.fillMaxSize()) {
+                                        BackHandler { manual = false }
+                                        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("Edición manual", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, modifier = Modifier.weight(1f))
+                                            TextButton(onClick = { manual = false }, modifier = Modifier.testTag("lyrics_manual_done")) { Text("Volver al karaoke", color = Sonora.colors.accent) }
+                                        }
+                                        LyricsTab(
+                                            song = song,
+                                            lines = lines,
+                                            source = lyricsSource,
+                                            step = lyricStep ?: firstStep(lines),
+                                            onStep = { lyricStep = it },
+                                            doubtful = doubtful,
+                                            onDoubtful = { doubtful = it },
+                                            onChange = { lines = it; provenance = null },
+                                            onTapSync = { tapSync = true },
+                                            onSearch = { searching = true },
+                                            searchNote = searchNote,
+                                            onAiApplied = { searchNote = null },
+                                            canRestore = hasOriginalLyrics,
+                                            onRestore = restore,
+                                        )
+                                    }
+                                } else if (lines.none { it.text.isNotBlank() }) {
+                                    LyricsEmpty(onFind = { guide = Guide.FIND_LYRICS }, onWrite = { manual = true; lyricStep = LyricStep.WRITE })
                                 } else {
-                                    LyricsTab(
+                                    KaraokeFinal(
                                         song = song,
                                         lines = lines,
-                                        source = lyricsSource,
-                                        step = lyricStep ?: firstStep(lines),
-                                        onStep = { lyricStep = it },
                                         doubtful = doubtful,
-                                        onDoubtful = { doubtful = it },
-                                        onChange = { lines = it },
-                                        onTapSync = { tapSync = true },
-                                        onSearch = { searching = true },
-                                        searchNote = searchNote,
-                                        onAiApplied = { searchNote = null },
-                                        canRestore = hasOriginalLyrics,
-                                        onRestore = {
-                                            scope.launch {
-                                                saving = true
-                                                when (val r = editor.restoreLyrics(song)) {
-                                                    LyricsSaveResult.Saved -> { messenger.show("Se ha recuperado la letra original"); onDismiss() }
-                                                    LyricsSaveResult.Shadowed -> onDismiss()
-                                                    is LyricsSaveResult.Failed -> messenger.show(r.error.message)
-                                                }
-                                                saving = false
-                                            }
-                                        },
+                                        provenance = provenance,
+                                        source = lyricsSource,
+                                        changed = lyricsChanged,
+                                        actions = KaraokeActions(
+                                            findLyrics = { guide = Guide.FIND_LYRICS },
+                                            findSync = { guide = Guide.FIND_SYNC },
+                                            ai = { aiNeed = LyricsFlow.aiNeed(lines); linesFrom = provenance?.source; guide = Guide.AI },
+                                            manual = { manual = true; lyricStep = firstStep(lines) },
+                                            restore = if (hasOriginalLyrics) restore else null,
+                                            save = { confirming = true },
+                                        ),
                                     )
                                 }
                             }
@@ -280,6 +337,93 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                     },
                     onClose = { searching = false },
                 )
+            }
+
+            when (guide) {
+                Guide.FIND_LYRICS -> FindLyricsScreen(
+                    song = song,
+                    current = lines,
+                    currentSource = lyricsSource,
+                    search = search,
+                    liriqoOn = liriqoOn,
+                    askLiriqoFirst = !appSettings.liriqoLyrics && !appSettings.liriqoAsked,
+                    onLiriqoAnswer = { yes -> scope.launch { container.settings.update { it.copy(liriqoLyrics = it.liriqoLyrics || yes, liriqoAsked = true) } } },
+                    onOpen = { choice = it; guide = Guide.PREVIEW },
+                    onWrite = { guide = null; manual = true; lyricStep = LyricStep.WRITE },
+                    onClose = { guide = null },
+                )
+                Guide.PREVIEW -> choice?.let { c ->
+                    LyricsPreviewScreen(
+                        song = song,
+                        choice = c,
+                        onUse = {
+                            // The chosen text is the lyric from now on, exactly as it is (its times come next).
+                            if (!c.mine) {
+                                lines = c.lines
+                                doubtful = emptySet()
+                                provenance = null
+                            }
+                            guide = Guide.FIND_SYNC
+                        },
+                        onOther = { guide = Guide.FIND_LYRICS },
+                    )
+                }
+                Guide.FIND_SYNC -> FindSyncScreen(
+                    song = song,
+                    lines = lines,
+                    search = search,
+                    liriqoOn = liriqoOn,
+                    onTurnOnLiriqo = { scope.launch { container.settings.update { it.copy(liriqoLyrics = true, liriqoAsked = true) } } },
+                    onUse = { best ->
+                        lines = best.transfer.lines
+                        doubtful = LyricsFlow.doubtfulLines(best.disagreements)
+                        searchNote = null
+                        provenanceOf(best).let { p -> provenance = p; afterTimes(best.transfer.lines, p.source) }
+                    },
+                    onOthers = { guide = Guide.OTHERS },
+                    onAi = { aiNeed = AiNeed.FULL; linesFrom = null; guide = Guide.AI },
+                    onManual = { guide = null; manual = true; lyricStep = LyricStep.SYNC },
+                    onClose = { guide = null },
+                )
+                Guide.OTHERS -> LyricsSearchScreen(
+                    song = search.query ?: song,
+                    lines = lines,
+                    sources = container.lyricsSources,
+                    liriqoOn = liriqoOn,
+                    initial = search.results,
+                    onApply = { result, source ->
+                        lines = result.lines
+                        doubtful = emptySet()
+                        provenance = LyricsProvenance(
+                            source = source,
+                            sync = if (result.report.wordLines > 0) "Palabra a palabra" else if (result.report.lineOnlyLines > 0) "Por línea" else "Sin tiempos",
+                            estimated = result.report.estimatedWords,
+                        )
+                        afterTimes(result.lines, source)
+                    },
+                    onClose = { guide = Guide.FIND_SYNC },
+                )
+                Guide.AI -> LyricsAiScreen(
+                    song = song,
+                    lines = lines,
+                    need = aiNeed,
+                    linesFrom = linesFrom,
+                    onApply = { r ->
+                        lines = r.lines
+                        doubtful = r.doubtful.toSet()
+                        searchNote = null
+                        provenance = LyricsProvenance(
+                            source = linesFrom?.let { "$it + IA" } ?: "IA en este móvil",
+                            sync = "Palabra a palabra",
+                            ai = "${r.timedLines} de ${r.totalLines} líneas",
+                        )
+                        container.lyricsAi.forget(song.id)
+                        guide = null
+                    },
+                    onSkip = { guide = null },
+                    onClose = { guide = null },
+                )
+                null -> Unit
             }
 
             if (confirming) {
@@ -342,6 +486,9 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
         }
     }
 }
+
+/** The guided editor's steps, each over the editor. */
+private enum class Guide { FIND_LYRICS, PREVIEW, FIND_SYNC, OTHERS, AI }
 
 @Composable
 private fun Message(text: String) {

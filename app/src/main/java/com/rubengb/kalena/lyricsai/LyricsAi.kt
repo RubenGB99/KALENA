@@ -102,6 +102,9 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
             }
         }
 
+    /** When the sync of [songId] was asked for (null: none waiting or running). */
+    fun startedAt(songId: String): Long? = File(requests, "$songId.json").takeIf { it.exists() }?.lastModified()
+
     fun result(songId: String): AiSyncResult? =
         runCatching { json.decodeFromString(AiSyncResult.serializer(), File(results, "$songId.json").readText()) }.getOrNull()
 

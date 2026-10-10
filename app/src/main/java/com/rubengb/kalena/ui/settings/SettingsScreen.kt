@@ -417,7 +417,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         )
                         SettingSwitch(
                             "Buscar también en LiriQo",
-                            "Solo en Editar → Letra → «Buscar letra y tiempos», cuando lo pidas. LiriQo es un servicio no oficial de un " +
+                            "Solo en Editar → Letra, cuando buscas una letra. LiriQo es un servicio no oficial de un " +
                                 "particular que reúne letras de Apple Music, KuGou, QQ Music y otras fuentes, cada una con sus propias " +
                                 "condiciones, y puede dejar de funcionar. Se envían título, artista y duración de la canción; nada más " +
                                 "(ni tu servidor, ni tu usuario, ni el audio).",

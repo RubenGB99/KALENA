@@ -90,10 +90,12 @@ fun LyricsSearchScreen(
     liriqoOn: Boolean,
     onApply: (result: TransferResult, source: String) -> Unit,
     onClose: () -> Unit,
+    /** Answers already found (by the guided editor): not asked again. */
+    initial: Map<LyricsProvider, ProviderResult?> = emptyMap(),
 ) {
     val scope = rememberCoroutineScope()
     // Finished answers; a provider without one is still searching.
-    val results = remember { mutableStateMapOf<LyricsProvider, ProviderResult>() }
+    val results = remember { mutableStateMapOf<LyricsProvider, ProviderResult>().apply { initial.forEach { (k, v) -> if (v != null) put(k, v) } } }
     var selected by remember { mutableStateOf<CheckedCandidate?>(null) }
     var confirmAdopt by remember { mutableStateOf<CheckedCandidate?>(null) }
     val hasText = lines.any { it.text.isNotBlank() }
@@ -112,8 +114,8 @@ fun LyricsSearchScreen(
         }
     }
     LaunchedEffect(Unit) {
-        ask(LyricsProvider.LRCLIB)
-        if (liriqoOn) ask(LyricsProvider.LIRIQO)
+        if (LyricsProvider.LRCLIB !in results) ask(LyricsProvider.LRCLIB)
+        if (liriqoOn && LyricsProvider.LIRIQO !in results) ask(LyricsProvider.LIRIQO)
     }
     val snapshot = results.toMap()
     val state = remember(snapshot, lines, liriqoOn) { LyricsSearchModel.state(snapshot, liriqoOn, song, lines) }

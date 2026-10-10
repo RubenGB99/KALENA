@@ -821,8 +821,19 @@ class EndToEndTest {
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("edit_title").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23b_song_editor_info")
                 compose.onNodeWithTag("edit_tab_lyrics").performClick()
-                compose.waitUntil(20_000) { compose.onAllNodesWithText("Mover toda la letra").fetchSemanticsNodes().isNotEmpty() }
+                // «Letra» opens on the karaoke (the lyric with its times, ready to save).
+                compose.waitUntil(20_000) { compose.onAllNodesWithTag("lyrics_karaoke").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23c_song_editor_lyrics")
+                compose.onNodeWithTag("karaoke_times").performClick()
+                screenshot("23c2_karaoke_times")
+                compose.onNodeWithTag("karaoke_lines").performClick()
+                screenshot("23c3_karaoke_lines")
+                // The manual edition, from the menu: the three steps as before.
+                compose.onNodeWithTag("karaoke_menu").performClick()
+                compose.waitUntil(5_000) { compose.onAllNodesWithTag("karaoke_manual").fetchSemanticsNodes().isNotEmpty() }
+                screenshot("23c4_karaoke_menu")
+                compose.onNodeWithTag("karaoke_manual").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("Mover toda la letra").fetchSemanticsNodes().isNotEmpty() }
                 // «1 · Escribir»: only the text; with «Ver con tiempos (LRC)» the times too.
                 compose.onNodeWithTag("lyrics_step_write").performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("edit_lyrics_raw").fetchSemanticsNodes().isNotEmpty() }
@@ -894,15 +905,17 @@ class EndToEndTest {
                     }
                 }
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("edit_title").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("edit_tab_lyrics").performClick()
-                compose.waitUntil(20_000) { compose.onAllNodesWithTag("lyrics_step_sync").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("lyrics_step_sync").performClick()
+                // A finished AI result opens its screen straight away.
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("ai_sync_apply").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23h_ai_ready")
-                // «Aplicar» goes to «3 · Revisar», with the line the AI was not sure of marked.
+                // «Ver el karaoke»: the karaoke, with the line the AI was not sure of marked.
                 compose.onNodeWithTag("ai_sync_apply").performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Dudosa").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23i_ai_applied")
+                compose.onNodeWithTag("karaoke_menu").performClick()
+                compose.waitUntil(5_000) { compose.onAllNodesWithTag("karaoke_manual").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("karaoke_manual").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("review_line_0").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("review_line_0").performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("line_sheet").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23k_line_sheet", advanceMs = 600)
