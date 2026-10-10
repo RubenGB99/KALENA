@@ -1,0 +1,380 @@
+#!/usr/bin/env python3
+"""Investigación de proveedores de letras sincronizadas (LRCLIB y LiriQo): solo consultas.
+
+Para cada canción pide la letra a cada proveedor y mira la respuesta real (no sus etiquetas):
+coincidencia de título, artista y duración; nivel de sincronización que de verdad trae (línea,
+palabra o sílaba); si los tiempos por palabra parecen estimados (repartidos según la longitud);
+problemas de estructura (tiempos cero o negativos, finales antes del comienzo, fuera de la canción,
+desordenados, líneas vacías); de dónde sale (procedencia que declara el proveedor) y cuánto tarda.
+Si la canción tiene letra en Jellyfin, compara el texto y, si tiene tiempos por palabra, los tiempos
+(cifras preliminares: la referencia no está validada a mano).
+
+    python3 e2e/proveedores.py "Título - Artista; …"
+
+Solo se envían a los proveedores título, artista y duración. No se guarda ni se imprime la letra:
+solo cifras. La dirección y la clave de Jellyfin llegan por el entorno y nunca se escriben.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import statistics
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ia_canciones import TICKS_PER_MS, JellyfinError, find_song, jellyfin_lyrics, lyrics_level, simple  # noqa: E402
+
+LIRIQO = "https://api.liriqo-alfarrizi.my.id/v1"
+LRCLIB = "https://lrclib.net/api"
+AGENT = "Kalena (investigacion de proveedores de letras)"
+
+
+def fetch(url: str, timeout: int = 45):
+    """(estado HTTP o error, segundos, cuerpo JSON o texto o None)."""
+    req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json"})
+    t = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw = r.read().decode("utf-8", "replace")
+            status = r.status
+    except urllib.error.HTTPError as e:
+        return f"HTTP {e.code}", time.time() - t, None
+    except Exception as e:  # noqa: BLE001
+        return f"error ({type(e).__name__}: {str(e)[:80]})", time.time() - t, None
+    try:
+        return status, time.time() - t, json.loads(raw)
+    except ValueError:
+        return status, time.time() - t, raw
+
+
+# ---------------------------------------------------------------- Un formato común
+
+def lrc_lines(text: str) -> list[dict]:
+    """LRC (con o sin etiquetas <mm:ss.xx> por palabra) a [{text, start, end, words:[{text,start,end}]}] en ms."""
+    out = []
+    tag = r"(\d+):(\d{1,2})(?:[.:](\d{1,3}))?"
+
+    def ms(m):
+        frac = (m.group(3) or "0").ljust(3, "0")[:3]
+        return int(m.group(1)) * 60_000 + int(m.group(2)) * 1000 + int(frac)
+
+    for raw in text.splitlines():
+        m = re.match(r"\[" + tag + r"\](.*)", raw)
+        if not m:
+            continue
+        body = m.group(4)
+        words = []
+        parts = re.split(r"<" + tag + r">", body)
+        if len(parts) > 1:
+            # parts: [antes, min, s, frac, texto, min, s, frac, texto…]
+            for k in range(1, len(parts), 4):
+                t = int(parts[k]) * 60_000 + int(parts[k + 1]) * 1000 + int((parts[k + 2] or "0").ljust(3, "0")[:3])
+                words.append({"text": parts[k + 3], "start": t, "end": None})
+            for a, b in zip(words, words[1:]):
+                a["end"] = b["start"]
+        plain = re.sub(r"<" + tag + r">", "", body).strip()
+        out.append({"text": plain, "start": ms(m), "end": None, "words": [w for w in words if w["text"].strip()]})
+    for a, b in zip(out, out[1:]):
+        a["end"] = b["start"]
+    return out
+
+
+def to_ms(value, seconds: bool):
+    if value is None:
+        return None
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    return int(round(v * 1000)) if seconds else int(round(v))
+
+
+def liriqo_lines(track: dict, duration_s: float | None) -> tuple[list[dict], str]:
+    """timed[] de LiriQo a ms. La unidad no está documentada: se deduce del tamaño de los tiempos."""
+    timed = track.get("timed") or []
+    starts = [float(x.get("start")) for x in timed if isinstance(x.get("start"), (int, float))]
+    biggest = max(starts) if starts else 0
+    if duration_s:
+        seconds = biggest <= duration_s * 1.5
+    else:
+        seconds = biggest < 3000
+    unit = "segundos" if seconds else "milisegundos"
+    out = []
+    for x in timed:
+        words = []
+        for w in x.get("words") or []:
+            words.append({"text": str(w.get("text", "")), "start": to_ms(w.get("start"), seconds), "end": to_ms(w.get("end"), seconds)})
+        out.append({"text": str(x.get("text", "")), "start": to_ms(x.get("start"), seconds), "end": to_ms(x.get("end"), seconds), "words": words})
+    return out, unit
+
+
+# ---------------------------------------------------------------- Lo que trae de verdad
+
+def real_level(lines: list[dict]) -> str:
+    """Lo que trae de verdad: sin palabras con tiempo, «línea»; con más trozos que palabras tiene la
+    línea (una palabra en varias piezas), «sílaba»; si no, «palabra». Con el porcentaje de líneas."""
+    timed = [l for l in lines if l["start"] is not None]
+    if not timed:
+        return "sin tiempos"
+    with_words = [l for l in timed if len(l["words"]) >= 2]
+    if not with_words:
+        return "línea"
+    split = [l for l in with_words if len(l["words"]) > len(l["text"].split())]
+    share = len(with_words) / len(timed)
+    if len(split) >= 0.2 * len(with_words):
+        return f"sílaba (piezas en {len(split)} de {len(with_words)} líneas; {share:.0%} de las líneas con tiempos por pieza)"
+    return f"palabra ({share:.0%} de las líneas)"
+
+
+def looks_estimated(lines: list[dict]) -> str:
+    """Tiempos por palabra repartidos según la longitud: cada palabra dura casi lo mismo por letra."""
+    cvs = []
+    for l in lines:
+        ws = [w for w in l["words"] if w["start"] is not None and w["end"] is not None and w["text"].strip()]
+        if len(ws) < 3:
+            continue
+        # Un reparto por longitud puede contar o no el espacio de después: se mira lo más parecido.
+        best = None
+        for extra in (0, 1):
+            per_char = [(w["end"] - w["start"]) / max(1, len(w["text"].strip()) + extra) for w in ws]
+            mean = statistics.mean(per_char)
+            if mean > 0:
+                cv = statistics.pstdev(per_char) / mean
+                best = cv if best is None else min(best, cv)
+        if best is not None:
+            cvs.append(best)
+    if not cvs:
+        return "—"
+    med = statistics.median(cvs)
+    return f"parece estimado (variación {med:.2f})" if med < 0.08 else f"parecen reales (variación {med:.2f})"
+
+
+def structure(lines: list[dict], duration_ms: int | None) -> list[str]:
+    problems = []
+    starts = [l["start"] for l in lines if l["start"] is not None]
+    if not starts:
+        return ["sin tiempos"]
+    if any(s < 0 for s in starts):
+        problems.append("tiempos negativos")
+    zeros = sum(1 for s in starts if s == 0)
+    if zeros > 1:
+        problems.append(f"{zeros} líneas en 0")
+    if any(b < a for a, b in zip(starts, starts[1:])):
+        problems.append(f"{sum(1 for a, b in zip(starts, starts[1:]) if b < a)} líneas desordenadas")
+    bad_end = sum(1 for l in lines if l["start"] is not None and l["end"] is not None and l["end"] <= l["start"])
+    if bad_end:
+        problems.append(f"{bad_end} líneas acaban antes de empezar")
+    words = [w for l in lines for w in l["words"]]
+    bad_words = sum(1 for w in words if w["start"] is None or (w["end"] is not None and w["end"] < w["start"]))
+    if bad_words:
+        problems.append(f"{bad_words} palabras sin tiempo o al revés")
+    empty = sum(1 for l in lines if not l["text"].strip())
+    if empty:
+        problems.append(f"{empty} líneas vacías")
+    if duration_ms:
+        late = sum(1 for s in starts if s > duration_ms + 2000)
+        if late:
+            problems.append(f"{late} líneas pasado el final")
+        problems.append(f"cubre {starts[0] / 1000:.0f}–{starts[-1] / 1000:.0f} s de {duration_ms / 1000:.0f} s")
+    return problems or ["sin problemas"]
+
+
+def norm_words(text: str) -> list[str]:
+    return [w for w in simple(text).split() if w]
+
+
+def lcs_pairs(a: list, b: list) -> list[tuple[int, int]]:
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        for j in range(m - 1, -1, -1):
+            dp[i][j] = dp[i + 1][j + 1] + 1 if a[i] == b[j] else max(dp[i + 1][j], dp[i][j + 1])
+    pairs, i, j = [], 0, 0
+    while i < n and j < m:
+        if a[i] == b[j]:
+            pairs.append((i, j))
+            i += 1
+            j += 1
+        elif dp[i + 1][j] >= dp[i][j + 1]:
+            i += 1
+        else:
+            j += 1
+    return pairs
+
+
+def text_match(lines: list[dict], reference: list[dict]) -> str:
+    ref = [simple(l.get("Text", "")) for l in reference if (l.get("Text") or "").strip()]
+    got = [simple(l["text"]) for l in lines if l["text"].strip()]
+    if not ref or not got:
+        return "—"
+    same = len(lcs_pairs(ref, got))
+    return f"{same / len(ref):.0%} de las líneas iguales"
+
+
+def timing_vs_reference(lines: list[dict], reference: list[dict]) -> str:
+    """Comienzo de cada palabra frente a la referencia de Jellyfin (preliminar), emparejando palabras iguales."""
+    ref_words = []
+    for l in reference:
+        text = l.get("Text") or ""
+        cues = sorted(l.get("Cues") or [], key=lambda c: c["Position"])
+        if len(cues) < 2:
+            continue
+        for k, c in enumerate(cues):
+            end = cues[k + 1]["Position"] if k + 1 < len(cues) else len(text)
+            for w in norm_words(text[c["Position"]:end])[:1]:
+                ref_words.append((w, c["Start"] // TICKS_PER_MS))
+    got_words = []
+    for l in lines:
+        if len(l["words"]) >= 2:
+            # Las sílabas de una palabra se juntan: cuenta el comienzo de la palabra.
+            word, start = "", None
+            for piece in l["words"]:
+                if start is None:
+                    start = piece["start"]
+                word += piece["text"]
+                if piece["text"].endswith(" ") or piece is l["words"][-1]:
+                    for w in norm_words(word)[:1]:
+                        got_words.append((w, start))
+                    word, start = "", None
+    if not ref_words or not got_words:
+        return "—"
+    pairs = lcs_pairs([w for w, _ in ref_words], [w for w, _ in got_words])
+    diffs = [got_words[j][1] - ref_words[i][1] for i, j in pairs if got_words[j][1] is not None]
+    if not diffs:
+        return "—"
+    absd = sorted(abs(d) for d in diffs)
+    return (f"{len(diffs)} palabras: mediana {statistics.median(absd):.0f} ms, "
+            f"{sum(d <= 150 for d in absd) / len(absd):.0%} ≤ 150 ms, {sum(d <= 300 for d in absd) / len(absd):.0%} ≤ 300 ms")
+
+
+def line_timing_vs_reference(lines: list[dict], reference: list[dict]) -> str:
+    ref = [(simple(l.get("Text", "")), l["Start"] // TICKS_PER_MS) for l in reference if l.get("Start") is not None and (l.get("Text") or "").strip()]
+    got = [(simple(l["text"]), l["start"]) for l in lines if l["start"] is not None and l["text"].strip()]
+    if not ref or not got:
+        return "—"
+    pairs = lcs_pairs([t for t, _ in ref], [t for t, _ in got])
+    absd = sorted(abs(got[j][1] - ref[i][1]) for i, j in pairs)
+    if not absd:
+        return "—"
+    return f"{len(absd)} líneas: mediana {statistics.median(absd):.0f} ms, {sum(d <= 300 for d in absd) / len(absd):.0%} ≤ 300 ms"
+
+
+# ---------------------------------------------------------------- Proveedores
+
+def lrclib(title: str, artist: str, duration_s: float | None) -> dict:
+    params = {"track_name": title, "artist_name": artist}
+    if duration_s:
+        params["duration"] = str(int(round(duration_s)))
+    status, secs, body = fetch(f"{LRCLIB}/get?" + urllib.parse.urlencode(params))
+    total = secs
+    pick, how = None, ""
+    if isinstance(body, dict) and body.get("syncedLyrics"):
+        pick, how = body, "coincidencia exacta"
+    else:
+        status2, secs2, results = fetch(f"{LRCLIB}/search?" + urllib.parse.urlencode({"track_name": title, "artist_name": artist}))
+        total += secs2
+        status = f"{status} / búsqueda {status2}"
+        if isinstance(results, list):
+            synced = [r for r in results if r.get("syncedLyrics")]
+            if duration_s:
+                synced = [r for r in synced if abs((r.get("duration") or 0) - duration_s) <= 2]
+            if synced:
+                pick, how = synced[0], f"búsqueda ({len(results)} resultados)"
+    if not pick:
+        # 404 en «get» y una búsqueda sin resultados válidos: no la tiene. Cualquier otro fallo es un
+        # error de consulta (red, límite de peticiones…), no una ausencia.
+        statuses = [x.strip() for x in str(status).replace("búsqueda", "").split("/")]
+        error = any(x not in ("200", "HTTP 404") for x in statuses)
+        return {"estado": status, "segundos": total, "encontrada": False, "error": error}
+    return {
+        "estado": status, "segundos": total, "encontrada": True, "como": how,
+        "titulo": pick.get("trackName"), "artista": pick.get("artistName"), "duracion": pick.get("duration"),
+        "nivel_declarado": "palabra" if "<" in (pick.get("syncedLyrics") or "") else "línea",
+        "procedencia": "LRCLIB (comunidad)", "lineas": lrc_lines(pick["syncedLyrics"]), "unidad": "LRC",
+    }
+
+
+def liriqo(title: str, artist: str, duration_s: float | None) -> list[dict]:
+    params = {"title": title, "artist": artist, "debug": "1"}
+    if duration_s:
+        params["duration"] = str(int(round(duration_s)))
+    status, secs, body = fetch(f"{LIRIQO}/lyrics?" + urllib.parse.urlencode(params), timeout=60)
+    if not isinstance(body, dict):
+        return [{"estado": status, "segundos": secs, "encontrada": False, "error": True,
+                 "nota": (re.sub(r"\s+", " ", body)[:120] if isinstance(body, str) else "")}]
+    meta = body.get("metadata") or {}
+    tracks = body.get("tracks") or []
+    if not tracks:
+        return [{"estado": status, "segundos": secs, "encontrada": False, "error": status != 200,
+                 "nota": f"claves: {sorted(body)[:12]}"}]
+    out = []
+    for tr in tracks:
+        lines, unit = liriqo_lines(tr, duration_s)
+        out.append({
+            "estado": status, "segundos": secs, "encontrada": True, "como": f"took {body.get('tookMs')} ms",
+            "titulo": meta.get("title"), "artista": meta.get("artist"), "duracion": meta.get("duration"),
+            "nivel_declarado": tr.get("syncLevel"),
+            "procedencia": f"{tr.get('provider')}" + (f" ← {tr.get('upstreamProvider')}" if tr.get("upstreamProvider") else ""),
+            "lineas": lines, "unidad": unit, "primaria": tr is tracks[0],
+        })
+    return out
+
+
+def row(provider: str, r: dict, title: str, artist: str, duration_s: float | None, reference: list[dict]) -> str:
+    if not r.get("encontrada"):
+        what = "**error de consulta**" if r.get("error") else "no la tiene"
+        return f"| {provider} | {what} ({r['estado']}{'; ' + r['nota'] if r.get('nota') else ''}) | | | | | | | {r['segundos']:.1f} s |"
+    match = []
+    match.append("título ✓" if simple(r.get("titulo") or "").startswith(simple(title)) else f"título «{r.get('titulo')}»")
+    match.append("artista ✓" if simple(artist.split(",")[0]) in simple(r.get("artista") or "") else f"artista «{r.get('artista')}»")
+    if duration_s and r.get("duracion"):
+        d = float(r["duracion"])
+        d = d / 1000 if d > 10_000 else d
+        match.append(f"Δ duración {d - duration_s:+.1f} s")
+    lines = r["lineas"]
+    duration_ms = int(duration_s * 1000) if duration_s else None
+    words = timing_vs_reference(lines, reference) if reference else "—"
+    by_line = line_timing_vs_reference(lines, reference) if reference else "—"
+    return (f"| {provider} | sí · {r['procedencia']} | {', '.join(match)} | {r['nivel_declarado']} → **{real_level(lines)}** | "
+            f"{looks_estimated(lines)} | {'; '.join(structure(lines, duration_ms))} (unidad: {r['unidad']}) | "
+            f"{text_match(lines, reference) if reference else '—'} | líneas: {by_line} · palabras: {words} | {r['segundos']:.1f} s |")
+
+
+def main(argv: list[str]) -> int:
+    songs = [q.strip() for q in argv[0].split(";") if q.strip()]
+    print("Cifras preliminares: las referencias de Jellyfin no están validadas a mano.\n")
+    status, secs, body = fetch(f"{LIRIQO}/health?upstream=1", timeout=60)
+    summary = ""
+    if isinstance(body, dict):
+        summary = " · " + json.dumps({k: v for k, v in body.items() if not isinstance(v, (list, dict)) or k in ("upstream", "providers")}, ensure_ascii=False)[:500]
+    print(f"LiriQo /health?upstream=1: {status} en {secs:.1f} s{summary}")
+    print()
+    print("| Proveedor | Encontrada · procedencia | Coincide | Nivel declarado → real | ¿Tiempos estimados? | Estructura | Texto frente a Jellyfin | Tiempos frente a la referencia (prelim.) | Respuesta |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for query in songs:
+        title, _, artist = (p.strip() for p in query.partition(" - "))
+        duration_s, reference, where = None, [], "no está en Jellyfin"
+        try:
+            item = find_song(query)
+            title, artist = item.get("Name", title), ", ".join(item.get("Artists", [])) or artist
+            duration_s = (item.get("RunTimeTicks") or 0) / TICKS_PER_MS / 1000 or None
+            reference = jellyfin_lyrics(item["Id"])
+            where = f"Jellyfin: {lyrics_level(reference)}"
+        except JellyfinError:
+            pass
+        print(f"| **{title} — {artist}** | {where} | {f'{duration_s:.0f} s' if duration_s else 'duración desconocida'} | | | | | | |")
+        print(row("LRCLIB", lrclib(title, artist.split(',')[0], duration_s), title, artist, duration_s, reference))
+        time.sleep(1)
+        for i, r in enumerate(liriqo(title, artist.split(',')[0], duration_s)):
+            print(row("LiriQo" + (" (principal)" if r.get("primaria") else ""), r, title, artist, duration_s, reference))
+        time.sleep(1)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

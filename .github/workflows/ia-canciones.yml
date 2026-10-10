@@ -28,6 +28,10 @@ on:
         description: Solo comprobar que las canciones están (sin IA)
         type: boolean
         default: false
+      proveedores:
+        description: Solo consultar proveedores de letras (LRCLIB, LiriQo), sin IA
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,8 +55,15 @@ jobs:
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
           CANCIONES: ${{ inputs.canciones }}
         run: python3 e2e/ia_canciones.py --audios "$CANCIONES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Proveedores de letras (solo consultas)
+        if: inputs.proveedores
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+          CANCIONES: ${{ inputs.canciones }}
+        run: python3 e2e/proveedores.py "$CANCIONES" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Líneas para revisar a mano
-        if: inputs.canciones != 'comprobar'
+        if: inputs.canciones != 'comprobar' && !inputs.proveedores
         env:
           JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
@@ -67,7 +78,7 @@ jobs:
 
   medir:
     needs: preparar
-    if: inputs.canciones != 'comprobar' && !inputs.solo_audios
+    if: inputs.canciones != 'comprobar' && !inputs.solo_audios && !inputs.proveedores
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
