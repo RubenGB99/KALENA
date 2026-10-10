@@ -28,7 +28,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.data.edit.LrcWriter
@@ -37,6 +39,7 @@ import com.rubengb.kalena.domain.model.Lyrics
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.lyricsai.AiModelsState
 import com.rubengb.kalena.lyricsai.AiSyncState
+import com.rubengb.kalena.lyricsai.AiTimings
 import com.rubengb.kalena.lyricsai.LyricsAi
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.theme.KalenaShapes
@@ -119,6 +122,7 @@ fun AiSyncCard(song: Song, lines: List<LyricLine>, onApply: (lines: List<LyricLi
                     TextButton(onClick = { ai.forget(song.id) }) { Text("Descartar", color = Sonora.colors.textSecondary) }
                 }
                 Text("Después pulsa «Guardar» para guardarla en Jellyfin.", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary)
+                r.timings?.let { TimingsDetails(it) }
             }
             else -> {
                 if (s is AiSyncState.Failed) {
@@ -209,3 +213,31 @@ private val TIPS = listOf(
 internal fun formatSize(bytes: Long): String =
     if (bytes >= 1_000_000_000) String.format(java.util.Locale("es", "ES"), "%.1f GB", bytes / 1e9)
     else "${bytes / 1_000_000} MB"
+
+/** «Detalles»: how long each part of the sync took on this phone, to compare with the same song later. */
+@Composable
+private fun TimingsDetails(t: AiTimings) {
+    var open by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val text = remember(t) { timingsText(t) }
+    TextButton(onClick = { open = !open }, modifier = Modifier.testTag("ai_sync_details")) {
+        Text(if (open) "Ocultar detalles" else "Detalles", color = Sonora.colors.textSecondary)
+    }
+    AnimatedVisibility(open) {
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp)) {
+            Text(text, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = Sonora.colors.textSecondary)
+            TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) { Text("Copiar", color = Sonora.colors.accent) }
+        }
+    }
+}
+
+internal fun timingsText(t: AiTimings): String = buildString {
+    appendLine("${t.device}")
+    appendLine("Canción: ${AiTimings.clock(t.songSeconds * 1000L)}")
+    t.parts().forEach { (name, ms) -> appendLine("$name: ${AiTimings.clock(ms)}") }
+    appendLine("Total: ${AiTimings.clock(t.totalMs)}")
+    appendLine("  de ello, cargar los modelos: ${AiTimings.clock(t.loadMs)}")
+    appendLine("  de ello, descansos (calor o batería): ${AiTimings.clock(t.restingMs)}")
+    appendLine("Memoria máxima: ${t.peakMemoryMb} MB")
+    if (t.modelsDownloadMs > 0) append("Descarga de la IA (solo la primera vez, aparte): ${AiTimings.clock(t.modelsDownloadMs)}")
+}

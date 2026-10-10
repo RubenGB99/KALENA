@@ -24,18 +24,22 @@ internal class AiSongSync(private val app: KalenaApp) {
 
     suspend fun run(songId: String, original: List<LyricLine>, status: MutableStateFlow<Pair<String?, Float>>): AiSyncResult = coroutineScope {
         val ai = app.container.lyricsAi
-        val start = System.currentTimeMillis()
+        val memory = PeakMemory()
 
-        // 1. The AI (only the first time).
+        // 1. The AI (only the first time; measured apart from the song).
         val store = ai.models
+        var modelsDownloadMs = 0L
         if (store.manifest() == null) {
+            val downloadStart = System.currentTimeMillis()
             status.value = "descarga" to 0f
             val watcher = launch {
                 store.state.collect { s -> if (s is AiModelsState.Downloading && s.total > 0) status.value = "descarga" to s.done.toFloat() / s.total }
             }
             store.download()
             watcher.cancel()
+            modelsDownloadMs = System.currentTimeMillis() - downloadStart
         }
+        val start = System.currentTimeMillis()
         val manifest = store.manifest() ?: throw IOException("No se ha podido preparar la IA")
 
         // 2. The song, as it is on the server.
@@ -50,32 +54,83 @@ internal class AiSongSync(private val app: KalenaApp) {
             audioFile.delete()
         }
 
+        val audioMs = System.currentTimeMillis() - start
+        memory.sample()
+
         // 3. Separation and alignment.
+        val watch = AiStopwatch()
         val lines = AiLyricLines.toAiLines(original)
         val synced = original.any { it.startMs != null }
         val job = coroutineContext.job
         // While the phone rests to cool down, the notification and the editor say so.
         var working: String? = null
-        val cooling = Cooling(app) { resting -> status.value = (resting ?: working) to status.value.second }
+        val cooling = Cooling(app) { resting ->
+            watch.resting(resting)
+            status.value = (resting ?: working) to status.value.second
+        }
+        var loadMs = 0L
         // The separation of this very file, if it was synced before (the slow part).
         val cache = FileSeparationCache(File(app.cacheDir, "ia/voces"), "$songId-$audioBytes-${AiModelStore.VARIANT}")
         val result = withContext(Dispatchers.Default) {
             OnnxAiModels(store, manifest, cooling, checkCancelled = { job.ensureActive() }).use { models ->
+                watch.startAlignment()
                 alignAudio(models, mix, lines, synced, cache) { stage, p ->
                     job.ensureActive()
+                    watch.stage(stage)
+                    memory.sample()
                     working = stage.name
                     status.value = stage.name to p
-                }
+                }.also { loadMs = models.loadMs }
             }
         }
+        memory.sample()
+        val end = System.currentTimeMillis()
+        val (separationMs, alignMs, vocalsMs, finishMs) = watch.parts(end)
+        val timings = AiTimings(
+            device = deviceName(),
+            songSeconds = mix[0].size / AudioLoader.RATE,
+            modelsDownloadMs = modelsDownloadMs,
+            audioMs = audioMs,
+            separationMs = separationMs,
+            alignMs = alignMs,
+            vocalsMs = vocalsMs,
+            finishMs = finishMs,
+            loadMs = loadMs,
+            restingMs = watch.restingMs,
+            totalMs = end - start,
+            cached = watch.cached,
+            peakMemoryMb = memory.peakMb,
+        )
+        android.util.Log.i("KalenaIA", "tiempos: $timings")
         AiSyncResult(
             songId = songId,
             lines = AiLyricLines.toLyricLines(original, lines),
             timedLines = result.report.timed,
             totalLines = result.report.total,
-            seconds = ((System.currentTimeMillis() - start) / 1000).toInt(),
+            seconds = ((end - start) / 1000).toInt(),
             doubtful = lines.indices.filter { lines[it].leadWords.isNotEmpty() && !lines[it].timed },
+            timings = timings,
         )
+    }
+
+    private fun deviceName(): String =
+        "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}, " +
+            "${Runtime.getRuntime().availableProcessors()} núcleos"
+
+    /** The most memory used (native, where the models live, plus Java), sampled at most once a second. */
+    private class PeakMemory {
+        private var last = 0L
+        var peakMb = 0
+            private set
+
+        fun sample() {
+            val t = System.currentTimeMillis()
+            if (t - last < 1_000) return
+            last = t
+            val runtime = Runtime.getRuntime()
+            val bytes = android.os.Debug.getNativeHeapAllocatedSize() + runtime.totalMemory() - runtime.freeMemory()
+            peakMb = maxOf(peakMb, (bytes / (1024 * 1024)).toInt())
+        }
     }
 
     /** The original file (byte-exact) from Jellyfin, to [target]. */

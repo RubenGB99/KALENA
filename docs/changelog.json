@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.12.3",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Sincronizar palabras con IA: al terminar, «Detalles» muestra cuánto ha tardado cada parte en tu móvil (leer la canción, separar la voz, colocar las palabras, repasar coros y líneas dudosas), cuánto ha descansado por calor o batería y la memoria usada, con un botón para copiarlo. Sirve para medir mejoras con la misma canción y el mismo móvil; la IA hace exactamente lo mismo que antes"
+        }
+      ]
+    },
+    {
       "version": "2.12.2",
       "date": "2026-10-10",
       "changes": [

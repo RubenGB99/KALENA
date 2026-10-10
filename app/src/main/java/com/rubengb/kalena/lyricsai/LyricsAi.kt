@@ -39,6 +39,8 @@ data class AiSyncResult(
     val fromLibrary: Boolean = false,
     /** The lyrics it was made from (LRC), to tell when they changed afterwards (null: not known). */
     val base: String? = null,
+    /** How long each part took on this device (null: made by an earlier version). */
+    val timings: AiTimings? = null,
 )
 
 @Serializable

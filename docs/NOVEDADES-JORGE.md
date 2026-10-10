@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.12.3 — Medir cuánto tarda la IA
+- **Detalles de la IA:** al terminar de sincronizar con la IA, «Detalles» dice cuánto ha tardado
+  cada parte en tu móvil, para poder comparar cuando la hagamos más rápida.
+
 ### 2.12.2 — Karaoke para toda la biblioteca, más prudente
 - **Solo canciones sin letra:** las que ya tienen letra no se tocan nunca, y antes de guardar una
   letra de LRCLIB se comprueba que sus tiempos tienen sentido.
