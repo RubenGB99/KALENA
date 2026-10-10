@@ -216,7 +216,7 @@ def audios(songs: str) -> int:
     print("| Canción | En Jellyfin | Duración | Archivo | Letra en Jellyfin |")
     print("|---|---|---|---|---|")
     missing = 0
-    for query in [q.strip() for q in songs.split(";") if q.strip()]:
+    for query in [q.strip() for q in songs.split(";") if q.strip() and not q.strip().startswith("azar:")]:
         try:
             item = find_song(query)
             full = request(f"/Items/{item['Id']}/PlaybackInfo")

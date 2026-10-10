@@ -10,6 +10,7 @@ Si la canción tiene letra en Jellyfin, compara el texto y, si tiene tiempos por
 (cifras preliminares: la referencia no está validada a mano).
 
     python3 e2e/proveedores.py "Título - Artista; …"
+    python3 e2e/proveedores.py "azar:45"          (cobertura con 45 canciones al azar de la biblioteca)
 
 Solo se envían a los proveedores título, artista y duración. No se guarda ni se imprime la letra:
 solo cifras. La dirección y la clave de Jellyfin llegan por el entorno y nunca se escriben.
@@ -345,7 +346,220 @@ def row(provider: str, r: dict, title: str, artist: str, duration_s: float | Non
             f"{text_match(lines, reference) if reference else '—'} | líneas: {by_line} · palabras: {words} | {r['segundos']:.1f} s |")
 
 
+# ---------------------------------------------------------------- Cobertura con una muestra al azar
+
+SPANISH = set("de la el que y en los las un una mi tu no me te se por con para lo como mas pero yo sin "
+              "amor corazon quiero vida noche nada todo eres esta estoy cuando donde porque siempre".split())
+ENGLISH = set("the and you i to a my me it in of is on that your all we be for love cant dont "
+              "im just like when what this with baby know never feel".split())
+SPANISH_HINTS = ("latin", "latino", "reggaeton", "regueton", "flamenco", "espanol", "urbano", "bachata", "salsa", "cumbia", "rumba")
+
+
+def language(text: str) -> str:
+    """Idioma probable de un texto, contando palabras frecuentes (sin acentos)."""
+    tokens = simple(text).split()
+    es = sum(t in SPANISH for t in tokens)
+    en = sum(t in ENGLISH for t in tokens)
+    if es + en < 6:
+        return "desconocido"
+    if es > en * 1.3:
+        return "español"
+    if en > es * 1.3:
+        return "inglés"
+    return "mezcla"
+
+
+def looks_spanish(item: dict) -> bool:
+    """Antes de consultar nada: título o artista con letras del español, o un género latino."""
+    text = f"{item.get('Name', '')} {' '.join(item.get('Artists') or [])}"
+    if any(c in text for c in "ñÑáéíóúÁÉÍÓÚ¿¡"):
+        return True
+    genres = " ".join(simple(g) for g in item.get("Genres") or [])
+    return any(h in genres for h in SPANISH_HINTS) or language(item.get("Name", "")) == "español"
+
+
+def library() -> list[dict]:
+    """Todas las canciones (solo lectura): nombre, artistas, duración, géneros y si tienen letra."""
+    from ia_canciones import request
+    out, start = [], 0
+    while True:
+        page = request("/Items", {"IncludeItemTypes": "Audio", "Recursive": "true", "Fields": "Genres",
+                                  "StartIndex": str(start), "Limit": "1000"})
+        items = page.get("Items") or []
+        out += items
+        start += len(items)
+        if not items or start >= (page.get("TotalRecordCount") or 0):
+            return out
+
+
+def sample(items: list[dict], n: int, seed: int) -> list[dict]:
+    """Muestra variada: ~40 % que parecen en español; dentro de cada grupo, por turnos entre «con letra
+    en Jellyfin» / «sin letra» y entre géneros, para que no salgan todas del mismo estilo."""
+    import random
+    rng = random.Random(seed)
+
+    def varied(pool: list[dict], k: int) -> list[dict]:
+        pool = pool[:]
+        rng.shuffle(pool)
+        buckets: dict = {}
+        for it in pool:
+            genre = simple((it.get("Genres") or ["sin genero"])[0])
+            buckets.setdefault((bool(it.get("HasLyrics")), genre), []).append(it)
+        keys = list(buckets)
+        rng.shuffle(keys)
+        keys.sort(key=lambda k: k[0])  # alterna con / sin letra al recorrer por turnos
+        lyr = [k for k in keys if k[0]]
+        nolyr = [k for k in keys if not k[0]]
+        order = [k for pair in zip(lyr, nolyr) for k in pair] + lyr[len(nolyr):] + nolyr[len(lyr):]
+        out = []
+        while len(out) < k and any(buckets[key] for key in order):
+            for key in order:
+                if buckets[key] and len(out) < k:
+                    out.append(buckets[key].pop())
+        return out
+
+    spanish = [i for i in items if looks_spanish(i)]
+    others = [i for i in items if not looks_spanish(i)]
+    want_es = min(len(spanish), round(n * 0.4))
+    chosen = varied(spanish, want_es) + varied(others, n - want_es)
+    rng.shuffle(chosen)
+    return chosen
+
+
+def usable(r: dict, title: str, artist: str, duration_s: float | None) -> bool:
+    """Resultado aprovechable: coincide título, artista y duración (±2 s), no es un reparto estimado
+    y su estructura no tiene fallos (desorden, ceros, finales antes del comienzo, fuera de la canción)."""
+    if not r.get("encontrada") or "wordsync" in (r.get("procedencia") or "").lower():
+        return False
+    if not simple(r.get("titulo") or "").startswith(simple(title)):
+        return False
+    if simple(artist.split(",")[0]) not in simple(r.get("artista") or ""):
+        return False
+    if duration_s and r.get("duracion"):
+        d = float(r["duracion"])
+        d = d / 1000 if d > 10_000 else d
+        if abs(d - duration_s) > 2:
+            return False
+    problems = structure(r["lineas"], int(duration_s * 1000) if duration_s else None)
+    bad = [p for p in problems if not p.startswith(("cubre", "sin problemas")) and "vacías" not in p]
+    return not bad and real_level(r["lineas"]) != "sin tiempos"
+
+
+def level_name(lines: list[dict]) -> str:
+    return real_level(lines).split(" ")[0]
+
+
+def source_group(provenance: str) -> str:
+    p = provenance.lower()
+    for key, name in (("apple", "Apple Music"), ("kugou", "KuGou"), ("qq", "QQ Music"), ("netease", "NetEase"),
+                      ("youtube", "YouTube Music"), ("unison", "Unison"), ("lrclib", "LRCLIB")):
+        if key in p:
+            return name
+    return provenance or "?"
+
+
+RANK = {"sílaba": 3, "palabra": 2, "línea": 1}
+BACKOFF_S = 15
+
+
+def coverage(n: int, seed: int) -> int:
+    items = library()
+    chosen = sample(items, n, seed)
+    print(f"Biblioteca: {len(items)} canciones. Muestra al azar de {len(chosen)} (semilla {seed}), solo lectura en Jellyfin.")
+    print("Esto mide **cobertura** (si hay letra con tiempos que encaja con la canción), no la precisión frente al audio.\n")
+    results, errors, times_lrclib, times_liriqo = [], [], [], []
+    for it in chosen:
+        title = it.get("Name", "")
+        artist = ", ".join(it.get("Artists") or []) or it.get("AlbumArtist") or ""
+        duration_s = (it.get("RunTimeTicks") or 0) / TICKS_PER_MS / 1000 or None
+        reference = []
+        if it.get("HasLyrics"):
+            try:
+                reference = jellyfin_lyrics(it["Id"])
+            except JellyfinError as e:
+                errors.append(f"Jellyfin letra de «{title}»: {e}")
+        first_artist = artist.split(",")[0]
+        lr = lrclib(title, first_artist, duration_s)
+        times_lrclib.append(lr["segundos"])
+        if lr.get("error"):
+            errors.append(f"LRCLIB «{title}»: {lr['estado']}")
+        # Sin reintentos: tras un 429 (demasiadas peticiones) se espera más antes de la siguiente.
+        time.sleep(BACKOFF_S if "429" in str(lr.get("estado")) else 1)
+        li = liriqo(title, first_artist, duration_s)
+        times_liriqo.append(li[0]["segundos"])
+        if li[0].get("error"):
+            errors.append(f"LiriQo «{title}»: {li[0]['estado']}")
+        time.sleep(BACKOFF_S if "429" in str(li[0].get("estado")) else 1)
+        best = None
+        for r in li:
+            if usable(r, title, artist, duration_s):
+                key = (RANK.get(level_name(r["lineas"]), 0), source_group(r["procedencia"]) == "Apple Music")
+                if best is None or key > best[0]:
+                    best = (key, r)
+        text = " ".join(l.get("Text") or "" for l in reference)
+        if not text and best:
+            text = " ".join(l["text"] for l in best[1]["lineas"])
+        if not text and lr.get("encontrada"):
+            text = " ".join(l["text"] for l in lr["lineas"])
+        results.append({
+            "titulo": title, "artista": artist, "genero": (it.get("Genres") or ["—"])[0],
+            "idioma": language(text), "letra_jellyfin": lyrics_level(reference) if reference else "sin letra",
+            "con_letra": bool(reference),
+            "lrclib_error": bool(lr.get("error")), "lrclib_valida": usable(lr, title, artist, duration_s),
+            "lrclib_nivel": level_name(lr["lineas"]) if lr.get("encontrada") else "—",
+            "liriqo_error": bool(li[0].get("error")),
+            "liriqo_valida": best is not None,
+            "liriqo_nivel": level_name(best[1]["lineas"]) if best else "—",
+            "liriqo_fuente": source_group(best[1]["procedencia"]) if best else "—",
+            "s_lrclib": lr["segundos"], "s_liriqo": li[0]["segundos"],
+        })
+
+    def pct(rows, cond):
+        return f"{sum(1 for r in rows if cond(r))}/{len(rows)} ({sum(1 for r in rows if cond(r)) / len(rows):.0%})" if rows else "—"
+
+    groups = [("Todas", results)]
+    for lang in ("español", "inglés", "mezcla", "desconocido"):
+        g = [r for r in results if r["idioma"] == lang]
+        if g:
+            groups.append((f"Idioma: {lang}", g))
+    groups.append(("Con letra en Jellyfin", [r for r in results if r["con_letra"]]))
+    groups.append(("Sin letra en Jellyfin", [r for r in results if not r["con_letra"]]))
+    print("| Grupo | Canciones | LRCLIB válida | LRCLIB por palabra | LiriQo válida | LiriQo sílaba | LiriQo palabra o más | LiriQo de Apple Music | Errores de consulta |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for name, g in groups:
+        if not g:
+            continue
+        print(f"| {name} | {len(g)} | {pct(g, lambda r: r['lrclib_valida'])} | {pct(g, lambda r: r['lrclib_valida'] and r['lrclib_nivel'] != 'línea')} | "
+              f"{pct(g, lambda r: r['liriqo_valida'])} | {pct(g, lambda r: r['liriqo_nivel'] == 'sílaba')} | "
+              f"{pct(g, lambda r: r['liriqo_nivel'] in ('sílaba', 'palabra'))} | {pct(g, lambda r: r['liriqo_fuente'] == 'Apple Music')} | "
+              f"{sum(1 for r in g if r['lrclib_error'] or r['liriqo_error'])} |")
+    print()
+    sources: dict = {}
+    for r in results:
+        sources[r["liriqo_fuente"]] = sources.get(r["liriqo_fuente"], 0) + 1
+    print("Mejor resultado válido de LiriQo por fuente: " + ", ".join(f"{k} {v}" for k, v in sorted(sources.items(), key=lambda x: -x[1])))
+    for name, ts in (("LRCLIB", times_lrclib), ("LiriQo", times_liriqo)):
+        ts = sorted(ts)
+        if ts:
+            print(f"Respuesta de {name}: mediana {statistics.median(ts):.1f} s, 90 % ≤ {ts[int(0.9 * (len(ts) - 1))]:.1f} s, máx. {ts[-1]:.1f} s.")
+    print(f"Errores de consulta ({len(errors)}): " + ("; ".join(errors) if errors else "ninguno"))
+    print()
+    print("| Canción | Género | Idioma (estimado) | Letra en Jellyfin | LRCLIB | LiriQo (mejor válida) | Respuesta LRCLIB / LiriQo |")
+    print("|---|---|---|---|---|---|---|")
+    for r in results:
+        lr_text = "error" if r["lrclib_error"] else (r["lrclib_nivel"] if r["lrclib_valida"] else ("no válida" if r["lrclib_nivel"] != "—" else "no"))
+        li_text = "error" if r["liriqo_error"] else (f"{r['liriqo_nivel']} ← {r['liriqo_fuente']}" if r["liriqo_valida"] else "no")
+        print(f"| {r['titulo']} — {r['artista']} | {r['genero']} | {r['idioma']} | {r['letra_jellyfin']} | {lr_text} | {li_text} | {r['s_lrclib']:.1f} / {r['s_liriqo']:.1f} s |")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    # «azar:45» (o «azar:45:semilla»): cobertura con una muestra al azar de la biblioteca.
+    if argv[0].strip().startswith("azar:"):
+        parts = argv[0].strip().split(":")
+        n = int(parts[1]) if len(parts) > 1 and parts[1] else 45
+        seed = int(parts[2]) if len(parts) > 2 and parts[2] else int(time.time()) % 100_000
+        return coverage(n, seed)
     songs = [q.strip() for q in argv[0].split(";") if q.strip()]
     print("Cifras preliminares: las referencias de Jellyfin no están validadas a mano.\n")
     status, secs, body = fetch(f"{LIRIQO}/health?upstream=1", timeout=60)
