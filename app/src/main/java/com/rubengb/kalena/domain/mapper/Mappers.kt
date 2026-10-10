@@ -97,16 +97,27 @@ fun UserDto.toProfile(): UserProfile = UserProfile(
  * ("Singles y EPs") so an occasional misclassification is harmless.
  *
  * The count is of the songs in the library, so an album kept only in part looks short. With its
- * songs known ([trackTitles], [highestTrack]), a short release only counts as a single or EP when
- * it is named after one of its songs, and a track number above 6 always means an album.
+ * songs known ([tracks]: name and track number), it is an album when:
+ * - any track number is above 6;
+ * - it is not named after one of its songs (singles are);
+ * - the song it is named after is not the first track (a single opens with its song, an album
+ *   like «Thriller» has it further in).
+ * A track number above the songs kept also counts as songs (tracks 1 and 5 = at least 5).
  */
-fun Album.releaseKind(trackTitles: Collection<String>? = null, highestTrack: Int? = null): ReleaseKind {
+fun Album.releaseKind(tracks: List<Pair<String, Int?>>? = null): ReleaseKind {
     val t = title.lowercase()
     if (t.endsWith(" - single") || t.endsWith("(single)") || t.endsWith("[single]")) return ReleaseKind.SINGLE
     if (t.endsWith(" - ep") || t.endsWith(" ep") || t.endsWith("(ep)") || t.endsWith("[ep]")) return ReleaseKind.EP
-    if (highestTrack != null && highestTrack > 6) return ReleaseKind.ALBUM
-    if (trackTitles != null && trackTitles.none { releaseName(it) == releaseName(title) }) return ReleaseKind.ALBUM
-    val count = songCount ?: return ReleaseKind.ALBUM
+    var count = songCount ?: return ReleaseKind.ALBUM
+    if (tracks != null) {
+        val highest = tracks.mapNotNull { it.second }.maxOrNull() ?: 0
+        if (highest > 6) return ReleaseKind.ALBUM
+        val name = releaseName(title)
+        val titleSong = tracks.filter { releaseName(it.first) == name }.minByOrNull { it.second ?: 1 }
+            ?: return ReleaseKind.ALBUM
+        if ((titleSong.second ?: 1) > 1) return ReleaseKind.ALBUM
+        count = maxOf(count, highest)
+    }
     val minutes = (durationMs ?: 0L) / 60_000L
     return when {
         count <= 3 && minutes < 20 -> ReleaseKind.SINGLE

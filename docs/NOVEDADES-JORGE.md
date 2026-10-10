@@ -8,8 +8,8 @@ versión y lo que cambia, sin detalles técnicos.
 
 ### 2.14.3 — Álbumes que no son singles
 - **Página del artista:** los álbumes de los que solo tenemos algunas canciones (por ejemplo «21» o
-  «19» de Adele) ya no salen en «Singles y EPs». Un disco corto solo cuenta como single o EP si se
-  llama como una de sus canciones o lo dice su título.
+  «19» de Adele) ya no salen en «Singles y EPs». Vale para todos los artistas: un disco solo cuenta
+  como single o EP si lo dice su título o si se llama como su primera canción.
 
 ### 2.14.2 — Portadas animadas, ahora sí
 - **Portadas animadas:** en la 2.14.1 algunas se seguían moviendo donde no tocaba (modo Coche,

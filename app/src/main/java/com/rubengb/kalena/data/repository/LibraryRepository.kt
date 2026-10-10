@@ -434,10 +434,7 @@ class LibraryRepository(
                 val songsByAlbum = tracks.await()
                 val kinds = ownAlbums.associate { album ->
                     val songs = songsByAlbum?.get(album.id)
-                    album.id to album.releaseKind(
-                        trackTitles = songs?.mapNotNull { it.name },
-                        highestTrack = songs?.mapNotNull { it.indexNumber }?.maxOrNull(),
-                    )
+                    album.id to album.releaseKind(songs?.mapNotNull { song -> song.name?.let { it to song.indexNumber } })
                 }
                 ArtistDetail(
                     artist = artist.await().toArtist(),

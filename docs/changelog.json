@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "corrección",
-          "text": "En la página de un artista, los álbumes de los que solo tienes algunas canciones (por ejemplo «21» o «19» de Adele) ya no salen en «Singles y EPs». Ahora un disco corto solo cuenta como single o EP si se llama como una de sus canciones o lo dice su título"
+          "text": "En la página de un artista, los álbumes de los que solo tienes algunas canciones (por ejemplo «21» o «19» de Adele) ya no salen en «Singles y EPs». Vale para todos los artistas: un disco es álbum si alguna de sus canciones es la pista 7 o más, si no se llama como ninguna de sus canciones, o si la canción que le da nombre no es la primera (como «Thriller»). Single o EP solo si lo dice su título o se llama como su primera canción"
         }
       ]
     },
