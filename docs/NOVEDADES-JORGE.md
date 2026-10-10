@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.14.0 — Letras como antes
+- **Letras:** vuelven a ser como antes de la 2.8.0. Kalena enseña la letra de Jellyfin con su
+  karaoke, pero ya no se edita desde la app: fuera el editor de letras, la IA, «Karaoke para toda la
+  biblioteca» y LiriQo. Al actualizar se borran del móvil los modelos de la IA (unos 860 MB). Las
+  letras ya guardadas en Jellyfin siguen ahí.
+- **Editar información** (título, artistas, álbum…) sigue en el menú de cada canción.
+- **Letras en todos los dispositivos:** si cambia una letra en Jellyfin, se ve igual en todos.
+- **Tu fuente:** queda solo en «Buscar», «Biblioteca» e «Identificar canción» (Rubén lo prefiere así).
+
 ### 2.13.6 — Brillo solo en las notas largas
 - **Karaoke:** brillan solo las palabras que se alargan, y más cuanto más se alargan. La última
   palabra de cada línea ya no brilla siempre.

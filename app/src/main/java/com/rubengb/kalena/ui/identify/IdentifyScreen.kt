@@ -812,7 +812,7 @@ private fun HistorySection(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Canciones identificadas",
-                style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.titleMedium, "Canciones identificadas"),
+                style = MaterialTheme.typography.titleMedium,
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f),
             )

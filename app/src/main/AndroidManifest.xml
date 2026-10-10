@@ -75,12 +75,6 @@
             </intent-filter>
         </service>
 
-        <!-- «Sincronizar palabras con IA»: WorkManager's foreground service while a song is synced. -->
-        <service
-            android:name="androidx.work.impl.foreground.SystemForegroundService"
-            android:foregroundServiceType="dataSync"
-            tools:node="merge" />
-
         <!-- Result of installing an update (only Android's installer reaches it). -->
         <receiver
             android:name=".data.update.UpdateInstallReceiver"

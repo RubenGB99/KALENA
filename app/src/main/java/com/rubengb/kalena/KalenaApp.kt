@@ -14,6 +14,23 @@ class KalenaApp : Application(), ImageLoaderFactory {
         super.onCreate()
         container // eager init: starts network monitoring, session restore and sync
         com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
+        removeLyricsAi()
+    }
+
+    /**
+     * The lyrics editor's AI and «Karaoke para toda la biblioteca» were removed in 2.14.0: their
+     * pending work is cancelled and what they left on the device (the AI models, ~860 MB, results
+     * and settings) is deleted. Lyrics already saved in Jellyfin are not touched.
+     */
+    private fun removeLyricsAi() {
+        val wm = androidx.work.WorkManager.getInstance(this)
+        listOf("lyrics-ai", "library-lyrics", "library-lyrics-ai").forEach { wm.cancelAllWorkByTag(it) }
+        listOf("letras-biblioteca", "letras-biblioteca-diario", "letras-biblioteca-ia").forEach { wm.cancelUniqueWork(it) }
+        Thread {
+            listOf(java.io.File(filesDir, "ia"), java.io.File(filesDir, "letras-biblioteca"), java.io.File(cacheDir, "ia"))
+                .forEach { if (it.exists()) it.deleteRecursively() }
+            listOf("lyrics_ai", "library_lyrics").forEach { deleteSharedPreferences(it) }
+        }.start()
     }
 
     override fun newImageLoader(): ImageLoader = container.imageLoader

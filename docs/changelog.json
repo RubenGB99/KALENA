@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "2.14.0",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Las letras vuelven a ser como antes de la 2.8.0: Kalena muestra la letra de Jellyfin (y, si lo activas, la de LRCLIB) con su karaoke, pero ya no se edita desde la app. Se quitan el editor de letras, «Sincronizar palabras con IA», «Karaoke para toda la biblioteca» y LiriQo. Al actualizar, Kalena borra del móvil los modelos de la IA (unos 860 MB). Las letras que ya guardaste en Jellyfin no se tocan"
+        },
+        {
+          "type": "cambio",
+          "text": "«Editar información» (título, artistas, álbum, año, pista y disco) sigue en el menú de cada canción, solo para administradores"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras entre dispositivos: Kalena comprueba con Jellyfin la letra guardada en el móvil, así que una letra cambiada en otro dispositivo se ve en todos (sin conexión, se sigue viendo la que hay en el móvil)"
+        },
+        {
+          "type": "cambio",
+          "text": "La fuente de Kalena (KalenaZuneki) queda solo en «Buscar», «Biblioteca» e «Identificar canción»; el resto de títulos vuelve a la letra normal de la app"
+        }
+      ]
+    },
+    {
       "version": "2.13.6",
       "date": "2026-10-10",
       "changes": [

@@ -79,7 +79,7 @@ fun UpdatesScreen(contentPadding: PaddingValues) {
                     Column(Modifier.padding(top = 64.dp, bottom = 20.dp)) {
                         Text(
                             "Actualizaciones",
-                            style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineMedium, "Actualizaciones"),
+                            style = MaterialTheme.typography.headlineMedium,
                             color = Sonora.colors.textPrimary,
                             modifier = Modifier.semantics { heading() },
                         )

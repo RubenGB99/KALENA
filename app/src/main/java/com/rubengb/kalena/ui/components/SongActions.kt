@@ -94,8 +94,8 @@ fun SongActionsSheet(
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val largeScreen = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
-    // «Editar» for those who may change something in Jellyfin; not in the car.
-    val canEdit = (profile?.isAdministrator == true || profile?.canManageLyrics == true) &&
+    // «Editar información» for Jellyfin administrators; not in the car.
+    val canEdit = profile?.isAdministrator == true &&
         settings.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
 
     if (showPlaylistPicker) {
@@ -192,7 +192,7 @@ fun SongActionsSheet(
                 }
             }
             if (canEdit) {
-                SheetAction(Icons.Rounded.Edit, if (profile?.isAdministrator == true) "Editar información y letra" else "Editar letra") { showEditor = true }
+                SheetAction(Icons.Rounded.Edit, "Editar información") { showEditor = true }
             }
             SheetAction(Icons.Rounded.Info, "Ver canción e información técnica") {
                 onDismiss()

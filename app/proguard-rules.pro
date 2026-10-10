@@ -20,6 +20,3 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
-# ONNX Runtime («Sincronizar palabras con IA»): its classes are reached from native code.
--keep class ai.onnxruntime.** { *; }
--dontwarn ai.onnxruntime.**
