@@ -238,13 +238,6 @@ data class AppSettings(
     /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
     val lyricsKaraoke: Boolean = true,
     val externalLyrics: Boolean = false,
-    /**
-     * «Buscar letra y tiempos» in the editor also asks LiriQo (an unofficial service that gathers
-     * Apple Music, KuGou, QQ Music…; title, artist and length are sent). Off by default.
-     */
-    val liriqoLyrics: Boolean = false,
-    /** The editor already asked once whether to use LiriQo (the answer is [liriqoLyrics]). */
-    val liriqoAsked: Boolean = false,
     /** Keep lyrics on the device once loaded, so they can be read without connection. */
     val lyricsCacheEnabled: Boolean = true,
     /** Save the lyrics (from Jellyfin) of each song that plays, even if the lyrics view is not opened. */

@@ -5,28 +5,20 @@
       "date": "2026-10-10",
       "changes": [
         {
-          "type": "novedad",
-          "text": "Editar → Letra, rehecho y casi sin tocar nada a mano: «Buscar letra» encuentra las versiones de la canción (LRCLIB y, si quieres, LiriQo), las ves enteras antes de usarlas y Kalena busca sola los tiempos y elige el mejor resultado, con su procedencia a la vista"
+          "type": "cambio",
+          "text": "Las letras vuelven a ser como antes de la 2.8.0: Kalena muestra la letra de Jellyfin (y, si lo activas, la de LRCLIB) con su karaoke, pero ya no se edita desde la app. Se quitan el editor de letras, «Sincronizar palabras con IA», «Karaoke para toda la biblioteca» y LiriQo. Al actualizar, Kalena borra del móvil los modelos de la IA (unos 860 MB). Las letras que ya guardaste en Jellyfin no se tocan"
         },
         {
-          "type": "novedad",
-          "text": "Karaoke final: la letra en marcha por palabras o por líneas, con sus tiempos si quieres verlos, «Guardar en Jellyfin» y «Exportar LRC». Lo manual (escribir, sincronizar tocando, ajustar líneas) queda en el menú, en «Edición manual»"
-        },
-        {
-          "type": "mejora",
-          "text": "IA: solo entra cuando hace falta (si la letra trae los tiempos por línea pero no por palabra) y muestra sus pasos, el tiempo que lleva y el que le queda"
+          "type": "cambio",
+          "text": "«Editar información» (título, artistas, álbum, año, pista y disco) sigue en el menú de cada canción, solo para administradores"
         },
         {
           "type": "mejora",
-          "text": "Letras entre dispositivos: Kalena comprueba con Jellyfin la letra guardada en el móvil, así que una letra cambiada en otro dispositivo se ve en todos sin hacer nada (sin conexión, se sigue viendo la que hay en el móvil)"
+          "text": "Letras entre dispositivos: Kalena comprueba con Jellyfin la letra guardada en el móvil, así que una letra cambiada en otro dispositivo se ve en todos (sin conexión, se sigue viendo la que hay en el móvil)"
         },
         {
           "type": "cambio",
           "text": "La fuente de Kalena (KalenaZuneki) queda solo en «Buscar», «Biblioteca» e «Identificar canción»; el resto de títulos vuelve a la letra normal de la app"
-        },
-        {
-          "type": "cambio",
-          "text": "LiriQo: la primera vez que buscas una letra, Kalena te pregunta si quieres usarlo, explicando qué se envía. Sigue desactivado hasta que digas que sí"
         }
       ]
     },

@@ -128,8 +128,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             lyricsSmoothScroll = this[LYRICS_SMOOTH] ?: d.lyricsSmoothScroll,
             lyricsKaraoke = this[LYRICS_KARAOKE] ?: d.lyricsKaraoke,
             externalLyrics = this[EXTERNAL_LYRICS] ?: d.externalLyrics,
-            liriqoLyrics = this[LIRIQO_LYRICS] ?: d.liriqoLyrics,
-            liriqoAsked = this[LIRIQO_ASKED] ?: d.liriqoAsked,
             lyricsCacheEnabled = this[LYRICS_CACHE] ?: d.lyricsCacheEnabled,
             lyricsAutoSave = this[LYRICS_AUTO_SAVE] ?: d.lyricsAutoSave,
             lyricsTextScale = this[LYRICS_SCALE] ?: d.lyricsTextScale,
@@ -203,8 +201,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[LYRICS_SMOOTH] = s.lyricsSmoothScroll
         this[LYRICS_KARAOKE] = s.lyricsKaraoke
         this[EXTERNAL_LYRICS] = s.externalLyrics
-        this[LIRIQO_LYRICS] = s.liriqoLyrics
-        this[LIRIQO_ASKED] = s.liriqoAsked
         this[LYRICS_CACHE] = s.lyricsCacheEnabled
         this[LYRICS_AUTO_SAVE] = s.lyricsAutoSave
         this[LYRICS_SCALE] = s.lyricsTextScale
@@ -282,8 +278,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LYRICS_SMOOTH = booleanPreferencesKey("lyrics_smooth")
         val LYRICS_KARAOKE = booleanPreferencesKey("lyrics_karaoke")
         val EXTERNAL_LYRICS = booleanPreferencesKey("external_lyrics")
-        val LIRIQO_LYRICS = booleanPreferencesKey("liriqo_lyrics")
-        val LIRIQO_ASKED = booleanPreferencesKey("liriqo_asked")
         val LYRICS_CACHE = booleanPreferencesKey("lyrics_cache")
         val LYRICS_AUTO_SAVE = booleanPreferencesKey("lyrics_auto_save")
         val LYRICS_SCALE = floatPreferencesKey("lyrics_scale")

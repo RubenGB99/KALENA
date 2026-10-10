@@ -31,9 +31,6 @@ android {
         versionName = "2.14.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
-        // ONNX Runtime («Sincronizar palabras con IA») is native: only the phones' and the
-        // emulator's architectures, so the APK grows by little.
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         // Public repository holding only the published APKs, read by the in-app updater (no
         // token involved). The code itself lives in a private repository.
         buildConfigField("String", "UPDATE_REPO", "\"RubenGB99/kalena-releases\"")
@@ -218,7 +215,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.guava)
-    implementation(libs.onnxruntime.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

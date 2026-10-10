@@ -122,19 +122,9 @@ class AppContainer(private val app: Application) {
         cacheStore = JsonDiskCache(File(app.filesDir, "lyrics-cache"), json, maxEntries = LYRICS_CACHE_MAX),
         offlineStore = JsonDiskCache(File(app.filesDir, "offline/lyrics"), json),
     )
-    /** LiriQo, only asked from «Buscar letra y tiempos» when turned on in Settings. */
-    val liriqo by lazy { com.rubengb.kalena.data.lyrics.LiriqoSource(bareClient, json) }
-
-    /** Where «Buscar letra y tiempos» asks (the UI tests put fake ones here). */
-    var lyricsSources = com.rubengb.kalena.data.lyrics.LyricsSources(
-        lrclib = { lyrics.lrclib.candidates(it) },
-        liriqo = { liriqo.candidates(it) },
-    )
     val users = UserRepository(app, api, sessionManager, settings, cache)
-    /** «Editar» in a song's menu: details and lyrics saved in Jellyfin. */
-    val songEditor = com.rubengb.kalena.data.edit.SongEditor(api, sessionManager, lyrics, json).also { editor ->
-        lyrics.reconcile = editor::reconcileLyrics
-    }
+    /** «Editar» in a song's menu: the details, saved in Jellyfin. */
+    val songEditor = com.rubengb.kalena.data.edit.SongEditor(api, sessionManager, json)
 
     val sync = SyncManager(appScope, httpClient, json, sessionManager, endpoints, favorites) {
         library.invalidate()
@@ -168,10 +158,6 @@ class AppContainer(private val app: Application) {
 
     /** In-app updates from the GitHub releases of Kalena. */
     val updates = com.rubengb.kalena.data.update.UpdateManager(app, settings, appScope, json)
-    /** «Sincronizar palabras con IA» (models from GitHub through the client without Jellyfin's credentials). */
-    val lyricsAi by lazy { com.rubengb.kalena.lyricsai.LyricsAi(app, bareClient, json) }
-    /** «Letras para toda la biblioteca»: lyrics with times for every song, then word by word with the AI. */
-    val libraryLyrics by lazy { com.rubengb.kalena.lyricsai.LibraryLyrics(app, json) }
 
     // ---- Song identification ("Identificar canción"), test phase with AudD. The token is typed in
     // the app and kept encrypted on the device (never in the repository or the APK). To move the

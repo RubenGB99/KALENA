@@ -6,17 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.14.0 — La letra se busca sola
-- **Editar → Letra:** ya no hay que escribir ni sincronizar a mano. Pulsas «Buscar letra», eliges la
-  versión buena (la ves entera antes) y Kalena busca sola sus tiempos en varias fuentes y se queda con
-  el mejor. Si solo hay tiempos por línea, la IA coloca las palabras dentro de cada línea.
-- **Karaoke final:** ves la letra en marcha, por palabras o por líneas, y la guardas en Jellyfin o la
-  exportas como archivo LRC. Lo manual sigue en el menú, en «Edición manual».
-- **LiriQo:** la primera vez Kalena pregunta si quieres usarlo (es lo que trae los tiempos de Apple
-  Music palabra a palabra).
-- **Letras en todos los dispositivos:** si cambias una letra en un móvil, se ve igual en los demás.
-- **Tu fuente:** queda solo en «Buscar», «Biblioteca» e «Identificar canción» (Rubén lo prefiere así);
-  el resto de títulos vuelve a la letra normal de la app.
+### 2.14.0 — Letras como antes
+- **Letras:** vuelven a ser como antes de la 2.8.0. Kalena enseña la letra de Jellyfin con su
+  karaoke, pero ya no se edita desde la app: fuera el editor de letras, la IA, «Karaoke para toda la
+  biblioteca» y LiriQo. Al actualizar se borran del móvil los modelos de la IA (unos 860 MB). Las
+  letras ya guardadas en Jellyfin siguen ahí.
+- **Editar información** (título, artistas, álbum…) sigue en el menú de cada canción.
+- **Letras en todos los dispositivos:** si cambia una letra en Jellyfin, se ve igual en todos.
+- **Tu fuente:** queda solo en «Buscar», «Biblioteca» e «Identificar canción» (Rubén lo prefiere así).
 
 ### 2.13.6 — Brillo solo en las notas largas
 - **Karaoke:** brillan solo las palabras que se alargan, y más cuanto más se alargan. La última

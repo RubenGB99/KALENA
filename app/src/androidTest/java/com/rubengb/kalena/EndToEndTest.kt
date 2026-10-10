@@ -465,18 +465,6 @@ class EndToEndTest {
             compose.onAllNodesWithText("Letras")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Guardar letras en el dispositivo").fetchSemanticsNodes().isNotEmpty() }
             screenshot("13_settings_lyrics")
-            // «Karaoke para toda la biblioteca»: the card, and how it looks once started.
-            compose.onNodeWithTag("library_lyrics").performScrollTo()
-            screenshot("13c_library_lyrics")
-            compose.onNodeWithTag("library_lyrics_start").performClick()
-            compose.waitUntil(10_000) { compose.onAllNodesWithTag("library_lyrics_status").fetchSemanticsNodes().isNotEmpty() }
-            Thread.sleep(4_000)
-            compose.onNodeWithTag("library_lyrics").performScrollTo()
-            screenshot("13c2_library_lyrics_running")
-            Log.i("SonoraE2E", "library lyrics: ${container.libraryLyrics.data.value.summary()}")
-            compose.onNodeWithTag("library_lyrics_stop").performScrollTo().performClick()
-            compose.onNodeWithText("Modelos de IA en el móvil").performScrollTo()
-            screenshot("13d_settings_ai")
         }
         ui("about") {
             compose.onAllNodesWithContentDescription("Atrás")[0].performClick()
@@ -745,7 +733,7 @@ class EndToEndTest {
             Log.i("SonoraE2E", "recap music: kalena resumed after the recap = true")
         }
 
-        // ---- «Editar»: details and lyrics saved in Jellyfin survive every kind of scan
+        // ---- «Editar información»: details saved in Jellyfin survive every kind of scan
         step("song editor")
         run {
             val editor = container.songEditor
@@ -764,27 +752,15 @@ class EndToEndTest {
             val track2 = runBlocking { container.library.search("Track 2").songs.first { it.title == "Track 2" } }
             val permissions = runBlocking { editor.permissions() }
             Log.i("SonoraE2E", "song editor: permissions = $permissions")
-            assertTrue("administrator may edit", permissions.info && permissions.lyrics)
+            assertTrue("administrator may edit", permissions.info)
             val original = (runBlocking { editor.info(track2.id) } as Outcome.Success).value
             val edited = original.copy(title = "Track 2 (editada)", year = 1999)
             assertTrue("details saved", runBlocking { editor.saveInfo(track2.id, original, edited) } is Outcome.Success)
-            val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n[00:05.00]Segunda línea\n"
-            val newLyrics = com.rubengb.kalena.data.repository.LrcParser.parse(lrc, "Jellyfin")!!
-            val saved = runBlocking { editor.saveLyrics(track2, newLyrics, editor.currentLyrics(track2)) }
-            Log.i("SonoraE2E", "song editor: lyrics save = $saved, Jellyfin showed «${editor.lastReadBack}»")
-            if (saved != com.rubengb.kalena.data.edit.LyricsSaveResult.Saved) {
-                Thread.sleep(5_000)
-                val later = runCatching { runBlocking { container.api.lyrics(track2.id) }.lyrics.map { it.text } }
-                Log.i("SonoraE2E", "song editor: 5 s later Jellyfin shows $later")
-            }
-            assertEquals(com.rubengb.kalena.data.edit.LyricsSaveResult.Saved, saved)
 
             fun check(stage: String) {
                 val info = (runBlocking { editor.info(track2.id) } as Outcome.Success).value
-                container.lyrics.invalidate(track2.id)
-                val lyrics = (runBlocking { container.lyrics.lyricsFor(track2) } as? LyricsResult.Found)?.lyrics
-                val ok = info.title == edited.title && info.year == 1999 && lyrics?.lines?.firstOrNull()?.text == "Letra editada en Kalena"
-                Log.i("SonoraE2E", "song editor: after $stage → title «${info.title}», year ${info.year}, lyrics «${lyrics?.lines?.firstOrNull()?.text}» (${lyrics?.sync}) = $ok")
+                val ok = info.title == edited.title && info.year == 1999
+                Log.i("SonoraE2E", "song editor: after $stage → title «${info.title}», year ${info.year} = $ok")
                 assertTrue("edit survives $stage", ok)
             }
             check("saving")
@@ -820,109 +796,7 @@ class EndToEndTest {
                 }
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("edit_title").fetchSemanticsNodes().isNotEmpty() }
                 screenshot("23b_song_editor_info")
-                compose.onNodeWithTag("edit_tab_lyrics").performClick()
-                // «Letra» opens on the karaoke (the lyric with its times, ready to save).
-                compose.waitUntil(20_000) { compose.onAllNodesWithTag("lyrics_karaoke").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23c_song_editor_lyrics")
-                compose.onNodeWithTag("karaoke_times").performClick()
-                screenshot("23c2_karaoke_times")
-                compose.onNodeWithTag("karaoke_lines").performClick()
-                screenshot("23c3_karaoke_lines")
-                // The manual edition, from the menu: the three steps as before.
-                compose.onNodeWithTag("karaoke_menu").performClick()
-                compose.waitUntil(5_000) { compose.onAllNodesWithTag("karaoke_manual").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23c4_karaoke_menu")
-                compose.onNodeWithTag("karaoke_manual").performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("Mover toda la letra").fetchSemanticsNodes().isNotEmpty() }
-                // «1 · Escribir»: only the text; with «Ver con tiempos (LRC)» the times too.
-                compose.onNodeWithTag("lyrics_step_write").performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithTag("edit_lyrics_raw").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23d_song_editor_write")
-                compose.onNodeWithTag("edit_lyrics_mode").performClick()
-                screenshot("23d2_song_editor_lrc")
-                compose.onNodeWithTag("edit_lyrics_mode").performClick()
             }
-            ui("ai sync screens") {
-                // «Sincronizar palabras con IA»: the first time it asks to download the models
-                // (not downloaded here: ~0,8 GB), and a finished result waits to be applied.
-                compose.onNodeWithTag("lyrics_step_sync").performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai_sync_start").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23f2_song_editor_sync")
-                compose.onNodeWithTag("ai_sync_start").performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("Descargar la IA").fetchSemanticsNodes().isNotEmpty() }
-                // The size, read from the models' list on GitHub (MB or GB).
-                runCatching {
-                    compose.waitUntil(15_000) {
-                        compose.onAllNodesWithText("B)", substring = true).fetchSemanticsNodes().isNotEmpty()
-                    }
-                }
-                screenshot("23g_ai_download")
-                compose.onNodeWithText("Ahora no").performClick()
-                compose.onNodeWithTag("ai_sync_tips").performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("Ocultar consejos").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23g2_ai_tips")
-                // «Sincronizar tocando»: the song plays and a tap marks where the line starts.
-                compose.onNodeWithTag("ai_sync_tips").performClick()
-                compose.onNodeWithTag("tap_sync_start").performClick()
-                compose.waitUntil(15_000) { compose.onAllNodesWithTag("tap_sync_current").fetchSemanticsNodes().isNotEmpty() }
-                Thread.sleep(2_500)
-                runCatching { compose.onNodeWithTag("tap_sync_tap").performClick() }
-                screenshot("23j_tap_sync", advanceMs = 300)
-                compose.onAllNodesWithContentDescription("Salir sin aplicar")[0].performClick()
-                runCatching {
-                    compose.waitUntil(5_000) { compose.onAllNodesWithText("Salir").fetchSemanticsNodes().isNotEmpty() }
-                    compose.onNodeWithText("Salir").performClick()
-                }
-                setPlaying(false)
-                val lrc = "[00:01.00]<00:01.00>Letra <00:01.60>editada <00:02.30>en <00:02.60>Kalena\n" +
-                    "[00:05.00]<00:05.00>Segunda <00:05.70>línea\n"
-                container.lyricsAi.saveResult(
-                    com.rubengb.kalena.lyricsai.AiSyncResult(
-                        songId = track2.id,
-                        lines = com.rubengb.kalena.data.repository.LrcParser.parse(lrc, "Jellyfin")!!.lines,
-                        timedLines = 2,
-                        totalLines = 2,
-                        seconds = 214,
-                        doubtful = listOf(1),
-                    ),
-                )
-                InstrumentationRegistry.getInstrumentation().runOnMainSync {
-                    compose.activity.setContent {
-                        androidx.compose.runtime.CompositionLocalProvider(
-                            com.rubengb.kalena.ui.navigation.LocalAppContainer provides container,
-                            com.rubengb.kalena.ui.navigation.LocalMessenger provides com.rubengb.kalena.ui.navigation.Messenger { },
-                        ) {
-                            com.rubengb.kalena.ui.theme.SonoraTheme(
-                                themeMode = container.settings.current.theme,
-                                accents = container.settings.current.palette.colors.map { androidx.compose.ui.graphics.Color(it) },
-                            ) {
-                                androidx.compose.foundation.layout.Box(
-                                    androidx.compose.ui.Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background),
-                                )
-                                com.rubengb.kalena.ui.edit.SongEditDialog(track2.copy(title = edited.title), onDismiss = {})
-                            }
-                        }
-                    }
-                }
-                compose.waitUntil(20_000) { compose.onAllNodesWithTag("edit_title").fetchSemanticsNodes().isNotEmpty() }
-                // A finished AI result opens its screen straight away.
-                compose.waitUntil(20_000) { compose.onAllNodesWithTag("ai_sync_apply").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23h_ai_ready")
-                // «Ver el karaoke»: the karaoke, with the line the AI was not sure of marked.
-                compose.onNodeWithTag("ai_sync_apply").performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("Dudosa").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23i_ai_applied")
-                compose.onNodeWithTag("karaoke_menu").performClick()
-                compose.waitUntil(5_000) { compose.onAllNodesWithTag("karaoke_manual").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("karaoke_manual").performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithTag("review_line_0").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("review_line_0").performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithTag("line_sheet").fetchSemanticsNodes().isNotEmpty() }
-                screenshot("23k_line_sheet", advanceMs = 600)
-                compose.onNodeWithTag("line_sheet_done").performClick()
-                setPlaying(false)
-            }
-            container.lyricsAi.forget(track2.id)
             ui("quality badges") {
                 // The Dolby Atmos badge (logo instead of words) next to a text one, as in the player.
                 InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -963,7 +837,6 @@ class EndToEndTest {
 
             // Back as it was, for the other tests.
             assertTrue("details restored", runBlocking { editor.restoreInfo(track2.id) } is Outcome.Success)
-            assertEquals(com.rubengb.kalena.data.edit.LyricsSaveResult.Saved, runBlocking { editor.restoreLyrics(track2) })
             Log.i("SonoraE2E", "song editor: restored = ${(runBlocking { editor.info(track2.id) } as Outcome.Success).value.title}")
         }
 
