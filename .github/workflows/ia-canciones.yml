@@ -51,6 +51,13 @@ jobs:
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
           CANCIONES: ${{ inputs.canciones }}
         run: python3 e2e/ia_canciones.py --audios "$CANCIONES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Líneas para revisar a mano
+        if: inputs.canciones != 'comprobar'
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+          CANCIONES: ${{ inputs.canciones }}
+        run: python3 e2e/ia_canciones.py --revision "$CANCIONES" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Una tarea por canción
         id: lista
         env:

@@ -202,6 +202,45 @@ def audios(songs: str) -> int:
     return 1 if missing else 0
 
 
+def ms_text(ms: int) -> str:
+    return f"{ms // 60000}:{ms // 1000 % 60:02d}.{ms % 1000 // 10:02d}"
+
+
+def review(songs: str, per_song: int = 8) -> int:
+    """Lista corta de líneas para comprobar a mano la referencia (en Kalena: Editar → Letra → Revisar,
+    tocando la línea para oírla en bucle): repartidas por toda la canción, con el tiempo de la línea y
+    de sus primeras palabras. No descarga audio."""
+    for query in [q.strip() for q in songs.split(";") if q.strip()]:
+        try:
+            item = find_song(query)
+            lyric = request(f"/Audio/{item['Id']}/Lyrics").get("Lyrics", [])
+        except JellyfinError as e:
+            print(f"\n### {query}\n\n{e}\n")
+            continue
+        name = f"{item.get('Name')} — {', '.join(item.get('Artists', []))}"
+        timed = [i for i, l in enumerate(lyric) if len(l.get("Cues") or []) >= 2]
+        print(f"\n### {name}\n")
+        if not timed:
+            print(f"Sin tiempos por palabra en Jellyfin ({lyrics_level(lyric)}): no hay referencia que revisar.\n")
+            continue
+        n = min(per_song, len(timed))
+        picks = sorted({timed[round(k * (len(timed) - 1) / max(1, n - 1))] for k in range(n)})
+        print("| Línea | Empieza | Texto | Primeras palabras (tiempo de comienzo) | ¿Bien? |")
+        print("|---|---|---|---|---|")
+        for i in picks:
+            line = lyric[i]
+            text = line.get("Text", "")
+            cues = sorted(line.get("Cues") or [], key=lambda c: c["Position"])
+            words = []
+            for k, c in enumerate(cues[:4]):
+                end = cues[k + 1]["Position"] if k + 1 < len(cues) else len(text)
+                words.append(f"«{text[c['Position']:end].strip()}» {ms_text(c['Start'] // TICKS_PER_MS)}")
+            start = line.get("Start")
+            print(f"| {i + 1} | {ms_text(start // TICKS_PER_MS) if start is not None else '—'} | {text} | {' · '.join(words)} | |")
+        print()
+    return 0
+
+
 def cached(separator, cache_dir: str):
     """La separación de voces (lo más lento) se guarda por el contenido del audio de entrada: las
     otras pasadas (con o sin tiempos de línea, la versión anterior de la IA) la reutilizan."""
@@ -247,6 +286,8 @@ def main(argv: list[str]) -> int:
         return check()
     if argv[:1] == ["--audios"]:
         return audios(argv[1])
+    if argv[:1] == ["--revision"]:
+        return review(argv[1])
     models, addons, songs, label, cache_dir = argv[:5]
     results_path = argv[5] if len(argv) > 5 else None
     import numpy as np
