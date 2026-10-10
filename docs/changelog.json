@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.14.1",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Portadas animadas, como pide Jorge: solo se mueven en Biblioteca → Álbumes, en la cabecera de un álbum y en la carátula del reproductor, en Móvil y Tablet. En el modo Coche, todas fijas"
+        }
+      ]
+    },
+    {
       "version": "2.14.0",
       "date": "2026-10-10",
       "changes": [
