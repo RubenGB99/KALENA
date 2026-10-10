@@ -123,16 +123,26 @@ class SongEditor(
     /** The lyrics as Kalena shows them now (Jellyfin, or the external source), or null. */
     suspend fun currentLyrics(song: Song): Lyrics? = (lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
 
-    suspend fun saveLyrics(song: Song, edited: Lyrics, original: Lyrics?): LyricsSaveResult {
+    /**
+     * [keepCopy] false: the lyrics are not copied to «kalena-edits» (it holds whole lyrics and is
+     * sent again on every save, so that is only for edits made by hand, not for «Karaoke para toda
+     * la biblioteca»); only that the song had none is noted, so «Recuperar original» still leaves
+     * it as it was.
+     */
+    suspend fun saveLyrics(song: Song, edited: Lyrics, original: Lyrics?, keepCopy: Boolean = true): LyricsSaveResult {
         val lrc = LrcWriter.write(edited)
         return try {
             upload(song.id, lrc)
             // Locked, so «Reemplazar todos los metadatos» does not bring back the file's own lyrics.
             lock(song.id)
-            remember(
-                mapOf(LYRICS + song.id to lrc),
-                keepFirst = mapOf(LYRICS_ORIGINAL + song.id to (original?.let { LrcWriter.write(it) } ?: NO_LYRICS)),
-            )
+            if (keepCopy) {
+                remember(
+                    mapOf(LYRICS + song.id to lrc),
+                    keepFirst = mapOf(LYRICS_ORIGINAL + song.id to (original?.let { LrcWriter.write(it) } ?: NO_LYRICS)),
+                )
+            } else if (original == null) {
+                remember(emptyMap(), keepFirst = mapOf(LYRICS_ORIGINAL + song.id to NO_LYRICS))
+            }
             lyrics.invalidate(song.id)
             val wanted = LrcWriter.fingerprint(edited)
             // Jellyfin may still be refreshing the song (after its details were saved, a scan…) and

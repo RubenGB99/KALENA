@@ -35,6 +35,12 @@ data class AiSyncResult(
     val seconds: Int,
     /** Lines with lyrics that the AI was not sure of (left as they were), for «Revisar». */
     val doubtful: List<Int> = emptyList(),
+    /** Prepared by «Karaoke para toda la biblioteca» (not asked for in the editor). */
+    val fromLibrary: Boolean = false,
+    /** The lyrics it was made from (LRC), to tell when they changed afterwards (null: not known). */
+    val base: String? = null,
+    /** How long each part took on this device (null: made by an earlier version). */
+    val timings: AiTimings? = null,
 )
 
 @Serializable

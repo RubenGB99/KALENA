@@ -122,6 +122,14 @@ class AppContainer(private val app: Application) {
         cacheStore = JsonDiskCache(File(app.filesDir, "lyrics-cache"), json, maxEntries = LYRICS_CACHE_MAX),
         offlineStore = JsonDiskCache(File(app.filesDir, "offline/lyrics"), json),
     )
+    /** LiriQo, only asked from «Buscar letra y tiempos» when turned on in Settings. */
+    val liriqo by lazy { com.rubengb.kalena.data.lyrics.LiriqoSource(bareClient, json) }
+
+    /** Where «Buscar letra y tiempos» asks (the UI tests put fake ones here). */
+    var lyricsSources = com.rubengb.kalena.data.lyrics.LyricsSources(
+        lrclib = { lyrics.lrclib.candidates(it) },
+        liriqo = { liriqo.candidates(it) },
+    )
     val users = UserRepository(app, api, sessionManager, settings, cache)
     /** «Editar» in a song's menu: details and lyrics saved in Jellyfin. */
     val songEditor = com.rubengb.kalena.data.edit.SongEditor(api, sessionManager, lyrics, json).also { editor ->
@@ -162,6 +170,8 @@ class AppContainer(private val app: Application) {
     val updates = com.rubengb.kalena.data.update.UpdateManager(app, settings, appScope, json)
     /** «Sincronizar palabras con IA» (models from GitHub through the client without Jellyfin's credentials). */
     val lyricsAi by lazy { com.rubengb.kalena.lyricsai.LyricsAi(app, bareClient, json) }
+    /** «Letras para toda la biblioteca»: lyrics with times for every song, then word by word with the AI. */
+    val libraryLyrics by lazy { com.rubengb.kalena.lyricsai.LibraryLyrics(app, json) }
 
     // ---- Song identification ("Identificar canción"), test phase with AudD. The token is typed in
     // the app and kept encrypted on the device (never in the repository or the APK). To move the
@@ -183,6 +193,11 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
     }
     /** Same identified-songs history on all the user's devices (through their Jellyfin account). */
+    /** The order of the playlists, shared between the user's devices through Jellyfin. */
+    val playlistOrder by lazy {
+        com.rubengb.kalena.data.repository.PlaylistOrderStore(app, api, sessionManager, json, appScope)
+    }
+
     val identifyHistorySync by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistorySync(api, sessionManager, identifyHistory, json)
     }
@@ -217,7 +232,12 @@ class AppContainer(private val app: Application) {
     }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches)
-    val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings)
+    val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings).also { p ->
+        // A playlist started from Kalena: «Última escuchada» in the playlists' order.
+        p.onPlayContext = { context ->
+            if (context.type == com.rubengb.kalena.domain.model.ContextType.PLAYLIST) context.id?.let { playlistOrder.markPlayed(it) }
+        }
+    }
 
     /** Kalena Connect between the user's devices (control another one, move the music). */
     val connect = com.rubengb.kalena.connect.KalenaConnect(

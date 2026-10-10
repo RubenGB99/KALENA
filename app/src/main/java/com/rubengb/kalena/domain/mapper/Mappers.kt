@@ -79,6 +79,7 @@ fun BaseItemDto.toPlaylist(localCovers: Map<String, String> = emptyMap()): Playl
     artwork = primaryArtwork(),
     localCoverPath = localCovers[id],
     canDelete = canDelete ?: false,
+    dateCreated = dateCreated,
 )
 
 fun UserDto.toProfile(): UserProfile = UserProfile(

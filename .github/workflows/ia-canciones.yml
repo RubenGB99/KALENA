@@ -1,9 +1,11 @@
 name: IA con mis canciones
 
-# Precisión de «Sincronizar palabras con IA» con canciones de Jellyfin cuya letra ya está bien
-# sincronizada (corregida a mano): la IA las vuelve a sincronizar, con y sin tiempos de línea, y se
-# compara palabra por palabra. Con «comparar», también la versión anterior de la IA, en la misma
-# máquina y con la misma separación de voces (la separación cambia algo de un procesador a otro).
+# Precisión y tiempos de «Sincronizar palabras con IA» con canciones de Jellyfin: la IA las vuelve a
+# sincronizar, con y sin tiempos de línea, y se compara palabra por palabra con la letra guardada
+# (la referencia; mientras no esté comprobada a mano, las cifras son preliminares). Cada canción va
+# en su propia máquina; las comparaciones (con «comparar», la versión anterior de la IA) se hacen
+# siempre en la misma máquina y con la misma separación de voces, porque cambia algo de un
+# procesador a otro. Con «solo_audios» solo comprueba que las canciones están y qué letra tienen.
 # Necesita los secretos JELLYFIN_URL (la dirección de fuera de casa) y JELLYFIN_API_KEY.
 # El audio solo pasa por la máquina de la prueba y se borra; en el informe solo hay tiempos.
 
@@ -17,15 +19,28 @@ on:
       comparar:
         description: Comparar también con la versión anterior de la IA
         type: boolean
-        default: true
+        default: false
+      umbral:
+        description: Umbral de confianza (el mismo con y sin tiempos de línea)
+        type: string
+        default: "0.30"
+      solo_audios:
+        description: Solo comprobar que las canciones están (sin IA)
+        type: boolean
+        default: false
+      proveedores:
+        description: Solo consultar proveedores de letras (LRCLIB, LiriQo), sin IA
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  medir:
+  preparar:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    outputs:
+      lista: ${{ steps.lista.outputs.lista }}
     steps:
       - uses: actions/checkout@v4
       - name: Comprobar Jellyfin
@@ -33,14 +48,52 @@ jobs:
           JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
         run: python3 e2e/ia_canciones.py --comprobar
-      - name: Alineador de Kalena (referencia de kalena-addons)
+      - name: Audios y letras
         if: inputs.canciones != 'comprobar'
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+          CANCIONES: ${{ inputs.canciones }}
+        run: python3 e2e/ia_canciones.py --audios "$CANCIONES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Proveedores de letras (solo consultas)
+        if: inputs.proveedores
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+          CANCIONES: ${{ inputs.canciones }}
+        run: python3 e2e/proveedores.py "$CANCIONES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Líneas para revisar a mano
+        if: inputs.canciones != 'comprobar' && !inputs.proveedores
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+          CANCIONES: ${{ inputs.canciones }}
+        run: python3 e2e/ia_canciones.py --revision "$CANCIONES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Una tarea por canción
+        id: lista
+        env:
+          CANCIONES: ${{ inputs.canciones }}
+        run: |
+          python3 -c 'import json, os; print("lista=" + json.dumps([s.strip() for s in os.environ["CANCIONES"].split(";") if s.strip()]))' >> "$GITHUB_OUTPUT"
+
+  medir:
+    needs: preparar
+    if: inputs.canciones != 'comprobar' && !inputs.solo_audios && !inputs.proveedores
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        cancion: ${{ fromJSON(needs.preparar.outputs.lista) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alineador de Kalena (referencia de kalena-addons)
         uses: actions/checkout@v4
         with:
           repository: RubenGB99/kalena-addons
           path: addons
       - name: Alineador anterior
-        if: inputs.canciones != 'comprobar' && inputs.comparar
+        if: inputs.comparar
         uses: actions/checkout@v4
         with:
           repository: RubenGB99/kalena-addons
@@ -48,30 +101,35 @@ jobs:
           ref: 243d1bb56fd7fe38a2f1fc9c303557ff7f475e60
           path: addons-antes
       - uses: actions/setup-python@v5
-        if: inputs.canciones != 'comprobar'
         with:
           python-version: "3.11"
       - name: Dependencias
-        if: inputs.canciones != 'comprobar'
         run: |
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends ffmpeg
           pip install --extra-index-url https://download.pytorch.org/whl/cpu -r addons/kalena_letras/requirements.txt
       - name: Modelos publicados (int8)
-        if: inputs.canciones != 'comprobar'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download modelos-movil-v1-int8 -R RubenGB99/kalena-addons -D modelos
       - name: Medir
-        if: inputs.canciones != 'comprobar'
         env:
           JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
-          CANCIONES: ${{ inputs.canciones }}
+          CANCION: ${{ matrix.cancion }}
           COMPARAR: ${{ inputs.comparar }}
+          UMBRAL: ${{ inputs.umbral }}
         run: |
-          python e2e/ia_canciones.py modelos addons "$CANCIONES" "IA actual" cache | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p resultados
+          python e2e/ia_canciones.py modelos addons "$CANCION" "IA actual" cache resultados/actual.json | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$COMPARAR" = "true" ]; then
-            python e2e/ia_canciones.py modelos addons-antes "$CANCIONES" "IA anterior" cache | tee -a "$GITHUB_STEP_SUMMARY"
+            python e2e/ia_canciones.py modelos addons-antes "$CANCION" "IA anterior" cache resultados/anterior.json | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           rm -rf cache
+      - name: Resultados (solo cifras)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-${{ strategy.job-index }}
+          path: resultados/
+          retention-days: 30

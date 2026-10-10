@@ -179,6 +179,8 @@ data class AppSettings(
     val dynamicBackground: Boolean = true,
     /** Animated covers (animated WebP / GIF in Jellyfin) move on the big covers. */
     val animatedCovers: Boolean = true,
+    /** Favourites shown (hearts, Home's section and mix, Library's filter…); off hides them, keeping them in Jellyfin. */
+    val favorites: Boolean = true,
     /** Years whose Kalena Recap was seen to the end (the Home icon's cover is no longer blurred). */
     val recapSeen: Set<Int> = emptySet(),
     /** The year's playlist already created from the Recap (year → playlist id), so it is made once. */
@@ -236,6 +238,11 @@ data class AppSettings(
     /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
     val lyricsKaraoke: Boolean = true,
     val externalLyrics: Boolean = false,
+    /**
+     * «Buscar letra y tiempos» in the editor also asks LiriQo (an unofficial service that gathers
+     * Apple Music, KuGou, QQ Music…; title, artist and length are sent). Off by default.
+     */
+    val liriqoLyrics: Boolean = false,
     /** Keep lyrics on the device once loaded, so they can be read without connection. */
     val lyricsCacheEnabled: Boolean = true,
     /** Save the lyrics (from Jellyfin) of each song that plays, even if the lyrics view is not opened. */

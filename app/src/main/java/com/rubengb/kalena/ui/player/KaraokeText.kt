@@ -123,16 +123,18 @@ fun KaraokeText(
 
 /** 0..1: how much a long-held word is being emphasised at [now] (0 for ordinary words). */
 private fun heldAmount(w: KaraokeWord, now: Long): Float {
-    if (!w.endKnown || now < w.startMs) return 0f
-    val dur = (w.endMs - w.startMs).toFloat()
+    // A real end, or the glow a line's last word keeps until the next line (it fills sooner).
+    val end = if (w.endKnown) w.endMs else w.glowUntilMs ?: return 0f
+    if (now < w.startMs) return 0f
+    val dur = (end - w.startMs).toFloat()
     val chars = (w.endChar - w.startChar).coerceAtLeast(1)
     // Long in absolute terms and slow per letter: a sustained note, not just a long word.
     val strength = ((dur - 700f) / 600f).coerceIn(0f, 1f) * ((dur / chars - 120f) / 180f).coerceIn(0f, 1f)
     if (strength <= 0f) return 0f
-    val envelope = if (now <= w.endMs) {
+    val envelope = if (now <= end) {
         easeOut(((now - w.startMs) / (0.4f * dur)).coerceIn(0f, 1f))
     } else {
-        1f - easeOut(((now - w.endMs) / 450f).coerceIn(0f, 1f))
+        1f - easeOut(((now - end) / 450f).coerceIn(0f, 1f))
     }
     return strength * envelope
 }

@@ -21,6 +21,16 @@ class OnnxAiModels(
     private var separation: Pair<String, OrtSession>? = null
     private var alignment: OrtSession? = null
 
+    /** Time spent loading models so far (measured only; see [AiTimings]). */
+    @Volatile
+    var loadMs: Long = 0L
+        private set
+
+    private fun load(file: String): OrtSession {
+        val t = System.nanoTime()
+        return env.createSession(store.file(file).absolutePath, options()).also { loadMs += (System.nanoTime() - t) / 1_000_000 }
+    }
+
     override val karaoke: SeparationSpec get() = manifest.karaoke
     override val vocals: SeparationSpec get() = manifest.vocals
     override val classes: Int get() = manifest.classes
@@ -43,7 +53,7 @@ class OnnxAiModels(
     private fun separationSession(file: String): OrtSession {
         separation?.let { (name, s) -> if (name == file) return s else s.close() }
         separation = null
-        val s = env.createSession(store.file(file).absolutePath, options())
+        val s = load(file)
         separation = file to s
         return s
     }
@@ -69,7 +79,7 @@ class OnnxAiModels(
     override fun vocalsNetwork(): MaskNetwork = maskNetwork(manifest.vocalsFile, manifest.vocals)
 
     override fun alignmentNetwork(): AlignmentNetwork {
-        val session = alignment ?: env.createSession(store.file(manifest.alignmentFile).absolutePath, options()).also { alignment = it }
+        val session = alignment ?: load(manifest.alignmentFile).also { alignment = it }
         return AlignmentNetwork { audio ->
             cooling?.waitIfHot(checkCancelled)
             OnnxTensor.createTensor(env, FloatBuffer.wrap(audio), longArrayOf(1, audio.size.toLong())).use { input ->

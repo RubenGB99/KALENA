@@ -76,6 +76,7 @@ fun SonoraRoot(
             glassIntensity = GLASS_INTENSITY,
             dynamicBackground = settings.dynamicBackground,
             animatedCovers = settings.animatedCovers,
+            favorites = settings.favorites,
             reduceMotion = settings.reduceMotion || systemReduceMotion,
             playlistNames = settings.playlistNames,
         ),

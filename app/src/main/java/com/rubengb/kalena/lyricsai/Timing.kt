@@ -24,7 +24,15 @@ class Voice(var name: String, val emissions: FloatArray, val classes: Int, val f
  *   it was.
  */
 object Timing {
+    /**
+     * Provisional (0.30, the value used until 2.11): not to be changed until precision and coverage
+     * are measured with several reference songs. Kept apart for lyrics with and without line times
+     * so each can be measured on its own.
+     */
     const val MIN_LINE_CONFIDENCE = 0.30
+    const val MIN_LINE_CONFIDENCE_SYNCED = 0.30
+    /** Below this, a line is also tried on the full voice (lead + backing) and counts as unclear. */
+    const val FULL_VOICE_BELOW = 0.45
     const val MIN_BACKING_CONFIDENCE = 0.35
     const val MIN_BACKING_WORD_CONFIDENCE = 0.5
     const val BACKING_ENERGY_RANGE_DB = 25.0
@@ -175,7 +183,7 @@ object Timing {
             var used = lead.name
             var res = alignWords(lead, line.leadWords, ids, a, b, before, after)
             var conf = res?.confidence ?: 0.0
-            if (conf < MIN_LINE_CONFIDENCE + 0.15) {
+            if (conf < FULL_VOICE_BELOW) {
                 val fv = fullVoice()
                 if (fv != null) {
                     val alt = alignWords(fv, line.leadWords, ids, a, b, before, after)
@@ -188,7 +196,7 @@ object Timing {
                 }
             }
             val voice = if (used == lead.name) lead else fullVoice!!
-            var ok = res != null && conf >= MIN_LINE_CONFIDENCE
+            var ok = res != null && conf >= (if (synced) MIN_LINE_CONFIDENCE_SYNCED else MIN_LINE_CONFIDENCE)
             var reason: String? = if (ok) null else if (res == null) "no encaja en su trozo de audio" else "confianza baja"
             if (ok && synced && line.startMs != null) {
                 val first = res!!.pairs[0].second.startMs

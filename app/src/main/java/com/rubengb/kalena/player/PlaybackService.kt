@@ -95,7 +95,7 @@ class PlaybackService : MediaLibraryService() {
         player = container.playerFactory.createMain(floatOutput)
         mixer = VolumeMixer(player)
         persistence = container.queuePersistence
-        browseTree = BrowseTree(container.library)
+        browseTree = BrowseTree(container.library) { container.settings.current.favorites }
         equalizer = EqualizerController(container.playerState)
         inspector = AudioOutputInspector(this, container.playerState)
         container.playerState.updateDiagnostics { it.copy(floatOutput = floatOutput) }
@@ -188,9 +188,16 @@ class PlaybackService : MediaLibraryService() {
                     bitPerfectNoticeShown = true
                     container.playerState.notify("El modo bit-perfect se aplicará la próxima vez que se inicie la reproducción.")
                 }
+                if (s.favorites != favoritesShown) {
+                    favoritesShown = s.favorites
+                    updateFavoriteButton()
+                }
             }
         }
     }
+
+    /** «Favoritos» on: the heart in the notification and on the lock screen. */
+    private var favoritesShown = true
 
     /** Remembers the device's equalizer capabilities so Settings can show them without playback. */
     private fun observeEqualizerCapabilities() {
@@ -343,6 +350,10 @@ class PlaybackService : MediaLibraryService() {
     // Notification favourite button
 
     private fun updateFavoriteButton() {
+        if (!container.settings.current.favorites) {
+            session.setCustomLayout(ImmutableList.of())
+            return
+        }
         val song = MediaItems.song(player.currentMediaItem)
         val favorite = song?.let { container.favorites.isFavorite(it.id, it.isFavorite) } ?: false
         val button = CommandButton.Builder()

@@ -295,8 +295,12 @@ class PlayerConnection(
      * Plays [songs] starting at [startIndex]. With [shuffle], a random song starts and shuffle
      * mode is enabled (the service puts the starting song first in the shuffle order).
      */
+    /** Told when something starts playing from a context (a playlist, an album…). */
+    var onPlayContext: ((PlaybackContext) -> Unit)? = null
+
     fun play(songs: List<Song>, startIndex: Int = 0, context: PlaybackContext, shuffle: Boolean = false, startPositionMs: Long = 0L) {
         if (songs.isEmpty()) return
+        onPlayContext?.invoke(context)
         remoteOrNull()?.let { it.play(songs, startIndex, shuffle, startPositionMs); return }
         withController { c ->
             val items = songs.map { MediaItems.fromSong(it, context) }

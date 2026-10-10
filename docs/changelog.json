@@ -1,6 +1,184 @@
 {
   "versions": [
     {
+      "version": "2.13.5",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Karaoke: vuelve el brillo de la última palabra de cada línea. Se ilumina al ritmo de la canción y luego brilla mientras dura la línea, como una nota sostenida"
+        }
+      ]
+    },
+    {
+      "version": "2.13.4",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Editar canción: otro intento para que no se corte por abajo en algunos móviles. Ahora el editor mide qué parte de su ventana se ve de verdad en la pantalla y se ajusta a ella"
+        }
+      ]
+    },
+    {
+      "version": "2.13.3",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Karaoke: ahora sí, la última palabra de cada línea se canta a su ritmo. Jellyfin decía que acababa justo cuando empieza la línea siguiente y Kalena se lo creía; si la letra guarda el final real de la palabra (como las de Apple Music que trae «Buscar letra y tiempos»), se respeta"
+        }
+      ]
+    },
+    {
+      "version": "2.13.2",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Reproductor: el título de la canción vuelve a la letra normal de la app; la fuente de Kalena se queda en los títulos de las pantallas"
+        }
+      ]
+    },
+    {
+      "version": "2.13.1",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Editar canción ya no se corta por abajo en algunos móviles (como el Galaxy S26): se ven enteros los botones de «Escribir» y el reproductor de «Revisar»"
+        },
+        {
+          "type": "corrección",
+          "text": "Karaoke: la última palabra de cada línea ya no se ilumina despacio, letra a letra, hasta la línea siguiente; se canta al ritmo del resto de la línea"
+        }
+      ]
+    },
+    {
+      "version": "2.13.0",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Buscar letra y tiempos: en Editar → Letra, Kalena busca varias versiones de la letra con sus tiempos y te dice cómo es cada una (palabra a palabra, por línea, solo texto o con palabras estimadas, que salen aparte como menos fiables) y de dónde viene. Puedes compararlas línea a línea y elegir. «Usar solo los tiempos» pone los tiempos en tu letra sin cambiarle ni una letra; las líneas que no encajan sin dudas se quedan sin tiempo. Nada se guarda en Jellyfin hasta que pulses «Guardar»"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Letras → «Buscar también en LiriQo» (desactivado de serie): añade a la búsqueda las letras de Apple Music, KuGou, QQ Music y otras fuentes que reúne LiriQo, un servicio no oficial. Solo se envían título, artista y duración, y solo cuando buscas"
+        },
+        {
+          "type": "mejora",
+          "text": "Si un servicio de letras falla o recibe demasiadas peticiones, se dice así, con un botón para reintentar: ya no parece que la canción no tenga letra"
+        }
+      ]
+    },
+    {
+      "version": "2.12.4",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Preparación de «Buscar letra y tiempos» en Editar → Letra, que llegará en la próxima versión: Kalena ya sabe buscar varias versiones de una letra, distinguir los tiempos reales de los estimados y poner los tiempos en tu letra sin cambiarle ni una letra. Todavía no se ve nada nuevo y LRCLIB funciona exactamente igual que antes"
+        }
+      ]
+    },
+    {
+      "version": "2.12.3",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Sincronizar palabras con IA: al terminar, «Detalles» muestra cuánto ha tardado cada parte en tu móvil (leer la canción, separar la voz, colocar las palabras, repasar coros y líneas dudosas), cuánto ha descansado por calor o batería y la memoria usada, con un botón para copiarlo. Sirve para medir mejoras con la misma canción y el mismo móvil; la IA hace exactamente lo mismo que antes"
+        }
+      ]
+    },
+    {
+      "version": "2.12.2",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Karaoke para toda la biblioteca: ahora solo añade letra a las canciones que no tienen ninguna (las que ya tienen letra no se tocan nunca) y comprueba que los tiempos de LRCLIB son válidos antes de guardarlos. La IA ya no guarda nada sola: deja los tiempos palabra a palabra pendientes de revisar en Editar → Letra, donde se aplican o se descartan"
+        },
+        {
+          "type": "mejora",
+          "text": "Editar letra: un resultado de la IA pendiente dice si lo preparó «Karaoke para toda la biblioteca» y avisa si la letra ha cambiado desde entonces, antes de aplicarlo"
+        },
+        {
+          "type": "cambio",
+          "text": "La IA vuelve a su límite de seguridad anterior (0,30) hasta medirlo con varias canciones"
+        }
+      ]
+    },
+    {
+      "version": "2.12.1",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Editar letra: pegar una letra con tiempos copiada de una web (LRC, «[00:12.50]Primera línea») vuelve a estar a la vista. Se explica en «Escribir», al pegarla confirma cuántas líneas traen tiempo y el botón lleva directamente a «Revisar», sin volver a sincronizarla"
+        }
+      ]
+    },
+    {
+      "version": "2.12.0",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Karaoke para toda la biblioteca (Ajustes → Letras): sin ir canción por canción, Kalena busca en LRCLIB la letra sincronizada de cada canción que no la tenga y la guarda en Jellyfin, así que el karaoke funciona al momento en todos tus dispositivos. Después, si quieres, la IA las va pasando a palabra a palabra mientras el móvil carga con Wi-Fi, las más escuchadas primero; lo que no tiene claro se queda por líneas. Las canciones nuevas se miran cada día"
+        },
+        {
+          "type": "mejora",
+          "text": "El karaoke de las letras por líneas avanza por sílabas (no por letras) y hace una pausa en las comas: se parece mucho más a cómo se canta"
+        },
+        {
+          "type": "mejora",
+          "text": "La IA coloca muchas más líneas: su límite de seguridad se ha ajustado midiendo con una canción real. Con tiempos de línea pasa a colocar 22 de 53 líneas (antes, entre 0 y 6) con el 88 % de las palabras a menos de 0,15 s"
+        }
+      ]
+    },
+    {
+      "version": "2.11.0",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Orden de las playlists: en «Visualización · Playlists» eliges ordenarlas por nombre (A-Z o Z-A), última escuchada, fecha de creación, número de canciones o «Personalizado», que se coloca a mano manteniendo pulsada una playlist y arrastrándola. Se guarda en tu cuenta de Jellyfin, así que es el mismo en el móvil, la tablet y el coche"
+        },
+        {
+          "type": "novedad",
+          "text": "Opción para desactivar Favoritos (Ajustes → Apariencia): oculta el corazón, la sección de favoritos de Inicio, «Tus favoritas al azar», el filtro de la Biblioteca y el corazón de la notificación. Tus favoritos siguen guardados y vuelven al encenderlo"
+        },
+        {
+          "type": "novedad",
+          "text": "La fuente KalenaZuneki en los títulos: cabeceras de pantalla, títulos de sección y el título de la canción en el reproductor (si tiene letras que la fuente no trae, se queda con la de siempre)"
+        },
+        {
+          "type": "mejora",
+          "text": "Portadas animadas: ahora se mueven también en la cuadrícula de Álbumes de la Biblioteca (quietas al hacer scroll o con el ahorro de batería); la ficha de la canción pasa a verse fija"
+        },
+        {
+          "type": "mejora",
+          "text": "Identificar canción: la nota del botón central es más grande y, en el móvil, «Abrir en Spotify» pasa al menú de tres puntos para que el título de cada canción identificada quepa (hasta en dos líneas)"
+        }
+      ]
+    },
+    {
+      "version": "2.10.1",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "correccion",
+          "text": "Editar canción: en algunos móviles la parte de abajo salía cortada (el reproductor de «Revisar»). Ahora ocupa la pantalla entera y respeta las barras del sistema"
+        },
+        {
+          "type": "correccion",
+          "text": "Reproductor: la etiqueta de calidad (FLAC, Hi-Res, Dolby Atmos…) ya no se mueve cada segundo al cambiar los tiempos de al lado"
+        }
+      ]
+    },
+    {
       "version": "2.10.0",
       "date": "2026-10-09",
       "changes": [

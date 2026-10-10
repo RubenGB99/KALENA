@@ -329,7 +329,7 @@ class LibraryRepository(
 
     private suspend fun playlistDtos(limit: Int): List<BaseItemDto> = api.items(
         query().types(ItemQuery.PLAYLIST).recursive().mediaTypes("Audio")
-            .fields(ItemQuery.F_CHILD_COUNT, ItemQuery.F_CUMULATIVE_RUNTIME, ItemQuery.F_CAN_DELETE)
+            .fields(ItemQuery.F_CHILD_COUNT, ItemQuery.F_CUMULATIVE_RUNTIME, ItemQuery.F_CAN_DELETE, ItemQuery.F_DATE_CREATED)
             .sort(ItemQuery.SORT_NAME).limit(limit).images().build()
     ).items
 
@@ -518,6 +518,11 @@ class LibraryRepository(
         else songListQuery(sort, filter).page(startIndex, MAX_QUEUE)
         return api.items(q.build()).items.map { it.toSong() }
     }
+
+    /** A page of every song, the most played first («Letras para toda la biblioteca»). */
+    suspend fun songsByPlays(startIndex: Int, limit: Int): List<Song> =
+        api.items(songQuery().sort(ItemQuery.PLAY_COUNT, ItemQuery.SORT_NAME, descending = true).page(startIndex, limit).build())
+            .items.map { it.toSong() }
 
     suspend fun favoriteSongs(shuffle: Boolean): List<Song> {
         val q = songQuery().favoritesOnly().limit(MAX_QUEUE)

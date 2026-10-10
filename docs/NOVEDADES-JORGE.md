@@ -6,6 +6,80 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.13.5 — Vuelve el brillo
+- **Karaoke:** la última palabra de cada línea vuelve a brillar mientras dura la línea, pero se
+  ilumina al ritmo de la canción.
+
+### 2.13.4 — Editor sin cortes (otro intento)
+- **Editar canción:** el editor se ajusta a la parte de la pantalla que se ve de verdad, para que no
+  se corte por abajo en algunos móviles.
+
+### 2.13.3 — Karaoke: la última palabra, bien
+- **Karaoke:** ahora sí, la última palabra de cada línea va al ritmo de la canción. El fallo venía
+  de Jellyfin, que daba por hecho que la última palabra duraba hasta la línea siguiente.
+
+### 2.13.2 — Título del reproductor
+- **Reproductor:** el título de la canción vuelve a la letra normal de la app. Tu fuente sigue en los
+  títulos de las pantallas (Rubén lo prefiere así).
+
+### 2.13.1 — Arreglos del editor y del karaoke
+- **Editar canción** ya no se corta por abajo en algunos móviles.
+- **Karaoke:** la última palabra de cada línea se ilumina al ritmo de la canción, no despacio hasta
+  la línea siguiente.
+
+### 2.13.0 — Buscar letra y tiempos
+- **Buscar letra y tiempos:** en Editar → Letra hay un botón nuevo que busca varias versiones de la
+  letra con sus tiempos. Cada una dice de dónde viene y cómo es: palabra a palabra (karaoke), por
+  línea, solo texto o con palabras estimadas (estas salen aparte, como menos fiables). Se pueden
+  comparar y eliges tú. Tu letra no cambia ni una letra; solo se le ponen los tiempos. No se guarda
+  nada hasta pulsar «Guardar».
+- **LiriQo (opcional):** en Ajustes → Letras se puede activar para buscar también letras de Apple
+  Music, KuGou y otras fuentes. Viene apagado. Solo envía título, artista y duración.
+- **Errores claros:** si un servicio de letras falla, se dice y se puede reintentar.
+
+### 2.12.4 — Preparando la búsqueda de letras con tiempos
+- **Por dentro:** Kalena ya sabe buscar varias versiones de una letra con sus tiempos, distinguir los
+  tiempos de verdad de los calculados y ponerlos en tu letra sin cambiarle nada. Se verá en la
+  próxima versión, en Editar → Letra. De momento no cambia nada de lo que ves.
+
+### 2.12.3 — Medir cuánto tarda la IA
+- **Detalles de la IA:** al terminar de sincronizar con la IA, «Detalles» dice cuánto ha tardado
+  cada parte en tu móvil, para poder comparar cuando la hagamos más rápida.
+
+### 2.12.2 — Karaoke para toda la biblioteca, más prudente
+- **Solo canciones sin letra:** las que ya tienen letra no se tocan nunca, y antes de guardar una
+  letra de LRCLIB se comprueba que sus tiempos tienen sentido.
+- **La IA ya no guarda sola:** deja los tiempos palabra a palabra preparados en «Editar → Letra»,
+  y tú decides si aplicarlos o descartarlos. Si la letra cambió mientras tanto, te avisa.
+
+### 2.12.1 — Pegar letras con tiempos
+- **Editar letra:** si pegas una letra con tiempos copiada de una web («[00:12.50]Primera línea»),
+  Kalena te confirma que la ha entendido y te lleva directo a «Revisar», sin volver a sincronizarla.
+
+### 2.12.0 — Karaoke en todas las canciones
+- **Karaoke para toda la biblioteca:** en Ajustes → Letras, «Empezar». Kalena busca la letra
+  sincronizada de cada canción que no la tenga y la guarda en Jellyfin: el karaoke funciona al
+  momento en todos los dispositivos, sin ir una a una.
+- **Palabra a palabra con la IA:** si lo dejas activado, la IA va pasando las canciones a palabra a
+  palabra mientras el móvil carga con Wi-Fi, las más escuchadas primero.
+- **Karaoke más natural:** en las letras por líneas avanza por sílabas y hace una pausa en las comas.
+- **La IA coloca muchas más líneas** que antes, con la misma precisión.
+
+### 2.11.0 — Lo de tu nota del 9 de octubre
+- **Orden de las playlists:** en «Visualización · Playlists» eliges el orden (nombre, última
+  escuchada, creación, número de canciones o personalizado arrastrando). Se guarda en Jellyfin, así
+  que es el mismo en el móvil, la tablet y el coche.
+- **Desactivar Favoritos:** un interruptor en Ajustes → Apariencia que oculta todo lo de favoritos
+  sin borrarlos.
+- **Tu fuente KalenaZuneki** en los títulos y en el nombre de la canción del reproductor.
+- **Portadas animadas** en la cuadrícula de Álbumes, la cabecera del álbum y el reproductor.
+- **Identificar:** la nota del botón es más grande y, en el móvil, Spotify pasa al menú para que se
+  lean los títulos.
+
+### 2.10.1 — Dos arreglos
+- **Editar canción:** la parte de abajo ya no sale cortada en algunos móviles.
+- **Reproductor:** la etiqueta de calidad ya no se mueve cada segundo.
+
 ### 2.10.0 — Editar la letra, mucho más fácil
 - **Tres pasos:** primero escribes la letra (solo el texto), luego la sincronizas y al final la
   revisas.

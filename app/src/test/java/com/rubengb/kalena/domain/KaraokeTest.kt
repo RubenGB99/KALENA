@@ -60,7 +60,38 @@ class KaraokeTest {
         val lyrics = Lyrics(listOf(line, LyricLine("Fin", 9_000, emptyList())), LyricsSync.WORD, "LRC")
         val words = lyrics.karaokeWords(0)
         assertTrue("ends where the next word starts", words[0].endKnown)
-        assertFalse("runs until the next line: a guess", words[1].endKnown)
+        assertFalse("its end is a guess", words[1].endKnown)
+        // Sung at the pace of the line (500 ms for «Hola»: 125 ms per letter), not until the next line at 9 s.
+        assertEquals(1_500L + 5 * 125L, words[1].endMs)
+    }
+
+    @Test
+    fun jellyfinsMadeUpEndOfTheLastWordIsNotTakenAsReal() {
+        // Jellyfin ends the last word where the next line starts when the lyric does not say it.
+        val made = LyricLine("Hola mundo", 1_000, listOf(LyricCue(0, 4, 1_000, 1_500), LyricCue(5, 10, 1_500, 9_000)))
+        val words = Lyrics(listOf(made, LyricLine("Fin", 9_000, emptyList())), LyricsSync.WORD, "Jellyfin").karaokeWords(0)
+        assertFalse("its end is a guess", words[1].endKnown)
+        assertEquals(1_500L + 5 * 125L, words[1].endMs)
+        // It fills at the line's pace but keeps the glow of a held note until the next line.
+        assertEquals(9_000L, words[1].glowUntilMs)
+        // A real end written in the lyric (anything but the next line's start) is kept.
+        val real = LyricLine("Hola mundo", 1_000, listOf(LyricCue(0, 4, 1_000, 1_500), LyricCue(5, 10, 1_500, 4_200)))
+        val kept = Lyrics(listOf(real, LyricLine("Fin", 9_000, emptyList())), LyricsSync.WORD, "Jellyfin").karaokeWords(0)
+        assertTrue(kept[1].endKnown)
+        assertEquals(4_200L, kept[1].endMs)
+        assertEquals("a real end needs no other glow", null, kept[1].glowUntilMs)
+    }
+
+    @Test
+    fun lastWordIsNeverStretchedOverAPauseNorPastTheNextLine() {
+        // A slow line (0,5 s per letter): the long last word would take 7 s at that pace.
+        val cues = listOf(LyricCue(0, 3, 1_000, null), LyricCue(4, 18, 2_500, null))
+        val slow = Lyrics(listOf(LyricLine("muy largaaaaaaaaaa", 1_000, cues), LyricLine("Fin", 30_000, emptyList())), LyricsSync.WORD, "LRC")
+        assertEquals("at most 1,2 s", 2_500L + 1_200L, slow.karaokeWords(0)[1].endMs)
+        val soon = Lyrics(listOf(LyricLine("muy largaaaaaaaaaa", 1_000, cues), LyricLine("Fin", 2_900, emptyList())), LyricsSync.WORD, "LRC")
+        assertEquals("never past the next line", 2_900L, soon.karaokeWords(0)[1].endMs)
+        val alone = Lyrics(listOf(LyricLine("Hola", 1_000, listOf(LyricCue(0, 4, 1_000, null))), LyricLine("Fin", 9_000, emptyList())), LyricsSync.WORD, "LRC")
+        assertEquals("one word: 80 ms per letter, at least 0,25 s", 1_000L + 320L, alone.karaokeWords(0)[0].endMs)
     }
 
     @Test
@@ -86,6 +117,25 @@ class KaraokeTest {
         assertEquals(null, Lyrics.gapAt(gaps, 14_500))
         // Line sync gives no word end: no pause is guessed between two lines.
         assertTrue(Lyrics(lyrics.lines.filter { it.text.isNotBlank() }, LyricsSync.LINE, "LRC").gaps().none { it.beforeLine > 0 })
+    }
+
+    @Test
+    fun estimatedWordsFollowSyllablesAndBreatheAtCommas() {
+        assertEquals(2, Lyrics.syllables("canción"))
+        assertEquals(1, Lyrics.syllables("tres"))
+        assertEquals(1, Lyrics.syllables("mmm"))
+        assertEquals(4, Lyrics.syllables("corazones,"))
+        val lyrics = Lyrics(
+            listOf(LyricLine("a corazones, ya", 0, emptyList()), LyricLine("fin", 10_000, emptyList())),
+            LyricsSync.LINE,
+            "LRCLIB",
+        )
+        val (a, corazones, ya) = lyrics.karaokeWords(0)
+        // Four syllables take longer than one, whatever the letters.
+        assertTrue(corazones.endMs - corazones.startMs > 3 * (a.endMs - a.startMs))
+        // A breath after the comma: "ya" does not start right where "corazones," ends.
+        assertTrue(ya.startMs - corazones.endMs > 100)
+        assertEquals(a.endMs, corazones.startMs)
     }
 
     @Test

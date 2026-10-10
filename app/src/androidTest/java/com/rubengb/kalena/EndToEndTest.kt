@@ -465,6 +465,16 @@ class EndToEndTest {
             compose.onAllNodesWithText("Letras")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Guardar letras en el dispositivo").fetchSemanticsNodes().isNotEmpty() }
             screenshot("13_settings_lyrics")
+            // «Karaoke para toda la biblioteca»: the card, and how it looks once started.
+            compose.onNodeWithTag("library_lyrics").performScrollTo()
+            screenshot("13c_library_lyrics")
+            compose.onNodeWithTag("library_lyrics_start").performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("library_lyrics_status").fetchSemanticsNodes().isNotEmpty() }
+            Thread.sleep(4_000)
+            compose.onNodeWithTag("library_lyrics").performScrollTo()
+            screenshot("13c2_library_lyrics_running")
+            Log.i("SonoraE2E", "library lyrics: ${container.libraryLyrics.data.value.summary()}")
+            compose.onNodeWithTag("library_lyrics_stop").performScrollTo().performClick()
             compose.onNodeWithText("Modelos de IA en el móvil").performScrollTo()
             screenshot("13d_settings_ai")
         }

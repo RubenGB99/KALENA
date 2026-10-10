@@ -415,6 +415,18 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 container.lyrics.invalidate()
                             },
                         )
+                        SettingSwitch(
+                            "Buscar también en LiriQo",
+                            "Solo en Editar → Letra → «Buscar letra y tiempos», cuando lo pidas. LiriQo es un servicio no oficial de un " +
+                                "particular que reúne letras de Apple Music, KuGou, QQ Music y otras fuentes, cada una con sus propias " +
+                                "condiciones, y puede dejar de funcionar. Se envían título, artista y duración de la canción; nada más " +
+                                "(ni tu servidor, ni tu usuario, ni el audio).",
+                            s.liriqoLyrics,
+                            { v -> update { it.copy(liriqoLyrics = v) } },
+                        )
+                    }
+                    SettingsGroup("Karaoke para toda la biblioteca") {
+                        LibraryLyricsSetting()
                     }
                     SettingsGroup("Visualización") {
                         LyricsLookSettings(s) { t -> update(t) }
@@ -445,7 +457,14 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
                     Divider()
-                    SettingSwitch("Portadas animadas", "Si la portada de un álbum es animada, se mueve en el reproductor y en las páginas del álbum y de sus canciones; en el resto de sitios, fija. Apagado, siempre fijas.", s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
+                    SettingSwitch(
+                        "Favoritos",
+                        "El corazón, la sección de favoritos de Inicio, «Tus favoritas al azar» y el filtro de la Biblioteca. Apagado se ocultan; tus favoritos siguen guardados en Jellyfin y vuelven al encenderlo.",
+                        s.favorites,
+                        { v -> update { it.copy(favorites = v) } },
+                    )
+                    Divider()
+                    SettingSwitch("Portadas animadas", "Si la portada de un álbum es animada, se mueve en el reproductor, en la página del álbum y en la cuadrícula de Álbumes de la Biblioteca (quieta mientras haces scroll o con el ahorro de batería); en el resto de sitios, fija. Apagado, siempre fijas.", s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
                     Divider()
                     SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios. El logo de Kalena se mantiene siempre.")
                     Divider()

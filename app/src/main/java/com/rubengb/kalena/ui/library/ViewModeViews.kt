@@ -30,6 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +71,10 @@ data class LibItem(
     val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
     /** Artists: initials shown when there is no photo. */
     val monogram: String? = null,
+    /** Albums grid: an animated cover moves (only in the grid modes). */
+    val animate: Boolean = false,
+    /** …but stands still while the grid scrolls. */
+    val paused: Boolean = false,
 )
 
 fun gridCells(config: ViewConfig): GridCells {
@@ -107,7 +113,11 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val spokenTitle = if (titleBelow) Modifier else Modifier.semantics { contentDescription = item.title }
     @Composable
     fun Art(m: Modifier, shape: androidx.compose.ui.graphics.Shape, size: ArtSize = ArtSize.MEDIUM, mark: com.rubengb.kalena.ui.components.CoverMark? = item.mark) {
-        Artwork(item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath, placeholderIcon = item.placeholder, mark = mark, monogram = item.monogram)
+        Artwork(
+            item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath,
+            placeholderIcon = item.placeholder, mark = mark, monogram = item.monogram,
+            animate = item.animate && mode.isGrid, paused = item.paused,
+        )
     }
     @Composable
     fun OfflineMark() {
@@ -243,6 +253,30 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                         onClick = { onChange(section.sanitize(config.copy(mode = mode))) },
                         label = { Text(mode.label) },
                         colors = chipColors,
+                    )
+                }
+            }
+            if (section == ViewSection.PLAYLISTS) {
+                // The order of the list of playlists, the same on every device (kept in Jellyfin).
+                val store = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.playlistOrder
+                val order by store.order.collectAsState()
+                Spacer(Modifier.height(14.dp))
+                Text("Orden", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.rubengb.kalena.data.repository.PlaylistSort.entries.forEach { sort ->
+                        FilterChip(
+                            selected = order.sort == sort,
+                            onClick = { store.setSort(sort) },
+                            label = { Text(sort.label) },
+                            colors = chipColors,
+                        )
+                    }
+                }
+                if (order.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM) {
+                    Text(
+                        "Mantén pulsada una playlist y arrástrala a su sitio. Las nuevas se colocan al final.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Sonora.colors.textTertiary,
                     )
                 }
             }

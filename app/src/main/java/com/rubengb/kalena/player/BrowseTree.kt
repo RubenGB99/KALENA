@@ -16,14 +16,18 @@ import com.rubengb.kalena.domain.model.Song
  * `playlist:<id>`, `album:<id>`, `artist:<id>`. Playable songs inside a folder use
  * `ctx|<folder>|<songId>` so that tapping a song queues the whole folder from that song.
  */
-class BrowseTree(private val library: LibraryRepository) {
+class BrowseTree(
+    private val library: LibraryRepository,
+    /** «Favoritos» on (off: no favourites folder in the car). */
+    private val favorites: () -> Boolean = { true },
+) {
 
     fun root(): MediaItem = folder(ROOT, "Kalena", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
 
     suspend fun children(parentId: String): List<MediaItem> = when {
-        parentId == ROOT -> listOf(
+        parentId == ROOT -> listOfNotNull(
             folder(RECENT, "Escuchado recientemente", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
-            folder(FAVORITES, "Canciones favoritas", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+            folder(FAVORITES, "Canciones favoritas", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED).takeIf { favorites() },
             folder(PLAYLISTS, "Playlists", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS),
             folder(ALBUMS, "Álbumes recientes", MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS),
             folder(ARTISTS, "Artistas", MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),

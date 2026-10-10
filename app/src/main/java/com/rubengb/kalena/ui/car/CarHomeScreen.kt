@@ -26,6 +26,8 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import com.rubengb.kalena.ui.components.reorderable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,11 +76,33 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
     }
     // Created, renamed or deleted playlists show up at once.
     LaunchedEffect(Unit) { container.playlists.changes.collect { reload++ } }
+    // The order chosen for the playlists (the same as on the phone and the tablet).
+    val store = container.playlistOrder
+    val order by store.order.collectAsState()
+    LaunchedEffect(Unit) { store.sync() }
+    val ordered = remember(playlists, order) { playlists?.let(order::apply) }
+    var shown by remember(ordered) { mutableStateOf(ordered) }
+    LaunchedEffect(ordered) { ordered?.let { list -> store.shown(list.map { it.id }) } }
+    val custom = order.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val reorder = com.rubengb.kalena.ui.components.rememberGridReorder(
+        gridState,
+        onMove = { from, to ->
+            shown = shown?.toMutableList()?.apply {
+                val a = indexOfFirst { it.id == from }
+                val b = indexOfFirst { it.id == to }
+                if (a >= 0 && b >= 0) add(b, removeAt(a))
+            }
+        },
+        onEnd = { shown?.let { list -> store.setCustom(list.map { it.id }) } },
+        canMoveOver = { key -> shown?.any { it.id == key } == true },
+    )
+    var sortMenu by remember { mutableStateOf(false) }
 
     // Big cards that fill the screen: as many columns and rows as fit comfortably, sized from
     // the real space left between the header and the mini-player (no large empty areas).
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val list = playlists
+        val list = shown
         val density = LocalDensity.current
         val top = with(density) { WindowInsets.statusBars.getTop(this).toDp() } + HEADER_HEIGHT
         val bottom = contentPadding.calculateBottomPadding() + 8.dp
@@ -91,6 +115,7 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
         rows = rows.coerceAtMost(((count + columns - 1) / columns).coerceAtLeast(1))
         val cardHeight = (usable - GAP * (rows - 1)) / rows
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(columns),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = bottom),
@@ -100,6 +125,24 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
             item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.statusBarsPadding().height(HEADER_HEIGHT - GAP), contentAlignment = Alignment.CenterStart) {
                     SonoraWordmark(Modifier, home = true)
+                    // How the playlists are ordered, with big touch targets for the car.
+                    Box(Modifier.align(Alignment.CenterEnd)) {
+                        androidx.compose.material3.TextButton(
+                            onClick = { sortMenu = true },
+                            modifier = Modifier.height(52.dp),
+                        ) {
+                            Text("Orden: ${order.sort.label}", style = MaterialTheme.typography.titleMedium, color = com.rubengb.kalena.ui.theme.Sonora.colors.accent)
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            com.rubengb.kalena.data.repository.PlaylistSort.entries.forEach { sort ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(sort.label, style = MaterialTheme.typography.titleMedium) },
+                                    onClick = { store.setSort(sort); sortMenu = false },
+                                    modifier = Modifier.height(56.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             }
             when {
@@ -113,7 +156,13 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
                     EmptyState("Sin playlists", "Crea tus playlists en Kalena o en Jellyfin y aparecerán aquí.")
                 }
                 else -> items(list, key = { it.id }) { playlist ->
-                    CarPlaylistCard(playlist, Modifier.height(cardHeight)) { navigator.openPlaylist(playlist.id) }
+                    CarPlaylistCard(
+                        playlist,
+                        Modifier
+                            .height(cardHeight)
+                            .then(if (reorder.dragging == playlist.id) Modifier else Modifier.animateItem())
+                            .reorderable(reorder, playlist.id, enabled = custom),
+                    ) { navigator.openPlaylist(playlist.id) }
                 }
             }
         }
