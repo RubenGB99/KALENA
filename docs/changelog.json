@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.13.2",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Reproductor: el título de la canción vuelve a la letra normal de la app; la fuente de Kalena se queda en los títulos de las pantallas"
+        }
+      ]
+    },
+    {
       "version": "2.13.1",
       "date": "2026-10-10",
       "changes": [

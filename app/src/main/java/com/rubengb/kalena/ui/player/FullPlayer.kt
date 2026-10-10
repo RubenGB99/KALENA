@@ -618,8 +618,8 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                 Column {
                     Text(
                         s.title,
-                        // Jorge's font when the whole title fits it (any other letter: the app's font).
-                        style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineSmall, s.title),
+                        // The app's font: Jorge's is for screen and section titles only (Rubén, 2.13.2).
+                        style = MaterialTheme.typography.headlineSmall,
                         color = Color.White,
                         maxLines = 1,
                         modifier = Modifier

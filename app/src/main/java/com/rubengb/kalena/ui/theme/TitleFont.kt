@@ -7,8 +7,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.rubengb.kalena.R
 
 /**
- * KalenaZuneki, Jorge's font, for titles only: screen headers, section titles and the song title in
- * the player. Its Regular already looks bold. It has 138 characters (Spanish, digits, the usual
+ * KalenaZuneki, Jorge's font, for titles only: screen headers and section titles (not the song title
+ * in the player since 2.13.2). Its Regular already looks bold. It has 138 characters (Spanish, digits, the usual
  * punctuation): a title with any other letter (ö, ç, ß, Japanese…) keeps the app's font as a
  * whole, so two fonts never mix in one title. The logo and the name «Kalena» stay the official
  * pictures.

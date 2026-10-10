@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.13.2 — Título del reproductor
+- **Reproductor:** el título de la canción vuelve a la letra normal de la app. Tu fuente sigue en los
+  títulos de las pantallas (Rubén lo prefiere así).
+
 ### 2.13.1 — Arreglos del editor y del karaoke
 - **Editar canción** ya no se corta por abajo en algunos móviles.
 - **Karaoke:** la última palabra de cada línea se ilumina al ritmo de la canción, no despacio hasta
