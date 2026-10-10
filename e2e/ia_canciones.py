@@ -188,7 +188,14 @@ def respace(line: dict) -> dict:
 
 
 def jellyfin_lyrics(item_id: str) -> list[dict]:
-    return [respace(l) for l in request(f"/Audio/{item_id}/Lyrics").get("Lyrics", [])]
+    """La letra de Jellyfin (vacía si no tiene: Jellyfin responde 404)."""
+    try:
+        payload = request(f"/Audio/{item_id}/Lyrics")
+    except JellyfinError as e:
+        if "404" in str(e):
+            return []
+        raise
+    return [respace(l) for l in payload.get("Lyrics", [])]
 
 
 def lyrics_level(lyric: list[dict]) -> str:
