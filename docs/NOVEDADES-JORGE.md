@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.14.2 — Portadas animadas, ahora sí
+- **Portadas animadas:** en la 2.14.1 algunas se seguían moviendo donde no tocaba (modo Coche,
+  playlists, ficha de la canción, listas). Pasaba con las imágenes animadas pequeñas: Jellyfin las
+  manda tal cual. Ahora solo se mueven en Biblioteca → Álbumes, en la cabecera de un álbum y en la
+  carátula del reproductor (Móvil y Tablet).
+
 ### 2.14.1 — Portadas animadas, donde dijiste
 - **Portadas animadas:** solo se mueven en Biblioteca → Álbumes, en la cabecera de un álbum y en la
   carátula del reproductor (Móvil y Tablet). En el modo Coche, todas fijas.
