@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.13.5",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Karaoke: vuelve el brillo de la última palabra de cada línea. Se ilumina al ritmo de la canción y luego brilla mientras dura la línea, como una nota sostenida"
+        }
+      ]
+    },
+    {
       "version": "2.13.4",
       "date": "2026-10-10",
       "changes": [

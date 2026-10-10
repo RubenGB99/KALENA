@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.13.5 — Vuelve el brillo
+- **Karaoke:** la última palabra de cada línea vuelve a brillar mientras dura la línea, pero se
+  ilumina al ritmo de la canción.
+
 ### 2.13.4 — Editor sin cortes (otro intento)
 - **Editar canción:** el editor se ajusta a la parte de la pantalla que se ve de verdad, para que no
   se corte por abajo en algunos móviles.

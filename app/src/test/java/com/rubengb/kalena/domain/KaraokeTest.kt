@@ -70,13 +70,16 @@ class KaraokeTest {
         // Jellyfin ends the last word where the next line starts when the lyric does not say it.
         val made = LyricLine("Hola mundo", 1_000, listOf(LyricCue(0, 4, 1_000, 1_500), LyricCue(5, 10, 1_500, 9_000)))
         val words = Lyrics(listOf(made, LyricLine("Fin", 9_000, emptyList())), LyricsSync.WORD, "Jellyfin").karaokeWords(0)
-        assertFalse("a guess, not a held note", words[1].endKnown)
+        assertFalse("its end is a guess", words[1].endKnown)
         assertEquals(1_500L + 5 * 125L, words[1].endMs)
+        // It fills at the line's pace but keeps the glow of a held note until the next line.
+        assertEquals(9_000L, words[1].glowUntilMs)
         // A real end written in the lyric (anything but the next line's start) is kept.
         val real = LyricLine("Hola mundo", 1_000, listOf(LyricCue(0, 4, 1_000, 1_500), LyricCue(5, 10, 1_500, 4_200)))
         val kept = Lyrics(listOf(real, LyricLine("Fin", 9_000, emptyList())), LyricsSync.WORD, "Jellyfin").karaokeWords(0)
         assertTrue(kept[1].endKnown)
         assertEquals(4_200L, kept[1].endMs)
+        assertEquals("a real end needs no other glow", null, kept[1].glowUntilMs)
     }
 
     @Test
