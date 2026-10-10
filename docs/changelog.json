@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.14.3",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "En la página de un artista, los álbumes de los que solo tienes algunas canciones (por ejemplo «21» o «19» de Adele) ya no salen en «Singles y EPs». Ahora un disco corto solo cuenta como single o EP si se llama como una de sus canciones o lo dice su título"
+        }
+      ]
+    },
+    {
       "version": "2.14.2",
       "date": "2026-10-10",
       "changes": [

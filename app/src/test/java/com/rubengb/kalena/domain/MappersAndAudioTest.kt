@@ -52,6 +52,12 @@ class MappersAndAudioTest {
         assertEquals(ReleaseKind.SINGLE, album("Hit", 1, 4).releaseKind())
         assertEquals(ReleaseKind.ALBUM, album("Big album", 12, 50).releaseKind())
         assertEquals(ReleaseKind.ALBUM, album("Unknown", null, null).releaseKind())
+        // An album kept only in part is still an album; a single is named after its song.
+        assertEquals(ReleaseKind.ALBUM, album("21", 2, 8).releaseKind(listOf("Rolling in the Deep", "Set Fire to the Rain"), 5))
+        assertEquals(ReleaseKind.ALBUM, album("19", 1, 4).releaseKind(listOf("Make You Feel My Love"), 9))
+        assertEquals(ReleaseKind.SINGLE, album("Easy On Me", 1, 4).releaseKind(listOf("Easy On Me"), 1))
+        assertEquals(ReleaseKind.SINGLE, album("Hello (Remixes)", 2, 9).releaseKind(listOf("Hello - Radio Edit", "Hello (Club Mix)"), 2))
+        assertEquals(ReleaseKind.EP, album("Something EP", 5, 20).releaseKind(listOf("A", "B"), 5))
     }
 
     @Test

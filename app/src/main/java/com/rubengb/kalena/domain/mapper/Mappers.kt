@@ -95,11 +95,17 @@ fun UserDto.toProfile(): UserProfile = UserProfile(
  * Jellyfin has no "release type" field, so singles/EPs are *inferred*: explicit naming first
  * ("… - Single", "(EP)"), then track count / duration. The UI labels this section generically
  * ("Singles y EPs") so an occasional misclassification is harmless.
+ *
+ * The count is of the songs in the library, so an album kept only in part looks short. With its
+ * songs known ([trackTitles], [highestTrack]), a short release only counts as a single or EP when
+ * it is named after one of its songs, and a track number above 6 always means an album.
  */
-fun Album.releaseKind(): ReleaseKind {
+fun Album.releaseKind(trackTitles: Collection<String>? = null, highestTrack: Int? = null): ReleaseKind {
     val t = title.lowercase()
     if (t.endsWith(" - single") || t.endsWith("(single)") || t.endsWith("[single]")) return ReleaseKind.SINGLE
     if (t.endsWith(" - ep") || t.endsWith(" ep") || t.endsWith("(ep)") || t.endsWith("[ep]")) return ReleaseKind.EP
+    if (highestTrack != null && highestTrack > 6) return ReleaseKind.ALBUM
+    if (trackTitles != null && trackTitles.none { releaseName(it) == releaseName(title) }) return ReleaseKind.ALBUM
     val count = songCount ?: return ReleaseKind.ALBUM
     val minutes = (durationMs ?: 0L) / 60_000L
     return when {
@@ -108,3 +114,10 @@ fun Album.releaseKind(): ReleaseKind {
         else -> ReleaseKind.ALBUM
     }
 }
+
+/** A title without its extras («(feat. …)», «[Remix]», « - Radio Edit»), to compare names. */
+private fun releaseName(title: String): String =
+    title.lowercase()
+        .replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ")
+        .substringBefore(" - ")
+        .filter { it.isLetterOrDigit() }
