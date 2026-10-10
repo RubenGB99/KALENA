@@ -69,13 +69,16 @@ fun SonoraRoot(
         } else AccentPalette.KALENA.colors.map { Color(it) }
         else -> settings.palette.colors.map { Color(it) }
     }
+    // Animated covers never move in the car (Jorge, 10-oct): the road comes first.
+    val carMode = settings.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR
     SonoraTheme(
         themeMode = settings.theme,
         visual = VisualPrefs(
             // The glass look is decided by the design and the theme (no user setting).
             glassIntensity = GLASS_INTENSITY,
             dynamicBackground = settings.dynamicBackground,
-            animatedCovers = settings.animatedCovers,
+            animatedCovers = settings.animatedCovers && !carMode,
             favorites = settings.favorites,
             reduceMotion = settings.reduceMotion || systemReduceMotion,
             playlistNames = settings.playlistNames,
