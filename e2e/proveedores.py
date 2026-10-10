@@ -11,9 +11,12 @@ Si la canción tiene letra en Jellyfin, compara el texto y, si tiene tiempos por
 
     python3 e2e/proveedores.py "Título - Artista; …"
     python3 e2e/proveedores.py "azar:45"          (cobertura con 45 canciones al azar de la biblioteca)
+    python3 e2e/proveedores.py "validar:Título=Apple Music; Título=KuGou; …"
+                                                  (cinco líneas por canción con sus tiempos, para escucharlas)
 
 Solo se envían a los proveedores título, artista y duración. No se guarda ni se imprime la letra:
-solo cifras. La dirección y la clave de Jellyfin llegan por el entorno y nunca se escriben.
+solo cifras (en «validar:», además, unas pocas palabras de las líneas que hay que escuchar). La
+dirección y la clave de Jellyfin llegan por el entorno y nunca se escriben.
 """
 from __future__ import annotations
 
@@ -553,6 +556,173 @@ def coverage(n: int, seed: int) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- Validación a mano de las fuentes
+
+VALIDATED_SOURCES = ("Apple Music", "KuGou", "QQ Music")
+EXCERPT_WORDS = 4
+
+
+def ms_text(ms: int) -> str:
+    return f"{ms // 60000}:{ms // 1000 % 60:02d}.{ms % 1000 // 10:02d}"
+
+
+def excerpt(text: str) -> str:
+    """Unas pocas palabras para reconocer la línea; nunca la letra entera."""
+    words = text.split()
+    return "«" + " ".join(words[:EXCERPT_WORDS]) + (" …»" if len(words) > EXCERPT_WORDS else "»")
+
+
+def word_groups(line: dict) -> list[list[dict]]:
+    """Las piezas con tiempo agrupadas por palabra de la línea. Cada pieza se busca en el texto de la
+    línea, en orden, y pertenece a la palabra donde cae: sirve igual si los espacios van al final de
+    la pieza, al principio o en ninguna (las sílabas de una palabra son varias piezas)."""
+    text = line["text"]
+    groups: dict[int, list[dict]] = {}
+    pos = 0
+    for piece in line["words"]:
+        bit = piece["text"].strip()
+        if piece["start"] is None or not bit:
+            continue
+        at = text.find(bit, pos)
+        if at < 0:
+            return []  # el texto de las piezas no es el de la línea: no se adivina
+        groups.setdefault(len(text[:at].split()) - (0 if at == 0 or text[at - 1].isspace() else 1), []).append(piece)
+        pos = at + len(bit)
+    return [groups[k] for k in sorted(groups)]
+
+
+def to_listen(line: dict) -> str:
+    """Qué escuchar dentro de la línea: dos palabras (la segunda y la última) o, si la fuente trae
+    sílabas, dos sílabas de una palabra partida en varias piezas."""
+    groups = word_groups(line)
+    split = [g for g in groups if len(g) >= 2]
+    if split:
+        g = split[0]
+        word = "".join(p["text"].strip() for p in g)
+        return (f"sílabas de «{word}»: «{g[0]['text'].strip()}» {ms_text(g[0]['start'])} · "
+                f"«{g[1]['text'].strip()}» {ms_text(g[1]['start'])} (en Jellyfin se guardaría solo {ms_text(g[0]['start'])}, la palabra)")
+    picks = [groups[1], groups[-1]] if len(groups) >= 3 else groups[1:2] or groups[:1]
+    return " · ".join(f"«{''.join(p['text'].strip() for p in g)}» {ms_text(g[0]['start'])}" for g in picks) or "sin palabras con tiempo"
+
+
+def matched_starts(lines: list[dict], other: list[dict]) -> dict[int, int]:
+    """Índice de línea → comienzo de la misma línea (mismo texto, en orden) en otra fuente."""
+    a = [simple(l["text"]) for l in lines]
+    b = [simple(l["text"]) for l in other]
+    return {i: other[j]["start"] for i, j in lcs_pairs(a, b) if a[i] and other[j]["start"] is not None}
+
+
+def pick_lines(lines: list[dict], others: dict[str, dict[int, int]]) -> list[tuple[int, str]]:
+    """Cinco líneas que dicen algo: la primera cantada (¿va toda desplazada?), una del medio, la
+    primera tras la pausa más larga, la que más difiere de las otras fuentes y la última."""
+    timed = [i for i, l in enumerate(lines) if l["start"] is not None and l["text"].strip()]
+    if not timed:
+        return []
+    chosen: list[tuple[int, str]] = []
+
+    def add(i: int | None, why: str):
+        if i is not None and i not in [c[0] for c in chosen]:
+            chosen.append((i, why))
+
+    add(timed[0], "primera cantada")
+    add(timed[len(timed) // 2], "mitad de la canción")
+    gaps = [(lines[b]["start"] - lines[a]["start"], b) for a, b in zip(timed, timed[1:])]
+    if gaps:
+        gap, after = max(gaps)
+        add(after, f"tras la pausa más larga ({gap / 1000:.0f} s)")
+    worst = None
+    for i in timed:
+        diffs = [abs(lines[i]["start"] - starts[i]) for starts in others.values() if i in starts]
+        if diffs and (worst is None or max(diffs) > worst[0]):
+            worst = (max(diffs), i)
+    if worst and worst[0] >= 100:
+        add(worst[1], f"más diferencia con otra fuente ({worst[0]} ms)")
+    add(timed[-1], "última")
+    for i in (timed[len(timed) // 4], timed[3 * len(timed) // 4]):
+        if len(chosen) < 5:
+            add(i, "otra línea")
+    return sorted(chosen)
+
+
+def validation(queries: list[str]) -> int:
+    """Para cada «Título=Fuente» (Apple Music, KuGou o QQ Music; sin «=» todas las que haya), cinco
+    líneas con sus tiempos para escucharlas, junto al comienzo de la misma línea en las demás fuentes."""
+    print("Líneas para comprobar escuchando. En cada una: ¿la línea y las palabras (o sílabas) empiezan "
+          "cuando suena la voz? Anota «bien», «se adelanta», «se retrasa» o «no es esa frase».")
+    print("Tiempos en minutos:segundos.centésimas. Solo se muestran unas palabras de cada línea.\n")
+    errors = []
+    for query in queries:
+        song, _, wanted = (p.strip() for p in query.partition("="))
+        title, _, artist = (p.strip() for p in song.partition(" - "))
+        duration_s, reference, jellyfin = None, [], "no está en Jellyfin"
+        try:
+            item = find_song(song)
+            title, artist = item.get("Name", title), ", ".join(item.get("Artists", [])) or artist
+            duration_s = (item.get("RunTimeTicks") or 0) / TICKS_PER_MS / 1000 or None
+            reference = jellyfin_lyrics(item["Id"])
+            jellyfin = f"en Jellyfin: {lyrics_level(reference) if reference else 'sin letra'}"
+        except JellyfinError as e:
+            errors.append(f"Jellyfin «{song}»: {e}")
+        print(f"### {title} — {artist}")
+        print(f"{f'{duration_s // 60:.0f}:{duration_s % 60:02.0f}' if duration_s else 'duración desconocida'} · {jellyfin}\n")
+        first_artist = artist.split(",")[0]
+        lr = lrclib(title, first_artist, duration_s)
+        if lr.get("error"):
+            errors.append(f"LRCLIB «{title}»: {lr['estado']}")
+        time.sleep(BACKOFF_S if "429" in str(lr.get("estado")) else 1)
+        li = liriqo(title, first_artist, duration_s)
+        if li[0].get("error"):
+            errors.append(f"LiriQo «{title}»: {li[0]['estado']}")
+        time.sleep(BACKOFF_S if "429" in str(li[0].get("estado")) else 1)
+
+        if li[0].get("error"):
+            print(f"**Error de consulta en LiriQo ({li[0]['estado']}): no significa que no tenga letra.** Sin reintentos.\n")
+            continue
+        candidates = []
+        for r in li:
+            if not usable(r, title, artist, duration_s):
+                continue
+            group = source_group(r["procedencia"])
+            if group in VALIDATED_SOURCES and level_name(r["lineas"]) in ("palabra", "sílaba"):
+                candidates.append((group, r))
+        shown = [c for c in candidates if not wanted or c[0].lower() == wanted.lower()]
+        if wanted and not shown:
+            have = ", ".join(sorted({g for g, _ in candidates})) or "ninguna"
+            print(f"LiriQo no ha devuelto ahora una versión válida de {wanted} (sí: {have}).\n")
+            shown = candidates[:1]
+        if not shown:
+            print("Sin versiones por palabra o sílaba de Apple Music, KuGou o QQ Music.\n")
+            continue
+        seen = set()
+        for group, r in shown:
+            if group in seen:
+                continue
+            seen.add(group)
+            lines = r["lineas"]
+            others: dict[str, dict[int, int]] = {}
+            for other_group, other in candidates:
+                if other is not r and other_group not in others and other_group != group:
+                    others[other_group] = matched_starts(lines, other["lineas"])
+            if lr.get("encontrada") and usable(lr, title, artist, duration_s):
+                others["LRCLIB"] = matched_starts(lines, lr["lineas"])
+            ref_lines = [{"text": l.get("Text") or "", "start": l["Start"] // TICKS_PER_MS if l.get("Start") is not None else None}
+                         for l in reference]
+            if any(l["start"] is not None for l in ref_lines):
+                others["Jellyfin"] = matched_starts(lines, ref_lines)
+            print(f"**Fuente: {group}** (vía LiriQo · nivel real: {real_level(lines)} · {looks_estimated(lines)})\n")
+            print("| Línea | Por qué esta | Empieza | Fragmento | Qué escuchar dentro | La misma línea en otras fuentes |")
+            print("|---|---|---|---|---|---|")
+            for i, why in pick_lines(lines, others):
+                l = lines[i]
+                comparison = " · ".join(
+                    f"{name} {ms_text(starts[i])} ({starts[i] - l['start']:+d} ms)" for name, starts in others.items() if i in starts
+                ) or "—"
+                print(f"| {i + 1} | {why} | **{ms_text(l['start'])}** | {excerpt(l['text'])} | {to_listen(l)} | {comparison} |")
+            print()
+    print(f"Errores de consulta ({len(errors)}): " + ("; ".join(errors) if errors else "ninguno"))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     # «azar:45» (o «azar:45:semilla»): cobertura con una muestra al azar de la biblioteca.
     if argv[0].strip().startswith("azar:"):
@@ -560,6 +730,9 @@ def main(argv: list[str]) -> int:
         n = int(parts[1]) if len(parts) > 1 and parts[1] else 45
         seed = int(parts[2]) if len(parts) > 2 and parts[2] else int(time.time()) % 100_000
         return coverage(n, seed)
+    # «validar:Título=Fuente; Título=Fuente; …»: líneas con sus tiempos para comprobarlas escuchando.
+    if argv[0].strip().startswith("validar:"):
+        return validation([q.strip() for q in argv[0].strip()[len("validar:"):].split(";") if q.strip()])
     songs = [q.strip() for q in argv[0].split(";") if q.strip()]
     print("Cifras preliminares: las referencias de Jellyfin no están validadas a mano.\n")
     status, secs, body = fetch(f"{LIRIQO}/health?upstream=1", timeout=60)

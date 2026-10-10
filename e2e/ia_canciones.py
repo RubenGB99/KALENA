@@ -213,6 +213,8 @@ def lyrics_level(lyric: list[dict]) -> str:
 
 def audios(songs: str) -> int:
     """Comprueba que cada canción está en Jellyfin, con su archivo, y qué letra tiene. No descarga nada."""
+    if songs.strip().startswith("validar:"):
+        return 0  # Solo consultas a proveedores: no hay audios que comprobar.
     print("| Canción | En Jellyfin | Duración | Archivo | Letra en Jellyfin |")
     print("|---|---|---|---|---|")
     missing = 0
