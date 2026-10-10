@@ -88,10 +88,11 @@ internal class AiSongSync(private val app: KalenaApp) {
                     working = stage.name
                     status.value = stage.name to p
                 }
+                // The fast way (alignLines) is still being measured (2.14.0: 0 of 53 and 5 of 56 lines
+                // with the usual minimum, against 6 of 53 the whole way): only for judged words.
                 when {
                     disputes.isNotEmpty() -> alignLines(models, mix, lines, disputes.map { it.line }.toSet(), progress)
-                    synced -> alignLines(models, mix, lines, null, progress)
-                    else -> alignAudio(models, mix, lines, false, cache, progress)
+                    else -> alignAudio(models, mix, lines, synced, cache, progress)
                 }.also { loadMs = models.loadMs }
             }
         }

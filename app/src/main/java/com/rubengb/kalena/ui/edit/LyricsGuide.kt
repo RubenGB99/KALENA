@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
@@ -664,10 +665,10 @@ private fun BestCard(b: BestSync) {
         b.checked.warnings.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = GuideAmber) }
         if (b.disagreements.isNotEmpty() && b.transfer.report.lineOnlyLines == 0) {
             Row(verticalAlignment = Alignment.Top) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(16.dp).padding(top = 2.dp))
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = GuideAmber, modifier = Modifier.size(16.dp).padding(top = 2.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Después, la IA puede repasar solo esas palabras: escucha esos trozos y se queda con la fuente que acierta.",
+                    "Las líneas con palabras que no coinciden quedan marcadas como dudosas en el karaoke, para que las escuches.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textSecondary,
                 )
@@ -677,7 +678,7 @@ private fun BestCard(b: BestSync) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(16.dp).padding(top = 2.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Las palabras de cada línea las colocará la IA después: solo dentro de su línea, más rápido que con la canción entera.",
+                    "Las palabras de cada línea las colocará la IA después, usando estos tiempos de línea como guía.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textSecondary,
                 )

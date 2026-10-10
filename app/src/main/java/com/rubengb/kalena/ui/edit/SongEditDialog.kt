@@ -173,9 +173,11 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     }
     /** After using times found online: the AI only if words are missing (it asks first). */
     fun afterTimes(newLines: List<LyricLine>, from: String, disagreements: List<com.rubengb.kalena.data.lyrics.WordDisagreement> = emptyList()) {
-        val need = LyricsFlow.aiNeed(newLines, disagreements)
-        disputes = if (need != AiNeed.REFINE_WORDS) emptyList() else disagreements.map { com.rubengb.kalena.lyricsai.Dispute(it.line, it.startChar, it.otherMs) }
-        if (need == AiNeed.WORDS_IN_LINES || need == AiNeed.REFINE_WORDS) {
+        // Words two sources disagree on are only marked: measured with Apple Music against QQ Music,
+        // the first source was already right in 37 of 38, and the AI could not judge them.
+        val need = LyricsFlow.aiNeed(newLines)
+        disputes = emptyList()
+        if (need == AiNeed.WORDS_IN_LINES) {
             aiNeed = need
             linesFrom = from
             guide = Guide.AI
