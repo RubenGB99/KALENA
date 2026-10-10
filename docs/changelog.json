@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.14.2",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Portadas animadas: ya no se mueven fuera de su sitio. Si la imagen animada era pequeña, Jellyfin la mandaba tal cual y se movía en el modo Coche, en las playlists, en la ficha de la canción, en las listas y en las portadas guardadas sin conexión. Ahora solo se mueven en Biblioteca → Álbumes, en la cabecera de un álbum y en la carátula del reproductor (Móvil y Tablet)"
+        }
+      ]
+    },
+    {
       "version": "2.14.1",
       "date": "2026-10-10",
       "changes": [

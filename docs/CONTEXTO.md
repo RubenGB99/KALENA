@@ -7,7 +7,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > `app/build.gradle.kts` (`versionName`).
 
 ## Estado actual
-- Última versión al escribir esto: 2.14.1. La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Última versión al escribir esto: 2.14.2. La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Letras (2.14.0, decidido por Rubén el 10-oct, agobiado con el lío: «elimina todo lo que hemos hecho sobre la letra estos días y empezamos de nuevo y nos administramos mejor»): vuelta a como estaban antes de la 2.8.0. Kalena solo muestra la letra de Jellyfin (y la de LRCLIB si se activa) con su karaoke; se quitaron el editor de letras, la IA en el móvil, «Karaoke para toda la biblioteca», LiriQo y la búsqueda de versiones (el código sigue en el historial de git: 2.8.0–2.13.6 y la rama de la 2.14.0 sin publicar). Se mantienen «Editar información» (solo administradores), los arreglos del karaoke del reproductor (2.13.x) y la fuente en tres títulos. Si se retoma: por fases pequeñas, una cosa cada vez, y gastando pocos minutos de GitHub Actions (el 10-oct se agotaron los 3000 del mes, sobre todo con las pruebas de la IA de 25–45 min por canción). Lo aprendido: los tiempos de Apple Music vía LiriQo coincidían al 99 % con la letra buena; la IA del móvil tardaba 17–35 min y con el umbral 0,30 colocaba muy pocas líneas.
 - Letras entre dispositivos (2.14.0; Rubén: «que se sincronicen los cambios de letra entre dispositivos»): las letras se guardan en Jellyfin; el fallo era que la copia del móvil se mostraba sin volver a preguntar. Ahora se muestra al momento y se comprueba con Jellyfin (como mucho cada 2 minutos por canción; al reproducir, una vez por sesión); sin conexión, la del móvil. Fuente KalenaZuneki (2.14.0, Rubén): solo en los títulos «Buscar», «Biblioteca» e «Identificar canción».
 - Nota de Jorge del 10-oct (decidido por Rubén ese día; una versión cada vez y que la pruebe antes de seguir): 1) 2.14.1 portadas animadas solo en Álbumes, cabecera del álbum y carátula del reproductor (Móvil y Tablet); en Coche y en el resto, fijas (también la página de canción). 2) Fuentes: quitar KalenaZuneki de toda la app y poner ZunekiKalena Regular (solo ese archivo) en la cabecera de TODAS las pantallas, en los tres modos (Rubén eligió todas, no solo tres). 3) Karaoke con relleno letra a letra en el reproductor (pantalla de letras y línea bajo la carátula), igual para letras por palabra y por línea (la estimada no se distingue), con tope por sílaba, el arreglo de la última palabra (2.13.3) y el brillo de notas largas (2.13.6). 4) La búsqueda de sincronización por lotes, más adelante (cuando Rubén retome las letras).
@@ -26,6 +26,9 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   rama asignada a cada sesión de Claude Code: trabajar en esa rama y llevarla a `main` con un
   push «fast-forward». Los cambios solo de documentación llevan `[skip ci]` para no publicar una
   versión vacía.
+- Publicación automática (Rubén, 10-oct: «¿Publico todo automáticamente?» → «Sí»): cada versión va
+  en un PR; cuando su CI sale en verde, Claude lo acepta sin preguntar (eso la publica) y espera a
+  que Rubén la pruebe antes de empezar la siguiente.
 - Cada push a `main` compila, pasa los tests, firma la APK y la publica en `kalena-releases` como
   «Kalena X.Y.Z» (etiqueta `vX.Y.Z`), borrando la versión anterior. `[skip ci]` en el commit evita
   compilar.

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.decode.BitmapFactoryDecoder
 import coil.request.ImageRequest
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.domain.model.ArtworkRef
@@ -116,6 +117,9 @@ fun Artwork(
                     .crossfade(true)
                     // Pixels are read to spot a "no photo" picture, so not a hardware bitmap.
                     .apply { if (monogram != null) allowHardware(false) }
+                    // Everywhere else a cover stands still, even if Jellyfin sends the animated
+                    // file itself (it does when the picture is smaller than the size asked for).
+                    .apply { if (animatedUrl == null) decoderFactory(BitmapFactoryDecoder.Factory()) }
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
@@ -173,7 +177,8 @@ fun ArtworkBackdrop(
             ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, 64, it.type) }
         if (dynamic && data != null) {
             AsyncImage(
-                model = ImageRequest.Builder(context).data(data).size(64).crossfade(true).build(),
+                model = ImageRequest.Builder(context).data(data).size(64).crossfade(true)
+                    .decoderFactory(BitmapFactoryDecoder.Factory()).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
