@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.13.0"
+        versionName = "2.13.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // ONNX Runtime («Sincronizar palabras con IA») is native: only the phones' and the

@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.13.1",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Editar canción ya no se corta por abajo en algunos móviles (como el Galaxy S26): se ven enteros los botones de «Escribir» y el reproductor de «Revisar»"
+        },
+        {
+          "type": "corrección",
+          "text": "Karaoke: la última palabra de cada línea ya no se ilumina despacio, letra a letra, hasta la línea siguiente; se canta al ritmo del resto de la línea"
+        }
+      ]
+    },
+    {
       "version": "2.13.0",
       "date": "2026-10-10",
       "changes": [

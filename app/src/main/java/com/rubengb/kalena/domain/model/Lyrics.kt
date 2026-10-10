@@ -90,7 +90,7 @@ data class Lyrics(
         if (sync == LyricsSync.WORD && line.cues.isNotEmpty()) {
             val cues = line.cues.sortedBy { it.startChar }
             return cues.mapIndexed { i, c ->
-                val end = c.endMs ?: cues.getOrNull(i + 1)?.startMs ?: nextStart ?: (c.startMs + 600)
+                val end = c.endMs ?: cues.getOrNull(i + 1)?.startMs ?: lastWordEnd(cues, c, nextStart)
                 val known = c.endMs != null || i + 1 < cues.size
                 KaraokeWord(c.startChar, c.endChar.coerceAtMost(text.length), c.startMs, end.coerceAtLeast(c.startMs + 1), known)
             }
@@ -114,7 +114,28 @@ data class Lyrics(
         }
     }
 
+    /**
+     * When the lyric does not say where the last word of a line ends, it is sung about as fast as
+     * the words before it (per letter), not stretched until the next line: that filled it slowly,
+     * letter by letter, while the singer had already finished it. Never past the next line.
+     */
+    private fun lastWordEnd(cues: List<LyricCue>, last: LyricCue, nextStart: Long?): Long {
+        val perLetter = cues.zipWithNext()
+            .map { (a, b) -> (b.startMs - a.startMs).toDouble() / (a.endChar - a.startChar).coerceAtLeast(1) }
+            .filter { it > 0 }
+            .sorted()
+            .let { if (it.isEmpty()) LAST_WORD_MS_PER_LETTER else it[it.size / 2] }
+        val sung = (perLetter * (last.endChar - last.startChar).coerceAtLeast(1)).toLong().coerceIn(LAST_WORD_MIN_MS, LAST_WORD_MAX_MS)
+        val end = last.startMs + sung
+        return if (nextStart != null && nextStart > last.startMs) minOf(end, nextStart) else end
+    }
+
     companion object {
+        /** Last word of a line without its end time: its length, as the line's pace says, within these limits. */
+        private const val LAST_WORD_MS_PER_LETTER = 80.0
+        private const val LAST_WORD_MIN_MS = 250L
+        private const val LAST_WORD_MAX_MS = 1_200L
+
         /** Estimated karaoke: time of a syllable, a word's own share and a breath at punctuation (in syllables). */
         private const val BEAT_MS = 230.0
         private const val WORD_BEATS = 0.25

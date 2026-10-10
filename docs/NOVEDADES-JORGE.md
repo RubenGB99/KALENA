@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.13.1 — Arreglos del editor y del karaoke
+- **Editar canción** ya no se corta por abajo en algunos móviles.
+- **Karaoke:** la última palabra de cada línea se ilumina al ritmo de la canción, no despacio hasta
+  la línea siguiente.
+
 ### 2.13.0 — Buscar letra y tiempos
 - **Buscar letra y tiempos:** en Editar → Letra hay un botón nuevo que busca varias versiones de la
   letra con sus tiempos. Cada una dice de dónde viene y cómo es: palabra a palabra (karaoke), por

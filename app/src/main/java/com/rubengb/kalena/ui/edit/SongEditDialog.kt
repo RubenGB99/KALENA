@@ -141,6 +141,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     // Edge to edge, with the bars' room kept by the content: as a plain dialog, some phones put
     // the window below the status bar at full height and its bottom (the player) was cut off.
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        WholeScreenWindow()
         BackHandler(onBack = close)
         Column(
             Modifier
@@ -461,4 +462,31 @@ private fun ConfirmChanges(infoChanges: List<String>, lyricsChanged: Boolean, ly
         confirmButton = { TextButton(onClick = onConfirm, modifier = Modifier.testTag("song_editor_confirm")) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Revisar") } },
     )
+}
+
+/**
+ * The editor's window over the whole screen, bars included; its content keeps their room with the
+ * insets paddings. Some phones (a Galaxy S26) still fitted the dialog window between the system
+ * bars: it started below the status bar with the full screen's height, so its bottom was cut off.
+ */
+@Composable
+private fun WholeScreenWindow() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        var parent: android.view.ViewParent? = view.parent
+        var window: android.view.Window? = null
+        while (parent != null && window == null) {
+            window = (parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            parent = parent.parent
+        }
+        window?.let { w ->
+            w.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                w.attributes = w.attributes.apply { fitInsetsTypes = 0 }
+            } else {
+                w.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+            }
+        }
+        onDispose { }
+    }
 }
