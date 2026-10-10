@@ -120,6 +120,8 @@ object CandidateCheck {
     }
 
     private fun problems(timed: List<CandidateLine>, durationMs: Long?): List<String> {
+        // Only text: no times to check.
+        if (timed.isEmpty()) return emptyList()
         val out = ArrayList<String>()
         val starts = timed.map { it.startMs!! }
         if (starts.size < 3) out += "Muy pocas líneas con tiempo"

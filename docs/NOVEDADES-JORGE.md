@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.13.0 — Buscar letra y tiempos
+- **Buscar letra y tiempos:** en Editar → Letra hay un botón nuevo que busca varias versiones de la
+  letra con sus tiempos. Cada una dice de dónde viene y cómo es: palabra a palabra (karaoke), por
+  línea, solo texto o con palabras estimadas (estas salen aparte, como menos fiables). Se pueden
+  comparar y eliges tú. Tu letra no cambia ni una letra; solo se le ponen los tiempos. No se guarda
+  nada hasta pulsar «Guardar».
+- **LiriQo (opcional):** en Ajustes → Letras se puede activar para buscar también letras de Apple
+  Music, KuGou y otras fuentes. Viene apagado. Solo envía título, artista y duración.
+- **Errores claros:** si un servicio de letras falla, se dice y se puede reintentar.
+
 ### 2.12.4 — Preparando la búsqueda de letras con tiempos
 - **Por dentro:** Kalena ya sabe buscar varias versiones de una letra con sus tiempos, distinguir los
   tiempos de verdad de los calculados y ponerlos en tu letra sin cambiarle nada. Se verá en la

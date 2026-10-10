@@ -99,6 +99,8 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     var lyricStep by remember { mutableStateOf<LyricStep?>(null) }
     var doubtful by remember { mutableStateOf(emptySet<Int>()) }
     var tapSync by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
+    var searchNote by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(song.id) {
         val p = editor.permissions()
@@ -218,6 +220,9 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                                     onDoubtful = { doubtful = it },
                                     onChange = { lines = it },
                                     onTapSync = { tapSync = true },
+                                    onSearch = { searching = true },
+                                    searchNote = searchNote,
+                                    onAiApplied = { searchNote = null },
                                     canRestore = hasOriginalLyrics,
                                     onRestore = {
                                         scope.launch {
@@ -245,10 +250,29 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                 onDone = {
                     lines = it
                     doubtful = emptySet()
+                    searchNote = null
                     tapSync = false
                     lyricStep = LyricStep.REVIEW
                 },
                 onCancel = { tapSync = false },
+            )
+        }
+
+        // «Buscar letra y tiempos»: what is chosen only changes the editor; «Guardar» saves it.
+        if (searching) {
+            LyricsSearchScreen(
+                song = song,
+                lines = lines,
+                sources = container.lyricsSources,
+                liriqoOn = container.settings.current.liriqoLyrics,
+                onApply = { result, source ->
+                    lines = result.lines
+                    doubtful = emptySet()
+                    searchNote = com.rubengb.kalena.data.lyrics.LyricsSearchModel.summary(result.report, source)
+                    searching = false
+                    lyricStep = if (result.lines.any { it.startMs != null }) LyricStep.REVIEW else LyricStep.SYNC
+                },
+                onClose = { searching = false },
             )
         }
 

@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.13.0",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Buscar letra y tiempos: en Editar → Letra, Kalena busca varias versiones de la letra con sus tiempos y te dice cómo es cada una (palabra a palabra, por línea, solo texto o con palabras estimadas, que salen aparte como menos fiables) y de dónde viene. Puedes compararlas línea a línea y elegir. «Usar solo los tiempos» pone los tiempos en tu letra sin cambiarle ni una letra; las líneas que no encajan sin dudas se quedan sin tiempo. Nada se guarda en Jellyfin hasta que pulses «Guardar»"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Letras → «Buscar también en LiriQo» (desactivado de serie): añade a la búsqueda las letras de Apple Music, KuGou, QQ Music y otras fuentes que reúne LiriQo, un servicio no oficial. Solo se envían título, artista y duración, y solo cuando buscas"
+        },
+        {
+          "type": "mejora",
+          "text": "Si un servicio de letras falla o recibe demasiadas peticiones, se dice así, con un botón para reintentar: ya no parece que la canción no tenga letra"
+        }
+      ]
+    },
+    {
       "version": "2.12.4",
       "date": "2026-10-10",
       "changes": [

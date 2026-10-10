@@ -415,6 +415,15 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 container.lyrics.invalidate()
                             },
                         )
+                        SettingSwitch(
+                            "Buscar también en LiriQo",
+                            "Solo en Editar → Letra → «Buscar letra y tiempos», cuando lo pidas. LiriQo es un servicio no oficial de un " +
+                                "particular que reúne letras de Apple Music, KuGou, QQ Music y otras fuentes, cada una con sus propias " +
+                                "condiciones, y puede dejar de funcionar. Se envían título, artista y duración de la canción; nada más " +
+                                "(ni tu servidor, ni tu usuario, ni el audio).",
+                            s.liriqoLyrics,
+                            { v -> update { it.copy(liriqoLyrics = v) } },
+                        )
                     }
                     SettingsGroup("Karaoke para toda la biblioteca") {
                         LibraryLyricsSetting()

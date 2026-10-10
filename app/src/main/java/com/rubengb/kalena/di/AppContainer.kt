@@ -122,6 +122,14 @@ class AppContainer(private val app: Application) {
         cacheStore = JsonDiskCache(File(app.filesDir, "lyrics-cache"), json, maxEntries = LYRICS_CACHE_MAX),
         offlineStore = JsonDiskCache(File(app.filesDir, "offline/lyrics"), json),
     )
+    /** LiriQo, only asked from «Buscar letra y tiempos» when turned on in Settings. */
+    val liriqo by lazy { com.rubengb.kalena.data.lyrics.LiriqoSource(bareClient, json) }
+
+    /** Where «Buscar letra y tiempos» asks (the UI tests put fake ones here). */
+    var lyricsSources = com.rubengb.kalena.data.lyrics.LyricsSources(
+        lrclib = { lyrics.lrclib.candidates(it) },
+        liriqo = { liriqo.candidates(it) },
+    )
     val users = UserRepository(app, api, sessionManager, settings, cache)
     /** «Editar» in a song's menu: details and lyrics saved in Jellyfin. */
     val songEditor = com.rubengb.kalena.data.edit.SongEditor(api, sessionManager, lyrics, json).also { editor ->

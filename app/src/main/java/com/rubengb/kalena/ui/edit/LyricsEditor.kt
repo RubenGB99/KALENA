@@ -107,20 +107,27 @@ fun LyricsTab(
     onTapSync: () -> Unit,
     canRestore: Boolean,
     onRestore: () -> Unit,
+    /** Opens «Buscar letra y tiempos». */
+    onSearch: () -> Unit = {},
+    /** Where the times come from after using a version found online (shown in «Revisar»). */
+    searchNote: String? = null,
+    /** The AI's times were applied: they no longer come from a version found online. */
+    onAiApplied: () -> Unit = {},
 ) {
     val hasText = lines.any { it.text.isNotBlank() }
     Column(Modifier.fillMaxSize()) {
         StepBar(step, enabled = hasText, onStep = onStep)
         when (step) {
-            LyricStep.WRITE -> WriteStep(lines, onChange, onNext = { onStep(LyricStep.SYNC) }, onReview = { onStep(LyricStep.REVIEW) })
+            LyricStep.WRITE -> WriteStep(lines, onChange, onNext = { onStep(LyricStep.SYNC) }, onReview = { onStep(LyricStep.REVIEW) }, onSearch = onSearch)
             LyricStep.SYNC -> SyncStep(
                 song, lines, source,
-                onApplyAi = { l, d -> onChange(l); onDoubtful(d); onStep(LyricStep.REVIEW) },
+                onApplyAi = { l, d -> onChange(l); onDoubtful(d); onAiApplied(); onStep(LyricStep.REVIEW) },
                 onTapSync = onTapSync,
+                onSearch = onSearch,
                 onBack = { onStep(LyricStep.WRITE) },
                 onReview = { onStep(LyricStep.REVIEW) },
             )
-            LyricStep.REVIEW -> ReviewStep(song, lines, doubtful, onDoubtful, onChange, canRestore, onRestore)
+            LyricStep.REVIEW -> ReviewStep(song, lines, doubtful, onDoubtful, onChange, canRestore, onRestore, searchNote)
         }
     }
 }
@@ -160,12 +167,13 @@ private fun StepBar(step: LyricStep, enabled: Boolean, onStep: (LyricStep) -> Un
 // ------------------------------------------------------------------------------------ Escribir
 
 @Composable
-private fun WriteStep(lines: List<LyricLine>, onChange: (List<LyricLine>) -> Unit, onNext: () -> Unit, onReview: () -> Unit) {
+private fun WriteStep(lines: List<LyricLine>, onChange: (List<LyricLine>) -> Unit, onNext: () -> Unit, onReview: () -> Unit, onSearch: () -> Unit) {
     var lrc by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(LyricTiming.plainText(lines)) }
     // A lyric pasted with its times (LRC, from a web page…) needs no syncing: straight to «Revisar».
     val pastedTimes = LyricTiming.looksLikeLrc(text) && lines.any { it.startMs != null }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        LyricsSearchEntry(onClick = onSearch, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(
             value = text,
             onValueChange = {
@@ -245,9 +253,11 @@ private fun SyncStep(
     onTapSync: () -> Unit,
     onBack: () -> Unit,
     onReview: () -> Unit,
+    onSearch: () -> Unit,
 ) {
     val sync = LrcWriter.syncOf(lines)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        LyricsSearchEntry(onClick = onSearch, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         AiSyncCard(song, lines, onApply = onApplyAi)
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(KalenaShapes.container).padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -296,6 +306,7 @@ private fun ReviewStep(
     onChange: (List<LyricLine>) -> Unit,
     canRestore: Boolean,
     onRestore: () -> Unit,
+    searchNote: String?,
 ) {
     val container = LocalAppContainer.current
     val player by container.player.state.collectAsStateWithLifecycle()
@@ -317,6 +328,7 @@ private fun ReviewStep(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
+            searchNote?.let { LyricsSearchNote(it) }
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(KalenaShapes.container).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(
                     buildAnnotatedString {
