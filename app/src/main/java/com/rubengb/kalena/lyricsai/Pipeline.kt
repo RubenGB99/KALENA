@@ -298,3 +298,122 @@ fun alignAudio(
     progress(AiStage.FINISHING, 1f)
     return AiResult(finalReport, scoreA to scoreB, seconds.roundToInt())
 }
+
+/**
+ * Emissions of [parts] (the pieces of [layout] one after another, 16 kHz) put back in their place
+ * in a song of [length] samples; outside the pieces, only silence (the blank class). The energy is
+ * that of the pieces in their place.
+ */
+internal fun voiceOnPieces(name: String, network: AlignmentNetwork, classes: Int, parts: FloatArray, layout: List<Piece>, length: Int): Voice {
+    val (emParts, frameMs) = emissions(network, classes, parts)
+    val partFrames = emParts.size / classes
+    val frames = max(1, (length / 16_000.0 * 1000 / frameMs).roundToInt())
+    val em = FloatArray(frames * classes) { if (it % classes == 0) 0f else -30f }
+    for (p in layout) {
+        val i = (p.startMs / frameMs).toInt()
+        val j = (p.endMs / frameMs).toInt()
+        val k = (p.offsetMs / frameMs).toInt()
+        val n = max(0, min(min(j - i, partFrames - k), frames - i))
+        if (n > 0) emParts.copyInto(em, i * classes, k * classes, (k + n) * classes)
+    }
+    return Voice(name, em, classes, frameMs, Ctc.energyDb(Pieces.scatter(parts, 16_000, layout, length)))
+}
+
+/**
+ * The pieces needed to time [targets] of [lines] (with line times): each line from its time to the
+ * next one's, together with its neighbours (the aligner listens to them too). Never the intro, the
+ * solos or the ending.
+ */
+fun piecesFor(lines: List<AiLine>, targets: Collection<Int>, totalMs: Double): List<Piece> {
+    val windows = Timing.windows(lines, totalMs, null)
+    val order = windows.keys.sorted().filter { lines[it].leadWords.isNotEmpty() }
+    val wanted = targets.filter { it in windows }.map { i ->
+        val n = order.indexOf(i).coerceAtLeast(0)
+        windows.getValue(order[max(0, n - 1)]).first to windows.getValue(order[min(order.size - 1, n + 1)]).second
+    }
+    return Pieces.layout(wanted, totalMs)
+}
+
+/**
+ * The fast sync (2.15) of lyrics that already have line times: only what is missing is listened to.
+ * 1. The karaoke separation (the lead voice) only of the pieces where [only] lines (all, if null)
+ *    are sung, not of the whole song.
+ * 2. Their words are placed inside each line.
+ * 3. The second separation (the full voice) only of the pieces of lines with backing vocals written
+ *    between brackets; not for every unclear line, which was as slow as the first one.
+ * Lines outside [only] are left as they were.
+ */
+fun alignLines(
+    models: AiModels, mix: Array<FloatArray>, lines: List<AiLine>, only: Set<Int>? = null,
+    progress: (AiStage, Float) -> Unit = { _, _ -> },
+): AiResult {
+    val ids: (String) -> IntArray = { models.tokenIds(it) }
+    val karaoke = models.karaoke
+    Dsp.normalize(mix)
+    val totalMs = mix[0].size * 1000.0 / karaoke.sampleRate
+    val length = (mix[0].size.toLong() * 16_000 / karaoke.sampleRate).toInt()
+    val targets = lines.indices.filter { (only == null || it in only) && lines[it].leadWords.isNotEmpty() && lines[it].startMs != null }
+    val empty = Timing.Report(emptyList(), 0, 0, 0, 0)
+    if (targets.isEmpty()) return AiResult(empty, 0.0 to 0.0, 0)
+    val layout = piecesFor(lines, targets, totalMs)
+    if (layout.isEmpty()) return AiResult(empty, 0.0 to 0.0, 0)
+
+    // 1. The lead voice of those pieces only.
+    progress(AiStage.SEPARATING_LEAD, 0f)
+    val partsMix = Array(mix.size) { c -> Pieces.cut(mix[c], karaoke.sampleRate, layout) }
+    val stems = demix(karaoke, models.karaokeNetwork(), partsMix) { progress(AiStage.SEPARATING_LEAD, it) }.toMutableList()
+    if (karaoke.secondaryIsRest) stems += Array(partsMix.size) { c -> FloatArray(partsMix[c].size) { partsMix[c][it] - stems[0][c][it] } }
+    stems.forEach { Dsp.normalize(it) }
+    val partsA = Dsp.resample(Dsp.mono(stems[0]), karaoke.sampleRate, 16_000)
+    val partsB = Dsp.resample(Dsp.mono(stems[1]), karaoke.sampleRate, 16_000)
+    stems.clear()
+
+    // 2. What the alignment model hears in each voice; the lead one is the one that fits the lyric.
+    progress(AiStage.ALIGNING, 0f)
+    val network = models.alignmentNetwork()
+    val a = voiceOnPieces("voz_a", network, models.classes, partsA, layout, length)
+    progress(AiStage.ALIGNING, 0.4f)
+    val b = voiceOnPieces("voz_b", network, models.classes, partsB, layout, length)
+    progress(AiStage.ALIGNING, 0.8f)
+    fun fit(v: Voice): Double {
+        val words = targets.flatMap { lines[it].leadWords }.flatMap { ids(it.tokens).asList() }.toIntArray()
+        if (words.isEmpty()) return 0.0
+        return Ctc.viterbi(v.emissions, v.classes, 0, v.frames, words)?.score ?: 0.0
+    }
+    val scoreA = fit(a)
+    val scoreB = fit(b)
+    val lead = if (scoreA >= scoreB) a else b
+    lead.name = "principal"
+    val leadParts = if (lead === a) partsA else partsB
+
+    // 3. Backing vocals written: the full voice of their pieces.
+    val withBacking = targets.filter { lines[it].backingWords.isNotEmpty() }
+    var backing: Voice? = null
+    var full: Voice? = null
+    var seconds = layout.sumOf { it.endMs - it.startMs } / 1000
+    if (withBacking.isNotEmpty()) {
+        val backLayout = piecesFor(lines, withBacking, totalMs)
+        seconds += backLayout.sumOf { it.endMs - it.startMs } / 1000
+        progress(AiStage.SEPARATING_VOCALS, 0f)
+        val vocalsSpec = models.vocals
+        val backMix = Array(mix.size) { c -> Pieces.cut(mix[c], karaoke.sampleRate, backLayout) }
+        val vocalStems = demix(vocalsSpec, models.vocalsNetwork(), backMix) { progress(AiStage.SEPARATING_VOCALS, it) }.toMutableList()
+        if (vocalsSpec.secondaryIsRest) vocalStems += Array(backMix.size) { c -> FloatArray(backMix[c].size) { backMix[c][it] - vocalStems[0][c][it] } }
+        val names = vocalsSpec.voices + if (vocalsSpec.secondaryIsRest) listOf("resto") else emptyList()
+        val pick = names.indexOfFirst { it.contains("vocal", ignoreCase = true) }.let { if (it < 0) 0 else it }
+        val vocalsStereo = vocalStems[pick]
+        Dsp.normalize(vocalsStereo)
+        val vocalsParts = Dsp.resample(Dsp.mono(vocalsStereo), vocalsSpec.sampleRate, 16_000)
+        full = voiceOnPieces("voz_completa", network, models.classes, vocalsParts, backLayout, length)
+        // The lead voice of the same pieces, taken out of the full voice: the backing vocals.
+        val leadSamples = Pieces.scatter(leadParts, 16_000, layout, length)
+        val leadBack = Pieces.cut(leadSamples, 16_000, backLayout)
+        val n = min(vocalsParts.size, leadBack.size)
+        backing = voiceOnPieces("coros", network, models.classes, FloatArray(n) { vocalsParts[it] - leadBack[it] }, backLayout, length)
+    }
+    progress(AiStage.FINISHING, 0f)
+    val fullVoice = full
+    val report = Timing.timeLines(lines, lead, backing, { fullVoice }, ids, synced = true, only = targets.toSet())
+    progress(AiStage.FINISHING, 1f)
+    return AiResult(report, scoreA to scoreB, seconds.roundToInt())
+}

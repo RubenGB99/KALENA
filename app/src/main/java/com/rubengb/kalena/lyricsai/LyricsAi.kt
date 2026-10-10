@@ -41,10 +41,23 @@ data class AiSyncResult(
     val base: String? = null,
     /** How long each part took on this device (null: made by an earlier version). */
     val timings: AiTimings? = null,
+    /** Words two sources disagreed on, given to the AI to judge (0: a normal sync). */
+    val disputed: Int = 0,
+    /** Of those, words that took the other source's time (the AI agreed with it). */
+    val changed: Int = 0,
+    /** Of those, words whose time the AI confirmed. */
+    val confirmed: Int = 0,
 )
 
 @Serializable
-private data class AiRequest(val songId: String, val title: String, val lines: List<LyricLine>, val onlyWhileCharging: Boolean = false)
+private data class AiRequest(
+    val songId: String,
+    val title: String,
+    val lines: List<LyricLine>,
+    val onlyWhileCharging: Boolean = false,
+    /** Only these words, where two sources disagree (empty: the words of every line). */
+    val disputes: List<Dispute> = emptyList(),
+)
 
 /**
  * «Sincronizar palabras con IA»: the lyrics written in Kalena get the time of every word, worked
@@ -65,12 +78,12 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
         get() = prefs.getBoolean(KEY_ONLY_CHARGING, false)
         set(value) = prefs.edit().putBoolean(KEY_ONLY_CHARGING, value).apply()
 
-    /** Starts (or restarts) the sync of [lines] of the song. */
-    fun start(songId: String, title: String, lines: List<LyricLine>) {
+    /** Starts (or restarts) the sync of [lines] of the song ([disputes]: only those words, judged). */
+    fun start(songId: String, title: String, lines: List<LyricLine>, disputes: List<Dispute> = emptyList()) {
         requests.mkdirs()
         File(results, "$songId.json").delete()
         val charging = onlyWhileCharging
-        File(requests, "$songId.json").writeText(json.encodeToString(AiRequest.serializer(), AiRequest(songId, title, lines, charging)))
+        File(requests, "$songId.json").writeText(json.encodeToString(AiRequest.serializer(), AiRequest(songId, title, lines, charging, disputes)))
         val builder = OneTimeWorkRequestBuilder<LyricsAiWorker>()
             .setInputData(workDataOf(LyricsAiWorker.KEY_SONG to songId, LyricsAiWorker.KEY_TITLE to title))
             .addTag(TAG)
@@ -121,6 +134,10 @@ class LyricsAi(private val context: Context, client: OkHttpClient, private val j
     internal fun request(songId: String): Triple<String, String, List<LyricLine>>? =
         runCatching { json.decodeFromString(AiRequest.serializer(), File(requests, "$songId.json").readText()) }
             .getOrNull()?.let { Triple(it.songId, it.title, it.lines) }
+
+    /** The words the sync of [songId] judges (empty: a normal sync). */
+    internal fun disputes(songId: String): List<Dispute> =
+        runCatching { json.decodeFromString(AiRequest.serializer(), File(requests, "$songId.json").readText()).disputes }.getOrDefault(emptyList())
 
     internal fun saveResult(result: AiSyncResult) {
         results.mkdirs()

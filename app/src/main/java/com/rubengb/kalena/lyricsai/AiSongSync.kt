@@ -22,7 +22,14 @@ import kotlin.coroutines.coroutineContext
  */
 internal class AiSongSync(private val app: KalenaApp) {
 
-    suspend fun run(songId: String, original: List<LyricLine>, status: MutableStateFlow<Pair<String?, Float>>): AiSyncResult = coroutineScope {
+    /**
+     * [disputes]: only those words, where two sources disagree (the AI judges which one is right).
+     * Lyrics with line times go the fast way ([alignLines]: only the sung pieces); without them,
+     * the whole song ([alignAudio]).
+     */
+    suspend fun run(
+        songId: String, original: List<LyricLine>, status: MutableStateFlow<Pair<String?, Float>>, disputes: List<Dispute> = emptyList(),
+    ): AiSyncResult = coroutineScope {
         val ai = app.container.lyricsAi
         val memory = PeakMemory()
 
@@ -74,12 +81,17 @@ internal class AiSongSync(private val app: KalenaApp) {
         val result = withContext(Dispatchers.Default) {
             OnnxAiModels(store, manifest, cooling, checkCancelled = { job.ensureActive() }).use { models ->
                 watch.startAlignment()
-                alignAudio(models, mix, lines, synced, cache) { stage, p ->
+                val progress: (AiStage, Float) -> Unit = { stage, p ->
                     job.ensureActive()
                     watch.stage(stage)
                     memory.sample()
                     working = stage.name
                     status.value = stage.name to p
+                }
+                when {
+                    disputes.isNotEmpty() -> alignLines(models, mix, lines, disputes.map { it.line }.toSet(), progress)
+                    synced -> alignLines(models, mix, lines, null, progress)
+                    else -> alignAudio(models, mix, lines, false, cache, progress)
                 }.also { loadMs = models.loadMs }
             }
         }
@@ -102,15 +114,32 @@ internal class AiSongSync(private val app: KalenaApp) {
             peakMemoryMb = memory.peakMb,
         )
         android.util.Log.i("KalenaIA", "tiempos: $timings")
-        AiSyncResult(
-            songId = songId,
-            lines = AiLyricLines.toLyricLines(original, lines),
-            timedLines = result.report.timed,
-            totalLines = result.report.total,
-            seconds = ((end - start) / 1000).toInt(),
-            doubtful = lines.indices.filter { lines[it].leadWords.isNotEmpty() && !lines[it].timed },
-            timings = timings,
-        )
+        if (disputes.isNotEmpty()) {
+            // Judged words only: every time still comes from a source.
+            val judged = AiRefine.decide(original, lines, disputes)
+            AiSyncResult(
+                songId = songId,
+                lines = judged.lines,
+                timedLines = original.count { it.cues.isNotEmpty() },
+                totalLines = original.count { it.text.isNotBlank() },
+                seconds = ((end - start) / 1000).toInt(),
+                doubtful = judged.doubtful.sorted(),
+                timings = timings,
+                disputed = disputes.size,
+                changed = judged.changed,
+                confirmed = judged.confirmed,
+            )
+        } else {
+            AiSyncResult(
+                songId = songId,
+                lines = AiLyricLines.toLyricLines(original, lines),
+                timedLines = result.report.timed,
+                totalLines = result.report.total,
+                seconds = ((end - start) / 1000).toInt(),
+                doubtful = lines.indices.filter { lines[it].leadWords.isNotEmpty() && !lines[it].timed },
+                timings = timings,
+            )
+        }
     }
 
     private fun deviceName(): String =

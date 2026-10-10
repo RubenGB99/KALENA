@@ -151,9 +151,13 @@ object Timing {
         return windows(lines, lead.durationMs, global)
     }
 
-    /** Word times for [lines] (changes them). [full] gives the full voice when it is needed. */
+    /**
+     * Word times for [lines] (changes them). [full] gives the full voice when it is needed.
+     * [only]: just these lines (the others are left as they are, but still help as neighbours).
+     */
     fun timeLines(
         lines: List<AiLine>, lead: Voice, backing: Voice?, full: () -> Voice?, ids: (String) -> IntArray, synced: Boolean,
+        only: Set<Int>? = null,
     ): Report {
         val windows = lineWindows(lines, lead, ids, synced)
         var fullVoice: Voice? = null
@@ -172,6 +176,7 @@ object Timing {
         var total = 0
         val order = windows.keys.sorted().filter { lines[it].leadWords.isNotEmpty() }
         order.forEachIndexed { n, i ->
+            if (only != null && i !in only) return@forEachIndexed
             val line = lines[i]
             total++
             val prev = if (n > 0) order[n - 1] else null

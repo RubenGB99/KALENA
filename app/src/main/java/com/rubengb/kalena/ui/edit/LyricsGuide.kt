@@ -662,7 +662,17 @@ private fun BestCard(b: BestSync) {
             )
         }
         b.checked.warnings.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = GuideAmber) }
-        if (b.transfer.report.wordLines == 0 || b.transfer.report.lineOnlyLines > 0) {
+        if (b.disagreements.isNotEmpty() && b.transfer.report.lineOnlyLines == 0) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(16.dp).padding(top = 2.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Después, la IA puede repasar solo esas palabras: escucha esos trozos y se queda con la fuente que acierta.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Sonora.colors.textSecondary,
+                )
+            }
+        } else if (b.transfer.report.wordLines == 0 || b.transfer.report.lineOnlyLines > 0) {
             Row(verticalAlignment = Alignment.Top) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(16.dp).padding(top = 2.dp))
                 Spacer(Modifier.width(8.dp))

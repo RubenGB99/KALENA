@@ -46,6 +46,7 @@ class LyricsAiWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val ai = app.container.lyricsAi
         val request = ai.request(songId) ?: return Result.failure(workDataOf(KEY_ERROR to "No hay nada que sincronizar"))
         val (_, _, original) = request
+        val disputes = ai.disputes(songId)
         val status = MutableStateFlow<Pair<String?, Float>>(null to 0f)
         return try {
             coroutineScope {
@@ -63,11 +64,14 @@ class LyricsAiWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     }
                 }
                 runCatching { setForeground(foreground(null, 0f)) }
-                val out = AiSongSync(app).run(songId, original, status)
+                val out = AiSongSync(app).run(songId, original, status, disputes)
                     .copy(base = LrcWriter.write(Lyrics(original, LrcWriter.syncOf(original), "Jellyfin")))
                 ai.saveResult(out)
                 reporter.cancel()
-                notifyFinished("Letra sincronizada: ${out.timedLines} de ${out.totalLines} líneas. Ábrela en «Editar letra» para revisarla y guardarla.")
+                notifyFinished(
+                    if (out.disputed > 0) "IA terminada: ${out.disputed} palabras repasadas. Ábrela en «Editar letra» para revisarla y guardarla."
+                    else "Letra sincronizada: ${out.timedLines} de ${out.totalLines} líneas. Ábrela en «Editar letra» para revisarla y guardarla.",
+                )
                 Result.success()
             }
         } catch (e: CancellationException) {

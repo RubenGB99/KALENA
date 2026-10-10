@@ -51,6 +51,7 @@ import com.rubengb.kalena.lyricsai.AiStage
 import com.rubengb.kalena.lyricsai.AiSyncResult
 import com.rubengb.kalena.lyricsai.AiSyncState
 import com.rubengb.kalena.lyricsai.AiTimings
+import com.rubengb.kalena.lyricsai.Dispute
 import com.rubengb.kalena.lyricsai.LyricsAi
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.theme.KalenaShapes
@@ -84,6 +85,8 @@ fun LyricsAiScreen(
     /** Where the line times come from («LRCLIB»…), for the explanation; null: none. */
     linesFrom: String?,
     onApply: (AiSyncResult) -> Unit,
+    /** [AiNeed.REFINE_WORDS]: the words two sources disagree on (only those are listened to). */
+    disputes: List<Dispute> = emptyList(),
     onSkip: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -109,7 +112,7 @@ fun LyricsAiScreen(
                 is AiSyncState.Running -> Running(song, s, need, linesFrom, onCancel = { ai.cancel(song.id) })
                 is AiSyncState.Done -> Done(s.result, lines, onApply = { onApply(s.result) }, onDiscard = { ai.forget(song.id) })
                 else -> {
-                    Proposal(need, linesFrom, failed = (s as? AiSyncState.Failed)?.message)
+                    Proposal(need, linesFrom, disputes.size, failed = (s as? AiSyncState.Failed)?.message)
                     Row(Modifier.fillMaxWidth().glass(KalenaShapes.container).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Solo mientras se carga", style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textPrimary)
@@ -122,23 +125,35 @@ fun LyricsAiScreen(
                         )
                     }
                     GuidePrimary(
-                        if (need == AiNeed.FULL) "Sincronizar con IA" else "Colocar las palabras con IA",
+                        when (need) {
+                            AiNeed.FULL -> "Sincronizar con IA"
+                            AiNeed.REFINE_WORDS -> if (disputes.size == 1) "Repasar 1 palabra con IA" else "Repasar ${disputes.size} palabras con IA"
+                            else -> "Colocar las palabras con IA"
+                        },
                         "guide_ai_start",
                         enabled = lines.any { it.text.isNotBlank() },
-                    ) { if (models is AiModelsState.Ready) ai.start(song.id, song.title, lines) else asking = true }
-                    GuideSecondary(if (need == AiNeed.FULL) "Ahora no" else "Dejarla por líneas", "guide_ai_skip", onClick = onSkip)
+                    ) { if (models is AiModelsState.Ready) ai.start(song.id, song.title, lines, disputes) else asking = true }
+                    GuideSecondary(
+                        when (need) {
+                            AiNeed.FULL -> "Ahora no"
+                            AiNeed.REFINE_WORDS -> "Dejarlas como están"
+                            else -> "Dejarla por líneas"
+                        },
+                        "guide_ai_skip",
+                        onClick = onSkip,
+                    )
                 }
             }
         }
     }
 
     if (asking) {
-        AskAiDownload(onStart = { asking = false; ai.start(song.id, song.title, lines) }, onDismiss = { asking = false })
+        AskAiDownload(onStart = { asking = false; ai.start(song.id, song.title, lines, disputes) }, onDismiss = { asking = false })
     }
 }
 
 @Composable
-private fun Proposal(need: AiNeed, linesFrom: String?, failed: String?) {
+private fun Proposal(need: AiNeed, linesFrom: String?, disputed: Int, failed: String?) {
     Column(Modifier.fillMaxWidth().glass(KalenaShapes.container).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         failed?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.danger) }
         Text(
@@ -154,6 +169,8 @@ private fun Proposal(need: AiNeed, linesFrom: String?, failed: String?) {
         Text(
             when (need) {
                 AiNeed.FULL -> "La IA escucha la canción entera en este móvil y pone el tiempo de cada palabra. Es lo más lento."
+                AiNeed.REFINE_WORDS -> "En $disputed palabras las fuentes no coinciden (más de 0,15 s). La IA escucha solo esos trozos de la canción y, " +
+                    "en cada palabra, se queda con la fuente que acierta. Lo demás no se toca. Si no está segura, la palabra se queda como está y su línea, marcada."
                 else -> (linesFrom?.let { "Los tiempos de línea vienen de $it. " } ?: "") +
                     "La IA escucha la canción en este móvil y coloca cada palabra dentro de su línea, usando esos tiempos como guía."
             },
@@ -252,6 +269,7 @@ private fun Running(song: Song, s: AiSyncState.Running, need: AiNeed, linesFrom:
             Text(if (need == AiNeed.FULL) "Canción entera" else "Procesamiento selectivo", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Sonora.colors.accent)
             Text(
                 if (need == AiNeed.FULL) "Ninguna fuente tenía tiempos: la IA escucha toda la canción."
+                else if (need == AiNeed.REFINE_WORDS) "Se reutilizan los tiempos de las fuentes y la IA solo escucha los trozos con palabras en duda."
                 else "Se reutilizan los tiempos de línea" + (linesFrom?.let { " de $it" } ?: "") + " y la IA solo coloca las palabras dentro de cada línea.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textSecondary,
@@ -274,11 +292,18 @@ private fun Done(r: AiSyncResult, lines: List<LyricLine>, onApply: () -> Unit, o
             Text("Preparado por «Karaoke para toda la biblioteca».", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.accent, modifier = Modifier.testTag("ai_sync_from_library"))
         }
         Text(
-            "${r.timedLines} de ${r.totalLines} líneas palabra a palabra",
+            if (r.disputed > 0) "${r.disputed} palabras repasadas" else "${r.timedLines} de ${r.totalLines} líneas palabra a palabra",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = Sonora.colors.textPrimary,
         )
+        if (r.disputed > 0) {
+            Text(
+                "${r.changed} con el tiempo de la otra fuente y ${r.confirmed} confirmadas; las demás se quedan como estaban.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Sonora.colors.textSecondary,
+            )
+        }
         Text(
             (if (r.doubtful.isNotEmpty()) "Las ${r.doubtful.size} líneas de las que no estaba segura se quedan como estaban y las verás marcadas. " else "") +
                 "Tardó ${AiTimings.clock(r.seconds * 1000L)}. Aún no está guardado.",

@@ -113,6 +113,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     var choice by remember { mutableStateOf<LyricsChoice?>(null) }
     var aiNeed by remember { mutableStateOf(AiNeed.WORDS_IN_LINES) }
     var linesFrom by remember { mutableStateOf<String?>(null) }
+    var disputes by remember { mutableStateOf(emptyList<com.rubengb.kalena.lyricsai.Dispute>()) }
     var provenance by remember { mutableStateOf<LyricsProvenance?>(null) }
     val search = remember { LyricsSearch(container.lyricsSources, scope) }
     val appSettings by container.settings.settings.collectAsStateWithLifecycle()
@@ -142,7 +143,8 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
             lyricStep = if (container.lyricsAi.result(song.id) != null) LyricStep.SYNC else firstStep(lines)
             // An AI result waiting (or the AI still working on this song): its screen, first.
             if (container.lyricsAi.result(song.id) != null || container.lyricsAi.startedAt(song.id) != null) {
-                aiNeed = LyricsFlow.aiNeed(lines)
+                disputes = container.lyricsAi.disputes(song.id)
+                aiNeed = if (disputes.isNotEmpty()) AiNeed.REFINE_WORDS else LyricsFlow.aiNeed(lines)
                 guide = Guide.AI
             }
             hasOriginalLyrics = runCatching { editor.originalLyrics(song.id) }.getOrNull() != null
@@ -170,9 +172,10 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
         }
     }
     /** After using times found online: the AI only if words are missing (it asks first). */
-    fun afterTimes(newLines: List<LyricLine>, from: String) {
-        val need = LyricsFlow.aiNeed(newLines)
-        if (need == AiNeed.WORDS_IN_LINES) {
+    fun afterTimes(newLines: List<LyricLine>, from: String, disagreements: List<com.rubengb.kalena.data.lyrics.WordDisagreement> = emptyList()) {
+        val need = LyricsFlow.aiNeed(newLines, disagreements)
+        disputes = if (need != AiNeed.REFINE_WORDS) emptyList() else disagreements.map { com.rubengb.kalena.lyricsai.Dispute(it.line, it.startChar, it.otherMs) }
+        if (need == AiNeed.WORDS_IN_LINES || need == AiNeed.REFINE_WORDS) {
             aiNeed = need
             linesFrom = from
             guide = Guide.AI
@@ -293,7 +296,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                                         actions = KaraokeActions(
                                             findLyrics = { guide = Guide.FIND_LYRICS },
                                             findSync = { guide = Guide.FIND_SYNC },
-                                            ai = { aiNeed = LyricsFlow.aiNeed(lines); linesFrom = provenance?.source; guide = Guide.AI },
+                                            ai = { disputes = emptyList(); aiNeed = LyricsFlow.aiNeed(lines); linesFrom = provenance?.source; guide = Guide.AI },
                                             manual = { manual = true; lyricStep = firstStep(lines) },
                                             restore = if (hasOriginalLyrics) restore else null,
                                             save = { confirming = true },
@@ -378,7 +381,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                         lines = best.transfer.lines
                         doubtful = LyricsFlow.doubtfulLines(best.disagreements)
                         searchNote = null
-                        provenanceOf(best).let { p -> provenance = p; afterTimes(best.transfer.lines, p.source) }
+                        provenanceOf(best).let { p -> provenance = p; afterTimes(best.transfer.lines, p.source, best.disagreements) }
                     },
                     onOthers = { guide = Guide.OTHERS },
                     onAi = { aiNeed = AiNeed.FULL; linesFrom = null; guide = Guide.AI },
@@ -408,15 +411,23 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                     lines = lines,
                     need = aiNeed,
                     linesFrom = linesFrom,
+                    disputes = disputes,
                     onApply = { r ->
                         lines = r.lines
                         doubtful = r.doubtful.toSet()
                         searchNote = null
-                        provenance = LyricsProvenance(
-                            source = linesFrom?.let { "$it + IA" } ?: "IA en este móvil",
-                            sync = "Palabra a palabra",
-                            ai = "${r.timedLines} de ${r.totalLines} líneas",
-                        )
+                        provenance = if (r.disputed > 0) {
+                            (provenance ?: LyricsProvenance(source = linesFrom ?: "Fuentes", sync = "Palabra a palabra")).copy(
+                                ai = "${r.disputed} palabras repasadas: ${r.changed} cambiadas, ${r.confirmed} confirmadas",
+                                agreement = null,
+                            )
+                        } else {
+                            LyricsProvenance(
+                                source = linesFrom?.let { "$it + IA" } ?: "IA en este móvil",
+                                sync = "Palabra a palabra",
+                                ai = "${r.timedLines} de ${r.totalLines} líneas",
+                            )
+                        }
                         container.lyricsAi.forget(song.id)
                         guide = null
                     },
