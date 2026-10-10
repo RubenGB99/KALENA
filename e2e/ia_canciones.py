@@ -76,22 +76,70 @@ def find_song(query: str) -> dict:
     title, _, artist = (p.strip() for p in query.partition(" - "))
     def search(term: str) -> list[dict]:
         return request("/Items", {
-            "searchTerm": term, "IncludeItemTypes": "Audio", "Recursive": "true", "Limit": "100",
+            "searchTerm": term, "IncludeItemTypes": "Audio", "Recursive": "true", "Limit": "200",
         }).get("Items", [])
 
+    def matching(items: list[dict]) -> list[dict]:
+        want = simple(title)
+        exact = [i for i in items if simple(i.get("Name", "")) == want]
+        # «My Heart Will Go On (Love Theme from Titanic)», «… - Remastered»: the same title, longer.
+        longer = [i for i in items if simple(i.get("Name", "")).startswith(want + " ")]
+        found = exact or longer
+        if artist:
+            found = [i for i in found if any(simple(artist) in simple(a) for a in i.get("Artists", []))]
+        return found
+
     items = search(title)
-    same = [i for i in items if simple(i.get("Name", "")) == simple(title)]
+    same = matching(items)
     if not same:
         # Jellyfin no siempre encuentra los títulos con apóstrofos: se busca por su palabra más larga.
         longest = max(re.findall(r"\w+", title) or [title], key=len)
         items = search(longest)
-        same = [i for i in items if simple(i.get("Name", "")) == simple(title)]
-    if artist:
-        same = [i for i in same if any(simple(artist) in simple(a) for a in i.get("Artists", []))]
+        same = matching(items)
     if not same:
-        found = ", ".join(f"«{i.get('Name')}»" for i in items[:8]) or "nada"
-        raise JellyfinError(f"no la encuentro (parecidas: {found})")
+        raise JellyfinError(f"no la encuentro ({by_artist(artist) if artist else 'sin artista para buscar más'})")
     return same[0]
+
+
+def by_artist(artist: str) -> str:
+    """Lo que hay de ese artista, para saber si la canción falta o tiene otro nombre."""
+    try:
+        found = request("/Artists", {"searchTerm": artist, "Limit": "5"}).get("Items", [])
+        ids = [a["Id"] for a in found if simple(artist) in simple(a.get("Name", ""))]
+        if not ids:
+            return f"no hay nada de «{artist}»"
+        songs = request("/Items", {"ArtistIds": ",".join(ids), "IncludeItemTypes": "Audio", "Recursive": "true",
+                                   "Limit": "12", "SortBy": "SortName"})
+        names = [i.get("Name", "?") for i in songs.get("Items", [])]
+        total = songs.get("TotalRecordCount", len(names))
+        return f"de «{artist}» hay {total}: " + ", ".join(f"«{n}»" for n in names) + (" …" if total > len(names) else "")
+    except JellyfinError as e:
+        return f"no he podido mirar el artista: {e}"
+
+
+def lrclib(item: dict) -> list[dict]:
+    """La letra de LRCLIB (solo para poder medir tiempos cuando Jellyfin no tiene letra), en el formato
+    de Jellyfin: [{Text, Start (ticks)}]. Vacía si no hay. Solo se envían título, artista y duración."""
+    params = {"track_name": item.get("Name", ""), "artist_name": ", ".join(item.get("Artists", []))}
+    seconds = (item.get("RunTimeTicks") or 0) / TICKS_PER_MS / 1000
+    req = urllib.request.Request("https://lrclib.net/api/search?" + urllib.parse.urlencode(params),
+                                 headers={"User-Agent": "Kalena (pruebas de la IA)"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            results = json.load(r)
+    except Exception:  # noqa: BLE001
+        return []
+    best = [x for x in results if x.get("syncedLyrics") and (not seconds or abs((x.get("duration") or 0) - seconds) <= 2)]
+    if not best:
+        return []
+    out = []
+    for raw in best[0]["syncedLyrics"].splitlines():
+        m = re.match(r"\[(\d+):(\d+)(?:[.:](\d+))?\](.*)", raw)
+        if m:
+            frac = (m.group(3) or "0").ljust(3, "0")[:3]
+            ms = int(m.group(1)) * 60_000 + int(m.group(2)) * 1000 + int(frac)
+            out.append({"Text": m.group(4).strip(), "Start": ms * TICKS_PER_MS})
+    return out
 
 
 def check() -> int:
@@ -146,7 +194,11 @@ def audios(songs: str) -> int:
         kind = source.get("Container") or "?"
         bitrate = (source.get("Bitrate") or 0) // 1000
         name = f"{item.get('Name')} — {', '.join(item.get('Artists', []))}"
-        print(f"| {name} | sí | {seconds // 60}:{seconds % 60:02d} | {kind}, {bitrate} kbps, {size:.0f} MB | {lyrics_level(lyric)} |")
+        level = lyrics_level(lyric)
+        if not lyric:
+            other = lrclib(item)
+            level += "; en LRCLIB: " + (lyrics_level(other) if other else "no hay letra con tiempos")
+        print(f"| {name} | sí | {seconds // 60}:{seconds % 60:02d} | {kind}, {bitrate} kbps, {size:.0f} MB | {level} |")
     return 1 if missing else 0
 
 
@@ -250,14 +302,20 @@ def main(argv: list[str]) -> int:
             out.append(f"| {query} | {e} | | | | | | |")
             continue
         name = f"{item.get('Name')} — {', '.join(item.get('Artists', []))}"
+        source = "Jellyfin"
         if not any((l.get("Text") or "").strip() for l in lyric):
-            out.append(f"| {name} | no tiene letra en Jellyfin | | | | | | |")
-            continue
+            # Sin letra en Jellyfin: la de LRCLIB, solo para medir tiempos (no hay referencia por palabra).
+            lyric = lrclib(item)
+            source = "LRCLIB"
+            if not lyric:
+                out.append(f"| {name} | no tiene letra en Jellyfin ni en LRCLIB | | | | | | |")
+                continue
+            name += " (letra de LRCLIB)"
         truth = [{c["Position"]: c["Start"] // TICKS_PER_MS for c in (l.get("Cues") or [])} for l in lyric]
         truth_line = [l.get("Start") // TICKS_PER_MS if l.get("Start") is not None else None for l in lyric]
         has_words = sum(len(t) >= 2 for t in truth) > 0
         has_lines = sum(t is not None for t in truth_line) > 0
-        song_result = {"cancion": name, "referencia": lyrics_level(lyric), "referencia_validada": False, "modos": []}
+        song_result = {"cancion": name, "letra": source, "referencia": lyrics_level(lyric), "referencia_validada": False, "modos": []}
         results["canciones"].append(song_result)
         mix = os.path.join(cache_dir, f"mezcla-{item['Id']}.wav")
         audio_seconds = 0.0
