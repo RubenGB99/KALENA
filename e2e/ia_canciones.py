@@ -158,6 +158,39 @@ def check() -> int:
 SEPARATIONS: list[tuple[str, float, bool]] = []
 
 
+NO_SPACE_SCRIPTS = re.compile("[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u309f\u30a0-\u30ff\u0e00-\u0eff\u1780-\u17ff\u1000-\u109f]")
+
+
+def respace(line: dict) -> dict:
+    """Como Lyrics.respace de Kalena: el lector de LRC mejorado de Jellyfin quita los espacios entre
+    las palabras con tiempo («There'safire…»); si ningún corte entre palabras toca un espacio, se pone
+    uno entre cada dos y se corren las posiciones. Las escrituras sin espacios (chino, tailandés…) no se tocan."""
+    text = line.get("Text") or ""
+    cues = sorted(line.get("Cues") or [], key=lambda c: c["Position"])
+    if len(cues) < 2 or NO_SPACE_SCRIPTS.search(text):
+        return line
+    glued = not any(b <= 0 or b >= len(text) or text[b - 1].isspace() or text[b].isspace()
+                    for b in (c["Position"] for c in cues[1:]))
+    if not glued:
+        return line
+    out, shifted, copied, shift = "", [], 0, 0
+    for i, c in enumerate(cues):
+        end = c.get("EndPosition", cues[i + 1]["Position"] if i + 1 < len(cues) else len(text))
+        out += text[copied:c["Position"]]
+        if i > 0 and out and not out[-1].isspace():
+            out += " "
+            shift += 1
+        out += text[c["Position"]:end]
+        copied = end
+        shifted.append({**c, "Position": c["Position"] + shift, "EndPosition": end + shift})
+    out += text[copied:]
+    return {**line, "Text": out, "Cues": shifted}
+
+
+def jellyfin_lyrics(item_id: str) -> list[dict]:
+    return [respace(l) for l in request(f"/Audio/{item_id}/Lyrics").get("Lyrics", [])]
+
+
 def lyrics_level(lyric: list[dict]) -> str:
     """Qué tiempos tiene una letra de Jellyfin (contando, no fiándose de etiquetas)."""
     if not lyric:
@@ -182,7 +215,7 @@ def audios(songs: str) -> int:
             full = request(f"/Items/{item['Id']}/PlaybackInfo")
             source = (full.get("MediaSources") or [{}])[0]
             try:
-                lyric = request(f"/Audio/{item['Id']}/Lyrics").get("Lyrics", [])
+                lyric = jellyfin_lyrics(item["Id"])
             except JellyfinError:
                 lyric = []
         except JellyfinError as e:
@@ -213,7 +246,7 @@ def review(songs: str, per_song: int = 8) -> int:
     for query in [q.strip() for q in songs.split(";") if q.strip()]:
         try:
             item = find_song(query)
-            lyric = request(f"/Audio/{item['Id']}/Lyrics").get("Lyrics", [])
+            lyric = jellyfin_lyrics(item["Id"])
         except JellyfinError as e:
             print(f"\n### {query}\n\n{e}\n")
             continue
@@ -338,7 +371,7 @@ def main(argv: list[str]) -> int:
     for query in [s.strip() for s in songs.split(";") if s.strip()]:
         try:
             item = find_song(query)
-            lyric = request(f"/Audio/{item['Id']}/Lyrics").get("Lyrics", [])
+            lyric = jellyfin_lyrics(item["Id"])
         except JellyfinError as e:
             out.append(f"| {query} | {e} | | | | | | |")
             continue
