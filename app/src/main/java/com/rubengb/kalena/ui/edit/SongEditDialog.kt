@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -143,196 +145,200 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         WholeScreenWindow()
         BackHandler(onBack = close)
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(Sonora.colors.background)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding()
-                .testTag("song_editor"),
-        ) {
-            // Header: back, title and «Guardar».
-            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SettingsBackButton(onBack = close)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Editar canción", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
-                    Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Button(
-                    onClick = { confirming = true },
-                    enabled = changed && !saving,
-                    colors = ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.testTag("song_editor_save"),
-                ) {
-                    if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
-                    else Text("Guardar")
-                }
-            }
-            val p = permissions
-            when {
-                loadError != null -> Message(loadError!!)
-                p == null || (p.info && info == null) || (tab == 1 && !lyricsLoaded) -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
-                else -> {
-                    if (p.info && p.lyrics) {
-                        TabRow(
-                            selectedTabIndex = tab,
-                            containerColor = Sonora.colors.background,
-                            contentColor = Sonora.colors.accent,
-                            indicator = { positions -> TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = Sonora.colors.accent) },
-                            divider = {},
-                        ) {
-                            Tab(tab == 0, onClick = { tab = 0 }, text = { Text("Información") }, selectedContentColor = Sonora.colors.accent, unselectedContentColor = Sonora.colors.textSecondary)
-                            Tab(tab == 1, onClick = { tab = 1 }, text = { Text("Letra") }, selectedContentColor = Sonora.colors.accent, unselectedContentColor = Sonora.colors.textSecondary, modifier = Modifier.testTag("edit_tab_lyrics"))
-                        }
+        // Everything inside the part of the window that is on the screen (see [onScreen]).
+        Box(Modifier.fillMaxWidth().onScreen()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .background(Sonora.colors.background)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .testTag("song_editor"),
+            ) {
+                // Header: back, title and «Guardar».
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SettingsBackButton(onBack = close)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Editar canción", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
+                        Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
-                            if (tab == 0 && p.info) {
-                                InfoTab(
-                                    info!!,
-                                    onChange = { info = it },
-                                    canRestore = savedOriginalInfo != null,
-                                    onRestore = {
-                                        scope.launch {
-                                            saving = true
-                                            when (val r = editor.restoreInfo(song.id)) {
-                                                is Outcome.Success -> {
-                                                    container.library.invalidate()
-                                                    messenger.show("Se han recuperado los datos originales")
-                                                    onDismiss()
+                    Button(
+                        onClick = { confirming = true },
+                        enabled = changed && !saving,
+                        colors = ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.testTag("song_editor_save"),
+                    ) {
+                        if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
+                        else Text("Guardar")
+                    }
+                }
+                val p = permissions
+                when {
+                    loadError != null -> Message(loadError!!)
+                    p == null || (p.info && info == null) || (tab == 1 && !lyricsLoaded) -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
+                    else -> {
+                        if (p.info && p.lyrics) {
+                            TabRow(
+                                selectedTabIndex = tab,
+                                containerColor = Sonora.colors.background,
+                                contentColor = Sonora.colors.accent,
+                                indicator = { positions -> TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = Sonora.colors.accent) },
+                                divider = {},
+                            ) {
+                                Tab(tab == 0, onClick = { tab = 0 }, text = { Text("Información") }, selectedContentColor = Sonora.colors.accent, unselectedContentColor = Sonora.colors.textSecondary)
+                                Tab(tab == 1, onClick = { tab = 1 }, text = { Text("Letra") }, selectedContentColor = Sonora.colors.accent, unselectedContentColor = Sonora.colors.textSecondary, modifier = Modifier.testTag("edit_tab_lyrics"))
+                            }
+                        }
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+                                if (tab == 0 && p.info) {
+                                    InfoTab(
+                                        info!!,
+                                        onChange = { info = it },
+                                        canRestore = savedOriginalInfo != null,
+                                        onRestore = {
+                                            scope.launch {
+                                                saving = true
+                                                when (val r = editor.restoreInfo(song.id)) {
+                                                    is Outcome.Success -> {
+                                                        container.library.invalidate()
+                                                        messenger.show("Se han recuperado los datos originales")
+                                                        onDismiss()
+                                                    }
+                                                    is Outcome.Failure -> messenger.show(r.error.message)
                                                 }
-                                                is Outcome.Failure -> messenger.show(r.error.message)
+                                                saving = false
                                             }
-                                            saving = false
-                                        }
-                                    },
-                                )
-                            } else {
-                                LyricsTab(
-                                    song = song,
-                                    lines = lines,
-                                    source = lyricsSource,
-                                    step = lyricStep ?: firstStep(lines),
-                                    onStep = { lyricStep = it },
-                                    doubtful = doubtful,
-                                    onDoubtful = { doubtful = it },
-                                    onChange = { lines = it },
-                                    onTapSync = { tapSync = true },
-                                    onSearch = { searching = true },
-                                    searchNote = searchNote,
-                                    onAiApplied = { searchNote = null },
-                                    canRestore = hasOriginalLyrics,
-                                    onRestore = {
-                                        scope.launch {
-                                            saving = true
-                                            when (val r = editor.restoreLyrics(song)) {
-                                                LyricsSaveResult.Saved -> { messenger.show("Se ha recuperado la letra original"); onDismiss() }
-                                                LyricsSaveResult.Shadowed -> onDismiss()
-                                                is LyricsSaveResult.Failed -> messenger.show(r.error.message)
+                                        },
+                                    )
+                                } else {
+                                    LyricsTab(
+                                        song = song,
+                                        lines = lines,
+                                        source = lyricsSource,
+                                        step = lyricStep ?: firstStep(lines),
+                                        onStep = { lyricStep = it },
+                                        doubtful = doubtful,
+                                        onDoubtful = { doubtful = it },
+                                        onChange = { lines = it },
+                                        onTapSync = { tapSync = true },
+                                        onSearch = { searching = true },
+                                        searchNote = searchNote,
+                                        onAiApplied = { searchNote = null },
+                                        canRestore = hasOriginalLyrics,
+                                        onRestore = {
+                                            scope.launch {
+                                                saving = true
+                                                when (val r = editor.restoreLyrics(song)) {
+                                                    LyricsSaveResult.Saved -> { messenger.show("Se ha recuperado la letra original"); onDismiss() }
+                                                    LyricsSaveResult.Shadowed -> onDismiss()
+                                                    is LyricsSaveResult.Failed -> messenger.show(r.error.message)
+                                                }
+                                                saving = false
                                             }
-                                            saving = false
-                                        }
-                                    },
-                                )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        if (tapSync) {
-            TapSyncScreen(
-                song = song,
-                lines = lines,
-                onDone = {
-                    lines = it
-                    doubtful = emptySet()
-                    searchNote = null
-                    tapSync = false
-                    lyricStep = LyricStep.REVIEW
-                },
-                onCancel = { tapSync = false },
-            )
-        }
+            if (tapSync) {
+                TapSyncScreen(
+                    song = song,
+                    lines = lines,
+                    onDone = {
+                        lines = it
+                        doubtful = emptySet()
+                        searchNote = null
+                        tapSync = false
+                        lyricStep = LyricStep.REVIEW
+                    },
+                    onCancel = { tapSync = false },
+                )
+            }
 
-        // «Buscar letra y tiempos»: what is chosen only changes the editor; «Guardar» saves it.
-        if (searching) {
-            LyricsSearchScreen(
-                song = song,
-                lines = lines,
-                sources = container.lyricsSources,
-                liriqoOn = container.settings.current.liriqoLyrics,
-                onApply = { result, source ->
-                    lines = result.lines
-                    doubtful = emptySet()
-                    searchNote = com.rubengb.kalena.data.lyrics.LyricsSearchModel.summary(result.report, source)
-                    searching = false
-                    lyricStep = if (result.lines.any { it.startMs != null }) LyricStep.REVIEW else LyricStep.SYNC
-                },
-                onClose = { searching = false },
-            )
-        }
+            // «Buscar letra y tiempos»: what is chosen only changes the editor; «Guardar» saves it.
+            if (searching) {
+                LyricsSearchScreen(
+                    song = song,
+                    lines = lines,
+                    sources = container.lyricsSources,
+                    liriqoOn = container.settings.current.liriqoLyrics,
+                    onApply = { result, source ->
+                        lines = result.lines
+                        doubtful = emptySet()
+                        searchNote = com.rubengb.kalena.data.lyrics.LyricsSearchModel.summary(result.report, source)
+                        searching = false
+                        lyricStep = if (result.lines.any { it.startMs != null }) LyricStep.REVIEW else LyricStep.SYNC
+                    },
+                    onClose = { searching = false },
+                )
+            }
 
-        if (confirming) {
-            ConfirmChanges(
-                infoChanges = if (infoChanged) describeChanges(originalInfo!!, info!!) else emptyList(),
-                lyricsChanged = lyricsChanged,
-                lyricsLines = editedLyrics?.lines?.count { it.text.isNotBlank() } ?: 0,
-                onDismiss = { confirming = false },
-                onConfirm = {
-                    confirming = false
-                    saving = true
-                    scope.launch {
-                        var ok = true
-                        if (lyricsChanged) {
-                            val edited = editedLyrics ?: Lyrics(emptyList(), LyricsSync.NONE, "Jellyfin")
-                            when (val r = editor.saveLyrics(song, edited, originalLyrics)) {
-                                LyricsSaveResult.Saved -> originalLyrics = edited
-                                LyricsSaveResult.Shadowed -> { ok = false; shadowed = true }
-                                is LyricsSaveResult.Failed -> { ok = false; messenger.show(r.error.message) }
+            if (confirming) {
+                ConfirmChanges(
+                    infoChanges = if (infoChanged) describeChanges(originalInfo!!, info!!) else emptyList(),
+                    lyricsChanged = lyricsChanged,
+                    lyricsLines = editedLyrics?.lines?.count { it.text.isNotBlank() } ?: 0,
+                    onDismiss = { confirming = false },
+                    onConfirm = {
+                        confirming = false
+                        saving = true
+                        scope.launch {
+                            var ok = true
+                            if (lyricsChanged) {
+                                val edited = editedLyrics ?: Lyrics(emptyList(), LyricsSync.NONE, "Jellyfin")
+                                when (val r = editor.saveLyrics(song, edited, originalLyrics)) {
+                                    LyricsSaveResult.Saved -> originalLyrics = edited
+                                    LyricsSaveResult.Shadowed -> { ok = false; shadowed = true }
+                                    is LyricsSaveResult.Failed -> { ok = false; messenger.show(r.error.message) }
+                                }
+                            }
+                            if (ok && infoChanged) {
+                                when (val r = editor.saveInfo(song.id, originalInfo!!, info!!)) {
+                                    is Outcome.Success -> { originalInfo = info; container.library.invalidate() }
+                                    is Outcome.Failure -> { ok = false; messenger.show(r.error.message) }
+                                }
+                            }
+                            saving = false
+                            if (ok) {
+                                messenger.show("Cambios guardados en Jellyfin")
+                                onDismiss()
                             }
                         }
-                        if (ok && infoChanged) {
-                            when (val r = editor.saveInfo(song.id, originalInfo!!, info!!)) {
-                                is Outcome.Success -> { originalInfo = info; container.library.invalidate() }
-                                is Outcome.Failure -> { ok = false; messenger.show(r.error.message) }
-                            }
-                        }
-                        saving = false
-                        if (ok) {
-                            messenger.show("Cambios guardados en Jellyfin")
-                            onDismiss()
-                        }
-                    }
-                },
-            )
-        }
-        if (shadowed) {
-            AlertDialog(
-                onDismissRequest = { shadowed = false; onDismiss() },
-                title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("La letra no se ve todavía") },
-                text = {
-                    Text(
-                        "Jellyfin ha guardado la letra nueva, pero sigue mostrando un archivo de letra (.lrc) que hay junto a la canción en tu carpeta de música.\n\n" +
-                            "Para que se vea la nueva: en Jellyfin, Panel de control → Bibliotecas → tu biblioteca de música, activa «Guardar las letras en las carpetas de medios» y vuelve a guardar desde Kalena. " +
-                            "También puedes borrar ese .lrc de la carpeta.",
-                    )
-                },
-                confirmButton = { TextButton(onClick = { shadowed = false; onDismiss() }) { Text("Entendido") } },
-            )
-        }
-        if (leaving) {
-            AlertDialog(
-                onDismissRequest = { leaving = false },
-                title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
-                text = { Text("Los cambios que has hecho no se guardarán.") },
-                confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
-                dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
-            )
+                    },
+                )
+            }
+            if (shadowed) {
+                AlertDialog(
+                    onDismissRequest = { shadowed = false; onDismiss() },
+                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("La letra no se ve todavía") },
+                    text = {
+                        Text(
+                            "Jellyfin ha guardado la letra nueva, pero sigue mostrando un archivo de letra (.lrc) que hay junto a la canción en tu carpeta de música.\n\n" +
+                                "Para que se vea la nueva: en Jellyfin, Panel de control → Bibliotecas → tu biblioteca de música, activa «Guardar las letras en las carpetas de medios» y vuelve a guardar desde Kalena. " +
+                                "También puedes borrar ese .lrc de la carpeta.",
+                        )
+                    },
+                    confirmButton = { TextButton(onClick = { shadowed = false; onDismiss() }) { Text("Entendido") } },
+                )
+            }
+            if (leaving) {
+                AlertDialog(
+                    onDismissRequest = { leaving = false },
+                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
+                    text = { Text("Los cambios que has hecho no se guardarán.") },
+                    confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
+                    dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
+                )
+            }
         }
     }
 }
@@ -490,3 +496,43 @@ private fun WholeScreenWindow() {
         onDispose { }
     }
 }
+
+/**
+ * Keeps the editor on the screen. Some phones (a Galaxy S26) put the dialog's window below the
+ * status bar but as tall as the whole screen, so its bottom (the buttons, the player of
+ * «Revisar») was off the screen whatever the window was asked to be: the content is made as tall
+ * as the part of the window that is on the screen. Elsewhere it simply fills the window.
+ */
+@Composable
+private fun Modifier.onScreen(): Modifier {
+    val view = androidx.compose.ui.platform.LocalView.current
+    var visible by remember { mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.DisposableEffect(view) {
+        val check = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            val at = IntArray(2)
+            view.getLocationOnScreen(at)
+            val screen = screenHeight(view)
+            val space = screen - at[1]
+            // Only when part of the window is off the screen; once fitted, it follows the window's top.
+            if ((visible == null && view.height > space && space > 0) || (visible != null && visible != space)) {
+                android.util.Log.i("KalenaEditor", "ventana: arriba ${at[1]} px, alto ${view.height} px, pantalla $screen px: se ajusta a $space px")
+                visible = space
+            }
+        }
+        view.viewTreeObserver.addOnGlobalLayoutListener(check)
+        onDispose { view.viewTreeObserver.removeOnGlobalLayoutListener(check) }
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return visible?.let { h -> height(with(density) { h.toDp() }) } ?: fillMaxHeight()
+}
+
+/** Height of the whole screen, system bars included. */
+private fun screenHeight(view: android.view.View): Int =
+    if (android.os.Build.VERSION.SDK_INT >= 30) {
+        view.context.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds.height()
+    } else {
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        view.display?.getRealMetrics(metrics)
+        metrics.heightPixels.takeIf { it > 0 } ?: view.rootView.height
+    }

@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.13.4 — Editor sin cortes (otro intento)
+- **Editar canción:** el editor se ajusta a la parte de la pantalla que se ve de verdad, para que no
+  se corte por abajo en algunos móviles.
+
 ### 2.13.3 — Karaoke: la última palabra, bien
 - **Karaoke:** ahora sí, la última palabra de cada línea va al ritmo de la canción. El fallo venía
   de Jellyfin, que daba por hecho que la última palabra duraba hasta la línea siguiente.

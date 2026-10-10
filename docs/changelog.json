@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.13.4",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Editar canción: otro intento para que no se corte por abajo en algunos móviles. Ahora el editor mide qué parte de su ventana se ve de verdad en la pantalla y se ajusta a ella"
+        }
+      ]
+    },
+    {
       "version": "2.13.3",
       "date": "2026-10-10",
       "changes": [
