@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.12.4 — Preparando la búsqueda de letras con tiempos
+- **Por dentro:** Kalena ya sabe buscar varias versiones de una letra con sus tiempos, distinguir los
+  tiempos de verdad de los calculados y ponerlos en tu letra sin cambiarle nada. Se verá en la
+  próxima versión, en Editar → Letra. De momento no cambia nada de lo que ves.
+
 ### 2.12.3 — Medir cuánto tarda la IA
 - **Detalles de la IA:** al terminar de sincronizar con la IA, «Detalles» dice cuánto ha tardado
   cada parte en tu móvil, para poder comparar cuando la hagamos más rápida.

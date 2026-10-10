@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.12.4",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Preparación de «Buscar letra y tiempos» en Editar → Letra, que llegará en la próxima versión: Kalena ya sabe buscar varias versiones de una letra, distinguir los tiempos reales de los estimados y poner los tiempos en tu letra sin cambiarle ni una letra. Todavía no se ve nada nuevo y LRCLIB funciona exactamente igual que antes"
+        }
+      ]
+    },
+    {
       "version": "2.12.3",
       "date": "2026-10-10",
       "changes": [

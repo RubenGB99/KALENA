@@ -4,6 +4,7 @@ import android.util.LruCache
 import com.rubengb.kalena.core.AppError
 import com.rubengb.kalena.data.cache.JsonDiskCache
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
+import com.rubengb.kalena.data.lyrics.LrclibSource
 import com.rubengb.kalena.data.settings.SettingsRepository
 import com.rubengb.kalena.domain.model.Lyrics
 import com.rubengb.kalena.domain.model.Song
@@ -11,12 +12,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import retrofit2.HttpException
 
 sealed interface LyricsResult {
@@ -158,56 +156,18 @@ class LyricsRepository(
         return reconcile?.invoke(song.id, fetched) ?: fetched
     }
 
+    /** LRCLIB, the optional external source (also used by «Buscar letra y tiempos»). */
+    val lrclib = LrclibSource(externalClient, json)
+
     /**
      * Lyrics with times for [song] in LRCLIB (null: none, or only without times): the exact match
      * by title, artist, album and duration, or else the closest search result of the same length.
      */
-    suspend fun findSynced(song: Song): Lyrics? = withContext(Dispatchers.IO) {
-        val artist = song.primaryArtist?.name ?: song.albumArtist.orEmpty()
-        val exact = lrcLib(lrcLibGet(song))?.let { it as? JsonObject }?.let { syncedOf(it) }
-        if (exact != null) return@withContext exact
-        val url = "https://lrclib.net/api/search".toHttpUrl().newBuilder()
-            .addQueryParameter("track_name", song.title)
-            .addQueryParameter("artist_name", artist)
-            .build()
-        val results = lrcLib(url) as? kotlinx.serialization.json.JsonArray ?: return@withContext null
-        val seconds = song.durationMs / 1000.0
-        results.asSequence()
-            .mapNotNull { it as? JsonObject }
-            .filter { o ->
-                val d = (o["duration"] as? JsonPrimitive)?.content?.toDoubleOrNull()
-                // The same recording: a different length is another version (live, remix, edit).
-                song.durationMs <= 0 || (d != null && kotlin.math.abs(d - seconds) <= LRCLIB_DURATION_SLACK_S)
-            }
-            .firstNotNullOfOrNull { syncedOf(it) }
-    }
-
-    private fun syncedOf(obj: JsonObject): Lyrics? =
-        (obj["syncedLyrics"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            ?.let { LrcParser.parse(it, "LRCLIB") }?.takeIf { it.sync != com.rubengb.kalena.domain.model.LyricsSync.NONE }
-
-    private fun lrcLibGet(song: Song) = "https://lrclib.net/api/get".toHttpUrl().newBuilder()
-        .addQueryParameter("track_name", song.title)
-        .addQueryParameter("artist_name", song.primaryArtist?.name ?: song.albumArtist.orEmpty())
-        .apply { song.album?.let { addQueryParameter("album_name", it) } }
-        .apply { if (song.durationMs > 0) addQueryParameter("duration", (song.durationMs / 1000).toString()) }
-        .build()
-
-    /** The JSON LRCLIB answers (null: not found). Connection problems are thrown. */
-    private fun lrcLib(url: okhttp3.HttpUrl): kotlinx.serialization.json.JsonElement? {
-        val request = Request.Builder().url(url)
-            .header("User-Agent", "Kalena (personal Jellyfin music player)")
-            .build()
-        return externalClient.newCall(request).execute().use { response ->
-            if (response.code == 404) return null
-            if (!response.isSuccessful) throw java.io.IOException("LRCLIB: HTTP ${response.code}")
-            json.parseToJsonElement(response.body?.string().orEmpty())
-        }
-    }
+    suspend fun findSynced(song: Song): Lyrics? = withContext(Dispatchers.IO) { lrclib.findSynced(song) }
 
     private suspend fun fromLrcLib(song: Song): LyricsResult? = withContext(Dispatchers.IO) {
         try {
-            val obj = lrcLib(lrcLibGet(song))?.jsonObject ?: return@withContext LyricsResult.NotFound
+            val obj = lrclib.get(song)?.jsonObject ?: return@withContext LyricsResult.NotFound
             val synced = (obj["syncedLyrics"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             val plain = (obj["plainLyrics"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             val lyrics = synced?.let { LrcParser.parse(it, "LRCLIB") } ?: plain?.let { LrcParser.plain(it, "LRCLIB") }
@@ -217,10 +177,5 @@ class LyricsRepository(
         } catch (_: Exception) {
             null
         }
-    }
-
-    private companion object {
-        /** LRCLIB's own exact match allows ±2 s. */
-        const val LRCLIB_DURATION_SLACK_S = 2.0
     }
 }
