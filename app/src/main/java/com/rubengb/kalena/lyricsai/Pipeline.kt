@@ -346,6 +346,8 @@ fun piecesFor(lines: List<AiLine>, targets: Collection<Int>, totalMs: Double): L
 fun alignLines(
     models: AiModels, mix: Array<FloatArray>, lines: List<AiLine>, only: Set<Int>? = null,
     progress: (AiStage, Float) -> Unit = { _, _ -> },
+    /** Only to measure: another minimum confidence for a line (see [Timing.timeLines]). */
+    minConfidence: Double? = null,
 ): AiResult {
     val ids: (String) -> IntArray = { models.tokenIds(it) }
     val karaoke = models.karaoke
@@ -413,7 +415,7 @@ fun alignLines(
     }
     progress(AiStage.FINISHING, 0f)
     val fullVoice = full
-    val report = Timing.timeLines(lines, lead, backing, { fullVoice }, ids, synced = true, only = targets.toSet())
+    val report = Timing.timeLines(lines, lead, backing, { fullVoice }, ids, synced = true, only = targets.toSet(), minConfidence = minConfidence)
     progress(AiStage.FINISHING, 1f)
     return AiResult(report, scoreA to scoreB, seconds.roundToInt())
 }

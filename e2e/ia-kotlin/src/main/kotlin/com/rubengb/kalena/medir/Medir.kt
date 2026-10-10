@@ -83,17 +83,33 @@ fun main(args: Array<String>) {
         // Por líneas: lo que hace Kalena cuando la letra solo trae tiempos de línea.
         val lineOnly = reference.map { LyricLine(it.text, it.startMs, emptyList()) }
         run {
+            // Una sola pasada aceptando todas las líneas; luego, cada umbral se queda con las que lo superan.
             val ai = AiLyricLines.toAiLines(lineOnly)
             val watch = Watch()
-            val result = alignLines(models, copy(mix), ai, null) { stage, _ -> watch.stage(stage) }
+            val result = alignLines(models, copy(mix), ai, null, { stage, _ -> watch.stage(stage) }, minConfidence = 0.0)
             val total = watch.end()
-            val (n150, n) = precision(ai, reference, withWords)
+            val conf = result.report.lines.associate { it.index to it.confidence }
+            fun at(cut: Double): Triple<Int, Int, Int> {
+                val kept = result.report.lines.filter { it.timed && it.confidence >= cut }.map { it.index }.toSet()
+                val (ok, n) = precision(ai, reference, withWords.filter { it in kept })
+                return Triple(kept.size, ok, n)
+            }
+            val (lines30, ok30, n30) = at(0.30)
             out.appendLine(
                 "| Por líneas (rápida) | ${watch.text(AiStage.SEPARATING_LEAD)} | ${watch.text(AiStage.ALIGNING)} | ${watch.text(AiStage.SEPARATING_VOCALS)} | " +
-                    "${watch.text(AiStage.FINISHING)} | **${clock(total)}** | ${result.report.timed} de ${result.report.total} líneas; " +
-                    (if (n > 0) "${pct(n150, n)} de $n palabras a ≤ 150 ms" else "sin referencia por palabra") + " |",
+                    "${watch.text(AiStage.FINISHING)} | **${clock(total)}** | con el umbral actual (0,30): $lines30 de ${result.report.total} líneas; " +
+                    (if (n30 > 0) "${pct(ok30, n30)} de $n30 palabras a ≤ 150 ms" else "sin referencia por palabra") + " |",
             )
-            details += "- Por líneas: audio separado ${result.vocalsSeconds} s de ${song.durationMs / 1000} s."
+            details += "- Por líneas: audio separado ${result.vocalsSeconds} s de ${song.durationMs / 1000} s. Según el umbral de confianza:"
+            details += ""
+            details += "| Umbral | Líneas con tiempo | Palabras a ≤ 150 ms |"
+            details += "|---|---|---|"
+            for (cut in listOf(0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30)) {
+                val (k, ok, n) = at(cut)
+                details += "| %.2f | $k de ${result.report.total} | ${if (n > 0) "${pct(ok, n)} de $n" else "—"} |".format(cut)
+            }
+            details += ""
+            if (conf.isNotEmpty()) details += "- Confianza de las líneas: mediana %.2f.".format(conf.values.sorted()[conf.size / 2])
         }
         if (previous) {
             val ai = AiLyricLines.toAiLines(lineOnly)
@@ -122,6 +138,18 @@ fun main(args: Array<String>) {
             }
         }
         val text = reference.map { LyricLine(it.text, null, emptyList()) }
+        // Cada versión: qué tiene de verdad, por qué no se usaría y cuánto encaja con la letra de Jellyfin.
+        LyricsFlow.checked(results, true, song, text).forEach { c ->
+            val t = if (c.lineTimesUsable) com.rubengb.kalena.data.lyrics.TimingTransfer.transfer(text, c).report else null
+            details += "  - ${LyricsSearchModel.sourceLabel(c.candidate)} (${c.candidate.originLabel}, dice «${c.candidate.declaredSync}»): " +
+                "${LyricsSearchModel.levelLabel(c)}; ${c.timedLines} líneas con tiempo, ${c.wordLines} con palabras" +
+                (c.estimated?.let { "; estimada" } ?: "") +
+                (if (c.problems.isNotEmpty()) "; fallos: ${c.problems.joinToString()}" else "") +
+                (if (c.wordProblems.isNotEmpty()) "; fallos en palabras: ${c.wordProblems.joinToString()}" else "") +
+                (if (c.warnings.isNotEmpty()) "; ${c.warnings.size} avisos (otra canción o duración)" else "") +
+                (c.textMatch?.let { "; encaja ${(it * 100).toInt()} %" } ?: "") +
+                (t?.let { "; en la letra de Jellyfin: ${it.wordLines} líneas por palabra y ${it.lineOnlyLines} por línea" } ?: "")
+        }
         val best = LyricsFlow.best(results, true, song, text)
         if (best == null) {
             out.appendLine("| Fuentes | | | | | | ninguna fuente con tiempos |")
@@ -138,7 +166,7 @@ fun main(args: Array<String>) {
                 val disputes = best.disagreements.map { Dispute(it.line, it.startChar, it.otherMs) }
                 val ai = AiLyricLines.toAiLines(best.transfer.lines)
                 val watch = Watch()
-                alignLines(models, copy(mix), ai, disputes.map { it.line }.toSet()) { stage, _ -> watch.stage(stage) }
+                alignLines(models, copy(mix), ai, disputes.map { it.line }.toSet(), { stage, _ -> watch.stage(stage) })
                 val total = watch.end()
                 val judged = AiRefine.decide(best.transfer.lines, ai, disputes)
                 // Antes y después, contra la referencia (solo las palabras en duda que la referencia tiene).

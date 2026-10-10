@@ -154,10 +154,11 @@ object Timing {
     /**
      * Word times for [lines] (changes them). [full] gives the full voice when it is needed.
      * [only]: just these lines (the others are left as they are, but still help as neighbours).
+     * [minConfidence]: instead of the usual minimum (only to measure: 0 times every line).
      */
     fun timeLines(
         lines: List<AiLine>, lead: Voice, backing: Voice?, full: () -> Voice?, ids: (String) -> IntArray, synced: Boolean,
-        only: Set<Int>? = null,
+        only: Set<Int>? = null, minConfidence: Double? = null,
     ): Report {
         val windows = lineWindows(lines, lead, ids, synced)
         var fullVoice: Voice? = null
@@ -201,7 +202,7 @@ object Timing {
                 }
             }
             val voice = if (used == lead.name) lead else fullVoice!!
-            var ok = res != null && conf >= (if (synced) MIN_LINE_CONFIDENCE_SYNCED else MIN_LINE_CONFIDENCE)
+            var ok = res != null && conf >= (minConfidence ?: if (synced) MIN_LINE_CONFIDENCE_SYNCED else MIN_LINE_CONFIDENCE)
             var reason: String? = if (ok) null else if (res == null) "no encaja en su trozo de audio" else "confianza baja"
             if (ok && synced && line.startMs != null) {
                 val first = res!!.pairs[0].second.startMs
