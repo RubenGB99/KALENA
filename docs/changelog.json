@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.13.6",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Karaoke: solo brillan las palabras que se alargan de verdad, y más cuanto más se alargan (al máximo a partir de unos 3 segundos). La última palabra de cada línea ya no brilla siempre: solo si la letra sabe que se alarga, como las de Apple Music que trae «Buscar letra y tiempos»"
+        }
+      ]
+    },
+    {
       "version": "2.13.5",
       "date": "2026-10-10",
       "changes": [

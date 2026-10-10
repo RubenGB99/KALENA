@@ -24,11 +24,6 @@ data class KaraokeWord(
     val endMs: Long,
     /** False when the end is a guess (estimated words, or a last word with no end time). */
     val endKnown: Boolean = true,
-    /**
-     * Last word of a line whose real end is unknown: it fills at the line's pace ([endMs]) but may
-     * keep its glow of a held note until here (the next line), as singers often hold it.
-     */
-    val glowUntilMs: Long? = null,
 )
 
 @Serializable
@@ -100,8 +95,7 @@ data class Lyrics(
                 val ownEnd = c.endMs?.takeUnless { i == cues.lastIndex && it == nextStart }
                 val end = ownEnd ?: cues.getOrNull(i + 1)?.startMs ?: lastWordEnd(cues, c, nextStart)
                 val known = ownEnd != null || i + 1 < cues.size
-                val glow = if (!known && nextStart != null && nextStart > end) nextStart else null
-                KaraokeWord(c.startChar, c.endChar.coerceAtMost(text.length), c.startMs, end.coerceAtLeast(c.startMs + 1), known, glow)
+                KaraokeWord(c.startChar, c.endChar.coerceAtMost(text.length), c.startMs, end.coerceAtLeast(c.startMs + 1), known)
             }
         }
         if (sync == LyricsSync.NONE) return emptyList()
