@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.13.6 — Brillo solo en las notas largas
+- **Karaoke:** brillan solo las palabras que se alargan, y más cuanto más se alargan. La última
+  palabra de cada línea ya no brilla siempre.
+
 ### 2.13.5 — Vuelve el brillo
 - **Karaoke:** la última palabra de cada línea vuelve a brillar mientras dura la línea, pero se
   ilumina al ritmo de la canción.

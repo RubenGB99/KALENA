@@ -121,15 +121,17 @@ fun KaraokeText(
     }
 }
 
-/** 0..1: how much a long-held word is being emphasised at [now] (0 for ordinary words). */
+/**
+ * 0..1: how much a held word glows at [now] (0 for ordinary words). Only words whose end is known
+ * (never a guessed one): the longer it is held, the more it glows, from ~0,7 s to full at ~3 s.
+ */
 private fun heldAmount(w: KaraokeWord, now: Long): Float {
-    // A real end, or the glow a line's last word keeps until the next line (it fills sooner).
-    val end = if (w.endKnown) w.endMs else w.glowUntilMs ?: return 0f
-    if (now < w.startMs) return 0f
+    if (!w.endKnown || now < w.startMs) return 0f
+    val end = w.endMs
     val dur = (end - w.startMs).toFloat()
     val chars = (w.endChar - w.startChar).coerceAtLeast(1)
     // Long in absolute terms and slow per letter: a sustained note, not just a long word.
-    val strength = ((dur - 700f) / 600f).coerceIn(0f, 1f) * ((dur / chars - 120f) / 180f).coerceIn(0f, 1f)
+    val strength = ((dur - HELD_FROM_MS) / (HELD_FULL_MS - HELD_FROM_MS)).coerceIn(0f, 1f) * ((dur / chars - 120f) / 180f).coerceIn(0f, 1f)
     if (strength <= 0f) return 0f
     val envelope = if (now <= end) {
         easeOut(((now - w.startMs) / (0.4f * dur)).coerceIn(0f, 1f))
@@ -138,6 +140,10 @@ private fun heldAmount(w: KaraokeWord, now: Long): Float {
     }
     return strength * envelope
 }
+
+/** A held note starts glowing from this length and glows fully from this one. */
+private const val HELD_FROM_MS = 700f
+private const val HELD_FULL_MS = 3_000f
 
 /** Time a letter takes to rise into place. */
 private const val RISE_MS = 420f
