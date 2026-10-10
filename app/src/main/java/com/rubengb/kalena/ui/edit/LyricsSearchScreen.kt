@@ -234,6 +234,8 @@ private fun VersionList(
     onRetry: (LyricsProvider) -> Unit,
     onOpen: (CheckedCandidate) -> Unit,
 ) {
+    // Theme colours are read here: the list's builder below is not composable.
+    val label = Sonora.colors.textTertiary
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(KalenaShapes.container).padding(14.dp)) {
@@ -247,10 +249,10 @@ private fun VersionList(
                 state.providers.forEach { (provider, status) -> ProviderRow(provider, status, onRetry) }
             }
         }
-        section("Sincronización real", "lyrics_search_real", state.real, Sonora.colors.textTertiary, onOpen)
-        section("Solo texto", "lyrics_search_text_only", state.textOnly, Sonora.colors.textTertiary, onOpen)
+        section("Sincronización real", "lyrics_search_real", state.real, label, onOpen)
+        section("Solo texto", "lyrics_search_text_only", state.textOnly, label, onOpen)
         section("Estimadas · menos fiables", "lyrics_search_estimated", state.estimated, EstimatedColor, onOpen)
-        section("Con tiempos rotos", "lyrics_search_broken", state.broken, Sonora.colors.textTertiary, onOpen)
+        section("Con tiempos rotos", "lyrics_search_broken", state.broken, label, onOpen)
         if (!state.searching && state.all.isEmpty()) {
             item {
                 Text(
