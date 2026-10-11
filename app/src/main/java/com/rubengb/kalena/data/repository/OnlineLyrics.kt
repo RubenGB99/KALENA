@@ -70,17 +70,49 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
 
     // ------------------------------------------------------------------------------ LyricsPlus
 
+    /**
+     * LyricsPlus does not always answer the same: how the apostrophe is written (’ or ') and the
+     * duration change whether it finds Apple Music's karaoke, QQ Music's or only the text. When
+     * the first answer is not karaoke, up to two more ways of asking are tried and the best is kept.
+     */
     private suspend fun lyricsPlus(song: Song): OnlineResult {
+        val whole = (song.durationMs / 1000).takeIf { it > 0 }?.toString()
+        val exact = (song.durationMs / 1000.0).takeIf { it > 0 }?.let { String.format(java.util.Locale.ROOT, "%.2f", it) }
+        val variants = listOfNotNull(
+            song.title to whole,
+            otherApostrophe(song.title)?.let { it to whole },
+            (song.title to exact).takeIf { exact != null },
+        ).distinct()
+        var best: Lyrics? = null
+        var failure: Exception? = null
+        for ((title, duration) in variants) {
+            val found = try {
+                lyricsPlusOnce(song, title, duration)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failure = e
+                null
+            }
+            if (found != null && found.level > (best?.level ?: -1)) best = found
+            if ((best?.level ?: -1) >= Lyrics.SYLLABLE_LEVEL) break
+        }
+        best?.let { return OnlineResult.Found(it) }
+        failure?.let { throw it }
+        return OnlineResult.NotFound
+    }
+
+    private suspend fun lyricsPlusOnce(song: Song, title: String, duration: String?): Lyrics? {
         val url = "https://lyricsplus.prjktla.my.id/v2/lyrics/get".toHttpUrl().newBuilder()
-            .addQueryParameter("title", song.title)
+            .addQueryParameter("title", title)
             .addQueryParameter("artist", artistOf(song))
             .apply { song.album?.let { addQueryParameter("album", it) } }
-            .apply { if (song.durationMs > 0) addQueryParameter("duration", (song.durationMs / 1000).toString()) }
+            .apply { duration?.let { addQueryParameter("duration", it) } }
             .build()
-        val body = get(url) ?: return OnlineResult.NotFound
-        val parsed = parseLyricsPlus(json.parseToJsonElement(body).jsonObject) ?: return OnlineResult.NotFound
-        if (!sameTitle(parsed.title, song.title) || !sameDuration(parsed.durationMs, song.durationMs)) return OnlineResult.NotFound
-        return OnlineResult.Found(parsed.lyrics)
+        val body = get(url) ?: return null
+        val parsed = parseLyricsPlus(json.parseToJsonElement(body).jsonObject) ?: return null
+        if (!sameTitle(parsed.title, song.title) || !sameDuration(parsed.durationMs, song.durationMs)) return null
+        return parsed.lyrics
     }
 
     // ------------------------------------------------------------------------------ KuGou
@@ -180,7 +212,9 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList(), background = null) } else lines,
                 sync,
                 "$source · LyricsPlus",
-                syllables = sync == LyricsSync.WORD && lines.any { splitsWords(it) },
+                // Apple Music's karaoke, even when its pieces are whole words (many songs are timed
+                // like that): the same karaoke, with real ends for every piece.
+                syllables = sync == LyricsSync.WORD && ("Apple" in source || lines.any { splitsWords(it) }),
             )
             val seconds = chosen?.get("duration")?.let { (it as? JsonPrimitive)?.doubleOrNull ?: it.toString().trim('"').toDoubleOrNull() }
             return Parsed(lyrics, chosen?.str("title"), seconds?.let { kotlin.math.round(it * 1000).toLong() })
@@ -267,6 +301,13 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             if (lines.none { it.text.isNotBlank() }) return null
             val sync = if (lines.any { it.cues.size >= 2 }) LyricsSync.WORD else LyricsSync.LINE
             return Lyrics(lines, sync, "KuGou", syllables = sync == LyricsSync.WORD && lines.any { splitsWords(it) })
+        }
+
+        /** [title] with the other apostrophe (’ ↔ '), or null when it has none. */
+        internal fun otherApostrophe(title: String): String? = when {
+            '\u2019' in title -> title.replace('\u2019', '\'')
+            '\'' in title -> title.replace('\'', '\u2019')
+            else -> null
         }
 
         /** KuGou's first line, «Title - Artist». */

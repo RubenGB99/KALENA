@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.16.1",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Karaoke: las letras de Apple Music cuentan siempre como karaoke, también las que vienen palabra por palabra (muchas canciones están así), y brillan en las notas largas. El brillo calca el vídeo de referencia: brilla toda palabra cantada con algo de calma (desde 0,25 s, del todo a partir de 0,85 s), crece mientras se canta y se apaga al acabar; las sílabas de una palabra brillan juntas. Si LyricsPlus no da el karaoke a la primera, Kalena lo pide de otras dos formas (con el otro apóstrofo y con la duración exacta), porque no siempre responde igual"
+        }
+      ]
+    },
+    {
       "version": "2.16.0",
       "date": "2026-10-11",
       "changes": [
