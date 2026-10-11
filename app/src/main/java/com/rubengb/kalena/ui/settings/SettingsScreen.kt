@@ -407,13 +407,19 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.LYRICS -> {
                     SettingsGroup("Fuente") {
                         SettingSwitch(
-                            "Buscar letras en LRCLIB",
-                            "Si Jellyfin no tiene la letra, se consulta lrclib.net enviando título, artista, álbum y duración (nunca tus credenciales).",
-                            s.externalLyrics,
+                            "Buscar letras mejores en internet",
+                            "Al poner una canción, Kalena busca su letra en Apple Music, QQ Music y Musixmatch (a través de LyricsPlus), KuGou y LRCLIB, y usa la mejor: por sílabas, palabra por palabra o por líneas. Solo se envían título, artista, álbum y duración (nunca tus credenciales).",
+                            s.onlineLyrics,
                             { v ->
-                                update { it.copy(externalLyrics = v) }
+                                update { it.copy(onlineLyrics = v) }
                                 container.lyrics.invalidate()
                             },
+                        )
+                        if (s.onlineLyrics) SettingSwitch(
+                            "Guardar en Jellyfin",
+                            "Si la letra encontrada es mejor que la de Jellyfin, se guarda allí y se ve igual en todos tus dispositivos. Necesita permiso para gestionar letras en Jellyfin. Nunca se cambia una letra por otra peor ni por la de otra canción.",
+                            s.saveOnlineLyrics,
+                            { v -> update { it.copy(saveOnlineLyrics = v) } },
                         )
                     }
                     SettingsGroup("Visualización") {

@@ -1,0 +1,121 @@
+package com.rubengb.kalena.data
+
+import com.rubengb.kalena.data.repository.LrcParser
+import com.rubengb.kalena.data.repository.LrcWriter
+import com.rubengb.kalena.data.repository.OnlineLyrics
+import com.rubengb.kalena.domain.model.Lyrics
+import com.rubengb.kalena.domain.model.LyricsSync
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OnlineLyricsTest {
+
+    /** LyricsPlus answer (V2), made up: syllables, background vocals and the song it chose. */
+    private val lyricsPlus = """
+        {"type":"Word","metadata":{"source":"Apple"},
+         "lyrics":[
+          {"time":1000,"duration":2000,"text":"Hello there","syllabus":[
+             {"time":1000,"duration":300,"text":"Hel"},{"time":1300,"duration":400,"text":"lo "},
+             {"time":1800,"duration":900,"text":"there"}]},
+          {"time":4000,"duration":2500,"text":"Every day (every day)","syllabus":[
+             {"time":4000,"duration":200,"text":"Ev"},{"time":4200,"duration":200,"text":"ery "},
+             {"time":4500,"duration":800,"text":"day "},
+             {"time":5600,"duration":400,"text":"(every ","isBackground":true},
+             {"time":6000,"duration":500,"text":"day)","isBackground":true}]}
+         ],
+         "processingTime":{"selectedSongMetadata":{"title":"Hello There","artist":"Someone","duration":180.4}}}
+    """.trimIndent()
+
+    @Test
+    fun lyricsPlusKeepsSyllablesAndBackgroundVocals() {
+        val parsed = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(lyricsPlus).jsonObject)!!
+        val l = parsed.lyrics
+        assertEquals(LyricsSync.WORD, l.sync)
+        assertTrue(l.syllables)
+        assertEquals(Lyrics.SYLLABLE_LEVEL, l.level)
+        assertEquals("Apple Music · LyricsPlus", l.source)
+        assertEquals("Hello there", l.lines[0].text)
+        assertEquals(listOf("Hel", "lo", "there"), l.lines[0].cues.map { l.lines[0].text.substring(it.startChar, it.endChar) })
+        assertEquals(1300L, l.lines[0].cues[1].startMs)
+        assertEquals(1700L, l.lines[0].cues[1].endMs)
+        // Background vocals apart, with their own times; not in the main text.
+        assertEquals("Every day", l.lines[1].text)
+        assertEquals("(every day)", l.lines[1].background?.text)
+        assertEquals(5600L, l.lines[1].background?.startMs)
+        assertEquals("Hello There", parsed.title)
+        assertEquals(180_400L, parsed.durationMs)
+    }
+
+    @Test
+    fun syllablesAreSavedAsWholeWords() {
+        val l = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(lyricsPlus).jsonObject)!!.lyrics
+        val lrc = LrcWriter.write(l)
+        assertEquals("[00:01.00]<00:01.00>Hello <00:01.80>there<00:02.70>\n[00:04.00]<00:04.00>Every <00:04.50>day<00:05.30>\n", lrc)
+        val back = LrcParser.parse(lrc, "Jellyfin")!!
+        assertEquals(LyricsSync.WORD, back.sync)
+        assertEquals("Hello there", back.lines[0].text)
+        assertEquals(2, back.lines[0].cues.size)
+    }
+
+    @Test
+    fun kugouFileWordByWordWithoutCredits() {
+        val krc = """
+            [ti:Song]
+            [ar:Singer]
+            [0,2000]<0,500,0>Song <500,500,0>Title <1000,300,0>- <1300,700,0>Singer
+            [500,1500]<0,700,0>作词：<700,800,0>Someone
+            [10000,3000]<0,1000,0>First <1000,1200,0>words <2200,800,0>here
+            [14000,2000]<0,900,0>Sec<900,1100,0>ond
+        """.trimIndent()
+        val l = OnlineLyrics.parseKrc(krc, "Song Title")!!
+        assertEquals(listOf("First words here", "Second"), l.lines.map { it.text })
+        assertEquals(LyricsSync.WORD, l.sync)
+        assertEquals(11_000L, l.lines[0].cues[1].startMs)
+        assertEquals(12_200L, l.lines[0].cues[1].endMs)
+        assertEquals("KuGou", l.source)
+        assertTrue(l.syllables)
+    }
+
+    @Test
+    fun kugouFileIsUnscrambled() {
+        val text = "[1000,500]<0,500,0>Hola"
+        val deflater = java.util.zip.Deflater()
+        deflater.setInput(text.toByteArray())
+        deflater.finish()
+        val buf = ByteArray(1024)
+        val compressed = buf.copyOf(deflater.deflate(buf))
+        val key = byteArrayOf(64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, -50, -46, 110, 105)
+        val scrambled = "krc1".toByteArray() + ByteArray(compressed.size) { i -> (compressed[i].toInt() xor key[i % 16].toInt()).toByte() }
+        assertEquals(text, OnlineLyrics.decodeKrc(java.util.Base64.getEncoder().encodeToString(scrambled)))
+        assertNull(OnlineLyrics.decodeKrc("bm90IGEga3Jj"))
+    }
+
+    @Test
+    fun onlyTheSameSongIsTaken() {
+        assertTrue(OnlineLyrics.sameTitle("Hello", "Hello"))
+        assertTrue(OnlineLyrics.sameTitle("Malamente (Cap.1: Augurio)", "MALAMENTE"))
+        assertTrue(OnlineLyrics.sameTitle("Canción", "Cancion - Remastered 2011"))
+        assertFalse(OnlineLyrics.sameTitle("Rolling in the Deep", "Hello"))
+        assertTrue(OnlineLyrics.sameDuration(180_400, 182_000))
+        assertFalse(OnlineLyrics.sameDuration(180_000, 200_000))
+        assertTrue(OnlineLyrics.sameDuration(null, 200_000))
+    }
+
+    @Test
+    fun betterLyricsMustBeTheSameWords() {
+        fun plain(text: String) = LrcParser.plain(text, "x")!!
+        val mine = plain("Hello from the other side\nI must have called a thousand times\nTo tell you I'm sorry")
+        val same = plain("Hello from the other side\nI must've called a thousand times\nTo tell you I'm sorry for everything")
+        val other = plain("Never mind I'll find someone like you\nI wish nothing but the best for you two")
+        assertTrue(Lyrics.sameSong(mine, same))
+        assertFalse(Lyrics.sameSong(mine, other))
+        assertNotNull(mine)
+        assertEquals(Lyrics.TEXT, mine.level)
+    }
+}

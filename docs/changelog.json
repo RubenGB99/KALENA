@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.16.0",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Letras mejores de internet: al poner una canción, Kalena busca su letra en Apple Music, QQ Music y Musixmatch (a través de LyricsPlus), KuGou y LRCLIB, y usa la mejor: por sílabas (karaoke), palabra por palabra o por líneas. Solo la usa si es claramente esa canción (mismo título, misma duración y la misma letra)"
+        },
+        {
+          "type": "novedad",
+          "text": "Si la letra encontrada es mejor que la de Jellyfin, se guarda allí sola y se ve igual en todos los dispositivos (hace falta permiso para gestionar letras). Nunca se cambia una letra por otra peor. Se puede apagar en Ajustes → Letras"
+        },
+        {
+          "type": "cambio",
+          "text": "El brillo de las notas largas solo sale en las letras por sílabas"
+        }
+      ]
+    },
+    {
       "version": "2.15.0",
       "date": "2026-10-11",
       "changes": [

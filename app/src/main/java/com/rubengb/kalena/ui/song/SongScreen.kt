@@ -107,12 +107,14 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
             if (addToPlaylist) AddToPlaylistSheet(listOf(song.id), onDismiss = { addToPlaylist = false })
             var lyricsPreview by remember(song.id) { mutableStateOf<String?>(null) }
             LaunchedEffect(song.id) {
-                val r = container.lyrics.lyricsFor(song)
+                val r = container.lyrics.lyricsFor(song).let { j ->
+                    container.lyrics.better(song, (j as? LyricsResult.Found)?.lyrics)?.let { LyricsResult.Found(it) } ?: j
+                }
                 lyricsPreview = when (r) {
                     is LyricsResult.Found -> buildString {
                         append(
                             when (r.lyrics.sync) {
-                                LyricsSync.WORD -> "Sincronizada palabra por palabra"
+                                LyricsSync.WORD -> if (r.lyrics.syllables) "Karaoke por sílabas" else "Sincronizada palabra por palabra"
                                 LyricsSync.LINE -> "Sincronizada por líneas"
                                 LyricsSync.NONE -> "Sin sincronizar"
                             }

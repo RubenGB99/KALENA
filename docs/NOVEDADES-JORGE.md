@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.16.0 — Letras mejores de internet
+- **Al poner una canción, Kalena busca su letra en internet** (Apple Music, QQ Music y Musixmatch
+  a través de LyricsPlus, KuGou y LRCLIB) y usa la mejor: por sílabas (karaoke), palabra por
+  palabra o por líneas. Solo si es claramente esa canción: mismo título, misma duración y la
+  misma letra.
+- **Si es mejor que la de Jellyfin, se guarda allí sola** y se ve igual en todos los
+  dispositivos. Nunca se cambia una letra por otra peor. Se puede apagar en Ajustes → Letras.
+- **El brillo de las notas largas** solo sale en las letras por sílabas.
+- Lo siguiente es el karaoke como el vídeo de referencia: relleno con borde suave, la palabra que
+  sube un poco y los coros.
+
 ### 2.15.0 — Tu fuente nueva en las cabeceras
 - **Fuentes:** fuera KalenaZuneki de toda la app. ZunekiKalena (Regular) va en el título de arriba
   de cada pantalla: «Buscar», «Biblioteca» y sus apartados, «Descargas», «Ajustes» y sus páginas,

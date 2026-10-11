@@ -121,6 +121,9 @@ class AppContainer(private val app: Application) {
         // In files (not cache) so Android does not purge it: these are what you can read offline.
         cacheStore = JsonDiskCache(File(app.filesDir, "lyrics-cache"), json, maxEntries = LYRICS_CACHE_MAX),
         offlineStore = JsonDiskCache(File(app.filesDir, "offline/lyrics"), json),
+        onlineStore = JsonDiskCache(File(app.filesDir, "lyrics-online"), json, maxEntries = LYRICS_CACHE_MAX),
+        session = sessionManager,
+        scope = appScope,
     )
     val users = UserRepository(app, api, sessionManager, settings, cache)
     /** «Editar» in a song's menu: the details, saved in Jellyfin. */
