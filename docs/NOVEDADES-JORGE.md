@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.17.3 — Página de álbum como la de Apple Music
+- **Portada a todo lo ancho:** en el móvil, la portada ocupa todo el ancho y baja hasta los botones
+  fundiéndose con el color del álbum. Encima, centrados, el título, el artista y los datos.
+- **Botones como Apple Music:** Aleatorio redondo a la izquierda, Reproducir en el centro y el
+  corazón a la derecha.
+- **Notas del álbum** justo debajo (toca para verlas enteras) y, al bajar, una barra con su nombre.
+- **Color de la página** algo más claro, como el de Apple Music.
+
 ### 2.17.2 — Arreglos
 - **Álbumes y artistas teñidos:** las canciones ya no tapan el color de la página con una franja
   oscura.

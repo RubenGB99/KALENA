@@ -1,6 +1,12 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +38,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -81,9 +89,20 @@ fun DetailHero(
     topActions: @Composable RowScope.() -> Unit = {},
     /** The colour the backdrop fades into (the page's). */
     fadeTo: Color = Sonora.colors.background,
+    /**
+     * Albums as Apple Music (2.17.3, Rubén; as its 2026 album page): on phones the cover fills the
+     * width and fades into the page ([fadeTo]); title, artist, details and the buttons sit centred
+     * over its bottom, and [description] (the album's notes) follows, folded to three lines.
+     */
+    fullBleed: Boolean = false,
+    description: String? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
+    if (fullBleed && !wide) {
+        FullBleedHero(artwork, title, subtitle, meta, description, onBack, localCover, placeholderIcon, onSubtitleClick, animateCover, badges, topActions, fadeTo, actions)
+        return
+    }
     // The name goes on the cover unless playlists show it «Solo debajo»; then it shows under it
     // as usual (on the cover it is never repeated under it here).
     val nameOnCover = titleOnCover && Sonora.visual.playlistNames.onCover
@@ -153,6 +172,137 @@ fun DetailHero(
 }
 
 @Composable
+private fun FullBleedHero(
+    artwork: ArtworkRef?,
+    title: String,
+    subtitle: String?,
+    meta: String?,
+    description: String?,
+    onBack: (() -> Unit)?,
+    localCover: String?,
+    placeholderIcon: ImageVector,
+    onSubtitleClick: (() -> Unit)?,
+    animateCover: Boolean,
+    badges: @Composable RowScope.() -> Unit,
+    topActions: @Composable RowScope.() -> Unit,
+    fadeTo: Color,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        // Taller than wide, as Apple's: the cover (cropped at the sides) reaches the buttons.
+        Box(Modifier.fillMaxWidth().aspectRatio(0.78f).heightIn(max = 680.dp)) {
+            Artwork(
+                ref = artwork,
+                localPath = localCover,
+                contentDescription = "Portada de $title",
+                modifier = Modifier.fillMaxSize(),
+                size = ArtSize.XL,
+                shape = RectangleShape,
+                placeholderIcon = placeholderIcon,
+                animate = animateCover,
+            )
+            // A little shade at the top for the buttons; from the middle down the cover melts into
+            // the page's colour, so the title and the buttons read on it.
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.25f),
+                        0.16f to Color.Transparent,
+                        0.42f to Color.Transparent,
+                        0.66f to fadeTo.copy(alpha = 0.55f),
+                        0.84f to fadeTo.copy(alpha = 0.92f),
+                        1f to fadeTo,
+                    )
+                )
+            )
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
+                        interactionSource = backSource,
+                    ) { BackArrowIcon(backSource, tint = Color.White) }
+                }
+                Spacer(Modifier.weight(1f))
+                topActions()
+            }
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White.copy(alpha = 0.92f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (onSubtitleClick != null) Modifier.clickable(role = Role.Button, onClick = onSubtitleClick) else Modifier,
+                    )
+                }
+                if (!meta.isNullOrBlank()) {
+                    Text(
+                        meta,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.75f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = badges)
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    content = actions,
+                )
+            }
+        }
+        if (!description.isNullOrBlank()) {
+            var open by remember(description) { androidx.compose.runtime.mutableStateOf(false) }
+            Text(
+                description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = if (open) Int.MAX_VALUE else 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(fadeTo)
+                    .clickable(role = Role.Button, onClickLabel = if (open) "Mostrar menos" else "Mostrar más") { open = !open }
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+        }
+        Spacer(Modifier.fillMaxWidth().height(8.dp).background(fadeTo))
+    }
+}
+
+/** Apple Music's round button beside «Reproducir» (shuffle, favourite…): an icon on frosted glass. */
+@Composable
+fun RoundAction(icon: ImageVector, contentDescription: String, onClick: () -> Unit, enabled: Boolean = true, tint: Color = Color.White) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(52.dp).pressScale(source).glass(CircleShape, strength = 0.8f),
+        interactionSource = source,
+    ) { Icon(icon, contentDescription = contentDescription, tint = tint) }
+}
+
+@Composable
 private fun ColumnScope.HeroTexts(
     title: String,
     subtitle: String?,
@@ -205,10 +355,11 @@ private fun ColumnScope.HeroTexts(
 }
 
 @Composable
-fun PlayButton(onClick: () -> Unit, label: String = "Reproducir", enabled: Boolean = true, containerColor: Color = Color.White) {
+fun PlayButton(onClick: () -> Unit, label: String = "Reproducir", enabled: Boolean = true, containerColor: Color = Color.White, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
         enabled = enabled,
+        modifier = modifier,
         colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = Color.Black),
         shape = RoundedCornerShape(50),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
@@ -235,11 +386,11 @@ fun ShuffleButton(onClick: () -> Unit, enabled: Boolean = true) {
 }
 
 @Composable
-fun FavoriteIconButton(isFavorite: Boolean, onToggle: () -> Unit, tint: Color = Color.White) {
+fun FavoriteIconButton(isFavorite: Boolean, onToggle: () -> Unit, tint: Color = Color.White, modifier: Modifier = Modifier) {
     // «Favoritos» off: no heart (the buttons beside it close up).
     if (!Sonora.visual.favorites) return
     val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    IconButton(onClick = onToggle, modifier = Modifier.pressScale(source).glass(CircleShape, strength = 0.8f), interactionSource = source) {
+    IconButton(onClick = onToggle, modifier = modifier.pressScale(source).glass(CircleShape, strength = 0.8f), interactionSource = source) {
         FavoriteIcon(
             isFavorite = isFavorite,
             contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",

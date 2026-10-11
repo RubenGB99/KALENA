@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.17.3",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Página de álbum como la de Apple Music (2026): en el móvil la portada ocupa todo el ancho y baja hasta los botones fundiéndose con el color del álbum; encima, centrados, el título, el artista y los datos; debajo, Aleatorio redondo a la izquierda, Reproducir en el centro y el corazón a la derecha; las notas del álbum justo después (toca para verlas enteras); y al bajar aparece una barra con el nombre del álbum. El color de las páginas teñidas es algo más claro, como el de Apple Music"
+        }
+      ]
+    },
+    {
       "version": "2.17.2",
       "date": "2026-10-11",
       "changes": [
