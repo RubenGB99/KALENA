@@ -52,13 +52,25 @@ def main():
         print("- biblioteca de música: " + ", ".join(f"{k}={o.get(k)!r}" for k in keys if k in o))
 
     users = get("/Users")
-    admin = next((u for u in users if (u.get("Policy") or {}).get("IsAdministrator")), users[0])
-    uid = admin["Id"]
-
-    songs = get("/Items", userId=uid, IncludeItemTypes="Audio", Recursive="true", Limit="50000",
-                Fields="DateLastRefreshed,DateLastSaved,DateCreated", EnableImages="false",
-                EnableUserData="false").get("Items", [])
+    print(f"\nUsuarios: {len(users)}; administradores: {sum(1 for u in users if (u.get('Policy') or {}).get('IsAdministrator'))}")
+    counts = get("/Items/Counts")
+    print(f"Recuento del servidor: canciones={counts.get('SongCount')}, álbumes={counts.get('AlbumCount')}, artistas={counts.get('ArtistCount')}")
+    # Sin usuario: con la clave de API se ve toda la biblioteca.
+    songs = get("/Items", IncludeItemTypes="Audio", Recursive="true", Limit="100000",
+                Fields="DateCreated", EnableImages="false", EnableUserData="false").get("Items", [])
+    if not songs:
+        best = []
+        for u in users:
+            got = get("/Items", userId=u["Id"], IncludeItemTypes="Audio", Recursive="true", Limit="100000",
+                      Fields="DateCreated", EnableImages="false", EnableUserData="false").get("Items", [])
+            if len(got) > len(best):
+                best = got
+        songs = best
     print(f"\n## Canciones: {len(songs)}")
+    dist = collections.Counter(len(s.get("Artists") or []) for s in songs)
+    print("- número de artistas por canción: " + ", ".join(f"{k}: {v}" for k, v in sorted(dist.items())))
+    same = sum(1 for s in songs if [norm(a) for a in (s.get("Artists") or [])] == [norm(a.get("Name")) for a in (s.get("AlbumArtists") or [])])
+    print(f"- sus artistas son exactamente los del álbum: {same}")
 
     several = 0          # canciones con más de un artista (por sus artistas o su artista del álbum)
     album_out = 0        # su artista del álbum no está entre sus artistas
@@ -113,14 +125,17 @@ def main():
         if t.get("Category") in ("Library", "Metadata") or "efresh" in (t.get("Key") or ""):
             print(f"- {t.get('Key')}: {last.get('StartTimeUtc')} → {last.get('Status')} (estado: {t.get('State')})")
 
-    print("\n## Registro de actividad (últimos 200, solo tipo y día)")
+    print("\n## Registro de actividad (sin reproducciones ni sesiones; solo tipo y día)")
     kinds = collections.Counter()
     try:
-        for e in get("/System/ActivityLog/Entries", limit="200").get("Items", []):
-            kinds[(day(e.get("Date")), e.get("Type"))] += 1
+        for e in get("/System/ActivityLog/Entries", limit="5000").get("Items", []):
+            t = e.get("Type") or ""
+            if t.startswith(("Session", "AudioPlayback", "VideoPlayback", "UserSignedIn", "AuthenticationSucceeded")):
+                continue
+            kinds[(day(e.get("Date")), t)] += 1
     except Exception as e:  # noqa: BLE001
         print(f"  no disponible ({type(e).__name__})")
-    for (d, k), n in sorted(kinds.items(), reverse=True)[:30]:
+    for (d, k), n in sorted(kinds.items(), reverse=True)[:60]:
         print(f"  {d} {k}: {n}")
 
 
