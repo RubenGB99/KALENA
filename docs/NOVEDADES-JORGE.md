@@ -10,6 +10,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Canciones con colaboraciones:** si el archivo no trae al artista principal del álbum, Kalena
   lo pone delante. «Havana (feat. Young Thug)» sale como «Camila Cabello, Young Thug» en vez de
   solo «Young Thug». Jellyfin no se cambia; los recopilatorios se quedan como están.
+- **Fotos y logos de Apple Music:** los artistas que antes no se encontraron (como Young Thug,
+  que solo canta en canciones de otros) se buscan otra vez.
 
 ### 2.17.4 — Fotos y logos de Apple Music en Jellyfin, siempre al día
 - **Mantener al día con Apple Music** (solo administradores, en Ajustes → Apariencia → Artistas y

@@ -91,7 +91,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         albums: List<String> = emptyList(),
         maxAgeMs: Long = FOUND_KEEP_MS,
         songs: List<String> = emptyList(),
-    ): ArtistLook? = cached("artist:$key", ArtistLook.serializer(), maxAgeMs) {
+    ): ArtistLook? = cached("artist$MATCHING:$key", ArtistLook.serializer(), maxAgeMs) {
         val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
         val verify = albums.isNotEmpty() || songs.isNotEmpty()
         val id = candidates.firstOrNull { c ->
@@ -209,7 +209,14 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
         /** «Mantener al día con Apple Music»: what Apple has is looked at again after a week. */
         const val WEEK_MS = 7L * 24 * 3_600_000
-        private const val MISSING_KEEP_MS = 7L * 24 * 3_600_000
+        /** Not in Apple Music: looked for again after two days (an artist can arrive, or the match improve). */
+        private const val MISSING_KEEP_MS = 2L * 24 * 3_600_000
+        /**
+         * How artists are recognised, in the keys of what is kept: when it changes, what an older
+         * way did not find is looked for again (2.17.5: artists who only sing on others' songs,
+         * Rubén: «Young Thug sí tiene imagen y logo en Apple Music y no carga»).
+         */
+        private const val MATCHING = 2
         private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
         private val DATA = Regex("""<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
 
