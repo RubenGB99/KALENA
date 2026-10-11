@@ -26,7 +26,13 @@ import java.util.concurrent.ConcurrentHashMap
  * finely timed they were saved in Jellyfin (null: not saved), so they are saved only once.
  */
 @Serializable
-data class OnlineEntry(val lyrics: Lyrics?, val at: Long, val savedLevel: Int? = null)
+data class OnlineEntry(
+    val lyrics: Lyrics?,
+    val at: Long,
+    val savedLevel: Int? = null,
+    /** How Kalena read the answer ([LyricsRepository.ONLINE_FORMAT]): older ones are looked for again. */
+    val format: Int = 1,
+)
 
 sealed interface LyricsResult {
     data class Found(val lyrics: Lyrics) : LyricsResult
@@ -161,10 +167,12 @@ class LyricsRepository(
     private suspend fun onlineFor(song: Song): OnlineEntry? = onlineLock.withLock {
         val now = System.currentTimeMillis()
         val known = onlineStored(song.id)
-        if (known != null && now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)) return@withLock known
+        if (known != null && known.format >= ONLINE_FORMAT &&
+            now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
+        ) return@withLock known
         val entry = when (val r = online.find(song)) {
-            is OnlineResult.Found -> OnlineEntry(r.lyrics, now, known?.savedLevel?.takeIf { known.lyrics == r.lyrics })
-            OnlineResult.NotFound -> OnlineEntry(null, now)
+            is OnlineResult.Found -> OnlineEntry(r.lyrics, now, known?.savedLevel?.takeIf { known.lyrics?.lines == r.lyrics.lines }, ONLINE_FORMAT)
+            OnlineResult.NotFound -> OnlineEntry(null, now, format = ONLINE_FORMAT)
             OnlineResult.Failed -> return@withLock known
         }
         remember(song.id, entry)
@@ -294,15 +302,18 @@ class LyricsRepository(
         onlineStore?.clear()
     }
 
-    private companion object {
-        const val JELLYFIN = "Jellyfin"
+    companion object {
+        private const val JELLYFIN = "Jellyfin"
+
+        /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1). */
+        const val ONLINE_FORMAT = 2
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
-        const val FRESH_MS = 2 * 60_000L
+        private const val FRESH_MS = 2 * 60_000L
 
         /** Lyrics found on the internet are looked for again after 30 days; «nothing found», after 3. */
-        const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
-        const val NOT_FOUND_KEEP_MS = 3L * 24 * 3_600_000
+        private const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        private const val NOT_FOUND_KEEP_MS = 3L * 24 * 3_600_000
     }
 
     /** Forgets the saved lyrics but keeps those of downloaded songs. */

@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.16.1",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Karaoke: las letras de Apple Music cuentan siempre como karaoke, también las que vienen palabra por palabra (muchas canciones están así), y brillan en las notas largas. El brillo se ve antes y más: empieza a los 0,6 s de mantener una palabra y es máximo a los 2 s"
+        }
+      ]
+    },
+    {
       "version": "2.16.0",
       "date": "2026-10-11",
       "changes": [

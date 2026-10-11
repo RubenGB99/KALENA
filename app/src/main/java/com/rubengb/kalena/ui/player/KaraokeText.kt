@@ -126,7 +126,7 @@ fun KaraokeText(
 
 /**
  * 0..1: how much a held word glows at [now] (0 for ordinary words). Only words whose end is known
- * (never a guessed one): the longer it is held, the more it glows, from ~0,7 s to full at ~3 s.
+ * (never a guessed one): the longer it is held, the more it glows, from ~0,6 s to full at ~2 s.
  */
 private fun heldAmount(w: KaraokeWord, now: Long): Float {
     if (!w.endKnown || now < w.startMs) return 0f
@@ -145,8 +145,8 @@ private fun heldAmount(w: KaraokeWord, now: Long): Float {
 }
 
 /** A held note starts glowing from this length and glows fully from this one. */
-private const val HELD_FROM_MS = 700f
-private const val HELD_FULL_MS = 3_000f
+private const val HELD_FROM_MS = 600f
+private const val HELD_FULL_MS = 2_000f
 
 /** Time a letter takes to rise into place. */
 private const val RISE_MS = 420f

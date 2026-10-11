@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.16.1 — Brillo en las notas largas
+- **Karaoke:** las letras de Apple Music cuentan siempre como karaoke, también las que vienen
+  palabra por palabra, así que vuelven a brillar al mantener una nota.
+- **El brillo se ve antes y más:** empieza a los 0,6 s de mantener una palabra y es máximo a los 2 s.
+
 ### 2.16.0 — Letras mejores de internet
 - **Al poner una canción, Kalena busca su letra en internet** (Apple Music, QQ Music y Musixmatch
   a través de LyricsPlus, KuGou y LRCLIB) y usa la mejor: por sílabas (karaoke), palabra por

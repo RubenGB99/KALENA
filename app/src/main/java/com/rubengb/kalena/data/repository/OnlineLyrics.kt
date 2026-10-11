@@ -180,7 +180,9 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList(), background = null) } else lines,
                 sync,
                 "$source · LyricsPlus",
-                syllables = sync == LyricsSync.WORD && lines.any { splitsWords(it) },
+                // Apple Music's karaoke, even when its pieces are whole words (many songs are timed
+                // like that): the same karaoke, with real ends for every piece.
+                syllables = sync == LyricsSync.WORD && ("Apple" in source || lines.any { splitsWords(it) }),
             )
             val seconds = chosen?.get("duration")?.let { (it as? JsonPrimitive)?.doubleOrNull ?: it.toString().trim('"').toDoubleOrNull() }
             return Parsed(lyrics, chosen?.str("title"), seconds?.let { kotlin.math.round(it * 1000).toLong() })

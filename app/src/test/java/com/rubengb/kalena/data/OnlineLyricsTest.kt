@@ -53,6 +53,22 @@ class OnlineLyricsTest {
     }
 
     @Test
+    fun appleMusicTimedByWholeWordsIsStillKaraoke() {
+        val words = """
+            {"type":"Word","metadata":{"source":"Apple"},"lyrics":[
+             {"time":1000,"duration":3000,"text":"Set fire","syllabus":[
+               {"time":1000,"duration":500,"text":"Set "},{"time":1500,"duration":2500,"text":"fire"}]}]}
+        """.trimIndent()
+        val l = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(words).jsonObject)!!.lyrics
+        assertTrue(l.syllables)
+        assertEquals(Lyrics.SYLLABLE_LEVEL, l.level)
+        // The same timing from another service is word by word.
+        val other = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(words.replace("\"Apple\"", "\"Musixmatch\"")).jsonObject)!!.lyrics
+        assertFalse(other.syllables)
+        assertEquals(Lyrics.WORD_LEVEL, other.level)
+    }
+
+    @Test
     fun syllablesAreSavedAsWholeWords() {
         val l = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(lyricsPlus).jsonObject)!!.lyrics
         val lrc = LrcWriter.write(l)
