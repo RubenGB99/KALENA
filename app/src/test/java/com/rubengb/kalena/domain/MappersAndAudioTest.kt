@@ -49,7 +49,9 @@ class MappersAndAudioTest {
         ).toAlbum()
         assertEquals(ReleaseKind.SINGLE, album("Hit - Single", 2, 7).releaseKind())
         assertEquals(ReleaseKind.EP, album("Something EP", 5, 20).releaseKind())
-        assertEquals(ReleaseKind.SINGLE, album("Hit", 1, 4).releaseKind())
+        // Short or kept only in part, it is still an album (Rubén's rule).
+        assertEquals(ReleaseKind.ALBUM, album("Hit", 1, 4).releaseKind())
+        assertEquals(ReleaseKind.ALBUM, album("21", 2, 8).releaseKind())
         assertEquals(ReleaseKind.ALBUM, album("Big album", 12, 50).releaseKind())
         assertEquals(ReleaseKind.ALBUM, album("Unknown", null, null).releaseKind())
     }

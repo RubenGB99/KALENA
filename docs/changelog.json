@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.14.3",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Álbumes y singles, con la regla de Rubén: todos los discos son álbumes. Solo van a «Singles y EPs» los que lo dicen en el título («- Single», «EP»). Así los álbumes de los que solo tienes algunas canciones (por ejemplo «21» o «19» de Adele) vuelven a «Álbumes». La página del disco pone lo mismo: «Álbum», «Single» o «EP»"
+        }
+      ]
+    },
+    {
       "version": "2.14.2",
       "date": "2026-10-10",
       "changes": [

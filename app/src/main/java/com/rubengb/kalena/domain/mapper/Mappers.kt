@@ -92,19 +92,13 @@ fun UserDto.toProfile(): UserProfile = UserProfile(
 )
 
 /**
- * Jellyfin has no "release type" field, so singles/EPs are *inferred*: explicit naming first
- * ("… - Single", "(EP)"), then track count / duration. The UI labels this section generically
- * ("Singles y EPs") so an occasional misclassification is harmless.
+ * Jellyfin has no "release type" field and only knows the songs kept in the library, so a count
+ * of songs cannot tell an album kept in part from a single. Rubén's rule (10-oct): every release
+ * is an album unless its title says otherwise («… - Single», «(EP)»).
  */
 fun Album.releaseKind(): ReleaseKind {
     val t = title.lowercase()
     if (t.endsWith(" - single") || t.endsWith("(single)") || t.endsWith("[single]")) return ReleaseKind.SINGLE
     if (t.endsWith(" - ep") || t.endsWith(" ep") || t.endsWith("(ep)") || t.endsWith("[ep]")) return ReleaseKind.EP
-    val count = songCount ?: return ReleaseKind.ALBUM
-    val minutes = (durationMs ?: 0L) / 60_000L
-    return when {
-        count <= 3 && minutes < 20 -> ReleaseKind.SINGLE
-        count <= 6 && minutes < 30 -> ReleaseKind.EP
-        else -> ReleaseKind.ALBUM
-    }
+    return ReleaseKind.ALBUM
 }
