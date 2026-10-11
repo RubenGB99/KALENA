@@ -1,6 +1,12 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,9 +87,18 @@ fun DetailHero(
     topActions: @Composable RowScope.() -> Unit = {},
     /** The colour the backdrop fades into (the page's). */
     fadeTo: Color = Sonora.colors.background,
+    /**
+     * Albums as Apple Music (2.17.3, Rubén): on phones the cover fills the width and fades into
+     * the page ([fadeTo]), with the title over its bottom, as the artist's page.
+     */
+    fullBleed: Boolean = false,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
+    if (fullBleed && !wide) {
+        FullBleedHero(artwork, colors, title, subtitle, meta, onBack, localCover, placeholderIcon, onSubtitleClick, animateCover, badges, topActions, fadeTo, actions)
+        return
+    }
     // The name goes on the cover unless playlists show it «Solo debajo»; then it shows under it
     // as usual (on the cover it is never repeated under it here).
     val nameOnCover = titleOnCover && Sonora.visual.playlistNames.onCover
@@ -147,6 +162,81 @@ fun DetailHero(
                     )
                 }
             }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun FullBleedHero(
+    artwork: ArtworkRef?,
+    colors: ArtworkColors,
+    title: String,
+    subtitle: String?,
+    meta: String?,
+    onBack: (() -> Unit)?,
+    localCover: String?,
+    placeholderIcon: ImageVector,
+    onSubtitleClick: (() -> Unit)?,
+    animateCover: Boolean,
+    badges: @Composable RowScope.() -> Unit,
+    topActions: @Composable RowScope.() -> Unit,
+    fadeTo: Color,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).heightIn(max = 560.dp)) {
+            Artwork(
+                ref = artwork,
+                localPath = localCover,
+                contentDescription = "Portada de $title",
+                modifier = Modifier.fillMaxSize(),
+                size = ArtSize.XL,
+                shape = RectangleShape,
+                placeholderIcon = placeholderIcon,
+                animate = animateCover,
+            )
+            // A little shade at the top for the buttons; the page's colour at the bottom, where
+            // the title sits and the page begins.
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.28f),
+                        0.2f to Color.Transparent,
+                        0.5f to Color.Transparent,
+                        0.78f to fadeTo.copy(alpha = 0.75f),
+                        1f to fadeTo,
+                    )
+                )
+            )
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
+                        interactionSource = backSource,
+                    ) { BackArrowIcon(backSource, tint = Color.White) }
+                }
+                Spacer(Modifier.weight(1f))
+                topActions()
+            }
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, {}, false)
+            }
+        }
+        Column(Modifier.fillMaxWidth().background(fadeTo).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = badges)
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                content = actions,
+            )
             Spacer(Modifier.height(12.dp))
         }
     }

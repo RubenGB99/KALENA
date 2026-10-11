@@ -174,6 +174,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         },
                         placeholderIcon = Icons.Rounded.Album,
                         animateCover = true,
+                        fullBleed = settings.appleLooks,
                         badges = {
                             detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }
                             // Some songs in Atmos (not all, or the badge above is already its logo): its logo too.

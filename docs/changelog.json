@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.17.3",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Página de álbum como la de artista: en el móvil la portada ocupa todo el ancho y se funde con el color del álbum, con el título, el artista y los datos encima de la parte de abajo y los botones debajo (con «Páginas como Apple Music» encendido; en tablet sigue como antes)"
+        }
+      ]
+    },
+    {
       "version": "2.17.2",
       "date": "2026-10-11",
       "changes": [
