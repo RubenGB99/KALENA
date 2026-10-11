@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.17.1",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Editar letra: botón «Coro» en cada línea. La pone debajo de la de arriba, más pequeña, y aparece y desaparece con ella, como en Apple Music. Se guarda en Jellyfin como una línea entre paréntesis justo después de la suya"
+        },
+        {
+          "type": "mejora",
+          "text": "Una línea entera entre paréntesis justo después de otra, «(ooh, ooh)», se muestra como su coro en todas las letras. Los nombres de sección como «(Coro)» o «(Chorus)» siguen siendo líneas"
+        },
+        {
+          "type": "corrección",
+          "text": "Los coros de las letras de Apple Music ya no se pierden al guardarlas en Jellyfin"
+        }
+      ]
+    },
+    {
       "version": "2.17.0",
       "date": "2026-10-11",
       "changes": [

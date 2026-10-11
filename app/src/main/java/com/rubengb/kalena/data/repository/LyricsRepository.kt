@@ -91,7 +91,7 @@ class LyricsRepository(
     suspend fun onDevice(song: Song): Lyrics? =
         ((memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics
             ?: (if (settings.current.onlineLyrics) onlineStored(song.id)?.lyrics else null)
-            ?: stored(song.id))?.withoutCredits()
+            ?: stored(song.id))?.cleaned()
 
     /**
      * The lyrics of [song] as Jellyfin has them now, so a lyric edited on another device shows here
@@ -107,10 +107,10 @@ class LyricsRepository(
         val result = when (server) {
             is LyricsResult.Found -> server
             // No connection (or the server failed): what is on the device.
-            is LyricsResult.Error -> stored?.let { LyricsResult.Found(it.withoutCredits()) } ?: server
+            is LyricsResult.Error -> stored?.let { LyricsResult.Found(it.cleaned()) } ?: server
             LyricsResult.NotFound -> when {
                 // Found in LRCLIB by an older Kalena: kept.
-                stored != null && stored.source != JELLYFIN -> LyricsResult.Found(stored.withoutCredits())
+                stored != null && stored.source != JELLYFIN -> LyricsResult.Found(stored.cleaned())
                 else -> LyricsResult.NotFound
             }
         }
@@ -140,7 +140,7 @@ class LyricsRepository(
         val base = current?.level ?: -1
         if (base >= Lyrics.SYLLABLE_LEVEL) return null
         val entry = onlineFor(song) ?: return null
-        val found = entry.lyrics?.withoutCredits() ?: return null
+        val found = entry.lyrics?.cleaned() ?: return null
         if (found.edited) return found
         if (found.level <= base) return null
         if (current != null && !Lyrics.sameSong(current, found)) return null

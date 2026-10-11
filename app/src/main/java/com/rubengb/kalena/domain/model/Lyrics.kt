@@ -52,6 +52,32 @@ data class Lyrics(
         return if (kept.size == lines.size) this else copy(lines = kept)
     }
 
+    /** As Kalena shows them: without credits, and with the background vocals under their line. */
+    fun cleaned(): Lyrics = withoutCredits().withBackgroundLines()
+
+    /**
+     * Background vocals written as lines of their own (2.17.1, Rubén): a timed line wholly in
+     * parentheses, «(ooh, ooh)», right after a sung line, is that line's background vocals: shown
+     * under it, smaller, while it is sung (as Apple Music). This is how Kalena saves them in an
+     * LRC, and how many lyrics already write them. Section names («(Chorus)», «(Coro)»…) stay lines.
+     */
+    fun withBackgroundLines(): Lyrics {
+        if (sync == LyricsSync.NONE || lines.none { isBackgroundText(it.text) }) return this
+        val out = ArrayList<LyricLine>(lines.size)
+        for (line in lines) {
+            val previous = out.lastOrNull()
+            if (previous != null && previous.background == null && previous.text.isNotBlank() && !isBackgroundText(previous.text) &&
+                line.background == null && isBackgroundText(line.text) && line.startMs != null &&
+                (previous.startMs == null || line.startMs >= previous.startMs)
+            ) {
+                out[out.lastIndex] = previous.copy(background = line)
+            } else {
+                out += line
+            }
+        }
+        return if (out.size == lines.size) this else copy(lines = out)
+    }
+
     /** How finely the lyrics are timed: [TEXT], [LINE_LEVEL], [WORD_LEVEL] or [SYLLABLE_LEVEL]. */
     val level: Int
         get() = when {
@@ -190,6 +216,27 @@ data class Lyrics(
         /** A credit line: «Produced by：…», «Letra: …», «作词：…». */
         fun isCredit(text: String): Boolean = CREDIT.containsMatchIn(text)
 
+        /** Wholly in parentheses: «(ooh)», «(every day)», «(ooh) (aah)»; not «(I) want you (now)» nor «(Chorus)». */
+        fun isBackgroundText(text: String): Boolean {
+            val t = text.trim()
+            if (t.length < 3 || t.first() != '(' || t.last() != ')') return false
+            // Every word between parentheses: outside them only spaces and punctuation.
+            var depth = 0
+            for (c in t) {
+                when {
+                    c == '(' -> depth++
+                    c == ')' -> depth = (depth - 1).coerceAtLeast(0)
+                    depth == 0 && c.isLetterOrDigit() -> return false
+                }
+            }
+            return !SECTION.containsMatchIn(t)
+        }
+
+        private val SECTION = Regex(
+            """^\(\s*(chorus|pre-chorus|coro|estribillo|pre-estribillo|verse|verso|bridge|puente|intro|outro|hook|instrumental|interludio|interlude|refrain|solo)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+
         /** [level]: text without times, by line, word by word, by syllables (karaoke). */
         const val TEXT = 0
         const val LINE_LEVEL = 1
@@ -304,7 +351,7 @@ data class Lyrics(
                 sync,
                 "Jellyfin",
                 edited = edited,
-            ).withoutCredits()
+            ).cleaned()
         }
 
         /** Written as `[by:…]` in the lyrics files Kalena saves after «Editar letra». */
