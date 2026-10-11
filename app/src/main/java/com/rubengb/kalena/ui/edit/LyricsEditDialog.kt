@@ -1,0 +1,220 @@
+package com.rubengb.kalena.ui.edit
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.rubengb.kalena.core.formatDuration
+import com.rubengb.kalena.data.repository.LrcWriter
+import com.rubengb.kalena.data.repository.LyricsResult
+import com.rubengb.kalena.domain.model.LyricLine
+import com.rubengb.kalena.domain.model.Lyrics
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalMessenger
+import com.rubengb.kalena.ui.settings.SettingsBackButton
+import com.rubengb.kalena.ui.theme.Sonora
+import kotlinx.coroutines.launch
+
+/**
+ * «Editar letra» (2.16.2, Rubén): the lyrics as they are shown, line by line, to delete a line
+ * (credits a service put in, a repeated line…) or correct its text. The times are never touched:
+ * no syncing by hand. «Guardar» saves them in Jellyfin, marked as edited, so lyrics from the
+ * internet never replace them.
+ */
+@Composable
+fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
+    val container = LocalAppContainer.current
+    val messenger = LocalMessenger.current
+    val scope = rememberCoroutineScope()
+
+    var original by remember { mutableStateOf<Lyrics?>(null) }
+    val lines = remember { mutableStateListOf<LyricLine>() }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<Int?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(song.id) {
+        val jellyfin = container.lyrics.lyricsFor(song)
+        val shown = container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics) ?: (jellyfin as? LyricsResult.Found)?.lyrics
+        if (shown == null) {
+            loadError = (jellyfin as? LyricsResult.Error)?.error?.message ?: "Esta canción no tiene letra."
+        } else {
+            original = shown
+            lines.addAll(shown.lines)
+        }
+    }
+
+    val changed = original != null && lines.toList() != original!!.lines
+    val close = { if (changed && !saving) leaving = true else onDismiss() }
+
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        WholeScreenWindow()
+        BackHandler(onBack = close)
+        Box(Modifier.fillMaxWidth().onScreen()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .background(Sonora.colors.background)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .testTag("lyrics_editor"),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SettingsBackButton(onBack = close)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Editar letra", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
+                        Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Button(
+                        onClick = {
+                            original?.let { base ->
+                                saving = true
+                                scope.launch {
+                                    val problem = container.lyrics.saveEdited(song, base.copy(lines = lines.toList()))
+                                    saving = false
+                                    if (problem == null) {
+                                        messenger.show("Letra guardada en Jellyfin")
+                                        onDismiss()
+                                    } else {
+                                        messenger.show(problem)
+                                    }
+                                }
+                            }
+                        },
+                        enabled = changed && !saving,
+                        colors = ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.testTag("lyrics_editor_save"),
+                    ) {
+                        if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
+                        else Text("Guardar")
+                    }
+                }
+                when {
+                    loadError != null -> Message(loadError!!)
+                    original == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
+                    else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                            item {
+                                Text(
+                                    "Toca una línea para corregirla, o la papelera para borrarla. Los tiempos no cambian.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Sonora.colors.textSecondary,
+                                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                                )
+                            }
+                            itemsIndexed(lines) { i, line ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 52.dp)
+                                        .clickable(role = Role.Button, onClickLabel = "Corregir la línea") { editing = i }
+                                        .padding(start = 24.dp, end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                                        Text(
+                                            line.text.ifBlank { "♪" },
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = if (line.text.isBlank()) Sonora.colors.textSecondary else Sonora.colors.textPrimary,
+                                        )
+                                        line.startMs?.let {
+                                            Text(formatDuration(it), style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary)
+                                        }
+                                    }
+                                    IconButton(onClick = { lines.removeAt(i) }) {
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Borrar la línea", tint = Sonora.colors.textSecondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            editing?.let { index ->
+                var text by remember(index) { mutableStateOf(lines.getOrNull(index)?.text.orEmpty()) }
+                AlertDialog(
+                    onDismissRequest = { editing = null },
+                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Corregir la línea") },
+                    text = {
+                        OutlinedTextField(
+                            value = text,
+                            onValueChange = { text = it.replace('\n', ' ') },
+                            colors = fieldColors(),
+                            modifier = Modifier.fillMaxWidth().testTag("lyrics_editor_line"),
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            lines.getOrNull(index)?.let { lines[index] = LrcWriter.retext(it, text) }
+                            editing = null
+                        }) { Text("Aceptar") }
+                    },
+                    dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancelar") } },
+                )
+            }
+            if (leaving) {
+                AlertDialog(
+                    onDismissRequest = { leaving = false },
+                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
+                    text = { Text("Los cambios que has hecho en la letra no se guardarán.") },
+                    confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
+                    dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
+                )
+            }
+        }
+    }
+}

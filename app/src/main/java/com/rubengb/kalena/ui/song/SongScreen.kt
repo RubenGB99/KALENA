@@ -119,7 +119,9 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                                 LyricsSync.NONE -> "Sin sincronizar"
                             }
                         )
-                        append(" · fuente: ").append(r.lyrics.source).append("\n\n")
+                        append(" · fuente: ").append(r.lyrics.source)
+                        if (r.lyrics.edited) append(" (editada)")
+                        append("\n\n")
                         append(r.lyrics.lines.take(8).joinToString("\n") { it.text })
                         if (r.lyrics.lines.size > 8) append("\n…")
                     }

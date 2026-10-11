@@ -164,6 +164,8 @@ data class LyricMetadataDto(
     @SerialName("Album") val album: String? = null,
     @SerialName("Title") val title: String? = null,
     @SerialName("Offset") val offset: Long? = null,
+    /** The LRC file's `[by:…]`: Kalena writes [com.rubengb.kalena.domain.model.Lyrics.EDITED_MARK] there after «Editar letra». */
+    @SerialName("By") val by: String? = null,
     @SerialName("IsSynced") val isSynced: Boolean? = null,
 )
 

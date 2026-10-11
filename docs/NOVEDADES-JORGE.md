@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.16.2 — Fuera los créditos y editor de letra
+- **Fuera los créditos:** líneas como «Produced by：…», «Written by: …», «Letra: …» o «作词：…» ya
+  no salen en las letras, vengan de Jellyfin o de internet.
+- **Editar letra,** en el menú de cada canción: borrar una línea o corregir su texto. Los tiempos no
+  se tocan. Se guarda en Jellyfin marcada como editada, y las letras de internet ya no la cambian.
+
 ### 2.16.1 — Brillo en las notas largas
 - **Karaoke:** las letras de Apple Music cuentan siempre como karaoke, también las que vienen
   palabra por palabra, así que vuelven a brillar al mantener una nota.
