@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.17.4 — Fotos y logos de Apple Music en Jellyfin, siempre al día
+- **Mantener al día con Apple Music** (solo administradores, en Ajustes → Apariencia → Artistas y
+  álbumes): las fotos, fondos y logos de los artistas que están en Apple Music se guardan en
+  Jellyfin y se actualizan solos. También los artistas secundarios, los que cantan en canciones
+  de otros. Una vez a la semana con Wi-Fi, y al abrir cada artista, Kalena
+  pone los que falten o los que Apple Music haya cambiado. Lo demás no se toca.
+
 ### 2.17.3 — Página de álbum como la de Apple Music
 - **Portada a todo lo ancho:** en el móvil, la portada ocupa todo el ancho y baja hasta los botones
   fundiéndose con el color del álbum. Encima, centrados, el título, el artista y los datos.

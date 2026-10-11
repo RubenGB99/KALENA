@@ -277,7 +277,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             title = { Text("Fotos y logos de Apple Music") },
             text = {
                 Text(
-                    "Kalena cambiará en Jellyfin la foto de cada artista que esté en Apple Music por la de Apple Music, " +
+                    "Kalena pondrá en Jellyfin la foto de cada artista que esté en Apple Music (la de Apple Music), " +
                         "pondrá su imagen ancha de fondo y su logo si lo tiene. Solo los artistas con el mismo nombre y alguno " +
                         "de sus álbumes allí; los demás se quedan igual.\n\nLas fotos que se cambien no se pueden recuperar desde Kalena. " +
                         "Tarda un rato con muchos artistas; puedes seguir usando Kalena mientras.",
@@ -501,6 +501,13 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                     p.done < p.total -> "Parado en ${p.done} de ${p.total}: ${pluralEs(p.photos, "foto", "fotos")} y ${pluralEs(p.logos, "logo", "logos")} cambiados. Toca para volver a empezar."
                                     else -> "Hecho: ${pluralEs(p.photos, "foto", "fotos")} y ${pluralEs(p.logos, "logo", "logos")} de ${p.total} artistas."
                                 },
+                            )
+                            Divider()
+                            SettingSwitch(
+                                "Mantener al día con Apple Music",
+                                "Una vez a la semana (con Wi-Fi) y al abrir cada artista, Kalena pone en Jellyfin las fotos, fondos y logos que falten o que Apple Music haya cambiado. Lo demás no se toca.",
+                                s.appleSync,
+                                { v -> update { it.copy(appleSync = v) } },
                             )
                         }
                     }

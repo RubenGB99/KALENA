@@ -1,7 +1,10 @@
 package com.rubengb.kalena.data.artwork
 
+import com.rubengb.kalena.data.cache.JsonDiskCache
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
 import com.rubengb.kalena.data.repository.LibraryRepository
+import com.rubengb.kalena.data.session.SessionManager
+import com.rubengb.kalena.domain.model.Artist
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +14,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -22,13 +28,21 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * artistas que tengo, y poner los logos quien lo tenga»). Goes through every artist and, for each
  * one Apple Music has (same name and one of its albums there), saves in Jellyfin its photo, its
  * wide header picture as background and its logo when it has one. The others stay as they are.
- * Needs an administrator; the pictures replaced cannot be brought back from Kalena.
+ * Needs an administrator.
+ *
+ * Kept up to date (2.17.4, Rubén: «que se vaya actualizando conforme Apple Music las cambie»):
+ * what was saved is remembered (Apple's picture and the tag Jellyfin gave it), so a picture is
+ * only sent again when Apple Music changed it, when Jellyfin has none, or when something else
+ * (Jellyfin's own image download) put another one there. [syncOne] does it for one artist when
+ * its page opens; [ArtistPhotosWorker] goes through all of them once a week.
  */
 class ArtistPhotos(
     private val api: JellyfinApi,
     private val library: LibraryRepository,
     private val looks: AppleLooks,
     private val client: OkHttpClient,
+    private val session: SessionManager,
+    private val store: JsonDiskCache?,
     private val scope: CoroutineScope,
 ) {
     data class Progress(
@@ -40,13 +54,19 @@ class ArtistPhotos(
         val error: String? = null,
     )
 
+    /** What Kalena saved for one picture of an artist: Apple's address and Jellyfin's tag for it. */
+    @Serializable
+    internal data class Saved(val url: String, val tag: String?)
+
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress.asStateFlow()
     private var job: Job? = null
+    /** One artist at a time (the page and the whole run may meet on the same one). */
+    private val lock = Mutex()
 
     fun start() {
         if (job?.isActive == true) return
-        job = scope.launch { run() }
+        job = scope.launch { runAll(AppleLooks.FOUND_KEEP_MS) }
     }
 
     fun stop() {
@@ -54,10 +74,30 @@ class ArtistPhotos(
         _progress.value = _progress.value?.copy(running = false)
     }
 
-    private suspend fun run() {
+    /** The whole library, as the weekly check does it (Apple looked at again after a week). */
+    suspend fun runWeekly() {
+        if (job?.isActive == true) return
+        runAll(AppleLooks.WEEK_MS)
+    }
+
+    /** One artist, when its page opens with Apple's [look] at hand: only what is missing or changed. */
+    fun syncOne(artist: Artist, look: ArtistLook) {
+        scope.launch {
+            try {
+                val sent = sync(artist, look)
+                if (sent.photos + sent.logos + sent.others > 0) library.invalidate()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Next time.
+            }
+        }
+    }
+
+    private suspend fun runAll(maxAgeMs: Long) {
         _progress.value = Progress(running = true, done = 0, total = 0)
         val artists = try {
-            library.albumArtistsWithAlbums()
+            library.artistsWithMusic()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -66,13 +106,15 @@ class ArtistPhotos(
         }
         var photos = 0
         var logos = 0
-        artists.forEachIndexed { i, (artist, albums) ->
+        var changed = false
+        artists.forEachIndexed { i, (artist, albums, songs) ->
             try {
-                val look = looks.artist(artist.id, artist.name, albums)
+                val look = looks.artist(artist.id, artist.name, albums, maxAgeMs, songs)
                 if (look != null) {
-                    look.photo?.let { if (save(artist.id, "Primary", it.url(1500), png = false)) photos++ }
-                    look.wide?.let { save(artist.id, "Backdrop", it.url(1920), png = false) }
-                    look.logo?.let { if (save(artist.id, "Logo", it.url(1600, png = true), png = true)) logos++ }
+                    val sent = sync(artist, look)
+                    photos += sent.photos
+                    logos += sent.logos
+                    if (sent.photos + sent.logos + sent.others > 0) changed = true
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -83,17 +125,74 @@ class ArtistPhotos(
             // Gently: Apple's pages and the server, one artist at a time.
             delay(300)
         }
-        library.invalidate()
+        if (changed) library.invalidate()
         _progress.value = Progress(running = false, done = artists.size, total = artists.size, photos = photos, logos = logos)
     }
 
+    private data class Sent(val photos: Int, val logos: Int, val others: Int)
+
+    /** Saves in Jellyfin each of Apple's pictures of [artist] that is missing there or changed. */
+    private suspend fun sync(artist: Artist, look: ArtistLook): Sent = lock.withLock {
+        val wanted = listOfNotNull(
+            look.photo?.let { Triple(PRIMARY, it.url(1500), artist.artwork?.tag) },
+            look.wide?.let { Triple(BACKDROP, it.url(1920), artist.backdrop?.tag) },
+            look.logo?.let { Triple(LOGO, it.url(1600, png = true), artist.logo?.tag) },
+        )
+        var photos = 0
+        var logos = 0
+        var others = 0
+        for ((type, url, tagNow) in wanted) {
+            val key = "${artist.id}:$type"
+            val saved = store?.get(key, Saved.serializer())
+            if (!needsUpload(saved, url, tagNow)) continue
+            if (!upload(artist.id, type, url, png = type == LOGO)) continue
+            store?.put(key, Saved.serializer(), Saved(url, tagAfterUpload(artist.id, type)))
+            when (type) {
+                PRIMARY -> photos++
+                LOGO -> logos++
+                else -> others++
+            }
+        }
+        Sent(photos, logos, others)
+    }
+
+    /** Jellyfin's tag for the picture of [type] just saved, to notice later if it is replaced. */
+    private suspend fun tagAfterUpload(artistId: String, type: String): String? = try {
+        val userId = session.activeSession()?.userId ?: return null
+        val item = api.item(artistId, userId)
+        if (type == BACKDROP) item.backdropImageTags?.firstOrNull() else item.imageTags?.get(type)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
     /** Downloads [url] and saves it as the artist's picture of [type] in Jellyfin. */
-    private suspend fun save(artistId: String, type: String, url: String, png: Boolean): Boolean {
+    private suspend fun upload(artistId: String, type: String, url: String, png: Boolean): Boolean {
         val bytes = withContext(Dispatchers.IO) {
             client.newCall(Request.Builder().url(url).build()).execute().use { r -> if (r.isSuccessful) r.body?.bytes() else null }
         } ?: return false
         val body = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
             .toRequestBody((if (png) "image/png" else "image/jpeg").toMediaType())
         return api.uploadItemImage(artistId, type, 0, body).isSuccessful
+    }
+
+    companion object {
+        private const val PRIMARY = "Primary"
+        private const val BACKDROP = "Backdrop"
+        private const val LOGO = "Logo"
+
+        /**
+         * Whether Apple's picture [url] has to be sent: Jellyfin has none ([tagNow] null), Kalena
+         * never sent one, Apple changed it, or Jellyfin's is not the one Kalena sent (its tag
+         * changed). When Jellyfin's tag after sending was not known, a picture there counts as ours.
+         */
+        internal fun needsUpload(saved: Saved?, url: String, tagNow: String?): Boolean = when {
+            tagNow == null -> true
+            saved == null -> true
+            saved.url != url -> true
+            saved.tag != null && saved.tag != tagNow -> true
+            else -> false
+        }
     }
 }

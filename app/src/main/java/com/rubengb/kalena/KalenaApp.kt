@@ -14,6 +14,7 @@ class KalenaApp : Application(), ImageLoaderFactory {
         super.onCreate()
         container // eager init: starts network monitoring, session restore and sync
         com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
+        com.rubengb.kalena.data.artwork.ArtistPhotosWorker.schedule(this)
         removeLyricsAi()
     }
 

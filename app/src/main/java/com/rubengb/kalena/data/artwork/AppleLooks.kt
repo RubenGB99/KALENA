@@ -79,13 +79,25 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     private val country: String = Locale.getDefault().country.lowercase().takeIf { it.length == 2 } ?: "us"
 
     /**
-     * [name] in Apple Music: an artist with that name and, when [albums] (the names of its albums
-     * in Jellyfin) are known, one of them among its albums there, so another artist with the same
-     * name is never taken.
+     * [name] in Apple Music: an artist with that name and, when [albums] or [songs] (the names of
+     * its albums and songs in Jellyfin) are known, one of them among its albums or songs there, so
+     * another artist with the same name is not taken. An artist with no albums of its own (only
+     * sung with others, 2.17.4) whose songs Apple lists under someone else is taken when Apple
+     * has just one artist with exactly that name and the name is not a short, common one.
      */
-    suspend fun artist(key: String, name: String, albums: List<String> = emptyList()): ArtistLook? = cached("artist:$key", ArtistLook.serializer()) {
+    suspend fun artist(
+        key: String,
+        name: String,
+        albums: List<String> = emptyList(),
+        maxAgeMs: Long = FOUND_KEEP_MS,
+        songs: List<String> = emptyList(),
+    ): ArtistLook? = cached("artist:$key", ArtistLook.serializer(), maxAgeMs) {
         val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
-        val id = candidates.firstOrNull { c -> albums.isEmpty() || sharesAnAlbum(c.str("artistId"), albums) }?.str("artistId")
+        val verify = albums.isNotEmpty() || songs.isNotEmpty()
+        val id = candidates.firstOrNull { c ->
+            !verify || sharesAnAlbum(c.str("artistId"), albums) || sharesASong(c.str("artistId"), songs)
+        }?.str("artistId")
+            ?: candidates.singleOrNull()?.takeIf { albums.isEmpty() && uniqueEnough(name) }?.str("artistId")
             ?: return@cached null
         val header = headerItem("artist/$id", "artistDetailHeader") ?: return@cached null
         ArtistLook(
@@ -108,15 +120,21 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     // ------------------------------------------------------------------------------ Cache
 
     @Suppress("UNCHECKED_CAST")
-    private suspend fun <T> cached(key: String, serializer: kotlinx.serialization.KSerializer<T>, load: suspend () -> T?): T? = lock.withLock {
-        if (memory.containsKey(key)) return@withLock memory[key] as T?
+    private suspend fun <T> cached(
+        key: String,
+        serializer: kotlinx.serialization.KSerializer<T>,
+        maxAgeMs: Long = FOUND_KEEP_MS,
+        load: suspend () -> T?,
+    ): T? = lock.withLock {
         val kept = store?.get(key, Kept.serializer(serializer))
         val now = System.currentTimeMillis()
-        if (kept != null && now - kept.at < if (kept.look != null) FOUND_KEEP_MS else MISSING_KEEP_MS) {
+        val fresh = kept != null && now - kept.at < if (kept.look != null) maxAgeMs else MISSING_KEEP_MS
+        if (memory.containsKey(key) && (fresh || kept == null)) return@withLock memory[key] as T?
+        if (kept != null && fresh) {
             memory[key] = kept.look
             return@withLock kept.look
         }
-        val fresh = try {
+        val loaded = try {
             load()
         } catch (e: CancellationException) {
             throw e
@@ -124,9 +142,9 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             // No connection, or Apple changed its pages: what was known before (if anything).
             return@withLock kept?.look
         }
-        memory[key] = fresh
-        store?.put(key, Kept.serializer(serializer), Kept(fresh, now))
-        fresh
+        memory[key] = loaded
+        store?.put(key, Kept.serializer(serializer), Kept(loaded, now))
+        loaded
     }
 
     // ------------------------------------------------------------------------------ Apple
@@ -144,9 +162,22 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
     }
 
+    /** Whether one of [songs] is among the Apple Music songs of the artist [appleId]. */
+    private suspend fun sharesASong(appleId: String?, songs: List<String>): Boolean {
+        if (appleId == null || songs.isEmpty()) return false
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", appleId).addQueryParameter("entity", "song")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val body = get(url.toString()) ?: return false
+        val theirs = (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.str("trackName")?.withoutExtras() }
+        return songs.any { mine -> theirs.any { same(it, mine.withoutExtras(), loose = true) } }
+    }
+
     /** Whether one of [albums] is among the Apple Music albums of the artist [appleId]. */
     private suspend fun sharesAnAlbum(appleId: String?, albums: List<String>): Boolean {
-        if (appleId == null) return false
+        if (appleId == null || albums.isEmpty()) return false
         val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
             .addQueryParameter("id", appleId).addQueryParameter("entity", "album")
             .addQueryParameter("limit", "200").addQueryParameter("country", country)
@@ -175,7 +206,9 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     }
 
     companion object {
-        private const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        /** «Mantener al día con Apple Music»: what Apple has is looked at again after a week. */
+        const val WEEK_MS = 7L * 24 * 3_600_000
         private const val MISSING_KEEP_MS = 7L * 24 * 3_600_000
         private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
         private val DATA = Regex("""<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
@@ -219,6 +252,10 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             // Containment only with names long enough not to match by chance («1» in «21»).
             return a == b || (loose && minOf(a.length, b.length) >= 4 && (a.contains(b) || b.contains(a)))
         }
+
+        /** A name unlikely to be shared by chance: at least 6 letters or digits, or two words. */
+        internal fun uniqueEnough(name: String): Boolean =
+            normalized(name).length >= 6 || name.trim().split(Regex("\\s+")).size >= 2
 
         private fun String.withoutExtras(): String =
             replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ").substringBefore(" - ")

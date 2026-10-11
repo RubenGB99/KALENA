@@ -129,6 +129,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             lyricsKaraoke = this[LYRICS_KARAOKE] ?: d.lyricsKaraoke,
             onlineLyrics = this[ONLINE_LYRICS] ?: d.onlineLyrics,
             appleLooks = this[APPLE_LOOKS] ?: d.appleLooks,
+            appleSync = this[APPLE_SYNC] ?: d.appleSync,
             saveOnlineLyrics = this[SAVE_ONLINE_LYRICS] ?: d.saveOnlineLyrics,
             lyricsCacheEnabled = this[LYRICS_CACHE] ?: d.lyricsCacheEnabled,
             lyricsAutoSave = this[LYRICS_AUTO_SAVE] ?: d.lyricsAutoSave,
@@ -204,6 +205,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[LYRICS_KARAOKE] = s.lyricsKaraoke
         this[ONLINE_LYRICS] = s.onlineLyrics
         this[APPLE_LOOKS] = s.appleLooks
+        this[APPLE_SYNC] = s.appleSync
         this[SAVE_ONLINE_LYRICS] = s.saveOnlineLyrics
         this[LYRICS_CACHE] = s.lyricsCacheEnabled
         this[LYRICS_AUTO_SAVE] = s.lyricsAutoSave
@@ -283,6 +285,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LYRICS_KARAOKE = booleanPreferencesKey("lyrics_karaoke")
         val ONLINE_LYRICS = booleanPreferencesKey("online_lyrics")
         val APPLE_LOOKS = booleanPreferencesKey("apple_looks")
+        val APPLE_SYNC = booleanPreferencesKey("apple_sync")
         val SAVE_ONLINE_LYRICS = booleanPreferencesKey("save_online_lyrics")
         val LYRICS_CACHE = booleanPreferencesKey("lyrics_cache")
         val LYRICS_AUTO_SAVE = booleanPreferencesKey("lyrics_auto_save")

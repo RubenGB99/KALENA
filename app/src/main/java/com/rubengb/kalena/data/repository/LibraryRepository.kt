@@ -560,9 +560,41 @@ class LibraryRepository(
     suspend fun albumArtistsForBrowse(): List<Artist> =
         api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(500).images().build()).items.map { it.toArtist() }
 
+    /** An artist with the names of its albums and of the songs it sings («Fotos y logos de Apple Music»). */
+    data class ArtistMusic(val artist: Artist, val albums: List<String>, val songs: List<String>)
+
+    /**
+     * Every artist, the album artists and the ones who only sing on others' songs (2.17.4), with
+     * the names of their albums and up to 50 of their songs, to recognise them in Apple Music.
+     */
+    suspend fun artistsWithMusic(): List<ArtistMusic> {
+        val images = listOf("Primary", "Backdrop", "Logo")
+        val artists = LinkedHashMap<String, Artist>()
+        api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(10000).images(images).build()).items
+            .forEach { dto -> dto.toArtist().let { artists[it.id] = it } }
+        api.artists(query().sort(ItemQuery.SORT_NAME).limit(20000).images(images).build()).items
+            .forEach { dto -> dto.toArtist().let { if (it.id !in artists) artists[it.id] = it } }
+        val albums = HashMap<String, MutableSet<String>>()
+        // Names only: without pictures or play counts (lighter on a big library).
+        api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().limit(20000).set("enableImages", "false").userData(false).build()).items.forEach { album ->
+            val name = album.name ?: return@forEach
+            album.albumArtists.orEmpty().mapNotNull { it.id }.forEach { albums.getOrPut(it) { linkedSetOf() } += name }
+        }
+        val songs = HashMap<String, MutableSet<String>>()
+        api.items(query().types(ItemQuery.AUDIO).recursive().limit(50000).set("enableImages", "false").userData(false).build()).items.forEach { song ->
+            val name = song.name ?: return@forEach
+            song.artistItems.orEmpty().mapNotNull { it.id }.forEach { id ->
+                val mine = songs.getOrPut(id) { linkedSetOf() }
+                if (mine.size < 50) mine += name
+            }
+        }
+        return artists.values.map { ArtistMusic(it, albums[it.id].orEmpty().toList(), songs[it.id].orEmpty().toList()) }
+    }
+
     /** Every album artist with the names of their albums («Fotos y logos de Apple Music»). */
     suspend fun albumArtistsWithAlbums(): List<Pair<Artist, List<String>>> {
-        val artists = api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(5000).images().build()).items.map { it.toArtist() }
+        // With the logo's tag too: «Mantener al día» compares what Jellyfin has with what it sent.
+        val artists = api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(5000).images(listOf("Primary", "Backdrop", "Logo")).build()).items.map { it.toArtist() }
         val albums = api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().limit(20000).build()).items
         val byArtist = HashMap<String, MutableList<String>>()
         for (album in albums) {
