@@ -89,7 +89,7 @@ fun OfflineScreen(contentPadding: PaddingValues) {
             val connection by container.endpoints.state.collectAsStateWithLifecycle()
             val online = connection is com.rubengb.kalena.data.network.ConnectionState.Connected
             // Contextual screen: "Sin conexión" when Jellyfin is unreachable, "Descargas" when opened from the library.
-            Text(if (online) "Descargas" else "Sin conexión", style = MaterialTheme.typography.headlineLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(if (online) "Descargas" else "Sin conexión", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Sin conexión"), color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
             if (!online) {
                 Row(
                     Modifier.padding(horizontal = 20.dp, vertical = 6.dp),

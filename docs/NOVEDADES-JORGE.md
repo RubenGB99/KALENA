@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.15.0 — Tu fuente nueva en las cabeceras
+- **Fuentes:** fuera KalenaZuneki de toda la app. ZunekiKalena (Regular) va en el título de arriba
+  de cada pantalla: «Buscar», «Biblioteca» y sus apartados, «Descargas», «Ajustes» y sus páginas,
+  «Actualizaciones», «Identificar canción», «Kalena Connect» y «Cola», en Móvil, Tablet y Coche.
+  Inicio y Coche llevan el logo, así que ahí no hay título de texto. Todo lo demás sigue con la
+  fuente de la app. Si un título tuviera una letra que la fuente no tiene (ø, æ, œ, ß…), se ve
+  entero con la fuente de la app.
+
 ### 2.14.3 — Todo disco es álbum
 - **Álbumes y singles:** regla de Rubén: todos los discos son álbumes. Solo van a «Singles y EPs»
   los que lo dicen en el título («- Single», «EP»). Así «21» o «19» de Adele, de los que solo

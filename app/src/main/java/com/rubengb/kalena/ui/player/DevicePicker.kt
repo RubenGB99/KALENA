@@ -183,8 +183,7 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(
                 "Kalena Connect",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleLarge, "Kalena Connect"),
                 color = colors.textPrimary,
                 modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp),
             )

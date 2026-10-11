@@ -88,7 +88,7 @@ fun QueuePanel(state: PlayerUiState, modifier: Modifier = Modifier, contentPaddi
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Cola", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Text("Cola", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleLarge, "Cola"), color = Color.White)
                 state.currentContext?.title?.let {
                     Text("Reproduciendo desde: $it", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

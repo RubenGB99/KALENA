@@ -176,7 +176,7 @@ fun LibraryScreen(
                 Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         title,
-                        style = if (title == "Biblioteca") com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineLarge, title) else MaterialTheme.typography.headlineLarge,
+                        style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, title),
                         color = Sonora.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
