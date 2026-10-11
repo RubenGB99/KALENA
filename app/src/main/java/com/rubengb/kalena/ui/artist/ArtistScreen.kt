@@ -18,7 +18,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -117,17 +119,44 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val artist = detail.artist
             val colors = rememberArtworkColors(artist.backdrop ?: artist.artwork)
             val isFav = rememberIsFavorite(artist.id, artist.isFavorite)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
-                item(key = "hero") {
+            val settings by container.settings.settings.collectAsStateWithLifecycle()
+            // As Apple Music shows it (2.17.0): its picture, logo and colours when it has the artist.
+            var look by remember(artist.id) { mutableStateOf<com.rubengb.kalena.data.artwork.ArtistLook?>(null) }
+            if (settings.appleLooks) {
+                androidx.compose.runtime.LaunchedEffect(artist.id) {
+                    look = container.appleLooks.artist(artist.id, artist.name, (detail.albums + detail.singlesAndEps).map { it.title })
+                }
+            }
+            val apple = settings.appleLooks
+            val page = pageTone(look?.header?.bgColor ?: look?.photo?.bgColor, colors.dominant)
+            val meta = listOfNotNull(
+                detail.albums.size.takeIf { it > 0 }?.let { "$it álbumes" },
+                detail.singlesAndEps.size.takeIf { it > 0 }?.let { "$it singles y EPs" },
+            ).joinToString(" · ")
+            LazyColumn(
+                Modifier.fillMaxSize().then(if (apple) Modifier.background(page) else Modifier),
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+            ) {
+                if (apple) item(key = "hero") {
+                    ArtistHero(
+                        artist = artist,
+                        look = look,
+                        page = page,
+                        meta = meta,
+                        onBack = if (showBack) navigator::back else null,
+                        topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
+                    ) {
+                        val key = keyTone(look?.keyColor)
+                        PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) }, containerColor = key ?: Color.White)
+                        ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                    }
+                } else item(key = "hero") {
                     DetailHero(
                         artwork = artist.artwork,
                         colors = colors,
                         title = artist.name,
                         subtitle = null,
-                        meta = listOfNotNull(
-                            detail.albums.size.takeIf { it > 0 }?.let { "$it álbumes" },
-                            detail.singlesAndEps.size.takeIf { it > 0 }?.let { "$it singles y EPs" },
-                        ).joinToString(" · "),
+                        meta = meta,
                         onBack = if (showBack) navigator::back else null,
                         circular = true,
                         placeholderIcon = Icons.Rounded.Person,

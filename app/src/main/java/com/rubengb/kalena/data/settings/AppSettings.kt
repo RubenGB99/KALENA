@@ -237,6 +237,8 @@ data class AppSettings(
     val lyricsSmoothScroll: Boolean = true,
     /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
     val lyricsKaraoke: Boolean = true,
+    /** Artist and album pages as Apple Music shows them: logo, header picture fading into the page, colours. */
+    val appleLooks: Boolean = true,
     /** Look for better lyrics on the internet (LyricsPlus, KuGou, LRCLIB): by syllables, word by word, by line. */
     val onlineLyrics: Boolean = true,
     /** Save in Jellyfin the better lyrics found (when this user may manage lyrics there). */

@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "2.17.0",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Página de artista como Apple Music: la foto del artista a todo lo ancho se funde con su color, su logo sale en vez del nombre (el de Apple Music, si no el de Jellyfin), el botón Reproducir lleva el color del artista y toda la página se tiñe. Se puede apagar en Ajustes → Apariencia → Artistas y álbumes"
+        },
+        {
+          "type": "novedad",
+          "text": "Página de álbum: la portada se funde con el color del álbum en Apple Music y la página se tiñe de ese color"
+        },
+        {
+          "type": "novedad",
+          "text": "Fotos y logos de Apple Music (administradores, en Ajustes → Apariencia): cambia en Jellyfin la foto de cada artista por la de Apple Music, pone su imagen ancha de fondo y su logo si lo tiene. Solo artistas con el mismo nombre y alguno de sus álbumes allí; pide confirmación y muestra cómo va"
+        },
+        {
+          "type": "mejora",
+          "text": "Karaoke: los coros (las voces de fondo de las letras de Apple Music) salen debajo de la línea, más pequeños, y se van llenando con su propio tiempo mientras se canta la línea"
+        }
+      ]
+    },
+    {
       "version": "2.16.2",
       "date": "2026-10-11",
       "changes": [

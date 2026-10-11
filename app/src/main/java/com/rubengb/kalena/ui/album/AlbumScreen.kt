@@ -1,6 +1,7 @@
 package com.rubengb.kalena.ui.album
 
 import com.rubengb.kalena.domain.mapper.releaseKind
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -120,7 +121,17 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val album = detail.album
-            val colors = rememberArtworkColors(album.artwork)
+            val ownColors = rememberArtworkColors(album.artwork)
+            // As Apple Music shows it (2.17.0): the cover fades into the album's colour, the page too.
+            val settings by container.settings.settings.collectAsStateWithLifecycle()
+            var look by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumLook?>(null) }
+            if (settings.appleLooks) {
+                androidx.compose.runtime.LaunchedEffect(album.id) {
+                    look = container.appleLooks.album(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)
+                }
+            }
+            val page = com.rubengb.kalena.ui.artist.pageTone(look?.cover?.bgColor, ownColors.dominant)
+            val colors = if (settings.appleLooks) ownColors.copy(dominant = page, dark = page) else ownColors
             val albumFavorite = rememberIsFavorite(album.id, album.isFavorite)
             val context = PlaybackContext(ContextType.ALBUM, album.id, album.title)
             var pickArtists by remember { mutableStateOf(false) }
@@ -132,11 +143,15 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                 )
             }
             val withPages = album.artists.withPages()
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize().then(if (settings.appleLooks) Modifier.background(page) else Modifier),
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+            ) {
                 item(key = "hero") {
                     DetailHero(
                         artwork = album.artwork,
                         colors = colors,
+                        fadeTo = if (settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
                         title = album.title,
                         subtitle = album.artistLine,
                         meta = listOfNotNull(

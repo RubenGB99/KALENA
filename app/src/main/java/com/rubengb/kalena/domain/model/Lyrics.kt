@@ -146,6 +146,20 @@ data class Lyrics(
     }
 
     /**
+     * The background vocals of line [index] word by word (2.17.0), from their own times; empty
+     * when the line has none or they are not timed by words.
+     */
+    fun backgroundWords(index: Int): List<KaraokeWord> {
+        val back = lines.getOrNull(index)?.background ?: return emptyList()
+        if (sync != LyricsSync.WORD || back.cues.isEmpty()) return emptyList()
+        val cues = back.cues.sortedBy { it.startChar }
+        return cues.mapIndexed { i, c ->
+            val end = c.endMs ?: cues.getOrNull(i + 1)?.startMs ?: (c.startMs + BACKGROUND_LAST_MS)
+            KaraokeWord(c.startChar, c.endChar.coerceAtMost(back.text.length), c.startMs, end.coerceAtLeast(c.startMs + 1), c.endMs != null || i + 1 < cues.size)
+        }
+    }
+
+    /**
      * When the lyric does not say where the last word of a line ends, it is sung about as fast as
      * the words before it (per letter), not stretched until the next line: that filled it slowly,
      * letter by letter, while the singer had already finished it. Never past the next line.
@@ -211,6 +225,8 @@ data class Lyrics(
         /** Estimated karaoke: time of a syllable, a word's own share and a breath at punctuation (in syllables). */
         private const val BEAT_MS = 230.0
         private const val WORD_BEATS = 0.25
+        /** How long the last background word lasts when the lyric does not say. */
+        private const val BACKGROUND_LAST_MS = 600L
         private const val BREATH_BEATS = 0.8
         private const val BREATH_MARKS = ",;:.!?…"
         private const val VOWELS = "aeiouyáéíóúàèìòùâêîôûäëïöüåæøœ"
