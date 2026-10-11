@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.17.2",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Páginas de álbum y artista teñidas: las canciones ya no tapan el color de la página con una franja oscura"
+        },
+        {
+          "type": "corrección",
+          "text": "Actualizaciones: si la versión ofrecida ya no está (porque salió otra más nueva mientras tanto), Kalena busca la última y la descarga en vez de dar error"
+        }
+      ]
+    },
+    {
       "version": "2.17.1",
       "date": "2026-10-11",
       "changes": [

@@ -175,18 +175,29 @@ class UpdateManager(
     fun download(update: AppUpdate) {
         if (downloadJob?.isActive == true) return
         downloadJob = scope.launch {
+            var wanted = update
             try {
-                val file = downloadApk(update)
+                val file = try {
+                    downloadApk(wanted)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The version offered may have been replaced by a newer one meanwhile (only the
+                    // latest is kept, so its file is gone): the latest one, once.
+                    val latest = fetch()?.takeIf { it.apkUrl != wanted.apkUrl } ?: throw e
+                    wanted = latest
+                    downloadApk(latest)
+                }
                 verify(file)?.let { problem ->
                     file.delete()
-                    _state.value = UpdateState.Failed(update, problem)
+                    _state.value = UpdateState.Failed(wanted, problem)
                     return@launch
                 }
-                install(update, file)
+                install(wanted, file)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = UpdateState.Failed(update, "La descarga no se pudo completar. Comprueba la conexión e inténtalo de nuevo.")
+                _state.value = UpdateState.Failed(wanted, "La descarga no se pudo completar. Comprueba la conexión e inténtalo de nuevo.")
             }
         }
     }

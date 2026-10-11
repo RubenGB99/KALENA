@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.17.2 — Arreglos
+- **Álbumes y artistas teñidos:** las canciones ya no tapan el color de la página con una franja
+  oscura.
+- **Actualizaciones:** si la versión que se ofrecía ya no está porque ha salido otra más nueva,
+  Kalena descarga la última en vez de dar error.
+
 ### 2.17.1 — Marcar coros
 - **Botón «Coro» en Editar letra:** pone la línea debajo de la de arriba, más pequeña, y aparece y
   desaparece con ella, como en Apple Music. Se guarda en Jellyfin como una línea entre paréntesis.
