@@ -191,7 +191,8 @@ fun pageTone(color: Color): Color {
         else -> 60f * ((r - g) / delta + 4f)
     }.let { if (it < 0f) it + 360f else it }
     val saturation = if (max == 0f) 0f else delta / max
-    return Color.hsv(hue, (saturation * 0.85f).coerceAtMost(0.6f), 0.2f)
+    // As Apple Music's pages (2.17.3): a colour you can see (a mauve, a petrol blue…), not near-black.
+    return Color.hsv(hue, (saturation * 0.9f).coerceAtMost(0.55f), 0.32f)
 }
 
 /** Apple Music's colour for the buttons ([hex]), when bright enough to show on the page; else null. */

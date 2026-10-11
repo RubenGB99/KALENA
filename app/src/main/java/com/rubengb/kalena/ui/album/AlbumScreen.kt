@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -143,8 +149,13 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                 )
             }
             val withPages = album.artists.withPages()
+            // Phones: the cover across the page as Apple Music's album page (2.17.3).
+            val appleHero = settings.appleLooks && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize().then(if (settings.appleLooks) Modifier.background(page) else Modifier),
+                state = listState,
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
             ) {
                 item(key = "hero") {
@@ -174,7 +185,8 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         },
                         placeholderIcon = Icons.Rounded.Album,
                         animateCover = true,
-                        fullBleed = settings.appleLooks,
+                        fullBleed = appleHero,
+                        description = album.overview.takeIf { appleHero },
                         badges = {
                             detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }
                             // Some songs in Atmos (not all, or the badge above is already its logo): its logo too.
@@ -184,8 +196,11 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, album.id)
                         },
                         topActions = {
-                            FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) })
-                            Spacer(Modifier.width(8.dp))
+                            // Apple Music's page: the heart goes beside «Reproducir».
+                            if (!appleHero) {
+                                FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) })
+                                Spacer(Modifier.width(8.dp))
+                            }
                             androidx.compose.foundation.layout.Box {
                             IconButton(onClick = { menu = true }, modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f)) {
                                 Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del álbum", tint = Color.White)
@@ -220,8 +235,28 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         }
                         },
                     ) {
-                        PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
-                        ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
+                        if (appleHero) {
+                            // As Apple Music: shuffle round on the left, «Reproducir» in the middle, the heart on the right.
+                            com.rubengb.kalena.ui.components.RoundAction(
+                                Icons.Rounded.Shuffle,
+                                "Aleatorio",
+                                onClick = { container.player.play(detail.songs, 0, context, shuffle = true) },
+                                enabled = detail.songs.isNotEmpty(),
+                            )
+                            PlayButton(
+                                onClick = { container.player.play(detail.songs, 0, context) },
+                                enabled = detail.songs.isNotEmpty(),
+                                modifier = Modifier.widthIn(min = 168.dp),
+                            )
+                            if (Sonora.visual.favorites) {
+                                FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) }, modifier = Modifier.size(52.dp))
+                            } else {
+                                Spacer(Modifier.size(52.dp))
+                            }
+                        } else {
+                            PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
+                            ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
+                        }
                     }
                 }
                 state.error?.let { err ->
@@ -271,7 +306,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         Text(note, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(20.dp))
                     }
                 }
-                if (!album.overview.isNullOrBlank()) {
+                if (!album.overview.isNullOrBlank() && !appleHero) {
                     item(key = "overview") {
                         Column(Modifier.padding(20.dp)) {
                             Text("Información", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
@@ -288,6 +323,42 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         }
                     }
                 }
+            }
+            // Scrolled past the cover: a bar in the page's colour with the album's name (as Apple Music).
+            if (appleHero) {
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val collapsed by remember {
+                    androidx.compose.runtime.derivedStateOf {
+                        listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > with(density) { 380.dp.toPx() }
+                    }
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = collapsed,
+                    enter = androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.fadeOut(),
+                ) {
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth().background(page).statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        if (showBack) {
+                            IconButton(onClick = navigator::back) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = Color.White)
+                            }
+                        } else {
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Text(
+                            album.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        )
+                    }
+                }
+            }
             }
         }
     }
