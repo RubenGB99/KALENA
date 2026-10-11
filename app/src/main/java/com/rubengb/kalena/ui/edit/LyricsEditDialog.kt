@@ -65,9 +65,10 @@ import kotlinx.coroutines.launch
 
 /**
  * «Editar letra» (2.16.2, Rubén): the lyrics as they are shown, line by line, to delete a line
- * (credits a service put in, a repeated line…) or correct its text. The times are never touched:
- * no syncing by hand. «Guardar» saves them in Jellyfin, marked as edited, so lyrics from the
- * internet never replace them.
+ * (credits a service put in, a repeated line…) or correct its text, and (2.17.1) to mark a line as
+ * the background vocals («Coro») of the one above. The times are never touched: no syncing by
+ * hand. «Guardar» saves them in Jellyfin, marked as edited, so lyrics from the internet never
+ * replace them.
  */
 @Composable
 fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
@@ -76,7 +77,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     var original by remember { mutableStateOf<Lyrics?>(null) }
-    val lines = remember { mutableStateListOf<LyricLine>() }
+    val lines = remember { mutableStateListOf<EditLine>() }
     var loadError by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -89,11 +90,12 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
             loadError = (jellyfin as? LyricsResult.Error)?.error?.message ?: "Esta canción no tiene letra."
         } else {
             original = shown
-            lines.addAll(shown.lines)
+            lines.addAll(EditLine.flatten(shown.lines))
         }
     }
 
-    val changed = original != null && lines.toList() != original!!.lines
+    val changed = original != null && EditLine.fold(lines) != original!!.lines
+    val timed = original?.sync?.let { it != com.rubengb.kalena.domain.model.LyricsSync.NONE } == true
     val close = { if (changed && !saving) leaving = true else onDismiss() }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -122,7 +124,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                             original?.let { base ->
                                 saving = true
                                 scope.launch {
-                                    val problem = container.lyrics.saveEdited(song, base.copy(lines = lines.toList()))
+                                    val problem = container.lyrics.saveEdited(song, base.copy(lines = EditLine.fold(lines)))
                                     saving = false
                                     if (problem == null) {
                                         messenger.show("Letra guardada en Jellyfin")
@@ -149,32 +151,43 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                         LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                             item {
                                 Text(
-                                    "Toca una línea para corregirla, o la papelera para borrarla. Los tiempos no cambian.",
+                                    if (timed) "Toca una línea para corregirla, o la papelera para borrarla. «Coro» la pone debajo de la de arriba, más pequeña, como en Apple Music. Los tiempos no cambian."
+                                    else "Toca una línea para corregirla, o la papelera para borrarla.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Sonora.colors.textSecondary,
                                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                                 )
                             }
-                            itemsIndexed(lines) { i, line ->
+                            itemsIndexed(lines) { i, entry ->
+                                val line = entry.line
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 52.dp)
                                         .clickable(role = Role.Button, onClickLabel = "Corregir la línea") { editing = i }
-                                        .padding(start = 24.dp, end = 8.dp),
+                                        .padding(start = if (entry.coro) 48.dp else 24.dp, end = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                                         Text(
                                             line.text.ifBlank { "♪" },
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = if (line.text.isBlank()) Sonora.colors.textSecondary else Sonora.colors.textPrimary,
+                                            style = if (entry.coro) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                                            color = if (line.text.isBlank() || entry.coro) Sonora.colors.textSecondary else Sonora.colors.textPrimary,
                                         )
                                         line.startMs?.let {
                                             Text(formatDuration(it), style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary)
                                         }
                                     }
-                                    IconButton(onClick = { lines.removeAt(i) }) {
+                                    if (timed && (entry.coro || EditLine.canBeCoro(lines, i))) {
+                                        TextButton(onClick = { EditLine.toggleCoro(lines, i) }, modifier = Modifier.testTag("lyrics_editor_coro")) {
+                                            Text(
+                                                "Coro",
+                                                color = if (entry.coro) Sonora.colors.accent else Sonora.colors.textSecondary,
+                                                fontWeight = if (entry.coro) FontWeight.Bold else FontWeight.Normal,
+                                            )
+                                        }
+                                    }
+                                    IconButton(onClick = { lines.removeAt(i); EditLine.normalize(lines) }) {
                                         Icon(Icons.Rounded.Delete, contentDescription = "Borrar la línea", tint = Sonora.colors.textSecondary)
                                     }
                                 }
@@ -185,7 +198,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
             }
 
             editing?.let { index ->
-                var text by remember(index) { mutableStateOf(lines.getOrNull(index)?.text.orEmpty()) }
+                var text by remember(index) { mutableStateOf(lines.getOrNull(index)?.line?.text.orEmpty()) }
                 AlertDialog(
                     onDismissRequest = { editing = null },
                     title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Corregir la línea") },
@@ -199,7 +212,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                     },
                     confirmButton = {
                         TextButton(onClick = {
-                            lines.getOrNull(index)?.let { lines[index] = LrcWriter.retext(it, text) }
+                            lines.getOrNull(index)?.let { lines[index] = it.copy(line = LrcWriter.retext(it.line, text)) }
                             editing = null
                         }) { Text("Aceptar") }
                     },
@@ -214,6 +227,53 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                     confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
                     dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * A line of the editor: the lyrics' lines one after another, each one's background vocals ([coro])
+ * right after it.
+ */
+internal data class EditLine(val line: LyricLine, val coro: Boolean = false) {
+    companion object {
+        fun flatten(lines: List<LyricLine>): List<EditLine> = lines.flatMap { l ->
+            listOfNotNull(EditLine(l.copy(background = null)), l.background?.let { EditLine(it, coro = true) })
+        }
+
+        /** Back to the lyrics' lines: each [coro] goes under the line above it. */
+        fun fold(entries: List<EditLine>): List<LyricLine> {
+            val out = ArrayList<LyricLine>(entries.size)
+            for (e in entries) {
+                val previous = out.lastOrNull()
+                if (e.coro && previous != null && previous.background == null) out[out.lastIndex] = previous.copy(background = e.line)
+                else out += e.line
+            }
+            return out
+        }
+
+        /** Line [i] may become the background vocals of the one above: that one is a sung line without them, and [i] has none of its own. */
+        fun canBeCoro(entries: List<EditLine>, i: Int): Boolean {
+            val e = entries.getOrNull(i) ?: return false
+            val above = entries.getOrNull(i - 1) ?: return false
+            return !e.coro && e.line.text.isNotBlank() && !above.coro && above.line.text.isNotBlank() && entries.getOrNull(i + 1)?.coro != true
+        }
+
+        /** Marks line [i] as background vocals (in parentheses, as they are written) or back as a line. */
+        fun toggleCoro(entries: MutableList<EditLine>, i: Int) {
+            val e = entries.getOrNull(i) ?: return
+            when {
+                e.coro -> entries[i] = EditLine(LrcWriter.outOfParentheses(e.line))
+                canBeCoro(entries, i) -> entries[i] = EditLine(LrcWriter.inParentheses(e.line), coro = true)
+            }
+        }
+
+        /** After deleting a line: background vocals with no line above them become a line. */
+        fun normalize(entries: MutableList<EditLine>) {
+            entries.indices.forEach { i ->
+                val above = entries.getOrNull(i - 1)
+                if (entries[i].coro && (above == null || above.coro)) entries[i] = entries[i].copy(coro = false)
             }
         }
     }

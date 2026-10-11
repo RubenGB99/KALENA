@@ -12,7 +12,8 @@ import com.rubengb.kalena.domain.model.LyricsSync
  *
  * Jellyfin trims every timed piece of a line, so syllables would arrive glued together: they are
  * written as whole words (a word starts at its first syllable and ends with its last). Background
- * vocals are left out: in an LRC they would be one more line sung over the main one.
+ * vocals go as a line of their own, wholly in parentheses, right after their line: Kalena reads
+ * such a line back as background vocals ([Lyrics.withBackgroundLines]); other apps show it as is.
  */
 object LrcWriter {
 
@@ -21,16 +22,33 @@ object LrcWriter {
         // in timed lyrics: a file without times is read as plain text and the tag would show.
         if (lyrics.edited && lyrics.sync != LyricsSync.NONE) append("[by:").append(Lyrics.EDITED_MARK).append("]\n")
         for (line in lyrics.lines) {
-            val start = line.startMs
-            if (lyrics.sync == LyricsSync.NONE || start == null) {
-                append(line.text)
-            } else {
-                append('[').append(stamp(start)).append(']')
-                val words = wordCues(line)
-                if (lyrics.sync == LyricsSync.WORD && words.isNotEmpty()) appendWords(line.text, words) else append(line.text)
-            }
-            append('\n')
+            appendLine(lyrics.sync, line, line.startMs)
+            val back = line.background?.takeIf { it.text.isNotBlank() } ?: continue
+            // Always after its line, never at the same time (Jellyfin orders the lines by time).
+            val at = line.startMs?.let { maxOf(back.startMs ?: it, it + 10) } ?: back.startMs
+            appendLine(lyrics.sync, inParentheses(back), at)
         }
+    }
+
+    private fun StringBuilder.appendLine(sync: LyricsSync, line: LyricLine, start: Long?) {
+        if (sync == LyricsSync.NONE || start == null) {
+            append(line.text)
+        } else {
+            append('[').append(stamp(start)).append(']')
+            val words = wordCues(line)
+            if (sync == LyricsSync.WORD && words.isNotEmpty()) appendWords(line.text, words) else append(line.text)
+        }
+        append('\n')
+    }
+
+    /** [line] wholly in parentheses (its words keep their times), as background vocals are written. */
+    fun inParentheses(line: LyricLine): LyricLine =
+        if (Lyrics.isBackgroundText(line.text)) line else retext(line, "(" + line.text.trim().removePrefix("(").removeSuffix(")") + ")")
+
+    /** [line] without the parentheses around it (its words keep their times). */
+    fun outOfParentheses(line: LyricLine): LyricLine {
+        val t = line.text.trim()
+        return if (t.startsWith("(") && t.endsWith(")") && t.length > 2) retext(line, t.substring(1, t.length - 1).trim()) else line
     }
 
     /** The cues of [line] as whole words: syllables of the same word joined into one cue. */

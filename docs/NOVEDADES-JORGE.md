@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.17.1 — Marcar coros
+- **Botón «Coro» en Editar letra:** pone la línea debajo de la de arriba, más pequeña, y aparece y
+  desaparece con ella, como en Apple Music. Se guarda en Jellyfin como una línea entre paréntesis.
+- **Líneas entre paréntesis:** una línea entera entre paréntesis justo después de otra se muestra
+  como su coro, en todas las letras. Los nombres como «(Coro)» o «(Chorus)» siguen siendo líneas.
+- **Arreglo:** los coros de las letras de Apple Music ya no se pierden al guardarlas en Jellyfin.
+
 ### 2.17.0 — Artistas y álbumes como Apple Music, y coros en el karaoke
 - **Página de artista:** la foto del artista ocupa todo el ancho y se funde con su color; arriba
   sale su logo en vez del nombre, el botón Reproducir lleva el color del artista y toda la página

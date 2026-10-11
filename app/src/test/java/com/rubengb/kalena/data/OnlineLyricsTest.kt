@@ -72,11 +72,18 @@ class OnlineLyricsTest {
     fun syllablesAreSavedAsWholeWords() {
         val l = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(lyricsPlus).jsonObject)!!.lyrics
         val lrc = LrcWriter.write(l)
-        assertEquals("[00:01.00]<00:01.00>Hello <00:01.80>there<00:02.70>\n[00:04.00]<00:04.00>Every <00:04.50>day<00:05.30>\n", lrc)
-        val back = LrcParser.parse(lrc, "Jellyfin")!!
+        // The background vocals go as a line in parentheses right after theirs (2.17.1).
+        assertEquals(
+            "[00:01.00]<00:01.00>Hello <00:01.80>there<00:02.70>\n[00:04.00]<00:04.00>Every <00:04.50>day<00:05.30>\n" +
+                "[00:05.60]<00:05.60>(every <00:06.00>day)<00:06.50>\n",
+            lrc,
+        )
+        val back = LrcParser.parse(lrc, "Jellyfin")!!.cleaned()
         assertEquals(LyricsSync.WORD, back.sync)
         assertEquals("Hello there", back.lines[0].text)
         assertEquals(2, back.lines[0].cues.size)
+        assertEquals(2, back.lines.size)
+        assertEquals("(every day)", back.lines[1].background?.text)
     }
 
     @Test
