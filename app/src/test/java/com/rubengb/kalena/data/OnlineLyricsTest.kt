@@ -113,6 +113,36 @@ class OnlineLyricsTest {
     }
 
     @Test
+    fun creditLinesAreLeftOut() {
+        val lrc = "[00:00.29]Produced by\uFF1A  Miley Cyrus/Kid Harpoon\n[00:01.00]Written by: Someone\n[00:01.50]作词：某人\n" +
+            "[00:02.82]Let's go\n[00:06.94]I was written by the stars\n[00:09.00]Letra: Alguien\n"
+        val l = LrcParser.parse(lrc, "x")!!.withoutCredits()
+        assertEquals(listOf("Let's go", "I was written by the stars"), l.lines.map { it.text })
+        assertTrue(Lyrics.isCredit("Producer: X"))
+        assertFalse(Lyrics.isCredit("Music is my life: yeah"))
+    }
+
+    @Test
+    fun aCorrectedLineKeepsItsWordTimesWhenItCan() {
+        val line = LrcParser.parse("[00:01.00]<00:01.00>Hola <00:02.00>mundo<00:03.00>", "x")!!.lines[0]
+        val same = LrcWriter.retext(line, "Hola mundos")
+        assertEquals(2, same.cues.size)
+        assertEquals("mundos", same.text.substring(same.cues[1].startChar, same.cues[1].endChar))
+        assertEquals(2_000L, same.cues[1].startMs)
+        val other = LrcWriter.retext(line, "Hola a todo el mundo")
+        assertTrue(other.cues.isEmpty())
+        assertEquals(1_000L, other.startMs)
+    }
+
+    @Test
+    fun editedLyricsAreMarkedInTheFile() {
+        val l = LrcParser.parse("[00:01.00]Hola", "x")!!.copy(edited = true)
+        assertTrue(LrcWriter.write(l).startsWith("[by:" + Lyrics.EDITED_MARK + "]\n[00:01.00]Hola"))
+        // Without times there is no mark (the file would be read as text and show it).
+        assertFalse(LrcWriter.write(LrcParser.plain("Hola", "x")!!.copy(edited = true)).contains("[by:"))
+    }
+
+    @Test
     fun theOtherApostropheIsTriedToo() {
         assertEquals("Ain't In LA", OnlineLyrics.otherApostrophe("Ain\u2019t In LA"))
         assertEquals("Ain\u2019t In LA", OnlineLyrics.otherApostrophe("Ain't In LA"))

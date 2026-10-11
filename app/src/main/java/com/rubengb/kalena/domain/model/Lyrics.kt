@@ -40,7 +40,18 @@ data class Lyrics(
     val source: String,
     /** The cues are syllables (parts of words with their own times), not whole words. */
     val syllables: Boolean = false,
+    /** Edited by the user in Kalena («Editar letra»): never replaced by lyrics found on the internet. */
+    val edited: Boolean = false,
 ) {
+    /**
+     * Without the credit lines some services put in the lyrics («Produced by：…», «Letra: …»,
+     * «作词：…»). Only lines that start like a credit and have a colon: a sung «written by» stays.
+     */
+    fun withoutCredits(): Lyrics {
+        val kept = lines.filterNot { isCredit(it.text) }
+        return if (kept.size == lines.size) this else copy(lines = kept)
+    }
+
     /** How finely the lyrics are timed: [TEXT], [LINE_LEVEL], [WORD_LEVEL] or [SYLLABLE_LEVEL]. */
     val level: Int
         get() = when {
@@ -151,6 +162,20 @@ data class Lyrics(
     }
 
     companion object {
+        private val CREDIT = Regex(
+            """^\s*(produced|producer|producers|co-produced|co-producer|executive producer|written|writer|writers|composed|composer|composers|""" +
+                """lyrics|lyricist|lyricists|music|arranged|arranger|arrangement|mixed|mixing|mixer|mastered|mastering|recorded|recording|""" +
+                """engineer|engineered|engineers|vocal production|vocal producer|programming|programmed|additional production|""" +
+                """letra|letras|música|musica|compositor|compositora|compositores|productor|productora|productores|producido|producida|""" +
+                """compuesto|compuesta|escrito|escrita|arreglos|arreglo|mezcla|masterización|grabación|""" +
+                """作词|作曲|编曲|词|曲|制作人|制作|监制|混音|母带|和声|吉他|贝斯|鼓|录音|出品|演唱|原唱|OP|SP)""" +
+                """(\s+(by|por|de))?\s*[:：]""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /** A credit line: «Produced by：…», «Letra: …», «作词：…». */
+        fun isCredit(text: String): Boolean = CREDIT.containsMatchIn(text)
+
         /** [level]: text without times, by line, word by word, by syllables (karaoke). */
         const val TEXT = 0
         const val LINE_LEVEL = 1
@@ -257,8 +282,17 @@ data class Lyrics(
                 hasLineTimes -> LyricsSync.LINE
                 else -> LyricsSync.NONE
             }
-            return Lyrics(if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList()) } else lines, sync, "Jellyfin")
+            val edited = dto.metadata?.by?.contains(EDITED_MARK, ignoreCase = true) == true
+            return Lyrics(
+                if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList()) } else lines,
+                sync,
+                "Jellyfin",
+                edited = edited,
+            ).withoutCredits()
         }
+
+        /** Written as `[by:…]` in the lyrics files Kalena saves after «Editar letra». */
+        const val EDITED_MARK = "Kalena · editada"
 
         /**
          * Jellyfin's enhanced-LRC parser trims every timed segment, so a line such as

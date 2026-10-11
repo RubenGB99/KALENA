@@ -57,7 +57,7 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         consider(attempt { lyricsPlus(song) })
         if ((best?.level ?: -1) < Lyrics.WORD_LEVEL) consider(attempt { kugou(song) })
         if ((best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
-        return best?.let { OnlineResult.Found(it) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
+        return best?.let { OnlineResult.Found(it.withoutCredits()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
     }
 
     private suspend fun attempt(block: suspend () -> OnlineResult): OnlineResult = try {

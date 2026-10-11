@@ -89,9 +89,9 @@ class LyricsRepository(
      * once while [lyricsFor] checks them with Jellyfin.
      */
     suspend fun onDevice(song: Song): Lyrics? =
-        (memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics
+        ((memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics
             ?: (if (settings.current.onlineLyrics) onlineStored(song.id)?.lyrics else null)
-            ?: stored(song.id)
+            ?: stored(song.id))?.withoutCredits()
 
     /**
      * The lyrics of [song] as Jellyfin has them now, so a lyric edited on another device shows here
@@ -107,10 +107,10 @@ class LyricsRepository(
         val result = when (server) {
             is LyricsResult.Found -> server
             // No connection (or the server failed): what is on the device.
-            is LyricsResult.Error -> stored?.let { LyricsResult.Found(it) } ?: server
+            is LyricsResult.Error -> stored?.let { LyricsResult.Found(it.withoutCredits()) } ?: server
             LyricsResult.NotFound -> when {
                 // Found in LRCLIB by an older Kalena: kept.
-                stored != null && stored.source != JELLYFIN -> LyricsResult.Found(stored)
+                stored != null && stored.source != JELLYFIN -> LyricsResult.Found(stored.withoutCredits())
                 else -> LyricsResult.NotFound
             }
         }
@@ -133,10 +133,15 @@ class LyricsRepository(
     suspend fun better(song: Song, current: Lyrics?): Lyrics? {
         val s = settings.current
         if (!s.onlineLyrics) return null
+        // Edited by the user: kept as they are; on the device that edited them, with their syllables.
+        if (current?.edited == true) {
+            return onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } }
+        }
         val base = current?.level ?: -1
         if (base >= Lyrics.SYLLABLE_LEVEL) return null
         val entry = onlineFor(song) ?: return null
-        val found = entry.lyrics ?: return null
+        val found = entry.lyrics?.withoutCredits() ?: return null
+        if (found.edited) return found
         if (found.level <= base) return null
         if (current != null && !Lyrics.sameSong(current, found)) return null
         memory.put(song.id, Entry(LyricsResult.Found(found), System.currentTimeMillis()))
@@ -167,6 +172,8 @@ class LyricsRepository(
     private suspend fun onlineFor(song: Song): OnlineEntry? = onlineLock.withLock {
         val now = System.currentTimeMillis()
         val known = onlineStored(song.id)
+        // Lyrics the user edited are never looked for again.
+        if (known?.lyrics?.edited == true) return@withLock known
         if (known != null && known.format >= ONLINE_FORMAT &&
             now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
         ) return@withLock known
@@ -187,7 +194,45 @@ class LyricsRepository(
     private suspend fun onlineStored(songId: String): OnlineEntry? =
         onlineMemory.get(songId) ?: onlineStore?.get(songId, OnlineEntry.serializer())?.also { onlineMemory.put(songId, it) }
 
-    /** Saves [lyrics] as the song's lyrics file in Jellyfin (named like the audio file, as Jellyfin does). */
+    /**
+     * «Editar letra»: saves [lyrics] (lines removed or corrected by the user, the times as they
+     * were) in Jellyfin, marked as edited so lyrics from the internet never replace them, on any
+     * device. This device keeps them with their syllables. Null when saved; otherwise why not.
+     */
+    suspend fun saveEdited(song: Song, lyrics: Lyrics): String? {
+        val edited = lyrics.copy(edited = true)
+        val userId = session?.activeSession()?.userId ?: return "No hay ninguna sesión abierta."
+        return try {
+            if (!mayManageLyrics(userId)) return "Tu usuario de Jellyfin no puede cambiar letras. Hace falta el permiso para gestionar letras."
+            if (!upload(song, userId, edited)) return "Jellyfin no ha aceptado la letra. Inténtalo otra vez."
+            val level = minOf(edited.level, Lyrics.WORD_LEVEL)
+            serverLevels[song.id] = level
+            remember(song.id, OnlineEntry(edited, System.currentTimeMillis(), level, ONLINE_FORMAT))
+            replace(song.id, edited)
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppError.from(e).message
+        }
+    }
+
+    /** Uploads [lyrics] as the song's lyrics file (named like the audio file, as Jellyfin does). */
+    private suspend fun upload(song: Song, userId: String, lyrics: Lyrics): Boolean {
+        val base = try {
+            (api.itemJson(song.id, userId)["Path"] as? JsonPrimitive)?.content
+                ?.substringAfterLast('/')?.substringAfterLast('\\')?.substringBeforeLast('.')
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        val name = (base?.takeIf { it.isNotBlank() } ?: "lyrics") + ".lrc"
+        val body = LrcWriter.write(lyrics).toRequestBody("text/plain; charset=utf-8".toMediaType())
+        return api.uploadLyrics(song.id, name, body).isSuccessful
+    }
+
+    /** Saves [lyrics] found on the internet as the song's lyrics in Jellyfin. */
     private suspend fun saveInJellyfin(song: Song, lyrics: Lyrics, previous: Int) {
         try {
             val userId = session?.activeSession()?.userId
@@ -195,17 +240,7 @@ class LyricsRepository(
                 serverLevels[song.id] = previous
                 return
             }
-            val base = try {
-                (api.itemJson(song.id, userId)["Path"] as? JsonPrimitive)?.content
-                    ?.substringAfterLast('/')?.substringAfterLast('\\')?.substringBeforeLast('.')
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
-            val name = (base?.takeIf { it.isNotBlank() } ?: "lyrics") + ".lrc"
-            val body = LrcWriter.write(lyrics).toRequestBody("text/plain; charset=utf-8".toMediaType())
-            if (api.uploadLyrics(song.id, name, body).isSuccessful) {
+            if (upload(song, userId, lyrics)) {
                 onlineStored(song.id)?.takeIf { it.lyrics == lyrics }?.let { remember(song.id, it.copy(savedLevel = minOf(lyrics.level, Lyrics.WORD_LEVEL))) }
             } else {
                 serverLevels[song.id] = previous
@@ -305,8 +340,8 @@ class LyricsRepository(
     companion object {
         private const val JELLYFIN = "Jellyfin"
 
-        /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1). */
-        const val ONLINE_FORMAT = 2
+        /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1); 3: without credits (2.16.2). */
+        const val ONLINE_FORMAT = 3
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L

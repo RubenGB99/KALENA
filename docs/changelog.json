@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.16.2",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Fuera los créditos de las letras: líneas como «Produced by：…», «Written by: …», «Letra: …» o «作词：…» ya no salen, ni en las letras de Jellyfin ni en las de internet"
+        },
+        {
+          "type": "novedad",
+          "text": "Editar letra, en el menú de cada canción: borrar una línea o corregir su texto, sin tocar los tiempos. Se guarda en Jellyfin marcada como editada, y las letras de internet ya no la cambian (hace falta permiso para gestionar letras)"
+        }
+      ]
+    },
+    {
       "version": "2.16.1",
       "date": "2026-10-11",
       "changes": [

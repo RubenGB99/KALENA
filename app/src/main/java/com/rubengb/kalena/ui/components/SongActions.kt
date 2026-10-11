@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
@@ -89,14 +90,17 @@ fun SongActionsSheet(
     val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
     var showPlaylistPicker by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
+    var showLyricsEditor by remember { mutableStateOf(false) }
     var showArtists by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val largeScreen = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
     // «Editar información» for Jellyfin administrators; not in the car.
-    val canEdit = profile?.isAdministrator == true &&
-        settings.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    val notInCar = settings.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    val canEdit = profile?.isAdministrator == true && notInCar
+    // «Editar letra» for users who may manage lyrics in Jellyfin.
+    val canEditLyrics = profile?.canManageLyrics == true && notInCar
 
     if (showPlaylistPicker) {
         AddToPlaylistSheet(songIds = listOf(song.id), onDismiss = { showPlaylistPicker = false; onDismiss() })
@@ -108,6 +112,10 @@ fun SongActionsSheet(
     }
     if (showEditor) {
         com.rubengb.kalena.ui.edit.SongEditDialog(song, onDismiss = { showEditor = false; onDismiss() })
+        return
+    }
+    if (showLyricsEditor) {
+        com.rubengb.kalena.ui.edit.LyricsEditDialog(song, onDismiss = { showLyricsEditor = false; onDismiss() })
         return
     }
 
@@ -193,6 +201,9 @@ fun SongActionsSheet(
             }
             if (canEdit) {
                 SheetAction(Icons.Rounded.Edit, "Editar información") { showEditor = true }
+            }
+            if (canEditLyrics) {
+                SheetAction(Icons.Rounded.FormatQuote, "Editar letra") { showLyricsEditor = true }
             }
             SheetAction(Icons.Rounded.Info, "Ver canción e información técnica") {
                 onDismiss()

@@ -195,7 +195,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Message(text: String) {
+internal fun Message(text: String) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(text, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textSecondary)
     }
@@ -313,7 +313,7 @@ private fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, onC
  * bars: it started below the status bar with the full screen's height, so its bottom was cut off.
  */
 @Composable
-private fun WholeScreenWindow() {
+internal fun WholeScreenWindow() {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(view) {
         var parent: android.view.ViewParent? = view.parent
@@ -341,7 +341,7 @@ private fun WholeScreenWindow() {
  * as the part of the window that is on the screen. Elsewhere it simply fills the window.
  */
 @Composable
-private fun Modifier.onScreen(): Modifier {
+internal fun Modifier.onScreen(): Modifier {
     val view = androidx.compose.ui.platform.LocalView.current
     var visible by remember { mutableStateOf<Int?>(null) }
     androidx.compose.runtime.DisposableEffect(view) {

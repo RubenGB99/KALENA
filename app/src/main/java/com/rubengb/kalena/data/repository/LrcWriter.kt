@@ -17,6 +17,9 @@ import com.rubengb.kalena.domain.model.LyricsSync
 object LrcWriter {
 
     fun write(lyrics: Lyrics): String = buildString {
+        // Lyrics edited in Kalena say so, so the internet never replaces them (on any device). Only
+        // in timed lyrics: a file without times is read as plain text and the tag would show.
+        if (lyrics.edited && lyrics.sync != LyricsSync.NONE) append("[by:").append(Lyrics.EDITED_MARK).append("]\n")
         for (line in lyrics.lines) {
             val start = line.startMs
             if (lyrics.sync == LyricsSync.NONE || start == null) {
@@ -46,6 +49,24 @@ object LrcWriter {
             }
         }
         return out
+    }
+
+    /**
+     * [line] with [text] corrected by the user. The words keep their times when the line still
+     * has as many words (each word keeps its time, in order); otherwise the line keeps only its
+     * own time.
+     */
+    fun retext(line: LyricLine, text: String): LyricLine {
+        val clean = text.trim()
+        if (clean == line.text) return line
+        if (line.cues.isEmpty()) return line.copy(text = clean)
+        val words = Regex("""\S+""").findAll(clean).toList()
+        val cues = wordCues(line)
+        if (words.size != cues.size) return line.copy(text = clean, cues = emptyList())
+        return line.copy(
+            text = clean,
+            cues = words.mapIndexed { i, w -> LyricCue(w.range.first, w.range.last + 1, cues[i].startMs, cues[i].endMs) },
+        )
     }
 
     private fun StringBuilder.appendWords(text: String, cues: List<LyricCue>) {
