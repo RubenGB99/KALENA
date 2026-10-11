@@ -23,10 +23,11 @@ fun BaseItemDto.toSong(): Song {
         ?: artists?.map { ArtistRef(null, it) }
         ?: albumArtists?.mapNotNull { pair -> pair.name?.let { ArtistRef(pair.id, it) } }
         ?: emptyList()
+    val mainArtists = albumArtists.orEmpty().mapNotNull { pair -> pair.name?.let { ArtistRef(pair.id, it) } }
     return Song(
         id = id,
         title = name ?: "Sin título",
-        artists = artistRefs,
+        artists = withMainArtist(artistRefs, mainArtists),
         albumArtist = albumArtist,
         album = album,
         albumId = albumId,
@@ -45,6 +46,28 @@ fun BaseItemDto.toSong(): Song {
         playlistItemId = playlistItemId,
     )
 }
+
+/**
+ * The song's artists with the album's main artist first when the file left it out (Rubén, 2.17.5:
+ * «Havana (feat. Young Thug)» showed only «Young Thug», the song being Camila Cabello's). Only
+ * when none of the album's artists is among the song's and the album is not a compilation
+ * («Varios artistas»). Jellyfin is not changed.
+ */
+internal fun withMainArtist(artists: List<ArtistRef>, albumArtists: List<ArtistRef>): List<ArtistRef> {
+    val main = albumArtists.filterNot { isVarious(it.name) }
+    if (main.isEmpty() || artists.isEmpty()) return artists
+    val present = artists.any { a -> main.any { m -> sameArtist(a, m) } }
+    return if (present) artists else main + artists
+}
+
+/** The same artist, or [a] names [b] among others («Camila Cabello & Young Thug» has Camila Cabello). */
+private fun sameArtist(a: ArtistRef, b: ArtistRef): Boolean =
+    (a.id != null && a.id == b.id) || a.name.trim().equals(b.name.trim(), ignoreCase = true) ||
+        Regex("""(^|\W)""" + Regex.escape(b.name.trim()) + """(\W|$)""", RegexOption.IGNORE_CASE).containsMatchIn(a.name)
+
+private val VARIOUS = Regex("""^\s*(various( artists)?|varios( artistas)?|va|artistes divers|vários artistas|verschiedene interpreten)\s*$""", RegexOption.IGNORE_CASE)
+
+private fun isVarious(name: String): Boolean = VARIOUS.matches(name)
 
 fun BaseItemDto.toAlbum(): Album = Album(
     id = id,
