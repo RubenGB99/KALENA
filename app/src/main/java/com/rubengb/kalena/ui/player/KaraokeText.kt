@@ -36,8 +36,8 @@ import kotlin.math.min
  * wipe that follows the voice inside each word, across wrapped lines). Every letter is drawn on
  * its own so the line can move with the voice:
  *  - letters waiting to be sung sit slightly lower and rise into place as they are sung;
- *  - a word that is held for a long time grows a little and glows while it lasts, then settles
- *    (only with [glow]: lyrics timed by syllables, Rubén 11-oct).
+ *  - a word sung with some calm grows a little and glows while it lasts, then settles (only with
+ *    [glow]: karaoke lyrics, Rubén 11-oct).
  * [sungChars] and [positionMs] are read in the draw phase only, so everything animates every
  * frame without recomposing. Movement is skipped when [motion] is false ("Reducir movimiento").
  */
@@ -70,6 +70,8 @@ fun KaraokeText(
         // whole pixels (which made the rise look jerky).
         val animatedStyle = remember(style) { style.copy(textMotion = androidx.compose.ui.text.style.TextMotion.Animated) }
         val plan = remember(text, animatedStyle, width, maxLines, words) { KaraokePlan.build(measurer, text, animatedStyle, width, maxLines, words) }
+        // The glow follows whole words: the syllables of a word glow together, as one.
+        val wholeWords = remember(text, words) { wholeWords(text, words) }
         Canvas(Modifier.size(with(density) { plan.width.toDp() }, with(density) { plan.height.toDp() })) {
             val f = sungChars()
             val now = positionMs()
@@ -88,7 +90,7 @@ fun KaraokeText(
                     val reach = w.startMs + (w.endMs - w.startMs) * ((g.start - w.startChar).toFloat() / len)
                     smooth(((now - reach) / RISE_MS).coerceIn(0f, 1f))
                 } ?: smooth(((f - g.start + 0.5f) / 2f).coerceIn(0f, 1f))
-                val held = if (glow) g.word?.let { heldAmount(it, now) } ?: 0f else 0f
+                val held = if (glow) wholeWords.firstOrNull { g.start >= it.startChar && g.start < it.endChar }?.let { heldAmount(it, now) } ?: 0f else 0f
                 val glow = held * rise
                 val grow = if (motion) 1f + 0.06f * held else 1f
                 val dy = lift * (1f - rise) - (if (motion) fontPx * 0.03f * glow else 0f)
@@ -125,16 +127,16 @@ fun KaraokeText(
 }
 
 /**
- * 0..1: how much a held word glows at [now] (0 for ordinary words). Only words whose end is known
- * (never a guessed one): the longer it is held, the more it glows, from ~0,6 s to full at ~2 s.
+ * 0..1: how much a word glows at [now] (0 for quick words). As in the karaoke video Rubén sent
+ * (11-oct): any word sung with some calm glows, the longer the more («hands» 0,57 s a little,
+ * «side» 0,9 s and «imagination» 1,6 s fully), quick ones («with», «your») do not. Only words
+ * whose end is known (never a guessed one). It grows while the word is sung and fades after.
  */
 private fun heldAmount(w: KaraokeWord, now: Long): Float {
     if (!w.endKnown || now < w.startMs) return 0f
     val end = w.endMs
     val dur = (end - w.startMs).toFloat()
-    val chars = (w.endChar - w.startChar).coerceAtLeast(1)
-    // Long in absolute terms and slow per letter: a sustained note, not just a long word.
-    val strength = ((dur - HELD_FROM_MS) / (HELD_FULL_MS - HELD_FROM_MS)).coerceIn(0f, 1f) * ((dur / chars - 120f) / 180f).coerceIn(0f, 1f)
+    val strength = ((dur - HELD_FROM_MS) / (HELD_FULL_MS - HELD_FROM_MS)).coerceIn(0f, 1f)
     if (strength <= 0f) return 0f
     val envelope = if (now <= end) {
         easeOut(((now - w.startMs) / (0.4f * dur)).coerceIn(0f, 1f))
@@ -145,8 +147,24 @@ private fun heldAmount(w: KaraokeWord, now: Long): Float {
 }
 
 /** A held note starts glowing from this length and glows fully from this one. */
-private const val HELD_FROM_MS = 600f
-private const val HELD_FULL_MS = 2_000f
+private const val HELD_FROM_MS = 250f
+private const val HELD_FULL_MS = 850f
+
+/** [words] (syllables, when the lyrics have them) joined into whole words of [text]. */
+internal fun wholeWords(text: String, words: List<KaraokeWord>): List<KaraokeWord> {
+    val out = ArrayList<KaraokeWord>(words.size)
+    for (w in words.sortedBy { it.startChar }) {
+        val last = out.lastOrNull()
+        val sameWord = last != null && w.startChar >= last.endChar && w.startChar in 1..text.length &&
+            text.substring(last.endChar, w.startChar).none { it.isWhitespace() } && !text[w.startChar - 1].isWhitespace()
+        if (sameWord) {
+            out[out.lastIndex] = last!!.copy(endChar = w.endChar, endMs = maxOf(last.endMs, w.endMs), endKnown = w.endKnown)
+        } else {
+            out += w
+        }
+    }
+    return out
+}
 
 /** Time a letter takes to rise into place. */
 private const val RISE_MS = 420f
