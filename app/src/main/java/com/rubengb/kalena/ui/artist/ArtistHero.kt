@@ -1,0 +1,203 @@
+package com.rubengb.kalena.ui.artist
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RectangleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.rubengb.kalena.data.artwork.ArtistLook
+import com.rubengb.kalena.data.jellyfin.JellyfinUrls
+import com.rubengb.kalena.domain.model.Artist
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.components.BackArrowIcon
+import com.rubengb.kalena.ui.components.pressScale
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.LocalLayoutClass
+import com.rubengb.kalena.ui.theme.glass
+
+/**
+ * The top of an artist's page as Apple Music shows it (2.17.0, Rubén): the artist's picture across
+ * the whole width, fading into the page's colour (the artist's), with the artist's logo over it
+ * at the bottom (its name when there is no logo), what the page holds and the buttons. Apple
+ * Music's picture and logo when it has them ([look]); Jellyfin's otherwise.
+ */
+@Composable
+fun ArtistHero(
+    artist: Artist,
+    look: ArtistLook?,
+    page: Color,
+    meta: String?,
+    onBack: (() -> Unit)?,
+    topActions: @Composable RowScope.() -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    val wide = LocalLayoutClass.current != LayoutClass.COMPACT
+    val context = LocalContext.current
+    Box(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .then(if (wide) Modifier.aspectRatio(16f / 7f).heightIn(max = 460.dp) else Modifier.aspectRatio(1f).heightIn(max = 560.dp)),
+        ) {
+            val apple = (if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide)
+            if (apple != null) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context).data(apple.url(if (wide) 2000 else 1200)).crossfade(true).build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().background(page),
+                )
+            } else {
+                Artwork(
+                    ref = artist.backdrop.takeIf { wide } ?: artist.artwork ?: artist.backdrop,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    size = ArtSize.XL,
+                    shape = RectangleShape,
+                    placeholderIcon = Icons.Rounded.Person,
+                    monogram = artist.name,
+                )
+            }
+            // The picture fades into the page: a little shade at the top for the buttons, and the
+            // artist's colour at the bottom, where the logo and the page begin.
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.28f),
+                        0.22f to Color.Transparent,
+                        0.5f to Color.Transparent,
+                        0.82f to page.copy(alpha = 0.78f),
+                        1f to page,
+                    )
+                )
+            )
+        }
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
+                    interactionSource = backSource,
+                ) { BackArrowIcon(backSource, tint = Color.White) }
+            }
+            Spacer(Modifier.weight(1f))
+            topActions()
+        }
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+            ArtistName(artist, look)
+            if (!meta.isNullOrBlank()) {
+                Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 6.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = actions)
+        }
+    }
+}
+
+/** The artist's logo (Apple Music's, else Jellyfin's) or, without one, its name. */
+@Composable
+private fun ArtistName(artist: Artist, look: ArtistLook?) {
+    val context = LocalContext.current
+    val logo: String? = look?.logo?.url(1200, png = true)
+        ?: artist.logo?.let { JellyfinUrls.image(it.itemId, it.tag, 1200, it.type) }
+    var failed by remember(logo) { mutableStateOf(false) }
+    if (logo != null && !failed) {
+        AsyncImage(
+            model = ImageRequest.Builder(context).data(logo).crossfade(true).build(),
+            contentDescription = artist.name,
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.CenterStart,
+            onError = { failed = true },
+            modifier = Modifier
+                .fillMaxWidth(0.78f)
+                .widthIn(max = 420.dp)
+                .height(72.dp)
+                .semantics { heading(); contentDescription = artist.name },
+        )
+    } else {
+        Text(
+            artist.name,
+            style = MaterialTheme.typography.displaySmall.copy(
+                fontWeight = FontWeight.Bold,
+                shadow = Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 16f),
+            ),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+/**
+ * The page's colour from Apple Music's colour for the artist or album ([hex], `rrggbb`), kept
+ * dark so white text reads on it (Kalena is dark): same hue, softened, at a deep brightness.
+ */
+fun pageTone(hex: String?, fallback: Color): Color {
+    val rgb = hex?.toLongOrNull(16) ?: return pageTone(fallback)
+    return pageTone(Color((0xFF000000 or rgb).toInt()))
+}
+
+/** [color] as a page colour: same hue, softened, dark enough for white text. */
+fun pageTone(color: Color): Color {
+    val r = color.red
+    val g = color.green
+    val b = color.blue
+    val max = maxOf(r, g, b)
+    val delta = max - minOf(r, g, b)
+    val hue = when {
+        delta == 0f -> 0f
+        max == r -> 60f * (((g - b) / delta) % 6f)
+        max == g -> 60f * ((b - r) / delta + 2f)
+        else -> 60f * ((r - g) / delta + 4f)
+    }.let { if (it < 0f) it + 360f else it }
+    val saturation = if (max == 0f) 0f else delta / max
+    return Color.hsv(hue, (saturation * 0.85f).coerceAtMost(0.6f), 0.2f)
+}
+
+/** Apple Music's colour for the buttons ([hex]), when bright enough to show on the page; else null. */
+fun keyTone(hex: String?): Color? {
+    val rgb = hex?.toLongOrNull(16) ?: return null
+    val c = Color((0xFF000000 or rgb).toInt())
+    val luminance = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue
+    return c.takeIf { luminance > 0.35f }
+}

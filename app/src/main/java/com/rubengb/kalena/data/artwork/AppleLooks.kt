@@ -1,0 +1,231 @@
+package com.rubengb.kalena.data.artwork
+
+import com.rubengb.kalena.data.cache.JsonDiskCache
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+/**
+ * A picture of Apple Music's: an address with room for the size, its size, and the colours Apple
+ * picked for it (background and text, `rrggbb`).
+ */
+@Serializable
+data class AppleArt(
+    val template: String,
+    val width: Int,
+    val height: Int,
+    val crop: String = "bb",
+    val bgColor: String? = null,
+    val textColor: String? = null,
+) {
+    /** The picture at most [maxWidth] pixels wide, as JPEG ([png] keeps a transparent background). */
+    fun url(maxWidth: Int, png: Boolean = false): String {
+        val w = minOf(maxWidth, width).coerceAtLeast(1)
+        val h = (w.toLong() * height / width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+        return template.replace("{w}", w.toString()).replace("{h}", h.toString())
+            .replace("{c}", crop).replace("{f}", if (png) "png" else "jpg")
+    }
+}
+
+/** How an artist looks in Apple Music: logo, header pictures and colours (null: not in Apple Music). */
+@Serializable
+data class ArtistLook(
+    /** The artist's photo (the square one of its page). */
+    val photo: AppleArt? = null,
+    val logo: AppleArt? = null,
+    /** The square picture of phones (the one Apple fades into the page). */
+    val header: AppleArt? = null,
+    /** The wide picture of tablets. */
+    val wide: AppleArt? = null,
+    /** The colour of the artist's buttons. */
+    val keyColor: String? = null,
+)
+
+/** How an album looks in Apple Music: its cover with Apple's colours. */
+@Serializable
+data class AlbumLook(val cover: AppleArt? = null)
+
+@Serializable
+private data class Kept<T>(val look: T?, val at: Long)
+
+/**
+ * The artist and album pages as Apple Music shows them (2.17.0, Rubén): the artist's logo, the
+ * header picture that fades into the page and the colours of each artist and album. Read from
+ * Apple Music's public web pages (found with Apple's public search); only names are sent. Kept
+ * on the device for 30 days (7 when Apple Music did not have it).
+ */
+class AppleLooks(client: OkHttpClient, private val json: Json, private val store: JsonDiskCache?) {
+
+    private val client = client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
+    private val lock = Mutex()
+    private val memory = HashMap<String, Any?>()
+
+    /** Apple Music's country: the device's, or the US one. */
+    private val country: String = Locale.getDefault().country.lowercase().takeIf { it.length == 2 } ?: "us"
+
+    /**
+     * [name] in Apple Music: an artist with that name and, when [albums] (the names of its albums
+     * in Jellyfin) are known, one of them among its albums there, so another artist with the same
+     * name is never taken.
+     */
+    suspend fun artist(key: String, name: String, albums: List<String> = emptyList()): ArtistLook? = cached("artist:$key", ArtistLook.serializer()) {
+        val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
+        val id = candidates.firstOrNull { c -> albums.isEmpty() || sharesAnAlbum(c.str("artistId"), albums) }?.str("artistId")
+            ?: return@cached null
+        val header = headerItem("artist/$id", "artistDetailHeader") ?: return@cached null
+        ArtistLook(
+            photo = header.art("artwork"),
+            logo = header.art("artistLogo"),
+            header = header.art("colorBackdropArtwork") ?: header.art("artwork"),
+            wide = header.art("wideArtwork"),
+            keyColor = header.str("keyColor"),
+        )
+    }
+
+    suspend fun album(key: String, title: String, artist: String): AlbumLook? = cached("album:$key", AlbumLook.serializer()) {
+        val id = search("$artist $title", "album") { r ->
+            same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
+        }?.str("collectionId") ?: return@cached null
+        val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
+        AlbumLook(cover = header.art("artwork"))
+    }
+
+    // ------------------------------------------------------------------------------ Cache
+
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun <T> cached(key: String, serializer: kotlinx.serialization.KSerializer<T>, load: suspend () -> T?): T? = lock.withLock {
+        if (memory.containsKey(key)) return@withLock memory[key] as T?
+        val kept = store?.get(key, Kept.serializer(serializer))
+        val now = System.currentTimeMillis()
+        if (kept != null && now - kept.at < if (kept.look != null) FOUND_KEEP_MS else MISSING_KEEP_MS) {
+            memory[key] = kept.look
+            return@withLock kept.look
+        }
+        val fresh = try {
+            load()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // No connection, or Apple changed its pages: what was known before (if anything).
+            return@withLock kept?.look
+        }
+        memory[key] = fresh
+        store?.put(key, Kept.serializer(serializer), Kept(fresh, now))
+        fresh
+    }
+
+    // ------------------------------------------------------------------------------ Apple
+
+    /** The first result of Apple's public search (iTunes) that [matches]. */
+    private suspend fun search(term: String, entity: String, matches: (JsonObject) -> Boolean): JsonObject? =
+        searchAll(term, entity).firstOrNull(matches)
+
+    private suspend fun searchAll(term: String, entity: String): List<JsonObject> {
+        val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
+            .addQueryParameter("term", term).addQueryParameter("entity", entity)
+            .addQueryParameter("limit", "10").addQueryParameter("country", country)
+            .build()
+        val body = get(url.toString()) ?: return emptyList()
+        return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+    }
+
+    /** Whether one of [albums] is among the Apple Music albums of the artist [appleId]. */
+    private suspend fun sharesAnAlbum(appleId: String?, albums: List<String>): Boolean {
+        if (appleId == null) return false
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", appleId).addQueryParameter("entity", "album")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val body = get(url.toString()) ?: return false
+        val theirs = (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.str("collectionName")?.withoutExtras() }
+        return albums.any { mine -> theirs.any { same(it, mine.withoutExtras(), loose = true) } }
+    }
+
+    /** The header of an Apple Music page (`artist/123`, `album/456`), from the data the page carries. */
+    private suspend fun headerItem(path: String, kind: String): JsonObject? {
+        val html = get("https://music.apple.com/$country/$path") ?: return null
+        return headerFrom(html, kind, json)
+    }
+
+    private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(url).header("User-Agent", BROWSER).build()
+        client.newCall(request).execute().use { r ->
+            when {
+                r.isSuccessful -> r.body?.string()
+                r.code == 404 -> null
+                else -> throw java.io.IOException("HTTP ${r.code}")
+            }
+        }
+    }
+
+    companion object {
+        private const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        private const val MISSING_KEEP_MS = 7L * 24 * 3_600_000
+        private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
+        private val DATA = Regex("""<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
+
+        /** The header item of the page's data (the section of [kind]). */
+        internal fun headerFrom(html: String, kind: String, json: Json): JsonObject? {
+            val raw = DATA.find(html)?.groupValues?.get(1) ?: return null
+            val root = json.parseToJsonElement(raw)
+            val pages = (root as? JsonObject)?.get("data") as? JsonArray ?: (root as? JsonArray) ?: return null
+            for (page in pages) {
+                val sections = ((page as? JsonObject)?.get("data") as? JsonObject)?.get("sections") as? JsonArray ?: continue
+                val section = sections.mapNotNull { it as? JsonObject }.firstOrNull { it.str("itemKind") == kind } ?: continue
+                return (section["items"] as? JsonArray)?.firstOrNull() as? JsonObject
+            }
+            return null
+        }
+
+        /** An Apple picture in the header (`{dictionary: {url, width, height, bgColor…}, cropStyle}`). */
+        internal fun JsonObject.art(key: String): AppleArt? {
+            val obj = this[key] as? JsonObject ?: return null
+            val d = obj["dictionary"] as? JsonObject ?: return null
+            val url = d.str("url") ?: return null
+            return AppleArt(
+                template = url,
+                width = (d["width"] as? JsonPrimitive)?.intOrNull ?: return null,
+                height = (d["height"] as? JsonPrimitive)?.intOrNull ?: return null,
+                crop = obj.str("cropStyle") ?: "bb",
+                bgColor = d.str("bgColor"),
+                textColor = d.str("textColor1"),
+            )
+        }
+
+        private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+        /** The same name, without accents, symbols or case; [loose]: one contains the other («Adele» in «Adele & …»). */
+        internal fun same(found: String?, wanted: String, loose: Boolean = false): Boolean {
+            if (found == null) return false
+            val a = normalized(found)
+            val b = normalized(wanted)
+            if (a.isEmpty() || b.isEmpty()) return false
+            // Containment only with names long enough not to match by chance («1» in «21»).
+            return a == b || (loose && minOf(a.length, b.length) >= 4 && (a.contains(b) || b.contains(a)))
+        }
+
+        private fun String.withoutExtras(): String =
+            replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ").substringBefore(" - ")
+
+        private fun normalized(s: String): String =
+            java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
+                .replace(Regex("""\p{M}+"""), "")
+                .filter { it.isLetterOrDigit() }
+    }
+}

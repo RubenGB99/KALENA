@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES }
+private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -271,6 +271,22 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         Dialog.PLAYLIST_NAMES -> ChoiceDialog(
             "Nombre de las playlists", com.rubengb.kalena.data.settings.PlaylistNameStyle.entries, s.playlistNames, { it.label }, { it.description },
             onSelect = { v -> update { it.copy(playlistNames = v) } }, onDismiss = { dialog = Dialog.NONE },
+        )
+        Dialog.APPLE_PHOTOS -> AlertDialog(
+            onDismissRequest = { dialog = Dialog.NONE },
+            title = { Text("Fotos y logos de Apple Music") },
+            text = {
+                Text(
+                    "Kalena cambiará en Jellyfin la foto de cada artista que esté en Apple Music por la de Apple Music, " +
+                        "pondrá su imagen ancha de fondo y su logo si lo tiene. Solo los artistas con el mismo nombre y alguno " +
+                        "de sus álbumes allí; los demás se quedan igual.\n\nLas fotos que se cambien no se pueden recuperar desde Kalena. " +
+                        "Tarda un rato con muchos artistas; puedes seguir usando Kalena mientras.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { dialog = Dialog.NONE; container.artistPhotos.start() }) { Text("Cambiar") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = Dialog.NONE }) { Text("Cancelar") } },
         )
         Dialog.NONE -> Unit
     }
@@ -460,6 +476,33 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios. El logo de Kalena se mantiene siempre.")
                     Divider()
                     SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
+                    }
+                    SettingsGroup("Artistas y álbumes") {
+                        SettingSwitch(
+                            "Páginas como Apple Music",
+                            "La foto del artista a todo lo ancho fundiéndose con su color, su logo en vez del nombre y la página teñida; en los álbumes, la portada se funde con su color. Con los datos de Apple Music (solo se envían nombres).",
+                            s.appleLooks,
+                            { v -> update { it.copy(appleLooks = v) } },
+                        )
+                        val profile by container.users.profile.collectAsStateWithLifecycle()
+                        if (profile?.isAdministrator == true) {
+                            val progress by container.artistPhotos.progress.collectAsStateWithLifecycle()
+                            Divider()
+                            val p = progress
+                            SettingClick(
+                                "Fotos y logos de Apple Music",
+                                if (p?.running == true && p.total > 0) "${p.done}/${p.total}" else null,
+                                onClick = { if (p?.running == true) container.artistPhotos.stop() else dialog = Dialog.APPLE_PHOTOS },
+                                subtitle = when {
+                                    p == null -> "Cambia en Jellyfin las fotos de tus artistas por las de Apple Music y pone sus logos. Solo administradores."
+                                    p.error != null -> p.error
+                                    p.running && p.total == 0 -> "Leyendo tus artistas…"
+                                    p.running -> "Cambiando… ${pluralEs(p.photos, "foto", "fotos")} y ${pluralEs(p.logos, "logo", "logos")} hasta ahora. Toca para parar."
+                                    p.done < p.total -> "Parado en ${p.done} de ${p.total}: ${pluralEs(p.photos, "foto", "fotos")} y ${pluralEs(p.logos, "logo", "logos")} cambiados. Toca para volver a empezar."
+                                    else -> "Hecho: ${pluralEs(p.photos, "foto", "fotos")} y ${pluralEs(p.logos, "logo", "logos")} de ${p.total} artistas."
+                                },
+                            )
+                        }
                     }
                 }
 

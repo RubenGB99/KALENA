@@ -127,6 +127,15 @@ interface JellyfinApi {
     @POST("Items/{id}/Images/Primary")
     suspend fun uploadPrimaryImage(@Path("id") id: String, @Body base64Image: RequestBody): Response<Unit>
 
+    /** An item's picture (administrators). Body: the image, base64 encoded, with its type. */
+    @POST("Items/{id}/Images/{type}/{index}")
+    suspend fun uploadItemImage(
+        @Path("id") id: String,
+        @Path("type") type: String,
+        @Path("index") index: Int,
+        @Body base64Image: RequestBody,
+    ): Response<Unit>
+
     /** A user may update their own profile picture. Body: base64 encoded image. */
     @POST("UserImage")
     suspend fun uploadUserImage(@Query("userId") userId: String, @Body base64Image: RequestBody): Response<Unit>

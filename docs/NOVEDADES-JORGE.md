@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.17.0 — Artistas y álbumes como Apple Music, y coros en el karaoke
+- **Página de artista:** la foto del artista ocupa todo el ancho y se funde con su color; arriba
+  sale su logo en vez del nombre, el botón Reproducir lleva el color del artista y toda la página
+  se tiñe. Se apaga en Ajustes → Apariencia → Artistas y álbumes.
+- **Página de álbum:** la portada se funde con el color del álbum y la página se tiñe.
+- **Fotos y logos de Apple Music** (solo administradores, en Ajustes → Apariencia): cambia en
+  Jellyfin las fotos de los artistas por las de Apple Music y pone sus logos. Solo cuando el
+  nombre coincide y alguno de sus álbumes está allí. Pide confirmación porque no se puede deshacer.
+- **Coros en el karaoke:** las voces de fondo salen debajo de la línea, más pequeñas, y se llenan
+  a su ritmo.
+
 ### 2.16.2 — Fuera los créditos y editor de letra
 - **Fuera los créditos:** líneas como «Produced by：…», «Written by: …», «Letra: …» o «作词：…» ya
   no salen en las letras, vengan de Jellyfin o de internet.

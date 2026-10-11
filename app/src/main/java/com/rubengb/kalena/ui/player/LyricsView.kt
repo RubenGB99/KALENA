@@ -234,6 +234,7 @@ private fun SyncedLyrics(
                         isActive = isActive,
                         isPast = isPast,
                         karaokeWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.karaokeWords(index) } else null,
+                        backgroundWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.backgroundWords(index) } else null,
                         wordSync = lyrics.sync == LyricsSync.WORD,
                         glow = lyrics.syllables,
                         positionProvider = { position },
@@ -254,6 +255,7 @@ private fun SyncedLine(
     isActive: Boolean,
     isPast: Boolean,
     karaokeWords: List<com.rubengb.kalena.domain.model.KaraokeWord>?,
+    backgroundWords: List<com.rubengb.kalena.domain.model.KaraokeWord>?,
     wordSync: Boolean,
     glow: Boolean,
     positionProvider: () -> Long,
@@ -273,12 +275,11 @@ private fun SyncedLine(
         wordHighlighted(line, positionProvider())
     } else AnnotatedString(line.text.ifBlank { "♪" })
 
-    Box(
+    Column(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = line.startMs != null, role = Role.Button, onClickLabel = "Ir a esta línea", onClick = onClick)
             .padding(vertical = 10.dp),
-        contentAlignment = Alignment.CenterStart,
     ) {
         val lineStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold)
         if (!karaokeWords.isNullOrEmpty()) {
@@ -301,6 +302,34 @@ private fun SyncedLine(
                 color = if (isActive && wordSync && line.cues.isNotEmpty()) Color.Unspecified else color,
                 modifier = Modifier.scale(scale),
             )
+        }
+        // Background vocals (2.17.0): smaller, under the line, while it is sung (as Apple Music).
+        val back = line.background
+        if (back != null && back.text.isNotBlank()) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isActive || uniform,
+                enter = androidx.compose.animation.expandVertically(tween(if (reduceMotion) 0 else 300)) + androidx.compose.animation.fadeIn(tween(if (reduceMotion) 0 else 300)),
+                exit = androidx.compose.animation.shrinkVertically(tween(if (reduceMotion) 0 else 300)) + androidx.compose.animation.fadeOut(tween(if (reduceMotion) 0 else 300)),
+                label = "backgroundVocals",
+            ) {
+                val backStyle = MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * 0.68f, lineHeight = fontSize * 0.9f, fontWeight = FontWeight.Bold)
+                if (!backgroundWords.isNullOrEmpty()) {
+                    KaraokeText(
+                        text = back.text,
+                        sungChars = { Lyrics.sungChars(backgroundWords, back.text.length, positionProvider()) },
+                        style = backStyle,
+                        modifier = Modifier.padding(top = 4.dp),
+                        dimColor = Color.White.copy(alpha = 0.32f),
+                        litColor = Color.White.copy(alpha = 0.85f),
+                        words = backgroundWords,
+                        positionMs = positionProvider,
+                        motion = !Sonora.visual.reduceMotion,
+                        glow = false,
+                    )
+                } else {
+                    Text(back.text, style = backStyle, color = color.copy(alpha = color.alpha * 0.7f), modifier = Modifier.padding(top = 4.dp))
+                }
+            }
         }
     }
     Spacer(Modifier.height(2.dp))

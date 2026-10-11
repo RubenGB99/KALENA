@@ -63,6 +63,8 @@ data class Artist(
     val isFavorite: Boolean,
     val albumCount: Int? = null,
     val songCount: Int? = null,
+    /** The artist's logo in Jellyfin (a name drawn in its own lettering, transparent background). */
+    val logo: ArtworkRef? = null,
 )
 
 data class Playlist(

@@ -69,6 +69,7 @@ fun BaseItemDto.toArtist(): Artist = Artist(
     isFavorite = userData?.isFavorite ?: false,
     albumCount = albumCount,
     songCount = songCount,
+    logo = imageTags?.get("Logo")?.let { ArtworkRef(id, it, "Logo") },
 )
 
 fun BaseItemDto.toPlaylist(localCovers: Map<String, String> = emptyMap()): Playlist = Playlist(

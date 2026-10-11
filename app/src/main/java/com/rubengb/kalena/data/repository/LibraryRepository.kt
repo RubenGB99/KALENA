@@ -560,6 +560,18 @@ class LibraryRepository(
     suspend fun albumArtistsForBrowse(): List<Artist> =
         api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(500).images().build()).items.map { it.toArtist() }
 
+    /** Every album artist with the names of their albums («Fotos y logos de Apple Music»). */
+    suspend fun albumArtistsWithAlbums(): List<Pair<Artist, List<String>>> {
+        val artists = api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(5000).images().build()).items.map { it.toArtist() }
+        val albums = api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().limit(20000).build()).items
+        val byArtist = HashMap<String, MutableList<String>>()
+        for (album in albums) {
+            val name = album.name ?: continue
+            album.albumArtists.orEmpty().mapNotNull { it.id }.forEach { byArtist.getOrPut(it) { mutableListOf() } += name }
+        }
+        return artists.map { it to byArtist[it.id].orEmpty() }
+    }
+
     suspend fun artistAlbumsForBrowse(artistId: String): List<Album> =
         api.items(
             query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
