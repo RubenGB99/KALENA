@@ -8,16 +8,25 @@ import com.rubengb.kalena.data.settings.SettingsRepository
 import com.rubengb.kalena.domain.model.Lyrics
 import com.rubengb.kalena.domain.model.Song
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Lyrics found on the internet for a song (null: none), when they were looked for, and how
+ * finely timed they were saved in Jellyfin (null: not saved), so they are saved only once.
+ */
+@Serializable
+data class OnlineEntry(val lyrics: Lyrics?, val at: Long, val savedLevel: Int? = null)
 
 sealed interface LyricsResult {
     data class Found(val lyrics: Lyrics) : LyricsResult
@@ -27,19 +36,35 @@ sealed interface LyricsResult {
 
 /**
  * Lyrics come from Jellyfin (`GET /Audio/{id}/Lyrics`: embedded tags, .lrc/.txt sidecar files or
- * server lyric plugins). An optional external source (LRCLIB) can be enabled in Settings; it is
- * isolated here, never receives the Jellyfin token and is off by default.
+ * server lyric plugins). Since 2.16.0 better ones are also looked for on the internet
+ * ([OnlineLyrics]: by syllables, word by word, by line) and, when Jellyfin's are worse, saved
+ * there. The internet services never receive the Jellyfin address or token.
  */
 class LyricsRepository(
     private val api: JellyfinApi,
-    private val externalClient: OkHttpClient,
-    private val json: Json,
+    externalClient: OkHttpClient,
+    json: Json,
     private val settings: SettingsRepository,
     /** Lyrics already loaded, kept for offline use (limited; cleared from Settings → Letras). */
     private val cacheStore: JsonDiskCache? = null,
     /** Lyrics of downloaded songs: kept until the download is removed. */
     private val offlineStore: JsonDiskCache? = null,
+    /** What the internet gave for each song (kept so it is not asked again, and for offline use). */
+    private val onlineStore: JsonDiskCache? = null,
+    private val session: com.rubengb.kalena.data.session.SessionManager? = null,
+    /** Where lyrics are saved in Jellyfin (it outlives the screen that found them). */
+    private val scope: CoroutineScope? = null,
 ) {
+    private val online = OnlineLyrics(externalClient, json)
+    private val onlineMemory = LruCache<String, OnlineEntry>(60)
+    private val onlineLock = Mutex()
+
+    /** How finely Jellyfin has each song's lyrics timed ([Lyrics.level]; -1 none), as last asked. */
+    private val serverLevels = ConcurrentHashMap<String, Int>()
+
+    /** Whether this user may change lyrics in Jellyfin (user id → answer), asked once. */
+    @Volatile private var lyricsPermission: Pair<String, Boolean>? = null
+
     /** What was shown recently, with when it was read (checked with Jellyfin again after [FRESH_MS]). */
     private class Entry(val result: LyricsResult, val at: Long)
 
@@ -58,33 +83,139 @@ class LyricsRepository(
      * once while [lyricsFor] checks them with Jellyfin.
      */
     suspend fun onDevice(song: Song): Lyrics? =
-        (memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics ?: stored(song.id)
+        (memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics
+            ?: (if (settings.current.onlineLyrics) onlineStored(song.id)?.lyrics else null)
+            ?: stored(song.id)
 
     /**
      * The lyrics of [song] as Jellyfin has them now, so a lyric edited on another device shows here
      * too (lyrics saved on the device were shown as they were, without asking again). Without
-     * connection, the copy on the device. LRCLIB (if turned on) only when Jellyfin has none.
+     * connection, the copy on the device. Better ones from the internet: [better].
      */
     suspend fun lyricsFor(song: Song): LyricsResult {
         recent(song.id)?.let { return it }
         val stored = stored(song.id)
         checked += song.id
         val server = fromJellyfin(song)
-        val external = settings.current.externalLyrics
+        if (server !is LyricsResult.Error) serverLevels[song.id] = (server as? LyricsResult.Found)?.lyrics?.level ?: -1
         val result = when (server) {
             is LyricsResult.Found -> server
             // No connection (or the server failed): what is on the device.
-            is LyricsResult.Error -> stored?.let { LyricsResult.Found(it) } ?: (if (external) fromLrcLib(song) else null) ?: server
+            is LyricsResult.Error -> stored?.let { LyricsResult.Found(it) } ?: server
             LyricsResult.NotFound -> when {
-                // Found in LRCLIB before: kept without asking it again.
+                // Found in LRCLIB by an older Kalena: kept.
                 stored != null && stored.source != JELLYFIN -> LyricsResult.Found(stored)
-                external -> fromLrcLib(song) ?: LyricsResult.NotFound
                 else -> LyricsResult.NotFound
             }
         }
         if (result !is LyricsResult.Error) memory.put(song.id, Entry(result, System.currentTimeMillis()))
         if (server !is LyricsResult.Error) keep(song.id, stored, (result as? LyricsResult.Found)?.lyrics)
         return result
+    }
+
+    /**
+     * Better lyrics from the internet than [current] (Jellyfin's or the device's), if there are:
+     * by syllables, word by word or by line, in that order, and only when they are clearly the
+     * same song (same title and duration, and the same words as [current] if there is one). Null
+     * when [current] is as good or nothing better was found.
+     *
+     * When Jellyfin's are worse and this user may manage lyrics there, the found ones are saved
+     * in Jellyfin («Guardar en Jellyfin», on by default), so every device and app gets them.
+     * Syllables are saved as words (what an LRC file can keep in Jellyfin); Kalena keeps the
+     * syllables on the device.
+     */
+    suspend fun better(song: Song, current: Lyrics?): Lyrics? {
+        val s = settings.current
+        if (!s.onlineLyrics) return null
+        val base = current?.level ?: -1
+        if (base >= Lyrics.SYLLABLE_LEVEL) return null
+        val entry = onlineFor(song) ?: return null
+        val found = entry.lyrics ?: return null
+        if (found.level <= base) return null
+        if (current != null && !Lyrics.sameSong(current, found)) return null
+        memory.put(song.id, Entry(LyricsResult.Found(found), System.currentTimeMillis()))
+        val saved = minOf(found.level, Lyrics.WORD_LEVEL)
+        val server = serverLevels[song.id]
+        if (s.saveOnlineLyrics && server != null && saved > server && (entry.savedLevel ?: -1) < saved && scope != null) {
+            serverLevels[song.id] = saved
+            scope.launch { saveInJellyfin(song, found, server) }
+        }
+        return found
+    }
+
+    /**
+     * Looks for better lyrics for a song that is playing (or about to), so they are ready, and
+     * saved in Jellyfin, before the lyrics are opened.
+     */
+    suspend fun improve(song: Song) {
+        if (!settings.current.onlineLyrics) return
+        val current = when (val r = lyricsFor(song)) {
+            is LyricsResult.Found -> r.lyrics
+            LyricsResult.NotFound -> null
+            is LyricsResult.Error -> return
+        }
+        better(song, current)
+    }
+
+    /** What the internet has for [song]: kept 30 days (3 when it had nothing); without connection, the last answer. */
+    private suspend fun onlineFor(song: Song): OnlineEntry? = onlineLock.withLock {
+        val now = System.currentTimeMillis()
+        val known = onlineStored(song.id)
+        if (known != null && now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)) return@withLock known
+        val entry = when (val r = online.find(song)) {
+            is OnlineResult.Found -> OnlineEntry(r.lyrics, now, known?.savedLevel?.takeIf { known.lyrics == r.lyrics })
+            OnlineResult.NotFound -> OnlineEntry(null, now)
+            OnlineResult.Failed -> return@withLock known
+        }
+        remember(song.id, entry)
+        entry
+    }
+
+    private suspend fun remember(songId: String, entry: OnlineEntry) {
+        onlineMemory.put(songId, entry)
+        onlineStore?.put(songId, OnlineEntry.serializer(), entry)
+    }
+
+    private suspend fun onlineStored(songId: String): OnlineEntry? =
+        onlineMemory.get(songId) ?: onlineStore?.get(songId, OnlineEntry.serializer())?.also { onlineMemory.put(songId, it) }
+
+    /** Saves [lyrics] as the song's lyrics file in Jellyfin (named like the audio file, as Jellyfin does). */
+    private suspend fun saveInJellyfin(song: Song, lyrics: Lyrics, previous: Int) {
+        try {
+            val userId = session?.activeSession()?.userId
+            if (userId == null || !mayManageLyrics(userId)) {
+                serverLevels[song.id] = previous
+                return
+            }
+            val base = try {
+                (api.itemJson(song.id, userId)["Path"] as? JsonPrimitive)?.content
+                    ?.substringAfterLast('/')?.substringAfterLast('\\')?.substringBeforeLast('.')
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            val name = (base?.takeIf { it.isNotBlank() } ?: "lyrics") + ".lrc"
+            val body = LrcWriter.write(lyrics).toRequestBody("text/plain; charset=utf-8".toMediaType())
+            if (api.uploadLyrics(song.id, name, body).isSuccessful) {
+                onlineStored(song.id)?.takeIf { it.lyrics == lyrics }?.let { remember(song.id, it.copy(savedLevel = minOf(lyrics.level, Lyrics.WORD_LEVEL))) }
+            } else {
+                serverLevels[song.id] = previous
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Not saved this time (no connection, server error): tried again next time it plays.
+            serverLevels[song.id] = previous
+        }
+    }
+
+    private suspend fun mayManageLyrics(userId: String): Boolean {
+        lyricsPermission?.takeIf { it.first == userId }?.let { return it.second }
+        val policy = api.me().policy
+        val may = policy?.isAdministrator == true || policy?.enableLyricManagement == true
+        lyricsPermission = userId to may
+        return may
     }
 
     /** The copies on the device follow Jellyfin: changed when they changed there, removed when removed. */
@@ -120,6 +251,7 @@ class LyricsRepository(
             checked -= song.id
             return
         }
+        serverLevels[song.id] = (result as? LyricsResult.Found)?.lyrics?.level ?: -1
         memory.put(song.id, Entry(result, System.currentTimeMillis()))
         keep(song.id, stored, (result as? LyricsResult.Found)?.lyrics)
     }
@@ -145,6 +277,8 @@ class LyricsRepository(
     /** Forgets every saved copy of the lyrics of [songId] (they are read from Jellyfin again). */
     suspend fun forget(songId: String) {
         memory.remove(songId)
+        onlineMemory.remove(songId)
+        onlineStore?.remove(songId)
         cacheStore?.remove(songId)
         if (offlineStore?.contains(songId) == true) offlineStore.remove(songId)
     }
@@ -153,22 +287,38 @@ class LyricsRepository(
         if (songId == null) memory.evictAll() else memory.remove(songId)
     }
 
+    /** Forgets what the internet said (looked for again next time). */
+    suspend fun forgetOnline() {
+        memory.evictAll()
+        onlineMemory.evictAll()
+        onlineStore?.clear()
+    }
+
     private companion object {
         const val JELLYFIN = "Jellyfin"
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         const val FRESH_MS = 2 * 60_000L
+
+        /** Lyrics found on the internet are looked for again after 30 days; «nothing found», after 3. */
+        const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        const val NOT_FOUND_KEEP_MS = 3L * 24 * 3_600_000
     }
 
     /** Forgets the saved lyrics but keeps those of downloaded songs. */
     suspend fun clearCache() {
         memory.evictAll()
         cacheStore?.clear()
+        onlineMemory.evictAll()
+        onlineStore?.clear()
     }
 
-    /** Saved lyrics (count, bytes) and lyrics kept for downloads (count, bytes). */
-    suspend fun usage(): Pair<Pair<Int, Long>, Pair<Int, Long>> =
-        (cacheStore?.usage() ?: (0 to 0L)) to (offlineStore?.usage() ?: (0 to 0L))
+    /** Saved lyrics (count, bytes; with those from the internet) and lyrics kept for downloads (count, bytes). */
+    suspend fun usage(): Pair<Pair<Int, Long>, Pair<Int, Long>> {
+        val (c, cb) = cacheStore?.usage() ?: (0 to 0L)
+        val (o, ob) = onlineStore?.usage() ?: (0 to 0L)
+        return (c + o to cb + ob) to (offlineStore?.usage() ?: (0 to 0L))
+    }
 
     private suspend fun fromJellyfin(song: Song): LyricsResult {
         if (song.hasLyrics == false) return LyricsResult.NotFound
@@ -180,33 +330,6 @@ class LyricsRepository(
             if (e.code() == 404) LyricsResult.NotFound else LyricsResult.Error(AppError.from(e))
         } catch (e: Exception) {
             LyricsResult.Error(AppError.from(e))
-        }
-    }
-
-    private suspend fun fromLrcLib(song: Song): LyricsResult? = withContext(Dispatchers.IO) {
-        try {
-            val url = "https://lrclib.net/api/get".toHttpUrl().newBuilder()
-                .addQueryParameter("track_name", song.title)
-                .addQueryParameter("artist_name", song.primaryArtist?.name ?: song.albumArtist.orEmpty())
-                .apply { song.album?.let { addQueryParameter("album_name", it) } }
-                .apply { if (song.durationMs > 0) addQueryParameter("duration", (song.durationMs / 1000).toString()) }
-                .build()
-            val request = Request.Builder().url(url)
-                .header("User-Agent", "Kalena (personal Jellyfin music player)")
-                .build()
-            externalClient.newCall(request).execute().use { response ->
-                if (response.code == 404) return@withContext LyricsResult.NotFound
-                if (!response.isSuccessful) return@withContext null
-                val obj: JsonObject = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
-                val synced = (obj["syncedLyrics"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-                val plain = (obj["plainLyrics"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-                val lyrics = synced?.let { LrcParser.parse(it, "LRCLIB") } ?: plain?.let { LrcParser.plain(it, "LRCLIB") }
-                lyrics?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
         }
     }
 }

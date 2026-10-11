@@ -36,7 +36,8 @@ import kotlin.math.min
  * wipe that follows the voice inside each word, across wrapped lines). Every letter is drawn on
  * its own so the line can move with the voice:
  *  - letters waiting to be sung sit slightly lower and rise into place as they are sung;
- *  - a word that is held for a long time grows a little and glows while it lasts, then settles.
+ *  - a word that is held for a long time grows a little and glows while it lasts, then settles
+ *    (only with [glow]: lyrics timed by syllables, Rubén 11-oct).
  * [sungChars] and [positionMs] are read in the draw phase only, so everything animates every
  * frame without recomposing. Movement is skipped when [motion] is false ("Reducir movimiento").
  */
@@ -52,6 +53,8 @@ fun KaraokeText(
     words: List<KaraokeWord> = emptyList(),
     positionMs: () -> Long = { 0L },
     motion: Boolean = true,
+    /** Held notes grow and glow: only for lyrics timed by syllables, whose long notes are real. */
+    glow: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -85,7 +88,7 @@ fun KaraokeText(
                     val reach = w.startMs + (w.endMs - w.startMs) * ((g.start - w.startChar).toFloat() / len)
                     smooth(((now - reach) / RISE_MS).coerceIn(0f, 1f))
                 } ?: smooth(((f - g.start + 0.5f) / 2f).coerceIn(0f, 1f))
-                val held = g.word?.let { heldAmount(it, now) } ?: 0f
+                val held = if (glow) g.word?.let { heldAmount(it, now) } ?: 0f else 0f
                 val glow = held * rise
                 val grow = if (motion) 1f + 0.06f * held else 1f
                 val dy = lift * (1f - rise) - (if (motion) fontPx * 0.03f * glow else 0f)

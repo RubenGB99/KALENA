@@ -184,6 +184,8 @@ class EndToEndTest {
 
     @Test
     fun fullFlow() {
+        // Never look for lyrics on the internet nor save them in the test server: its lyrics are the fixtures.
+        runBlocking { container.settings.update { it.copy(onlineLyrics = false) } }
         // ---- Login through the real UI
         step("login")
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("login_lan")).fetchSemanticsNodes().isNotEmpty() }
@@ -421,7 +423,7 @@ class EndToEndTest {
             compose.onAllNodesWithContentDescription("Desactivar aleatorio")[0].performClick()
             compose.onAllNodesWithContentDescription("Mostrar letra")[0].performClick()
             screenshot("06_lyrics", advanceMs = 500)
-            // A held word (fixture line 3: "largooo" lasts 2.6 s): it should grow and glow.
+            // A held word (fixture line 3: "largooo" lasts 2.6 s): word by word, so it does not glow (only syllables do).
             InstrumentationRegistry.getInstrumentation().runOnMainSync { container.player.seekTo(10_600) }
             Thread.sleep(800)
             screenshot("06d_lyrics_held_word", advanceMs = 600)

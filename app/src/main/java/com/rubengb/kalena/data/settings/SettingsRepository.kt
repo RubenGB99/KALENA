@@ -127,7 +127,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             lyricsHighlight = this[LYRICS_HIGHLIGHT] ?: d.lyricsHighlight,
             lyricsSmoothScroll = this[LYRICS_SMOOTH] ?: d.lyricsSmoothScroll,
             lyricsKaraoke = this[LYRICS_KARAOKE] ?: d.lyricsKaraoke,
-            externalLyrics = this[EXTERNAL_LYRICS] ?: d.externalLyrics,
+            onlineLyrics = this[ONLINE_LYRICS] ?: d.onlineLyrics,
+            saveOnlineLyrics = this[SAVE_ONLINE_LYRICS] ?: d.saveOnlineLyrics,
             lyricsCacheEnabled = this[LYRICS_CACHE] ?: d.lyricsCacheEnabled,
             lyricsAutoSave = this[LYRICS_AUTO_SAVE] ?: d.lyricsAutoSave,
             lyricsTextScale = this[LYRICS_SCALE] ?: d.lyricsTextScale,
@@ -200,7 +201,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[LYRICS_HIGHLIGHT] = s.lyricsHighlight
         this[LYRICS_SMOOTH] = s.lyricsSmoothScroll
         this[LYRICS_KARAOKE] = s.lyricsKaraoke
-        this[EXTERNAL_LYRICS] = s.externalLyrics
+        this[ONLINE_LYRICS] = s.onlineLyrics
+        this[SAVE_ONLINE_LYRICS] = s.saveOnlineLyrics
         this[LYRICS_CACHE] = s.lyricsCacheEnabled
         this[LYRICS_AUTO_SAVE] = s.lyricsAutoSave
         this[LYRICS_SCALE] = s.lyricsTextScale
@@ -277,7 +279,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LYRICS_HIGHLIGHT = booleanPreferencesKey("lyrics_highlight")
         val LYRICS_SMOOTH = booleanPreferencesKey("lyrics_smooth")
         val LYRICS_KARAOKE = booleanPreferencesKey("lyrics_karaoke")
-        val EXTERNAL_LYRICS = booleanPreferencesKey("external_lyrics")
+        val ONLINE_LYRICS = booleanPreferencesKey("online_lyrics")
+        val SAVE_ONLINE_LYRICS = booleanPreferencesKey("save_online_lyrics")
         val LYRICS_CACHE = booleanPreferencesKey("lyrics_cache")
         val LYRICS_AUTO_SAVE = booleanPreferencesKey("lyrics_auto_save")
         val LYRICS_SCALE = floatPreferencesKey("lyrics_scale")

@@ -11,7 +11,13 @@ enum class LyricsSync { NONE, LINE, WORD }
 data class LyricCue(val startChar: Int, val endChar: Int, val startMs: Long, val endMs: Long?)
 
 @Serializable
-data class LyricLine(val text: String, val startMs: Long?, val cues: List<LyricCue>)
+data class LyricLine(
+    val text: String,
+    val startMs: Long?,
+    val cues: List<LyricCue>,
+    /** Background vocals sung over this line (Apple Music marks them apart), with their own times. */
+    val background: LyricLine? = null,
+)
 
 /** Instrumental pause from [startMs] to [endMs], shown just before line [beforeLine]. */
 data class LyricGap(val beforeLine: Int, val startMs: Long, val endMs: Long)
@@ -32,7 +38,18 @@ data class Lyrics(
     val sync: LyricsSync,
     /** e.g. "Jellyfin" or "LRCLIB" — shown to the user. */
     val source: String,
+    /** The cues are syllables (parts of words with their own times), not whole words. */
+    val syllables: Boolean = false,
 ) {
+    /** How finely the lyrics are timed: [TEXT], [LINE_LEVEL], [WORD_LEVEL] or [SYLLABLE_LEVEL]. */
+    val level: Int
+        get() = when {
+            sync == LyricsSync.NONE -> TEXT
+            sync == LyricsSync.LINE -> LINE_LEVEL
+            syllables -> SYLLABLE_LEVEL
+            else -> WORD_LEVEL
+        }
+
     /** Index of the line active at [positionMs], or -1 before the first line. */
     fun activeLineIndex(positionMs: Long): Int {
         if (sync == LyricsSync.NONE) return -1
@@ -134,6 +151,33 @@ data class Lyrics(
     }
 
     companion object {
+        /** [level]: text without times, by line, word by word, by syllables (karaoke). */
+        const val TEXT = 0
+        const val LINE_LEVEL = 1
+        const val WORD_LEVEL = 2
+        const val SYLLABLE_LEVEL = 3
+
+        /**
+         * Whether [a] and [b] are the lyrics of the same song: most of the words of the shorter
+         * one are in the other (other spellings and a few changed lines are fine; another song,
+         * another language or another version are not).
+         */
+        fun sameSong(a: Lyrics, b: Lyrics): Boolean {
+            val x = a.wordSet()
+            val y = b.wordSet()
+            if (x.size < 5 || y.size < 5) return true
+            return x.intersect(y).size.toDouble() / minOf(x.size, y.size) >= SAME_SONG_SHARE
+        }
+
+        private const val SAME_SONG_SHARE = 0.6
+
+        private fun Lyrics.wordSet(): Set<String> = lines.flatMap { line ->
+            java.text.Normalizer.normalize(line.text.lowercase(), java.text.Normalizer.Form.NFD)
+                .replace(Regex("""\p{M}+"""), "")
+                .split(Regex("""[^\p{L}\p{N}']+"""))
+                .filter { it.length >= 2 }
+        }.toSet()
+
         /** Last word of a line without its end time: its length, as the line's pace says, within these limits. */
         private const val LAST_WORD_MS_PER_LETTER = 80.0
         private const val LAST_WORD_MIN_MS = 250L

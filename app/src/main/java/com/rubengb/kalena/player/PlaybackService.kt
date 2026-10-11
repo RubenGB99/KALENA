@@ -630,6 +630,8 @@ class PlaybackService : MediaLibraryService() {
             songs.forEach { song ->
                 try {
                     container.lyrics.prefetch(song)
+                    // Better lyrics from the internet, ready (and saved in Jellyfin) before they are opened.
+                    container.lyrics.improve(song)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Exception) {

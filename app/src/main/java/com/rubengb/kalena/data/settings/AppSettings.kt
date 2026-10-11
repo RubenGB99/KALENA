@@ -237,7 +237,10 @@ data class AppSettings(
     val lyricsSmoothScroll: Boolean = true,
     /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
     val lyricsKaraoke: Boolean = true,
-    val externalLyrics: Boolean = false,
+    /** Look for better lyrics on the internet (LyricsPlus, KuGou, LRCLIB): by syllables, word by word, by line. */
+    val onlineLyrics: Boolean = true,
+    /** Save in Jellyfin the better lyrics found (when this user may manage lyrics there). */
+    val saveOnlineLyrics: Boolean = true,
     /** Keep lyrics on the device once loaded, so they can be read without connection. */
     val lyricsCacheEnabled: Boolean = true,
     /** Save the lyrics (from Jellyfin) of each song that plays, even if the lyrics view is not opened. */

@@ -72,7 +72,10 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
     LaunchedEffect(song.id) {
         // The copy on the device at once; then as Jellyfin has them (edited on another device).
         container.lyrics.onDevice(song)?.let { result = LyricsResult.Found(it) }
-        result = container.lyrics.lyricsFor(song)
+        val jellyfin = container.lyrics.lyricsFor(song)
+        result = jellyfin
+        // Better ones from the internet (by syllables, word by word…), when there are.
+        container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics)?.let { result = LyricsResult.Found(it) }
     }
     val settings by container.settings.settings.collectAsStateWithLifecycle()
 
@@ -81,8 +84,8 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
         is LyricsResult.NotFound -> MessageState(
             Icons.Rounded.FormatQuote,
             "Sin letra",
-            if (settings.externalLyrics) "Ni Jellyfin ni la fuente externa tienen la letra de esta canción."
-            else "Jellyfin no tiene la letra de esta canción. Puedes añadir archivos .lrc junto a tus canciones o activar una fuente externa en Ajustes.",
+            if (settings.onlineLyrics) "Ni Jellyfin ni las fuentes de internet tienen la letra de esta canción."
+            else "Jellyfin no tiene la letra de esta canción. Puedes añadir archivos .lrc junto a tus canciones o activar la búsqueda en internet en Ajustes → Letras.",
             null,
             null,
             modifier,
@@ -232,6 +235,7 @@ private fun SyncedLyrics(
                         isPast = isPast,
                         karaokeWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.karaokeWords(index) } else null,
                         wordSync = lyrics.sync == LyricsSync.WORD,
+                        glow = lyrics.syllables,
                         positionProvider = { position },
                         fontSize = baseSize,
                         reduceMotion = reduceMotion,
@@ -251,6 +255,7 @@ private fun SyncedLine(
     isPast: Boolean,
     karaokeWords: List<com.rubengb.kalena.domain.model.KaraokeWord>?,
     wordSync: Boolean,
+    glow: Boolean,
     positionProvider: () -> Long,
     fontSize: androidx.compose.ui.unit.TextUnit,
     reduceMotion: Boolean,
@@ -287,6 +292,7 @@ private fun SyncedLine(
                 words = karaokeWords,
                 positionMs = positionProvider,
                 motion = !Sonora.visual.reduceMotion,
+                glow = glow,
             )
         } else {
             Text(
@@ -336,7 +342,8 @@ fun rememberPreviewLyrics(song: Song): Pair<String, Lyrics>? {
     var current by remember { mutableStateOf<Pair<String, Lyrics>?>(null) }
     LaunchedEffect(song.id) {
         container.lyrics.onDevice(song)?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }?.let { current = song.id to it }
-        val found = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
+        val jellyfin = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
+        val found = (container.lyrics.better(song, jellyfin) ?: jellyfin)
             ?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
         current = found?.let { song.id to it }
     }
@@ -413,6 +420,7 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
                 words = words,
                 positionMs = { position },
                 motion = !Sonora.visual.reduceMotion,
+                glow = shown.syllables,
             )
         } else {
             Text(
