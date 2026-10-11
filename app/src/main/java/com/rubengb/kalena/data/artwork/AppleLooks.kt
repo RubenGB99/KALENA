@@ -79,13 +79,25 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     private val country: String = Locale.getDefault().country.lowercase().takeIf { it.length == 2 } ?: "us"
 
     /**
-     * [name] in Apple Music: an artist with that name and, when [albums] (the names of its albums
-     * in Jellyfin) are known, one of them among its albums there, so another artist with the same
-     * name is never taken.
+     * [name] in Apple Music: an artist with that name and, when [albums] or [songs] (the names of
+     * its albums and songs in Jellyfin) are known, one of them among its albums or songs there, so
+     * another artist with the same name is not taken. An artist with no albums of its own (only
+     * sung with others, 2.17.4) whose songs Apple lists under someone else is taken when Apple
+     * has just one artist with exactly that name and the name is not a short, common one.
      */
-    suspend fun artist(key: String, name: String, albums: List<String> = emptyList(), maxAgeMs: Long = FOUND_KEEP_MS): ArtistLook? = cached("artist:$key", ArtistLook.serializer(), maxAgeMs) {
+    suspend fun artist(
+        key: String,
+        name: String,
+        albums: List<String> = emptyList(),
+        maxAgeMs: Long = FOUND_KEEP_MS,
+        songs: List<String> = emptyList(),
+    ): ArtistLook? = cached("artist:$key", ArtistLook.serializer(), maxAgeMs) {
         val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
-        val id = candidates.firstOrNull { c -> albums.isEmpty() || sharesAnAlbum(c.str("artistId"), albums) }?.str("artistId")
+        val verify = albums.isNotEmpty() || songs.isNotEmpty()
+        val id = candidates.firstOrNull { c ->
+            !verify || sharesAnAlbum(c.str("artistId"), albums) || sharesASong(c.str("artistId"), songs)
+        }?.str("artistId")
+            ?: candidates.singleOrNull()?.takeIf { albums.isEmpty() && uniqueEnough(name) }?.str("artistId")
             ?: return@cached null
         val header = headerItem("artist/$id", "artistDetailHeader") ?: return@cached null
         ArtistLook(
@@ -150,9 +162,22 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
     }
 
+    /** Whether one of [songs] is among the Apple Music songs of the artist [appleId]. */
+    private suspend fun sharesASong(appleId: String?, songs: List<String>): Boolean {
+        if (appleId == null || songs.isEmpty()) return false
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", appleId).addQueryParameter("entity", "song")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val body = get(url.toString()) ?: return false
+        val theirs = (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.str("trackName")?.withoutExtras() }
+        return songs.any { mine -> theirs.any { same(it, mine.withoutExtras(), loose = true) } }
+    }
+
     /** Whether one of [albums] is among the Apple Music albums of the artist [appleId]. */
     private suspend fun sharesAnAlbum(appleId: String?, albums: List<String>): Boolean {
-        if (appleId == null) return false
+        if (appleId == null || albums.isEmpty()) return false
         val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
             .addQueryParameter("id", appleId).addQueryParameter("entity", "album")
             .addQueryParameter("limit", "200").addQueryParameter("country", country)
@@ -227,6 +252,10 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             // Containment only with names long enough not to match by chance («1» in «21»).
             return a == b || (loose && minOf(a.length, b.length) >= 4 && (a.contains(b) || b.contains(a)))
         }
+
+        /** A name unlikely to be shared by chance: at least 6 letters or digits, or two words. */
+        internal fun uniqueEnough(name: String): Boolean =
+            normalized(name).length >= 6 || name.trim().split(Regex("\\s+")).size >= 2
 
         private fun String.withoutExtras(): String =
             replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ").substringBefore(" - ")

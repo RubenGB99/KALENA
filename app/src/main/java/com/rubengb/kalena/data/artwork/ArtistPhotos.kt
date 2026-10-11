@@ -97,7 +97,7 @@ class ArtistPhotos(
     private suspend fun runAll(maxAgeMs: Long) {
         _progress.value = Progress(running = true, done = 0, total = 0)
         val artists = try {
-            library.albumArtistsWithAlbums()
+            library.artistsWithMusic()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -107,9 +107,9 @@ class ArtistPhotos(
         var photos = 0
         var logos = 0
         var changed = false
-        artists.forEachIndexed { i, (artist, albums) ->
+        artists.forEachIndexed { i, (artist, albums, songs) ->
             try {
-                val look = looks.artist(artist.id, artist.name, albums, maxAgeMs)
+                val look = looks.artist(artist.id, artist.name, albums, maxAgeMs, songs)
                 if (look != null) {
                     val sent = sync(artist, look)
                     photos += sent.photos

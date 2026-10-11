@@ -127,7 +127,10 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val keepUpToDate = settings.appleSync && profile?.isAdministrator == true
             if (settings.appleLooks || keepUpToDate) {
                 androidx.compose.runtime.LaunchedEffect(artist.id, keepUpToDate) {
-                    val found = container.appleLooks.artist(artist.id, artist.name, (detail.albums + detail.singlesAndEps).map { it.title })
+                    val found = container.appleLooks.artist(
+                        artist.id, artist.name, (detail.albums + detail.singlesAndEps).map { it.title },
+                        songs = detail.topSongs.map { it.title },
+                    )
                     look = found
                     if (found != null && keepUpToDate) container.artistPhotos.syncOne(artist, found)
                 }
