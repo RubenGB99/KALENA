@@ -239,6 +239,8 @@ data class AppSettings(
     val lyricsKaraoke: Boolean = true,
     /** Artist and album pages as Apple Music shows them: logo, header picture fading into the page, colours. */
     val appleLooks: Boolean = true,
+    /** Administrators: Apple Music's artist photos and logos kept up to date in Jellyfin (weekly and on each artist's page). */
+    val appleSync: Boolean = true,
     /** Look for better lyrics on the internet (LyricsPlus, KuGou, LRCLIB): by syllables, word by word, by line. */
     val onlineLyrics: Boolean = true,
     /** Save in Jellyfin the better lyrics found (when this user may manage lyrics there). */

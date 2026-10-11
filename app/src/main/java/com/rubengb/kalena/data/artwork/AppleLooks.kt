@@ -83,7 +83,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * in Jellyfin) are known, one of them among its albums there, so another artist with the same
      * name is never taken.
      */
-    suspend fun artist(key: String, name: String, albums: List<String> = emptyList()): ArtistLook? = cached("artist:$key", ArtistLook.serializer()) {
+    suspend fun artist(key: String, name: String, albums: List<String> = emptyList(), maxAgeMs: Long = FOUND_KEEP_MS): ArtistLook? = cached("artist:$key", ArtistLook.serializer(), maxAgeMs) {
         val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
         val id = candidates.firstOrNull { c -> albums.isEmpty() || sharesAnAlbum(c.str("artistId"), albums) }?.str("artistId")
             ?: return@cached null
@@ -108,15 +108,21 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     // ------------------------------------------------------------------------------ Cache
 
     @Suppress("UNCHECKED_CAST")
-    private suspend fun <T> cached(key: String, serializer: kotlinx.serialization.KSerializer<T>, load: suspend () -> T?): T? = lock.withLock {
-        if (memory.containsKey(key)) return@withLock memory[key] as T?
+    private suspend fun <T> cached(
+        key: String,
+        serializer: kotlinx.serialization.KSerializer<T>,
+        maxAgeMs: Long = FOUND_KEEP_MS,
+        load: suspend () -> T?,
+    ): T? = lock.withLock {
         val kept = store?.get(key, Kept.serializer(serializer))
         val now = System.currentTimeMillis()
-        if (kept != null && now - kept.at < if (kept.look != null) FOUND_KEEP_MS else MISSING_KEEP_MS) {
+        val fresh = kept != null && now - kept.at < if (kept.look != null) maxAgeMs else MISSING_KEEP_MS
+        if (memory.containsKey(key) && (fresh || kept == null)) return@withLock memory[key] as T?
+        if (kept != null && fresh) {
             memory[key] = kept.look
             return@withLock kept.look
         }
-        val fresh = try {
+        val loaded = try {
             load()
         } catch (e: CancellationException) {
             throw e
@@ -124,9 +130,9 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             // No connection, or Apple changed its pages: what was known before (if anything).
             return@withLock kept?.look
         }
-        memory[key] = fresh
-        store?.put(key, Kept.serializer(serializer), Kept(fresh, now))
-        fresh
+        memory[key] = loaded
+        store?.put(key, Kept.serializer(serializer), Kept(loaded, now))
+        loaded
     }
 
     // ------------------------------------------------------------------------------ Apple
@@ -175,7 +181,9 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     }
 
     companion object {
-        private const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        /** «Mantener al día con Apple Music»: what Apple has is looked at again after a week. */
+        const val WEEK_MS = 7L * 24 * 3_600_000
         private const val MISSING_KEEP_MS = 7L * 24 * 3_600_000
         private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
         private val DATA = Regex("""<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)

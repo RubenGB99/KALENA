@@ -562,7 +562,8 @@ class LibraryRepository(
 
     /** Every album artist with the names of their albums («Fotos y logos de Apple Music»). */
     suspend fun albumArtistsWithAlbums(): List<Pair<Artist, List<String>>> {
-        val artists = api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(5000).images().build()).items.map { it.toArtist() }
+        // With the logo's tag too: «Mantener al día» compares what Jellyfin has with what it sent.
+        val artists = api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(5000).images(listOf("Primary", "Backdrop", "Logo")).build()).items.map { it.toArtist() }
         val albums = api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().limit(20000).build()).items
         val byArtist = HashMap<String, MutableList<String>>()
         for (album in albums) {

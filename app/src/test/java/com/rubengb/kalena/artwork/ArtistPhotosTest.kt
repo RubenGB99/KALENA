@@ -1,0 +1,40 @@
+package com.rubengb.kalena.artwork
+
+import com.rubengb.kalena.data.artwork.ArtistPhotos
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 2.17.4: Apple Music's artist pictures kept up to date in Jellyfin, sent only when needed. */
+class ArtistPhotosTest {
+
+    private val url = "https://example.com/a/1500x1500bb.jpg"
+
+    @Test
+    fun sentWhenJellyfinHasNone() {
+        assertTrue(ArtistPhotos.needsUpload(null, url, tagNow = null))
+        assertTrue(ArtistPhotos.needsUpload(ArtistPhotos.Saved(url, "t1"), url, tagNow = null))
+    }
+
+    @Test
+    fun sentWhenKalenaNeverSentOne() {
+        assertTrue(ArtistPhotos.needsUpload(null, url, tagNow = "theirs"))
+    }
+
+    @Test
+    fun sentWhenAppleChangedIt() {
+        assertTrue(ArtistPhotos.needsUpload(ArtistPhotos.Saved("https://example.com/old/1500x1500bb.jpg", "t1"), url, tagNow = "t1"))
+    }
+
+    @Test
+    fun sentWhenSomethingElseReplacedIt() {
+        assertTrue(ArtistPhotos.needsUpload(ArtistPhotos.Saved(url, "t1"), url, tagNow = "t2"))
+    }
+
+    @Test
+    fun notSentWhenNothingChanged() {
+        assertFalse(ArtistPhotos.needsUpload(ArtistPhotos.Saved(url, "t1"), url, tagNow = "t1"))
+        // Jellyfin's tag after sending unknown: the picture there counts as Kalena's.
+        assertFalse(ArtistPhotos.needsUpload(ArtistPhotos.Saved(url, null), url, tagNow = "t9"))
+    }
+}

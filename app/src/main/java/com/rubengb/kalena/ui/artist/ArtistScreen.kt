@@ -122,9 +122,14 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val settings by container.settings.settings.collectAsStateWithLifecycle()
             // As Apple Music shows it (2.17.0): its picture, logo and colours when it has the artist.
             var look by remember(artist.id) { mutableStateOf<com.rubengb.kalena.data.artwork.ArtistLook?>(null) }
-            if (settings.appleLooks) {
-                androidx.compose.runtime.LaunchedEffect(artist.id) {
-                    look = container.appleLooks.artist(artist.id, artist.name, (detail.albums + detail.singlesAndEps).map { it.title })
+            // Administrators (2.17.4): what Jellyfin lacks or Apple Music changed is saved there too.
+            val profile by container.users.profile.collectAsStateWithLifecycle()
+            val keepUpToDate = settings.appleSync && profile?.isAdministrator == true
+            if (settings.appleLooks || keepUpToDate) {
+                androidx.compose.runtime.LaunchedEffect(artist.id, keepUpToDate) {
+                    val found = container.appleLooks.artist(artist.id, artist.name, (detail.albums + detail.singlesAndEps).map { it.title })
+                    look = found
+                    if (found != null && keepUpToDate) container.artistPhotos.syncOne(artist, found)
                 }
             }
             val apple = settings.appleLooks
