@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.17.5 — El artista principal en las colaboraciones
+- **Canciones con colaboraciones:** si el archivo no trae al artista principal del álbum, Kalena
+  lo pone delante. «Havana (feat. Young Thug)» sale como «Camila Cabello, Young Thug» en vez de
+  solo «Young Thug». Jellyfin no se cambia; los recopilatorios se quedan como están.
+
 ### 2.17.4 — Fotos y logos de Apple Music en Jellyfin, siempre al día
 - **Mantener al día con Apple Music** (solo administradores, en Ajustes → Apariencia → Artistas y
   álbumes): las fotos, fondos y logos de los artistas que están en Apple Music se guardan en

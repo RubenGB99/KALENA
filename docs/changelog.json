@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.17.5",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "corrección",
+          "text": "Canciones con colaboraciones: si el archivo no trae al artista principal del álbum (por ejemplo «Havana (feat. Young Thug)» salía solo con «Young Thug»), Kalena lo pone delante: «Camila Cabello, Young Thug». No cambia nada en Jellyfin; los recopilatorios («Varios artistas») se quedan como están"
+        }
+      ]
+    },
+    {
       "version": "2.17.4",
       "date": "2026-10-11",
       "changes": [
