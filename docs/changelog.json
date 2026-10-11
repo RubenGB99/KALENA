@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.15.0",
+      "date": "2026-10-11",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Fuentes, como pide Jorge: se quita KalenaZuneki de toda la app y el título de arriba de cada pantalla («Buscar», «Biblioteca», «Ajustes», «Actualizaciones», «Identificar canción», «Kalena Connect», «Cola»…) pasa a ZunekiKalena, en Móvil, Tablet y Coche. Todo lo demás sigue con la fuente de la app"
+        }
+      ]
+    },
+    {
       "version": "2.14.3",
       "date": "2026-10-10",
       "changes": [

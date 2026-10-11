@@ -275,7 +275,7 @@ private fun TopRow(onBack: () -> Unit, trialChip: Boolean) {
         Spacer(Modifier.width(14.dp))
         Text(
             "Identificar canción",
-            style = com.rubengb.kalena.ui.theme.titleStyle(MaterialTheme.typography.headlineSmall, "Identificar canción"),
+            style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineSmall, "Identificar canción"),
             color = Sonora.colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
