@@ -189,6 +189,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             subtitle = song.album ?: song.artistLine,
                             onQueue = { container.player.addToQueue(listOf(song)) },
                             onToggleFavorite = { toggleFavorite(song.id, fav) },
+                            background = if (apple) page else Sonora.colors.background,
                         )
                     }
                 }

@@ -261,6 +261,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             subtitle = if (song.artistLine != album.artistLine) song.artistLine else album.artistLine,
                             onQueue = { container.player.addToQueue(listOf(song)) },
                             onToggleFavorite = { toggleFavorite(song.id, fav) },
+                            background = if (settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
                         )
                     }
                 }

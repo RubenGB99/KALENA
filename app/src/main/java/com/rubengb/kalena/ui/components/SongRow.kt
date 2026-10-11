@@ -83,6 +83,8 @@ fun SongRow(
     onToggleFavorite: (() -> Unit)? = null,
     /** Denser row (smaller artwork, less padding) for the "compact list" view mode. */
     compact: Boolean = false,
+    /** The row's own background (it covers what a swipe reveals): the page's colour on tinted pages. */
+    background: Color = Sonora.colors.background,
 ) {
     // «Favoritos» off: no swipe or accessibility action to favourite.
     @Suppress("NAME_SHADOWING")
@@ -94,7 +96,7 @@ fun SongRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.background)
+                .background(background)
                 .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
                 .padding(horizontal = 20.dp, vertical = if (compact) 4.dp else 8.dp)
                 .semantics(mergeDescendants = true) {
