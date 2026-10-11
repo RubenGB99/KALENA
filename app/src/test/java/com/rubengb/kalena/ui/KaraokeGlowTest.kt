@@ -14,7 +14,7 @@ class KaraokeGlowTest {
             KaraokeWord(3, 5, 260, 1_020),
             KaraokeWord(6, 9, 1_020, 1_400),
             KaraokeWord(9, 12, 1_400, 1_900),
-            KaraokeWord(12, 18, 1_900, 2_650),
+            KaraokeWord(12, 17, 1_900, 2_650),
         )
         val words = wholeWords(text, pieces)
         assertEquals(listOf("In", "my", "imagination"), words.map { text.substring(it.startChar, it.endChar) })
