@@ -113,6 +113,14 @@ class OnlineLyricsTest {
     }
 
     @Test
+    fun theOtherApostropheIsTriedToo() {
+        assertEquals("Ain't In LA", OnlineLyrics.otherApostrophe("Ain\u2019t In LA"))
+        assertEquals("Ain\u2019t In LA", OnlineLyrics.otherApostrophe("Ain't In LA"))
+        assertNull(OnlineLyrics.otherApostrophe("Hello"))
+        assertTrue(OnlineLyrics.sameTitle("Ain't In LA", "Ain\u2019t In LA"))
+    }
+
+    @Test
     fun onlyTheSameSongIsTaken() {
         assertTrue(OnlineLyrics.sameTitle("Hello", "Hello"))
         assertTrue(OnlineLyrics.sameTitle("Malamente (Cap.1: Augurio)", "MALAMENTE"))

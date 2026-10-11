@@ -10,6 +10,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Karaoke:** las letras de Apple Music cuentan siempre como karaoke, también las que vienen
   palabra por palabra, así que vuelven a brillar al mantener una nota.
 - **El brillo se ve antes y más:** empieza a los 0,6 s de mantener una palabra y es máximo a los 2 s.
+- **Más karaoke encontrado:** LyricsPlus no siempre responde igual (depende de cómo se escriba el
+  apóstrofo, por ejemplo en «Ain't In LA»); si no da el karaoke a la primera, Kalena lo pide de otras formas.
 
 ### 2.16.0 — Letras mejores de internet
 - **Al poner una canción, Kalena busca su letra en internet** (Apple Music, QQ Music y Musixmatch
