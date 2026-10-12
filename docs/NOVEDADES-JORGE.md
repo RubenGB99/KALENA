@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.18.1 — Artistas que no abrían
+- **Aitana, Lola Indigo, Ana Mena…:** su página no cargaba nunca. Su música está en dos bibliotecas
+  de Jellyfin y Jellyfin les hace una ficha en cada una; cada persona solo puede abrir la de su
+  biblioteca, aunque en las listas salgan las dos. Ahora Kalena abre siempre la tuya.
+
 ### 2.18.0 — Kalena en el reloj (fase 1), temporizador de apagado y entrada nueva
 - **Kalena en el reloj:** una app para el Galaxy Watch, aparte de la del móvil
   (`Kalena-Reloj-X.apk`). Desde la muñeca eliges y controlas la música; suena en el móvil.

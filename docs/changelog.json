@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.18.1",
+      "date": "2026-10-12",
+      "changes": [
+        {
+          "type": "correccion",
+          "text": "Artistas que no abrían (como Aitana, Lola Indigo o Ana Mena): cuando la música de un artista está en varias bibliotecas de Jellyfin, Jellyfin hace una ficha por biblioteca y cada persona solo puede abrir la de la suya, aunque en las listas salgan las dos. Ahora Kalena abre siempre la que te corresponde"
+        }
+      ]
+    },
+    {
       "version": "2.18.0",
       "date": "2026-10-12",
       "changes": [

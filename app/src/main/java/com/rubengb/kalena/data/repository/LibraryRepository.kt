@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import retrofit2.HttpException
 
 @Serializable
 internal data class HomeCache(
@@ -386,7 +387,7 @@ class LibraryRepository(
     fun artist(artistId: String): Flow<Outcome<ArtistDetail>> = flow {
         emit(outcome {
             coroutineScope {
-                val artist = async { api.item(artistId, uid()) }
+                val artist = async { artistItem(artistId) }
                 val top = async {
                     api.items(songQuery().artistIds(artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(10).build()).items
                 }
@@ -411,7 +412,7 @@ class LibraryRepository(
                 }
                 val similar = async {
                     try {
-                        api.similar(artistId, query().limit(12).images().build()).items
+                        api.similar(artist.await().id, query().limit(12).images().build()).items
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         emptyList()
@@ -430,6 +431,20 @@ class LibraryRepository(
             }
         })
     }
+
+    /**
+     * The artist's card. When an artist's music is in several libraries, Jellyfin makes one card
+     * per library with the same name, and each person can open only the card of their own library
+     * (the other answers «not found»), although lists, searches and songs may lead to either
+     * (Rubén, 2.18.1: Aitana, Lola Indigo, Ana Mena). Then the card with that name that this
+     * person can open is used; songs and albums are found with either card.
+     */
+    private suspend fun artistItem(artistId: String): BaseItemDto = openableArtist(
+        artistId,
+        open = { api.item(it, uid()) },
+        nameOf = { api.items(query().ids(listOf(it)).build()).items.firstOrNull()?.name },
+        named = { api.items(query().types(ItemQuery.MUSIC_ARTIST).recursive().search(it).limit(20).build()).items },
+    )
 
     fun playlist(playlistId: String): Flow<Outcome<PlaylistDetail>> = cachedDetail(
         key = "playlist:$playlistId",
@@ -693,4 +708,30 @@ class LibraryRepository(
             return AlbumQuality(label, "Las pistas del álbum tienen formatos o resoluciones distintas.", atmos)
         }
     }
+}
+
+/**
+ * The card of [artistId] that this person can open: that one, or, when Jellyfin answers «not
+ * found», another card with the same name (one per library, see [LibraryRepository.artist]).
+ */
+internal suspend fun openableArtist(
+    artistId: String,
+    open: suspend (String) -> BaseItemDto,
+    nameOf: suspend (String) -> String?,
+    named: suspend (String) -> List<BaseItemDto>,
+): BaseItemDto = try {
+    open(artistId)
+} catch (e: HttpException) {
+    if (e.code() != 404) throw e
+    val name = nameOf(artistId) ?: throw e
+    named(name)
+        .filter { it.id != artistId && it.name.equals(name, ignoreCase = true) }
+        .firstNotNullOfOrNull { other ->
+            try {
+                open(other.id)
+            } catch (again: HttpException) {
+                if (again.code() != 404) throw again
+                null
+            }
+        } ?: throw e
 }
