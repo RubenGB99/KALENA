@@ -22,8 +22,18 @@ object WearPaths {
     /** The cover of a playlist, album, artist or song, small (1.1.0). */
     const val COVER = "/kalena/cover"
 
+    /**
+     * The phone tells the watch when music starts or stops ([WearNowPlaying], watch 1.2.0): the
+     * watch then shows Kalena's icon on its face while it plays. The only message that goes
+     * from the phone to the watch without being asked.
+     */
+    const val NOW_PLAYING = "/kalena/nowplaying"
+
     /** Declared by the phone app (res/values/wear.xml): where the watch finds Kalena. */
     const val PHONE_CAPABILITY = "kalena_phone"
+
+    /** Declared by the watch app (wear/res/values/wear.xml): where the phone finds Kalena on the watch. */
+    const val WATCH_CAPABILITY = "kalena_watch"
 }
 
 /** Kinds of things the watch can play. */
@@ -118,6 +128,10 @@ data class WearState(
     /** The phone's music volume, 0 to 1. */
     val volume: Float? = null,
 )
+
+/** Whether music plays on the phone now, and what (for the watch face's icon). */
+@Serializable
+data class WearNowPlaying(val playing: Boolean, val title: String? = null, val artist: String? = null)
 
 @Serializable
 data class WearResponse(

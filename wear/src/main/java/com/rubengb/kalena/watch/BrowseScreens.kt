@@ -65,52 +65,6 @@ import com.rubengb.kalena.wearlink.WearItem
 import com.rubengb.kalena.wearlink.WearKind
 import com.rubengb.kalena.wearlink.WearState
 
-/**
- * «Inicio»: the logo, «Buscar» and the playlists in the phone's order, with their covers; the
- * one playing stands out. Tapping one opens its screen.
- */
-@Composable
-fun HomeScreen(ui: WatchUi, onSearch: () -> Unit, onOpen: (WearItem) -> Unit, onNowPlaying: () -> Unit, onRetry: () -> Unit) {
-    val list = rememberScalingLazyListState()
-    val state = ui.state
-    Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
-        ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-            item { KalenaLogo(height = 26.dp) }
-            item { Pill(onClick = onSearch) { Icon(Icons.Rounded.Search, null, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("Buscar", fontSize = 18.sp) } }
-            // Playing something that is not one of the playlists: a way back to it.
-            if (state?.songId != null && state.contextKind != WearKind.PLAYLIST) {
-                item { NowPlayingRow(state, onNowPlaying) }
-            }
-            when {
-                ui.problem != null && ui.playlists == null -> item { Problem(ui.problem, onRetry) }
-                ui.playlists == null -> items(4) { SkeletonRow() }
-                ui.playlists.isEmpty() -> item { Hint("No tienes playlists todavía.") }
-                else -> items(ui.playlists, key = { it.id }) { p ->
-                    val playing = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
-                    val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
-                    ItemRow(item = item, playing = playing, onClick = { onOpen(item) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NowPlayingRow(state: WearState, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(WatchColors.Surface)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Sonando", fontSize = 12.sp, color = WatchColors.TextSecondary)
-            Text(state.title.orEmpty(), style = kalenaStyle(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, color = WatchColors.Accent)
-        }
-    }
-}
-
 /** A playlist, album, artist or song in a list: its tile, name and, playing, Kalena's green and bars. */
 @Composable
 fun ItemRow(item: WearItem, playing: Boolean, onClick: () -> Unit) {

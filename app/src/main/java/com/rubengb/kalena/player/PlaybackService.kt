@@ -160,6 +160,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        container.wearNowPlaying.update(playing = false, title = null, artist = null)
         preloader.cancel()
         saveNow()
         reporter.stop()
@@ -641,12 +642,19 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Kalena on the watch shows its icon on the watch face while music plays here (watch 1.2.0). */
+    private fun tellWatch() {
+        val meta = player.mediaMetadata
+        container.wearNowPlaying.update(player.isPlaying, meta.title?.toString(), meta.artist?.toString())
+    }
+
     private inner class PlayerEvents : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             onCurrentItemChanged(mediaItem)
             schedulePersist()
             preloader.update()
             saveLyricsForOffline(mediaItem)
+            tellWatch()
         }
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
@@ -665,6 +673,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             schedulePersist()
+            tellWatch()
             if (isPlaying) {
                 recoveryAttempts = 0
                 preloader.update()

@@ -34,6 +34,8 @@ data class WatchUi(
     /** When [state] arrived (the progress ring moves on from there while playing). */
     val stateAt: Long = 0,
     val art: ImageBitmap? = null,
+    /** The colour of the time over [art]. */
+    val clock: ClockTone? = null,
     /** The phone could not be reached, or could not do it: a sentence to show. */
     val problem: String? = null,
     val results: WearSearchResults? = null,
@@ -41,6 +43,9 @@ data class WatchUi(
     /** The playlist open in its own screen. */
     val playlist: PlaylistPage? = null,
 )
+
+/** The time's colour (ARGB) over the cover, and whether it is lighter than what is behind it. */
+data class ClockTone(val color: Int, val lighter: Boolean)
 
 /** A playlist's screen: its songs so far ([total] in all, -1 while the first page arrives). */
 data class PlaylistPage(
@@ -54,6 +59,7 @@ data class PlaylistPage(
 
 class WatchViewModel(app: Application) : AndroidViewModel(app) {
 
+    private val app = app
     private val link = PhoneLink(app)
     private val _ui = MutableStateFlow(WatchUi())
     val ui: StateFlow<WatchUi> = _ui.asStateFlow()
@@ -151,16 +157,26 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun apply(r: WearResponse) {
         val state = r.state ?: return
         _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null) }
+        // The watch face's icon follows what plays (also if a message from the phone got lost).
+        NowPlayingIcon.sync(app, state.isPlaying && state.songId != null, state.title, state.artist)
         if (state.artKey != artKey) {
             artKey = state.artKey
-            val image = if (state.artKey == null) null else loadArt()
-            _ui.update { it.copy(art = image) }
+            val bytes = if (state.artKey == null) null else call(quiet = true) { link.art() }
+            val image = bytes?.let { decode(it) }
+            val tone = bytes?.let { clockTone(it) }
+            _ui.update { it.copy(art = image, clock = tone) }
         }
     }
 
-    private suspend fun loadArt(): ImageBitmap? {
-        val bytes = call(quiet = true) { link.art() } ?: return null
-        return decode(bytes)
+    /** The time's colour for the cover in [bytes] (worked out on a small copy of it). */
+    private suspend fun clockTone(bytes: ByteArray): ClockTone? = withContext(Dispatchers.Default) {
+        if (bytes.isEmpty()) return@withContext null
+        val full = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
+        val small = android.graphics.Bitmap.createScaledBitmap(full, TONE_SIZE, TONE_SIZE, true)
+        val pixels = IntArray(TONE_SIZE * TONE_SIZE)
+        small.getPixels(pixels, 0, TONE_SIZE, 0, 0, TONE_SIZE, TONE_SIZE)
+        val (color, lighter) = ClockColor.of(pixels, TONE_SIZE, TONE_SIZE)
+        ClockTone(color, lighter)
     }
 
     private suspend fun decode(bytes: ByteArray): ImageBitmap? {
@@ -189,5 +205,6 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         const val PAGE_SIZE = 25
         /** Covers in lists: small (they are shown at about 48 dp). */
         private const val COVER_SIZE = 120
+        private const val TONE_SIZE = 32
     }
 }
