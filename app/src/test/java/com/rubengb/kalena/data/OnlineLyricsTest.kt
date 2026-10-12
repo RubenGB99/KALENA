@@ -150,6 +150,39 @@ class OnlineLyricsTest {
     }
 
     @Test
+    fun applesLyricsFromPaxSenix() {
+        val body = """
+            {"type":"Syllable","metadata":{"duration":189898},"content":[
+              {"timestamp":1000,"endtime":2600,"text":[
+                {"text":"Hel","timestamp":1000,"endtime":1300,"part":true},
+                {"text":"lo","timestamp":1300,"endtime":1600,"part":false},
+                {"text":"world","timestamp":1700,"endtime":2600,"part":false}],
+               "backgroundText":[{"text":"oh","timestamp":2000,"endtime":2400,"part":false}]},
+              {"timestamp":3000,"endtime":4000,"text":[{"text":"Bye","timestamp":3000,"endtime":4000,"part":false}],"backgroundText":[]}
+            ]}
+        """.trimIndent()
+        val parsed = OnlineLyrics.parsePaxSenixApple(Json.parseToJsonElement(body).jsonObject)!!
+        val l = parsed.lyrics
+        assertEquals(listOf("Hello world", "Bye"), l.lines.map { it.text })
+        assertTrue(l.fromApple && l.syllables)
+        assertEquals(LyricsSync.WORD, l.sync)
+        assertEquals(3, l.lines[0].cues.size)
+        assertEquals("oh", l.lines[0].background?.text)
+        assertEquals(189_898L, parsed.durationMs)
+    }
+
+    @Test
+    fun theAppleMusicSongIsTheSameSong() {
+        val results = listOf(
+            """{"trackId":1,"trackName":"Midnight Sun","artistName":"Someone Else","trackTimeMillis":190000}""",
+            """{"trackId":2,"trackName":"Midnight Sun (Remix)","artistName":"Zara Larsson","trackTimeMillis":226100}""",
+            """{"trackId":3,"trackName":"Midnight Sun","artistName":"Zara Larsson","trackTimeMillis":189900}""",
+        ).map { Json.parseToJsonElement(it).jsonObject }
+        assertEquals(3L, OnlineLyrics.pickAppleTrack(results, "Midnight Sun", "Zara Larsson", 193_000))
+        assertNull(OnlineLyrics.pickAppleTrack(results, "Midnight Sun", "Zara Larsson", 120_000))
+    }
+
+    @Test
     fun applesVersionIsAlwaysPreferred() {
         val apple = LrcParser.parse("[00:01.00]It's the midnight sun-kissed skin", "Apple Music · LyricsPlus")!!
         val kugou = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>midnight", "KuGou")!!

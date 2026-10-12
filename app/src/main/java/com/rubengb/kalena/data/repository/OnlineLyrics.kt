@@ -34,6 +34,8 @@ sealed interface OnlineResult {
  * by line, text only.
  *
  * - **LyricsPlus**: Apple Music (syllables and background vocals), QQ Music, Musixmatch…
+ * - **Apple Music through PaxSenix** (2.22.0): Apple's own lyrics again, as a backup when
+ *   LyricsPlus does not give them (the song found in Apple's public catalogue search).
  * - **KuGou**: word by word; it has songs the others only have by line.
  * - **LRCLIB**: by line, when nothing better turned up.
  *
@@ -55,6 +57,8 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             }
         }
         consider(attempt { lyricsPlus(song) })
+        // Apple's lyrics from a second place when LyricsPlus did not give their karaoke (Rubén, 13-oct).
+        if (best?.appleTimed != true || best!!.level < Lyrics.SYLLABLE_LEVEL) consider(attempt { appleViaPaxSenix(song) })
         // Apple Music's with times is never replaced (Rubén: always Apple's).
         if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.WORD_LEVEL) consider(attempt { kugou(song) })
         if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
@@ -109,6 +113,49 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         val parsed = parseLyricsPlus(json.parseToJsonElement(body).jsonObject) ?: return null
         if (!sameTitle(parsed.title, song.title) || !sameDuration(parsed.durationMs, song.durationMs)) return null
         return parsed.lyrics
+    }
+
+    // ------------------------------------------------------------------------------ Apple Music (PaxSenix)
+
+    /**
+     * Apple Music's own lyrics through PaxSenix's free service: the song is looked up in Apple's
+     * public catalogue search (iTunes: same title, artist and duration) and PaxSenix gives that
+     * song's lyrics as Apple has them, often by syllables. Only the title, artist and duration
+     * are sent; no key is needed.
+     */
+    private suspend fun appleViaPaxSenix(song: Song): OnlineResult {
+        val id = appleTrackId(song) ?: return OnlineResult.NotFound
+        val url = "https://lyrics.paxsenix.org/apple-music/lyrics".toHttpUrl().newBuilder()
+            .addQueryParameter("id", id.toString())
+            .build()
+        val body = getOnceMore(url) ?: return OnlineResult.NotFound
+        val parsed = parsePaxSenixApple(json.parseToJsonElement(body).jsonObject) ?: return OnlineResult.NotFound
+        if (!sameDuration(parsed.durationMs, song.durationMs)) return OnlineResult.NotFound
+        return OnlineResult.Found(parsed.lyrics)
+    }
+
+    /** The song's id in Apple Music: Spain's catalogue first, then the United States'. */
+    private suspend fun appleTrackId(song: Song): Long? {
+        for (country in listOf("es", "us")) {
+            val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
+                .addQueryParameter("term", "${artistOf(song)} ${song.title}")
+                .addQueryParameter("entity", "song")
+                .addQueryParameter("limit", "15")
+                .addQueryParameter("country", country)
+                .build()
+            val results = (json.parseToJsonElement(get(url) ?: continue).jsonObject["results"] as? JsonArray)
+                .orEmpty().mapNotNull { it as? JsonObject }
+            pickAppleTrack(results, song.title, artistOf(song), song.durationMs)?.let { return it }
+        }
+        return null
+    }
+
+    /** [get], asked once more after a moment when the service is briefly unavailable (PaxSenix sometimes is). */
+    private suspend fun getOnceMore(url: HttpUrl): String? = try {
+        get(url)
+    } catch (e: java.io.IOException) {
+        kotlinx.coroutines.delay(1_500)
+        get(url)
     }
 
     // ------------------------------------------------------------------------------ KuGou
@@ -214,6 +261,72 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             )
             val seconds = chosen?.get("duration")?.let { (it as? JsonPrimitive)?.doubleOrNull ?: it.toString().trim('"').toDoubleOrNull() }
             return Parsed(lyrics, chosen?.str("title"), seconds?.let { kotlin.math.round(it * 1000).toLong() })
+        }
+
+        /** The Apple Music song among iTunes search [results]: same title, artist and duration (the closest). */
+        internal fun pickAppleTrack(results: List<JsonObject>, title: String, artist: String, durationMs: Long): Long? =
+            results
+                .filter { r ->
+                    val name = r.str("trackName") ?: return@filter false
+                    sameTitle(name, title) && sameArtist(r.str("artistName"), artist) &&
+                        r.long("trackTimeMillis")?.let { sameDuration(it, durationMs) } == true
+                }
+                .minByOrNull { kotlin.math.abs((it.long("trackTimeMillis") ?: 0L) - durationMs) }
+                ?.long("trackId")
+
+        /** The same artist, allowing for the other names a song lists («A & B», «A feat. B»). */
+        internal fun sameArtist(found: String?, wanted: String): Boolean {
+            if (found.isNullOrBlank() || wanted.isBlank()) return true
+            val a = normalized(found)
+            val b = normalized(wanted)
+            return a.isNotEmpty() && b.isNotEmpty() && (a.contains(b) || b.contains(a))
+        }
+
+        /**
+         * Apple Music's lyrics as PaxSenix gives them: lines with their pieces (syllables or
+         * words, `part` when the next piece is the rest of the same word) and background vocals.
+         */
+        internal fun parsePaxSenixApple(obj: JsonObject): Parsed? {
+            val content = (obj["content"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+            if (content.isEmpty()) return null
+            val lines = content.map { item ->
+                val main = (item["text"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+                val back = (item["backgroundText"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+                val line = paxLine(main, item.long("timestamp"))
+                if (back.isEmpty()) line else line.copy(background = paxLine(back, back.first().long("timestamp")))
+            }.filter { it.text.isNotBlank() || it.background != null }
+            if (lines.isEmpty()) return null
+            val timed = lines.any { it.startMs != null }
+            val sync = when {
+                !timed -> LyricsSync.NONE
+                lines.any { it.cues.size >= 2 } -> LyricsSync.WORD
+                else -> LyricsSync.LINE
+            }
+            val lyrics = Lyrics(
+                if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList(), background = null) } else lines,
+                sync,
+                "Apple Music · PaxSenix",
+                syllables = sync == LyricsSync.WORD,
+            )
+            val duration = (obj["metadata"] as? JsonObject)?.long("duration")
+            return Parsed(lyrics, null, duration)
+        }
+
+        /** A line from PaxSenix's pieces: a space after each one unless it is part of a word. */
+        private fun paxLine(pieces: List<JsonObject>, start: Long?): LyricLine {
+            val text = StringBuilder()
+            val cues = ArrayList<LyricCue>()
+            for ((i, p) in pieces.withIndex()) {
+                val piece = p.str("text").orEmpty().trim()
+                if (piece.isNotEmpty()) {
+                    val from = text.length
+                    text.append(piece)
+                    p.long("timestamp")?.let { cues += LyricCue(from, text.length, it, p.long("endtime")) }
+                }
+                if (p.bool("part") != true && i < pieces.lastIndex && text.isNotEmpty() && !text.endsWith(" ")) text.append(' ')
+            }
+            val trimmed = text.toString().trimEnd()
+            return LyricLine(trimmed, start ?: cues.firstOrNull()?.startMs, cues.filter { it.endChar <= trimmed.length })
         }
 
         /** A line from timed pieces (syllables or words, each with its own spaces). */

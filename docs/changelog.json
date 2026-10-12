@@ -18,6 +18,10 @@
         },
         {
           "type": "mejora",
+          "text": "Letras de Apple Music de respaldo: si el servicio de siempre no da la versión de Apple, Kalena la busca en un segundo sitio (PaxSenix, a partir del catálogo público de Apple), a menudo por sílabas"
+        },
+        {
+          "type": "mejora",
           "text": "Pantalla de letras como Apple Music: de fondo la portada desenfocada con sus colores, moviéndose despacio (quieta con «Reducir movimiento»; con «Portada desenfocada» en Ajustes), y arriba solo la portada pequeña, el título, el artista, favorito y opciones, sin la barra de «Reproduciendo desde»"
         },
         {

@@ -25,6 +25,10 @@ Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. L
 - **Siempre la de Apple (Rubén):** si Apple Music tiene la letra con tiempos, es la que sale,
   aunque otra fuente la tenga palabra por palabra. También se guarda en Jellyfin en lugar de la
   otra versión (una sola vez por canción; las letras editadas a mano no se tocan nunca).
+- **Respaldo para las letras de Apple:** si el servicio de siempre (LyricsPlus) falla o no tiene la
+  versión de Apple, Kalena busca la canción en el catálogo público de Apple (mismo título, artista
+  y duración) y pide su letra a un segundo servicio (PaxSenix), que la da tal cual la tiene Apple,
+  muchas veces por sílabas. Probado con «Midnight Sun»: las 42 líneas idénticas a las de Apple.
 - **Fondo de la letra:** la portada de la canción muy desenfocada, a pantalla completa, con sus
   colores vivos (medido: igual de luminoso y de saturado que el de Apple; antes era casi negro) y
   moviéndose muy despacio. Con «Reducir movimiento» se queda quieto. Solo si en Ajustes el fondo
