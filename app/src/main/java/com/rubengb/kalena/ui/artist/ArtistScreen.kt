@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import com.rubengb.kalena.data.sync.LibraryEvent
 import com.rubengb.kalena.data.sync.SyncManager
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.PlaybackContext
+import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.player.PlayerConnection
 import com.rubengb.kalena.ui.components.AlbumCard
 import com.rubengb.kalena.ui.components.ArtistCard
@@ -49,6 +51,8 @@ import com.rubengb.kalena.ui.components.ShuffleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.foundation.layout.size
+import com.rubengb.kalena.ui.components.SongActionsSheet
+import com.rubengb.kalena.ui.components.SongRow
 import com.rubengb.kalena.ui.components.loadInto
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
@@ -103,8 +107,12 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
     val messenger = LocalMessenger.current
     val vm: ArtistViewModel = viewModel(key = "artist_$artistId") { ArtistViewModel(container.library, container.player, container.sync, artistId) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val player by container.player.state.collectAsStateWithLifecycle()
+    val favorites by container.favorites.overrides.collectAsStateWithLifecycle()
     val toggleFavorite = rememberFavoriteToggler()
+    var sheetSong by remember { mutableStateOf<Song?>(null) }
     var showFullBio by remember { mutableStateOf(false) }
+    sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
 
     val detail = state.data
     when {
@@ -183,6 +191,27 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     ) {
                         PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                         ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                    }
+                }
+                if (detail.topSongs.isNotEmpty()) {
+                    // Always «Canciones», with no line under it (Rubén, 13-oct).
+                    item(key = "top_header") { SectionHeader("Canciones") }
+                    itemsIndexed(detail.topSongs, key = { _, s -> "top_" + s.id }) { index, song ->
+                        val fav = favorites[song.id] ?: song.isFavorite
+                        SongRow(
+                            song = song,
+                            onClick = {
+                                container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
+                            },
+                            onMore = { sheetSong = song },
+                            isCurrent = player.current?.id == song.id,
+                            isPlaying = player.isPlaying,
+                            isFavorite = fav,
+                            subtitle = song.album ?: song.artistLine,
+                            onQueue = { container.player.addToQueue(listOf(song)) },
+                            onToggleFavorite = { toggleFavorite(song.id, fav) },
+                            background = if (apple) page else Sonora.colors.background,
+                        )
                     }
                 }
                 if (detail.albums.isNotEmpty()) {
