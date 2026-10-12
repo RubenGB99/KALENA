@@ -1,6 +1,8 @@
 package com.rubengb.kalena.ui.artist
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -141,8 +143,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val apple = settings.appleLooks
             val page = pageTone(look?.header?.bgColor ?: look?.photo?.bgColor, colors.dominant)
             val meta = listOfNotNull(
-                detail.albums.size.takeIf { it > 0 }?.let { "$it álbumes" },
-                detail.singlesAndEps.size.takeIf { it > 0 }?.let { "$it singles y EPs" },
+                detail.albums.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "álbum", "álbumes") },
+                detail.singlesAndEps.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "single o EP", "singles y EPs") },
             ).joinToString(" · ")
             LazyColumn(
                 Modifier.fillMaxSize().then(if (apple) Modifier.background(page) else Modifier),
@@ -194,29 +196,45 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     }
                 }
                 if (detail.topSongs.isNotEmpty()) {
-                    val anyPlays = detail.topSongs.any { it.playCount > 0 }
-                    item(key = "top_header") {
-                        SectionHeader(
-                            if (anyPlays) "Tus más escuchadas" else "Canciones",
-                            subtitle = if (anyPlays) "Según tus reproducciones en Jellyfin" else null,
-                        )
-                    }
-                    itemsIndexed(detail.topSongs, key = { _, s -> "top_" + s.id }) { index, song ->
-                        val fav = favorites[song.id] ?: song.isFavorite
-                        SongRow(
-                            song = song,
-                            onClick = {
-                                container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
-                            },
-                            onMore = { sheetSong = song },
-                            isCurrent = player.current?.id == song.id,
-                            isPlaying = player.isPlaying,
-                            isFavorite = fav,
-                            subtitle = song.album ?: song.artistLine,
-                            onQueue = { container.player.addToQueue(listOf(song)) },
-                            onToggleFavorite = { toggleFavorite(song.id, fav) },
-                            background = if (apple) page else Sonora.colors.background,
-                        )
+                    // Always «Canciones», with no line under it (Rubén, 13-oct).
+                    item(key = "top_header") { SectionHeader("Canciones") }
+                    // Columns of four, side by side: swipe right to left for the next four (as in
+                    // Apple Music, Rubén 13-oct). The next column peeks in at the edge.
+                    item(key = "top_songs") {
+                        val pages = detail.topSongs.chunked(SONGS_PER_COLUMN)
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val columnWidth = if (pages.size > 1) maxWidth - NEXT_COLUMN_PEEK else maxWidth
+                            val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
+                            androidx.compose.foundation.lazy.LazyRow(
+                                state = rowState,
+                                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(rowState),
+                            ) {
+                                itemsIndexed(pages, key = { p, _ -> "top_page_$p" }) { p, column ->
+                                    Column(Modifier.width(columnWidth)) {
+                                        column.forEachIndexed { i, song ->
+                                            val index = p * SONGS_PER_COLUMN + i
+                                            val fav = favorites[song.id] ?: song.isFavorite
+                                            // No swipe actions here: a sideways swipe moves the columns
+                                            // (queue and favourite stay in «⋮» and the long press).
+                                            SongRow(
+                                                song = song,
+                                                onClick = {
+                                                    container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
+                                                },
+                                                onMore = { sheetSong = song },
+                                                isCurrent = player.current?.id == song.id,
+                                                isPlaying = player.isPlaying,
+                                                isFavorite = fav,
+                                                // «Artist · year» under each title, rows a little denser (Apple Music).
+                                                subtitle = listOfNotNull(song.artistLine.ifBlank { null }, song.year?.toString()).joinToString(" · "),
+                                                compact = true,
+                                                background = if (apple) page else Sonora.colors.background,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 if (detail.albums.isNotEmpty()) {
@@ -265,7 +283,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 if (detail.similar.isNotEmpty()) {
                     item(key = "similar") {
                         Column {
-                            SectionHeader("Artistas similares", subtitle = "Según Jellyfin")
+                            SectionHeader("Artistas similares")
                             Carousel(detail.similar, key = { it.id }) { ArtistCard(it, onClick = { navigator.openArtist(it.id) }) }
                         }
                     }
@@ -274,3 +292,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
         }
     }
 }
+
+/** Songs in each column of «Canciones»; the next column is reached by swiping. */
+private const val SONGS_PER_COLUMN = 4
+
+/** How much of the next column of songs shows at the right edge. */
+private val NEXT_COLUMN_PEEK = 56.dp

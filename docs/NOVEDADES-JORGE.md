@@ -6,6 +6,32 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.24.0 — Portadas animadas a pantalla completa y «Ir al artista / Ir al álbum»
+Rubén grabó cómo lo hace Apple Music:
+- **Portada animada a pantalla completa:** en el reproductor del Móvil (en vertical), si la
+  portada de la canción se mueve, ocupa toda la pantalla detrás del título y los controles, con
+  una sombra suave arriba y abajo para que se lean. Se puede tocar (va al álbum) y deslizar para
+  cambiar de canción como siempre. Con la letra o la cola abiertas, todo sigue igual. Si la
+  portada es cuadrada, se recorta por los lados para llenar la pantalla. Sin «Portadas animadas»
+  o con «Reducir movimiento», nada cambia.
+- **Tocar el título de la canción** (en el reproductor o arriba de la letra) abre un menú con
+  «Ir al artista» (uno por artista, con su foto) e «Ir al álbum» (con su portada).
+- **Coros de la letra como en Apple Music** (Rubén comparó los dos con la misma canción): ya no
+  llevan paréntesis («Mi próximo error» en lugar de «(Mi próximo error)»), son algo más pequeños
+  (un 65 % de la línea), menos gruesos y van un poco más separados de la línea que acompañan. Siguen
+  saliendo solo mientras se canta su línea y se iluminan con la voz, pero más discretos: al
+  iluminarse se quedan en un blanco suave a medio camino (medido en Apple: apagados al 28 % y
+  encendidos al 47 %, frente al 100 % de la línea); y al llegar su línea primero se abre el hueco y después aparecen,
+  como en Apple. Para el grosor se añade Inter SemiBold (misma familia y licencia que Inter).
+- **Página de artista** (Rubén): la sección de canciones se llama siempre «Canciones», sin
+  «Según tus reproducciones en Jellyfin» debajo, y «Artistas similares» ya no lleva «Según
+  Jellyfin». Las 20 canciones más escuchadas van en columnas de 4 (filas algo más juntas, con
+  «artista · año» debajo): al deslizar de derecha a izquierda salen las 4
+  siguientes, y la siguiente columna asoma por el borde (como en Apple Music). Ahí no se puede
+  deslizar una canción para ponerla en cola o en favoritos: está en «⋮» o manteniendo pulsado.
+  La foto de arriba se queda como estaba. Y con un solo álbum pone «1 álbum», no
+  «1 álbumes» (lo mismo con «1 single o EP»).
+
 ### 2.23.1 — Letras sin corte a la izquierda
 - En el vídeo de Rubén, al iluminarse «faster» la «f» y su brillo salían cortados en recto por la
   izquierda, como contra una pared. Era la capa que difumina la línea de arriba: recortaba todo lo

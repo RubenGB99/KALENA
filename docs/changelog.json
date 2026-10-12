@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "2.24.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reproductor (Móvil, en vertical): si la portada de la canción es animada, se ve a pantalla completa detrás del título y los controles, como en Apple Music. Con la letra o la cola abiertas, como siempre. Se puede tocar y deslizar igual que la portada normal"
+        },
+        {
+          "type": "mejora",
+          "text": "Reproductor: al tocar el título de la canción (también arriba de la letra) sale un menú con «Ir al artista» e «Ir al álbum», con sus fotos, como en Apple Music"
+        },
+        {
+          "type": "mejora",
+          "text": "Página de artista: la sección de canciones se llama siempre «Canciones» (antes «Tus más escuchadas» con «Según tus reproducciones en Jellyfin» debajo) y «Artistas similares» va sin el texto «Según Jellyfin». Las 20 canciones más escuchadas van en columnas de 4 que se deslizan de derecha a izquierda, con «artista · año» debajo, como en Apple Music"
+        },
+        {
+          "type": "arreglo",
+          "text": "Página de artista: con un solo álbum pone «1 álbum» (no «1 álbumes»), y con un solo single, «1 single o EP»"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: los coros como en Apple Music: sin paréntesis («Mi próximo error» en lugar de «(Mi próximo error)»), menos gruesos y más discretos (también al iluminarse), más separados de su línea, y al llegar su línea primero se abre el hueco y luego aparecen"
+        }
+      ]
+    },
+    {
       "version": "2.23.1",
       "date": "2026-10-13",
       "changes": [

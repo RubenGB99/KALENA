@@ -39,6 +39,17 @@ import com.rubengb.kalena.ui.theme.ArtworkColors
 import com.rubengb.kalena.ui.theme.Sonora
 import java.io.File
 
+/**
+ * The original file of [ref] when the picture uploaded to Jellyfin is animated and covers may move
+ * («Portadas animadas» on, no «Reducir movimiento», Android 9+); null otherwise or until known.
+ */
+@Composable
+fun rememberAnimatedCoverUrl(ref: ArtworkRef?): String? {
+    if (ref == null || Sonora.visual.reduceMotion || !Sonora.visual.animatedCovers || Build.VERSION.SDK_INT < 28) return null
+    val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.animatedCovers
+    return androidx.compose.runtime.produceState<String?>(null, ref) { value = covers.animatedUrl(ref) }.value
+}
+
 /** Requested sizes are bucketed so the same image is cached once per bucket. */
 enum class ArtSize(val px: Int) { SMALL(160), MEDIUM(400), LARGE(800), XL(1200) }
 
@@ -71,10 +82,7 @@ fun Artwork(
 ) {
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
-    val animatedUrl = if (animate && !reduceMotion && Sonora.visual.animatedCovers && ref != null && localPath == null && Build.VERSION.SDK_INT >= 28) {
-        val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.animatedCovers
-        androidx.compose.runtime.produceState<String?>(null, ref) { value = covers.animatedUrl(ref) }.value
-    } else null
+    val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
     val data: Any? = animatedUrl
         ?: localPath?.let { File(it.substringBefore('?')) }
         ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) }

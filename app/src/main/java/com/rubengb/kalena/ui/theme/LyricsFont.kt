@@ -29,7 +29,7 @@ private val InterDisplay = FontFamily(
     Font(R.font.inter_display_bold, FontWeight.Bold),
     Font(R.font.inter_display_extrabold, FontWeight.ExtraBold),
 )
-private val InterText = FontFamily(Font(R.font.inter_bold, FontWeight.Bold))
+private val InterText = FontFamily(Font(R.font.inter_semibold, FontWeight.SemiBold), Font(R.font.inter_bold, FontWeight.Bold))
 
 val LocalLyricsFamilies = staticCompositionLocalOf { LyricsFamilies(InterDisplay, InterText, displayImported = false, textImported = false) }
 
@@ -41,14 +41,15 @@ fun lyricsFamiliesFor(fonts: LyricsFonts): LyricsFamilies = LyricsFamilies(
     textImported = fonts.small != null,
 )
 
-private fun fileFamily(file: File) = FontFamily(Font(file, FontWeight.Bold), Font(file, FontWeight.ExtraBold))
+private fun fileFamily(file: File) = FontFamily(Font(file, FontWeight.SemiBold), Font(file, FontWeight.Bold), Font(file, FontWeight.ExtraBold))
 
 /** From this size on the big font is used (as San Francisco does with its two cuts). */
 private val DISPLAY_FROM = 20.sp
 
 /**
  * [style] in the lyrics' font: the big one (ExtraBold or Bold) when big, the small one (Bold) when
- * small or when it is [secondary] text (the background vocals, small next to their line).
+ * small or when it is [secondary] text (the background vocals, small next to their line; SemiBold
+ * when asked for, as Apple Music draws them).
  */
 @Composable
 @ReadOnlyComposable
@@ -65,6 +66,7 @@ fun lyricsStyle(style: TextStyle, families: LyricsFamilies, secondary: Boolean =
             fontSynthesis = FontSynthesis.None,
         )
     } else {
-        style.copy(fontFamily = families.text, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None)
+        val weight = if (secondary && style.fontWeight == FontWeight.SemiBold) FontWeight.SemiBold else FontWeight.Bold
+        style.copy(fontFamily = families.text, fontWeight = weight, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None)
     }
 }

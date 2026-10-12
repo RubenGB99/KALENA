@@ -389,7 +389,7 @@ class LibraryRepository(
             coroutineScope {
                 val artist = async { artistItem(artistId) }
                 val top = async {
-                    api.items(songQuery().artistIds(artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(10).build()).items
+                    api.items(songQuery().artistIds(artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(TOP_SONGS).build()).items
                 }
                 val own = async {
                     api.items(
@@ -735,3 +735,6 @@ internal suspend fun openableArtist(
             }
         } ?: throw e
 }
+
+/** Songs in an artist's «Canciones»: five columns of four (as in Apple Music). */
+private const val TOP_SONGS = 20
