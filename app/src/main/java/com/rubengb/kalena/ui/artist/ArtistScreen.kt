@@ -225,7 +225,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                                 isCurrent = player.current?.id == song.id,
                                                 isPlaying = player.isPlaying,
                                                 isFavorite = fav,
-                                                subtitle = song.album ?: song.artistLine,
+                                                // «Artist · year» under each title, rows a little denser (Apple Music).
+                                                subtitle = listOfNotNull(song.artistLine.ifBlank { null }, song.year?.toString()).joinToString(" · "),
+                                                compact = true,
                                                 background = if (apple) page else Sonora.colors.background,
                                             )
                                         }
@@ -295,4 +297,4 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
 private const val SONGS_PER_COLUMN = 4
 
 /** How much of the next column of songs shows at the right edge. */
-private val NEXT_COLUMN_PEEK = 32.dp
+private val NEXT_COLUMN_PEEK = 56.dp

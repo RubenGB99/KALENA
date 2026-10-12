@@ -14,7 +14,7 @@
         },
         {
           "type": "mejora",
-          "text": "Página de artista: la sección de canciones se llama siempre «Canciones» (antes «Tus más escuchadas» con «Según tus reproducciones en Jellyfin» debajo) y «Artistas similares» va sin el texto «Según Jellyfin». Las canciones van en columnas de 4 que se deslizan de derecha a izquierda, como en Apple Music"
+          "text": "Página de artista: la sección de canciones se llama siempre «Canciones» (antes «Tus más escuchadas» con «Según tus reproducciones en Jellyfin» debajo) y «Artistas similares» va sin el texto «Según Jellyfin». Las 20 canciones más escuchadas van en columnas de 4 que se deslizan de derecha a izquierda, con «artista · año» debajo, como en Apple Music"
         },
         {
           "type": "arreglo",

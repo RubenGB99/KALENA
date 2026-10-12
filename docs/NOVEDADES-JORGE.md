@@ -18,7 +18,8 @@ Rubén grabó cómo lo hace Apple Music:
   «Ir al artista» (uno por artista, con su foto) e «Ir al álbum» (con su portada).
 - **Página de artista** (Rubén): la sección de canciones se llama siempre «Canciones», sin
   «Según tus reproducciones en Jellyfin» debajo, y «Artistas similares» ya no lleva «Según
-  Jellyfin». Las canciones van en columnas de 4: al deslizar de derecha a izquierda salen las 4
+  Jellyfin». Las 20 canciones más escuchadas van en columnas de 4 (filas algo más juntas, con
+  «artista · año» debajo): al deslizar de derecha a izquierda salen las 4
   siguientes, y la siguiente columna asoma por el borde (como en Apple Music). Ahí no se puede
   deslizar una canción para ponerla en cola o en favoritos: está en «⋮» o manteniendo pulsado.
   La foto de arriba se queda como estaba. Y con un solo álbum pone «1 álbum», no
