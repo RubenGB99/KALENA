@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.24.2 — El color de debajo de la portada a pantalla completa
+- En la 2.24.1 todas las portadas animadas se fundían en negro por abajo. Rubén grabó cuatro
+  canciones en Apple Music y ahí se ve la regla: debajo va **el color del borde de abajo de la
+  propia portada**, que la continúa (azul bajo el suelo azul de «Superestrella», casi negro bajo la
+  hierba oscura de «Midnight Sun», verde azulado bajo el mar de «Houdini», rosa en «Sapphire»).
+  Kalena mira ahora la franja de abajo de cada portada (solo la parte que se ve) y usa su color
+  medio; si fuera muy claro (blanco), lo oscurece lo justo para que se lea el texto blanco.
+
 ### 2.24.1 — Portada animada a pantalla completa, bien hecha
 Rubén comparó Kalena con Apple Music con la misma canción:
 - **Demasiado zoom:** la portada cuadrada se estiraba hasta llenar todo el alto de la pantalla, y

@@ -135,3 +135,74 @@ fun logoTintOf(vibrant: Color): Color {
     hsl[2] = 0.68f
     return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
 }
+
+private val edgeCache = LruCache<String, Color>(120)
+
+/**
+ * The colour of the lower edge of a cover (its bottom rows, where it is cropped to fill the
+ * player): the full-screen animated cover melts into it and it fills the player below, as in
+ * Apple Music (Rubén's recordings of 13-oct: blue under a blue floor, near black under dark
+ * grass, teal under the sea, pink under pink). Null until known.
+ */
+@Composable
+fun rememberBottomEdgeColor(ref: ArtworkRef?, centreShare: Float = 1f): Color? {
+    val context = LocalContext.current
+    val key = ref?.let { "${it.itemId}:${it.tag}:${it.type}:$centreShare" }
+    var color by remember(key) { mutableStateOf(key?.let { edgeCache.get(it) }) }
+    LaunchedEffect(key) {
+        if (ref == null || key == null || edgeCache.get(key) != null) return@LaunchedEffect
+        val request = ImageRequest.Builder(context)
+            .data(JellyfinUrls.image(ref.itemId, ref.tag, 160, ref.type))
+            .size(160)
+            .allowHardware(false)
+            .build()
+        val bitmap = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return@LaunchedEffect
+        val edge = withContext(Dispatchers.Default) { bottomEdge(bitmap, centreShare) }
+        edgeCache.put(key, edge)
+        color = edge
+    }
+    return color
+}
+
+/**
+ * Average colour of the bottom [EDGE_ROWS] share of [bitmap], over its centre [centreShare] of the
+ * width (the part that shows), kept dark enough for white text on it.
+ */
+internal fun bottomEdge(bitmap: Bitmap, centreShare: Float): Color {
+    val w = bitmap.width
+    val h = bitmap.height
+    val x0 = ((1f - centreShare.coerceIn(0.1f, 1f)) / 2f * w).toInt().coerceIn(0, w - 1)
+    val x1 = (w - x0).coerceAtLeast(x0 + 1)
+    val y0 = (h * (1f - EDGE_ROWS)).toInt().coerceIn(0, h - 1)
+    var r = 0L
+    var g = 0L
+    var b = 0L
+    var n = 0L
+    for (y in y0 until h) for (x in x0 until x1) {
+        val c = bitmap.getPixel(x, y)
+        r += (c shr 16) and 0xFF
+        g += (c shr 8) and 0xFF
+        b += c and 0xFF
+        n++
+    }
+    if (n == 0L) return Color.Black
+    return readableUnderWhite(Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt()))
+}
+
+/** [color], darkened just enough for white text to read on it (a very light edge, e.g. white). */
+internal fun readableUnderWhite(color: Color): Color {
+    var c = color
+    var step = 0
+    while (c.luminance() > MAX_EDGE_LUMINANCE && step < 20) {
+        c = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.08f)
+        step++
+    }
+    return c
+}
+
+/** The bottom 6 % of the cover gives the edge colour. */
+private const val EDGE_ROWS = 0.06f
+
+/** White text needs about 3:1 against the background: luminance at most ~0.3. */
+private const val MAX_EDGE_LUMINANCE = 0.3f
+

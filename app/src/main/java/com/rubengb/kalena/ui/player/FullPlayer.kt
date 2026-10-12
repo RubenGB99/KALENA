@@ -243,10 +243,14 @@ fun FullPlayer(
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "fullCover",
         ) {
-            // Under it, the cover's darkest tone, almost black (Apple Music: the controls on near black).
+            // Under it, the colour of the cover's own lower edge, continuing it downwards (Apple
+            // Music: blue under a blue floor, near black under dark grass, pink under pink). Only
+            // the centre of the cover's width shows, so only that part counts.
+            val edge = com.rubengb.kalena.ui.theme.rememberBottomEdgeColor(song.artwork, centreShare = 1f / FULL_COVER_RATIO)
+            val base by androidx.compose.animation.animateColorAsState(edge ?: colors.dark, tween(600), label = "coverEdge")
             FullScreenCover(
                 song,
-                base = androidx.compose.ui.graphics.lerp(colors.dark, Color.Black, 0.75f),
+                base = base,
                 modifier = Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
             )
         }

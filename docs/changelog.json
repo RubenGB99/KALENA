@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.24.2",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Portada animada a pantalla completa: debajo ya no es siempre negro. Como en Apple Music, la portada se funde con el color de su propio borde de abajo y ese color sigue hasta el final de la pantalla (azul, verde, rosa… o casi negro si la portada acaba en oscuro)"
+        }
+      ]
+    },
+    {
       "version": "2.24.1",
       "date": "2026-10-13",
       "changes": [
