@@ -181,7 +181,9 @@ fun FullPlayer(
     var showDevices by remember { mutableStateOf(false) }
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
-    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
+    var showTimer by remember { mutableStateOf(false) }
+    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true })
+    if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
 
     // Swipe down: the player shrinks back into the mini-player while the finger moves
     // (the panel, the travelling cover and the cross-fade all follow [PlayerMorph.progress]).
@@ -826,7 +828,9 @@ fun PlayerSidePanel(
     }
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
-    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
+    var showTimer by remember { mutableStateOf(false) }
+    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true })
+    if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
 
     val morph = LocalPlayerMorph.current
     val density = LocalDensity.current

@@ -236,6 +236,9 @@ class AppContainer(private val app: Application) {
         }
     }
 
+    /** «Temporizador de apagado»: one timer for the phone's player and the watch. */
+    val sleepTimer by lazy { com.rubengb.kalena.player.SleepTimer(player, appScope) }
+
     /** Kalena Connect between the user's devices (control another one, move the music). */
     val connect = com.rubengb.kalena.connect.KalenaConnect(
         app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), api, sessionManager, identity, library, player, sync, users, settings,
