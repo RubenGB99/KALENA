@@ -95,6 +95,18 @@ def main():
                 _, _, r4, _ = jf("/Items", userId=u["Id"], artistIds=aid, includeItemTypes="Audio", recursive="true")
                 _, _, r5, _ = jf("/Items", userId=u["Id"], albumArtistIds=aid, includeItemTypes="MusicAlbum", recursive="true")
                 _, _, r6, _ = jf("/Items", userId=u["Id"], searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true")
+                _, _, r7, _ = jf("/Items", userId=u["Id"], ids=aid)
+                _, _, r8, _ = jf("/Items", userId=u["Id"], artistIds=aid, includeItemTypes="Audio", recursive="true", limit="1")
+                song = ((r8 or {}).get("Items") or [{}])[0]
+                in_song = aid in [x.get("Id") for x in (song.get("ArtistItems") or [])]
+                in_song_album = aid in [x.get("Id") for x in (song.get("AlbumArtists") or [])]
+                other_ids = [x.get("Id") for x in (song.get("ArtistItems") or []) + (song.get("AlbumArtists") or [])
+                             if normalized(x.get("Name")) == normalized(name)]
+                _, _, r9, _ = jf(f"/Artists/{urllib.parse.quote(name)}", userId=u["Id"])
+                by_name = (r9 or {}).get("Id")
+                print(f"  - usuario {un}: por ids {len((r7 or {}).get('Items', []))}; su canción la nombra con esta ficha: "
+                      f"{in_song}/{in_song_album}; con otra ficha del mismo nombre: {any(i != aid for i in other_ids)}; "
+                      f"/Artists/nombre: {'esta' if by_name == aid else ('otra' if by_name else 'nada')}")
                 print(f"  - usuario {un}: ficha HTTP {st}; sus canciones {len((r4 or {}).get('Items', []))}; "
                       f"álbumes propios {len((r5 or {}).get('Items', []))}; la búsqueda le da {len((r6 or {}).get('Items', []))} fichas")
             _, _, songs_all, _ = jf("/Items", artistIds=aid, includeItemTypes="Audio", recursive="true", Fields="ParentId,Path")
