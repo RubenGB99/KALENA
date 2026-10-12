@@ -280,7 +280,7 @@ private fun SyncedLyrics(
                 if (lyrics.sync == LyricsSync.NONE) {
                     Text(
                         line.text,
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = (20 * textScale).sp, lineHeight = (28 * textScale).sp),
+                        style = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleLarge.copy(fontSize = (20 * textScale).sp, lineHeight = (28 * textScale).sp)),
                         color = Color.White.copy(alpha = 0.9f),
                         modifier = Modifier.padding(vertical = 2.dp),
                     )
@@ -425,7 +425,7 @@ private fun SyncedLine(
             .then(if (blur > 0.05f) Modifier.blur(blur.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
             .padding(vertical = 16.dp),
     ) {
-        val lineStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold)
+        val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold))
         if (!karaokeWords.isNullOrEmpty()) {
             // Karaoke: the line lights up word by word with the voice.
             KaraokeText(
@@ -456,7 +456,7 @@ private fun SyncedLine(
                 exit = androidx.compose.animation.shrinkVertically(tween(if (reduceMotion) 0 else 300)) + androidx.compose.animation.fadeOut(tween(if (reduceMotion) 0 else 300)),
                 label = "backgroundVocals",
             ) {
-                val backStyle = MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * 0.68f, lineHeight = fontSize * 0.9f, fontWeight = FontWeight.Bold)
+                val backStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * 0.68f, lineHeight = fontSize * 0.9f, fontWeight = FontWeight.Bold))
                 if (!backgroundWords.isNullOrEmpty()) {
                     KaraokeText(
                         text = back.text,
@@ -573,7 +573,7 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
         label = "lyricsPreview",
     ) { (shown, i, gap) ->
         val line = shown.lines.getOrNull(i)?.text.orEmpty()
-        val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+        val style = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         if (gap != null) {
             InterludeDots(
                 gap = gap,

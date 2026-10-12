@@ -11,6 +11,10 @@
         {
           "type": "mejora",
           "text": "Letras: la línea que se canta queda arriba, con la anterior desvaneciéndose debajo de la cabecera; cada línea más lejos está más apagada y, desde la tercera, un poco desenfocada; si una nota larga sigue sonando cuando empieza la línea siguiente, las dos quedan encendidas y la letra espera a que termine. Al mover la letra con el dedo, todas se ven igual y a los 4 segundos vuelve sola a la que se canta"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras con la fuente más parecida a la de Apple Music (Inter): su versión para textos grandes en la letra completa y su versión para textos pequeños en la vista previa bajo la portada y en los coros"
         }
       ]
     },

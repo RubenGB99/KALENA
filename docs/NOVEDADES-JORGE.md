@@ -24,6 +24,11 @@ versión y lo que cambia, sin detalles técnicos.
 - **Leer por tu cuenta:** al mover la letra con el dedo todas las líneas se ven igual y nítidas; a
   los 4 segundos vuelve sola a la que se canta. (Antes, el propio desplazamiento automático
   contaba como si lo hubieras movido tú y a veces se saltaba una línea.)
+- **Fuente de las letras:** la más parecida a la de Apple Music (San Francisco no se puede
+  meter en una app de Android): Inter, con licencia libre. Como San Francisco, tiene una versión
+  para textos grandes (la letra completa, en ExtraBold, igual de ancha y alta que la de Apple) y
+  otra para textos pequeños (la vista previa bajo la portada y los coros). Solo en las letras: el
+  resto de Kalena sigue con su fuente.
 - Con «Reducir movimiento», nada se mueve.
 
 ### 2.19.0 — Lo que pediste el 12 de octubre (y el reloj 1.1.0)
