@@ -29,6 +29,9 @@ versión y lo que cambia, sin detalles técnicos.
   para textos grandes (la letra completa, en ExtraBold, igual de ancha y alta que la de Apple) y
   otra para textos pequeños (la vista previa bajo la portada y los coros). Solo en las letras: el
   resto de Kalena sigue con su fuente.
+- **Tu propia fuente para las letras:** Ajustes → Letras → «Fuente de las letras». Un archivo
+  .ttf u .otf del móvil para la letra grande y otro para la pequeña, con una muestra de cada una.
+  Se quedan solo en ese móvil; «Quitar» vuelve a Inter.
 - Con «Reducir movimiento», nada se mueve.
 
 ### 2.19.0 — Lo que pediste el 12 de octubre (y el reloj 1.1.0)

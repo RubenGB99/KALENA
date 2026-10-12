@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -8,35 +11,57 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.R
+import com.rubengb.kalena.data.fonts.LyricsFonts
+import java.io.File
 
 /**
  * The lyrics' font (2.20.0, Rubén: like Apple Music, «for the small letters and the big ones»).
- * Apple writes lyrics in San Francisco, which cannot be shipped in an Android app; Inter (SIL Open
- * Font License, docs/licencias/Inter-OFL.txt) is the free font closest to it and, like it, comes
- * in two cuts: "Display" for big text and "Text" for small text. Measured on Rubén's recordings:
- * Apple's big lyrics match Inter Display ExtraBold in width and cap height, with no extra spacing.
+ * Apple writes lyrics in San Francisco, which cannot be shipped in an Android app; Kalena comes
+ * with Inter (SIL Open Font License, docs/licencias/Inter-OFL.txt), the free font closest to it,
+ * which like it has two cuts: "Display" for big text and "Text" for small text. Measured on
+ * Rubén's recordings: Apple's big lyrics match Inter Display ExtraBold in width and cap height,
+ * with no extra spacing. In Ajustes → Letras each cut can be replaced by a font file from the
+ * device (it stays on the device).
  */
-private val LyricsDisplay = FontFamily(
+class LyricsFamilies(val display: FontFamily, val text: FontFamily, val displayImported: Boolean, val textImported: Boolean)
+
+private val InterDisplay = FontFamily(
     Font(R.font.inter_display_bold, FontWeight.Bold),
     Font(R.font.inter_display_extrabold, FontWeight.ExtraBold),
 )
-private val LyricsText = FontFamily(Font(R.font.inter_bold, FontWeight.Bold))
+private val InterText = FontFamily(Font(R.font.inter_bold, FontWeight.Bold))
 
-/** From this size on the big cut is used (as San Francisco does). */
+val LocalLyricsFamilies = staticCompositionLocalOf { LyricsFamilies(InterDisplay, InterText, displayImported = false, textImported = false) }
+
+/** The families for the user's lyrics fonts: a file serves every weight (it is drawn as it is). */
+fun lyricsFamiliesFor(fonts: LyricsFonts): LyricsFamilies = LyricsFamilies(
+    display = fonts.big?.let { fileFamily(it.file) } ?: InterDisplay,
+    text = fonts.small?.let { fileFamily(it.file) } ?: InterText,
+    displayImported = fonts.big != null,
+    textImported = fonts.small != null,
+)
+
+private fun fileFamily(file: File) = FontFamily(Font(file, FontWeight.Bold), Font(file, FontWeight.ExtraBold))
+
+/** From this size on the big font is used (as San Francisco does with its two cuts). */
 private val DISPLAY_FROM = 20.sp
 
-/** [style] in the lyrics' font: Display (ExtraBold or Bold) when big, Text (Bold) when small. */
-fun lyricsStyle(style: TextStyle): TextStyle {
+/** [style] in the lyrics' font: the big one (ExtraBold or Bold) when big, the small one (Bold) when small. */
+@Composable
+@ReadOnlyComposable
+fun lyricsStyle(style: TextStyle): TextStyle = lyricsStyle(style, LocalLyricsFamilies.current)
+
+fun lyricsStyle(style: TextStyle, families: LyricsFamilies): TextStyle {
     val size = style.fontSize
     val big = size.type == TextUnitType.Sp && size.value >= DISPLAY_FROM.value
     return if (big) {
         style.copy(
-            fontFamily = LyricsDisplay,
+            fontFamily = families.display,
             fontWeight = if ((style.fontWeight ?: FontWeight.Bold) >= FontWeight.ExtraBold) FontWeight.ExtraBold else FontWeight.Bold,
             letterSpacing = 0.sp,
             fontSynthesis = FontSynthesis.None,
         )
     } else {
-        style.copy(fontFamily = LyricsText, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None)
+        style.copy(fontFamily = families.text, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None)
     }
 }

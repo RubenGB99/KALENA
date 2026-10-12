@@ -60,6 +60,7 @@ class AppContainer(private val app: Application) {
     val identity = DeviceIdentity(app)
     val settings = SettingsRepository(app, appScope, json)
     val fonts = com.rubengb.kalena.data.fonts.FontStore(app)
+    val lyricsFonts = com.rubengb.kalena.data.fonts.LyricsFontStore(app)
     val networkMonitor = NetworkMonitor(app)
 
     /** Client without our interceptors: used for probing endpoints, login and external services. */
