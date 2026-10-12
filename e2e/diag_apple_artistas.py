@@ -59,15 +59,15 @@ def without_extras(s):
 
 
 def main():
-    users = jf("/Users")
-    admin = next((u for u in users if (u.get("Policy") or {}).get("IsAdministrator")), users[0])
-    uid = admin["Id"]
+    counts = jf("/Items/Counts")
+    print(f"Recuento del servidor: canciones={counts.get('SongCount')}, artistas={counts.get('ArtistCount')}")
+    # Sin usuario: con la clave de API se ve toda la biblioteca (como en diag_artistas.py).
     for n, name in enumerate(ARTISTAS, 1):
         print(f"\n## Artista {n}")
         ways = {
-            "Artists": lambda: jf("/Artists", searchTerm=name, userId=uid, Limit="20"),
-            "AlbumArtists": lambda: jf("/Artists/AlbumArtists", searchTerm=name, userId=uid, Limit="20"),
-            "Items": lambda: jf("/Items", searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true", userId=uid, Limit="20"),
+            "Artists": lambda: jf("/Artists", searchTerm=name, Limit="20"),
+            "AlbumArtists": lambda: jf("/Artists/AlbumArtists", searchTerm=name, Limit="20"),
+            "Items": lambda: jf("/Items", searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true", Limit="20"),
         }
         found = []
         for way, call in ways.items():
@@ -84,9 +84,9 @@ def main():
         art = exact[0]
         names_differ = normalized(art.get("Name")) != normalized(name) or art.get("Name") != name
         print(f"- el nombre en Jellyfin se escribe distinto (mayúsculas/acentos): {names_differ}")
-        albums = jf("/Items", userId=uid, AlbumArtistIds=art["Id"], IncludeItemTypes="MusicAlbum", Recursive="true",
+        albums = jf("/Items", AlbumArtistIds=art["Id"], IncludeItemTypes="MusicAlbum", Recursive="true",
                     Limit="300").get("Items", [])
-        songs = jf("/Items", userId=uid, ArtistIds=art["Id"], IncludeItemTypes="Audio", Recursive="true",
+        songs = jf("/Items", ArtistIds=art["Id"], IncludeItemTypes="Audio", Recursive="true",
                    SortBy="PlayCount,SortName", SortOrder="Descending", Limit="10").get("Items", [])
         print(f"- álbumes propios en Jellyfin: {len(albums)}; canciones más escuchadas: {len(songs)}")
         album_titles = [a.get("Name") for a in albums]
