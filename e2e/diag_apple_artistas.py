@@ -66,13 +66,16 @@ def main():
             best, uid = n, u["Id"]
     print(f"Usuarios: {len(users)}; el que más ve: {best} canciones")
 
-    for u in users:
+    for un, u in enumerate(users, 1):
         pol = u.get("Policy") or {}
-        print(f"- usuario: admin={pol.get('IsAdministrator')}, todas las carpetas={pol.get('EnableAllFolders')}, "
+        print(f"- usuario {un}: admin={pol.get('IsAdministrator')}, todas las carpetas={pol.get('EnableAllFolders')}, "
               f"carpetas permitidas={len(pol.get('EnabledFolders') or [])}, edad máxima={pol.get('MaxParentalRating')}, "
               f"etiquetas bloqueadas={len(pol.get('BlockedTags') or [])}, etiquetas permitidas={len(pol.get('AllowedTags') or [])}")
     _, _, folders, _ = jf("/Library/VirtualFolders")
-    print("- bibliotecas: " + ", ".join(f"{(f.get('CollectionType') or 'mixta')} ({len(f.get('Locations') or [])} rutas)" for f in (folders or [])))
+    print("- bibliotecas: " + ", ".join(f"{i}: {(f.get('CollectionType') or 'mixta')}" for i, f in enumerate(folders or [], 1)))
+    for un, u in enumerate(users, 1):
+        allowed = set((u.get("Policy") or {}).get("EnabledFolders") or [])
+        print(f"- usuario {un} puede ver las bibliotecas: {[i for i, f in enumerate(folders or [], 1) if f.get('ItemId') in allowed]}")
 
     for n, name in enumerate(ARTISTAS, 1):
         print(f"\n## Artista {n}")
@@ -82,23 +85,26 @@ def main():
         for k, a in enumerate(items, 1):
             aid = a["Id"]
             _, _, songs_all, _ = jf("/Items", artistIds=aid, includeItemTypes="Audio", recursive="true", Fields="OfficialRating,Tags")
+            a = jf(f"/Items/{aid}", Fields="Path")[2] or a
             all_songs = (songs_all or {}).get("Items", [])
             ratings = sorted({x.get("OfficialRating") or "-" for x in all_songs})
             print(f"- ficha {k}: canciones (sin usuario) {len(all_songs)}; edades de las canciones {ratings}; "
                   f"con etiquetas {sum(1 for x in all_songs if x.get('Tags'))}")
-            show("ficha del artista", jf(f"/Items/{aid}", userId=uid))
-            show("más escuchadas", jf("/Items", userId=uid, includeItemTypes="Audio", recursive="true", fields="DateCreated",
-                                      imageTypeLimit="1", enableImageTypes="Primary,Backdrop", artistIds=aid,
-                                      sortBy="PlayCount,Name", sortOrder="Descending", limit="10"))
-            show("álbumes propios", jf("/Items", userId=uid, albumArtistIds=aid, includeItemTypes="MusicAlbum", recursive="true",
-                                       sortBy="ProductionYear,SortName", sortOrder="Descending",
-                                       fields="ChildCount,CumulativeRunTimeTicks", limit="300",
-                                       imageTypeLimit="1", enableImageTypes="Primary,Backdrop"))
-            show("aparece en", jf("/Items", userId=uid, contributingArtistIds=aid, includeItemTypes="MusicAlbum", recursive="true",
-                                  sortBy="ProductionYear,SortName", sortOrder="Descending", limit="30",
-                                  imageTypeLimit="1", enableImageTypes="Primary,Backdrop"))
-            show("similares", jf(f"/Items/{aid}/Similar", userId=uid, limit="12", imageTypeLimit="1",
-                                 enableImageTypes="Primary,Backdrop"))
+            for un, u in enumerate(users, 1):
+                st, _, _, _ = jf(f"/Items/{aid}", userId=u["Id"])
+                _, _, r4, _ = jf("/Items", userId=u["Id"], artistIds=aid, includeItemTypes="Audio", recursive="true")
+                _, _, r5, _ = jf("/Items", userId=u["Id"], albumArtistIds=aid, includeItemTypes="MusicAlbum", recursive="true")
+                _, _, r6, _ = jf("/Items", userId=u["Id"], searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true")
+                print(f"  - usuario {un}: ficha HTTP {st}; sus canciones {len((r4 or {}).get('Items', []))}; "
+                      f"álbumes propios {len((r5 or {}).get('Items', []))}; la búsqueda le da {len((r6 or {}).get('Items', []))} fichas")
+            _, _, songs_all, _ = jf("/Items", artistIds=aid, includeItemTypes="Audio", recursive="true", Fields="ParentId,Path")
+            libs = {}
+            for x in (songs_all or {}).get("Items", []):
+                path = x.get("Path") or ""
+                hit = next((i for i, f in enumerate(folders or [], 1) if any(path.startswith(l) for l in (f.get("Locations") or []))), 0)
+                libs[hit] = libs.get(hit, 0) + 1
+            print(f"  - sus canciones por biblioteca (número de biblioteca: canciones): {libs}")
+            print(f"  - ficha guardada en: biblioteca {next((i for i, f in enumerate(folders or [], 1) if any((a.get('Path') or '').startswith(l) for l in (f.get('Locations') or []))), 0)} (0 = carpeta general de artistas)")
 
 if __name__ == "__main__":
     main()
