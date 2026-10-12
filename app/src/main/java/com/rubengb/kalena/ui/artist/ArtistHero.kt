@@ -1,6 +1,13 @@
 package com.rubengb.kalena.ui.artist
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,13 +129,17 @@ fun ArtistHero(
             Spacer(Modifier.weight(1f))
             topActions()
         }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+        // The logo in the middle and, under it, shuffle, play and the heart (as Apple Music, 13-oct).
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             ArtistName(artist, look)
             if (!meta.isNullOrBlank()) {
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 6.dp))
+                Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             }
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = actions)
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp), content = actions)
         }
     }
 }
@@ -145,7 +156,7 @@ private fun ArtistName(artist: Artist, look: ArtistLook?) {
             model = ImageRequest.Builder(context).data(logo).crossfade(true).build(),
             contentDescription = artist.name,
             contentScale = ContentScale.Fit,
-            alignment = Alignment.CenterStart,
+            alignment = Alignment.Center,
             onError = { failed = true },
             modifier = Modifier
                 .fillMaxWidth(0.78f)
@@ -163,8 +174,41 @@ private fun ArtistName(artist: Artist, look: ArtistLook?) {
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
+    }
+}
+
+/** A round glass button beside play under the artist's logo (shuffle, the heart). */
+@Composable
+fun HeroRoundButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        Modifier
+            .size(56.dp)
+            .pressScale(source)
+            .glass(CircleShape, strength = 0.8f)
+            .clip(CircleShape)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** The big play button under the artist's logo, in [color] (Apple Music's for the artist, or white). */
+@Composable
+fun HeroPlayButton(color: Color, onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        Modifier
+            .size(76.dp)
+            .pressScale(source)
+            .clip(CircleShape)
+            .background(color)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = Color.Black, modifier = Modifier.size(40.dp))
     }
 }
 

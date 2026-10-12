@@ -32,6 +32,10 @@ Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. L
 - **Arriba de la letra:** sin la barra de «Reproduciendo desde». Queda la portada pequeña con el
   título y el artista y, a la derecha, favorito y «⋮» (opciones), en botones redondos, como en
   Apple. Deslizar hacia abajo sigue cerrando el reproductor.
+- **Página de artista:** el logo centrado sobre la foto y debajo, centrados, tres botones: aleatorio
+  (redondo, de cristal), play grande (en el color del artista que da Apple Music, o blanco) y el
+  corazón de favorito (redondo, de cristal; verde de Kalena al marcarlo). El corazón ya no está
+  arriba a la derecha. Si «Favoritos» está apagado, solo aleatorio y play.
 
 ### 2.21.0 — Reloj 1.2.0 (tu nota del 12 de octubre)
 - **Una sola pantalla continua:** arriba la carátula ocupando todo el reloj, con el título (dos

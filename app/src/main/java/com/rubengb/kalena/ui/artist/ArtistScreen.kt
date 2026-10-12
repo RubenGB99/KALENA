@@ -48,6 +48,9 @@ import com.rubengb.kalena.ui.components.DetailSkeleton
 import com.rubengb.kalena.ui.components.PlayButton
 import com.rubengb.kalena.ui.components.SectionHeader
 import com.rubengb.kalena.ui.components.ShuffleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.foundation.layout.size
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
 import com.rubengb.kalena.ui.components.loadInto
@@ -152,11 +155,24 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         page = page,
                         meta = meta,
                         onBack = if (showBack) navigator::back else null,
-                        topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
+                        topActions = {},
                     ) {
+                        // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
                         val key = keyTone(look?.keyColor)
-                        PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) }, containerColor = key ?: Color.White)
-                        ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                        HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                        }
+                        HeroPlayButton(key ?: Color.White, onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                        if (Sonora.visual.favorites) {
+                            HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
+                                com.rubengb.kalena.ui.components.FavoriteIcon(
+                                    isFavorite = isFav,
+                                    contentDescription = if (isFav) "En favoritos" else "No está en favoritos",
+                                    tint = Color.White,
+                                    activeTint = Sonora.colors.accent,
+                                )
+                            }
+                        }
                     }
                 } else item(key = "hero") {
                     DetailHero(

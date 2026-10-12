@@ -22,6 +22,10 @@
         },
         {
           "type": "mejora",
+          "text": "Página de artista: el logo en el centro y debajo, en fila, aleatorio, un play grande (del color del artista) y el corazón de favorito"
+        },
+        {
+          "type": "mejora",
           "text": "Letras aún más como Apple Music, comparando las dos apps grabadas en el mismo móvil: brillo pequeño y pegado a la letra en vez de una nube, borde del relleno más fino, letra del mismo tamaño y grosor que la de Apple (33, Bold), alineada con la portada, y el paso de línea arranca suave en vez de dar un salto"
         }
       ]
