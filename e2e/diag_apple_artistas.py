@@ -66,18 +66,26 @@ def main():
             best, uid = n, u["Id"]
     print(f"Usuarios: {len(users)}; el que más ve: {best} canciones")
 
+    for u in users:
+        pol = u.get("Policy") or {}
+        print(f"- usuario: admin={pol.get('IsAdministrator')}, todas las carpetas={pol.get('EnableAllFolders')}, "
+              f"carpetas permitidas={len(pol.get('EnabledFolders') or [])}, edad máxima={pol.get('MaxParentalRating')}, "
+              f"etiquetas bloqueadas={len(pol.get('BlockedTags') or [])}, etiquetas permitidas={len(pol.get('AllowedTags') or [])}")
+    _, _, folders, _ = jf("/Library/VirtualFolders")
+    print("- bibliotecas: " + ", ".join(f"{(f.get('CollectionType') or 'mixta')} ({len(f.get('Locations') or [])} rutas)" for f in (folders or [])))
+
     for n, name in enumerate(ARTISTAS, 1):
         print(f"\n## Artista {n}")
-        _, _, r, _ = jf("/Items", userId=uid, searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true", Limit="20")
+        _, _, r, _ = jf("/Items", searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true", Limit="20")
         items = [a for a in (r or {}).get("Items", []) if normalized(a.get("Name")) == normalized(name)]
-        _, _, r2, _ = jf("/Artists", userId=uid, searchTerm=name, Limit="20")
-        listed = {a["Id"] for a in (r2 or {}).get("Items", [])}
-        _, _, r3, _ = jf("/Artists/AlbumArtists", userId=uid, searchTerm=name, Limit="20")
-        listed_album = {a["Id"] for a in (r3 or {}).get("Items", [])}
-        print(f"- fichas de artista con ese nombre: {len(items)}")
+        print(f"- fichas de artista con ese nombre (sin usuario): {len(items)}")
         for k, a in enumerate(items, 1):
             aid = a["Id"]
-            print(f"- ficha {k}: sale en la lista de artistas: {aid in listed}; en la de artistas de álbum: {aid in listed_album}")
+            _, _, songs_all, _ = jf("/Items", artistIds=aid, includeItemTypes="Audio", recursive="true", Fields="OfficialRating,Tags")
+            all_songs = (songs_all or {}).get("Items", [])
+            ratings = sorted({x.get("OfficialRating") or "-" for x in all_songs})
+            print(f"- ficha {k}: canciones (sin usuario) {len(all_songs)}; edades de las canciones {ratings}; "
+                  f"con etiquetas {sum(1 for x in all_songs if x.get('Tags'))}")
             show("ficha del artista", jf(f"/Items/{aid}", userId=uid))
             show("más escuchadas", jf("/Items", userId=uid, includeItemTypes="Audio", recursive="true", fields="DateCreated",
                                       imageTypeLimit="1", enableImageTypes="Primary,Backdrop", artistIds=aid,
@@ -91,7 +99,6 @@ def main():
                                   imageTypeLimit="1", enableImageTypes="Primary,Backdrop"))
             show("similares", jf(f"/Items/{aid}/Similar", userId=uid, limit="12", imageTypeLimit="1",
                                  enableImageTypes="Primary,Backdrop"))
-
 
 if __name__ == "__main__":
     main()
