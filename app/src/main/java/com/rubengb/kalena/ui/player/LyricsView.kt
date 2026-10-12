@@ -116,8 +116,9 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
 private val ACTIVE_LINE_TOP = 24.dp
 
 /** Background vocals: their size against the line's, and their distance from it (Apple Music). */
-private const val BACKGROUND_SIZE = 0.6f
-private val BACKGROUND_GAP = 10.dp
+private const val BACKGROUND_SIZE = 0.65f
+private val BACKGROUND_GAP = 14.dp
+private val BACKGROUND_AFTER = 4.dp
 
 /** Height of the fade at the top of the lyrics. */
 private val TOP_FADE = 40.dp
@@ -469,7 +470,9 @@ private fun SyncedLine(
         if (back != null && back.text.isNotBlank()) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = isActive || uniform,
-                enter = androidx.compose.animation.expandVertically(tween(if (reduceMotion) 0 else 300)) + androidx.compose.animation.fadeIn(tween(if (reduceMotion) 0 else 300)),
+                // The room opens first and the words come in a moment later (Apple Music).
+                enter = androidx.compose.animation.expandVertically(tween(if (reduceMotion) 0 else 350, easing = androidx.compose.animation.core.CubicBezierEasing(0.33f, 0f, 0.22f, 1f))) +
+                    androidx.compose.animation.fadeIn(tween(if (reduceMotion) 0 else 300, delayMillis = if (reduceMotion) 0 else 150)),
                 exit = androidx.compose.animation.shrinkVertically(tween(if (reduceMotion) 0 else 300)) + androidx.compose.animation.fadeOut(tween(if (reduceMotion) 0 else 300)),
                 label = "backgroundVocals",
             ) {
@@ -482,16 +485,17 @@ private fun SyncedLine(
                         text = backText,
                         sungChars = { Lyrics.sungChars(backWords, backText.length, positionProvider()) },
                         style = backStyle,
-                        modifier = Modifier.padding(top = BACKGROUND_GAP),
-                        dimColor = Color.White.copy(alpha = 0.32f),
-                        litColor = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.padding(top = BACKGROUND_GAP, bottom = BACKGROUND_AFTER),
+                        // Quieter than the line, lit and unlit (Apple Music's recordings).
+                        dimColor = Color.White.copy(alpha = 0.30f),
+                        litColor = Color.White.copy(alpha = 0.72f),
                         words = backWords,
                         positionMs = positionProvider,
                         motion = !Sonora.visual.reduceMotion,
                         glow = false,
                     )
                 } else {
-                    Text(backText, style = backStyle, color = color.copy(alpha = color.alpha * 0.7f), modifier = Modifier.padding(top = BACKGROUND_GAP))
+                    Text(backText, style = backStyle, color = color.copy(alpha = color.alpha * 0.7f), modifier = Modifier.padding(top = BACKGROUND_GAP, bottom = BACKGROUND_AFTER))
                 }
             }
         }
