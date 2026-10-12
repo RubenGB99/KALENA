@@ -44,11 +44,11 @@ jobs:
 
       - name: Build debug APK
         shell: bash
-        run: ./gradlew assembleDebug 2>&1 | tee build-debug.log
+        run: ./gradlew :app:assembleDebug 2>&1 | tee build-debug.log
 
       - name: Unit tests
         shell: bash
-        run: ./gradlew testDebugUnitTest 2>&1 | tee unit-tests.log
+        run: ./gradlew :app:testDebugUnitTest 2>&1 | tee unit-tests.log
 
       - name: Build release APK and AAB
         shell: bash
@@ -56,7 +56,7 @@ jobs:
           SONORA_KEYSTORE_PASSWORD: ${{ secrets.SONORA_KEYSTORE_PASSWORD }}
           SONORA_KEY_ALIAS: ${{ secrets.SONORA_KEY_ALIAS }}
           SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease 2>&1 | tee build-release.log
+        run: ./gradlew :app:assembleRelease :app:bundleRelease 2>&1 | tee build-release.log
 
       # The release APK is signed with the private key plus the key-rotation proof
       # (keystore/kalena-signing.lineage): installs signed with the old, retired key update in
@@ -87,6 +87,46 @@ jobs:
             --out signed-release.apk "$IN"
           "$BT/apksigner" verify --verbose --print-certs signed-release.apk 2>&1 | grep -v '^WARNING' | tee apk-verify.log
           echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      # Kalena on the watch (Wear OS), from the same project but apart: if any of these steps
+      # fails, the phone's APK is still published (continue-on-error), and the watch's goes up
+      # as its own file (Kalena-Reloj-X.apk), which the phone's updater never takes.
+      - name: Build watch APK
+        id: watch_build
+        continue-on-error: true
+        shell: bash
+        env:
+          SONORA_KEYSTORE_PASSWORD: ${{ secrets.SONORA_KEYSTORE_PASSWORD }}
+          SONORA_KEY_ALIAS: ${{ secrets.SONORA_KEY_ALIAS }}
+          SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          ./gradlew :wear:assembleRelease 2>&1 | tee build-watch.log
+
+      # Same keys and rotation proof as the phone's: the watch and the phone only talk to each
+      # other when both carry the same signature.
+      - name: Sign watch APK (key rotation)
+        id: watch_sign
+        continue-on-error: true
+        if: steps.watch_build.outcome == 'success' && steps.sign.outputs.signed == 'true'
+        shell: bash
+        env:
+          SONORA_KEYSTORE_PASSWORD: ${{ secrets.SONORA_KEYSTORE_PASSWORD }}
+          SONORA_KEY_ALIAS: ${{ secrets.SONORA_KEY_ALIAS }}
+          SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          IN=$(ls wear/build/outputs/apk/release/*.apk | head -1)
+          "$BT/apksigner" sign \
+            --ks "$SONORA_OLD_KEYSTORE_PATH" --ks-key-alias androiddebugkey \
+            --ks-pass env:SONORA_KEYSTORE_PASSWORD --key-pass env:SONORA_KEYSTORE_PASSWORD \
+            --next-signer --ks "$SONORA_KEYSTORE_PATH" --ks-key-alias "$SONORA_KEY_ALIAS" \
+            --ks-pass env:SONORA_KEYSTORE_PASSWORD --key-pass env:SONORA_KEY_PASSWORD \
+            --lineage keystore/kalena-signing.lineage --rotation-min-sdk-version 28 --v1-signing-enabled false \
+            --out signed-watch.apk "$IN"
+          "$BT/apksigner" verify --verbose signed-watch.apk 2>&1 | grep -v '^WARNING' | tee watch-verify.log
+          echo "version=$(grep -oP 'versionName = "\K[^"]+' wear/build.gradle.kts)" >> "$GITHUB_OUTPUT"
 
       - name: Read app version
         id: version
@@ -150,7 +190,7 @@ jobs:
           mkdir -p /tmp/ci-logs
           cp *.log /tmp/ci-logs/ 2>/dev/null || true
           cp -r app/build/test-results /tmp/ci-logs/ 2>/dev/null || true
-          echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/ci-logs/RUN.txt
+          echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }} watch=${{ steps.watch_build.outcome }}" > /tmp/ci-logs/RUN.txt
           cd /tmp/ci-logs
           git init -q -b ci-logs
           git -c user.name=ci -c user.email=ci@example.invalid add -A
@@ -174,6 +214,17 @@ jobs:
           files: |
             out/Kalena-${{ steps.version.outputs.name }}.apk
             out/kalena-changelog.json
+
+      # The watch's APK next to the phone's, as its own file. Never blocks the phone's release.
+      - name: Publish watch APK
+        if: steps.watch_sign.outcome == 'success' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          cp signed-watch.apk "Kalena-Reloj-${{ steps.watch_sign.outputs.version }}.apk"
+          gh release upload "v${{ steps.version.outputs.name }}" "Kalena-Reloj-${{ steps.watch_sign.outputs.version }}.apk" -R RubenGB99/kalena-releases --clobber
 
       # Only the newest version stays published (the in-app updater only needs that one): older
       # releases and their tags are removed from the public repository, and any release left in

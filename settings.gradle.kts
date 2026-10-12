@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Sonora"
 include(":app")
+include(":wear")

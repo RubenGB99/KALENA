@@ -1,0 +1,16 @@
+<resources>
+    <!--
+      Android 12+ launch screen: the official Kalena logo (built from the same three pieces as the
+      opening animation) on Kalena's dark background, so the animation starts exactly where
+      Android's logo is, with no jump. The logo takes the middle half of the icon, inside the
+      circle Android may show.
+    -->
+    <style name="Theme.Kalena" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kalena_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">@color/kalena_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_icon</item>
+    </style>
+</resources>

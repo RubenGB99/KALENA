@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,6 +90,8 @@ fun HomeScreen(contentPadding: PaddingValues) {
     val messenger = LocalMessenger.current
     val vm: HomeViewModel = viewModel { HomeViewModel(container.library, container.sync, container.queuePersistence) }
     val state by vm.state.collectAsStateWithLifecycle()
+    // The opening animation zooms into Inicio once it has something to show.
+    LaunchedEffect(state.loading) { if (!state.loading) com.rubengb.kalena.ui.components.StartIntroState.markReady() }
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val player by container.player.state.collectAsStateWithLifecycle()
     val profile by container.users.profile.collectAsStateWithLifecycle()

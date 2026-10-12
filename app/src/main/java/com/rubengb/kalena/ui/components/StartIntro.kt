@@ -1,109 +1,356 @@
 package com.rubengb.kalena.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import android.app.Activity
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.rubengb.kalena.ui.theme.KalenaMotion
+import com.rubengb.kalena.R
 import com.rubengb.kalena.ui.theme.Sonora
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
 
-/** True once the opening animation has finished in this run of the app. */
+/** State of the opening animation, shared with the app underneath it. */
 object StartIntroState {
+    /** True once the opening animation has finished in this run of the app. */
     var done by mutableStateOf(false)
+
+    /** The screen shown first (Inicio, Coche or the login) has its content: the zoom can go. */
+    var ready by mutableStateOf(false)
+        private set
+
+    /** Scale of the app under the opening: Inicio comes in from 114 %. */
+    var contentScale by mutableFloatStateOf(1f)
+        internal set
+
+    /** The opening started in this run (an activity rebuilt during it, by a turn, plays it again). */
+    internal var started = false
+
+    /** Size and centre (window pixels) of the logo Android drew on its launch screen. */
+    internal var systemIconSize by mutableStateOf<Float?>(null)
+    internal var systemIconCenter by mutableStateOf<Offset?>(null)
+
+    /** Android's launch screen is on screen and waits for the animation to take over. */
+    internal var systemSplashReady by mutableStateOf(false)
+    private var waitingForSystem = false
+    private var removeSystemSplash: (() -> Unit)? = null
+    private var handedOver = false
+
+    fun markReady() {
+        if (!ready) ready = true
+    }
+
+    /**
+     * Called by MainActivity before its first frame. On a cold start the animation plays and takes
+     * over from Android's launch screen (Android 12+) at the same place and size. Coming back to an
+     * activity Android rebuilt (from recents) skips it; a rebuild during the animation replays it.
+     */
+    fun onActivityCreated(activity: Activity, restored: Boolean) {
+        if (done) return
+        if (restored && !started) {
+            done = true
+            return
+        }
+        if (restored) {
+            // Rebuilt by a turn of the screen: the logo stays centred, at the size it had.
+            systemIconCenter = null
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 31) followSystemSplash(activity)
+    }
+
+    @RequiresApi(31)
+    private fun followSystemSplash(activity: Activity) {
+        waitingForSystem = true
+        activity.splashScreen.setOnExitAnimationListener { view ->
+            view.iconView?.takeIf { it.width > 0 }?.let { icon ->
+                val at = IntArray(2)
+                icon.getLocationInWindow(at)
+                systemIconSize = icon.width.toFloat()
+                systemIconCenter = Offset(at[0] + icon.width / 2f, at[1] + icon.height / 2f)
+            }
+            removeSystemSplash = { view.remove() }
+            if (handedOver) handOver() else systemSplashReady = true
+        }
+    }
+
+    internal val waitsForSystem get() = waitingForSystem
+
+    /** Our first frame, with the logo where Android's was, is on screen: Android's can go. */
+    internal fun handOver() {
+        handedOver = true
+        removeSystemSplash?.invoke()
+        removeSystemSplash = null
+    }
+
+    internal fun finish() {
+        handOver()
+        contentScale = 1f
+        done = true
+    }
 }
 
 /**
- * Opening of Kalena (once per launch): the logo appears with a soft zoom and a small turn, the
- * name slides out from behind it, both rest for a moment and the whole mark fades away while
- * growing slightly, revealing the app. With «Reducir movimiento» it is a short fade only.
- * Touches are blocked while it is on screen.
+ * Opening of Kalena (Jorge's option E, 2.18.0), on a cold start only: the note of the logo gives a
+ * hit, the two arms of the K vibrate like a tuning fork while two thin rings spread out, and the
+ * camera goes through the K into Inicio. It starts exactly over Android's own launch logo and
+ * never adds waiting: if Inicio is slower, the logo waits still after the vibration and the zoom
+ * goes when Inicio is ready. With «Reducir movimiento» the logo just fades into Inicio.
+ * Only turns, scales and fades are used; touches are blocked while it is on screen.
  */
 @Composable
 fun StartIntro() {
     if (StartIntroState.done) return
-    val reduceMotion = Sonora.visual.reduceMotion
-    val t = remember { Animatable(0f) }
-    var finished by remember { mutableStateOf(false) }
+    val reduceMotion by rememberUpdatedState(Sonora.visual.reduceMotion)
+    val background = colorResource(R.color.kalena_background)
+    val nota = ImageBitmap.imageResource(R.drawable.kalena_logo_nota)
+    val upper = ImageBitmap.imageResource(R.drawable.kalena_logo_brazo_superior)
+    val lower = ImageBitmap.imageResource(R.drawable.kalena_logo_brazo_inferior)
+
+    // Milliseconds of the sketch: [t] for the hit, the vibration and the rings; [z] for the
+    // anticipation, the zoom and Inicio (held at 600 while Inicio is not ready).
+    var t by remember { mutableFloatStateOf(0f) }
+    var z by remember { mutableFloatStateOf(0f) }
+    var overlayAlpha by remember { mutableFloatStateOf(1f) }
+    var calm by remember { mutableStateOf(false) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+
     LaunchedEffect(Unit) {
-        t.animateTo(1f, tween(if (reduceMotion) 700 else TOTAL_MS, easing = LinearEasing))
-        finished = true
-        StartIntroState.done = true
+        StartIntroState.started = true
+        if (StartIntroState.waitsForSystem) {
+            withTimeoutOrNull(HANDOVER_WAIT_MS) { snapshotFlow { StartIntroState.systemSplashReady }.first { it } }
+        }
+        // Two frames, so ours (logo in the same place) is on screen before Android's screen goes.
+        withFrameMillis { }
+        withFrameMillis { }
+        StartIntroState.handOver()
+        val start = withFrameMillis { it }
+        if (reduceMotion) {
+            calm = true
+            withTimeoutOrNull(READY_CAP_MS.toLong()) { snapshotFlow { StartIntroState.ready }.first { it } }
+            val from = withFrameMillis { it }
+            while (true) {
+                val p = ((withFrameMillis { it } - from) / CALM_FADE_MS.toFloat()).coerceAtMost(1f)
+                overlayAlpha = 1f - p
+                if (p >= 1f) break
+            }
+        } else {
+            StartIntroState.contentScale = INICIO_FROM_SCALE
+            var shift = -1f
+            while (true) {
+                val now = (withFrameMillis { it } - start).toFloat()
+                val ready = StartIntroState.ready || now > READY_CAP_MS
+                if (shift < 0f && ready) shift = if (now <= ZOOM_FROM) 0f else max(now, VIBRATION_END) - ZOOM_FROM
+                t = now
+                z = if (shift < 0f) min(now, ZOOM_FROM) else max(min(now, ZOOM_FROM), now - shift)
+                StartIntroState.contentScale = 1f + (INICIO_FROM_SCALE - 1f) * (1f - decel(span(z, 950f, 1700f)))
+                if (z >= END) break
+            }
+        }
+        StartIntroState.finish()
     }
-    if (finished) return
-    val colors = Sonora.colors
-    Box(
+
+    Canvas(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = 1f - phase(t.value, OUT_START, 1f) }
-            .background(colors.background)
+            .onGloballyPositioned { origin = it.positionInWindow() }
+            .graphicsLayer { alpha = overlayAlpha }
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
             .clearAndSetSemantics { contentDescription = "Kalena" },
-        contentAlignment = Alignment.Center,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.graphicsLayer {
-                // Gentle growth while it fades out.
-                val out = phase(t.value, OUT_START, 1f)
-                scaleX = 1f + 0.05f * out
-                scaleY = 1f + 0.05f * out
-            },
-        ) {
-            ThemedKalenaLogo(
-                size = 64.dp,
-                modifier = Modifier.graphicsLayer {
-                    val p = if (reduceMotion) 1f else phase(t.value, 0f, LOGO_END)
-                    alpha = if (reduceMotion) phase(t.value, 0f, 0.4f) else p
-                    val s = 0.62f + 0.38f * p
-                    scaleX = s
-                    scaleY = s
-                    rotationZ = -10f * (1f - p)
-                },
+        // The logo's frame (the three pieces' common canvas), where Android drew its logo.
+        val frameW = (StartIntroState.systemIconSize ?: FALLBACK_ICON.toPx()) * FRAME_IN_ICON
+        val k = frameW / FRAME_W
+        val centre = StartIntroState.systemIconCenter?.minus(origin) ?: center
+        val frameTopLeft = Offset(centre.x - frameW / 2f, centre.y - FRAME_H * k / 2f)
+        fun onScreen(x: Float, y: Float) = Offset(frameTopLeft.x + x * k, frameTopLeft.y + y * k)
+
+        // Inicio shows through as this background clears (slowly at first: the logo is gone by then).
+        val reveal = span(z, 950f, 1700f)
+        drawRect(background, alpha = 1f - reveal * reveal * reveal)
+
+        if (calm) {
+            drawLogo(frameTopLeft, k, nota, upper, lower, notaDy = 0f, notaScale = 1f, upperDeg = 0f, lowerDeg = 0f, alpha = 1f)
+            return@Canvas
+        }
+
+        // Whole logo: anticipation (to 88 %) and then the accelerating zoom through the gap of the K.
+        val zoomPivot = onScreen(ZOOM_X, ZOOM_Y)
+        val zoomEnd = ZOOM_END_SCREENS * min(size.width, size.height) / frameW
+        val logoScale = when {
+            z < ZOOM_FROM -> 1f
+            z < 850f -> 1f - 0.12f * smooth(span(z, ZOOM_FROM, 850f))
+            else -> ANTICIPATION + (zoomEnd - ANTICIPATION) * cube(span(z, 850f, END_LOGO))
+        }
+        // Gone quickly, so nothing see-through stays over Inicio.
+        val logoAlpha = (1f - span(z, 1200f, END_LOGO)).let { it * it }
+
+        // Two thin rings from the joint of the arms to the short edge of the screen.
+        val joint = zoomPivot + (onScreen(JOINT_X, JOINT_Y) - zoomPivot) * logoScale
+        val reach = min(size.width, size.height) / 2f
+        ring(joint, reach, span(t, 100f, 1000f), 0.6f)
+        ring(joint, reach, span(t, 300f, 1200f), 0.45f)
+
+        if (logoAlpha <= 0f) return@Canvas
+        scale(logoScale, pivot = zoomPivot) {
+            drawLogo(
+                frameTopLeft, k, nota, upper, lower,
+                notaDy = notaDrop(t) * frameW,
+                notaScale = notaScale(t),
+                upperDeg = forkAngle(t - 100f),
+                lowerDeg = -forkAngle(t - 150f),
+                alpha = logoAlpha,
             )
-            // The name slides out from behind the logo.
-            Box(Modifier.clipToBounds()) {
-                KalenaName(
-                    height = 30.dp,
-                    modifier = Modifier.graphicsLayer {
-                        val p = if (reduceMotion) phase(t.value, 0f, 0.4f) else phase(t.value, NAME_START, NAME_END)
-                        alpha = p
-                        translationX = if (reduceMotion) 0f else -size.width * 0.6f * (1f - p)
-                    },
-                )
-            }
         }
     }
 }
 
-private const val TOTAL_MS = 1_700
-private const val LOGO_END = 0.34f
-private const val NAME_START = 0.2f
-private const val NAME_END = 0.56f
-private const val OUT_START = 0.76f
+/** The three official pieces in their places; arms turn on the end joined to the stem. */
+private fun DrawScope.drawLogo(
+    frameTopLeft: Offset,
+    k: Float,
+    nota: ImageBitmap,
+    upper: ImageBitmap,
+    lower: ImageBitmap,
+    notaDy: Float,
+    notaScale: Float,
+    upperDeg: Float,
+    lowerDeg: Float,
+    alpha: Float,
+) {
+    // Everything below is in the frame's own pixels (1313 × 1198), so the pieces always match.
+    withTransform({
+        translate(frameTopLeft.x, frameTopLeft.y)
+        scale(k, k, pivot = Offset.Zero)
+    }) {
+        translate(top = notaDy / k) {
+            scale(notaScale, pivot = Offset(NOTA_PIVOT_X, NOTA_PIVOT_Y)) { piece(nota, NOTA_X, NOTA_Y, alpha) }
+        }
+        rotate(upperDeg, pivot = Offset(UPPER_PIVOT_X, UPPER_PIVOT_Y)) { piece(upper, UPPER_X, UPPER_Y, alpha) }
+        rotate(lowerDeg, pivot = Offset(LOWER_PIVOT_X, LOWER_PIVOT_Y)) { piece(lower, LOWER_X, LOWER_Y, alpha) }
+    }
+}
 
-/** 0 → 1 between [from] and [to] of the whole animation, eased (quick start, soft landing). */
-private fun phase(t: Float, from: Float, to: Float): Float =
-    KalenaMotion.Decelerate.transform(((t - from) / (to - from)).coerceIn(0f, 1f))
+private fun DrawScope.piece(image: ImageBitmap, x: Int, y: Int, alpha: Float) = drawImage(
+    image,
+    dstOffset = IntOffset(x, y),
+    dstSize = IntSize(image.width, image.height),
+    alpha = alpha,
+    filterQuality = FilterQuality.High,
+)
+
+private fun DrawScope.ring(at: Offset, reach: Float, p: Float, startAlpha: Float) {
+    if (p <= 0f || p >= 1f) return
+    drawCircle(
+        color = KalenaLogoColor,
+        radius = reach * decel(p),
+        center = at,
+        alpha = startAlpha * (1f - p),
+        style = Stroke(width = RING_WIDTH.toPx()),
+    )
+}
+
+/** The hit of the note: down 4 px of the sketch (at 150 ms), 2 px up (350 ms), back (550 ms). */
+private fun notaDrop(t: Float): Float = when {
+    t < 150f -> DROP * decel(span(t, 0f, 150f))
+    t < 350f -> DROP + (BOUNCE - DROP) * smooth(span(t, 150f, 350f))
+    else -> BOUNCE * (1f - smooth(span(t, 350f, 550f)))
+}
+
+private fun notaScale(t: Float): Float = when {
+    t < 150f -> 1f - 0.035f * decel(span(t, 0f, 150f))
+    else -> 1f - 0.035f * (1f - smooth(span(t, 150f, 350f)))
+}
+
+/** −10°, +7°, −4.5°, +2.5° and 0°, one every 150 ms, starting at 0 (the lower arm mirrors it). */
+private fun forkAngle(t: Float): Float {
+    if (t <= 0f || t >= 750f) return 0f
+    val step = (t / 150f).toInt()
+    val from = if (step == 0) 0f else FORK[step - 1]
+    return from + (FORK[step] - from) * smooth(t / 150f - step)
+}
+
+private fun span(t: Float, from: Float, to: Float) = ((t - from) / (to - from)).coerceIn(0f, 1f)
+private fun smooth(p: Float) = 0.5f - 0.5f * kotlin.math.cos(Math.PI.toFloat() * p)
+private fun decel(p: Float) = sin(Math.PI.toFloat() / 2f * p)
+private fun cube(p: Float) = p * p * p
+
+private val FORK = floatArrayOf(-10f, 7f, -4.5f, 2.5f, 0f)
+
+// The pieces' common frame and where each piece sits in it (from Jorge's three PNG).
+private const val FRAME_W = 1313f
+private const val FRAME_H = 1198f
+private const val NOTA_X = 183
+private const val NOTA_Y = 83
+private const val UPPER_X = 591
+private const val UPPER_Y = 342
+private const val LOWER_X = 643
+private const val LOWER_Y = 745
+// The note squashes on its foot; each arm turns on its end at the stem.
+private const val NOTA_PIVOT_X = 445f
+private const val NOTA_PIVOT_Y = 1109f
+private const val UPPER_PIVOT_X = 618f
+private const val UPPER_PIVOT_Y = 742f
+private const val LOWER_PIVOT_X = 690f
+private const val LOWER_PIVOT_Y = 815f
+// Where the rings start (the joint of the arms) and the zoom's centre (the gap of the K).
+private const val JOINT_X = 640f
+private const val JOINT_Y = 785f
+private const val ZOOM_X = 596f
+private const val ZOOM_Y = 640f
+// The note's drop and bounce, as a part of the frame's width (4 and 2 px of the sketch).
+private const val DROP = 0.041f
+private const val BOUNCE = -0.0205f
+
+/** The frame takes the middle half of Android's launch icon (see kalena_splash_icon). */
+private const val FRAME_IN_ICON = 0.5f
+private val FALLBACK_ICON = 192.dp
+private val RING_WIDTH = 2.dp
+
+private const val ZOOM_FROM = 600f
+private const val VIBRATION_END = 900f
+private const val ANTICIPATION = 0.88f
+private const val END_LOGO = 1500f
+private const val END = 1700f
+/** At the end of the zoom the frame is this many times the screen's short edge (already faded). */
+private const val ZOOM_END_SCREENS = 7f
+private const val INICIO_FROM_SCALE = 1.14f
+private const val CALM_FADE_MS = 200
+/** Longest wait for Android's launch screen to hand over before starting anyway. */
+private const val HANDOVER_WAIT_MS = 400L
+/** If the first screen never says it is ready (no connection…), the zoom goes anyway. */
+private const val READY_CAP_MS = 4_000f

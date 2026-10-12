@@ -6,6 +6,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.18.0 — Kalena en el reloj (fase 1), temporizador de apagado y entrada nueva
+- **Kalena en el reloj:** una app para el Galaxy Watch, aparte de la del móvil
+  (`Kalena-Reloj-X.apk`). Desde la muñeca eliges y controlas la música; suena en el móvil.
+  Inicio con tus playlists en el orden del móvil, Buscar por voz o con teclado, Sonando, Cola y
+  opciones, y En reposo. Cómo instalarla, paso a paso: `docs/RELOJ.md`.
+- **Temporizador de apagado:** en el menú «…» del reproductor (Móvil y Tablet, no en Coche):
+  15, 30, 45, 60 o 90 minutos, o al acabar la canción. El del reloj es el mismo.
+- **Animación de entrada nueva (tu opción E):** la nota da el golpe, los brazos de la K vibran
+  como un diapasón, salen dos ondas y la cámara atraviesa la K hasta Inicio. Sin el nombre. Empieza
+  justo encima del logo que pinta Android al arrancar (ahora es el logo oficial, sin el círculo
+  negro), así que no hay salto ni queda nada transparente encima de Inicio. Solo al abrir en frío,
+  en Móvil, Tablet y Coche; con «Reducir movimiento», un fundido corto.
+
 ### 2.17.5 — El artista principal en las colaboraciones
 - **Canciones con colaboraciones:** si el archivo no trae al artista principal del álbum, Kalena
   lo pone delante. «Havana (feat. Young Thug)» sale como «Camila Cabello, Young Thug» en vez de

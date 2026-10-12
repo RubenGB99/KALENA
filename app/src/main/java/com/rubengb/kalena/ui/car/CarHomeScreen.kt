@@ -74,6 +74,10 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
             is Outcome.Failure -> error = r.error
         }
     }
+    // The opening animation zooms into Coche once the playlists (or the error) are here.
+    LaunchedEffect(playlists, error) {
+        if (playlists != null || error != null) com.rubengb.kalena.ui.components.StartIntroState.markReady()
+    }
     // Created, renamed or deleted playlists show up at once.
     LaunchedEffect(Unit) { container.playlists.changes.collect { reload++ } }
     // The order chosen for the playlists (the same as on the phone and the tablet).
