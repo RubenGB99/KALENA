@@ -69,7 +69,9 @@ import com.rubengb.kalena.ui.theme.Sonora
 fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
     val container = LocalAppContainer.current
     var result by remember(song.id) { mutableStateOf<LyricsResult?>(null) }
-    LaunchedEffect(song.id) {
+    // Loaded again when a version is picked or the lyrics are edited by hand.
+    val revision by container.lyrics.revision.collectAsStateWithLifecycle()
+    LaunchedEffect(song.id, revision) {
         // The copy on the device at once; then as Jellyfin has them (edited on another device).
         container.lyrics.onDevice(song)?.let { result = LyricsResult.Found(it) }
         val jellyfin = container.lyrics.lyricsFor(song)
@@ -515,7 +517,8 @@ private fun wordHighlighted(line: LyricLine, position: Long): AnnotatedString = 
 fun rememberPreviewLyrics(song: Song): Pair<String, Lyrics>? {
     val container = LocalAppContainer.current
     var current by remember { mutableStateOf<Pair<String, Lyrics>?>(null) }
-    LaunchedEffect(song.id) {
+    val revision by container.lyrics.revision.collectAsStateWithLifecycle()
+    LaunchedEffect(song.id, revision) {
         container.lyrics.onDevice(song)?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }?.let { current = song.id to it }
         val jellyfin = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
         val found = (container.lyrics.better(song, jellyfin) ?: jellyfin)

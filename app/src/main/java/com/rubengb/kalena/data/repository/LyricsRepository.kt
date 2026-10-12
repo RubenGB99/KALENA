@@ -21,6 +21,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.util.concurrent.ConcurrentHashMap
 
+/** The versions of a song's lyrics to pick from, the one [shown] now and whether it was picked by hand. */
+data class LyricsVersions(val all: List<Lyrics>, val shown: Lyrics?, val chosen: Boolean)
+
 /**
  * Lyrics found on the internet for a song (null: none), when they were looked for, and how
  * finely timed they were saved in Jellyfin (null: not saved), so they are saved only once.
@@ -214,12 +217,69 @@ class LyricsRepository(
             serverLevels[song.id] = level
             remember(song.id, OnlineEntry(edited, System.currentTimeMillis(), level, ONLINE_FORMAT))
             replace(song.id, edited)
+            _revision.value++
             null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppError.from(e).message
         }
+    }
+
+    /** Goes up by one when lyrics change by hand (chosen or edited): the screens showing them load them again. */
+    val revision: kotlinx.coroutines.flow.StateFlow<Int> get() = _revision
+    private val _revision = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /**
+     * «Versión de la letra» (Rubén, 13-oct): every version of [song] the person can pick from (each
+     * place on the internet, and the one in Jellyfin when it is another), and the one shown now.
+     */
+    suspend fun versions(song: Song): LyricsVersions {
+        val jellyfin = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics?.cleaned()
+        val found = online.all(song)
+        val list = found + listOfNotNull(jellyfin?.takeIf { j -> found.none { Lyrics.sameText(it, j) } })
+        val shown = onDevice(song) ?: jellyfin
+        val chosen = shown?.edited == true
+        return LyricsVersions(list, shown, chosen)
+    }
+
+    /**
+     * The person picks [lyrics] for [song]: shown from now on and never replaced by what Kalena
+     * finds by itself. In Jellyfin too when this user may manage lyrics (marked like an edit, so
+     * every device keeps it); otherwise only on this device. Null when saved in Jellyfin; otherwise
+     * a sentence saying it stays on this device.
+     */
+    suspend fun choose(song: Song, lyrics: Lyrics): String? {
+        val picked = lyrics.copy(edited = true)
+        val problem = saveEdited(song, picked)
+        if (problem != null) {
+            remember(song.id, OnlineEntry(picked, System.currentTimeMillis(), null, ONLINE_FORMAT))
+            replace(song.id, picked)
+        }
+        _revision.value++
+        return problem?.let { "Elegida en este móvil (Jellyfin no la ha guardado: $it)" }
+    }
+
+    /** Back to the version Kalena picks by itself for [song] (also in Jellyfin, when it had the picked one). */
+    suspend fun chooseAutomatic(song: Song) {
+        onlineMemory.remove(song.id)
+        onlineStore?.remove(song.id)
+        memory.remove(song.id)
+        cacheStore?.remove(song.id)
+        try {
+            val userId = session?.activeSession()?.userId
+            val server = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics
+            if (userId != null && server?.edited == true && mayManageLyrics(userId)) {
+                val auto = (online.find(song) as? OnlineResult.Found)?.lyrics?.cleaned()
+                if (auto != null && upload(song, userId, auto)) serverLevels[song.id] = minOf(auto.level, Lyrics.WORD_LEVEL)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Jellyfin keeps the picked one for now; this device goes back to the automatic one.
+        }
+        memory.remove(song.id)
+        _revision.value++
     }
 
     /** Uploads [lyrics] as the song's lyrics file (named like the audio file, as Jellyfin does). */

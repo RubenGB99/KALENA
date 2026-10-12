@@ -6,6 +6,7 @@ import com.rubengb.kalena.domain.model.Lyrics
 import com.rubengb.kalena.domain.model.LyricsSync
 import com.rubengb.kalena.domain.model.Song
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -79,6 +80,24 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.WORD_LEVEL) consider(attempt { kugou(song) })
         if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
         return best?.let { OnlineResult.Found(it.cleaned()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
+    }
+
+    /**
+     * Every version the internet has of [song], one per place (for «Versión de la letra», where
+     * the person picks one). Asked all at once; a place that fails is just left out.
+     */
+    suspend fun all(song: Song): List<Lyrics> = kotlinx.coroutines.coroutineScope {
+        fun found(r: OnlineResult) = (r as? OnlineResult.Found)?.lyrics
+        val apple = async { runCatching { appleTrackId(song) }.getOrNull() }
+        val plus = async { found(attempt { lyricsPlus(song) }) }
+        val kugou = async { found(attempt { kugou(song) }) }
+        val lrclib = async { found(attempt { lrcLib(song) }) }
+        val id = apple.await()
+        val pax = id?.let { async { found(attempt { appleViaPaxSenix(it, song) }) } }
+        val amll = id?.let { async { found(attempt { amllTtmlDb(it) }) } }
+        listOfNotNull(plus.await(), pax?.await(), amll?.await(), kugou.await(), lrclib.await())
+            .map { it.cleaned() }
+            .distinctBy { it.source to it.lines.map { l -> l.text } }
     }
 
     private suspend fun attempt(block: suspend () -> OnlineResult): OnlineResult = try {

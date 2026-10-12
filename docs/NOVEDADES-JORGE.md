@@ -32,6 +32,11 @@ Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. L
 - **Otra fuente por sílabas:** si tampoco hay versión de Apple, Kalena mira AMLL TTML DB, una base
   de letras hechas a mano por sílabas por una comunidad (activa: añade canciones cada mes; tiene
   unas 2.700 con su número de Apple, unas 600 de música occidental). Va antes de KuGou.
+- **Versión de la letra (por canción):** en el menú «⋮» de cualquier canción (también desde la
+  letra). Sale la lista de versiones que hay en cada sitio, con su proveedor, si va por sílabas,
+  palabra a palabra o por líneas, cuántas líneas tiene y sus dos primeras líneas. Al elegir una se
+  queda para esa canción y Kalena no la cambia sola; también en Jellyfin si tu usuario puede
+  gestionar letras (si no, solo en ese móvil). «Automática» deja que Kalena vuelva a elegir.
 - **Fondo de la letra:** la portada de la canción muy desenfocada, a pantalla completa, con sus
   colores vivos (medido: igual de luminoso y de saturado que el de Apple; antes era casi negro) y
   moviéndose muy despacio. Con «Reducir movimiento» se queda quieto. Solo si en Ajustes el fondo
