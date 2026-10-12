@@ -29,6 +29,9 @@ Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. L
   versión de Apple, Kalena busca la canción en el catálogo público de Apple (mismo título, artista
   y duración) y pide su letra a un segundo servicio (PaxSenix), que la da tal cual la tiene Apple,
   muchas veces por sílabas. Probado con «Midnight Sun»: las 42 líneas idénticas a las de Apple.
+- **Otra fuente por sílabas:** si tampoco hay versión de Apple, Kalena mira AMLL TTML DB, una base
+  de letras hechas a mano por sílabas por una comunidad (activa: añade canciones cada mes; tiene
+  unas 2.700 con su número de Apple, unas 600 de música occidental). Va antes de KuGou.
 - **Fondo de la letra:** la portada de la canción muy desenfocada, a pantalla completa, con sus
   colores vivos (medido: igual de luminoso y de saturado que el de Apple; antes era casi negro) y
   moviéndose muy despacio. Con «Reducir movimiento» se queda quieto. Solo si en Ajustes el fondo

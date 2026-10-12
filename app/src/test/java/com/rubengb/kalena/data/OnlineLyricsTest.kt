@@ -172,6 +172,29 @@ class OnlineLyricsTest {
     }
 
     @Test
+    fun ttmlBySyllablesWithBackgroundVocals() {
+        val ttml = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+              <body dur="3:10.000"><div begin="1.000" end="9.000">
+                <p begin="1.000" end="3.000" ttm:agent="v1"><span begin="1.000" end="1.300">Hel</span><span begin="1.300" end="1.600">lo</span> <span begin="1.700" end="2.600">world</span><span ttm:role="x-bg"><span begin="2.000" end="2.400">(oh)</span></span><span ttm:role="x-translation">Hola mundo</span></p>
+                <p begin="1:03.5" end="1:04.0"><span begin="1:03.5" end="1:04.0">Bye</span></p>
+              </div></body>
+            </tt>
+        """.trimIndent()
+        val l = OnlineLyrics.parseTtml(ttml, "AMLL TTML DB")!!
+        assertEquals(listOf("Hello world", "Bye"), l.lines.map { it.text })
+        assertEquals(LyricsSync.WORD, l.sync)
+        assertTrue(l.syllables)
+        assertFalse(l.fromApple)
+        assertEquals(3, l.lines[0].cues.size)
+        assertEquals("(oh)", l.lines[0].background?.text)
+        assertEquals(63_500L, l.lines[1].startMs)
+        assertEquals(1_300L, OnlineLyrics.ttmlTime("1.3s"))
+        assertEquals(3_723_000L, OnlineLyrics.ttmlTime("1:02:03"))
+        assertNull(OnlineLyrics.ttmlTime("abc"))
+    }
+
+    @Test
     fun theAppleMusicSongIsTheSameSong() {
         val results = listOf(
             """{"trackId":1,"trackName":"Midnight Sun","artistName":"Someone Else","trackTimeMillis":190000}""",

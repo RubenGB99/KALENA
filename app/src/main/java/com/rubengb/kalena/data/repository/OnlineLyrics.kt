@@ -36,6 +36,8 @@ sealed interface OnlineResult {
  * - **LyricsPlus**: Apple Music (syllables and background vocals), QQ Music, Musixmatch…
  * - **Apple Music through PaxSenix** (2.22.0): Apple's own lyrics again, as a backup when
  *   LyricsPlus does not give them (the song found in Apple's public catalogue search).
+ * - **AMLL TTML DB** (2.22.0): lyrics made by hand by syllables by a community, for the same
+ *   Apple Music song, when no source has Apple's own.
  * - **KuGou**: word by word; it has songs the others only have by line.
  * - **LRCLIB**: by line, when nothing better turned up.
  *
@@ -57,8 +59,22 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             }
         }
         consider(attempt { lyricsPlus(song) })
-        // Apple's lyrics from a second place when LyricsPlus did not give their karaoke (Rubén, 13-oct).
-        if (best?.appleTimed != true || best!!.level < Lyrics.SYLLABLE_LEVEL) consider(attempt { appleViaPaxSenix(song) })
+        // Apple's lyrics from a second place when LyricsPlus did not give their karaoke (Rubén,
+        // 13-oct), and then the community's by syllables for that same Apple Music song.
+        if (best?.appleTimed != true || best!!.level < Lyrics.SYLLABLE_LEVEL) {
+            val id = try {
+                appleTrackId(song)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                failed = true
+                null
+            }
+            if (id != null) {
+                consider(attempt { appleViaPaxSenix(id, song) })
+                if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.SYLLABLE_LEVEL) consider(attempt { amllTtmlDb(id) })
+            }
+        }
         // Apple Music's with times is never replaced (Rubén: always Apple's).
         if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.WORD_LEVEL) consider(attempt { kugou(song) })
         if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
@@ -123,8 +139,7 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
      * song's lyrics as Apple has them, often by syllables. Only the title, artist and duration
      * are sent; no key is needed.
      */
-    private suspend fun appleViaPaxSenix(song: Song): OnlineResult {
-        val id = appleTrackId(song) ?: return OnlineResult.NotFound
+    private suspend fun appleViaPaxSenix(id: Long, song: Song): OnlineResult {
         val url = "https://lyrics.paxsenix.org/apple-music/lyrics".toHttpUrl().newBuilder()
             .addQueryParameter("id", id.toString())
             .build()
@@ -132,6 +147,17 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         val parsed = parsePaxSenixApple(json.parseToJsonElement(body).jsonObject) ?: return OnlineResult.NotFound
         if (!sameDuration(parsed.durationMs, song.durationMs)) return OnlineResult.NotFound
         return OnlineResult.Found(parsed.lyrics)
+    }
+
+    /**
+     * AMLL TTML DB: lyrics by syllables made by a community (active: songs added every month),
+     * kept by the song's Apple Music id; most are Chinese, Japanese or Korean, a few hundred
+     * are from everywhere else. Only the id is asked for; nothing else is sent.
+     */
+    private suspend fun amllTtmlDb(appleId: Long): OnlineResult {
+        val url = "https://raw.githubusercontent.com/amll-dev/amll-ttml-db/main/am-lyrics/$appleId.ttml".toHttpUrl()
+        val body = get(url) ?: return OnlineResult.NotFound
+        return parseTtml(body, "AMLL TTML DB")?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
     }
 
     /** The song's id in Apple Music: Spain's catalogue first, then the United States'. */
@@ -310,6 +336,98 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             )
             val duration = (obj["metadata"] as? JsonObject)?.long("duration")
             return Parsed(lyrics, null, duration)
+        }
+
+        /**
+         * Lyrics in TTML, Apple Music's own format: lines (`p`) of timed pieces (`span`); a space
+         * between two pieces ends a word, none joins syllables. Background vocals (`x-bg`) go
+         * under their line; translations and romanisations are left out.
+         */
+        internal fun parseTtml(xml: String, source: String): Lyrics? {
+            val doc = try {
+                javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+                    .newDocumentBuilder().parse(org.xml.sax.InputSource(java.io.StringReader(xml)))
+            } catch (_: Exception) {
+                return null
+            }
+            val ps = doc.getElementsByTagNameNS("*", "p")
+            val lines = ArrayList<LyricLine>()
+            for (i in 0 until ps.length) {
+                val p = ps.item(i) as? org.w3c.dom.Element ?: continue
+                val main = TtmlLine()
+                var back: TtmlLine? = null
+                val children = p.childNodes
+                for (j in 0 until children.length) {
+                    when (val n = children.item(j)) {
+                        is org.w3c.dom.Element -> when (n.getAttributeNS(TTML_METADATA, "role").ifEmpty { n.getAttribute("ttm:role") }) {
+                            "x-translation", "x-roman", "x-romanization" -> Unit
+                            "x-bg" -> {
+                                val b = back ?: TtmlLine().also { back = it }
+                                val inner = n.childNodes
+                                for (k in 0 until inner.length) {
+                                    when (val m = inner.item(k)) {
+                                        is org.w3c.dom.Element -> b.piece(m.textContent, ttmlTime(m.getAttribute("begin")), ttmlTime(m.getAttribute("end")))
+                                        is org.w3c.dom.Text -> if (m.data.isBlank()) b.space()
+                                    }
+                                }
+                            }
+                            else -> main.piece(n.textContent, ttmlTime(n.getAttribute("begin")), ttmlTime(n.getAttribute("end")))
+                        }
+                        is org.w3c.dom.Text -> if (n.data.isBlank()) main.space() else main.piece(n.data, null, null)
+                    }
+                }
+                val line = main.line(ttmlTime(p.getAttribute("begin")))
+                val background = back?.line(null)?.takeIf { it.text.isNotBlank() }
+                if (line.text.isNotBlank() || background != null) lines += if (background != null) line.copy(background = background) else line
+            }
+            if (lines.isEmpty()) return null
+            val sync = when {
+                lines.none { it.startMs != null } -> LyricsSync.NONE
+                lines.any { it.cues.size >= 2 } -> LyricsSync.WORD
+                else -> LyricsSync.LINE
+            }
+            return Lyrics(
+                if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList(), background = null) } else lines,
+                sync,
+                source,
+                syllables = sync == LyricsSync.WORD,
+            )
+        }
+
+        private const val TTML_METADATA = "http://www.w3.org/ns/ttml#metadata"
+
+        /** A TTML time: «13.129», «1:05.2», «0:01:05.200» or «13.129s», in milliseconds. */
+        internal fun ttmlTime(value: String?): Long? {
+            val v = value?.trim()?.removeSuffix("s")?.takeIf { it.isNotEmpty() } ?: return null
+            val parts = v.split(':')
+            return try {
+                var seconds = 0.0
+                for (part in parts) seconds = seconds * 60 + part.toDouble()
+                kotlin.math.round(seconds * 1000).toLong()
+            } catch (_: NumberFormatException) {
+                null
+            }
+        }
+
+        /** Builds a line from timed pieces, a word ending where the TTML has a space. */
+        private class TtmlLine {
+            private val text = StringBuilder()
+            private val cues = ArrayList<LyricCue>()
+            fun piece(raw: String, start: Long?, end: Long?) {
+                val piece = raw.trim()
+                if (piece.isEmpty()) return
+                val from = text.length
+                text.append(piece)
+                if (start != null) cues += LyricCue(from, text.length, start, end)
+                if (raw.last().isWhitespace()) space()
+            }
+            fun space() {
+                if (text.isNotEmpty() && !text.endsWith(" ")) text.append(' ')
+            }
+            fun line(start: Long?): LyricLine {
+                val trimmed = text.toString().trimEnd()
+                return LyricLine(trimmed, start ?: cues.firstOrNull()?.startMs, cues.filter { it.endChar <= trimmed.length })
+            }
         }
 
         /** A line from PaxSenix's pieces: a space after each one unless it is part of a word. */
