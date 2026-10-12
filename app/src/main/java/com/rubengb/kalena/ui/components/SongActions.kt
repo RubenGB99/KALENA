@@ -126,7 +126,7 @@ fun SongActionsSheet(
                 Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+                    Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
                     Text(
                         listOfNotNull(song.artistLine, song.album).joinToString(" — "),
                         style = MaterialTheme.typography.bodySmall,
@@ -316,7 +316,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                             )
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(playlist.name, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1)
+                                Text(playlist.name, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = Sonora.colors.textPrimary, maxLines = 1)
                                 playlist.songCount?.let {
                                     Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
                                 }

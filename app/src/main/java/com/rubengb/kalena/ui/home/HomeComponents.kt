@@ -108,7 +108,7 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
         )
         Text(
             item.title,
-            style = MaterialTheme.typography.labelLarge,
+            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.labelLarge),
             color = if (playing) colors.accent else colors.textPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

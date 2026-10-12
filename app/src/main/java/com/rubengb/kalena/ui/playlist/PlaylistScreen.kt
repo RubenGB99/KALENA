@@ -398,7 +398,7 @@ private fun EditableRow(
             Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Quitar ${song.title}", tint = Sonora.colors.danger)
         }
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Text(song.title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1)
+            Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = Sonora.colors.textPrimary, maxLines = 1)
             Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1)
         }
         IconButton(onClick = onUp, enabled = canMoveUp) {

@@ -91,7 +91,7 @@ internal fun CoverMarkOverlay(
             val fontSize = (w.value * 0.088f).coerceIn(12f, 30f).sp
             Text(
                 title,
-                style = TextStyle(
+                style = com.rubengb.kalena.ui.theme.nameStyle(TextStyle(
                     color = Color.White,
                     fontSize = fontSize,
                     fontWeight = FontWeight.ExtraBold,
@@ -99,7 +99,7 @@ internal fun CoverMarkOverlay(
                     letterSpacing = (-0.01).em,
                     shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 6f),
                     textAlign = if (round) TextAlign.Center else TextAlign.Start,
-                ),
+                )),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier

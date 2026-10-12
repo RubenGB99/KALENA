@@ -30,3 +30,13 @@ fun headerStyle(style: TextStyle, text: String): TextStyle =
     if (fitsHeaderFont(text)) {
         style.copy(fontFamily = HeaderFamily, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None)
     } else style
+
+/**
+ * ZunekiKalena Regular for the names of artists, albums and playlists and the titles of songs
+ * (2.18.1, Jorge's note of 12 October): lists, cards, players, the headers of their own pages,
+ * search and «Canciones identificadas», in every mode. Unlike [headerStyle], a name with letters
+ * the font lacks (ø, ß, Japanese…) keeps it for the rest: the system draws just those letters.
+ * Size and colour keep the difference between a song's title and its artist.
+ */
+fun nameStyle(style: TextStyle): TextStyle =
+    style.copy(fontFamily = HeaderFamily, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None)

@@ -446,7 +446,8 @@ private fun TopBar(
             Text("REPRODUCIENDO DESDE", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
             Text(
                 ctx?.title ?: contextLabel(ctx?.type),
-                style = MaterialTheme.typography.labelLarge,
+                // The playlist's or album's name in ZunekiKalena; a plain label («Tu cola») keeps the app's font.
+                style = if (ctx?.title != null) com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.labelLarge) else MaterialTheme.typography.labelLarge,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -591,7 +592,7 @@ private fun MiniHeader(song: Song) {
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -620,8 +621,8 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                 Column {
                     Text(
                         s.title,
-                        // The app's font: Jorge's is for screen and section titles only (Rubén, 2.13.2).
-                        style = MaterialTheme.typography.headlineSmall,
+                        // ZunekiKalena, like every name and song title (Jorge, 12 October).
+                        style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.headlineSmall),
                         color = Color.White,
                         maxLines = 1,
                         modifier = Modifier

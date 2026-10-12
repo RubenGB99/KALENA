@@ -233,8 +233,7 @@ private fun FullBleedHero(
             ) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleLarge),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -320,7 +319,7 @@ private fun ColumnScope.HeroTexts(
     } else {
         Text(
             title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.headlineMedium),
             color = Color.White,
             textAlign = align,
             maxLines = 3,

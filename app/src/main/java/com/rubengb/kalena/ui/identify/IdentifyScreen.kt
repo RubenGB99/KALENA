@@ -723,7 +723,7 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
         Spacer(Modifier.height(16.dp))
         Text(
             song.title,
-            style = (if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.Bold),
+            style = com.rubengb.kalena.ui.theme.nameStyle((if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.Bold)),
             color = colors.textPrimary,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -892,7 +892,7 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary, maxLines = if (phone) 2 else 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)), color = colors.textPrimary, maxLines = if (phone) 2 else 1, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(item.artist, item.album?.takeIf { it.isNotBlank() }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,

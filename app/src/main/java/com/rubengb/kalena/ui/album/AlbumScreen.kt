@@ -350,7 +350,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         }
                         Text(
                             album.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium),
                             color = Color.White,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
