@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -232,8 +233,10 @@ fun FullPlayer(
         // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe.
         val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
             android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val fullCover = !wide && portrait && panel == PlayerPanel.NONE &&
-            com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
+        // Asked always (not only with the panel closed): asked only then, the answer was forgotten
+        // with the lyrics open and the small cover flashed back for a moment on closing them.
+        val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
+        val fullCover = !wide && portrait && panel == PlayerPanel.NONE && moving
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
@@ -438,29 +441,46 @@ fun FullPlayer(
  */
 @Composable
 private fun FullScreenCover(song: Song, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize()) {
-        com.rubengb.kalena.ui.components.Artwork(
-            song.artwork,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            size = com.rubengb.kalena.ui.components.ArtSize.XL,
-            shape = androidx.compose.ui.graphics.RectangleShape,
-            transparentPlaceholder = true,
-            animate = true,
-        )
+    // As Apple Music (Rubén's video of 13-oct): the cover across the whole width at the top, a
+    // little taller than wide (no more zoom than that), its lower part melting into the player's
+    // background, where the title and the controls are.
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize()) {
+        val coverHeight = minOf(maxWidth * FULL_COVER_RATIO, maxHeight * FULL_COVER_SHARE)
         Box(
-            Modifier.fillMaxSize().background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.35f),
-                    0.16f to Color.Transparent,
-                    0.45f to Color.Transparent,
-                    0.72f to Color.Black.copy(alpha = 0.45f),
-                    1f to Color.Black.copy(alpha = 0.8f),
+            Modifier
+                .fillMaxWidth()
+                .height(coverHeight)
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0.62f to Color.Black, 1f to Color.Transparent),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+        ) {
+            com.rubengb.kalena.ui.components.Artwork(
+                song.artwork,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                size = com.rubengb.kalena.ui.components.ArtSize.XL,
+                shape = androidx.compose.ui.graphics.RectangleShape,
+                transparentPlaceholder = true,
+                animate = true,
+            )
+            // A little shade at the top, under the top bar.
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.3f), 0.18f to Color.Transparent),
                 ),
-            ),
-        )
+            )
+        }
     }
 }
+
+/** Full-screen cover: at most this many times the width tall, and this share of the screen. */
+private const val FULL_COVER_RATIO = 1.3f
+private const val FULL_COVER_SHARE = 0.66f
 
 @Composable
 private fun TopBar(

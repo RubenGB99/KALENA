@@ -20,6 +20,10 @@ class AnimatedCovers(private val client: OkHttpClient) {
 
     private val known = ConcurrentHashMap<String, Boolean>()
 
+    /** What is already known about [ref], without asking Jellyfin: its file if animated, else null. */
+    fun knownAnimatedUrl(ref: ArtworkRef): String? =
+        if (known["${ref.itemId}:${ref.tag}:${ref.type}"] == true) JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type) else null
+
     /** The original file of [ref] if it is animated, null otherwise (or if it cannot be read). */
     suspend fun animatedUrl(ref: ArtworkRef): String? {
         val key = "${ref.itemId}:${ref.tag}:${ref.type}"

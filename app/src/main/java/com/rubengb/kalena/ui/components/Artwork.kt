@@ -47,7 +47,8 @@ import java.io.File
 fun rememberAnimatedCoverUrl(ref: ArtworkRef?): String? {
     if (ref == null || Sonora.visual.reduceMotion || !Sonora.visual.animatedCovers || Build.VERSION.SDK_INT < 28) return null
     val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.animatedCovers
-    return androidx.compose.runtime.produceState<String?>(null, ref) { value = covers.animatedUrl(ref) }.value
+    // Starts from what is already known, so a cover seen before never flickers through «still».
+    return androidx.compose.runtime.produceState(covers.knownAnimatedUrl(ref), ref) { value = covers.animatedUrl(ref) }.value
 }
 
 /** Requested sizes are bucketed so the same image is cached once per bucket. */

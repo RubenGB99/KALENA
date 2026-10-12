@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.24.1",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Portada animada a pantalla completa: sin tanto zoom. Ahora ocupa todo el ancho arriba (un poco más alta que ancha, como en Apple Music) y se funde por abajo con el fondo, donde van el título y los controles"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al cerrar la letra o la cola, o al cambiar a una canción con portada animada ya vista, ya no asoma un momento la portada pequeña (con la letra debajo) antes de la pantalla completa"
+        }
+      ]
+    },
+    {
       "version": "2.24.0",
       "date": "2026-10-13",
       "changes": [
