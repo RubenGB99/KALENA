@@ -6,12 +6,17 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,14 +35,17 @@ import kotlinx.coroutines.launch
 
 /**
  * Kalena on the watch (phase 1, 2.18.0): choose music from the wrist and control it; it plays
- * on the phone. Screens from Jorge's «Kalena · Reloj» canvas: Inicio, Buscar, Sonando,
- * Cola y opciones and En reposo.
+ * on the phone. Since 1.2.0 (Jorge's note) one continuous screen: the cover, the controls and
+ * the playlists; Buscar, a playlist's screen, the volume, Cola y opciones and the timer open over
+ * it and close with the back gesture. «En reposo» as it was.
  */
 class WatchActivity : ComponentActivity() {
 
     private val vm: WatchViewModel by viewModels()
     private val ambient = mutableStateOf(false)
     private val clock = mutableLongStateOf(System.currentTimeMillis())
+    /** Counts the times Kalena is opened again while it was already running. */
+    private val toTopRequests = mutableIntStateOf(0)
 
     private val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
@@ -78,15 +86,27 @@ class WatchActivity : ComponentActivity() {
             }
         }
 
+        askForTheFaceIcon()
+
         setContent {
             WatchTheme {
                 val ui by vm.ui.collectAsStateWithLifecycle()
                 val covers by vm.covers.collectAsStateWithLifecycle()
                 val isAmbient by ambient
                 val nav = rememberSwipeDismissableNavController()
+                // The one continuous screen keeps its place while something opens on top of it.
+                val list = rememberLazyListState()
+                val scope = rememberCoroutineScope()
+                // Back to the top, on the cover, with nothing open over it.
+                fun toTop() {
+                    nav.popBackStack(MAIN, inclusive = false)
+                    scope.launch { list.scrollToItem(0) }
+                }
+                val opened by toTopRequests
+                LaunchedEffect(opened) { if (opened > 0) toTop() }
                 fun play(item: WearItem) {
                     vm.play(item)
-                    nav.navigate(PLAYING) { launchSingleTop = true }
+                    toTop()
                 }
                 fun open(item: WearItem) {
                     vm.openPlaylist(item.id, item.title)
@@ -95,13 +115,16 @@ class WatchActivity : ComponentActivity() {
                 // «En reposo» covers the screen without losing where the person was.
                 CompositionLocalProvider(LocalCovers provides CoverSource(covers, vm::cover)) {
                 androidx.compose.foundation.layout.Box {
-                SwipeDismissableNavHost(navController = nav, startDestination = HOME) {
-                    composable(HOME) {
-                        HomeScreen(
+                SwipeDismissableNavHost(navController = nav, startDestination = MAIN) {
+                    composable(MAIN) {
+                        MainScreen(
                             ui = ui,
+                            list = list,
+                            onControl = { vm.control(it) },
+                            onVolume = { nav.navigate(VOLUME) { launchSingleTop = true } },
+                            onQueue = { nav.navigate(QUEUE) },
                             onSearch = { nav.navigate(SEARCH) },
                             onOpen = ::open,
-                            onNowPlaying = { nav.navigate(PLAYING) { launchSingleTop = true } },
                             onRetry = { vm.loadPlaylists() },
                         )
                     }
@@ -114,34 +137,20 @@ class WatchActivity : ComponentActivity() {
                     composable("$RESULTS/{q}") { entry ->
                         val q = entry.arguments?.getString("q").orEmpty()
                         LaunchedEffect(q) { if (ui.results?.query != q && !ui.searching) vm.search(q) }
-                        ResultsScreen(q, ui, onPlay = ::play, onOpen = ::open, onSearchAgain = { nav.navigate(SEARCH) { popUpTo(HOME) } })
+                        ResultsScreen(q, ui, onPlay = ::play, onOpen = ::open, onSearchAgain = { nav.navigate(SEARCH) { popUpTo(MAIN) } })
                     }
                     composable(PLAYLIST) {
                         PlaylistScreen(
                             ui,
                             onPlay = { index, shuffle ->
                                 ui.playlist?.let { p -> vm.play(WearItem(WearKind.PLAYLIST, p.id, p.name), index, shuffle) }
-                                nav.navigate(PLAYING) { launchSingleTop = true }
+                                toTop()
                             },
                             onMore = vm::loadMoreSongs,
                         )
                     }
-                    composable(PLAYING) {
-                        // «Sonando», and swiping down the clean view (swiping up comes back).
-                        val pages = rememberPagerState(initialPage = 1) { 2 }
-                        VerticalPager(state = pages, modifier = Modifier.fillMaxSize()) { page ->
-                            if (page == 0) {
-                                CleanScreen(ui, onControl = { vm.control(it) })
-                            } else {
-                                NowPlayingScreen(
-                                    ui = ui,
-                                    onControl = { vm.control(it) },
-                                    onQueue = { nav.navigate(QUEUE) },
-                                    onBrowse = { nav.popBackStack(HOME, inclusive = false) },
-                                    active = pages.currentPage == 1,
-                                )
-                            }
-                        }
+                    composable(VOLUME) {
+                        VolumeScreen(ui, onControl = { vm.control(it) }, onClose = { if (nav.currentDestination?.route == VOLUME) nav.popBackStack() })
                     }
                     composable(QUEUE) {
                         QueueScreen(ui, onControl = { vm.control(it) }, onTimer = { nav.navigate(TIMER) })
@@ -160,12 +169,37 @@ class WatchActivity : ComponentActivity() {
         }
     }
 
+    /** Opening Kalena again (its icon, or the one on the watch face): always at the top, on the cover. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        toTopRequests.intValue++
+    }
+
+    /**
+     * Kalena's icon on the watch face needs leave to show a notification (Wear OS 4 and later):
+     * asked once, the first time Kalena opens.
+     */
+    private fun askForTheFaceIcon() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences("kalena", MODE_PRIVATE)
+        if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return
+        prefs.edit().putBoolean(ASKED_NOTIFICATIONS, true).apply()
+        notificationsPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private val notificationsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) lifecycleScope.launch { vm.refreshState() }
+    }
+
     companion object {
         private const val STATE_EVERY_MS = 3_000L
-        private const val HOME = "home"
+        private const val MAIN = "main"
+        private const val VOLUME = "volume"
+        private const val ASKED_NOTIFICATIONS = "askedNotifications"
         private const val SEARCH = "search"
         private const val RESULTS = "results"
-        private const val PLAYING = "playing"
         private const val QUEUE = "queue"
         private const val TIMER = "timer"
         private const val PLAYLIST = "playlist"

@@ -1,0 +1,93 @@
+package com.rubengb.kalena.watch
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.wear.ongoing.OngoingActivity
+import androidx.wear.ongoing.Status
+import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.WearableListenerService
+import com.rubengb.kalena.wearlink.WearJson
+import com.rubengb.kalena.wearlink.WearNowPlaying
+import com.rubengb.kalena.wearlink.WearPaths
+
+/**
+ * Kalena's icon on the watch face while music plays (1.2.0, Jorge's note): Kalena on the watch
+ * announces its own ongoing activity, so the face shows its icon and tapping it opens Kalena,
+ * at the top, on the cover. When the music stops the icon goes. Wear OS may also keep its own
+ * media control; the watch has a setting so it does not open by itself.
+ */
+object NowPlayingIcon {
+    private const val CHANNEL = "kalena_sonando"
+    private const val ID = 1207
+    /** Opened from the watch face's icon: Kalena goes to the top. */
+    const val EXTRA_TO_TOP = "kalena_to_top"
+
+    @Volatile private var shown: Pair<String?, String?>? = null
+
+    /** Shows or hides the icon to match what plays on the phone (only when it changes). */
+    fun sync(context: Context, playing: Boolean, title: String?, artist: String?) {
+        if (playing) show(context, title, artist) else hide(context)
+    }
+
+    private fun show(context: Context, title: String?, artist: String?) {
+        if (shown == (title to artist)) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Música sonando", NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, WatchActivity::class.java)
+                .putExtra(EXTRA_TO_TOP, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val name = title ?: "Kalena"
+        val builder = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.kalena_logo_white)
+            .setContentTitle(name)
+            .setContentText(artist)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(open)
+        val status = Status.Builder().addTemplate("#title#").addPart("title", Status.TextPart(name)).build()
+        OngoingActivity.Builder(context, ID, builder)
+            .setStaticIcon(R.drawable.kalena_logo_white)
+            .setTouchIntent(open)
+            .setStatus(status)
+            .build()
+            .apply(context)
+        try {
+            NotificationManagerCompat.from(context).notify(ID, builder.build())
+            shown = title to artist
+        } catch (_: SecurityException) {
+        }
+    }
+
+    private fun hide(context: Context) {
+        // Always (cheap): after Kalena restarts on the watch it does not know what it showed.
+        NotificationManagerCompat.from(context).cancel(ID)
+        shown = null
+    }
+}
+
+/** Receives the phone's «music started / stopped» (the only message the phone sends unasked). */
+class NowPlayingListener : WearableListenerService() {
+    override fun onMessageReceived(event: MessageEvent) {
+        if (event.path != WearPaths.NOW_PLAYING) return
+        val now = runCatching { WearJson.decodeFromString(WearNowPlaying.serializer(), event.data.decodeToString()) }.getOrNull() ?: return
+        NowPlayingIcon.sync(applicationContext, now.playing, now.title, now.artist)
+    }
+}

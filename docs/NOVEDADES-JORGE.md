@@ -6,6 +6,28 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.21.0 — Reloj 1.2.0 (tu nota del 12 de octubre)
+- **Una sola pantalla continua:** arriba la carátula ocupando todo el reloj, con el título (dos
+  líneas si hace falta) y el artista abajo y la carátula oscurecida por abajo; asoma el botón de
+  play. Debajo los controles (anterior, play con el anillo, siguiente; volumen, cola y favorito) y
+  después Buscar y las playlists. Desplazamiento libre con la barrita a la derecha; el bisel
+  desplaza. Al abrir Kalena o poner música desde una ficha o un resultado, vuelve arriba. Sin
+  nada sonando, el aviso y debajo las playlists. Sin doble toque y sin pantalla limpia aparte; el
+  modo «En reposo» sigue igual.
+- **Hora encima de la carátula:** arriba, centrada, en ZunekiKalena, en un tono claro del color de
+  la portada. Si no contrasta con lo que hay detrás, se aclara u oscurece hasta que se lea, sin
+  perder el matiz, y lleva la sombra suave en dos capas del logo de las playlists. Al cambiar de
+  canción cambia con un fundido corto.
+- **Volumen en pantalla:** botón en la fila de abajo de los controles; abre − y + grandes y un arco
+  con el nivel. Se cierra solo a los pocos segundos o con el gesto de atrás. Es el volumen del
+  móvil.
+- **El icono de la esfera abre Kalena:** mientras suena música, Kalena del reloj pone su propio
+  icono en la esfera; al tocarlo se abre en la carátula. Al parar la música desaparece. La primera
+  vez Kalena pide permiso de notificaciones para poder ponerlo. Si también sale el mando del
+  reloj, se quita en sus ajustes (Controles multimedia).
+- **Icono nuevo de la app (opción B):** círculo en el verde de Kalena con el logo oficial en
+  blanco, algo más de la mitad del alto. Solo el del reloj.
+
 ### 2.20.0 — Letras como en Apple Music
 - **Relleno:** el borde de la luz que rellena las palabras es mucho más suave y va un poco por
   delante de la voz; lo que falta por cantar está algo más apagado y un poco más abajo, y cada

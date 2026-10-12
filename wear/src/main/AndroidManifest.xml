@@ -4,6 +4,8 @@
     <uses-feature android:name="android.hardware.type.watch" />
     <!-- «En reposo» (ambient) keeps the screen dimly on while music plays. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Kalena's icon on the watch face while music plays (an ongoing activity, 1.2.0). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
@@ -27,6 +29,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The phone says when music starts or stops (1.2.0): the icon on the watch face. -->
+        <service
+            android:name=".NowPlayingListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/kalena/nowplaying" />
+            </intent-filter>
+        </service>
     </application>
 
     <!-- Voice search: the system's speech recogniser on the watch. -->

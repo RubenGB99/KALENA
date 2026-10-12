@@ -30,7 +30,7 @@ android {
         minSdk = 30
         targetSdk = 34
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.1.0"
+        versionName = "1.2.0"
     }
 
     signingConfigs {
@@ -88,8 +88,10 @@ dependencies {
     implementation(libs.wear.compose.navigation)
     implementation(libs.androidx.wear)
     implementation(libs.androidx.wear.input)
+    implementation(libs.androidx.wear.ongoing)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.junit)
 }

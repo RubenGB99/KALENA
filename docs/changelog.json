@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.21.0",
+      "date": "2026-10-12",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reloj (Kalena-Reloj 1.2.0): una sola pantalla continua con la carátula a todo el reloj (con la hora del color de la portada, el título y el artista), debajo los controles y después Buscar y las playlists; el volumen va por botón, con − y + grandes; el icono de Kalena en la esfera abre Kalena mientras suena música; icono nuevo de la app. El móvil avisa al reloj cuando empieza o para la música"
+        }
+      ]
+    },
+    {
       "version": "2.20.0",
       "date": "2026-10-12",
       "changes": [
