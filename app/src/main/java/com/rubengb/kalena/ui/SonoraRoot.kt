@@ -5,6 +5,11 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -152,6 +157,10 @@ fun SonoraRoot(
                         .navigationBarsPadding()
                         .padding(bottom = if (session is SessionState.Active) 160.dp else 16.dp),
                 )
+                // Android's navigation buttons (back, home, recents) over a strip of Kalena's background,
+                // so they never float over the songs (Jorge, 12 October). With gesture navigation
+                // there is no strip; it follows a change of mode at once. Not in Coche.
+                if (!carMode) ButtonNavigationStrip(Modifier.align(Alignment.BottomCenter))
                 // Opening animation of Kalena, once per launch, over everything.
                 com.rubengb.kalena.ui.components.StartIntro()
             }
@@ -165,6 +174,24 @@ private fun Splash() {
         com.rubengb.kalena.ui.components.AuroraBackground(Modifier.fillMaxSize())
         com.rubengb.kalena.ui.components.SonoraWordmark(large = true)
     }
+}
+
+/**
+ * A strip of Kalena's background behind the system's navigation buttons. With buttons the
+ * navigation bar can be tapped ([WindowInsets.Companion.tappableElement] has a bottom); with
+ * gestures only its thin handle remains and nothing is drawn.
+ */
+@Composable
+private fun ButtonNavigationStrip(modifier: Modifier) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val buttons = WindowInsets.tappableElement.getBottom(density) > 0
+    if (!buttons) return
+    Box(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsBottomHeight(WindowInsets.navigationBars)
+            .background(Sonora.colors.background.copy(alpha = 0.88f)),
+    )
 }
 
 /** Fixed glass see-through level (the old "Transparencia del cristal" default). */
