@@ -6,7 +6,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.21.1 — Letras comparadas con Apple Music lado a lado
+### 2.22.0 — Letras comparadas con Apple Music lado a lado
 Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. Lo que salía distinto:
 - **Palabras pegadas:** al crecer en una nota larga, una palabra se comía el espacio («Rooftopdown»,
   «midnightsun»). Ahora crece como mucho hasta un tercio del hueco: nunca se tocan.
@@ -22,6 +22,16 @@ Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. L
   servicio de letras no la daba. Ahora también se pregunta sin la duración (Kalena la comprueba
   igual), así que sale la de Apple en todas las canciones con ese problema. Las ya buscadas se
   vuelven a buscar una vez.
+- **Siempre la de Apple (Rubén):** si Apple Music tiene la letra con tiempos, es la que sale,
+  aunque otra fuente la tenga palabra por palabra. También se guarda en Jellyfin en lugar de la
+  otra versión (una sola vez por canción; las letras editadas a mano no se tocan nunca).
+- **Fondo de la letra:** la portada de la canción muy desenfocada, a pantalla completa, con sus
+  colores vivos (medido: igual de luminoso y de saturado que el de Apple; antes era casi negro) y
+  moviéndose muy despacio. Con «Reducir movimiento» se queda quieto. Solo si en Ajustes el fondo
+  del reproductor es «Portada desenfocada».
+- **Arriba de la letra:** sin la barra de «Reproduciendo desde». Queda la portada pequeña con el
+  título y el artista y, a la derecha, favorito y «⋮» (opciones), en botones redondos, como en
+  Apple. Deslizar hacia abajo sigue cerrando el reproductor.
 
 ### 2.21.0 — Reloj 1.2.0 (tu nota del 12 de octubre)
 - **Una sola pantalla continua:** arriba la carátula ocupando todo el reloj, con el título (dos

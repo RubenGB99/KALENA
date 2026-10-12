@@ -150,6 +150,23 @@ class OnlineLyricsTest {
     }
 
     @Test
+    fun applesVersionIsAlwaysPreferred() {
+        val apple = LrcParser.parse("[00:01.00]It's the midnight sun-kissed skin", "Apple Music · LyricsPlus")!!
+        val kugou = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>midnight", "KuGou")!!
+        assertTrue(apple.appleTimed)
+        assertFalse(kugou.appleTimed)
+        // Apple's by line wins over another source's word by word.
+        assertTrue(Lyrics.preference(apple) > Lyrics.preference(kugou))
+        // Apple's without times does not beat a timed version.
+        val appleText = LrcParser.plain("It's the midnight sun-kissed skin", "Apple Music · LyricsPlus")!!
+        assertTrue(Lyrics.preference(kugou) > Lyrics.preference(appleText))
+        // The same words in another source (Apple's saved in Jellyfin) count as the same text.
+        val inJellyfin = LrcParser.parse("[00:01.00]It's the midnight sun-kissed skin", "Jellyfin")!!
+        assertTrue(Lyrics.sameText(apple, inJellyfin))
+        assertFalse(Lyrics.sameText(apple, kugou))
+    }
+
+    @Test
     fun lyricsPlusIsAlsoAskedWithoutTheDuration() {
         // A file a few seconds longer than Apple's version: LyricsPlus turns it down with the duration.
         val variants = OnlineLyrics.lyricsPlusVariants("Midnight Sun", 193_000)

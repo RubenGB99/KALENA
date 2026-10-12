@@ -1,7 +1,7 @@
 {
   "versions": [
     {
-      "version": "2.21.1",
+      "version": "2.22.0",
       "date": "2026-10-13",
       "changes": [
         {
@@ -11,6 +11,14 @@
         {
           "type": "arreglo",
           "text": "Letras de Apple Music en más canciones: cuando el archivo dura unos segundos más que la versión de Apple, Kalena no la encontraba y se quedaba con otra versión peor (con otras palabras y líneas cortadas). Ahora la encuentra, y las canciones ya buscadas se vuelven a buscar una vez"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: siempre la versión de Apple Music cuando existe, aunque otra tenga mejores tiempos; también se guarda en Jellyfin en lugar de la otra versión de la misma canción (salvo las letras que hayas editado)"
+        },
+        {
+          "type": "mejora",
+          "text": "Pantalla de letras como Apple Music: de fondo la portada desenfocada con sus colores, moviéndose despacio (quieta con «Reducir movimiento»; con «Portada desenfocada» en Ajustes), y arriba solo la portada pequeña, el título, el artista, favorito y opciones, sin la barra de «Reproduciendo desde»"
         },
         {
           "type": "mejora",

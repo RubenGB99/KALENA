@@ -138,16 +138,21 @@ class LyricsRepository(
             return onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } }
         }
         val base = current?.level ?: -1
-        if (base >= Lyrics.SYLLABLE_LEVEL) return null
+        if (base >= Lyrics.SYLLABLE_LEVEL && current?.fromApple == true) return null
         val entry = onlineFor(song) ?: return null
         val found = entry.lyrics?.cleaned() ?: return null
         if (found.edited) return found
-        if (found.level <= base) return null
+        // Always Apple Music's (Rubén, 13-oct): it replaces another version of the same song even
+        // when that one is as good or better timed; otherwise only a better level replaces.
+        val apple = found.appleTimed && current?.fromApple != true && current?.let { !Lyrics.sameText(it, found) } != false
+        if (found.level <= base && !apple) return null
         if (current != null && !Lyrics.sameSong(current, found)) return null
         memory.put(song.id, Entry(LyricsResult.Found(found), System.currentTimeMillis()))
         val saved = minOf(found.level, Lyrics.WORD_LEVEL)
         val server = serverLevels[song.id]
-        if (s.saveOnlineLyrics && server != null && saved > server && (entry.savedLevel ?: -1) < saved && scope != null) {
+        // In Jellyfin too, so every device and app gets Apple's; once (savedLevel marks it saved).
+        val replaceWithApple = apple && current != null && entry.savedLevel == null
+        if (s.saveOnlineLyrics && server != null && ((saved > server && (entry.savedLevel ?: -1) < saved) || replaceWithApple) && scope != null) {
             serverLevels[song.id] = saved
             scope.launch { saveInJellyfin(song, found, server) }
         }
@@ -241,7 +246,9 @@ class LyricsRepository(
                 return
             }
             if (upload(song, userId, lyrics)) {
-                onlineStored(song.id)?.takeIf { it.lyrics == lyrics }?.let { remember(song.id, it.copy(savedLevel = minOf(lyrics.level, Lyrics.WORD_LEVEL))) }
+                // Marked as saved (what is kept is the answer before cleaning; [lyrics] is cleaned).
+                onlineStored(song.id)?.takeIf { it.lyrics == lyrics || it.lyrics?.cleaned() == lyrics }
+                    ?.let { remember(song.id, it.copy(savedLevel = minOf(lyrics.level, Lyrics.WORD_LEVEL))) }
             } else {
                 serverLevels[song.id] = previous
             }

@@ -49,14 +49,15 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         var best: Lyrics? = null
         fun consider(r: OnlineResult) {
             when (r) {
-                is OnlineResult.Found -> if (best == null || r.lyrics.level > best!!.level) best = r.lyrics
+                is OnlineResult.Found -> if (Lyrics.preference(r.lyrics) > Lyrics.preference(best)) best = r.lyrics
                 OnlineResult.Failed -> failed = true
                 OnlineResult.NotFound -> Unit
             }
         }
         consider(attempt { lyricsPlus(song) })
-        if ((best?.level ?: -1) < Lyrics.WORD_LEVEL) consider(attempt { kugou(song) })
-        if ((best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
+        // Apple Music's with times is never replaced (Rubén: always Apple's).
+        if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.WORD_LEVEL) consider(attempt { kugou(song) })
+        if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
         return best?.let { OnlineResult.Found(it.cleaned()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
     }
 
@@ -88,8 +89,9 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 failure = e
                 null
             }
-            if (found != null && found.level > (best?.level ?: -1)) best = found
-            if ((best?.level ?: -1) >= Lyrics.SYLLABLE_LEVEL) break
+            if (found != null && Lyrics.preference(found) > Lyrics.preference(best)) best = found
+            // Apple Music's karaoke: nothing better to ask for. Another source's: Apple's may still come.
+            if (best?.appleTimed == true && best!!.level >= Lyrics.SYLLABLE_LEVEL) break
         }
         best?.let { return OnlineResult.Found(it) }
         failure?.let { throw it }

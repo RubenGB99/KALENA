@@ -55,6 +55,12 @@ data class Lyrics(
     /** As Kalena shows them: without credits, and with the background vocals under their line. */
     fun cleaned(): Lyrics = withoutCredits().withBackgroundLines()
 
+    /** Apple Music's own lyrics (through LyricsPlus): Rubén always prefers them (13-oct). */
+    val fromApple: Boolean get() = source.startsWith("Apple Music")
+
+    /** Apple Music's lyrics with times: preferred to any other version, whatever its level. */
+    val appleTimed: Boolean get() = fromApple && sync != LyricsSync.NONE
+
     /**
      * Background vocals written as lines of their own (2.17.1, Rubén): a timed line wholly in
      * parentheses, «(ooh, ooh)», right after a sung line, is that line's background vocals: shown
@@ -265,6 +271,21 @@ data class Lyrics(
         }
 
         private const val SAME_SONG_SHARE = 0.6
+
+        /** Whether [a] and [b] say exactly the same (line by line, ignoring case, spaces and punctuation). */
+        fun sameText(a: Lyrics, b: Lyrics): Boolean {
+            fun words(l: Lyrics) = l.lines.map { line -> line.text.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), "") }.filter { it.isNotEmpty() }
+            return words(a) == words(b)
+        }
+
+        /** How much a version is wanted: Apple Music's with times above all, then by level. */
+        fun preference(l: Lyrics?): Int = when {
+            l == null -> -1
+            l.appleTimed -> APPLE_FIRST + l.level
+            else -> l.level
+        }
+
+        private const val APPLE_FIRST = 10
 
         private fun Lyrics.wordSet(): Set<String> = lines.flatMap { line ->
             java.text.Normalizer.normalize(line.text.lowercase(), java.text.Normalizer.Form.NFD)
