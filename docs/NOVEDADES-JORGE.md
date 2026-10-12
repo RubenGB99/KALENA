@@ -19,6 +19,10 @@ Rubén comparó Kalena con Apple Music con la misma canción:
   la portada pequeña y desaparecía de golpe. Ahora se va desvaneciendo por el camino mientras
   aparece la de pantalla completa.
 - Todo esto vale para cualquier canción con portada animada, no solo para la del vídeo.
+- **«Canciones» del artista, más como Apple Music** (Rubén mandó otra grabación): cada vez que
+  deslizas pasa una sola columna, aunque deslices fuerte; las filas solo llevan título,
+  «artista · año» y «⋮» (sin duración, corazón ni marca de descargada, así el título cabe mejor), y
+  una línea fina separa cada canción de la siguiente, empezando donde empieza el texto.
 - **Tablet, página de artista:** las columnas de «Canciones» tienen el ancho de un móvil, así que
   se ven dos o tres a la vez (antes una sola, estirada a todo el ancho).
 

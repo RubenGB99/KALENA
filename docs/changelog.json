@@ -19,6 +19,10 @@
         {
           "type": "mejora",
           "text": "Tablet: en la página de artista, las columnas de «Canciones» tienen el ancho de un móvil, así que se ven dos o tres a la vez en lugar de una estirada a lo ancho"
+        },
+        {
+          "type": "mejora",
+          "text": "Página de artista, «Canciones» como en Apple Music: cada deslizamiento pasa una sola columna (aunque deslices fuerte), las filas solo llevan título, «artista · año» y «⋮» (sin duración ni marcas, el título cabe mejor) y una línea fina separa las canciones"
         }
       ]
     },

@@ -85,6 +85,8 @@ fun SongRow(
     compact: Boolean = false,
     /** The row's own background (it covers what a swipe reveals): the page's colour on tinted pages. */
     background: Color = Sonora.colors.background,
+    /** Only the title, the line under it and «⋮» (no duration, heart or download mark). */
+    bare: Boolean = false,
 ) {
     // «Favoritos» off: no swipe or accessibility action to favourite.
     @Suppress("NAME_SHADOWING")
@@ -145,15 +147,15 @@ fun SongRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (downloaded) {
+            if (downloaded && !bare) {
                 Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = colors.textSecondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
             }
-            if (isFavorite && Sonora.visual.favorites) {
+            if (isFavorite && Sonora.visual.favorites && !bare) {
                 Icon(Icons.Rounded.Favorite, contentDescription = "Favorito", tint = colors.accent, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
             }
-            if (song.durationMs > 0) {
+            if (song.durationMs > 0 && !bare) {
                 Text(formatDuration(song.durationMs), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary, fontWeight = Sonora.lightWeight)
             }
             IconButton(onClick = onMore) {
