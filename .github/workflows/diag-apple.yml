@@ -1,6 +1,6 @@
-name: Diagnóstico de Apple Music (solo lectura)
+name: Diagnóstico de artistas que no cargan (solo lectura)
 
-# Lee el Jellyfin real y Apple Music; escribe solo cifras y códigos HTTP (ni títulos ni nombres).
+# Lee el Jellyfin real; escribe solo cifras, tiempos y códigos HTTP (ni títulos ni nombres).
 on:
   workflow_dispatch:
   push:

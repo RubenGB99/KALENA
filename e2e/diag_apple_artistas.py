@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Diagnóstico (solo lectura): por qué Kalena no encuentra en Apple Music a ciertos artistas.
+Diagnóstico (solo lectura): por qué la página de ciertos artistas no carga en Kalena.
 
-Repite los pasos de AppleLooks.artist con los datos reales de Jellyfin y escribe solo cifras y
-códigos HTTP (ni títulos ni nombres): los artistas se numeran en el orden de ARTISTAS.
+Repite, con los datos reales de Jellyfin, las cinco consultas que hace Kalena al abrir un artista
+(LibraryRepository.artist) y escribe solo códigos HTTP, tiempos y recuentos (ni títulos ni
+nombres): los artistas se numeran en el orden de ARTISTAS.
 """
 import json
 import os
-import re
 import time
 import unicodedata
 import urllib.error
@@ -17,8 +17,6 @@ import urllib.request
 URL = os.environ["JELLYFIN_URL"].rstrip("/")
 KEY = os.environ["JELLYFIN_API_KEY"]
 ARTISTAS = [a.strip() for a in os.environ.get("ARTISTAS", "").split(";") if a.strip()]
-UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
-COUNTRY = "es"
 
 
 def jf(path, **params):
@@ -27,18 +25,15 @@ def jf(path, **params):
         "Authorization": f'MediaBrowser Client="Kalena-diag", Device="ci", DeviceId="kalena-diag", Version="1", Token="{KEY}"',
         "Accept": "application/json",
     })
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return json.loads(r.read().decode("utf-8"))
-
-
-def apple(url):
-    time.sleep(4)  # Apple corta si se le pregunta deprisa: aquí se mide lo demás.
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    t = time.time()
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status, r.read().decode("utf-8")
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, int((time.time() - t) * 1000), json.loads(r.read().decode("utf-8")), ""
     except urllib.error.HTTPError as e:
-        return e.code, ""
+        detail = e.read().decode("utf-8", "replace").strip().splitlines()[:1]
+        return e.code, int((time.time() - t) * 1000), None, (detail[0][:160] if detail else "")
+    except Exception as e:  # noqa: BLE001
+        return 0, int((time.time() - t) * 1000), None, type(e).__name__
 
 
 def normalized(s):
@@ -47,78 +42,55 @@ def normalized(s):
     return "".join(c for c in s if c.isalnum())
 
 
-def same(found, wanted, loose=False):
-    a, b = normalized(found), normalized(wanted)
-    if not a or not b:
-        return False
-    return a == b or (loose and min(len(a), len(b)) >= 4 and (a in b or b in a))
-
-
-def without_extras(s):
-    return re.sub(r"\([^)]*\)|\[[^\]]*]", " ", s or "").split(" - ")[0]
+def show(label, res):
+    st, ms, body, err = res
+    if body is None:
+        print(f"  - {label}: HTTP {st} en {ms} ms  {err}")
+        return None
+    n = len(body.get("Items", [])) if isinstance(body, dict) and "Items" in body else 1
+    print(f"  - {label}: HTTP {st} en {ms} ms, {n} elementos")
+    return body
 
 
 def main():
-    counts = jf("/Items/Counts")
+    _, _, counts, _ = jf("/Items/Counts")
     print(f"Recuento del servidor: canciones={counts.get('SongCount')}, artistas={counts.get('ArtistCount')}")
-    # Sin usuario: con la clave de API se ve toda la biblioteca (como en diag_artistas.py).
+    # El usuario que ve la biblioteca (el de Kalena): el que ve más canciones.
+    _, _, users, _ = jf("/Users")
+    best, uid = -1, None
+    for u in users:
+        _, _, r, _ = jf("/Items", userId=u["Id"], IncludeItemTypes="Audio", Recursive="true", Limit="1",
+                        EnableTotalRecordCount="true")
+        n = (r or {}).get("TotalRecordCount", 0)
+        if n > best:
+            best, uid = n, u["Id"]
+    print(f"Usuarios: {len(users)}; el que más ve: {best} canciones")
+
     for n, name in enumerate(ARTISTAS, 1):
         print(f"\n## Artista {n}")
-        ways = {
-            "Artists": lambda: jf("/Artists", searchTerm=name, Limit="20"),
-            "AlbumArtists": lambda: jf("/Artists/AlbumArtists", searchTerm=name, Limit="20"),
-            "Items": lambda: jf("/Items", searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true", Limit="20"),
-        }
-        found = []
-        for way, call in ways.items():
-            try:
-                got = call().get("Items", [])
-            except Exception as e:  # noqa: BLE001
-                print(f"- Jellyfin ({way}): error {type(e).__name__}")
-                continue
-            print(f"- Jellyfin ({way}): {len(got)} resultados, {sum(1 for a in got if same(a.get('Name'), name))} con el mismo nombre")
-            found = found or got
-        exact = [a for a in found if same(a.get("Name"), name)]
-        if not exact:
-            continue
-        art = exact[0]
-        names_differ = normalized(art.get("Name")) != normalized(name) or art.get("Name") != name
-        print(f"- el nombre en Jellyfin se escribe distinto (mayúsculas/acentos): {names_differ}")
-        albums = jf("/Items", AlbumArtistIds=art["Id"], IncludeItemTypes="MusicAlbum", Recursive="true",
-                    Limit="300").get("Items", [])
-        songs = jf("/Items", ArtistIds=art["Id"], IncludeItemTypes="Audio", Recursive="true",
-                   SortBy="PlayCount,SortName", SortOrder="Descending", Limit="10").get("Items", [])
-        print(f"- álbumes propios en Jellyfin: {len(albums)}; canciones más escuchadas: {len(songs)}")
-        album_titles = [a.get("Name") for a in albums]
-        song_titles = [s.get("Name") for s in songs]
-
-        st, body = apple("https://itunes.apple.com/search?" + urllib.parse.urlencode(
-            {"term": art["Name"], "entity": "musicArtist", "limit": 10, "country": COUNTRY}))
-        results = json.loads(body).get("results", []) if st == 200 else []
-        cands = [r for r in results if same(r.get("artistName"), art["Name"])]
-        print(f"- Apple, búsqueda: HTTP {st}; {len(results)} resultados; {len(cands)} con el mismo nombre")
-        chosen = None
-        for i, c in enumerate(cands, 1):
-            st_a, b_a = apple("https://itunes.apple.com/lookup?" + urllib.parse.urlencode(
-                {"id": c["artistId"], "entity": "album", "limit": 200, "country": COUNTRY}))
-            theirs = [without_extras(r.get("collectionName")) for r in (json.loads(b_a).get("results", []) if st_a == 200 else [])
-                      if r.get("collectionName")]
-            alb = sum(1 for m in album_titles if any(same(t, without_extras(m), loose=True) for t in theirs))
-            st_s, b_s = apple("https://itunes.apple.com/lookup?" + urllib.parse.urlencode(
-                {"id": c["artistId"], "entity": "song", "limit": 200, "country": COUNTRY}))
-            theirs_s = [without_extras(r.get("trackName")) for r in (json.loads(b_s).get("results", []) if st_s == 200 else [])
-                        if r.get("trackName")]
-            son = sum(1 for m in song_titles if any(same(t, without_extras(m), loose=True) for t in theirs_s))
-            print(f"  - candidato {i}: álbumes HTTP {st_a} ({len(theirs)} en Apple, {alb} coinciden); "
-                  f"canciones HTTP {st_s} ({len(theirs_s)} en Apple, {son} coinciden)")
-            if chosen is None and (alb or son):
-                chosen = c
-        if chosen is None:
-            print("- resultado: Kalena no elegiría a ninguno")
-            continue
-        st_p, html = apple(f"https://music.apple.com/{COUNTRY}/artist/{chosen['artistId']}")
-        has = "artistDetailHeader" in html
-        print(f"- página de Apple Music: HTTP {st_p}; cabecera con foto: {has}")
+        _, _, r, _ = jf("/Items", userId=uid, searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true", Limit="20")
+        items = [a for a in (r or {}).get("Items", []) if normalized(a.get("Name")) == normalized(name)]
+        _, _, r2, _ = jf("/Artists", userId=uid, searchTerm=name, Limit="20")
+        listed = {a["Id"] for a in (r2 or {}).get("Items", [])}
+        _, _, r3, _ = jf("/Artists/AlbumArtists", userId=uid, searchTerm=name, Limit="20")
+        listed_album = {a["Id"] for a in (r3 or {}).get("Items", [])}
+        print(f"- fichas de artista con ese nombre: {len(items)}")
+        for k, a in enumerate(items, 1):
+            aid = a["Id"]
+            print(f"- ficha {k}: sale en la lista de artistas: {aid in listed}; en la de artistas de álbum: {aid in listed_album}")
+            show("ficha del artista", jf(f"/Items/{aid}", userId=uid))
+            show("más escuchadas", jf("/Items", userId=uid, includeItemTypes="Audio", recursive="true", fields="DateCreated",
+                                      imageTypeLimit="1", enableImageTypes="Primary,Backdrop", artistIds=aid,
+                                      sortBy="PlayCount,Name", sortOrder="Descending", limit="10"))
+            show("álbumes propios", jf("/Items", userId=uid, albumArtistIds=aid, includeItemTypes="MusicAlbum", recursive="true",
+                                       sortBy="ProductionYear,SortName", sortOrder="Descending",
+                                       fields="ChildCount,CumulativeRunTimeTicks", limit="300",
+                                       imageTypeLimit="1", enableImageTypes="Primary,Backdrop"))
+            show("aparece en", jf("/Items", userId=uid, contributingArtistIds=aid, includeItemTypes="MusicAlbum", recursive="true",
+                                  sortBy="ProductionYear,SortName", sortOrder="Descending", limit="30",
+                                  imageTypeLimit="1", enableImageTypes="Primary,Backdrop"))
+            show("similares", jf(f"/Items/{aid}/Similar", userId=uid, limit="12", imageTypeLimit="1",
+                                 enableImageTypes="Primary,Backdrop"))
 
 
 if __name__ == "__main__":
