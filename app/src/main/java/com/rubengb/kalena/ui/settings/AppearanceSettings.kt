@@ -81,6 +81,7 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
             "Colores de acento, degradados y fondos animados.",
             style = MaterialTheme.typography.bodySmall,
             color = Sonora.colors.textSecondary,
+            fontWeight = Sonora.lightWeight,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(Modifier.height(12.dp))
@@ -117,7 +118,7 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(palette.label, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary, maxLines = 2)
+                    Text(palette.label, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight, maxLines = 2)
                 }
             }
         }
@@ -127,6 +128,7 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
                 "Tus colores (toca uno para cambiarlo)",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textSecondary,
+                fontWeight = Sonora.lightWeight,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             Spacer(Modifier.height(8.dp))
@@ -163,6 +165,7 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
                 else "Colores del sistema según tu fondo de pantalla (Material You).",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textTertiary,
+                fontWeight = Sonora.lightWeight,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
             )
         }
@@ -252,6 +255,7 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
                                     if (choice == FontChoice.CUSTOM && imported.isEmpty()) "Importa tus archivos .ttf/.otf primero" else "Kalena · Aa Bb Cc 0123",
                                     style = TextStyle(fontFamily = family, fontSize = 13.sp),
                                     color = Sonora.colors.textSecondary,
+                                    fontWeight = Sonora.lightWeight,
                                 )
                             }
                         }
@@ -267,12 +271,13 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
                             imported.joinToString("\n") { "• ${it.displayName}" },
                             style = MaterialTheme.typography.bodySmall,
                             color = Sonora.colors.textTertiary,
+                            fontWeight = Sonora.lightFor(imported.joinToString("\n") { "• ${it.displayName}" }),
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
                         TextButton(onClick = {
                             scope.launch {
                                 container.fonts.clear()
-                                if (s.font == FontChoice.CUSTOM) update { it.copy(font = FontChoice.FIGTREE) }
+                                if (s.font == FontChoice.CUSTOM) update { it.copy(font = FontChoice.ZUNEKI) }
                             }
                         }) {
                             Icon(Icons.Rounded.Close, contentDescription = null)
@@ -286,6 +291,7 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
                             "son fuentes libres (SIL Open Font License).",
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textTertiary,
+                        fontWeight = Sonora.lightFor("Puedes importar fuentes que tengas con licencia (por ejemplo TT Norms Pro): elige todos los pesos a la vez " + "(Regular, Medium, Bold…). Se guardan solo en este dispositivo. Figtree, Plus Jakarta Sans, Outfit y Manrope " + "son fuentes libres (SIL Open Font License)."),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }

@@ -62,7 +62,7 @@ fun SectionHeader(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(subtitle))
             }
         }
         if (onSeeAll != null) {
@@ -126,6 +126,7 @@ fun AlbumCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = Sonora.colors.textSecondary,
+            fontWeight = Sonora.lightFor(listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · ")),
         )
     }
 }
@@ -192,7 +193,7 @@ fun PlaylistCard(
             Text(playlist.name, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
         }
         if (names.countBelow) playlist.songCount?.let {
-            Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+            Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
         }
     }
 }
@@ -220,7 +221,7 @@ fun SongCard(
         )
         Spacer(Modifier.height(8.dp))
         Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        Text(song.artistLine, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary)
+        Text(song.artistLine, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(song.artistLine))
     }
 }
 

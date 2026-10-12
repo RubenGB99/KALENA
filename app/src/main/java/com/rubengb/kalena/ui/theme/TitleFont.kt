@@ -8,10 +8,11 @@ import androidx.compose.ui.text.font.FontWeight
 import com.rubengb.kalena.R
 
 /**
- * ZunekiKalena, Jorge's font (2.15.0, his note of 10 October): only the title at the top of each
+ * ZunekiKalena, Jorge's font (2.15.0, his note of 10 October): the title at the top of each
  * screen or panel («Buscar», «Biblioteca», «Ajustes», «Actualizaciones», «Kalena Connect»…), in
- * the three modes. Everything else (section titles, names, buttons, dialogs) keeps the app's
- * font; the lyrics have their own (see [lyricsStyle]). Only its Regular (400), never with a synthesized bold on top.
+ * the three modes, whatever font the app uses. Since 2.23.0 it is also the app's own font for
+ * everything (see [ZunekiFamily]); the lyrics have their own (see [lyricsStyle]). Only its
+ * Regular (400), never with a synthesized bold on top.
  *
  * It has 170 characters (Spanish and Western Europe; not ø, æ, œ, ß…): a title with any other
  * character keeps the app's font as a whole, so two fonts never mix in one title. The logo and the

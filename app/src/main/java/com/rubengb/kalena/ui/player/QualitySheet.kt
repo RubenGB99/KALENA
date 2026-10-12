@@ -85,8 +85,8 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
                             SpatialFormat.NONE -> Unit
                         }
                     }
-                    fileLoaded -> Text("Jellyfin no ha proporcionado información técnica de este archivo.", color = Sonora.colors.textSecondary)
-                    else -> Text("Cargando…", color = Sonora.colors.textSecondary)
+                    fileLoaded -> Text("Jellyfin no ha proporcionado información técnica de este archivo.", color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
+                    else -> Text("Cargando…", color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
                 }
             }
 

@@ -1,6 +1,36 @@
 {
   "versions": [
     {
+      "version": "2.23.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Barra inferior: cada botón abre siempre su pantalla, vengas de donde vengas (a veces «Biblioteca» abría «Identificar»); pulsar la pestaña en la que estás vuelve a su pantalla principal"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inicio de sesión: el logo ya no sale cortado por arriba; si falta sitio (pantalla bajita, en horizontal o con el teclado abierto) se hace más pequeño, siempre entero"
+        },
+        {
+          "type": "mejora",
+          "text": "Ajustes y sus pantallas sin la barra inferior ni el minirreproductor (Móvil y Tablet): ya no tapan opciones y las listas llegan hasta abajo. Al salir, la barra vuelve con una animación suave"
+        },
+        {
+          "type": "mejora",
+          "text": "Móvil: la barra inferior se esconde y vuelve siguiendo el dedo, poco a poco; si paras a medias se queda a medias y al soltar termina sola con un movimiento suave. Con «Reducir movimiento», cambia directamente"
+        },
+        {
+          "type": "mejora",
+          "text": "Toda la app con la fuente de Kalena (ZunekiKalena): Regular en títulos, botones, listas y nombres, y Light en los textos secundarios (número de canciones, duraciones, descripciones de Ajustes). Sin negrita: los títulos destacan por el tamaño. En Coche y en el reloj, solo la Regular. Las letras de las canciones mantienen su fuente. Se puede elegir otra en Ajustes › Apariencia › Tipografía"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj (Kalena-Reloj 1.2.1): todos los textos con ZunekiKalena Regular"
+        }
+      ]
+    },
+    {
       "version": "2.22.0",
       "date": "2026-10-13",
       "changes": [

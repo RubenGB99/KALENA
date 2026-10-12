@@ -117,7 +117,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Editar canción", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
-                        Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(song.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
                         onClick = { confirming = true },
@@ -197,7 +197,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
 @Composable
 internal fun Message(text: String) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textSecondary)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(text))
     }
 }
 
@@ -269,7 +269,7 @@ internal fun fieldColors() = androidx.compose.material3.OutlinedTextFieldDefault
 
 @Composable
 private fun Note(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+    Text(text, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, fontWeight = Sonora.lightFor(text), modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
 }
 
 // ---------------------------------------------------------------------------------- Summary
@@ -299,6 +299,7 @@ private fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, onC
                     "Se cambia en tu servidor y lo verás en todas las apps. Siempre podrás recuperar lo original desde aquí.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textSecondary,
+                    fontWeight = Sonora.lightWeight,
                 )
             }
         },

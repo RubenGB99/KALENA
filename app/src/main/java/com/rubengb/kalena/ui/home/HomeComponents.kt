@@ -164,7 +164,7 @@ fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(mix.subtitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -93,6 +93,7 @@ fun SonoraRoot(
         ),
         accents = accents,
         fontFamily = fontFamily,
+        carMode = carMode,
     ) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }

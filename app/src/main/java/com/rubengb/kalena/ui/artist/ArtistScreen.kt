@@ -255,6 +255,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                 artist.overview,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Sonora.colors.textSecondary,
+                                fontWeight = Sonora.lightFor(artist.overview),
                                 maxLines = if (showFullBio) Int.MAX_VALUE else 5,
                             )
                             TextButton(onClick = { showFullBio = !showFullBio }) { Text(if (showFullBio) "Ver menos" else "Ver más") }

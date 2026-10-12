@@ -100,6 +100,7 @@ fun OfflineScreen(contentPadding: PaddingValues) {
                         else "No se puede conectar con Jellyfin. Puedes escuchar lo que está guardado en el dispositivo; se sigue intentando.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textSecondary,
+                        fontWeight = Sonora.lightWeight,
                         modifier = Modifier.weight(1f),
                     )
                     androidx.compose.material3.TextButton(onClick = { container.endpoints.refresh() }) { Text("Reintentar") }
@@ -109,6 +110,7 @@ fun OfflineScreen(contentPadding: PaddingValues) {
                 "${com.rubengb.kalena.core.pluralEs(completed.size, "canción", "canciones")} · ${formatBytes(totalBytes)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Sonora.colors.textSecondary,
+                fontWeight = Sonora.lightWeight,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
             if (pending.isNotEmpty()) {
@@ -251,6 +253,7 @@ private fun CollectionList(
                             .joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textSecondary,
+                        fontWeight = Sonora.lightFor(listOfNotNull(c.subtitle, if (done < c.songIds.size) "$done/${c.songIds.size} descargadas" else com.rubengb.kalena.core.pluralEs(done, "canción", "canciones")) .joinToString(" · ")),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

@@ -139,6 +139,7 @@ fun SongActionsSheet(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = Sonora.colors.textSecondary,
+                        fontWeight = Sonora.lightFor(listOfNotNull(song.artistLine, song.album).joinToString(" — ")),
                     )
                 }
             }
@@ -295,6 +296,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                 playlists!!.isEmpty() -> Text(
                     "Aún no tienes playlists en Jellyfin.",
                     color = Sonora.colors.textSecondary,
+                    fontWeight = Sonora.lightWeight,
                     modifier = Modifier.padding(24.dp),
                 )
                 else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
@@ -328,7 +330,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(playlist.name, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = Sonora.colors.textPrimary, maxLines = 1)
                                 playlist.songCount?.let {
-                                    Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+                                    Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
                                 }
                             }
                         }

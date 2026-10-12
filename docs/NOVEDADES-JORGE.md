@@ -6,6 +6,42 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.23.0 — Tu lista del 12 de octubre (tarde) · reloj 1.2.1
+- **Barra inferior que abría lo que no tocaba:** era el estado guardado de cada pestaña. Al abrir
+  Identificar, Perfil o Ajustes encima de una pestaña, esa página se guardaba con ella y volvía al
+  pulsarla otra vez («Biblioteca» abría «Identificar»). Ahora esas páginas nunca se guardan con la
+  pestaña: cada botón abre siempre su pantalla, y pulsar la pestaña en la que estás vuelve a su
+  pantalla principal. Funciona igual con la barra personalizada.
+- **Ajustes sin barra:** en Ajustes y en todas sus pantallas ya no salen ni la barra inferior ni el
+  minirreproductor (Móvil y Tablet). Las listas llegan hasta abajo, respetando la barra de gestos.
+  Se sale con la flecha o con el gesto de atrás, y la barra vuelve con una animación suave (sin
+  animación con «Reducir movimiento»). En Coche no cambia nada.
+- **Barra al desplazar, siguiendo el dedo:** se esconde poco a poco, en proporción a lo que
+  desplazas, como la barra de Chrome. Si paras a medias se queda a medias; al soltar termina sola
+  con un muelle suave hacia donde ibas (o a lo más cercano). El efecto F de los iconos es el mismo.
+  Con «Reducir movimiento», aparece o desaparece directamente.
+- **Logo del inicio de sesión:** el logo y el nombre ya no se desplazan con el formulario (era lo
+  que lo recortaba por arriba). Quedan siempre enteros, con margen bajo la barra de estado, y se
+  hacen más pequeños si falta sitio: pantalla bajita, en horizontal o con el teclado abierto.
+- **Toda la app con ZunekiKalena:** Regular en títulos, cabeceras, botones, listas, nombres y en
+  Sonando; Light en los textos secundarios en gris («68 canciones», duraciones, descripciones de
+  Ajustes, el artista bajo cada canción). Sin negrita: los títulos son un poco más grandes. En
+  Coche y en el reloj, solo la Regular. Las letras de las canciones no cambian.
+  - Tildes, ñ, ¿ y ¡ están en las dos. A la Light le faltan letras como à, ç, ö o º: si un texto
+    las lleva, ese texto va entero en Regular, para que una palabra nunca mezcle dos fuentes. Lo
+    que no tiene ninguna de las dos (japonés, cirílico…) lo dibuja la fuente de Android, nunca un
+    cuadradito.
+  - Los contadores de tiempo y el temporizador van en Regular, que tiene todas las cifras del
+    mismo ancho: no bailan.
+  - Ojo: la Light que me pasaste es de la familia «Kalena Zuneki» (1.000) y la Regular que ya
+    usábamos es «ZunekiKalena» (1.100); la Light es bastante más ancha. Si tienes la Light de la
+    misma familia que la Regular, pásamela y la cambio.
+  - **Licencia:** los archivos no traen ninguna licencia, y los de «Kalena Zuneki» dicen que están
+    vectorizados a partir de una muestra tipográfica. Si la fuente original es de otra persona,
+    hay que comprobar que su licencia permite meterla en una app.
+  - Al actualizar, todo el mundo pasa a ZunekiKalena una vez; se puede volver a otra en
+    Ajustes › Apariencia › Tipografía.
+
 ### 2.22.0 — Letras comparadas con Apple Music lado a lado
 Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. Lo que salía distinto:
 - **Palabras pegadas:** al crecer en una nota larga, una palabra se comía el espacio («Rooftopdown»,

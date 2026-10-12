@@ -62,6 +62,16 @@ object WatchColors {
  */
 val HeaderFont = FontFamily(Font(R.font.zuneki_kalena_regular, FontWeight.Normal))
 
+/**
+ * Every text of the watch in ZunekiKalena Regular (Jorge's note of 12-oct, evening: only the
+ * Regular here, the Light is hard to read on so small a screen). A bold asked for anywhere is
+ * drawn in that same Regular, never thickened.
+ */
+private val WatchFont = FontFamily(
+    listOf(FontWeight.Light, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black)
+        .map { Font(R.font.zuneki_kalena_regular, it) },
+)
+
 /** Text in Kalena's font at [size]. */
 fun kalenaStyle(size: TextUnit): TextStyle =
     TextStyle(fontFamily = HeaderFont, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None, fontSize = size)
@@ -78,6 +88,7 @@ fun WatchTheme(content: @Composable () -> Unit) {
             onSurface = WatchColors.Text,
             onSurfaceVariant = WatchColors.TextSecondary,
         ),
+        typography = androidx.wear.compose.material.Typography(defaultFontFamily = WatchFont),
         content = content,
     )
 }

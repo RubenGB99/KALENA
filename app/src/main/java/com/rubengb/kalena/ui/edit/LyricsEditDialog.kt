@@ -117,7 +117,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Editar letra", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
-                        Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(song.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
                         onClick = {
@@ -155,6 +155,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                                     else "Toca una línea para corregirla, o la papelera para borrarla.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Sonora.colors.textSecondary,
+                                    fontWeight = Sonora.lightWeight,
                                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                                 )
                             }
@@ -175,7 +176,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                                             color = if (line.text.isBlank() || entry.coro) Sonora.colors.textSecondary else Sonora.colors.textPrimary,
                                         )
                                         line.startMs?.let {
-                                            Text(formatDuration(it), style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary)
+                                            Text(formatDuration(it), style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
                                         }
                                     }
                                     if (timed && (entry.coro || EditLine.canBeCoro(lines, i))) {

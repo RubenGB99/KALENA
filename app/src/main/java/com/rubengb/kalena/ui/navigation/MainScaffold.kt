@@ -293,7 +293,7 @@ private fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
         ) {
             Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Sin conexión · usando lo guardado", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary)
+            Text("Sin conexión · usando lo guardado", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
         }
     }
 }
