@@ -61,7 +61,10 @@ fun SonoraRoot(
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
     val importedFonts by container.fonts.fonts.collectAsStateWithLifecycle()
-    val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
+    val fontFamily = remember(settings.font, importedFonts, settings.kalenaFontEverywhere) {
+        if (settings.kalenaFontEverywhere) com.rubengb.kalena.ui.theme.ZunekiFamily else fontFamilyFor(settings.font, importedFonts)
+    }
+    androidx.compose.runtime.SideEffect { com.rubengb.kalena.ui.theme.KalenaNames.inZuneki = settings.kalenaFontEverywhere }
     val lyricsFonts by container.lyricsFonts.fonts.collectAsStateWithLifecycle()
     val lyricsFamilies = remember(lyricsFonts) { com.rubengb.kalena.ui.theme.lyricsFamiliesFor(lyricsFonts) }
     val accents: List<Color> = when (settings.palette) {
