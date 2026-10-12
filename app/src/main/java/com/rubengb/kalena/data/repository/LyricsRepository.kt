@@ -341,7 +341,8 @@ class LyricsRepository(
         private const val JELLYFIN = "Jellyfin"
 
         /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1); 3: without credits (2.16.2). */
-        const val ONLINE_FORMAT = 3
+        // 4 (2.21.1): LyricsPlus is also asked without the duration; what was found before is looked for again.
+        const val ONLINE_FORMAT = 4
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L

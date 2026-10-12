@@ -150,6 +150,20 @@ class OnlineLyricsTest {
     }
 
     @Test
+    fun lyricsPlusIsAlsoAskedWithoutTheDuration() {
+        // A file a few seconds longer than Apple's version: LyricsPlus turns it down with the duration.
+        val variants = OnlineLyrics.lyricsPlusVariants("Midnight Sun", 193_000)
+        assertEquals("Midnight Sun" to "193", variants.first())
+        assertTrue(("Midnight Sun" to null) in variants)
+        // Kalena's own check still accepts it (189,9 s in Apple).
+        assertTrue(OnlineLyrics.sameDuration(189_900, 193_000))
+        assertFalse(OnlineLyrics.sameDuration(170_000, 193_000))
+        // With the other apostrophe too, with and without the duration.
+        val apostrophe = OnlineLyrics.lyricsPlusVariants("Ain\u2019t In LA", 180_000)
+        assertTrue(("Ain't In LA" to "180") in apostrophe && ("Ain't In LA" to null) in apostrophe)
+    }
+
+    @Test
     fun theOtherApostropheIsTriedToo() {
         assertEquals("Ain't In LA", OnlineLyrics.otherApostrophe("Ain\u2019t In LA"))
         assertEquals("Ain\u2019t In LA", OnlineLyrics.otherApostrophe("Ain't In LA"))

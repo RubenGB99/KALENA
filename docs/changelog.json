@@ -9,6 +9,10 @@
           "text": "Letras: las palabras que crecen en las notas largas ya no se pegan a las de al lado (se veía «Rooftopdown»)"
         },
         {
+          "type": "arreglo",
+          "text": "Letras de Apple Music en más canciones: cuando el archivo dura unos segundos más que la versión de Apple, Kalena no la encontraba y se quedaba con otra versión peor (con otras palabras y líneas cortadas). Ahora la encuentra, y las canciones ya buscadas se vuelven a buscar una vez"
+        },
+        {
           "type": "mejora",
           "text": "Letras aún más como Apple Music, comparando las dos apps grabadas en el mismo móvil: brillo pequeño y pegado a la letra en vez de una nube, borde del relleno más fino, letra del mismo tamaño y grosor que la de Apple (33, Bold), alineada con la portada, y el paso de línea arranca suave en vez de dar un salto"
         }

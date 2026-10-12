@@ -17,6 +17,11 @@ Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. L
   empieza a la altura de la portada de arriba, como en Apple.
 - **Cambio de línea:** antes arrancaba de golpe; ahora acelera suave al principio y frena despacio,
   con la misma curva que Apple.
+- **La letra buena en más canciones:** en «Midnight Sun» Kalena mostraba otra versión (otras
+  palabras, líneas cortadas) porque el archivo dura 3 segundos más que la versión de Apple y el
+  servicio de letras no la daba. Ahora también se pregunta sin la duración (Kalena la comprueba
+  igual), así que sale la de Apple en todas las canciones con ese problema. Las ya buscadas se
+  vuelven a buscar una vez.
 
 ### 2.21.0 — Reloj 1.2.0 (tu nota del 12 de octubre)
 - **Una sola pantalla continua:** arriba la carátula ocupando todo el reloj, con el título (dos

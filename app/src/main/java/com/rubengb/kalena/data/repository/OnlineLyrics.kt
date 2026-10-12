@@ -73,16 +73,10 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
     /**
      * LyricsPlus does not always answer the same: how the apostrophe is written (’ or ') and the
      * duration change whether it finds Apple Music's karaoke, QQ Music's or only the text. When
-     * the first answer is not karaoke, up to two more ways of asking are tried and the best is kept.
+     * the first answer is not karaoke, other ways of asking are tried and the best is kept.
      */
     private suspend fun lyricsPlus(song: Song): OnlineResult {
-        val whole = (song.durationMs / 1000).takeIf { it > 0 }?.toString()
-        val exact = (song.durationMs / 1000.0).takeIf { it > 0 }?.let { String.format(java.util.Locale.ROOT, "%.2f", it) }
-        val variants = listOfNotNull(
-            song.title to whole,
-            otherApostrophe(song.title)?.let { it to whole },
-            (song.title to exact).takeIf { exact != null },
-        ).distinct()
+        val variants = lyricsPlusVariants(song.title, song.durationMs)
         var best: Lyrics? = null
         var failure: Exception? = null
         for ((title, duration) in variants) {
@@ -315,6 +309,25 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             " - " in text && normalized(text).contains(normalized(title).ifEmpty { return false })
 
         /** The same song name, without what comes in brackets («(Remastered)», «[feat. …]»), accents or symbols. */
+        /**
+         * The ways of asking LyricsPlus, in order. Also without the duration: LyricsPlus turns
+         * a song down when the file is a few seconds longer than Apple's version (Rubén's
+         * «Midnight Sun»: 193 s in Jellyfin, 189,9 s in Apple; only KuGou's version was found).
+         * Kalena checks the duration itself afterwards (± 3 s or 3 %).
+         */
+        internal fun lyricsPlusVariants(title: String, durationMs: Long): List<Pair<String, String?>> {
+            val whole = (durationMs / 1000).takeIf { it > 0 }?.toString()
+            val exact = (durationMs / 1000.0).takeIf { it > 0 }?.let { String.format(java.util.Locale.ROOT, "%.2f", it) }
+            val other = otherApostrophe(title)
+            return listOfNotNull(
+                title to whole,
+                title to null,
+                other?.let { it to whole },
+                other?.let { it to null },
+                (title to exact).takeIf { exact != null },
+            ).distinct()
+        }
+
         internal fun sameTitle(found: String?, wanted: String): Boolean {
             if (found == null) return true
             val a = normalized(found.withoutExtras())
