@@ -15,6 +15,10 @@
         {
           "type": "arreglo",
           "text": "Al abrir el reproductor con una portada animada, la portada que sube desde el minirreproductor se desvanece por el camino mientras aparece la pantalla completa, en lugar de desaparecer de golpe al llegar"
+        },
+        {
+          "type": "mejora",
+          "text": "Tablet: en la página de artista, las columnas de «Canciones» tienen el ancho de un móvil, así que se ven dos o tres a la vez en lugar de una estirada a lo ancho"
         }
       ]
     },

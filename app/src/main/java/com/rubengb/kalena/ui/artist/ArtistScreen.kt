@@ -203,7 +203,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     item(key = "top_songs") {
                         val pages = detail.topSongs.chunked(SONGS_PER_COLUMN)
                         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val columnWidth = if (pages.size > 1) maxWidth - NEXT_COLUMN_PEEK else maxWidth
+                            // Tablet (and Móvil in landscape): columns no wider than a phone's, so
+                            // two or three show side by side instead of one stretched across.
+                            val columnWidth = minOf(if (pages.size > 1) maxWidth - NEXT_COLUMN_PEEK else maxWidth, MAX_COLUMN_WIDTH)
                             val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
                             androidx.compose.foundation.lazy.LazyRow(
                                 state = rowState,
@@ -298,3 +300,6 @@ private const val SONGS_PER_COLUMN = 4
 
 /** How much of the next column of songs shows at the right edge. */
 private val NEXT_COLUMN_PEEK = 56.dp
+
+/** Widest column of songs (about a phone's width). */
+private val MAX_COLUMN_WIDTH = 420.dp

@@ -18,6 +18,8 @@ Rubén comparó Kalena con Apple Music con la misma canción:
   la portada pequeña y desaparecía de golpe. Ahora se va desvaneciendo por el camino mientras
   aparece la de pantalla completa.
 - Todo esto vale para cualquier canción con portada animada, no solo para la del vídeo.
+- **Tablet, página de artista:** las columnas de «Canciones» tienen el ancho de un móvil, así que
+  se ven dos o tres a la vez (antes una sola, estirada a todo el ancho).
 
 ### 2.24.0 — Portadas animadas a pantalla completa y «Ir al artista / Ir al álbum»
 Rubén grabó cómo lo hace Apple Music:
