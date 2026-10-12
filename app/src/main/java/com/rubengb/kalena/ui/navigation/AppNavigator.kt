@@ -20,6 +20,10 @@ class AppNavigator(
 
     fun openTab(route: Any, collapsePlayer: Boolean = true) {
         if (collapsePlayer) setPlayerExpanded(false)
+        // Pages opened over a tab (Identificar, Perfil, Ajustes…) are never kept among the tab's
+        // screens: kept, they came back when returning to that tab, and «Biblioteca» opened
+        // «Identificar» (Jorge's note of 12-oct, evening).
+        dropPages()
         // Tapping the tab you are already in takes you back to its first screen.
         val tab = currentTabEntry()
         val plainTab = route !is LibraryRoute || route.search == null
@@ -35,6 +39,8 @@ class AppNavigator(
             // shows its own main screen.
             restoreState = !start.hasRoute(route::class)
         }
+        // A tab saved by an older Kalena with a page on top: that page goes, the tab shows.
+        dropPages()
     }
 
     fun open(target: LibraryTarget) = when (target) {
@@ -62,16 +68,35 @@ class AppNavigator(
     override fun openEqualizer() = go(EqualizerRoute)
     override fun openUpdates() = go(UpdatesRoute)
 
-    /** "Identificar canción" opens as a page over the current screen; back returns exactly there. */
-    fun openIdentify() {
-        if (nav.currentDestination?.hasRoute(IdentifyRoute::class) == true) return
-        go(IdentifyRoute)
-    }
+    /**
+     * "Identificar canción" opens as a page over the current screen; back returns exactly there.
+     * Already open further down (an album opened from it): back to it, never a second one.
+     */
+    fun openIdentify() = openPage(IdentifyRoute, IdentifyRoute::class)
 
     /** Profile opens as a page over the current screen; its back arrow returns exactly there. */
-    fun openProfile() {
-        if (nav.currentDestination?.hasRoute(ProfileRoute::class) == true) return
-        go(ProfileRoute)
+    fun openProfile() = openPage(ProfileRoute, ProfileRoute::class)
+
+    private fun openPage(route: Any, kind: kotlin.reflect.KClass<*>) {
+        if (nav.currentDestination?.hasRoute(kind) == true) return
+        val open = nav.currentBackStack.value.lastOrNull { it.destination.hasRoute(kind) }
+        if (open != null) {
+            setPlayerExpanded(false)
+            nav.popBackStack(open.destination.id, inclusive = false)
+            return
+        }
+        go(route)
+    }
+
+    /** Takes off the pages (Identificar, Perfil, Ajustes, Actualizaciones, Ecualizador) open over the current tab. */
+    private fun dropPages() {
+        repeat(MAX_PAGES) {
+            val stack = nav.currentBackStack.value
+            val tabIndex = stack.indexOfLast { isTopLevelDestination(it.destination) }
+            if (tabIndex < 0) return
+            val page = stack.drop(tabIndex + 1).firstOrNull { isPage(it.destination) } ?: return
+            if (!nav.popBackStack(page.destination.id, inclusive = true)) return
+        }
     }
     override fun openPlayer() = setPlayerExpanded(true)
     override fun openLibrary(search: String?) = openTab(LibraryRoute(search))
@@ -103,6 +128,14 @@ class AppNavigator(
         }
     }
 }
+
+/** Pages that open over a tab instead of being one. */
+internal fun isPage(dest: androidx.navigation.NavDestination): Boolean = dest.hierarchy.any {
+    it.hasRoute(IdentifyRoute::class) || it.hasRoute(ProfileRoute::class) || it.hasRoute(SettingsRoute::class) ||
+        it.hasRoute(UpdatesRoute::class) || it.hasRoute(EqualizerRoute::class)
+}
+
+private const val MAX_PAGES = 8
 
 /** Destinations that can be tabs: switching between them fades through instead of sliding. */
 internal fun isTopLevelDestination(dest: androidx.navigation.NavDestination): Boolean = dest.hierarchy.any {
