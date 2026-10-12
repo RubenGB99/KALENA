@@ -19,6 +19,10 @@
         {
           "type": "arreglo",
           "text": "Página de artista: con un solo álbum pone «1 álbum» (no «1 álbumes»), y con un solo single, «1 single o EP»"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: los coros como en Apple Music: sin paréntesis («Mi próximo error» en lugar de «(Mi próximo error)»), algo más pequeños y un poco más separados de su línea"
         }
       ]
     },

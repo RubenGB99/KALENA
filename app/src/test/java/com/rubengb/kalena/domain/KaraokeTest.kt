@@ -162,4 +162,20 @@ class KaraokeTest {
         val lyrics = Lyrics(listOf(LyricLine("texto", null, emptyList())), LyricsSync.NONE, "Jellyfin")
         assertTrue(lyrics.karaokeWords(0).isEmpty())
     }
+
+    @Test
+    fun backgroundVocalsShowWithoutParentheses() {
+        val words = listOf(
+            com.rubengb.kalena.domain.model.KaraokeWord(1, 3, 1000, 1200),
+            com.rubengb.kalena.domain.model.KaraokeWord(4, 11, 1200, 1500),
+            com.rubengb.kalena.domain.model.KaraokeWord(12, 18, 1500, 1800),
+        )
+        val (text, moved) = Lyrics.unwrapBackground("(Mi próximo error)", words)
+        assertEquals("Mi próximo error", text)
+        assertEquals(listOf(0 to 2, 3 to 10, 11 to 16), moved.map { it.startChar to it.endChar })
+        assertEquals("Mi", text.substring(moved[0].startChar, moved[0].endChar))
+        assertEquals("error", text.substring(moved[2].startChar, moved[2].endChar))
+        // Not wholly in parentheses: left as it is.
+        assertEquals("ooh (yeah)", Lyrics.unwrapBackground("ooh (yeah)", emptyList()).first)
+    }
 }

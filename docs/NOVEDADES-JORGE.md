@@ -16,6 +16,10 @@ Rubén grabó cómo lo hace Apple Music:
   o con «Reducir movimiento», nada cambia.
 - **Tocar el título de la canción** (en el reproductor o arriba de la letra) abre un menú con
   «Ir al artista» (uno por artista, con su foto) e «Ir al álbum» (con su portada).
+- **Coros de la letra como en Apple Music** (Rubén comparó los dos con la misma canción): ya no
+  llevan paréntesis («Mi próximo error» en lugar de «(Mi próximo error)»), son algo más pequeños
+  (6/10 de la línea), menos gruesos y van un poco más separados de la línea que acompañan. Siguen
+  saliendo solo mientras se canta su línea y se iluminan con la voz.
 - **Página de artista** (Rubén): la sección de canciones se llama siempre «Canciones», sin
   «Según tus reproducciones en Jellyfin» debajo, y «Artistas similares» ya no lleva «Según
   Jellyfin». Las 20 canciones más escuchadas van en columnas de 4 (filas algo más juntas, con

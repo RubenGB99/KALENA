@@ -115,6 +115,10 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
 /** Where the line being sung starts, below the top of the lyrics (measured on Apple Music). */
 private val ACTIVE_LINE_TOP = 24.dp
 
+/** Background vocals: their size against the line's, and their distance from it (Apple Music). */
+private const val BACKGROUND_SIZE = 0.6f
+private val BACKGROUND_GAP = 10.dp
+
 /** Height of the fade at the top of the lyrics. */
 private val TOP_FADE = 40.dp
 
@@ -469,22 +473,25 @@ private fun SyncedLine(
                 exit = androidx.compose.animation.shrinkVertically(tween(if (reduceMotion) 0 else 300)) + androidx.compose.animation.fadeOut(tween(if (reduceMotion) 0 else 300)),
                 label = "backgroundVocals",
             ) {
-                val backStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * 0.68f, lineHeight = fontSize * 0.9f, fontWeight = FontWeight.Bold), secondary = true)
-                if (!backgroundWords.isNullOrEmpty()) {
+                // As Apple Music (Rubén's videos of 13-oct): no parentheses, about 60 % of the line's
+                // size, semi-bold, and a little apart from the line above.
+                val backStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * BACKGROUND_SIZE, lineHeight = fontSize * BACKGROUND_SIZE * 1.3f, fontWeight = FontWeight.SemiBold), secondary = true)
+                val (backText, backWords) = remember(back.text, backgroundWords) { Lyrics.unwrapBackground(back.text, backgroundWords.orEmpty()) }
+                if (backWords.isNotEmpty()) {
                     KaraokeText(
-                        text = back.text,
-                        sungChars = { Lyrics.sungChars(backgroundWords, back.text.length, positionProvider()) },
+                        text = backText,
+                        sungChars = { Lyrics.sungChars(backWords, backText.length, positionProvider()) },
                         style = backStyle,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = BACKGROUND_GAP),
                         dimColor = Color.White.copy(alpha = 0.32f),
                         litColor = Color.White.copy(alpha = 0.85f),
-                        words = backgroundWords,
+                        words = backWords,
                         positionMs = positionProvider,
                         motion = !Sonora.visual.reduceMotion,
                         glow = false,
                     )
                 } else {
-                    Text(back.text, style = backStyle, color = color.copy(alpha = color.alpha * 0.7f), modifier = Modifier.padding(top = 4.dp))
+                    Text(backText, style = backStyle, color = color.copy(alpha = color.alpha * 0.7f), modifier = Modifier.padding(top = BACKGROUND_GAP))
                 }
             }
         }

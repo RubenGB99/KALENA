@@ -232,6 +232,29 @@ data class Lyrics(
         fun isCredit(text: String): Boolean = CREDIT.containsMatchIn(text)
 
         /** Wholly in parentheses: «(ooh)», «(every day)», «(ooh) (aah)»; not «(I) want you (now)» nor «(Chorus)». */
+        /**
+         * Background vocals as Apple Music shows them (Rubén's videos of 13-oct): without the
+         * parentheses around them, «(Mi próximo error)» → «Mi próximo error». [words] (positions in
+         * [text]) move with the text, so the karaoke still fills the right letters.
+         */
+        fun unwrapBackground(text: String, words: List<KaraokeWord>): Pair<String, List<KaraokeWord>> {
+            if (!isBackgroundText(text)) return text to words
+            val start = text.indexOf('(') + 1
+            val end = text.lastIndexOf(')')
+            var a = start
+            var b = end
+            while (a < b && text[a].isWhitespace()) a++
+            while (b > a && text[b - 1].isWhitespace()) b--
+            if (a >= b) return text to words
+            val shown = text.substring(a, b)
+            val moved = words.mapNotNull { w ->
+                val s = (w.startChar - a).coerceIn(0, shown.length)
+                val e = (w.endChar - a).coerceIn(0, shown.length)
+                if (e > s) w.copy(startChar = s, endChar = e) else null
+            }
+            return shown to moved
+        }
+
         fun isBackgroundText(text: String): Boolean {
             val t = text.trim()
             if (t.length < 3 || t.first() != '(' || t.last() != ')') return false
