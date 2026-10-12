@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.24.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reproductor (Móvil, en vertical): si la portada de la canción es animada, se ve a pantalla completa detrás del título y los controles, como en Apple Music. Con la letra o la cola abiertas, como siempre. Se puede tocar y deslizar igual que la portada normal"
+        },
+        {
+          "type": "mejora",
+          "text": "Reproductor: al tocar el título de la canción (también arriba de la letra) sale un menú con «Ir al artista» e «Ir al álbum», con sus fotos, como en Apple Music"
+        }
+      ]
+    },
+    {
       "version": "2.23.1",
       "date": "2026-10-13",
       "changes": [

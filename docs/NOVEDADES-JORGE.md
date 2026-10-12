@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.24.0 — Portadas animadas a pantalla completa y «Ir al artista / Ir al álbum»
+Rubén grabó cómo lo hace Apple Music:
+- **Portada animada a pantalla completa:** en el reproductor del Móvil (en vertical), si la
+  portada de la canción se mueve, ocupa toda la pantalla detrás del título y los controles, con
+  una sombra suave arriba y abajo para que se lean. Se puede tocar (va al álbum) y deslizar para
+  cambiar de canción como siempre. Con la letra o la cola abiertas, todo sigue igual. Si la
+  portada es cuadrada, se recorta por los lados para llenar la pantalla. Sin «Portadas animadas»
+  o con «Reducir movimiento», nada cambia.
+- **Tocar el título de la canción** (en el reproductor o arriba de la letra) abre un menú con
+  «Ir al artista» (uno por artista, con su foto) e «Ir al álbum» (con su portada).
+
 ### 2.23.1 — Letras sin corte a la izquierda
 - En el vídeo de Rubén, al iluminarse «faster» la «f» y su brillo salían cortados en recto por la
   izquierda, como contra una pared. Era la capa que difumina la línea de arriba: recortaba todo lo

@@ -228,6 +228,20 @@ fun FullPlayer(
             LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
         }
         val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
+        // Móvil: an animated cover fills the whole player behind the controls (as in Apple Music,
+        // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe.
+        val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val fullCover = !wide && portrait && panel == PlayerPanel.NONE &&
+            com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
+        androidx.compose.animation.AnimatedVisibility(
+            visible = fullCover,
+            enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
+            exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
+            label = "fullCover",
+        ) {
+            FullScreenCover(song, Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) })
+        }
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
@@ -354,7 +368,7 @@ fun FullPlayer(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Spacer(Modifier.weight(1f))
-                                    ArtworkView(song, state.isPlaying, Modifier.size(side))
+                                    ArtworkView(song, state.isPlaying, Modifier.size(side), hidden = fullCover)
                                     Box(
                                         Modifier
                                             .fillMaxWidth()
@@ -366,7 +380,7 @@ fun FullPlayer(
                                         val p = previewLyrics
                                         // Nothing from the previous song while the new lyrics load. The
                                         // two lines may use the area's margins if the gap is tight.
-                                        if (p != null && p.first == song.id) {
+                                        if (p != null && p.first == song.id && !fullCover) {
                                             LyricsPreview(
                                                 p.second,
                                                 onOpen = { panel = PlayerPanel.LYRICS },
@@ -415,6 +429,36 @@ fun FullPlayer(
                 }
             }
         }
+    }
+}
+
+/**
+ * The animated cover over the whole player, cut to fill it, with a shade at the top (the top bar)
+ * and a deeper one at the bottom (title and controls), so the white texts stay readable.
+ */
+@Composable
+private fun FullScreenCover(song: Song, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize()) {
+        com.rubengb.kalena.ui.components.Artwork(
+            song.artwork,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            size = com.rubengb.kalena.ui.components.ArtSize.XL,
+            shape = androidx.compose.ui.graphics.RectangleShape,
+            transparentPlaceholder = true,
+            animate = true,
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.35f),
+                    0.16f to Color.Transparent,
+                    0.45f to Color.Transparent,
+                    0.72f to Color.Black.copy(alpha = 0.45f),
+                    1f to Color.Black.copy(alpha = 0.8f),
+                ),
+            ),
+        )
     }
 }
 
@@ -487,7 +531,13 @@ private fun contextLabel(type: ContextType?): String = when (type) {
 }
 
 @Composable
-private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
+private fun ArtworkView(
+    song: Song,
+    isPlaying: Boolean,
+    modifier: Modifier,
+    /** The cover fills the player behind (an animated one): this square stays only to tap and swipe. */
+    hidden: Boolean = false,
+) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val look by container.settings.settings.collectAsStateWithLifecycle()
@@ -537,7 +587,7 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
     val morph = LocalPlayerMorph.current
     val swipeLayer = Modifier.graphicsLayer {
         translationX = swipe.value
-        alpha = if (morph.progress.value < 1f) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
+        alpha = if (hidden || morph.progress.value < 1f) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val vinyl = look.artworkMotion == ArtworkMotion.SPIN
@@ -610,7 +660,9 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
             shape = KalenaShapes.art,
         )
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        var showGoTo by remember { mutableStateOf(false) }
+        if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
+        Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true }) {
             Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -653,6 +705,9 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
     val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
     val toggleFavorite = rememberFavoriteToggler()
     val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton && Sonora.visual.favorites
+    // The title opens «Ir al artista» / «Ir al álbum» (as in Apple Music).
+    var showGoTo by remember { mutableStateOf(false) }
+    if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Only title and artists; the change of song slides the new text in softly.
@@ -675,7 +730,7 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                         maxLines = 1,
                         modifier = Modifier
                             .basicMarquee()
-                            .clickable(role = Role.Button, onClickLabel = "Ver canción") { navigator.openSong(s.id) },
+                            .clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true },
                     )
                     // Each artist's name opens their own page (as in Spotify).
                     com.rubengb.kalena.ui.components.ArtistLinksText(
