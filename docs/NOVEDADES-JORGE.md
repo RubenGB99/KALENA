@@ -19,8 +19,9 @@ Rubén grabó cómo lo hace Apple Music:
 - **Coros de la letra como en Apple Music** (Rubén comparó los dos con la misma canción): ya no
   llevan paréntesis («Mi próximo error» en lugar de «(Mi próximo error)»), son algo más pequeños
   (un 65 % de la línea), menos gruesos y van un poco más separados de la línea que acompañan. Siguen
-  saliendo solo mientras se canta su línea y se iluminan con la voz, pero más discretos (sin
-  llegar al blanco de la línea); y al llegar su línea primero se abre el hueco y después aparecen,
+  saliendo solo mientras se canta su línea y se iluminan con la voz, pero más discretos: al
+  iluminarse se quedan en un blanco suave a medio camino (medido en Apple: apagados al 28 % y
+  encendidos al 47 %, frente al 100 % de la línea); y al llegar su línea primero se abre el hueco y después aparecen,
   como en Apple. Para el grosor se añade Inter SemiBold (misma familia y licencia que Inter).
 - **Página de artista** (Rubén): la sección de canciones se llama siempre «Canciones», sin
   «Según tus reproducciones en Jellyfin» debajo, y «Artistas similares» ya no lleva «Según
