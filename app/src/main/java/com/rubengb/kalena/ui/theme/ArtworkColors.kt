@@ -207,14 +207,17 @@ private const val EDGE_ROWS = 0.06f
 private const val MAX_EDGE_LUMINANCE = 0.3f
 
 /**
- * The colour of the lower edge of the frame [drawable] shows now, read again every
- * [EDGE_FRAME_MS] while it plays: under a moving cover the colour moves with it (Apple Music's
- * recordings: the blue under «Superestrella» darkens and comes back with the light of the video).
+ * The colour of the lower edge of the frame [drawable] shows now, read again on every frame the
+ * screen draws: under a moving cover the colour moves together with it, never behind (Apple
+ * Music's recordings: the blue under «Superestrella» darkens and comes back with the light of the
+ * video).
  * Only the centre [centreShare] of the width counts (the part that shows). Null until read.
  */
 @Composable
-fun rememberLiveBottomEdgeColor(drawable: android.graphics.drawable.Drawable?, centreShare: Float = 1f): Color? {
-    var color by remember(drawable) { mutableStateOf<Color?>(null) }
+fun rememberLiveBottomEdgeColor(drawable: android.graphics.drawable.Drawable?, centreShare: Float = 1f): androidx.compose.runtime.State<Color?> {
+    // A state read only where it is drawn: changing every frame, it never recomposes the screen.
+    val state = remember(drawable) { mutableStateOf<Color?>(null) }
+    var color by state
     LaunchedEffect(drawable, centreShare) {
         val d = drawable ?: return@LaunchedEffect
         val sample = Bitmap.createBitmap(EDGE_SAMPLE_W, EDGE_SAMPLE_H, Bitmap.Config.ARGB_8888)
@@ -237,13 +240,14 @@ fun rememberLiveBottomEdgeColor(drawable: android.graphics.drawable.Drawable?, c
                     sample.getPixels(pixels, 0, EDGE_SAMPLE_W, 0, 0, EDGE_SAMPLE_W, EDGE_SAMPLE_H)
                     averageOpaque(pixels)?.let { color = readableUnderWhite(it) }
                 }
-                kotlinx.coroutines.delay(EDGE_FRAME_MS)
+                // The next screen frame: the same moment the cover itself is drawn again.
+                androidx.compose.runtime.withFrameNanos { }
             }
         } finally {
             sample.recycle()
         }
     }
-    return color
+    return state
 }
 
 /** Average colour of the visible [pixels] (ARGB), or null if none could be drawn. */
@@ -265,6 +269,4 @@ internal fun averageOpaque(pixels: IntArray): Color? {
 private const val EDGE_SAMPLE_W = 24
 private const val EDGE_SAMPLE_H = 4
 
-/** How often the moving cover's edge colour is read again (ten times a second). */
-private const val EDGE_FRAME_MS = 100L
 

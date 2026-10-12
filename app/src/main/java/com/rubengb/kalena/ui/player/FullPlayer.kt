@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -453,16 +454,16 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
     var moving by remember(song.id) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
     val still = com.rubengb.kalena.ui.theme.rememberBottomEdgeColor(song.artwork, centreShare = 1f / FULL_COVER_RATIO)
     val live = com.rubengb.kalena.ui.theme.rememberLiveBottomEdgeColor(moving, centreShare = 1f / FULL_COVER_RATIO)
-    // Follows the frames closely (they are read ten times a second); a new song blends in gently.
-    val base by androidx.compose.animation.animateColorAsState(
-        live ?: still ?: fallback,
-        tween(if (live != null) 150 else 600),
-        label = "coverEdge",
-    )
+    // While the cover moves, its colour is used as it is, frame by frame, so it changes together
+    // with the picture (no smoothing that would lag behind); only the still colour of a new song
+    // blends in gently.
+    val settled by androidx.compose.animation.animateColorAsState(still ?: fallback, tween(600), label = "coverEdge")
     // As Apple Music (Rubén's video of 13-oct): the cover across the whole width at the top, a
     // little taller than wide (no more zoom than that), its lower part melting into the player's
     // background, where the title and the controls are.
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().background(base)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier.fillMaxSize().drawBehind { drawRect(live.value ?: settled) },
+    ) {
         val coverHeight = minOf(maxWidth * FULL_COVER_RATIO, maxHeight * FULL_COVER_SHARE)
         Box(
             Modifier

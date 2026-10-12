@@ -15,7 +15,8 @@ versión y lo que cambia, sin detalles técnicos.
   medio; si fuera muy claro (blanco), lo oscurece lo justo para que se lea el texto blanco.
 - Y como en Apple, ese color **se mueve con la portada**: en «Superestrella» el azul de abajo se
   oscurece y vuelve con la luz del vídeo. Kalena vuelve a mirar el borde de abajo del fotograma que
-  se ve diez veces por segundo y el fondo lo sigue con suavidad.
+  se ve en cada fotograma de la pantalla y pone ese color tal cual, así cambia a la vez que la
+  portada, sin ir por detrás.
 
 ### 2.24.1 — Portada animada a pantalla completa, bien hecha
 Rubén comparó Kalena con Apple Music con la misma canción:
