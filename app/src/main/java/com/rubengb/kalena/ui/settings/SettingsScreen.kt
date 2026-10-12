@@ -463,7 +463,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingSwitch(
                         "ZunekiKalena en toda la app",
                         "Encendido, todos los textos van con la fuente de Kalena, también los títulos de las canciones y los nombres. " +
-                            "Apagado, solo los títulos de las pantallas (Buscar, Biblioteca, Identificar canción…) y el resto con la tipografía de abajo. Las letras de las canciones no cambian.",
+                            "Apagado, solo los títulos de las pantallas (Buscar, Biblioteca, Identificar canción…) y el resto con la tipografía de abajo. En Coche siempre va en todo. Las letras de las canciones no cambian.",
                         s.kalenaFontEverywhere,
                         { v -> update { it.copy(kalenaFontEverywhere = v) } },
                     )

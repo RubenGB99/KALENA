@@ -204,7 +204,8 @@ data class AppSettings(
     /**
      * ZunekiKalena for the whole app (Jorge's note of 12-oct, evening), names and song titles
      * included. Off, it stays only in the titles of the screens (Buscar, Biblioteca, Identificar
-     * canción…) and everything else uses [font] (Rubén, 12-oct).
+     * canción…) and everything else uses [font] (Rubén, 12-oct). Móvil and Tablet only: Coche
+     * always has it everywhere.
      */
     val kalenaFontEverywhere: Boolean = true,
     /** The three configurable tab-bar slots, in order. */
