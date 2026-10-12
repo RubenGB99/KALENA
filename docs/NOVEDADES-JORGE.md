@@ -33,7 +33,9 @@ Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. L
   título y el artista y, a la derecha, favorito y «⋮» (opciones), en botones redondos, como en
   Apple. Deslizar hacia abajo sigue cerrando el reproductor.
 - **Página de artista:** el logo centrado sobre la foto y debajo, centrados, tres botones: aleatorio
-  (redondo, de cristal), play grande (en el color del artista que da Apple Music, o blanco) y el
+  (redondo, de cristal), play grande del color del logo (el color medio de sus píxeles; sin
+  logo, el color del artista que da Apple Music, o blanco; el triángulo negro o blanco según se
+  lea mejor) y el
   corazón de favorito (redondo, de cristal; verde de Kalena al marcarlo). El corazón ya no está
   arriba a la derecha. Si «Favoritos» está apagado, solo aleatorio y play.
 

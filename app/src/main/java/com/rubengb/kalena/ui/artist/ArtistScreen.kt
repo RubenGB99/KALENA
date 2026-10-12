@@ -158,7 +158,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         topActions = {},
                     ) {
                         // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
-                        val key = keyTone(look?.keyColor)
+                        // Play in the logo's colour; without a logo, Apple Music's colour for the artist.
+                        val logoColor = rememberLogoColor(artistLogoUrl(artist, look))
+                        val key = logoColor ?: keyTone(look?.keyColor)
                         HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
                             Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
                         }
