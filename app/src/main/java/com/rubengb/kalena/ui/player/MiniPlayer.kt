@@ -264,6 +264,8 @@ fun MiniPlayer(
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
+                // Goes away as the mini-player narrows (Móvil's folded bar), like «next».
+                .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
                 .padding(horizontal = 32.dp)
                 .padding(bottom = 3.dp)
                 .fillMaxWidth()
