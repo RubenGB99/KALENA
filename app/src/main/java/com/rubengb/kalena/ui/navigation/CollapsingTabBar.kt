@@ -2,8 +2,6 @@ package com.rubengb.kalena.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -53,9 +51,8 @@ import com.rubengb.kalena.ui.theme.KalenaMotion
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.liquidGlass
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -70,50 +67,82 @@ private val GAP = 10.dp
 
 /**
  * Móvil: how folded the floating tab bar is. [progress] goes from 0 (whole bar) to 1 (only the
- * Inicio and Buscar buttons, with the mini-player between them). Moving through the content
- * (what a list actually scrolled, never the finger alone) folds it, going back unfolds it: after
- * a short scroll in one direction it plays the change (option F of Jorge's «Barra inferior al
- * desplazar», 2.18.1: about half a second). With «Reducir movimiento» it switches with a quick
- * fade instead.
+ * Inicio and Buscar buttons, with the mini-player between them). It follows the finger (Jorge's
+ * note of 12-oct, evening): what a list actually scrolls folds or unfolds it in proportion, over
+ * [distancePx], like Chrome's address bar, and stopping half-way leaves it half-way. On letting go
+ * (when the list stops) it finishes by itself with a soft spring, the way it was going or to the
+ * nearest end. The look of each step is still option F. With «Reducir movimiento» it switches
+ * at once after a short scroll, without moving.
  */
 @Stable
 internal class TabBarCollapse(private val scope: CoroutineScope) {
-    val progress = Animatable(0f)
+    /** 0 = whole bar, 1 = folded. */
+    val progress = androidx.compose.runtime.mutableFloatStateOf(0f)
     var distancePx = 1f
     var enabled = true
     var reduceMotion = false
+    private var settling: Job? = null
+    private var lastDirection = 0f
     private var accumulated = 0f
 
     val connection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             val dy = consumed.y
             if (!enabled || dy == 0f) return Offset.Zero
-            accumulated = if ((accumulated < 0f) == (dy < 0f)) accumulated + dy else dy
-            when {
-                accumulated < -distancePx / 3 -> animateTo(1f)
-                accumulated > distancePx / 3 -> animateTo(0f)
+            settling?.cancel()
+            lastDirection = if (dy < 0f) 1f else -1f
+            if (reduceMotion) {
+                accumulated = if ((accumulated < 0f) == (dy < 0f)) accumulated + dy else dy
+                when {
+                    accumulated < -distancePx / 3 -> progress.floatValue = 1f
+                    accumulated > distancePx / 3 -> progress.floatValue = 0f
+                }
+            } else {
+                // Down the list (content going up, dy < 0) folds; back up unfolds.
+                progress.floatValue = (progress.floatValue - dy / distancePx).coerceIn(0f, 1f)
             }
             return Offset.Zero
         }
+
+        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+            settle()
+            return Velocity.Zero
+        }
+    }
+
+    /** The finger left and the list stopped: finish towards where it was going, or the nearest end. */
+    private fun settle() {
+        if (!enabled || reduceMotion) return
+        val p = progress.floatValue
+        if (p == 0f || p == 1f) return
+        val target = when {
+            lastDirection > 0f && p > 0.15f -> 1f
+            lastDirection < 0f && p < 0.85f -> 0f
+            else -> if (p >= 0.5f) 1f else 0f
+        }
+        animateTo(target)
     }
 
     private fun animateTo(target: Float) {
-        if (progress.targetValue == target) return
-        scope.launch {
-            // Linear in time: each step of the change has its own easing (see CollapsingTabBar).
-            progress.animateTo(target, if (reduceMotion) tween(160, easing = KalenaMotion.Standard) else tween(CHANGE_MS, easing = LinearEasing))
+        settling?.cancel()
+        if (reduceMotion) {
+            progress.floatValue = target
+            return
+        }
+        settling = scope.launch {
+            androidx.compose.animation.core.animate(
+                progress.floatValue,
+                target,
+                animationSpec = spring(dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+            ) { value, _ -> progress.floatValue = value.coerceIn(0f, 1f) }
         }
     }
 
     /** Back to the whole bar (new screen, offline…). */
     fun expand() {
         accumulated = 0f
+        lastDirection = 0f
         animateTo(0f)
-    }
-
-    companion object {
-        /** The whole change (the three steps); in Jorge's canvas almost a second, here half. */
-        const val CHANGE_MS = 520
     }
 }
 
@@ -137,14 +166,14 @@ internal fun CollapsingTabBar(
     // With «Reducir movimiento» the pieces don't travel: the layout swaps half-way through a fade.
     val shown: () -> Float = remember(collapse, reduceMotion) {
         {
-            val p = collapse.progress.value
+            val p = collapse.progress.floatValue
             if (reduceMotion) (if (p >= 0.5f) 1f else 0f) else p
         }
     }
     val hide: () -> Float = remember(shown) { { step(shown(), 0f, HIDE_END) } }
     val narrow: () -> Float = remember(shown) { { step(shown(), NARROW_START, NARROW_END) } }
     val reveal: () -> Float = remember(shown) { { step(shown(), REVEAL_START, 1f) } }
-    val collapsed by remember { derivedStateOf { collapse.progress.value >= 0.5f } }
+    val collapsed by remember { derivedStateOf { collapse.progress.floatValue >= 0.5f } }
     Layout(
         contents = listOf<@Composable () -> Unit>(
             {
@@ -160,9 +189,7 @@ internal fun CollapsingTabBar(
             { HomePill(reveal, collapsed, destination, navigator) },
             { SearchPill(reveal, collapsed, destination, navigator) },
         ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer { if (reduceMotion) alpha = abs(2f * collapse.progress.value - 1f) },
+        modifier = Modifier.fillMaxWidth(),
     ) { (miniMeasurables, barMeasurables, homeMeasurables, searchMeasurables), constraints ->
         val a = KalenaMotion.Standard.transform(hide())
         val b = KalenaMotion.Standard.transform(narrow())
