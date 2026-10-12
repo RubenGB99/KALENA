@@ -62,7 +62,7 @@ import com.rubengb.kalena.ui.theme.glass
 
 /**
  * The top of an artist's page as Apple Music shows it (2.17.0, Rubén): the artist's picture across
- * the whole width, fading into the page's colour (the artist's), with the artist's logo over it
+ * the whole width (on Móvil a third taller than wide since 2.24.0, Rubén), fading into the page's colour (the artist's), with the artist's logo over it
  * at the bottom (its name when there is no logo), what the page holds and the buttons. Apple
  * Music's picture and logo when it has them ([look]); Jellyfin's otherwise.
  */
@@ -82,7 +82,7 @@ fun ArtistHero(
         Box(
             Modifier
                 .fillMaxWidth()
-                .then(if (wide) Modifier.aspectRatio(16f / 7f).heightIn(max = 460.dp) else Modifier.aspectRatio(1f).heightIn(max = 560.dp)),
+                .then(if (wide) Modifier.aspectRatio(16f / 7f).heightIn(max = 460.dp) else Modifier.aspectRatio(3f / 4f).heightIn(max = 720.dp)),
         ) {
             val apple = (if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide)
             if (apple != null) {

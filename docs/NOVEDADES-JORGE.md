@@ -16,6 +16,9 @@ Rubén grabó cómo lo hace Apple Music:
   o con «Reducir movimiento», nada cambia.
 - **Tocar el título de la canción** (en el reproductor o arriba de la letra) abre un menú con
   «Ir al artista» (uno por artista, con su foto) e «Ir al álbum» (con su portada).
+- **Página de artista** (Rubén): fuera la sección «Tus más escuchadas»; la foto de arriba es más
+  alta en el Móvil (un tercio más alta que ancha) y «Artistas similares» ya no lleva «Según
+  Jellyfin» debajo.
 
 ### 2.23.1 — Letras sin corte a la izquierda
 - En el vídeo de Rubén, al iluminarse «faster» la «f» y su brillo salían cortados en recto por la
