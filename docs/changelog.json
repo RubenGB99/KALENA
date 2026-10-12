@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.20.0",
+      "date": "2026-10-12",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Letras como en Apple Music: el relleno de las palabras tiene un borde suave que va un poco por delante de la voz y cada palabra sube a su sitio al cantarse; las palabras sostenidas crecen despacio hacia arriba y sus letras cantadas toman un resplandor blanco suave, más cuanto más larga es la nota, que se apaga poco a poco al terminar; al cambiar de línea, las de debajo siguen a la lista en cascada. Con «Reducir movimiento», sin movimiento"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: la línea que se canta queda arriba, con la anterior desvaneciéndose debajo de la cabecera; cada línea más lejos está más apagada y, desde la tercera, un poco desenfocada; si una nota larga sigue sonando cuando empieza la línea siguiente, las dos quedan encendidas y la letra espera a que termine. Al mover la letra con el dedo, todas se ven igual y a los 4 segundos vuelve sola a la que se canta"
+        }
+      ]
+    },
+    {
       "version": "2.19.0",
       "date": "2026-10-12",
       "changes": [
@@ -164,7 +178,7 @@
       "changes": [
         {
           "type": "corrección",
-          "text": "Karaoke: las letras de Apple Music cuentan siempre como karaoke, también las que vienen palabra por palabra (muchas canciones están así), y brillan en las notas largas. El brillo calca el vídeo de referencia: brilla toda palabra cantada con algo de calma (desde 0,25 s, del todo a partir de 0,85 s), crece mientras se canta y se apaga al acabar; las sílabas de una palabra brillan juntas. Si LyricsPlus no da el karaoke a la primera, Kalena lo pide de otras dos formas (con el otro apóstrofo y con la duración exacta), porque no siempre responde igual"
+          "text": "Karaoke: las letras de Apple Music cuentan siempre como karaoke, también las que vienen palabra por palabra (muchas canciones están así), y brillan en las notas largas. El brillo va por palabra entera: brilla toda palabra cantada con algo de calma (desde 0,25 s, del todo a partir de 0,85 s), crece mientras se canta y se apaga al acabar; las sílabas de una palabra brillan juntas. Si LyricsPlus no da el karaoke a la primera, Kalena lo pide de otras dos formas (con el otro apóstrofo y con la duración exacta), porque no siempre responde igual"
         }
       ]
     },

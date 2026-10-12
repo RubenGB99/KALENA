@@ -6,6 +6,26 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.20.0 — Letras como en Apple Music
+- **Relleno:** el borde de la luz que rellena las palabras es mucho más suave y va un poco por
+  delante de la voz; lo que falta por cantar está algo más apagado y un poco más abajo, y cada
+  palabra sube a su sitio al cantarse.
+- **Palabras sostenidas:** crecen despacio hacia arriba (un 10 %) y sus letras ya cantadas toman
+  un resplandor blanco suave, más cuanto más larga es la nota; al terminar, vuelven poco a poco.
+  Solo en letras con tiempos por sílaba. Todo medido en grabaciones de Apple Music.
+- **Cambio de línea:** la lista sube y las líneas de debajo la siguen un instante después, en
+  cascada.
+- **Colocación:** la línea que se canta queda arriba, crece un 2 % desde su borde izquierdo, y la
+  anterior se desvanece bajo la cabecera. Más aire entre líneas.
+- **Profundidad:** cada línea más lejos está más apagada (la siguiente, como lo que falta por
+  cantar) y, desde la tercera, un poco desenfocada (solo Android 12 o más nuevo).
+- **Notas largas entre dos líneas:** si una nota sigue sonando cuando empieza la línea siguiente,
+  las dos quedan encendidas y la letra no se mueve hasta que la nota termina.
+- **Leer por tu cuenta:** al mover la letra con el dedo todas las líneas se ven igual y nítidas; a
+  los 4 segundos vuelve sola a la que se canta. (Antes, el propio desplazamiento automático
+  contaba como si lo hubieras movido tú y a veces se saltaba una línea.)
+- Con «Reducir movimiento», nada se mueve.
+
 ### 2.19.0 — Lo que pediste el 12 de octubre (y el reloj 1.1.0)
 - **Barra inferior al desplazar (opción F, Móvil):** la barra sube y se esconde detrás del
   minirreproductor, este baja y se estrecha (sin «siguiente» ni barra de progreso) e Inicio y
@@ -99,7 +119,7 @@ versión y lo que cambia, sin detalles técnicos.
 ### 2.16.1 — Brillo en las notas largas
 - **Karaoke:** las letras de Apple Music cuentan siempre como karaoke, también las que vienen
   palabra por palabra, así que vuelven a brillar al mantener una nota.
-- **El brillo, como en el vídeo de karaoke:** brilla toda palabra cantada con algo de calma (desde
+- **El brillo, por palabra entera:** brilla toda palabra cantada con algo de calma (desde
   0,25 s; del todo a partir de 0,85 s), crece mientras se canta y se apaga al acabar. Las sílabas de
   una palabra brillan juntas.
 - **Más karaoke encontrado:** LyricsPlus no siempre responde igual (depende de cómo se escriba el
@@ -113,7 +133,7 @@ versión y lo que cambia, sin detalles técnicos.
 - **Si es mejor que la de Jellyfin, se guarda allí sola** y se ve igual en todos los
   dispositivos. Nunca se cambia una letra por otra peor. Se puede apagar en Ajustes → Letras.
 - **El brillo de las notas largas** solo sale en las letras por sílabas.
-- Lo siguiente es el karaoke como el vídeo de referencia: relleno con borde suave, la palabra que
+- Lo siguiente es el karaoke con relleno con borde suave, la palabra que
   sube un poco y los coros.
 
 ### 2.15.0 — Tu fuente nueva en las cabeceras

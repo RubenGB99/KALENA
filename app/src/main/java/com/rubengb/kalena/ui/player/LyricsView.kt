@@ -32,12 +32,13 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -110,6 +111,21 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
     }
 }
 
+/** Where the line being sung starts, below the top of the lyrics (measured on Apple Music). */
+private val ACTIVE_LINE_TOP = 24.dp
+
+/** Height of the fade at the top of the lyrics. */
+private val TOP_FADE = 40.dp
+
+/**
+ * How lines away from the one being sung look in Apple Music (Rubén's recordings of 12-oct):
+ * each line further away is dimmer (the next one as dim as the unsung part of the current
+ * line) and, from the third one on, a little blurred.
+ */
+private fun depthAlpha(depth: Int): Float = 0.34f * Math.pow(0.8, (depth - 1).coerceAtLeast(0).toDouble()).toFloat()
+
+private fun depthBlur(depth: Int): Float = 0.7f * (depth - 2).coerceIn(0, 3)
+
 /** Size of the lyrics text for the text-size setting. */
 private fun baseSizeFor(textScale: Float) = (26 * textScale).sp
 
@@ -160,25 +176,54 @@ private fun SyncedLyrics(
         }
     }
     val activeGap by remember(lyrics) { derivedStateOf { Lyrics.gapAt(gaps, position) } }
-    // Entry the view follows: the pause playing, or the last line that has been reached.
+    // A line whose last word is still held stays lit with the next one, and the view waits for it.
+    val ends = remember(lyrics) { lyrics.sungEnds() }
+    val firstLit by remember(lyrics, highlight) {
+        derivedStateOf { if (highlight && activeGap == null) Lyrics.heldFrom(ends, activeIndex, position) else activeIndex }
+    }
+    // Entry the view follows: the pause playing, or the first line still being sung.
     val followed by remember(lyrics) {
         derivedStateOf {
             activeGap?.let { g -> entries.indexOfFirst { it is LyricEntry.Pause && it.gap == g } }
-                ?: entries.indexOfLast { it is LyricEntry.Line && it.index <= activeIndex }
+                ?: entries.indexOfLast { it is LyricEntry.Line && it.index <= firstLit }
         }
     }
-    var userScrollAt by remember { mutableLongStateOf(0L) }
+    // Place of each line among the shown lines (how far apart two lines look); a line that is not
+    // shown (empty) takes the place of the one before it.
+    val rank = remember(entries) {
+        val shown = entries.mapNotNullTo(HashSet()) { (it as? LyricEntry.Line)?.index }
+        var k = -1
+        IntArray(lyrics.lines.size) { i -> if (i in shown) ++k else k.coerceAtLeast(0) }
+    }
+    // Only the finger counts (the view's own scrolling does not): while reading on your own and
+    // 4 s after, the view stays where you left it and every line looks the same; then it goes back.
+    var browsing by remember { mutableStateOf(false) }
     LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
-            if (scrolling) userScrollAt = System.currentTimeMillis()
+        var settle: kotlinx.coroutines.Job? = null
+        listState.interactionSource.interactions.collect { i ->
+            when (i) {
+                is androidx.compose.foundation.interaction.DragInteraction.Start -> {
+                    settle?.cancel()
+                    browsing = true
+                }
+                is androidx.compose.foundation.interaction.DragInteraction.Stop,
+                is androidx.compose.foundation.interaction.DragInteraction.Cancel -> {
+                    settle?.cancel()
+                    settle = launch {
+                        kotlinx.coroutines.delay(4_000)
+                        browsing = false
+                    }
+                }
+            }
         }
     }
     val density = LocalDensity.current
-    LaunchedEffect(followed) {
-        if (lyrics.sync == LyricsSync.NONE || followed < 0) return@LaunchedEffect
-        if (System.currentTimeMillis() - userScrollAt < 4_000) return@LaunchedEffect
-        val offset = with(density) { -140.dp.roundToPx() }
-        if (reduceMotion) listState.scrollToItem(followed, offset) else listState.animateScrollToItem(followed, offset)
+    val cascade = remember { LineCascade() }
+    LaunchedEffect(followed, browsing) {
+        if (lyrics.sync == LyricsSync.NONE || followed < 0 || browsing) return@LaunchedEffect
+        // The line being sung sits near the top, with the one before it above (Apple Music).
+        val offset = with(density) { -ACTIVE_LINE_TOP.roundToPx() }
+        if (reduceMotion) listState.scrollToItem(followed, offset) else cascade.follow(listState, followed, offset)
     }
     val dotSize = with(density) { (baseSizeFor(textScale).toPx() * 0.42f).toDp() }
     val baseSize = baseSizeFor(textScale)
@@ -186,7 +231,20 @@ private fun SyncedLyrics(
     Column(modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                // The line before the one being sung fades out under the top edge (Apple Music).
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    if (lyrics.sync == LyricsSync.NONE) return@drawWithContent
+                    val fade = TOP_FADE.toPx() / size.height
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, fade.coerceIn(0f, 1f) to Color.Black),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
             contentPadding = PaddingValues(
                 start = 24.dp,
                 end = 24.dp,
@@ -195,6 +253,8 @@ private fun SyncedLyrics(
             ),
         ) {
             items(entries.size, key = { entries[it].key }) { e ->
+              // The lines under the one being sung follow the list a moment later (a cascade).
+              androidx.compose.foundation.layout.Box(Modifier.graphicsLayer { translationY = cascade.lag(e) }) {
                 val entry = entries[e]
                 if (entry is LyricEntry.Pause) {
                     androidx.compose.animation.AnimatedVisibility(
@@ -213,7 +273,7 @@ private fun SyncedLyrics(
                             motion = !Sonora.visual.reduceMotion,
                         )
                     }
-                    return@items
+                    return@Box
                 }
                 val index = (entry as LyricEntry.Line).index
                 val line = lyrics.lines[index]
@@ -227,12 +287,18 @@ private fun SyncedLyrics(
                 } else {
                     // With highlighting off every line looks the same (the view still follows the song).
                     val inPause = activeGap != null
-                    val isActive = highlight && !inPause && index == activeIndex
-                    val isPast = highlight && (index < activeIndex || (inPause && index == activeIndex))
+                    val isActive = highlight && !inPause && index in firstLit..activeIndex
+                    // How many lines away from the ones being sung (or from the pause).
+                    val depth = when {
+                        !highlight || browsing || isActive -> 0
+                        index > activeIndex -> if (activeIndex < 0) rank[index] + 1 else rank[index] - rank[activeIndex]
+                        inPause -> rank[activeIndex] - rank[index] + 1
+                        else -> rank[firstLit] - rank[index]
+                    }
                     SyncedLine(
                         line = line,
                         isActive = isActive,
-                        isPast = isPast,
+                        depth = depth,
                         karaokeWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.karaokeWords(index) } else null,
                         backgroundWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.backgroundWords(index) } else null,
                         wordSync = lyrics.sync == LyricsSync.WORD,
@@ -244,8 +310,78 @@ private fun SyncedLyrics(
                         uniform = !highlight,
                     )
                 }
+              }
             }
         }
+    }
+}
+
+/**
+ * The move to the next line, as in Apple Music (Rubén's recordings of 12-oct): the list glides up
+ * and each line under the one being sung follows it a moment later than the one above, so the
+ * lyrics flow like a cascade instead of moving as one block. The list itself scrolls (nothing is
+ * left out of it); the lag is only drawn. Touching the list stops it, as before.
+ */
+@androidx.compose.runtime.Stable
+private class LineCascade {
+    private var distance by androidx.compose.runtime.mutableFloatStateOf(0f)
+    private var elapsed by androidx.compose.runtime.mutableFloatStateOf(Float.MAX_VALUE)
+    private var base = 0
+
+    /** How far behind the list entry [index] is drawn now (only the ones below the line followed). */
+    fun lag(index: Int): Float {
+        val rank = index - base
+        if (rank <= 0 || elapsed >= TOTAL_MS) return 0f
+        val delay = minOf(rank, MAX_RANK) * STAGGER_MS
+        return distance * (progress(elapsed) - progress(elapsed - delay))
+    }
+
+    /** Scrolls to [index] (placed [offset] like animateScrollToItem would) with the cascade. */
+    suspend fun follow(list: androidx.compose.foundation.lazy.LazyListState, index: Int, offset: Int) {
+        val target = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+        if (target == null) {
+            // Far away (a seek, a new song): straight there.
+            elapsed = Float.MAX_VALUE
+            list.scrollToItem(index, offset)
+            return
+        }
+        // How far the list has to move: measured by going there and coming back at once
+        // (nothing is drawn in between).
+        val before = target.offset
+        list.scrollToItem(index, offset)
+        val after = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.offset ?: before
+        val d = (before - after).toFloat()
+        list.scrollBy(-d)
+        if (kotlin.math.abs(d) < 1f) return
+        distance = d
+        base = index
+        try {
+            var done = 0f
+            list.scroll {
+                val clock = androidx.compose.animation.core.Animatable(0f)
+                clock.animateTo(TOTAL_MS, androidx.compose.animation.core.tween(TOTAL_MS.toInt(), easing = androidx.compose.animation.core.LinearEasing)) {
+                    elapsed = value
+                    val step = d * progress(value) - done
+                    done += scrollBy(step)
+                }
+            }
+        } finally {
+            elapsed = Float.MAX_VALUE
+        }
+    }
+
+    private fun progress(t: Float): Float =
+        // Quick start and a long, soft landing, as in Apple Music.
+        com.rubengb.kalena.ui.theme.KalenaMotion.Decelerate.transform((t / MOVE_MS).coerceIn(0f, 1f))
+
+    private companion object {
+        /** The list's own move… */
+        const val MOVE_MS = 500f
+        /** …each line below starts this much after the one above… */
+        const val STAGGER_MS = 35f
+        /** …counting up to this many lines (further down they all follow together). */
+        const val MAX_RANK = 6
+        const val TOTAL_MS = MOVE_MS + MAX_RANK * STAGGER_MS
     }
 }
 
@@ -253,7 +389,7 @@ private fun SyncedLyrics(
 private fun SyncedLine(
     line: LyricLine,
     isActive: Boolean,
-    isPast: Boolean,
+    depth: Int,
     karaokeWords: List<com.rubengb.kalena.domain.model.KaraokeWord>?,
     backgroundWords: List<com.rubengb.kalena.domain.model.KaraokeWord>?,
     wordSync: Boolean,
@@ -265,12 +401,19 @@ private fun SyncedLine(
     uniform: Boolean = false,
 ) {
     val targetAlpha = when {
+        uniform -> 0.85f
         isActive -> 1f
-        isPast -> 0.35f
-        else -> 0.45f
-    }.let { if (uniform) 0.85f else it }
+        else -> depthAlpha(depth)
+    }
     val color by animateColorAsState(Color.White.copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")
-    val scale by animateFloatAsState(if (isActive && !reduceMotion) 1.04f else 1f, tween(350), label = "lineScale")
+    // The line being sung is a touch bigger, growing from its left edge (Apple Music: +2 %).
+    val scale by animateFloatAsState(if (isActive && !reduceMotion) 1.02f else 1f, tween(350), label = "lineScale")
+    val blur by animateFloatAsState(if (uniform || isActive) 0f else depthBlur(depth), tween(if (reduceMotion) 0 else 350), label = "lineBlur")
+    val grow = Modifier.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+    }
     val text: AnnotatedString = if (isActive && wordSync && line.cues.isNotEmpty()) {
         wordHighlighted(line, positionProvider())
     } else AnnotatedString(line.text.ifBlank { "♪" })
@@ -279,7 +422,8 @@ private fun SyncedLine(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = line.startMs != null, role = Role.Button, onClickLabel = "Ir a esta línea", onClick = onClick)
-            .padding(vertical = 10.dp),
+            .then(if (blur > 0.05f) Modifier.blur(blur.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
+            .padding(vertical = 16.dp),
     ) {
         val lineStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold)
         if (!karaokeWords.isNullOrEmpty()) {
@@ -288,8 +432,8 @@ private fun SyncedLine(
                 text = line.text,
                 sungChars = { Lyrics.sungChars(karaokeWords, line.text.length, positionProvider()) },
                 style = lineStyle,
-                modifier = Modifier.scale(scale),
-                dimColor = Color.White.copy(alpha = 0.42f),
+                modifier = grow,
+                dimColor = Color.White.copy(alpha = 0.34f),
                 words = karaokeWords,
                 positionMs = positionProvider,
                 motion = !Sonora.visual.reduceMotion,
@@ -300,7 +444,7 @@ private fun SyncedLine(
                 text,
                 style = lineStyle,
                 color = if (isActive && wordSync && line.cues.isNotEmpty()) Color.Unspecified else color,
-                modifier = Modifier.scale(scale),
+                modifier = grow,
             )
         }
         // Background vocals (2.17.0): smaller, under the line, while it is sung (as Apple Music).
