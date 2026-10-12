@@ -65,6 +65,16 @@
         </service>
 
         <!-- Offline downloads (Media3 DownloadService): runs only while something is downloading. -->
+        <!-- Kalena on the watch (2.18.0): answers the watch's requests over Wear OS's channel. -->
+        <service
+            android:name=".wear.WearBridgeService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/kalena" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".offline.KalenaDownloadService"
             android:exported="false"

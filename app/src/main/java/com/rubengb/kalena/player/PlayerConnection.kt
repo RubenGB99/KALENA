@@ -20,6 +20,7 @@ import com.rubengb.kalena.domain.model.StreamDelivery
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -206,6 +207,16 @@ class PlayerConnection(
             publish(c, rebuildQueue = true)
             startPositionUpdates()
         }
+    }
+
+    /**
+     * Connects to the player and waits for it (at most a few seconds): for the watch, which may
+     * ask for music while Kalena is not open on the phone. False when it could not connect.
+     */
+    suspend fun ensureConnected(timeoutMs: Long = 6_000): Boolean {
+        if (controller != null) return true
+        connect()
+        return kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { _state.first { it.connected } } != null
     }
 
     fun release() {

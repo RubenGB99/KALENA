@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.17.5"
+        versionName = "2.18.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -166,6 +166,9 @@ val generateLicenses = tasks.register("generateLicenses") {
     }
 }
 android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/licenses"))
+
+// What the phone and the watch say to each other: one file shared by both apps (2.18.0).
+android.sourceSets.getByName("main").java.srcDir(rootProject.file("wearlink/src"))
 tasks.named("preBuild") { dependsOn(generateLicenses) }
 
 // Output files carry the app name and version (Kalena-2.0.5-release.apk…).
@@ -174,6 +177,9 @@ base {
 }
 
 dependencies {
+    // Kalena on the watch (2.18.0): the phone answers the watch over Wear OS's own channel.
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

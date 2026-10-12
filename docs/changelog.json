@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.18.0",
+      "date": "2026-10-12",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Kalena en el reloj (Galaxy Watch, fase 1): una app aparte para el reloj (Kalena-Reloj) desde la que eliges y controlas la música, que suena en el móvil. Playlists en el mismo orden que en el móvil, buscar por voz o con teclado, Sonando con favorito, cola y opciones, y pantalla en reposo. El móvil y el reloj se hablan por Bluetooth, sin internet"
+        },
+        {
+          "type": "novedad",
+          "text": "Temporizador de apagado: en el menú «…» del reproductor (Móvil y Tablet, no en Coche), la música se para a los 15, 30, 45, 60 o 90 minutos o al acabar la canción. Es el mismo que el del reloj"
+        }
+      ]
+    },
+    {
       "version": "2.17.5",
       "date": "2026-10-11",
       "changes": [
