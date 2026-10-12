@@ -4,8 +4,10 @@ import android.content.Context
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
 import com.rubengb.kalena.wearlink.WearControl
+import com.rubengb.kalena.wearlink.WearCoverRequest
 import com.rubengb.kalena.wearlink.WearItem
 import com.rubengb.kalena.wearlink.WearJson
+import com.rubengb.kalena.wearlink.WearPageRequest
 import com.rubengb.kalena.wearlink.WearPaths
 import com.rubengb.kalena.wearlink.WearPlayRequest
 import com.rubengb.kalena.wearlink.WearResponse
@@ -70,8 +72,16 @@ class PhoneLink(context: Context) {
     suspend fun search(query: String): WearResponse =
         ask(WearPaths.SEARCH, WearJson.encodeToString(WearSearchRequest.serializer(), WearSearchRequest(query)).encodeToByteArray())
 
-    suspend fun play(item: WearItem): WearResponse =
-        ask(WearPaths.PLAY, WearJson.encodeToString(WearPlayRequest.serializer(), WearPlayRequest(item)).encodeToByteArray())
+    suspend fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false): WearResponse =
+        ask(WearPaths.PLAY, WearJson.encodeToString(WearPlayRequest.serializer(), WearPlayRequest(item, startIndex, shuffle)).encodeToByteArray())
+
+    /** Songs [start]… of a playlist. */
+    suspend fun playlistPage(id: String, start: Int, limit: Int): WearResponse =
+        ask(WearPaths.PLAYLIST, WearJson.encodeToString(WearPageRequest.serializer(), WearPageRequest(id, start, limit)).encodeToByteArray())
+
+    /** The cover of a playlist, album, artist or song (JPEG), or nothing. */
+    suspend fun cover(kind: String, id: String, size: Int): ByteArray =
+        request(WearPaths.COVER, WearJson.encodeToString(WearCoverRequest.serializer(), WearCoverRequest(kind, id, size)).encodeToByteArray())
 
     suspend fun control(control: WearControl): WearResponse =
         ask(WearPaths.CONTROL, WearJson.encodeToString(WearControl.serializer(), control).encodeToByteArray())

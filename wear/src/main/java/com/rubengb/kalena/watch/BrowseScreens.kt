@@ -8,6 +8,11 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.runtime.derivedStateOf
+import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +36,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -59,9 +65,12 @@ import com.rubengb.kalena.wearlink.WearItem
 import com.rubengb.kalena.wearlink.WearKind
 import com.rubengb.kalena.wearlink.WearState
 
-/** «Inicio»: the logo, «Buscar» and the playlists in the phone's order; the one playing stands out. */
+/**
+ * «Inicio»: the logo, «Buscar» and the playlists in the phone's order, with their covers; the
+ * one playing stands out. Tapping one opens its screen.
+ */
 @Composable
-fun HomeScreen(ui: WatchUi, onSearch: () -> Unit, onPlay: (WearItem) -> Unit, onNowPlaying: () -> Unit, onRetry: () -> Unit) {
+fun HomeScreen(ui: WatchUi, onSearch: () -> Unit, onOpen: (WearItem) -> Unit, onNowPlaying: () -> Unit, onRetry: () -> Unit) {
     val list = rememberScalingLazyListState()
     val state = ui.state
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
@@ -74,15 +83,12 @@ fun HomeScreen(ui: WatchUi, onSearch: () -> Unit, onPlay: (WearItem) -> Unit, on
             }
             when {
                 ui.problem != null && ui.playlists == null -> item { Problem(ui.problem, onRetry) }
-                ui.playlists == null -> item { CircularProgressIndicator(modifier = Modifier.padding(16.dp)) }
+                ui.playlists == null -> items(4) { SkeletonRow() }
                 ui.playlists.isEmpty() -> item { Hint("No tienes playlists todavía.") }
                 else -> items(ui.playlists, key = { it.id }) { p ->
                     val playing = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
-                    ItemRow(
-                        item = WearItem(WearKind.PLAYLIST, p.id, p.name),
-                        playing = playing,
-                        onClick = { if (playing) onNowPlaying() else onPlay(WearItem(WearKind.PLAYLIST, p.id, p.name)) },
-                    )
+                    val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
+                    ItemRow(item = item, playing = playing, onClick = { onOpen(item) })
                 }
             }
         }
@@ -100,7 +106,7 @@ private fun NowPlayingRow(state: WearState, onClick: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text("Sonando", fontSize = 12.sp, color = WatchColors.TextSecondary)
-            Text(state.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis, color = WatchColors.Accent)
+            Text(state.title.orEmpty(), style = kalenaStyle(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, color = WatchColors.Accent)
         }
     }
 }
@@ -121,8 +127,7 @@ fun ItemRow(item: WearItem, playing: Boolean, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     item.title,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = kalenaStyle(17.sp),
                     color = if (playing) WatchColors.Accent else WatchColors.Text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -252,9 +257,12 @@ fun SearchScreen(onQuery: (String) -> Unit) {
 
 private const val QUERY_KEY = "kalena_query"
 
-/** What the search found: artists, albums, playlists and songs; tapping one plays it on the phone. */
+/**
+ * What the search found: artists, albums, playlists and songs. A playlist opens its screen; the
+ * rest plays on the phone.
+ */
 @Composable
-fun ResultsScreen(query: String, ui: WatchUi, onPlay: (WearItem) -> Unit, onSearchAgain: () -> Unit) {
+fun ResultsScreen(query: String, ui: WatchUi, onPlay: (WearItem) -> Unit, onOpen: (WearItem) -> Unit, onSearchAgain: () -> Unit) {
     val list = rememberScalingLazyListState()
     val results = ui.results?.takeIf { it.query.equals(query, ignoreCase = true) || ui.searching }
     val playingSong = ui.state?.songId
@@ -268,13 +276,13 @@ fun ResultsScreen(query: String, ui: WatchUi, onPlay: (WearItem) -> Unit, onSear
                 }
             }
             when {
-                ui.searching || results == null -> item { CircularProgressIndicator(modifier = Modifier.padding(16.dp)) }
+                ui.searching || results == null -> items(4) { SkeletonRow() }
                 results.artists.isEmpty() && results.albums.isEmpty() && results.playlists.isEmpty() && results.songs.isEmpty() ->
                     item { Hint("No he encontrado nada con «$query».") }
                 else -> {
                     section("Artista", results.artists, playingSong, onPlay)
                     section("Álbumes", results.albums, playingSong, onPlay)
-                    section("Playlists", results.playlists, playingSong, onPlay)
+                    section("Playlists", results.playlists, playingSong, onOpen)
                     section("Canciones", results.songs, playingSong, onPlay)
                 }
             }
@@ -292,5 +300,92 @@ private fun androidx.wear.compose.foundation.lazy.ScalingLazyListScope.section(
     item { Text(title, color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp)) }
     items(entries, key = { "${it.kind}:${it.id}" }) { e ->
         ItemRow(e, playing = e.kind == WearKind.SONG && e.id == playingSong, onClick = { onPlay(e) })
+    }
+}
+
+/** «12 canciones», «1 canción». */
+fun songsLabel(count: Int): String = if (count == 1) "1 canción" else "$count canciones"
+
+/** «1 h 12 min», «48 min». */
+private fun durationLabel(ms: Long): String {
+    val minutes = (ms / 60_000).toInt()
+    return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
+}
+
+/**
+ * A playlist's screen: its cover, name, how many songs and how long, «Reproducir» and
+ * «Aleatorio», and all its songs in their order in Jellyfin, loaded bit by bit as the list goes
+ * down (the bezel scrolls it). Tapping a song plays the playlist from that song.
+ */
+@Composable
+fun PlaylistScreen(ui: WatchUi, onPlay: (startIndex: Int, shuffle: Boolean) -> Unit, onMore: () -> Unit) {
+    val page = ui.playlist ?: return
+    val list = rememberScalingLazyListState()
+    val playingHere = ui.state?.contextKind == WearKind.PLAYLIST && ui.state.contextId == page.id
+    val nearEnd by remember(page) {
+        derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.index >= list.layoutInfo.totalItemsCount - 6 } == true }
+    }
+    LaunchedEffect(nearEnd, page.songs.size) { if (nearEnd) onMore() }
+    Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
+        ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+            item { ItemTile(WearKind.PLAYLIST, page.id, size = 72.dp) }
+            item {
+                Text(page.name, style = kalenaStyle(18.sp), color = WatchColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+            item {
+                val info = if (page.total < 0) "…" else listOfNotNull(songsLabel(page.total), page.durationMs.takeIf { it > 0 }?.let(::durationLabel)).joinToString(" · ")
+                Text(info, fontSize = 13.sp, color = WatchColors.TextSecondary)
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(52.dp).clip(CircleShape).background(WatchColors.Accent)
+                            .clickable(enabled = page.total != 0, role = Role.Button, onClickLabel = "Reproducir") { onPlay(0, false) },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = Color.Black, modifier = Modifier.size(28.dp)) }
+                    Box(
+                        Modifier.size(52.dp).clip(CircleShape).background(WatchColors.Surface)
+                            .clickable(enabled = page.total != 0, role = Role.Button, onClickLabel = "Aleatorio") { onPlay(0, true) },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Shuffle, contentDescription = "Aleatorio", tint = Color.White, modifier = Modifier.size(24.dp)) }
+                }
+            }
+            itemsIndexed(page.songs, key = { i, song -> "$i:${song.id}" }) { i, song ->
+                SongLine(song, playing = playingHere && ui.state?.songId == song.id) { onPlay(i, false) }
+            }
+            if (page.loading) items(if (page.songs.isEmpty()) 4 else 2) { SkeletonLine() }
+            else if (page.total == 0) item { Hint("Esta playlist no tiene canciones.") }
+        }
+    }
+}
+
+/** A song in a playlist's screen: title and artist (no cover: the list is long). */
+@Composable
+private fun SongLine(song: WearItem, playing: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .semantics { if (playing) contentDescription = "${song.title}, sonando" },
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(song.title, style = kalenaStyle(16.sp), color = if (playing) WatchColors.Accent else WatchColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (playing) {
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(16.dp))
+            }
+        }
+        song.subtitle?.let { Text(it, fontSize = 12.sp, color = WatchColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+/** A grey song line while the songs arrive. */
+@Composable
+private fun SkeletonLine() {
+    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Box(Modifier.fillMaxWidth(0.75f).height(13.dp).clip(RoundedCornerShape(7.dp)).background(Placeholder))
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth(0.45f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(Placeholder))
     }
 }

@@ -6,7 +6,12 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +24,7 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.rubengb.kalena.wearlink.WearItem
+import com.rubengb.kalena.wearlink.WearKind
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -75,20 +81,26 @@ class WatchActivity : ComponentActivity() {
         setContent {
             WatchTheme {
                 val ui by vm.ui.collectAsStateWithLifecycle()
+                val covers by vm.covers.collectAsStateWithLifecycle()
                 val isAmbient by ambient
                 val nav = rememberSwipeDismissableNavController()
                 fun play(item: WearItem) {
                     vm.play(item)
                     nav.navigate(PLAYING) { launchSingleTop = true }
                 }
+                fun open(item: WearItem) {
+                    vm.openPlaylist(item.id, item.title)
+                    nav.navigate(PLAYLIST) { launchSingleTop = true }
+                }
                 // «En reposo» covers the screen without losing where the person was.
+                CompositionLocalProvider(LocalCovers provides CoverSource(covers, vm::cover)) {
                 androidx.compose.foundation.layout.Box {
                 SwipeDismissableNavHost(navController = nav, startDestination = HOME) {
                     composable(HOME) {
                         HomeScreen(
                             ui = ui,
                             onSearch = { nav.navigate(SEARCH) },
-                            onPlay = ::play,
+                            onOpen = ::open,
                             onNowPlaying = { nav.navigate(PLAYING) { launchSingleTop = true } },
                             onRetry = { vm.loadPlaylists() },
                         )
@@ -102,15 +114,34 @@ class WatchActivity : ComponentActivity() {
                     composable("$RESULTS/{q}") { entry ->
                         val q = entry.arguments?.getString("q").orEmpty()
                         LaunchedEffect(q) { if (ui.results?.query != q && !ui.searching) vm.search(q) }
-                        ResultsScreen(q, ui, onPlay = ::play, onSearchAgain = { nav.navigate(SEARCH) { popUpTo(HOME) } })
+                        ResultsScreen(q, ui, onPlay = ::play, onOpen = ::open, onSearchAgain = { nav.navigate(SEARCH) { popUpTo(HOME) } })
+                    }
+                    composable(PLAYLIST) {
+                        PlaylistScreen(
+                            ui,
+                            onPlay = { index, shuffle ->
+                                ui.playlist?.let { p -> vm.play(WearItem(WearKind.PLAYLIST, p.id, p.name), index, shuffle) }
+                                nav.navigate(PLAYING) { launchSingleTop = true }
+                            },
+                            onMore = vm::loadMoreSongs,
+                        )
                     }
                     composable(PLAYING) {
-                        NowPlayingScreen(
-                            ui = ui,
-                            onControl = { vm.control(it) },
-                            onQueue = { nav.navigate(QUEUE) },
-                            onBrowse = { nav.popBackStack(HOME, inclusive = false) },
-                        )
+                        // «Sonando», and swiping down the clean view (swiping up comes back).
+                        val pages = rememberPagerState(initialPage = 1) { 2 }
+                        VerticalPager(state = pages, modifier = Modifier.fillMaxSize()) { page ->
+                            if (page == 0) {
+                                CleanScreen(ui, onControl = { vm.control(it) })
+                            } else {
+                                NowPlayingScreen(
+                                    ui = ui,
+                                    onControl = { vm.control(it) },
+                                    onQueue = { nav.navigate(QUEUE) },
+                                    onBrowse = { nav.popBackStack(HOME, inclusive = false) },
+                                    active = pages.currentPage == 1,
+                                )
+                            }
+                        }
                     }
                     composable(QUEUE) {
                         QueueScreen(ui, onControl = { vm.control(it) }, onTimer = { nav.navigate(TIMER) })
@@ -124,6 +155,7 @@ class WatchActivity : ComponentActivity() {
                 }
                 if (isAmbient) AmbientScreen(ui.state, clock.longValue)
                 }
+                }
             }
         }
     }
@@ -136,5 +168,6 @@ class WatchActivity : ComponentActivity() {
         private const val PLAYING = "playing"
         private const val QUEUE = "queue"
         private const val TIMER = "timer"
+        private const val PLAYLIST = "playlist"
     }
 }

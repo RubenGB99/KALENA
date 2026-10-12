@@ -1,6 +1,39 @@
 package com.rubengb.kalena.watch
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,38 +86,75 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** «Sonando»: the cover dimmed behind, title and artist, previous / pause / next, the queue and the heart. */
+/**
+ * «Sonando»: the cover well darkened behind (title and artist read on any cover, also light ones),
+ * title and artist moving by themselves when long, previous / pause / next with the song's
+ * progress around pause, the queue and the heart. The bezel turns the phone's volume, with a
+ * small indicator that shows while turning and hides by itself. With nothing playing, a clear
+ * notice and a way to choose music.
+ */
 @Composable
-fun NowPlayingScreen(ui: WatchUi, onControl: (String) -> Unit, onQueue: () -> Unit, onBrowse: () -> Unit) {
+fun NowPlayingScreen(ui: WatchUi, onControl: (String) -> Unit, onQueue: () -> Unit, onBrowse: () -> Unit, active: Boolean = true) {
     val state = ui.state
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    if (state?.songId == null) {
+        NothingPlaying(ui.problem, onBrowse)
+        return
+    }
+    // The bezel: the phone's volume (in lists it scrolls instead; never both at once).
+    val focus = remember { FocusRequester() }
+    var turned by remember { mutableFloatStateOf(0f) }
+    var lastTurn by remember { mutableLongStateOf(0L) }
+    var shownVolume by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(state.volume) { if (System.currentTimeMillis() - lastTurn > 600) shownVolume = state.volume }
+    LaunchedEffect(active) { if (active) runCatching { focus.requestFocus() } }
+    val volumeVisible by produceState(false, lastTurn) {
+        if (lastTurn == 0L) return@produceState
+        value = true
+        delay(VOLUME_SHOWN_MS)
+        value = false
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .onRotaryScrollEvent { event ->
+                turned += event.verticalScrollPixels
+                while (kotlin.math.abs(turned) >= VOLUME_STEP_PX) {
+                    val up = turned > 0
+                    turned -= if (up) VOLUME_STEP_PX else -VOLUME_STEP_PX
+                    onControl(if (up) WearAction.VOLUME_UP else WearAction.VOLUME_DOWN)
+                    shownVolume = ((shownVolume ?: state.volume ?: 0.5f) + if (up) 1f / 15 else -1f / 15).coerceIn(0f, 1f)
+                    lastTurn = System.currentTimeMillis()
+                }
+                true
+            }
+            .focusRequester(focus)
+            .focusable(),
+    ) {
         ui.art?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
-        }
-        if (state?.songId == null) {
-            Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Hint(ui.problem ?: "No está sonando nada.")
-                Pill(onClick = onBrowse) { Text("Elegir música") }
-            }
-            return@Box
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f))))
         }
         Column(
             Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 10.dp, start = 18.dp, end = 18.dp)) {
-                Text(state.title.orEmpty(), fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                Text(state.artist.orEmpty(), color = WatchColors.TextSecondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 10.dp, start = 22.dp, end = 22.dp)) {
+                MovingText(state.title.orEmpty(), kalenaStyle(19.sp), Color.White)
+                MovingText(state.artist.orEmpty(), TextStyle(fontSize = 14.sp), ArtistGrey)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RoundButton(Icons.Rounded.SkipPrevious, "Anterior", 48.dp, Color.White.copy(alpha = 0.18f), Color.White) { onControl(WearAction.PREVIOUS) }
-                RoundButton(
-                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (state.isPlaying) "Pausar" else "Reproducir",
-                    62.dp, Color.White, Color.Black,
-                ) { onControl(WearAction.TOGGLE) }
+                Box(contentAlignment = Alignment.Center) {
+                    ProgressRing(state, ui.stateAt, Modifier.size(72.dp))
+                    RoundButton(
+                        if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        if (state.isPlaying) "Pausar" else "Reproducir",
+                        60.dp, Color.White, Color.Black,
+                    ) { onControl(WearAction.TOGGLE) }
+                }
                 RoundButton(Icons.Rounded.SkipNext, "Siguiente", 48.dp, Color.White.copy(alpha = 0.18f), Color.White) { onControl(WearAction.NEXT) }
             }
             // Phase 1: no «Reproducir en» (it arrives with the watch playing by itself).
@@ -104,8 +174,137 @@ fun NowPlayingScreen(ui: WatchUi, onControl: (String) -> Unit, onQueue: () -> Un
                 }
             }
         }
+        AnimatedVisibility(
+            visible = volumeVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
+        ) {
+            VolumeIndicator(shownVolume ?: state.volume ?: 0f)
+        }
     }
 }
+
+/** Nothing is playing on the phone: says so clearly, with a way to choose something. */
+@Composable
+private fun NothingPlaying(problem: String?, onBrowse: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Color.Black).padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(WatchColors.Surface), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.MusicOff, contentDescription = null, tint = WatchColors.TextSecondary, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("Nada sonando", style = kalenaStyle(20.sp), color = Color.White)
+        Text(
+            problem ?: "Elige una playlist o busca algo y sonará en el móvil.",
+            color = WatchColors.TextSecondary,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+        )
+        Pill(onClick = onBrowse) { Text("Elegir música") }
+    }
+}
+
+/**
+ * The clean view (swiping down from «Sonando»): a big cover, play, title and artist; a double
+ * tap skips to the next song. The same as «En reposo», at hand at any moment.
+ */
+@Composable
+fun CleanScreen(ui: WatchUi, onControl: (String) -> Unit) {
+    val state = ui.state
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onControl(WearAction.NEXT) }) }
+            .semantics { onClick(label = "Siguiente canción (doble toque)") { onControl(WearAction.NEXT); true } }
+            .padding(horizontal = 26.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (state?.songId == null) {
+            KalenaLogo(height = 34.dp)
+            Spacer(Modifier.height(8.dp))
+            Text("Nada sonando", style = kalenaStyle(18.sp), color = WatchColors.TextSecondary)
+            return@Column
+        }
+        Box(contentAlignment = Alignment.Center) {
+            val art = ui.art
+            if (art != null) {
+                Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(104.dp).clip(RoundedCornerShape(18.dp)))
+            } else {
+                Box(Modifier.size(104.dp).clip(RoundedCornerShape(18.dp)).background(WatchColors.Surface))
+            }
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
+                    .clickable(role = Role.Button, onClickLabel = if (state.isPlaying) "Pausar" else "Reproducir") { onControl(WearAction.TOGGLE) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        MovingText(state.title.orEmpty(), kalenaStyle(18.sp), Color.White)
+        MovingText(state.artist.orEmpty(), TextStyle(fontSize = 13.sp), ArtistGrey)
+    }
+}
+
+/** One line that moves by itself to show all of it when it does not fit (titles, artists). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MovingText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = style,
+        color = color,
+        maxLines = 1,
+        textAlign = TextAlign.Center,
+        modifier = modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_500, repeatDelayMillis = 2_000),
+    )
+}
+
+/** The song's progress around the play button; it moves on by itself between the phone's answers. */
+@Composable
+private fun ProgressRing(state: WearState, stateAt: Long, modifier: Modifier) {
+    val now by produceState(System.currentTimeMillis(), state.isPlaying, stateAt) {
+        value = System.currentTimeMillis()
+        while (state.isPlaying) {
+            delay(1_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    val duration = state.durationMs
+    val position = state.positionMs + if (state.isPlaying) (now - stateAt).coerceAtLeast(0) else 0
+    val progress = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    Canvas(modifier) {
+        val stroke = 3.dp.toPx()
+        val inset = stroke / 2
+        val arcSize = Size(size.width - stroke, size.height - stroke)
+        drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+        drawArc(WatchColors.Accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+    }
+}
+
+/** The phone's volume while the bezel turns: a small bar that fills. */
+@Composable
+private fun VolumeIndicator(volume: Float) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(width = 8.dp, height = 64.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.22f)), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().fillMaxHeight(volume.coerceIn(0f, 1f)).background(WatchColors.Accent))
+        }
+        Spacer(Modifier.height(4.dp))
+        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Volumen ${(volume * 100).toInt()} %", tint = Color.White, modifier = Modifier.size(14.dp))
+    }
+}
+
+/** The artist under the title: light enough to read over any cover. */
+private val ArtistGrey = Color(0xFFD5D8DD)
+private const val VOLUME_STEP_PX = 40f
+private const val VOLUME_SHOWN_MS = 1_500L
 
 @Composable
 private fun RoundButton(icon: ImageVector, label: String, size: Dp, background: Color, tint: Color, onClick: () -> Unit) {
@@ -126,12 +325,11 @@ fun QueueScreen(ui: WatchUi, onControl: (String) -> Unit, onTimer: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("Cola", fontFamily = HeaderFont, fontSize = 24.sp)
+        Text("Cola", style = kalenaStyle(24.sp))
         Text("Reproduciendo", color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
         Text(
             state?.contextTitle ?: "Cola de reproducción",
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
+            style = if (state?.contextTitle != null) kalenaStyle(17.sp) else TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -180,7 +378,7 @@ fun TimerScreen(ui: WatchUi, onChoose: (action: String, minutes: Int?) -> Unit) 
     val on = ui.state?.sleepMinutesLeft != null || ui.state?.sleepEndOfSong == true
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
         ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-            item { Text("Temporizador", fontFamily = HeaderFont, fontSize = 20.sp) }
+            item { Text("Temporizador", style = kalenaStyle(20.sp)) }
             listOf(15, 30, 45, 60, 90).forEach { minutes ->
                 item { Option("$minutes minutos") { onChoose(WearAction.SLEEP_MINUTES, minutes) } }
             }
@@ -210,7 +408,7 @@ fun AmbientScreen(state: WearState?, now: Long) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(time, fontFamily = HeaderFont, fontSize = 30.sp, color = Color.White)
+        Text(time, style = kalenaStyle(30.sp), color = Color.White)
         if (state?.songId != null) {
             Box(Modifier.size(56.dp).border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape), contentAlignment = Alignment.Center) {
                 Icon(
@@ -221,7 +419,7 @@ fun AmbientScreen(state: WearState?, now: Long) {
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(state.title.orEmpty(), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(state.title.orEmpty(), style = kalenaStyle(17.sp), color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KalenaLogo(height = 14.dp, tint = Color.White.copy(alpha = 0.6f))
                     Spacer(Modifier.width(6.dp))

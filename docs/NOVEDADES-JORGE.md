@@ -6,10 +6,30 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.18.1 — Artistas que no abrían
-- **Aitana, Lola Indigo, Ana Mena…:** su página no cargaba nunca. Su música está en dos bibliotecas
+### 2.19.0 — Lo que pediste el 12 de octubre (y el reloj 1.1.0)
+- **Barra inferior al desplazar (opción F, Móvil):** la barra sube y se esconde detrás del
+  minirreproductor, este baja y se estrecha (sin «siguiente» ni barra de progreso) e Inicio y
+  Buscar salen de detrás hacia los lados. Al subir, al revés. Dura medio segundo; con «Reducir
+  movimiento», un fundido corto. Tablet y Coche no cambian.
+- **ZunekiKalena en nombres y títulos:** artistas, álbumes, playlists y canciones, en listas,
+  tarjetas, reproductor, minirreproductor, cola, cabeceras, búsqueda, canciones identificadas,
+  Coche y reloj. Solo la Regular; las letras que no tiene (ø, ß, japonés…) las pone el sistema.
+- **Identificar canción:** el título al tamaño de Buscar o Biblioteca (si no cabe, se reduce lo
+  justo, sin cortarse), sin flecha de atrás y sin la píldora «Fase de prueba · AudD» de arriba.
+- **Logo en las portadas de playlist:** sombra oscura difuminada de dos capas (opción A). El
+  logo lo pinta Kalena encima de la portada, así que la sombra se añade al mostrarlo.
+- **Ajustes:** el valor elegido va debajo de la descripción, en el color de Kalena.
+- **Botones de Android:** con navegación por botones, una franja del fondo de Kalena detrás de
+  ellos; con gestos, nada. Cambia al momento.
+- **Artistas que no abrían (Aitana, Lola Indigo, Ana Mena…):** su música está en dos bibliotecas
   de Jellyfin y Jellyfin les hace una ficha en cada una; cada persona solo puede abrir la de su
-  biblioteca, aunque en las listas salgan las dos. Ahora Kalena abre siempre la tuya.
+  biblioteca. Ahora Kalena abre siempre la tuya.
+- **Reloj 1.1.0:** portadas de verdad en Inicio y Buscar; Sonando más oscuro, con anillo de
+  progreso y volumen con el bisel; títulos largos que se desplazan; aviso de «Nada sonando»;
+  siluetas grises mientras carga; ficha de playlist (portada, nombre, canciones y duración,
+  Reproducir, Aleatorio y todas sus canciones, cargando poco a poco); pantalla limpia
+  deslizando hacia abajo desde Sonando (doble toque para saltar). Cómo instalarla: `docs/RELOJ.md`
+  (también con GeminiMan desde el móvil).
 
 ### 2.18.0 — Kalena en el reloj (fase 1), temporizador de apagado y entrada nueva
 - **Kalena en el reloj:** una app para el Galaxy Watch, aparte de la del móvil

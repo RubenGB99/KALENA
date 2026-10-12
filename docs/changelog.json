@@ -1,12 +1,40 @@
 {
   "versions": [
     {
-      "version": "2.18.1",
+      "version": "2.19.0",
       "date": "2026-10-12",
       "changes": [
         {
+          "type": "mejora",
+          "text": "Móvil: nueva animación de la barra inferior al bajar por una lista. La barra se esconde detrás del minirreproductor, este baja y se estrecha, e Inicio y Buscar salen de detrás hacia los lados; al subir, al revés. Nada queda transparente encima de otra cosa"
+        },
+        {
+          "type": "mejora",
+          "text": "La fuente de Kalena (ZunekiKalena) también en los nombres de artistas, álbumes y playlists y en los títulos de las canciones: listas, tarjetas, reproductor, minirreproductor, cabeceras, búsqueda y canciones identificadas, en Móvil, Tablet, Coche y el reloj"
+        },
+        {
+          "type": "mejora",
+          "text": "Identificar canción: el título, al tamaño del de las demás pantallas; sin flecha de atrás (se sale con la barra o el gesto de atrás) y sin la etiqueta «Fase de prueba · AudD» de arriba"
+        },
+        {
+          "type": "mejora",
+          "text": "Portadas de playlist: el logo de Kalena lleva una sombra suave alrededor para que se vea sobre cualquier fondo"
+        },
+        {
+          "type": "correccion",
+          "text": "Ajustes: las opciones con un valor largo (como «Nombre de las playlists») ya no salen en vertical; el valor elegido va debajo, en el color de Kalena"
+        },
+        {
+          "type": "mejora",
+          "text": "Con la navegación por botones de Android, los botones del sistema van sobre una franja del fondo de Kalena y ya no flotan encima de las canciones (con gestos no cambia nada)"
+        },
+        {
           "type": "correccion",
           "text": "Artistas que no abrían (como Aitana, Lola Indigo o Ana Mena): cuando la música de un artista está en varias bibliotecas de Jellyfin, Jellyfin hace una ficha por biblioteca y cada persona solo puede abrir la de la suya, aunque en las listas salgan las dos. Ahora Kalena abre siempre la que te corresponde"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Kalena-Reloj 1.1.0): portadas de verdad, ficha de cada playlist con todas sus canciones, anillo de progreso, volumen con el bisel, pantalla limpia deslizando hacia abajo desde Sonando, aviso cuando no suena nada, títulos largos que se desplazan y siluetas mientras carga"
         }
       ]
     },

@@ -17,6 +17,10 @@ object WearPaths {
     const val CONTROL = "/kalena/control"
     const val STATE = "/kalena/state"
     const val ART = "/kalena/art"
+    /** A playlist's songs, a page at a time (1.1.0). */
+    const val PLAYLIST = "/kalena/playlist"
+    /** The cover of a playlist, album, artist or song, small (1.1.0). */
+    const val COVER = "/kalena/cover"
 
     /** Declared by the phone app (res/values/wear.xml): where the watch finds Kalena. */
     const val PHONE_CAPABILITY = "kalena_phone"
@@ -41,10 +45,13 @@ object WearAction {
     const val SLEEP_MINUTES = "sleep"
     const val SLEEP_END_OF_SONG = "sleepEndOfSong"
     const val SLEEP_OFF = "sleepOff"
+    /** The phone's music volume, a step up or down (the watch's bezel, 1.1.0). */
+    const val VOLUME_UP = "volumeUp"
+    const val VOLUME_DOWN = "volumeDown"
 }
 
 @Serializable
-data class WearPlaylist(val id: String, val name: String)
+data class WearPlaylist(val id: String, val name: String, val songCount: Int? = null)
 
 /** A search result or something to play: [kind] from [WearKind]. */
 @Serializable
@@ -62,8 +69,27 @@ data class WearSearchResults(
 @Serializable
 data class WearSearchRequest(val query: String)
 
+/** Plays [item]; a playlist from its song [startIndex], or shuffled. */
 @Serializable
-data class WearPlayRequest(val item: WearItem)
+data class WearPlayRequest(val item: WearItem, val startIndex: Int = 0, val shuffle: Boolean = false)
+
+/** A page of the songs of the playlist [id]. */
+@Serializable
+data class WearPageRequest(val id: String, val start: Int = 0, val limit: Int = 40)
+
+/** Songs [start]… of the playlist [id], in its order in Jellyfin; [total] songs, [durationMs] in all. */
+@Serializable
+data class WearSongPage(
+    val id: String,
+    val start: Int,
+    val total: Int,
+    val durationMs: Long = 0,
+    val songs: List<WearItem> = emptyList(),
+)
+
+/** The cover of a [WearItem] ([kind], [id]) about [size] pixels wide. */
+@Serializable
+data class WearCoverRequest(val kind: String, val id: String, val size: Int = 120)
 
 @Serializable
 data class WearControl(val action: String, val minutes: Int? = null)
@@ -86,6 +112,11 @@ data class WearState(
     val sleepEndOfSong: Boolean = false,
     /** Changes when the cover changes: the watch asks for it again only then. */
     val artKey: String? = null,
+    /** Where the song is and how long it is, when the phone answered (the watch moves on from it). */
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    /** The phone's music volume, 0 to 1. */
+    val volume: Float? = null,
 )
 
 @Serializable
@@ -95,6 +126,7 @@ data class WearResponse(
     val playlists: List<WearPlaylist>? = null,
     val results: WearSearchResults? = null,
     val state: WearState? = null,
+    val page: WearSongPage? = null,
 )
 
 /** The JSON both sides use. */
