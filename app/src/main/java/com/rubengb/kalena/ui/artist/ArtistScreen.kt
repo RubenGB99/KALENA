@@ -203,32 +203,47 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     item(key = "top_songs") {
                         val pages = detail.topSongs.chunked(SONGS_PER_COLUMN)
                         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val columnWidth = if (pages.size > 1) maxWidth - NEXT_COLUMN_PEEK else maxWidth
-                            val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
-                            androidx.compose.foundation.lazy.LazyRow(
-                                state = rowState,
-                                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(rowState),
-                            ) {
-                                itemsIndexed(pages, key = { p, _ -> "top_page_$p" }) { p, column ->
-                                    Column(Modifier.width(columnWidth)) {
-                                        column.forEachIndexed { i, song ->
-                                            val index = p * SONGS_PER_COLUMN + i
-                                            val fav = favorites[song.id] ?: song.isFavorite
-                                            // No swipe actions here: a sideways swipe moves the columns
-                                            // (queue and favourite stay in «⋮» and the long press).
-                                            SongRow(
-                                                song = song,
-                                                onClick = {
-                                                    container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
-                                                },
-                                                onMore = { sheetSong = song },
-                                                isCurrent = player.current?.id == song.id,
-                                                isPlaying = player.isPlaying,
-                                                isFavorite = fav,
-                                                // «Artist · year» under each title, rows a little denser (Apple Music).
-                                                subtitle = listOfNotNull(song.artistLine.ifBlank { null }, song.year?.toString()).joinToString(" · "),
-                                                compact = true,
-                                                background = if (apple) page else Sonora.colors.background,
+                            // Tablet (and Móvil in landscape): columns no wider than a phone's, so
+                            // two or three show side by side instead of one stretched across.
+                            val columnWidth = minOf(if (pages.size > 1) maxWidth - NEXT_COLUMN_PEEK else maxWidth, MAX_COLUMN_WIDTH)
+                            // One column per swipe, however hard (a pager), as in Apple Music; the last
+                            // one stops at the right edge, with the one before it peeking in.
+                            val pagerState = androidx.compose.foundation.pager.rememberPagerState { pages.size }
+                            androidx.compose.foundation.pager.HorizontalPager(
+                                state = pagerState,
+                                pageSize = androidx.compose.foundation.pager.PageSize.Fixed(columnWidth),
+                                beyondViewportPageCount = 1,
+                                verticalAlignment = androidx.compose.ui.Alignment.Top,
+                                key = { "top_page_$it" },
+                            ) { p ->
+                                val column = pages[p]
+                                Column(Modifier.width(columnWidth)) {
+                                    column.forEachIndexed { i, song ->
+                                        val index = p * SONGS_PER_COLUMN + i
+                                        // No swipe actions here: a sideways swipe moves the columns
+                                        // (queue and favourite stay in «⋮» and the long press).
+                                        SongRow(
+                                            song = song,
+                                            onClick = {
+                                                container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
+                                            },
+                                            onMore = { sheetSong = song },
+                                            isCurrent = player.current?.id == song.id,
+                                            isPlaying = player.isPlaying,
+                                            isFavorite = favorites[song.id] ?: song.isFavorite,
+                                            // «Artist · year» under each title, rows a little denser, no
+                                            // duration or marks (Apple Music).
+                                            subtitle = listOfNotNull(song.artistLine.ifBlank { null }, song.year?.toString()).joinToString(" · "),
+                                            compact = true,
+                                            bare = true,
+                                            background = if (apple) page else Sonora.colors.background,
+                                        )
+                                        // A thin line between songs, from where the text starts.
+                                        if (i < column.lastIndex) {
+                                            androidx.compose.material3.HorizontalDivider(
+                                                Modifier.padding(start = 74.dp, end = 20.dp),
+                                                thickness = 0.5.dp,
+                                                color = Sonora.colors.divider,
                                             )
                                         }
                                     }
@@ -298,3 +313,6 @@ private const val SONGS_PER_COLUMN = 4
 
 /** How much of the next column of songs shows at the right edge. */
 private val NEXT_COLUMN_PEEK = 56.dp
+
+/** Widest column of songs (about a phone's width). */
+private val MAX_COLUMN_WIDTH = 420.dp

@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -232,15 +233,22 @@ fun FullPlayer(
         // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe.
         val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
             android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val fullCover = !wide && portrait && panel == PlayerPanel.NONE &&
-            com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
+        // Asked always (not only with the panel closed): asked only then, the answer was forgotten
+        // with the lyrics open and the small cover flashed back for a moment on closing them.
+        val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
+        val fullCover = !wide && portrait && panel == PlayerPanel.NONE && moving
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "fullCover",
         ) {
-            FullScreenCover(song, Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) })
+            // Under it, the cover's darkest tone, almost black (Apple Music: the controls on near black).
+            FullScreenCover(
+                song,
+                base = androidx.compose.ui.graphics.lerp(colors.dark, Color.Black, 0.75f),
+                modifier = Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
+            )
         }
         BoxWithConstraints(
             Modifier
@@ -437,30 +445,50 @@ fun FullPlayer(
  * and a deeper one at the bottom (title and controls), so the white texts stay readable.
  */
 @Composable
-private fun FullScreenCover(song: Song, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize()) {
-        com.rubengb.kalena.ui.components.Artwork(
-            song.artwork,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            size = com.rubengb.kalena.ui.components.ArtSize.XL,
-            shape = androidx.compose.ui.graphics.RectangleShape,
-            transparentPlaceholder = true,
-            animate = true,
-        )
+private fun FullScreenCover(song: Song, base: Color, modifier: Modifier = Modifier) {
+    // As Apple Music (Rubén's video of 13-oct): the cover across the whole width at the top, a
+    // little taller than wide (no more zoom than that), its lower part melting into the player's
+    // background, where the title and the controls are.
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().background(base)) {
+        val coverHeight = minOf(maxWidth * FULL_COVER_RATIO, maxHeight * FULL_COVER_SHARE)
         Box(
-            Modifier.fillMaxSize().background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.35f),
-                    0.16f to Color.Transparent,
-                    0.45f to Color.Transparent,
-                    0.72f to Color.Black.copy(alpha = 0.45f),
-                    1f to Color.Black.copy(alpha = 0.8f),
+            Modifier
+                .fillMaxWidth()
+                .height(coverHeight)
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(FULL_COVER_FADE_FROM to Color.Black, 1f to Color.Transparent),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+        ) {
+            com.rubengb.kalena.ui.components.Artwork(
+                song.artwork,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                size = com.rubengb.kalena.ui.components.ArtSize.XL,
+                shape = androidx.compose.ui.graphics.RectangleShape,
+                transparentPlaceholder = true,
+                animate = true,
+            )
+            // A little shade at the top, under the top bar.
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.3f), 0.18f to Color.Transparent),
                 ),
-            ),
-        )
+            )
+        }
     }
 }
+
+/** Full-screen cover: at most this many times the width tall, and this share of the screen. */
+// Measured on Apple Music (Rubén's videos of 13-oct): the picture 1.2 times as tall as wide,
+// sharp down to 72 % of it, then melting into near black (the controls' background).
+private const val FULL_COVER_RATIO = 1.2f
+private const val FULL_COVER_SHARE = 0.62f
+private const val FULL_COVER_FADE_FROM = 0.72f
 
 @Composable
 private fun TopBar(
@@ -593,6 +621,7 @@ private fun ArtworkView(
     val vinyl = look.artworkMotion == ArtworkMotion.SPIN
     // The travelling copy mirrors the live scale and turn of this cover.
     androidx.compose.runtime.SideEffect {
+        morph.fullArtFades = hidden
         morph.fullArtScale = if (vinyl) 1f else scale
         morph.vinylRotation = { rotation.value }
     }
@@ -653,6 +682,7 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
                 .size(56.dp)
                 .onGloballyPositioned { c ->
                     morph.fullArtScale = 1f
+                    morph.fullArtFades = false
                     morph.fullArt = FullArtTarget(c.rectInRoot(), with(density) { 8.dp.toPx() }, vinyl = false)
                 }
                 .graphicsLayer { alpha = if (morph.progress.value < 1f) 0f else 1f },

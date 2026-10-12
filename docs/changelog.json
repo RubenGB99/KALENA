@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "2.24.1",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Portada animada a pantalla completa: sin tanto zoom. Ahora ocupa todo el ancho arriba (1,2 veces más alta que ancha, medido en Apple Music) y se funde por abajo en un fondo casi negro del color de la portada, donde van el título y los controles"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al cerrar la letra o la cola, o al cambiar a una canción con portada animada ya vista, ya no asoma un momento la portada pequeña (con la letra debajo) antes de la pantalla completa. Vale para todas las canciones con portada animada"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al abrir el reproductor con una portada animada, la portada que sube desde el minirreproductor se desvanece por el camino mientras aparece la pantalla completa, en lugar de desaparecer de golpe al llegar"
+        },
+        {
+          "type": "mejora",
+          "text": "Tablet: en la página de artista, las columnas de «Canciones» tienen el ancho de un móvil, así que se ven dos o tres a la vez en lugar de una estirada a lo ancho"
+        },
+        {
+          "type": "mejora",
+          "text": "Página de artista, «Canciones» como en Apple Music: cada deslizamiento pasa una sola columna (aunque deslices fuerte), las filas solo llevan título, «artista · año» y «⋮» (sin duración ni marcas, el título cabe mejor) y una línea fina separa las canciones"
+        }
+      ]
+    },
+    {
       "version": "2.24.0",
       "date": "2026-10-13",
       "changes": [

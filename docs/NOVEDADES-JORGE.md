@@ -6,6 +6,26 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.24.1 — Portada animada a pantalla completa, bien hecha
+Rubén comparó Kalena con Apple Music con la misma canción:
+- **Demasiado zoom:** la portada cuadrada se estiraba hasta llenar todo el alto de la pantalla, y
+  solo se veía un trozo (el pelo). Ahora va arriba a todo el ancho, 1,2 veces más alta que ancha
+  (medido en Apple con dos canciones), nítida hasta tres cuartos y fundiéndose después en un fondo
+  casi negro del color de la portada, donde están el título y los controles (como en Apple).
+- **Parpadeo de la portada pequeña:** al cerrar la letra o la cola asomaba un momento la portada
+  pequeña con la letra debajo antes de pasar a pantalla completa (Kalena «olvidaba» que la portada
+  se mueve mientras la letra estaba abierta). Ya no pasa, tampoco al cambiar de canción.
+- **Al abrir el reproductor:** la portada que sube desde el minirreproductor llegaba al hueco de
+  la portada pequeña y desaparecía de golpe. Ahora se va desvaneciendo por el camino mientras
+  aparece la de pantalla completa.
+- Todo esto vale para cualquier canción con portada animada, no solo para la del vídeo.
+- **«Canciones» del artista, más como Apple Music** (Rubén mandó otra grabación): cada vez que
+  deslizas pasa una sola columna, aunque deslices fuerte; las filas solo llevan título,
+  «artista · año» y «⋮» (sin duración, corazón ni marca de descargada, así el título cabe mejor), y
+  una línea fina separa cada canción de la siguiente, empezando donde empieza el texto.
+- **Tablet, página de artista:** las columnas de «Canciones» tienen el ancho de un móvil, así que
+  se ven dos o tres a la vez (antes una sola, estirada a todo el ancho).
+
 ### 2.24.0 — Portadas animadas a pantalla completa y «Ir al artista / Ir al álbum»
 Rubén grabó cómo lo hace Apple Music:
 - **Portada animada a pantalla completa:** en el reproductor del Móvil (en vertical), si la
