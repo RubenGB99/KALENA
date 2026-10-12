@@ -80,6 +80,8 @@ fun Artwork(
     animate: Boolean = false,
     /** An animated cover stands still for now (e.g. while its grid is being scrolled). */
     paused: Boolean = false,
+    /** Receives the moving picture once it plays (the full-screen cover reads its frames). */
+    onAnimated: ((android.graphics.drawable.Drawable) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
@@ -134,7 +136,10 @@ fun Artwork(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
                 onSuccess = if (monogram == null && animatedUrl == null) null else { state ->
-                    if (animatedUrl != null) moving = state.result.drawable as? android.graphics.drawable.Animatable
+                    if (animatedUrl != null) {
+                        moving = state.result.drawable as? android.graphics.drawable.Animatable
+                        onAnimated?.invoke(state.result.drawable)
+                    }
                     if (monogram != null) {
                         val bitmap = (state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
                         if (bitmap != null && isNoPhotoPicture(bitmap)) rejected = true

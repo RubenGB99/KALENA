@@ -206,3 +206,65 @@ private const val EDGE_ROWS = 0.06f
 /** White text needs about 3:1 against the background: luminance at most ~0.3. */
 private const val MAX_EDGE_LUMINANCE = 0.3f
 
+/**
+ * The colour of the lower edge of the frame [drawable] shows now, read again every
+ * [EDGE_FRAME_MS] while it plays: under a moving cover the colour moves with it (Apple Music's
+ * recordings: the blue under «Superestrella» darkens and comes back with the light of the video).
+ * Only the centre [centreShare] of the width counts (the part that shows). Null until read.
+ */
+@Composable
+fun rememberLiveBottomEdgeColor(drawable: android.graphics.drawable.Drawable?, centreShare: Float = 1f): Color? {
+    var color by remember(drawable) { mutableStateOf<Color?>(null) }
+    LaunchedEffect(drawable, centreShare) {
+        val d = drawable ?: return@LaunchedEffect
+        val sample = Bitmap.createBitmap(EDGE_SAMPLE_W, EDGE_SAMPLE_H, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(sample)
+        val pixels = IntArray(EDGE_SAMPLE_W * EDGE_SAMPLE_H)
+        try {
+            while (true) {
+                val b = d.bounds
+                if (b.width() > 0 && b.height() > 0) {
+                    sample.eraseColor(0)
+                    val share = centreShare.coerceIn(0.1f, 1f)
+                    canvas.save()
+                    // The bottom strip of the picture (its centre part) drawn into a tiny bitmap.
+                    canvas.scale(EDGE_SAMPLE_W / (b.width() * share), EDGE_SAMPLE_H / (b.height() * EDGE_ROWS))
+                    canvas.translate(-(b.left + b.width() * (1f - share) / 2f), -(b.top + b.height() * (1f - EDGE_ROWS)))
+                    // A picture that cannot be drawn here keeps the still colour (never a crash).
+                    val drawn = runCatching { d.draw(canvas) }.isSuccess
+                    canvas.restore()
+                    if (!drawn) return@LaunchedEffect
+                    sample.getPixels(pixels, 0, EDGE_SAMPLE_W, 0, 0, EDGE_SAMPLE_W, EDGE_SAMPLE_H)
+                    averageOpaque(pixels)?.let { color = readableUnderWhite(it) }
+                }
+                kotlinx.coroutines.delay(EDGE_FRAME_MS)
+            }
+        } finally {
+            sample.recycle()
+        }
+    }
+    return color
+}
+
+/** Average colour of the visible [pixels] (ARGB), or null if none could be drawn. */
+internal fun averageOpaque(pixels: IntArray): Color? {
+    var r = 0L
+    var g = 0L
+    var b = 0L
+    var n = 0L
+    for (p in pixels) {
+        if ((p ushr 24) < 200) continue
+        r += (p shr 16) and 0xFF
+        g += (p shr 8) and 0xFF
+        b += p and 0xFF
+        n++
+    }
+    return if (n == 0L) null else Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
+}
+
+private const val EDGE_SAMPLE_W = 24
+private const val EDGE_SAMPLE_H = 4
+
+/** How often the moving cover's edge colour is read again (ten times a second). */
+private const val EDGE_FRAME_MS = 100L
+

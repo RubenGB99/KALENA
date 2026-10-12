@@ -244,13 +244,10 @@ fun FullPlayer(
             label = "fullCover",
         ) {
             // Under it, the colour of the cover's own lower edge, continuing it downwards (Apple
-            // Music: blue under a blue floor, near black under dark grass, pink under pink). Only
-            // the centre of the cover's width shows, so only that part counts.
-            val edge = com.rubengb.kalena.ui.theme.rememberBottomEdgeColor(song.artwork, centreShare = 1f / FULL_COVER_RATIO)
-            val base by androidx.compose.animation.animateColorAsState(edge ?: colors.dark, tween(600), label = "coverEdge")
+            // Music: blue under a blue floor, near black under dark grass, pink under pink).
             FullScreenCover(
                 song,
-                base = base,
+                fallback = colors.dark,
                 modifier = Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
             )
         }
@@ -449,7 +446,19 @@ fun FullPlayer(
  * and a deeper one at the bottom (title and controls), so the white texts stay readable.
  */
 @Composable
-private fun FullScreenCover(song: Song, base: Color, modifier: Modifier = Modifier) {
+private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Modifier) {
+    // The lower edge's colour: read live from the moving frames once the cover plays (it changes
+    // with the video, as in Apple Music), from the still picture until then. Only the centre of the
+    // cover's width shows, so only that part counts.
+    var moving by remember(song.id) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
+    val still = com.rubengb.kalena.ui.theme.rememberBottomEdgeColor(song.artwork, centreShare = 1f / FULL_COVER_RATIO)
+    val live = com.rubengb.kalena.ui.theme.rememberLiveBottomEdgeColor(moving, centreShare = 1f / FULL_COVER_RATIO)
+    // Follows the frames closely (they are read ten times a second); a new song blends in gently.
+    val base by androidx.compose.animation.animateColorAsState(
+        live ?: still ?: fallback,
+        tween(if (live != null) 150 else 600),
+        label = "coverEdge",
+    )
     // As Apple Music (Rubén's video of 13-oct): the cover across the whole width at the top, a
     // little taller than wide (no more zoom than that), its lower part melting into the player's
     // background, where the title and the controls are.
@@ -476,6 +485,7 @@ private fun FullScreenCover(song: Song, base: Color, modifier: Modifier = Modifi
                 shape = androidx.compose.ui.graphics.RectangleShape,
                 transparentPlaceholder = true,
                 animate = true,
+                onAnimated = { moving = it },
             )
             // A little shade at the top, under the top bar.
             Box(

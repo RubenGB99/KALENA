@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "arreglo",
-          "text": "Portada animada a pantalla completa: debajo ya no es siempre negro. Como en Apple Music, la portada se funde con el color de su propio borde de abajo y ese color sigue hasta el final de la pantalla (azul, verde, rosa… o casi negro si la portada acaba en oscuro)"
+          "text": "Portada animada a pantalla completa: debajo ya no es siempre negro. Como en Apple Music, la portada se funde con el color de su propio borde de abajo y ese color sigue hasta el final de la pantalla (azul, verde, rosa… o casi negro si la portada acaba en oscuro), y va cambiando con la animación, fotograma a fotograma"
         }
       ]
     },

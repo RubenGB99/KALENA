@@ -13,6 +13,9 @@ versión y lo que cambia, sin detalles técnicos.
   hierba oscura de «Midnight Sun», verde azulado bajo el mar de «Houdini», rosa en «Sapphire»).
   Kalena mira ahora la franja de abajo de cada portada (solo la parte que se ve) y usa su color
   medio; si fuera muy claro (blanco), lo oscurece lo justo para que se lea el texto blanco.
+- Y como en Apple, ese color **se mueve con la portada**: en «Superestrella» el azul de abajo se
+  oscurece y vuelve con la luz del vídeo. Kalena vuelve a mirar el borde de abajo del fotograma que
+  se ve diez veces por segundo y el fondo lo sigue con suavidad.
 
 ### 2.24.1 — Portada animada a pantalla completa, bien hecha
 Rubén comparó Kalena con Apple Music con la misma canción:

@@ -23,4 +23,13 @@ class CoverEdgeTest {
         assertTrue(c.luminance() <= 0.3f)
         assertTrue(c.luminance() > 0.1f)
     }
+
+    @Test
+    fun theFrameAverageSkipsWhatWasNotDrawn() {
+        val blue = (0xFF shl 24) or (21 shl 16) or (52 shl 8) or 100
+        val navy = (0xFF shl 24) or (13 shl 16) or (22 shl 8) or 38
+        val avg = com.rubengb.kalena.ui.theme.averageOpaque(intArrayOf(blue, navy, 0, 0))!!
+        assertEquals(Color(17, 37, 69), avg)
+        assertEquals(null, com.rubengb.kalena.ui.theme.averageOpaque(intArrayOf(0, 0)))
+    }
 }
