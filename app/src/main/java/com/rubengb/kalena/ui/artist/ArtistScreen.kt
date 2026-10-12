@@ -141,8 +141,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val apple = settings.appleLooks
             val page = pageTone(look?.header?.bgColor ?: look?.photo?.bgColor, colors.dominant)
             val meta = listOfNotNull(
-                detail.albums.size.takeIf { it > 0 }?.let { "$it álbumes" },
-                detail.singlesAndEps.size.takeIf { it > 0 }?.let { "$it singles y EPs" },
+                detail.albums.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "álbum", "álbumes") },
+                detail.singlesAndEps.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "single o EP", "singles y EPs") },
             ).joinToString(" · ")
             LazyColumn(
                 Modifier.fillMaxSize().then(if (apple) Modifier.background(page) else Modifier),

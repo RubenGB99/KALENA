@@ -15,6 +15,10 @@
         {
           "type": "mejora",
           "text": "Página de artista: la sección de canciones se llama siempre «Canciones» (antes «Tus más escuchadas» con «Según tus reproducciones en Jellyfin» debajo) y «Artistas similares» va sin el texto «Según Jellyfin»"
+        },
+        {
+          "type": "arreglo",
+          "text": "Página de artista: con un solo álbum pone «1 álbum» (no «1 álbumes»), y con un solo single, «1 single o EP»"
         }
       ]
     },

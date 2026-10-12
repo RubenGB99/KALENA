@@ -18,7 +18,8 @@ Rubén grabó cómo lo hace Apple Music:
   «Ir al artista» (uno por artista, con su foto) e «Ir al álbum» (con su portada).
 - **Página de artista** (Rubén): la sección de canciones se llama siempre «Canciones», sin
   «Según tus reproducciones en Jellyfin» debajo, y «Artistas similares» ya no lleva «Según
-  Jellyfin». La foto de arriba se queda como estaba.
+  Jellyfin». La foto de arriba se queda como estaba. Y con un solo álbum pone «1 álbum», no
+  «1 álbumes» (lo mismo con «1 single o EP»).
 
 ### 2.23.1 — Letras sin corte a la izquierda
 - En el vídeo de Rubén, al iluminarse «faster» la «f» y su brillo salían cortados en recto por la
