@@ -9,8 +9,9 @@ versión y lo que cambia, sin detalles técnicos.
 ### 2.24.1 — Portada animada a pantalla completa, bien hecha
 Rubén comparó Kalena con Apple Music con la misma canción:
 - **Demasiado zoom:** la portada cuadrada se estiraba hasta llenar todo el alto de la pantalla, y
-  solo se veía un trozo (el pelo). Ahora va arriba a todo el ancho, un poco más alta que ancha
-  (como en Apple), y su parte de abajo se funde con el fondo donde están el título y los controles.
+  solo se veía un trozo (el pelo). Ahora va arriba a todo el ancho, 1,2 veces más alta que ancha
+  (medido en Apple con dos canciones), nítida hasta tres cuartos y fundiéndose después en un fondo
+  casi negro del color de la portada, donde están el título y los controles (como en Apple).
 - **Parpadeo de la portada pequeña:** al cerrar la letra o la cola asomaba un momento la portada
   pequeña con la letra debajo antes de pasar a pantalla completa (Kalena «olvidaba» que la portada
   se mueve mientras la letra estaba abierta). Ya no pasa, tampoco al cambiar de canción.

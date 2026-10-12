@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "arreglo",
-          "text": "Portada animada a pantalla completa: sin tanto zoom. Ahora ocupa todo el ancho arriba (un poco más alta que ancha, como en Apple Music) y se funde por abajo con el fondo, donde van el título y los controles"
+          "text": "Portada animada a pantalla completa: sin tanto zoom. Ahora ocupa todo el ancho arriba (1,2 veces más alta que ancha, medido en Apple Music) y se funde por abajo en un fondo casi negro del color de la portada, donde van el título y los controles"
         },
         {
           "type": "arreglo",
