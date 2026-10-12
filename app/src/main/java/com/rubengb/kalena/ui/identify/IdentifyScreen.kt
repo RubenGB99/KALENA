@@ -84,6 +84,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
@@ -96,6 +97,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -210,7 +212,8 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
             else -> vm.start()
         }
     }
-    val back: () -> Unit = {
+    // The system's back gesture leaves the screen as always; while listening it also stops the microphone.
+    androidx.activity.compose.BackHandler(enabled = state.isBusy()) {
         vm.cancel()
         navigator.back()
     }
@@ -236,7 +239,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
         if (wide) {
             // Tablet: the button (or the song found) on the left, the history on the right.
             Column(Modifier.fillMaxSize()) {
-                TopRow(onBack = back, trialChip = true)
+                TopRow(Modifier.padding(horizontal = 20.dp))
                 Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 40.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
                     Box(Modifier.weight(1f).fillMaxHeight().padding(bottom = bottomSpace), contentAlignment = Alignment.Center) {
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -254,7 +257,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = bottomSpace),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TopRow(onBack = back, trialChip = false)
+                TopRow()
                 Spacer(Modifier.height(8.dp))
                 main(false)
                 Spacer(Modifier.height(28.dp))
@@ -267,37 +270,36 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
 private fun IdentifyUiState.isBusy() =
     this is IdentifyUiState.Preparing || this is IdentifyUiState.Listening || this is IdentifyUiState.Identifying
 
-/** Back arrow and the title (said once); on a tablet, the test-phase chip at the right. */
+/**
+ * The screen's title, the size of the other screens' titles («Buscar», «Biblioteca»; Jorge, 12
+ * October). It is opened from the bottom bar, so there is no back arrow: the bar and the
+ * system's back gesture leave it. In a narrow phone or with a big system font it shrinks just
+ * enough to fit on one line, never cut or split.
+ */
 @Composable
-private fun TopRow(onBack: () -> Unit, trialChip: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        com.rubengb.kalena.ui.settings.SettingsBackButton(onBack = onBack, modifier = Modifier.padding(start = 8.dp))
-        Spacer(Modifier.width(14.dp))
-        Text(
-            "Identificar canción",
-            style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineSmall, "Identificar canción"),
-            color = Sonora.colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (trialChip) TrialChip()
-    }
-}
-
-/** «Fase de prueba · AudD», always in sight. */
-@Composable
-private fun TrialChip(modifier: Modifier = Modifier) {
-    val colors = Sonora.colors
+private fun TopRow(modifier: Modifier = Modifier) {
+    val base = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, TITLE)
+    var scale by remember { mutableFloatStateOf(1f) }
+    var fits by remember { mutableStateOf(false) }
     Text(
-        "Fase de prueba · AudD",
-        style = MaterialTheme.typography.labelMedium,
-        color = colors.textSecondary,
+        TITLE,
+        style = base.copy(fontSize = base.fontSize * scale),
+        color = Sonora.colors.textPrimary,
+        maxLines = 1,
+        softWrap = false,
+        onTextLayout = { layout ->
+            if (layout.didOverflowWidth && scale > MIN_TITLE_SCALE) scale = (scale - 0.04f).coerceAtLeast(MIN_TITLE_SCALE) else fits = true
+        },
         modifier = modifier
-            .border(1.dp, colors.textSecondary.copy(alpha = 0.3f), KalenaShapes.pill)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 8.dp)
+            .drawWithContent { if (fits) drawContent() }
+            .semantics { heading() },
     )
 }
+
+private const val TITLE = "Identificar canción"
+private const val MIN_TITLE_SCALE = 0.6f
 
 /** The button with its waves and what is happening under it, or the song found. */
 @Composable
@@ -507,10 +509,6 @@ private fun StateText(state: IdentifyUiState, wide: Boolean, onStart: () -> Unit
         when (state) {
             IdentifyUiState.Idle -> {
                 Status("Toca para identificar", "Kalena escuchará unos 10 segundos con el micrófono. El audio no se guarda.", big = wide)
-                if (!wide) {
-                    Spacer(Modifier.height(10.dp))
-                    TrialChip()
-                }
             }
             IdentifyUiState.Preparing -> Status("Preparando…", "Un momento", action = "Cancelar", onAction = onCancel, outlined = true, big = wide)
             is IdentifyUiState.Listening -> {
