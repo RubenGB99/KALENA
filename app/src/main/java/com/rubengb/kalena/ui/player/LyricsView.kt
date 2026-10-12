@@ -119,6 +119,14 @@ private val ACTIVE_LINE_TOP = 24.dp
 private val TOP_FADE = 40.dp
 
 /**
+ * Room the lyrics may draw beyond their sides: the fade's layer cuts whatever goes outside it, and
+ * a lit line's glow and its growing letters go a little past the left edge (the «f» of «faster»
+ * came out cut straight, Rubén's video of 12-oct). The list is this much wider on each side and
+ * its text stays exactly where it was.
+ */
+private val SIDE_BLEED = 20.dp
+
+/**
  * How lines away from the one being sung look in Apple Music (Rubén's recordings of 12-oct):
  * each line further away is dimmer, the next one as dim as the unsung part of the current line.
  * Apple also blurs the far ones a little; Kalena does not (Jorge, and Rubén on 12-oct).
@@ -236,6 +244,7 @@ private fun SyncedLyrics(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .bleedSideways(SIDE_BLEED)
                 // The line before the one being sung fades out under the top edge (Apple Music).
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
@@ -249,8 +258,8 @@ private fun SyncedLyrics(
                 },
             contentPadding = PaddingValues(
                 // The lyrics start where the cover above them does (as in Apple Music).
-                start = 0.dp,
-                end = 24.dp,
+                start = SIDE_BLEED,
+                end = 24.dp + SIDE_BLEED,
                 top = contentPadding.calculateTopPadding() + 24.dp,
                 bottom = contentPadding.calculateBottomPadding() + 160.dp,
             ),
@@ -616,6 +625,21 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
  * Lets the lyrics run down to the very bottom of the screen: the list is measured [extra] taller
  * than its slot (into the navigation bar / bottom margin), so lines are not cut above it.
  */
+/** Measures [bleed] wider on each side than the room given and spills over both sides by it. */
+private fun Modifier.bleedSideways(bleed: androidx.compose.ui.unit.Dp): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val px = bleed.roundToPx()
+        if (!constraints.hasBoundedWidth) {
+            val placeable = measurable.measure(constraints)
+            return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
+        val placeable = measurable.measure(
+            constraints.copy(minWidth = constraints.minWidth + 2 * px, maxWidth = constraints.maxWidth + 2 * px),
+        )
+        layout(placeable.width - 2 * px, placeable.height) { placeable.place(-px, 0) }
+    },
+)
+
 fun Modifier.extendLyricsBelow(extra: androidx.compose.ui.unit.Dp): Modifier = this.then(
     Modifier.layout { measurable, constraints ->
         val px = extra.roundToPx()

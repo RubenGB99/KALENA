@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.23.1",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Letras: el brillo y las letras que crecen al cantarse ya no se cortan en recto por el borde izquierdo (se veía en la «f» de las palabras que empiezan la línea)"
+        }
+      ]
+    },
+    {
       "version": "2.23.0",
       "date": "2026-10-13",
       "changes": [
