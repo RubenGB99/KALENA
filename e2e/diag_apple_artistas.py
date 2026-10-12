@@ -64,9 +64,21 @@ def main():
     uid = admin["Id"]
     for n, name in enumerate(ARTISTAS, 1):
         print(f"\n## Artista {n}")
-        found = jf("/Artists", searchTerm=name, userId=uid, Limit="20").get("Items", [])
+        ways = {
+            "Artists": lambda: jf("/Artists", searchTerm=name, userId=uid, Limit="20"),
+            "AlbumArtists": lambda: jf("/Artists/AlbumArtists", searchTerm=name, userId=uid, Limit="20"),
+            "Items": lambda: jf("/Items", searchTerm=name, IncludeItemTypes="MusicArtist", Recursive="true", userId=uid, Limit="20"),
+        }
+        found = []
+        for way, call in ways.items():
+            try:
+                got = call().get("Items", [])
+            except Exception as e:  # noqa: BLE001
+                print(f"- Jellyfin ({way}): error {type(e).__name__}")
+                continue
+            print(f"- Jellyfin ({way}): {len(got)} resultados, {sum(1 for a in got if same(a.get('Name'), name))} con el mismo nombre")
+            found = found or got
         exact = [a for a in found if same(a.get("Name"), name)]
-        print(f"- Jellyfin: {len(found)} resultados, {len(exact)} con el mismo nombre")
         if not exact:
             continue
         art = exact[0]
