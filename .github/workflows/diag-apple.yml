@@ -1,0 +1,24 @@
+name: Diagnóstico de Apple Music (solo lectura)
+
+# Lee el Jellyfin real y Apple Music; escribe solo cifras y códigos HTTP (ni títulos ni nombres).
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ccr-54c251dd-vq3bpw ]
+    paths: [ e2e/diag_apple_artistas.py, .github/workflows/diag-apple.yml ]
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Artistas en Apple Music
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+          ARTISTAS: "Aitana;Lola Indigo;Ana Mena"
+        run: python3 e2e/diag_apple_artistas.py | tee -a "$GITHUB_STEP_SUMMARY"
