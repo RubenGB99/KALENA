@@ -24,5 +24,7 @@ class LyricsFontTest {
         val preview = lyricsStyle(TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), families)
         assertEquals(FontFamily.Monospace, preview.fontFamily)
         assertEquals(FontWeight.Bold, preview.fontWeight)
+        val backgroundVocals = lyricsStyle(TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold), families, secondary = true)
+        assertEquals(FontFamily.Monospace, backgroundVocals.fontFamily)
     }
 }

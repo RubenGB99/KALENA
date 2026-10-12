@@ -46,14 +46,17 @@ private fun fileFamily(file: File) = FontFamily(Font(file, FontWeight.Bold), Fon
 /** From this size on the big font is used (as San Francisco does with its two cuts). */
 private val DISPLAY_FROM = 20.sp
 
-/** [style] in the lyrics' font: the big one (ExtraBold or Bold) when big, the small one (Bold) when small. */
+/**
+ * [style] in the lyrics' font: the big one (ExtraBold or Bold) when big, the small one (Bold) when
+ * small or when it is [secondary] text (the background vocals, small next to their line).
+ */
 @Composable
 @ReadOnlyComposable
-fun lyricsStyle(style: TextStyle): TextStyle = lyricsStyle(style, LocalLyricsFamilies.current)
+fun lyricsStyle(style: TextStyle, secondary: Boolean = false): TextStyle = lyricsStyle(style, LocalLyricsFamilies.current, secondary)
 
-fun lyricsStyle(style: TextStyle, families: LyricsFamilies): TextStyle {
+fun lyricsStyle(style: TextStyle, families: LyricsFamilies, secondary: Boolean = false): TextStyle {
     val size = style.fontSize
-    val big = size.type == TextUnitType.Sp && size.value >= DISPLAY_FROM.value
+    val big = !secondary && size.type == TextUnitType.Sp && size.value >= DISPLAY_FROM.value
     return if (big) {
         style.copy(
             fontFamily = families.display,

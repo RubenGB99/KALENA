@@ -17,11 +17,13 @@ versión y lo que cambia, sin detalles técnicos.
   cascada.
 - **Colocación:** la línea que se canta queda arriba, crece un 2 % desde su borde izquierdo, y la
   anterior se desvanece bajo la cabecera. Más aire entre líneas.
+- **Tamaño:** la letra pasa de 26 a 35 en «Normal», como en Apple Music (Pequeño y Grande
+  crecen igual). La letra sin tiempos, de 20 a 27.
 - **Profundidad:** cada línea más lejos está más apagada (la siguiente, como lo que falta por
-  cantar) y, desde la tercera, un poco desenfocada (solo Android 12 o más nuevo).
+  cantar). Sin desenfoque: Apple lo tiene en las lejanas, pero no hace falta.
 - **Notas largas entre dos líneas:** si una nota sigue sonando cuando empieza la línea siguiente,
   las dos quedan encendidas y la letra no se mueve hasta que la nota termina.
-- **Leer por tu cuenta:** al mover la letra con el dedo todas las líneas se ven igual y nítidas; a
+- **Leer por tu cuenta:** al mover la letra con el dedo todas las líneas se ven igual; a
   los 4 segundos vuelve sola a la que se canta. (Antes, el propio desplazamiento automático
   contaba como si lo hubieras movido tú y a veces se saltaba una línea.)
 - **Fuente de las letras:** la más parecida a la de Apple Music (San Francisco no se puede

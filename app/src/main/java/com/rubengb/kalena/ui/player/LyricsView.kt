@@ -36,7 +36,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.draw.drawWithContent
@@ -119,15 +118,13 @@ private val TOP_FADE = 40.dp
 
 /**
  * How lines away from the one being sung look in Apple Music (Rubén's recordings of 12-oct):
- * each line further away is dimmer (the next one as dim as the unsung part of the current
- * line) and, from the third one on, a little blurred.
+ * each line further away is dimmer, the next one as dim as the unsung part of the current line.
+ * Apple also blurs the far ones a little; Kalena does not (Jorge, and Rubén on 12-oct).
  */
 private fun depthAlpha(depth: Int): Float = 0.34f * Math.pow(0.8, (depth - 1).coerceAtLeast(0).toDouble()).toFloat()
 
-private fun depthBlur(depth: Int): Float = 0.7f * (depth - 2).coerceIn(0, 3)
-
-/** Size of the lyrics text for the text-size setting. */
-private fun baseSizeFor(textScale: Float) = (26 * textScale).sp
+/** Size of the lyrics text for the text-size setting: 35 at "Normal", as in Apple Music (Rubén, 12-oct). */
+private fun baseSizeFor(textScale: Float) = (35 * textScale).sp
 
 /** What the lyrics list shows: a line, or the "•••" of an instrumental pause. */
 private sealed interface LyricEntry {
@@ -280,7 +277,7 @@ private fun SyncedLyrics(
                 if (lyrics.sync == LyricsSync.NONE) {
                     Text(
                         line.text,
-                        style = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleLarge.copy(fontSize = (20 * textScale).sp, lineHeight = (28 * textScale).sp)),
+                        style = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleLarge.copy(fontSize = (27 * textScale).sp, lineHeight = (36 * textScale).sp)),
                         color = Color.White.copy(alpha = 0.9f),
                         modifier = Modifier.padding(vertical = 2.dp),
                     )
@@ -408,7 +405,6 @@ private fun SyncedLine(
     val color by animateColorAsState(Color.White.copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")
     // The line being sung is a touch bigger, growing from its left edge (Apple Music: +2 %).
     val scale by animateFloatAsState(if (isActive && !reduceMotion) 1.02f else 1f, tween(350), label = "lineScale")
-    val blur by animateFloatAsState(if (uniform || isActive) 0f else depthBlur(depth), tween(if (reduceMotion) 0 else 350), label = "lineBlur")
     val grow = Modifier.graphicsLayer {
         scaleX = scale
         scaleY = scale
@@ -422,7 +418,6 @@ private fun SyncedLine(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = line.startMs != null, role = Role.Button, onClickLabel = "Ir a esta línea", onClick = onClick)
-            .then(if (blur > 0.05f) Modifier.blur(blur.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
             .padding(vertical = 16.dp),
     ) {
         val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold))
@@ -456,7 +451,7 @@ private fun SyncedLine(
                 exit = androidx.compose.animation.shrinkVertically(tween(if (reduceMotion) 0 else 300)) + androidx.compose.animation.fadeOut(tween(if (reduceMotion) 0 else 300)),
                 label = "backgroundVocals",
             ) {
-                val backStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * 0.68f, lineHeight = fontSize * 0.9f, fontWeight = FontWeight.Bold))
+                val backStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * 0.68f, lineHeight = fontSize * 0.9f, fontWeight = FontWeight.Bold), secondary = true)
                 if (!backgroundWords.isNullOrEmpty()) {
                     KaraokeText(
                         text = back.text,
