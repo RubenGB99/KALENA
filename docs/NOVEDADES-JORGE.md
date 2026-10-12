@@ -14,6 +14,10 @@ Rubén comparó Kalena con Apple Music con la misma canción:
 - **Parpadeo de la portada pequeña:** al cerrar la letra o la cola asomaba un momento la portada
   pequeña con la letra debajo antes de pasar a pantalla completa (Kalena «olvidaba» que la portada
   se mueve mientras la letra estaba abierta). Ya no pasa, tampoco al cambiar de canción.
+- **Al abrir el reproductor:** la portada que sube desde el minirreproductor llegaba al hueco de
+  la portada pequeña y desaparecía de golpe. Ahora se va desvaneciendo por el camino mientras
+  aparece la de pantalla completa.
+- Todo esto vale para cualquier canción con portada animada, no solo para la del vídeo.
 
 ### 2.24.0 — Portadas animadas a pantalla completa y «Ir al artista / Ir al álbum»
 Rubén grabó cómo lo hace Apple Music:

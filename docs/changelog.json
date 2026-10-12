@@ -10,7 +10,11 @@
         },
         {
           "type": "arreglo",
-          "text": "Al cerrar la letra o la cola, o al cambiar a una canción con portada animada ya vista, ya no asoma un momento la portada pequeña (con la letra debajo) antes de la pantalla completa"
+          "text": "Al cerrar la letra o la cola, o al cambiar a una canción con portada animada ya vista, ya no asoma un momento la portada pequeña (con la letra debajo) antes de la pantalla completa. Vale para todas las canciones con portada animada"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al abrir el reproductor con una portada animada, la portada que sube desde el minirreproductor se desvanece por el camino mientras aparece la pantalla completa, en lugar de desaparecer de golpe al llegar"
         }
       ]
     },

@@ -1041,7 +1041,11 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 // Only while travelling: at rest the real covers (mini / full) are shown. The end
                 // state matches the real big cover exactly (position, live scale, corners,
                 // shadow), so handing over to it at the end is invisible.
-                alpha = if (p <= 0f || p >= 1f) 0f else 1f
+                alpha = when {
+                    p <= 0f || p >= 1f -> 0f
+                    morph.fullArtFades -> 1f - ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                    else -> 1f
+                }
                 transformOrigin = TransformOrigin(0f, 0f)
                 val k = morph.fullArtScale
                 val endLeft = end.rect.center.x - end.rect.width * k / 2f

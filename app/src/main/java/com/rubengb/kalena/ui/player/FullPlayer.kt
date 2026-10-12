@@ -613,6 +613,7 @@ private fun ArtworkView(
     val vinyl = look.artworkMotion == ArtworkMotion.SPIN
     // The travelling copy mirrors the live scale and turn of this cover.
     androidx.compose.runtime.SideEffect {
+        morph.fullArtFades = hidden
         morph.fullArtScale = if (vinyl) 1f else scale
         morph.vinylRotation = { rotation.value }
     }
@@ -673,6 +674,7 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
                 .size(56.dp)
                 .onGloballyPositioned { c ->
                     morph.fullArtScale = 1f
+                    morph.fullArtFades = false
                     morph.fullArt = FullArtTarget(c.rectInRoot(), with(density) { 8.dp.toPx() }, vinyl = false)
                 }
                 .graphicsLayer { alpha = if (morph.progress.value < 1f) 0f else 1f },
