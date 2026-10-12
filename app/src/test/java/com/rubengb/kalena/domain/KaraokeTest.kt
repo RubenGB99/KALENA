@@ -33,6 +33,28 @@ class KaraokeTest {
     }
 
     @Test
+    fun aHeldWordKeepsItsLineLitWithTheNextOne() {
+        // "more" is held until 19 s while the next line starts at 16 s (as in "Dance No More").
+        val lyrics = Lyrics(
+            listOf(
+                LyricLine("no more", 14_000, listOf(LyricCue(0, 2, 14_000, 14_500), LyricCue(3, 7, 14_500, 19_000))),
+                LyricLine("It's feeling", 16_000, listOf(LyricCue(0, 4, 16_000, 16_400), LyricCue(5, 12, 16_400, 17_200))),
+                LyricLine("heaven-sent", 20_000, listOf(LyricCue(0, 11, 20_000, 21_000))),
+            ),
+            LyricsSync.WORD,
+            "LyricsPlus",
+        )
+        val ends = lyrics.sungEnds()
+        assertEquals(listOf(19_000L, 17_200L, 21_000L), ends)
+        assertEquals(0, Lyrics.heldFrom(ends, lyrics.activeLineIndex(17_000), 17_000))
+        assertEquals(1, Lyrics.heldFrom(ends, lyrics.activeLineIndex(19_000), 19_000))
+        assertEquals(2, Lyrics.heldFrom(ends, lyrics.activeLineIndex(20_500), 20_500))
+        // Line-synced lyrics do not say when a line ends: only the current one is lit.
+        val lines = Lyrics(lyrics.lines.map { it.copy(cues = emptyList()) }, LyricsSync.LINE, "LRCLIB")
+        assertEquals(1, Lyrics.heldFrom(lines.sungEnds(), 1, 17_000))
+    }
+
+    @Test
     fun lineSyncIsSpreadOverTheLineAndNeverPastTheNextOne() {
         val lyrics = Lyrics(
             listOf(LyricLine("uno dos tres", 10_000, emptyList()), LyricLine("cuatro", 11_000, emptyList())),

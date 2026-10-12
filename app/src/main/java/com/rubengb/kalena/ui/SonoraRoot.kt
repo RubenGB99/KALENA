@@ -62,6 +62,8 @@ fun SonoraRoot(
     }
     val importedFonts by container.fonts.fonts.collectAsStateWithLifecycle()
     val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
+    val lyricsFonts by container.lyricsFonts.fonts.collectAsStateWithLifecycle()
+    val lyricsFamilies = remember(lyricsFonts) { com.rubengb.kalena.ui.theme.lyricsFamiliesFor(lyricsFonts) }
     val accents: List<Color> = when (settings.palette) {
         AccentPalette.ARTWORK -> {
             val playing by container.player.state.collectAsStateWithLifecycle()
@@ -110,7 +112,11 @@ fun SonoraRoot(
         LaunchedEffect(Unit) {
             container.connect.notices.collect { messenger.show(it) }
         }
-        CompositionLocalProvider(LocalAppContainer provides container, LocalMessenger provides messenger) {
+        CompositionLocalProvider(
+            LocalAppContainer provides container,
+            LocalMessenger provides messenger,
+            com.rubengb.kalena.ui.theme.LocalLyricsFamilies provides lyricsFamilies,
+        ) {
             Box(Modifier.fillMaxSize().background(Sonora.colors.background)) {
                 // The login screen is ready at once (Inicio and Coche say so when they have content).
                 LaunchedEffect(session) {

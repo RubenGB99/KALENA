@@ -186,6 +186,15 @@ data class Lyrics(
     }
 
     /**
+     * When each line is really over: the end of its last word (or of its background vocals) when
+     * the lyric says it, null when it does not (line-synced lyrics, guessed ends).
+     */
+    fun sungEnds(): List<Long?> = lines.indices.map { i ->
+        if (sync != LyricsSync.WORD) null
+        else (karaokeWords(i) + backgroundWords(i)).filter { it.endKnown }.maxOfOrNull { it.endMs }
+    }
+
+    /**
      * When the lyric does not say where the last word of a line ends, it is sung about as fast as
      * the words before it (per letter), not stretched until the next line: that filled it slowly,
      * letter by letter, while the singer had already finished it. Never past the next line.
@@ -300,6 +309,23 @@ data class Lyrics(
         const val SILENT_GAP_MS = 4_000L
 
         /** The pause playing at [positionMs], if any. */
+        /**
+         * First line still being sung at [positionMs], counting back from [active]: a line whose
+         * last word is held while the next one starts stays lit with it (Apple Music keeps both
+         * lit and waits for the held word to end before moving on). [ends] from [sungEnds].
+         */
+        fun heldFrom(ends: List<Long?>, active: Int, positionMs: Long): Int {
+            var first = active
+            for (i in active - 1 downTo maxOf(0, active - MAX_HELD_LINES)) {
+                val end = ends.getOrNull(i) ?: break
+                if (end > positionMs) first = i else break
+            }
+            return first
+        }
+
+        /** At most this many earlier lines stay lit with the current one. */
+        private const val MAX_HELD_LINES = 2
+
         fun gapAt(gaps: List<LyricGap>, positionMs: Long): LyricGap? =
             gaps.firstOrNull { positionMs >= it.startMs && positionMs < it.endMs }
 

@@ -95,6 +95,7 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     val div: @Composable () -> Unit = { HorizontalDivider(color = Sonora.colors.divider) }
     SettingSwitch("Mostrar letras", "Botón de letra en el reproductor y panel en tablet.", s.showLyrics, { v -> update { it.copy(showLyrics = v) } }); div()
     SettingClick("Tamaño de la letra", s.lyricsSize.label, onClick = { dialog = PlayerDialog.LYRICS_SIZE }, enabled = s.showLyrics); div()
+    LyricsFontSetting(enabled = s.showLyrics); div()
     SettingClick(
         "Posición de las letras",
         s.lyricsPosition.label,

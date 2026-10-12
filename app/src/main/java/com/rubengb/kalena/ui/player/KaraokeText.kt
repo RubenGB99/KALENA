@@ -32,14 +32,18 @@ import com.rubengb.kalena.ui.theme.KalenaMotion
 import kotlin.math.min
 
 /**
- * Karaoke line: the words fill with light from left to right as they are sung (a soft-edged
- * wipe that follows the voice inside each word, across wrapped lines). Every letter is drawn on
- * its own so the line can move with the voice:
- *  - letters waiting to be sung sit slightly lower and rise into place as they are sung;
- *  - a word sung with some calm grows a little and glows while it lasts, then settles (only with
- *    [glow]: karaoke lyrics, Rubén 11-oct).
+ * Karaoke line, as Apple Music draws it (measured on Rubén's recordings of 12-oct, «Midnight
+ * Sun», «Ain't In LA», «Dance No More»):
+ *  - the words fill with light from left to right as they are sung, with a wide soft edge that
+ *    leads the voice a little;
+ *  - the words still to be sung sit slightly lower and each one rises into place, as a block,
+ *    when the voice reaches it;
+ *  - a held word (only with [glow]: lyrics timed by syllables, whose long notes are real) slowly
+ *    grows upwards from its baseline and its lit letters take a soft white halo, both more the
+ *    longer the note; they stay while the note lasts and settle slowly after it ends.
  * [sungChars] and [positionMs] are read in the draw phase only, so everything animates every
- * frame without recomposing. Movement is skipped when [motion] is false ("Reducir movimiento").
+ * frame without recomposing, and pausing or seeking simply shows that moment. Movement is
+ * skipped when [motion] is false ("Reducir movimiento"); the halo then still shows, still.
  */
 @Composable
 fun KaraokeText(
@@ -47,7 +51,7 @@ fun KaraokeText(
     sungChars: () -> Float,
     style: TextStyle,
     modifier: Modifier = Modifier,
-    dimColor: Color = Color.White.copy(alpha = 0.38f),
+    dimColor: Color = Color.White.copy(alpha = 0.34f),
     litColor: Color = Color.White,
     maxLines: Int = Int.MAX_VALUE,
     words: List<KaraokeWord> = emptyList(),
@@ -58,9 +62,7 @@ fun KaraokeText(
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    // Short soft edge, inside the letter being sung only (see the draw below).
-    val feather = with(density) { 4.dp.toPx() }
-    // The letters that are still to be sung sink in softly when the line becomes the current one.
+    // The words that are still to be sung sink in softly when the line becomes the current one.
     val appear = remember { Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(320, easing = KalenaMotion.Decelerate)) }
 
@@ -69,52 +71,49 @@ fun KaraokeText(
         // Animated text motion: letters move by fractions of a pixel instead of snapping to
         // whole pixels (which made the rise look jerky).
         val animatedStyle = remember(style) { style.copy(textMotion = androidx.compose.ui.text.style.TextMotion.Animated) }
-        val plan = remember(text, animatedStyle, width, maxLines, words) { KaraokePlan.build(measurer, text, animatedStyle, width, maxLines, words) }
-        // The glow follows whole words: the syllables of a word glow together, as one.
+        // Rise, glow and growth follow whole words: the syllables of a word move together.
         val wholeWords = remember(text, words) { wholeWords(text, words) }
+        val plan = remember(text, animatedStyle, width, maxLines, words) { KaraokePlan.build(measurer, text, animatedStyle, width, maxLines, words, wholeWords) }
         Canvas(Modifier.size(with(density) { plan.width.toDp() }, with(density) { plan.height.toDp() })) {
             val f = sungChars()
             val now = positionMs()
             val fontPx = plan.fontPx
-            val lift = if (motion) fontPx * 0.07f * appear.value else 0f
+            val lift = if (motion) fontPx * LIFT * appear.value else 0f
             val fillX = FloatArray(plan.lineCount) { plan.fillX(it, f) }
+            // Apple's soft edge: wide, mostly behind the voice and a little ahead of it.
+            val soft = fontPx * FILL_SOFTNESS
             for (g in plan.glyphs) {
                 val x = fillX[g.line]
                 val left = g.left
                 val right = g.left + g.layout.size.width
-                // Rises as the fill reaches it (eased), so the line moves with the voice.
-                // Each letter starts rising when the voice reaches it and glides up over a fixed,
-                // unhurried time (eased in and out), so fast words move as smoothly as slow ones.
-                val rise = g.word?.let { w ->
-                    val len = (w.endChar - w.startChar).coerceAtLeast(1)
-                    val reach = w.startMs + (w.endMs - w.startMs) * ((g.start - w.startChar).toFloat() / len)
-                    smooth(((now - reach) / RISE_MS).coerceIn(0f, 1f))
+                val whole = g.whole
+                // The word rises as a block once the voice reaches it.
+                val rise = whole?.let { w ->
+                    val time = (w.endMs - w.startMs).toFloat().coerceIn(RISE_MIN_MS, RISE_MAX_MS)
+                    smooth(((now - w.startMs) / time).coerceIn(0f, 1f))
                 } ?: smooth(((f - g.start + 0.5f) / 2f).coerceIn(0f, 1f))
-                val held = if (glow) wholeWords.firstOrNull { g.start >= it.startChar && g.start < it.endChar }?.let { heldAmount(it, now) } ?: 0f else 0f
-                val glow = held * rise
-                val grow = if (motion) 1f + 0.06f * held else 1f
-                val dy = lift * (1f - rise) - (if (motion) fontPx * 0.03f * glow else 0f)
+                val held = if (glow && whole != null) heldStrength(whole) else 0f
+                // How lit this letter is (only lit letters glow).
+                val lit = ((x - left) / (right - left).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                val halo = if (held > 0f) held * haloLevel(whole!!, now) * lit else 0f
+                val swell = if (held > 0f && motion) held * swellLevel(whole!!, now) else 0f
+                val grow = 1f + SWELL_SCALE * swell
+                val dy = lift * (1f - rise)
                 // Always an explicit shadow: identical letters share one measured layout, and a
                 // glow left on it would otherwise show on letters that should not glow.
-                val shadow = if (glow > 0.02f) Shadow(litColor.copy(alpha = (0.95f * glow).coerceAtMost(1f)), Offset.Zero, fontPx * 0.45f * glow) else Shadow.None
+                val shadow = if (halo > 0.02f) Shadow(litColor.copy(alpha = (HALO_ALPHA * halo).coerceAtMost(1f)), Offset.Zero, fontPx * HALO_RADIUS * halo) else Shadow.None
+                val from = x - soft * (1f - FILL_LEAD)
+                val to = x + soft * FILL_LEAD
                 scale(grow, grow, pivot = g.pivot) {
                     translate(left, g.top + dy) {
                         when {
                             // Alpha always explicit: a measured letter keeps the paint alpha of
-                            // its previous draw otherwise (the dim one), which darkened the letter
-                            // being sung.
-                            // Letters already sung are fully lit, letters not reached are dim; only
-                            // the letter being sung gets the soft edge, which trails the voice, so
-                            // nothing that has not been sung is ever lit, not even partly.
-                            g.start + g.layout.layoutInput.text.length <= f -> drawText(g.layout, color = litColor, alpha = 1f, shadow = shadow)
-                            g.start >= f || left >= x -> drawText(g.layout, color = dimColor, alpha = 1f, shadow = Shadow.None)
+                            // its previous draw otherwise (the dim one).
+                            right <= from -> drawText(g.layout, color = litColor, alpha = 1f, shadow = shadow)
+                            left >= to -> drawText(g.layout, color = dimColor, alpha = 1f, shadow = Shadow.None)
                             else -> drawText(
                                 g.layout,
-                                brush = Brush.horizontalGradient(
-                                    listOf(litColor, dimColor),
-                                    startX = x - feather - left,
-                                    endX = x - left,
-                                ),
+                                brush = Brush.horizontalGradient(listOf(litColor, dimColor), startX = from - left, endX = to - left),
                                 alpha = 1f,
                                 shadow = shadow,
                             )
@@ -127,28 +126,62 @@ fun KaraokeText(
 }
 
 /**
- * 0..1: how much a word glows at [now] (0 for quick words). As in the karaoke video Rubén sent
- * (11-oct): any word sung with some calm glows, the longer the more («hands» 0,57 s a little,
- * «side» 0,9 s and «imagination» 1,6 s fully), quick ones («with», «your») do not. Only words
- * whose end is known (never a guessed one). It grows while the word is sung and fades after.
+ * 0..1: how held a word is, from its length. In Apple Music quick words do not glow, «lie»
+ * (1,4 s) already glows and grows fully, and so does «sun» (6 s). Only words whose end is
+ * known (never a guessed one).
  */
-private fun heldAmount(w: KaraokeWord, now: Long): Float {
-    if (!w.endKnown || now < w.startMs) return 0f
-    val end = w.endMs
-    val dur = (end - w.startMs).toFloat()
-    val strength = ((dur - HELD_FROM_MS) / (HELD_FULL_MS - HELD_FROM_MS)).coerceIn(0f, 1f)
-    if (strength <= 0f) return 0f
-    val envelope = if (now <= end) {
-        easeOut(((now - w.startMs) / (0.4f * dur)).coerceIn(0f, 1f))
-    } else {
-        1f - easeOut(((now - end) / 450f).coerceIn(0f, 1f))
-    }
-    return strength * envelope
+private fun heldStrength(w: KaraokeWord): Float {
+    if (!w.endKnown) return 0f
+    val t = ((w.endMs - w.startMs - HELD_FROM_MS) / (HELD_FULL_MS - HELD_FROM_MS)).coerceIn(0f, 1f)
+    return smooth(t)
 }
 
-/** A held note starts glowing from this length and glows fully from this one. */
-private const val HELD_FROM_MS = 250f
-private const val HELD_FULL_MS = 850f
+/**
+ * 0..1: the halo of a held word at [now]. It comes in slowly with the note (in «sun», 6 s, it
+ * takes about half of it), stays while the note lasts and fades slowly after it.
+ */
+private fun haloLevel(w: KaraokeWord, now: Long): Float {
+    if (now < w.startMs) return 0f
+    val dur = (w.endMs - w.startMs).toFloat()
+    val ramp = (dur * HALO_RAMP).coerceIn(250f, 3_000f)
+    return easeOut(((now - w.startMs) / ramp).coerceIn(0f, 1f)) * settle(w, now)
+}
+
+/** 0..1: how much a held word has grown: quicker than the halo (in «sun», 1,5 s), then it stays. */
+private fun swellLevel(w: KaraokeWord, now: Long): Float {
+    if (now < w.startMs) return 0f
+    val dur = (w.endMs - w.startMs).toFloat()
+    val ramp = (dur * SWELL_RAMP).coerceIn(250f, 1_600f)
+    return smooth(((now - w.startMs) / ramp).coerceIn(0f, 1f)) * settle(w, now)
+}
+
+/** 1 while the word is sung, then down to 0 (in «sun», about 1,6 s; quicker for shorter notes). */
+private fun settle(w: KaraokeWord, now: Long): Float {
+    if (now <= w.endMs) return 1f
+    val time = ((w.endMs - w.startMs) * SETTLE_PART).toFloat().coerceIn(500f, 1_800f)
+    return 1f - smooth(((now - w.endMs) / time).coerceIn(0f, 1f))
+}
+
+/** A word starts glowing from this length and glows fully from this one. */
+private const val HELD_FROM_MS = 650f
+private const val HELD_FULL_MS = 1_350f
+/** Part of the note the halo and the growth take to come in, and the settling after it. */
+private const val HALO_RAMP = 0.45f
+private const val SWELL_RAMP = 0.27f
+private const val SETTLE_PART = 0.3f
+/** Halo at full strength: opacity and blur (part of the letter height). */
+private const val HALO_ALPHA = 0.85f
+private const val HALO_RADIUS = 0.5f
+/** A held word grows this much, upwards from its baseline. */
+private const val SWELL_SCALE = 0.1f
+/** Words still to be sung sit this much lower (part of the letter height)… */
+private const val LIFT = 0.055f
+/** …and rise over their own length, between these times. */
+private const val RISE_MIN_MS = 400f
+private const val RISE_MAX_MS = 700f
+/** Width of the fill's soft edge (part of the letter height) and how much of it leads the voice. */
+private const val FILL_SOFTNESS = 0.8f
+private const val FILL_LEAD = 0.4f
 
 /** [words] (syllables, when the lyrics have them) joined into whole words of [text]. */
 internal fun wholeWords(text: String, words: List<KaraokeWord>): List<KaraokeWord> {
@@ -166,9 +199,6 @@ internal fun wholeWords(text: String, words: List<KaraokeWord>): List<KaraokeWor
     return out
 }
 
-/** Time a letter takes to rise into place. */
-private const val RISE_MS = 420f
-
 private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
 
 private fun easeOut(t: Float): Float {
@@ -183,7 +213,10 @@ private class KaraokeGlyph(
     val left: Float,
     val top: Float,
     val line: Int,
+    /** The syllable (or word) this letter belongs to: when the voice reaches it. */
     val word: KaraokeWord?,
+    /** The whole word: it glows and grows as one. */
+    val whole: KaraokeWord?,
     val pivot: Offset,
 )
 
@@ -225,6 +258,7 @@ private class KaraokePlan(
             width: Int,
             maxLines: Int,
             words: List<KaraokeWord>,
+            wholeWords: List<KaraokeWord>,
         ): KaraokePlan {
             val full = measurer.measure(text, style, softWrap = true, constraints = Constraints(maxWidth = width))
             val lines = min(full.lineCount, maxLines.coerceAtLeast(1))
@@ -266,19 +300,22 @@ private class KaraokePlan(
                     top = full.getLineBaseline(last) - dots.firstBaseline,
                     line = last,
                     word = null,
+                    whole = null,
                     pivot = Offset(x, (full.getLineTop(last) + full.getLineBottom(last)) / 2f),
                 )
             }
 
             fun wordAt(i: Int) = words.firstOrNull { i >= it.startChar && i < it.endChar }
-            // Pivot of each word on each visual line: the centre of that part of the word.
+            fun wholeAt(i: Int) = wholeWords.firstOrNull { i >= it.startChar && i < it.endChar }
+            // Pivot of each whole word on each visual line: the centre of that part of the word.
             val pivots = HashMap<Pair<KaraokeWord, Int>, Offset>()
-            for (w in words) {
+            for (w in wholeWords) {
                 val byLine = raw.filter { (gs, _, _) -> gs >= w.startChar && gs < w.endChar }.groupBy { it.third }
                 for ((line, part) in byLine) {
                     val l = full.getBoundingBox(part.first().first).left
                     val r = full.getBoundingBox(part.last().first).right
-                    pivots[w to line] = Offset((l + r) / 2f, (full.getLineTop(line) + full.getLineBottom(line)) / 2f)
+                    // The word grows upwards from its baseline (as in Apple Music), from its centre sideways.
+                    pivots[w to line] = Offset((l + r) / 2f, full.getLineBaseline(line))
                 }
             }
 
@@ -289,6 +326,7 @@ private class KaraokePlan(
                 val layout = single(piece)
                 val box = full.getBoundingBox(gs)
                 val word = wordAt(gs)
+                val whole = wholeAt(gs)
                 glyphs += KaraokeGlyph(
                     start = gs,
                     layout = layout,
@@ -296,7 +334,8 @@ private class KaraokePlan(
                     top = full.getLineBaseline(line) - layout.firstBaseline,
                     line = line,
                     word = word,
-                    pivot = word?.let { pivots[it to line] } ?: box.center,
+                    whole = whole,
+                    pivot = whole?.let { pivots[it to line] } ?: box.center,
                 )
             }
             ellipsis?.let { glyphs += it }
