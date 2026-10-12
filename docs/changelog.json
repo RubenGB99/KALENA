@@ -11,6 +11,10 @@
         {
           "type": "novedad",
           "text": "Temporizador de apagado: en el menú «…» del reproductor (Móvil y Tablet, no en Coche), la música se para a los 15, 30, 45, 60 o 90 minutos o al acabar la canción. Es el mismo que el del reloj"
+        },
+        {
+          "type": "mejora",
+          "text": "Animación de entrada nueva: la nota del logo da un golpe, los brazos de la K vibran como un diapasón y la cámara atraviesa el logo hasta Inicio. Empieza justo donde Android pinta el logo al arrancar, sin saltos, y no deja nada transparente encima de Inicio. Solo al abrir la app en frío; con «Reducir movimiento», un fundido corto"
         }
       ]
     },

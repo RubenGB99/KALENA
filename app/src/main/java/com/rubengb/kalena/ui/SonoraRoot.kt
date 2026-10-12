@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -106,6 +107,20 @@ fun SonoraRoot(
         }
         CompositionLocalProvider(LocalAppContainer provides container, LocalMessenger provides messenger) {
             Box(Modifier.fillMaxSize().background(Sonora.colors.background)) {
+                // The login screen is ready at once (Inicio and Coche say so when they have content).
+                LaunchedEffect(session) {
+                    if (session != SessionState.Loading && session !is SessionState.Active) {
+                        com.rubengb.kalena.ui.components.StartIntroState.markReady()
+                    }
+                }
+                // Inicio comes in from a little bigger at the end of the opening animation.
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        val s = com.rubengb.kalena.ui.components.StartIntroState.contentScale
+                        scaleX = s
+                        scaleY = s
+                    },
+                ) {
                 when (val s = session) {
                     SessionState.Loading -> Splash()
                     SessionState.LoggedOut -> LoginScreen(expired = null)
@@ -128,6 +143,7 @@ fun SonoraRoot(
                             com.rubengb.kalena.ui.update.UpdateScreen(container.updates)
                         }
                     }
+                }
                 }
                 SnackbarHost(
                     snackbar,

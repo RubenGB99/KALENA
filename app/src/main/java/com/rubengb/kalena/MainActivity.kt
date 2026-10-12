@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // Cold start: the opening animation takes over from Android's launch screen.
+        com.rubengb.kalena.ui.components.StartIntroState.onActivityCreated(this, restored = savedInstanceState != null)
         handleIntent(intent)
         requestNotificationPermissionIfNeeded()
         followScreenModeOrientation()
