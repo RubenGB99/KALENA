@@ -20,5 +20,5 @@ jobs:
         env:
           JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
-          ARTISTAS: "Aitana;Lola Indigo;Ana Mena"
+          ARTISTAS: ""
         run: python3 e2e/diag_apple_artistas.py | tee -a "$GITHUB_STEP_SUMMARY"
