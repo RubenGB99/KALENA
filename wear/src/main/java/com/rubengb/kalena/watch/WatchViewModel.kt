@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /** Everything the watch shows, as the phone last told it. */
@@ -29,11 +31,25 @@ data class WatchUi(
     /** Null while they arrive. */
     val playlists: List<WearPlaylist>? = null,
     val state: WearState? = null,
+    /** When [state] arrived (the progress ring moves on from there while playing). */
+    val stateAt: Long = 0,
     val art: ImageBitmap? = null,
     /** The phone could not be reached, or could not do it: a sentence to show. */
     val problem: String? = null,
     val results: WearSearchResults? = null,
     val searching: Boolean = false,
+    /** The playlist open in its own screen. */
+    val playlist: PlaylistPage? = null,
+)
+
+/** A playlist's screen: its songs so far ([total] in all, -1 while the first page arrives). */
+data class PlaylistPage(
+    val id: String,
+    val name: String,
+    val songs: List<WearItem> = emptyList(),
+    val total: Int = -1,
+    val durationMs: Long = 0,
+    val loading: Boolean = true,
 )
 
 class WatchViewModel(app: Application) : AndroidViewModel(app) {
@@ -45,6 +61,12 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     /** Short notices (shown for a moment). */
     val messages: SharedFlow<String> = _messages.asSharedFlow()
     private var artKey: String? = null
+
+    /** Covers of lists, by "kind:id" (null: it has none); a few at a time, kept while Kalena is open. */
+    private val _covers = MutableStateFlow<Map<String, ImageBitmap?>>(emptyMap())
+    val covers: StateFlow<Map<String, ImageBitmap?>> = _covers.asStateFlow()
+    private val asked = HashSet<String>()
+    private val coverSlots = Semaphore(2)
 
     fun loadPlaylists() {
         viewModelScope.launch {
@@ -60,9 +82,9 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         call(quiet = true) { link.state() }?.let { apply(it) }
     }
 
-    fun play(item: WearItem) {
+    fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false) {
         viewModelScope.launch {
-            call { link.play(item) }?.let { r ->
+            call { link.play(item, startIndex, shuffle) }?.let { r ->
                 r.error?.let { _messages.tryEmit(it) }
                 apply(r)
             }
@@ -84,9 +106,51 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Opens a playlist's screen and loads its first songs. */
+    fun openPlaylist(id: String, name: String) {
+        if (_ui.value.playlist?.id == id) return
+        _ui.update { it.copy(playlist = PlaylistPage(id, name)) }
+        loadMoreSongs()
+    }
+
+    /** The next songs of the open playlist (as the list nears its end). */
+    fun loadMoreSongs() {
+        val page = _ui.value.playlist ?: return
+        if (page.total >= 0 && (page.loading || page.songs.size >= page.total)) return
+        _ui.update { it.copy(playlist = page.copy(loading = true)) }
+        viewModelScope.launch {
+            val r = call { link.playlistPage(page.id, page.songs.size, PAGE_SIZE) }
+            _ui.update { ui ->
+                val now = ui.playlist?.takeIf { it.id == page.id } ?: return@update ui
+                val got = r?.page
+                if (got == null) {
+                    r?.error?.let { _messages.tryEmit(it) }
+                    ui.copy(playlist = now.copy(loading = false, total = if (now.total < 0) now.songs.size else now.total))
+                } else {
+                    ui.copy(playlist = now.copy(songs = now.songs + got.songs, total = got.total, durationMs = got.durationMs, loading = false))
+                }
+            }
+        }
+    }
+
+    /** Asks the phone for the cover of [kind] [id] once (it then stays while Kalena is open). */
+    fun cover(kind: String, id: String) {
+        val key = "$kind:$id"
+        if (!asked.add(key)) return
+        viewModelScope.launch {
+            val bytes = coverSlots.withPermit { call(quiet = true) { link.cover(kind, id, COVER_SIZE) } }
+            if (bytes == null) {
+                asked.remove(key) // Not reached: try again next time it is shown.
+                return@launch
+            }
+            val image = decode(bytes)
+            _covers.update { it + (key to image) }
+        }
+    }
+
     private suspend fun apply(r: WearResponse) {
         val state = r.state ?: return
-        _ui.update { it.copy(state = state, problem = null) }
+        _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null) }
         if (state.artKey != artKey) {
             artKey = state.artKey
             val image = if (state.artKey == null) null else loadArt()
@@ -96,6 +160,10 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun loadArt(): ImageBitmap? {
         val bytes = call(quiet = true) { link.art() } ?: return null
+        return decode(bytes)
+    }
+
+    private suspend fun decode(bytes: ByteArray): ImageBitmap? {
         if (bytes.isEmpty()) return null
         return withContext(Dispatchers.Default) {
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
@@ -114,5 +182,12 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     } catch (e: Exception) {
         if (!quiet) _messages.tryEmit("No se ha podido hacer. Inténtalo otra vez.")
         null
+    }
+
+    companion object {
+        /** Songs per page of a playlist: a long one (ClassicFest, 74) loads bit by bit. */
+        const val PAGE_SIZE = 25
+        /** Covers in lists: small (they are shown at about 48 dp). */
+        private const val COVER_SIZE = 120
     }
 }

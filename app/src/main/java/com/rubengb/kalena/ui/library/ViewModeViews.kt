@@ -133,7 +133,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 Art(Modifier.size(if (compact) 40.dp else 58.dp), artShape, ArtSize.SMALL, mark = item.mark?.copy(outline = false))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(item.title, style = if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 OfflineMark()
@@ -144,7 +144,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(item.title, style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             OfflineMark()
@@ -163,7 +163,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                     if (titleBelow) {
                         Text(
                             item.title,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall),
                             color = colors.textPrimary,
                             maxLines = if (round) 2 else 1,
                             overflow = TextOverflow.Ellipsis,
@@ -183,7 +183,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             ) {
                 Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else KalenaShapes.art)
                 if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
-                if (titleBelow) Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (titleBelow) Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     OfflineMark()
@@ -207,7 +207,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             Art(Modifier.size(72.dp), if (mode == ViewMode.GRID_WIDE_ROUND) CircleShape else KalenaShapes.art, ArtSize.SMALL)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             OfflineMark()
@@ -220,7 +220,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             Art(Modifier.fillMaxSize(), KalenaShapes.art, mark = item.mark?.copy(title = null))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-                Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The view's own text is the name on the cover; the setting only decides the count.
                 item.subtitle?.takeIf { countBelow }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }

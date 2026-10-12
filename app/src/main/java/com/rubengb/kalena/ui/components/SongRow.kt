@@ -131,7 +131,7 @@ fun SongRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     song.title,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)),
                     color = if (isCurrent) colors.accent else colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

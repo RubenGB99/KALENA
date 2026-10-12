@@ -3,6 +3,20 @@ package com.rubengb.kalena.watch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -41,8 +55,16 @@ object WatchColors {
     val Logo = Color(0xFF3D7F7E)
 }
 
-/** Headers and the time: Kalena's own font (ZunekiKalena Regular). */
-val HeaderFont = FontFamily(Font(R.font.zuneki_kalena_regular))
+/**
+ * Kalena's own font (ZunekiKalena Regular): headers, the time and, as on the phone (Jorge, 12
+ * October), the names of playlists, albums and artists and the titles of songs. Only its
+ * Regular, never with a made-up bold on top; letters it lacks are drawn by the system font.
+ */
+val HeaderFont = FontFamily(Font(R.font.zuneki_kalena_regular, FontWeight.Normal))
+
+/** Text in Kalena's font at [size]. */
+fun kalenaStyle(size: TextUnit): TextStyle =
+    TextStyle(fontFamily = HeaderFont, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None, fontSize = size)
 
 @Composable
 fun WatchTheme(content: @Composable () -> Unit) {
@@ -72,26 +94,59 @@ fun KalenaLogo(height: Dp, modifier: Modifier = Modifier, tint: Color = WatchCol
     )
 }
 
-/** Quiet tile colours (the watch shows no covers in lists, to save battery). */
+/** Quiet tile colours (for what has no cover). */
 private val TileColors = listOf(
     Color(0xFF213F3B), Color(0xFF3A2742), Color(0xFF473820), Color(0xFF26324A),
     Color(0xFF452626), Color(0xFF283F2A), Color(0xFF3F3524), Color(0xFF2B2E45),
 )
 
-/** The tile of [kind] for [id]: always the same colour for the same thing. */
+/** Where the covers come from (the phone, through [WatchViewModel]). */
+class CoverSource(val covers: Map<String, ImageBitmap?>, val ask: (kind: String, id: String) -> Unit)
+
+val LocalCovers = staticCompositionLocalOf { CoverSource(emptyMap()) { _, _ -> } }
+
+/** Grey of the shapes shown while something loads. */
+val Placeholder = Color(0xFF2A2D33)
+
+/**
+ * The cover of [kind] [id] as the phone shows it: grey while it arrives, then the picture, or a
+ * coloured tile with a note when it has none.
+ */
 @Composable
 fun ItemTile(kind: String, id: String, size: Dp = 48.dp) {
-    val color = TileColors[(id.hashCode() and Int.MAX_VALUE) % TileColors.size]
-    val icon = when (kind) {
-        WearKind.ARTIST -> Icons.Rounded.Person
-        WearKind.ALBUM -> Icons.Rounded.Album
-        else -> Icons.Rounded.MusicNote
-    }
+    val source = LocalCovers.current
+    val key = "$kind:$id"
+    LaunchedEffect(key) { source.ask(kind, id) }
     val shape = if (kind == WearKind.ARTIST) CircleShape else RoundedCornerShape(12.dp)
-    Box(
-        Modifier.size(size).clip(shape).background(color),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(size * 0.45f))
+    val known = source.covers.containsKey(key)
+    val image = source.covers[key]
+    when {
+        image != null -> Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(shape))
+        !known -> Box(Modifier.size(size).clip(shape).background(Placeholder))
+        else -> {
+            val color = TileColors[(id.hashCode() and Int.MAX_VALUE) % TileColors.size]
+            val icon = when (kind) {
+                WearKind.ARTIST -> Icons.Rounded.Person
+                WearKind.ALBUM -> Icons.Rounded.Album
+                else -> Icons.Rounded.MusicNote
+            }
+            Box(Modifier.size(size).clip(shape).background(color), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(size * 0.45f))
+            }
+        }
+    }
+}
+
+/** A grey row in the shape of a list item, while the list arrives. */
+@Composable
+fun SkeletonRow() {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Placeholder))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Box(Modifier.fillMaxWidth(0.8f).height(14.dp).clip(RoundedCornerShape(7.dp)).background(Placeholder))
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth(0.5f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(Placeholder))
+        }
     }
 }

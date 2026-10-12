@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
@@ -70,20 +71,20 @@ fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: 
 
 @Composable
 fun SettingClick(title: String, value: String?, onClick: () -> Unit, subtitle: String? = null, enabled: Boolean = true) {
-    Row(
+    // Title and description use the whole width; the chosen value goes under them in Kalena's
+    // colour, as in Android's settings (Jorge, 12 October: a long value on the right squeezed the
+    // title into a column one letter wide).
+    Column(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (enabled) Sonora.colors.textPrimary else Sonora.colors.textTertiary)
-            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
-        }
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = if (enabled) Sonora.colors.textPrimary else Sonora.colors.textTertiary)
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
         value?.let {
-            Spacer(Modifier.width(12.dp))
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
+            Spacer(Modifier.height(2.dp))
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = if (enabled) Sonora.colors.accent else Sonora.colors.textTertiary)
         }
     }
 }

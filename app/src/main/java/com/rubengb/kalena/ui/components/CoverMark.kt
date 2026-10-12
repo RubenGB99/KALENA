@@ -91,7 +91,7 @@ internal fun CoverMarkOverlay(
             val fontSize = (w.value * 0.088f).coerceIn(12f, 30f).sp
             Text(
                 title,
-                style = TextStyle(
+                style = com.rubengb.kalena.ui.theme.nameStyle(TextStyle(
                     color = Color.White,
                     fontSize = fontSize,
                     fontWeight = FontWeight.ExtraBold,
@@ -99,7 +99,7 @@ internal fun CoverMarkOverlay(
                     letterSpacing = (-0.01).em,
                     shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 6f),
                     textAlign = if (round) TextAlign.Center else TextAlign.Start,
-                ),
+                )),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -122,17 +122,24 @@ internal fun CoverMarkOverlay(
     }
 }
 
-/** The logo (white, or [tint]) with a soft shadow under it (Android 12+), part of the picture rather than a badge. */
+/**
+ * The logo (white, or [tint]) with a dark blurred shade all around it (Android 12+), so it reads
+ * on any cover, also when its colour is the cover's (Jorge's option A, 12 October): two layers,
+ * a short strong one hugging the logo and a wide soft one; no outline, no circle behind. In
+ * Jorge's canvas, for a logo of about 28 px, 2 px at 80 % and 7 px at 55 %; here in proportion.
+ */
 @Composable
 fun CoverLogo(size: Dp, modifier: Modifier, tint: Color = Color.White) {
     Box(modifier) {
         if (Build.VERSION.SDK_INT >= 31) {
-            KalenaLogo(
-                size = size,
-                tint = Color.Black.copy(alpha = 0.45f),
-                modifier = Modifier.offset(y = 1.dp).blur(size * 0.12f, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
-            )
+            val unbounded = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded
+            KalenaLogo(size = size, tint = Color.Black.copy(alpha = 0.55f), modifier = Modifier.blur(size * WIDE_SHADE, unbounded))
+            KalenaLogo(size = size, tint = Color.Black.copy(alpha = 0.8f), modifier = Modifier.blur(size * TIGHT_SHADE, unbounded))
         }
         KalenaLogo(size = size, tint = tint.copy(alpha = 0.94f))
     }
 }
+
+/** The two shades, as parts of the logo's height (2 px and 7 px for a 28 px logo). */
+private const val TIGHT_SHADE = 2f / 28f
+private const val WIDE_SHADE = 7f / 28f

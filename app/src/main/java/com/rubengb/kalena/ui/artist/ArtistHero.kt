@@ -156,10 +156,10 @@ private fun ArtistName(artist: Artist, look: ArtistLook?) {
     } else {
         Text(
             artist.name,
-            style = MaterialTheme.typography.displaySmall.copy(
+            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.displaySmall.copy(
                 fontWeight = FontWeight.Bold,
                 shadow = Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 16f),
-            ),
+            )),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

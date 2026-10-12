@@ -109,7 +109,7 @@ fun ArtistPickerSheet(artists: List<ArtistRef>, onPick: (String) -> Unit, onDism
                         monogram = artist.name,
                     )
                     Spacer(Modifier.width(16.dp))
-                    Text(artist.name, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(artist.name, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
