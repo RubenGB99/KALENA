@@ -6,6 +6,18 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.21.1 — Letras comparadas con Apple Music lado a lado
+Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. Lo que salía distinto:
+- **Palabras pegadas:** al crecer en una nota larga, una palabra se comía el espacio («Rooftopdown»,
+  «midnightsun»). Ahora crece como mucho hasta un tercio del hueco: nunca se tocan.
+- **Brillo:** en Apple es pequeño, brillante y pegado a la letra; en Kalena era una nube grande.
+  Ahora como Apple.
+- **Relleno:** el borde que avanza con la voz es la mitad de ancho (como en Apple).
+- **Letra:** mismo tamaño (33 en «Normal») y mismo grosor (Bold) que Apple, con su interlineado, y
+  empieza a la altura de la portada de arriba, como en Apple.
+- **Cambio de línea:** antes arrancaba de golpe; ahora acelera suave al principio y frena despacio,
+  con la misma curva que Apple.
+
 ### 2.21.0 — Reloj 1.2.0 (tu nota del 12 de octubre)
 - **Una sola pantalla continua:** arriba la carátula ocupando todo el reloj, con el título (dos
   líneas si hace falta) y el artista abajo y la carátula oscurecida por abajo; asoma el botón de

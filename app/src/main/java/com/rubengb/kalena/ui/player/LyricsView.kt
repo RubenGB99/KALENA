@@ -123,8 +123,11 @@ private val TOP_FADE = 40.dp
  */
 private fun depthAlpha(depth: Int): Float = 0.34f * Math.pow(0.8, (depth - 1).coerceAtLeast(0).toDouble()).toFloat()
 
-/** Size of the lyrics text for the text-size setting: 35 at "Normal", as in Apple Music (Rubén, 12-oct). */
-private fun baseSizeFor(textScale: Float) = (35 * textScale).sp
+/**
+ * Size of the lyrics text for the text-size setting: 33 at "Normal", the size of Apple Music's
+ * on the same phone (measured side by side on Rubén's recordings of 13-oct: same cap height).
+ */
+private fun baseSizeFor(textScale: Float) = (33 * textScale).sp
 
 /** What the lyrics list shows: a line, or the "•••" of an instrumental pause. */
 private sealed interface LyricEntry {
@@ -243,7 +246,8 @@ private fun SyncedLyrics(
                     )
                 },
             contentPadding = PaddingValues(
-                start = 24.dp,
+                // The lyrics start where the cover above them does (as in Apple Music).
+                start = 0.dp,
                 end = 24.dp,
                 top = contentPadding.calculateTopPadding() + 24.dp,
                 bottom = contentPadding.calculateBottomPadding() + 160.dp,
@@ -277,7 +281,7 @@ private fun SyncedLyrics(
                 if (lyrics.sync == LyricsSync.NONE) {
                     Text(
                         line.text,
-                        style = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleLarge.copy(fontSize = (27 * textScale).sp, lineHeight = (36 * textScale).sp)),
+                        style = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleLarge.copy(fontSize = (25 * textScale).sp, lineHeight = (33 * textScale).sp)),
                         color = Color.White.copy(alpha = 0.9f),
                         modifier = Modifier.padding(vertical = 2.dp),
                     )
@@ -368,12 +372,14 @@ private class LineCascade {
     }
 
     private fun progress(t: Float): Float =
-        // Quick start and a long, soft landing, as in Apple Music.
-        com.rubengb.kalena.ui.theme.KalenaMotion.Decelerate.transform((t / MOVE_MS).coerceIn(0f, 1f))
+        // As Apple Music (13-oct recordings, 60 fps): a gentle start of about 60 ms, quick in the
+        // middle and a long, soft landing; not a jump in the first frame.
+        MOVE_EASING.transform((t / MOVE_MS).coerceIn(0f, 1f))
 
     private companion object {
         /** The list's own move… */
-        const val MOVE_MS = 500f
+        const val MOVE_MS = 400f
+        val MOVE_EASING = androidx.compose.animation.core.CubicBezierEasing(0.33f, 0f, 0.22f, 1f)
         /** …each line below starts this much after the one above… */
         const val STAGGER_MS = 35f
         /** …counting up to this many lines (further down they all follow together). */
@@ -420,7 +426,8 @@ private fun SyncedLine(
             .clickable(enabled = line.startMs != null, role = Role.Button, onClickLabel = "Ir a esta línea", onClick = onClick)
             .padding(vertical = 16.dp),
     ) {
-        val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.25f, fontWeight = FontWeight.ExtraBold))
+        // Bold, as Apple's (stem against cap height), with its line spacing.
+        val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.3f, fontWeight = FontWeight.Bold))
         if (!karaokeWords.isNullOrEmpty()) {
             // Karaoke: the line lights up word by word with the voice.
             KaraokeText(

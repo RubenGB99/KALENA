@@ -97,7 +97,8 @@ fun KaraokeText(
                 val lit = ((x - left) / (right - left).coerceAtLeast(1f)).coerceIn(0f, 1f)
                 val halo = if (held > 0f) held * haloLevel(whole!!, now) * lit else 0f
                 val swell = if (held > 0f && motion) held * swellLevel(whole!!, now) else 0f
-                val grow = 1f + SWELL_SCALE * swell
+                // Never into the space between words (Kalena showed «Rooftopdown», 13-oct).
+                val grow = 1f + min(SWELL_SCALE, g.maxGrow) * swell
                 val dy = lift * (1f - rise)
                 // Always an explicit shadow: identical letters share one measured layout, and a
                 // glow left on it would otherwise show on letters that should not glow.
@@ -169,18 +170,23 @@ private const val HELD_FULL_MS = 1_350f
 private const val HALO_RAMP = 0.45f
 private const val SWELL_RAMP = 0.27f
 private const val SETTLE_PART = 0.3f
-/** Halo at full strength: opacity and blur (part of the letter height). */
-private const val HALO_ALPHA = 0.85f
-private const val HALO_RADIUS = 0.5f
-/** A held word grows this much, upwards from its baseline. */
+/**
+ * Halo at full strength: opacity and blur (part of the line height). Apple's is tight and bright
+ * against the letters (gone about 14 px away at Rubén's size, 13-oct recordings), not a cloud.
+ */
+private const val HALO_ALPHA = 0.9f
+private const val HALO_RADIUS = 0.07f
+/** A held word grows this much, upwards from its baseline… */
 private const val SWELL_SCALE = 0.1f
-/** Words still to be sung sit this much lower (part of the letter height)… */
-private const val LIFT = 0.055f
+/** …but each side takes at most this part of the space to the next word (they never touch). */
+private const val SWELL_GAP_SHARE = 0.35f
+/** Words still to be sung sit this much lower (part of the line height: about 5 px in Apple)… */
+private const val LIFT = 0.045f
 /** …and rise over their own length, between these times. */
 private const val RISE_MIN_MS = 400f
 private const val RISE_MAX_MS = 700f
-/** Width of the fill's soft edge (part of the letter height) and how much of it leads the voice. */
-private const val FILL_SOFTNESS = 0.8f
+/** Width of the fill's soft edge (part of the line height: 50–58 px in Apple) and how much of it leads the voice. */
+private const val FILL_SOFTNESS = 0.45f
 private const val FILL_LEAD = 0.4f
 
 /** [words] (syllables, when the lyrics have them) joined into whole words of [text]. */
@@ -218,6 +224,8 @@ private class KaraokeGlyph(
     /** The whole word: it glows and grows as one. */
     val whole: KaraokeWord?,
     val pivot: Offset,
+    /** How much its word may grow without reaching the words beside it. */
+    val maxGrow: Float = 0f,
 )
 
 /** Layout of a karaoke line: where each letter goes and where each visual line starts / ends. */
@@ -309,6 +317,8 @@ private class KaraokePlan(
             fun wholeAt(i: Int) = wholeWords.firstOrNull { i >= it.startChar && i < it.endChar }
             // Pivot of each whole word on each visual line: the centre of that part of the word.
             val pivots = HashMap<Pair<KaraokeWord, Int>, Offset>()
+            val growth = HashMap<Pair<KaraokeWord, Int>, Float>()
+            val inked = raw.filter { (gs, ge, _) -> text.substring(gs, ge).isNotBlank() }
             for (w in wholeWords) {
                 val byLine = raw.filter { (gs, _, _) -> gs >= w.startChar && gs < w.endChar }.groupBy { it.third }
                 for ((line, part) in byLine) {
@@ -316,6 +326,11 @@ private class KaraokePlan(
                     val r = full.getBoundingBox(part.last().first).right
                     // The word grows upwards from its baseline (as in Apple Music), from its centre sideways.
                     pivots[w to line] = Offset((l + r) / 2f, full.getLineBaseline(line))
+                    // Each side may take at most part of the space to the next word on that line.
+                    val before = inked.lastOrNull { it.third == line && it.first < w.startChar }?.let { full.getBoundingBox(it.first).right }
+                    val after = inked.firstOrNull { it.third == line && it.first >= w.endChar }?.let { full.getBoundingBox(it.first).left }
+                    val gap = listOfNotNull(before?.let { l - it }, after?.let { it - r }).minOrNull()
+                    growth[w to line] = if (gap == null) SWELL_SCALE else (2f * SWELL_GAP_SHARE * gap.coerceAtLeast(0f) / (r - l).coerceAtLeast(1f))
                 }
             }
 
@@ -336,6 +351,7 @@ private class KaraokePlan(
                     word = word,
                     whole = whole,
                     pivot = whole?.let { pivots[it to line] } ?: box.center,
+                    maxGrow = whole?.let { growth[it to line] } ?: 0f,
                 )
             }
             ellipsis?.let { glyphs += it }
