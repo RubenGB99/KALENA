@@ -61,7 +61,6 @@ fun SonoraRoot(
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
     val importedFonts by container.fonts.fonts.collectAsStateWithLifecycle()
-    val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
     val lyricsFonts by container.lyricsFonts.fonts.collectAsStateWithLifecycle()
     val lyricsFamilies = remember(lyricsFonts) { com.rubengb.kalena.ui.theme.lyricsFamiliesFor(lyricsFonts) }
     val accents: List<Color> = when (settings.palette) {
@@ -80,6 +79,13 @@ fun SonoraRoot(
     // Animated covers never move in the car (Jorge, 10-oct): the road comes first.
     val carMode = settings.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
         com.rubengb.kalena.data.settings.ScreenMode.CAR
+    // Coche always has ZunekiKalena everywhere (its Regular), whatever the switch says: the switch
+    // is Rubén's for Móvil and Tablet; the car is his brother's (Rubén, 12-oct).
+    val kalenaEverywhere = settings.kalenaFontEverywhere || carMode
+    val fontFamily = remember(settings.font, importedFonts, kalenaEverywhere) {
+        if (kalenaEverywhere) com.rubengb.kalena.ui.theme.ZunekiFamily else fontFamilyFor(settings.font, importedFonts)
+    }
+    androidx.compose.runtime.SideEffect { com.rubengb.kalena.ui.theme.KalenaNames.inZuneki = kalenaEverywhere }
     SonoraTheme(
         themeMode = settings.theme,
         visual = VisualPrefs(

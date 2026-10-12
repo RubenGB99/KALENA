@@ -64,13 +64,12 @@ val ZunekiFamily: FontFamily by lazy {
  * file serves every weight; static files are mapped by the weight detected when importing.
  */
 fun fontFamilyFor(choice: FontChoice, imported: List<ImportedFont>): FontFamily = when (choice) {
-    FontChoice.ZUNEKI -> ZunekiFamily
     FontChoice.FIGTREE -> Figtree
     FontChoice.JAKARTA -> Jakarta
     FontChoice.OUTFIT -> Outfit
     FontChoice.MANROPE -> Manrope
     FontChoice.SYSTEM -> FontFamily.Default
-    FontChoice.CUSTOM -> importedFamily(imported) ?: ZunekiFamily
+    FontChoice.CUSTOM -> importedFamily(imported) ?: Figtree
 }
 
 private fun importedFamily(fonts: List<ImportedFont>): FontFamily? {

@@ -460,6 +460,14 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     PaletteSetting(s) { t -> update(t) }
                     Divider()
+                    SettingSwitch(
+                        "ZunekiKalena en toda la app",
+                        "Encendido, todos los textos van con la fuente de Kalena, también los títulos de las canciones y los nombres. " +
+                            "Apagado, solo los títulos de las pantallas (Buscar, Biblioteca, Identificar canción…) y el resto con la tipografía de abajo. En Coche siempre va en todo. Las letras de las canciones no cambian.",
+                        s.kalenaFontEverywhere,
+                        { v -> update { it.copy(kalenaFontEverywhere = v) } },
+                    )
+                    Divider()
                     FontSetting(s) { t -> update(t) }
                     Divider()
                     SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })

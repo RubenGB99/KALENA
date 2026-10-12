@@ -70,7 +70,7 @@ class RecapActivity : ComponentActivity() {
                 SonoraTheme(
                     visual = VisualPrefs(reduceMotion = settings.reduceMotion),
                     // Kalena's font around the stories too (they keep their own design).
-                    fontFamily = if (settings.font == com.rubengb.kalena.data.settings.FontChoice.ZUNEKI) {
+                    fontFamily = if (settings.kalenaFontEverywhere) {
                         com.rubengb.kalena.ui.theme.ZunekiFamily
                     } else androidx.compose.ui.text.font.FontFamily.Default,
                 ) {

@@ -228,7 +228,13 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
             if (r.rejected.isNotEmpty()) messenger.show("No se pudieron usar: ${r.rejected.joinToString()} (solo .ttf u .otf)")
         }
     }
-    SettingClick("Tipografía", s.font.label, onClick = { open = true }, subtitle = s.font.description)
+    SettingClick(
+        "Tipografía",
+        if (s.kalenaFontEverywhere) "ZunekiKalena" else s.font.label,
+        onClick = { open = true },
+        subtitle = if (s.kalenaFontEverywhere) "Apaga «ZunekiKalena en toda la app» para elegir otra" else s.font.description,
+        enabled = !s.kalenaFontEverywhere,
+    )
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
@@ -277,7 +283,7 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
                         TextButton(onClick = {
                             scope.launch {
                                 container.fonts.clear()
-                                if (s.font == FontChoice.CUSTOM) update { it.copy(font = FontChoice.ZUNEKI) }
+                                if (s.font == FontChoice.CUSTOM) update { it.copy(font = FontChoice.FIGTREE) }
                             }
                         }) {
                             Icon(Icons.Rounded.Close, contentDescription = null)

@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.23.1",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Letras: el brillo y las letras que crecen al cantarse ya no se cortan en recto por el borde izquierdo (se veía en la «f» de las palabras que empiezan la línea)"
+        },
+        {
+          "type": "mejora",
+          "text": "Ajustes › Apariencia: interruptor «ZunekiKalena en toda la app». Apagado, la fuente de Kalena queda solo en los títulos de las pantallas (Buscar, Biblioteca, Identificar canción…); los títulos de las canciones, los nombres y el resto vuelven a la tipografía elegida (la que tenías antes de la 2.23.0). Solo en Móvil y Tablet: Coche sigue con ZunekiKalena en todo"
+        }
+      ]
+    },
+    {
       "version": "2.23.0",
       "date": "2026-10-13",
       "changes": [

@@ -108,13 +108,9 @@ enum class AccentPalette(val label: String, val colors: List<Long>) {
     CUSTOM("Personalizada", emptyList()),
 }
 
-/**
- * Typefaces. ZunekiKalena is Kalena's own (Jorge's); the other bundled ones are open-source (SIL
- * OFL); CUSTOM uses font files imported by the user.
- */
+/** Typefaces. The bundled ones are open-source (SIL OFL); CUSTOM uses font files imported by the user. */
 enum class FontChoice(val label: String, val description: String) {
-    ZUNEKI("ZunekiKalena", "La fuente de Kalena (predeterminada)"),
-    FIGTREE("Figtree", "Geométrica y limpia"),
+    FIGTREE("Figtree", "Geométrica y limpia (predeterminada)"),
     JAKARTA("Plus Jakarta Sans", "Moderna, algo más ancha"),
     OUTFIT("Outfit", "Geométrica y redondeada"),
     MANROPE("Manrope", "Semi-condensada y técnica"),
@@ -204,7 +200,14 @@ data class AppSettings(
     val palette: AccentPalette = AccentPalette.KALENA,
     /** ARGB colours of the CUSTOM palette (1–3). */
     val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),
-    val font: FontChoice = FontChoice.ZUNEKI,
+    val font: FontChoice = FontChoice.FIGTREE,
+    /**
+     * ZunekiKalena for the whole app (Jorge's note of 12-oct, evening), names and song titles
+     * included. Off, it stays only in the titles of the screens (Buscar, Biblioteca, Identificar
+     * canción…) and everything else uses [font] (Rubén, 12-oct). Móvil and Tablet only: Coche
+     * always has it everywhere.
+     */
+    val kalenaFontEverywhere: Boolean = true,
     /** The three configurable tab-bar slots, in order. */
     val navSlots: List<NavSection> = NavSection.DEFAULT,
     /** Per-section view mode, columns and spacing (sections not present use their default). */

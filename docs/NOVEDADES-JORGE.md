@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.23.1 — Letras sin corte a la izquierda
+- En el vídeo de Rubén, al iluminarse «faster» la «f» y su brillo salían cortados en recto por la
+  izquierda, como contra una pared. Era la capa que difumina la línea de arriba: recortaba todo lo
+  que se salía de la zona de la letra. Ahora esa zona tiene un margen invisible a cada lado; la
+  letra está exactamente en el mismo sitio, pero el brillo y las letras que crecen ya no se cortan.
+- **ZunekiKalena en toda la app, ahora con interruptor** (Ajustes › Apariencia, encendido por
+  defecto). Rubén la prefiere solo donde estaba antes: apagado, la fuente de Kalena queda en los
+  títulos de las pantallas (Buscar, Biblioteca, Identificar canción…) y los títulos de canción,
+  los nombres y el resto vuelven a la tipografía elegida (Figtree, salvo que se haya cambiado).
+  Es solo para Móvil y Tablet: en Coche sigue todo como pediste, con ZunekiKalena Regular en todo.
+
 ### 2.23.0 — Tu lista del 12 de octubre (tarde) · reloj 1.2.1
 - **Barra inferior que abría lo que no tocaba:** era el estado guardado de cada pestaña. Al abrir
   Identificar, Perfil o Ajustes encima de una pestaña, esa página se guardaba con ella y volvía al
