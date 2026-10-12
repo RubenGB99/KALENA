@@ -134,7 +134,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(it), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 OfflineMark()
             }
@@ -145,7 +145,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(it), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             OfflineMark()
         }
@@ -174,7 +174,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                     }
                     OfflineMark()
                 }
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(it), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
         ViewMode.GRID_CARDS -> {
@@ -185,7 +185,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
                 if (titleBelow) Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(if (countBelow) item.subtitle.orEmpty() else ""), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     OfflineMark()
                 }
             }
@@ -208,7 +208,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(it), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             OfflineMark()
         }
@@ -245,7 +245,7 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text("Visualización · ${section.label}", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
             Spacer(Modifier.height(14.dp))
-            Text("Modo", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
+            Text("Modo", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 section.modes.forEach { mode ->
                     FilterChip(
@@ -261,7 +261,7 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                 val store = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.playlistOrder
                 val order by store.order.collectAsState()
                 Spacer(Modifier.height(14.dp))
-                Text("Orden", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
+                Text("Orden", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     com.rubengb.kalena.data.repository.PlaylistSort.entries.forEach { sort ->
                         FilterChip(
@@ -277,12 +277,13 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                         "Mantén pulsada una playlist y arrástrala a su sitio. Las nuevas se colocan al final.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textTertiary,
+                        fontWeight = Sonora.lightWeight,
                     )
                 }
             }
             if (config.mode.isGrid) {
                 Spacer(Modifier.height(14.dp))
-                Text("Columnas", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
+                Text("Columnas", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (0..config.mode.maxColumns).forEach { n ->
                         FilterChip(
@@ -294,7 +295,7 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("Espaciado", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
+                Text("Espaciado", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GridSpacing.entries.forEach { sp ->
                         FilterChip(
@@ -311,6 +312,7 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                 "Se guarda solo para ${section.label.lowercase()}.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textTertiary,
+                fontWeight = Sonora.lightWeight,
             )
         }
     }

@@ -150,6 +150,93 @@ class OnlineLyricsTest {
     }
 
     @Test
+    fun applesLyricsFromPaxSenix() {
+        val body = """
+            {"type":"Syllable","metadata":{"duration":189898},"content":[
+              {"timestamp":1000,"endtime":2600,"text":[
+                {"text":"Hel","timestamp":1000,"endtime":1300,"part":true},
+                {"text":"lo","timestamp":1300,"endtime":1600,"part":false},
+                {"text":"world","timestamp":1700,"endtime":2600,"part":false}],
+               "backgroundText":[{"text":"oh","timestamp":2000,"endtime":2400,"part":false}]},
+              {"timestamp":3000,"endtime":4000,"text":[{"text":"Bye","timestamp":3000,"endtime":4000,"part":false}],"backgroundText":[]}
+            ]}
+        """.trimIndent()
+        val parsed = OnlineLyrics.parsePaxSenixApple(Json.parseToJsonElement(body).jsonObject)!!
+        val l = parsed.lyrics
+        assertEquals(listOf("Hello world", "Bye"), l.lines.map { it.text })
+        assertTrue(l.fromApple && l.syllables)
+        assertEquals(LyricsSync.WORD, l.sync)
+        assertEquals(3, l.lines[0].cues.size)
+        assertEquals("oh", l.lines[0].background?.text)
+        assertEquals(189_898L, parsed.durationMs)
+    }
+
+    @Test
+    fun ttmlBySyllablesWithBackgroundVocals() {
+        val ttml = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+              <body dur="3:10.000"><div begin="1.000" end="9.000">
+                <p begin="1.000" end="3.000" ttm:agent="v1"><span begin="1.000" end="1.300">Hel</span><span begin="1.300" end="1.600">lo</span> <span begin="1.700" end="2.600">world</span><span ttm:role="x-bg"><span begin="2.000" end="2.400">(oh)</span></span><span ttm:role="x-translation">Hola mundo</span></p>
+                <p begin="1:03.5" end="1:04.0"><span begin="1:03.5" end="1:04.0">Bye</span></p>
+              </div></body>
+            </tt>
+        """.trimIndent()
+        val l = OnlineLyrics.parseTtml(ttml, "AMLL TTML DB")!!
+        assertEquals(listOf("Hello world", "Bye"), l.lines.map { it.text })
+        assertEquals(LyricsSync.WORD, l.sync)
+        assertTrue(l.syllables)
+        assertFalse(l.fromApple)
+        assertEquals(3, l.lines[0].cues.size)
+        assertEquals("(oh)", l.lines[0].background?.text)
+        assertEquals(63_500L, l.lines[1].startMs)
+        assertEquals(1_300L, OnlineLyrics.ttmlTime("1.3s"))
+        assertEquals(3_723_000L, OnlineLyrics.ttmlTime("1:02:03"))
+        assertNull(OnlineLyrics.ttmlTime("abc"))
+    }
+
+    @Test
+    fun theAppleMusicSongIsTheSameSong() {
+        val results = listOf(
+            """{"trackId":1,"trackName":"Midnight Sun","artistName":"Someone Else","trackTimeMillis":190000}""",
+            """{"trackId":2,"trackName":"Midnight Sun (Remix)","artistName":"Zara Larsson","trackTimeMillis":226100}""",
+            """{"trackId":3,"trackName":"Midnight Sun","artistName":"Zara Larsson","trackTimeMillis":189900}""",
+        ).map { Json.parseToJsonElement(it).jsonObject }
+        assertEquals(3L, OnlineLyrics.pickAppleTrack(results, "Midnight Sun", "Zara Larsson", 193_000))
+        assertNull(OnlineLyrics.pickAppleTrack(results, "Midnight Sun", "Zara Larsson", 120_000))
+    }
+
+    @Test
+    fun applesVersionIsAlwaysPreferred() {
+        val apple = LrcParser.parse("[00:01.00]It's the midnight sun-kissed skin", "Apple Music · LyricsPlus")!!
+        val kugou = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>midnight", "KuGou")!!
+        assertTrue(apple.appleTimed)
+        assertFalse(kugou.appleTimed)
+        // Apple's by line wins over another source's word by word.
+        assertTrue(Lyrics.preference(apple) > Lyrics.preference(kugou))
+        // Apple's without times does not beat a timed version.
+        val appleText = LrcParser.plain("It's the midnight sun-kissed skin", "Apple Music · LyricsPlus")!!
+        assertTrue(Lyrics.preference(kugou) > Lyrics.preference(appleText))
+        // The same words in another source (Apple's saved in Jellyfin) count as the same text.
+        val inJellyfin = LrcParser.parse("[00:01.00]It's the midnight sun-kissed skin", "Jellyfin")!!
+        assertTrue(Lyrics.sameText(apple, inJellyfin))
+        assertFalse(Lyrics.sameText(apple, kugou))
+    }
+
+    @Test
+    fun lyricsPlusIsAlsoAskedWithoutTheDuration() {
+        // A file a few seconds longer than Apple's version: LyricsPlus turns it down with the duration.
+        val variants = OnlineLyrics.lyricsPlusVariants("Midnight Sun", 193_000)
+        assertEquals("Midnight Sun" to "193", variants.first())
+        assertTrue(("Midnight Sun" to null) in variants)
+        // Kalena's own check still accepts it (189,9 s in Apple).
+        assertTrue(OnlineLyrics.sameDuration(189_900, 193_000))
+        assertFalse(OnlineLyrics.sameDuration(170_000, 193_000))
+        // With the other apostrophe too, with and without the duration.
+        val apostrophe = OnlineLyrics.lyricsPlusVariants("Ain\u2019t In LA", 180_000)
+        assertTrue(("Ain't In LA" to "180") in apostrophe && ("Ain't In LA" to null) in apostrophe)
+    }
+
+    @Test
     fun theOtherApostropheIsTriedToo() {
         assertEquals("Ain't In LA", OnlineLyrics.otherApostrophe("Ain\u2019t In LA"))
         assertEquals("Ain\u2019t In LA", OnlineLyrics.otherApostrophe("Ain't In LA"))

@@ -1,6 +1,13 @@
 package com.rubengb.kalena.ui.artist
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,13 +129,17 @@ fun ArtistHero(
             Spacer(Modifier.weight(1f))
             topActions()
         }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+        // The logo in the middle and, under it, shuffle, play and the heart (as Apple Music, 13-oct).
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             ArtistName(artist, look)
             if (!meta.isNullOrBlank()) {
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 6.dp))
+                Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             }
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = actions)
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp), content = actions)
         }
     }
 }
@@ -137,15 +148,14 @@ fun ArtistHero(
 @Composable
 private fun ArtistName(artist: Artist, look: ArtistLook?) {
     val context = LocalContext.current
-    val logo: String? = look?.logo?.url(1200, png = true)
-        ?: artist.logo?.let { JellyfinUrls.image(it.itemId, it.tag, 1200, it.type) }
+    val logo: String? = artistLogoUrl(artist, look)
     var failed by remember(logo) { mutableStateOf(false) }
     if (logo != null && !failed) {
         AsyncImage(
             model = ImageRequest.Builder(context).data(logo).crossfade(true).build(),
             contentDescription = artist.name,
             contentScale = ContentScale.Fit,
-            alignment = Alignment.CenterStart,
+            alignment = Alignment.Center,
             onError = { failed = true },
             modifier = Modifier
                 .fillMaxWidth(0.78f)
@@ -163,8 +173,84 @@ private fun ArtistName(artist: Artist, look: ArtistLook?) {
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
+    }
+}
+
+/** The artist's logo: Apple Music's, else Jellyfin's; null when there is none. */
+fun artistLogoUrl(artist: Artist, look: ArtistLook?): String? =
+    look?.logo?.url(1200, png = true) ?: artist.logo?.let { JellyfinUrls.image(it.itemId, it.tag, 1200, it.type) }
+
+/**
+ * The colour of the artist's logo (Rubén, 13-oct: the play button in it): the average of its
+ * visible pixels, read from a small copy. Null while it loads or when there is no logo.
+ */
+@Composable
+fun rememberLogoColor(url: String?): Color? {
+    val context = LocalContext.current
+    var color by remember(url) { mutableStateOf<Color?>(null) }
+    androidx.compose.runtime.LaunchedEffect(url) {
+        if (url == null) return@LaunchedEffect
+        val request = ImageRequest.Builder(context).data(url).size(96).allowHardware(false).build()
+        val bitmap = (coil.Coil.imageLoader(context).execute(request) as? coil.request.SuccessResult)
+            ?.drawable?.let { (it as? android.graphics.drawable.BitmapDrawable)?.bitmap } ?: return@LaunchedEffect
+        color = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { logoColor(bitmap) }
+    }
+    return color
+}
+
+/** Average colour of the visible pixels of [bitmap] (a logo on a transparent background). */
+internal fun logoColor(bitmap: android.graphics.Bitmap): Color? {
+    var r = 0.0
+    var g = 0.0
+    var b = 0.0
+    var weight = 0.0
+    for (y in 0 until bitmap.height step 2) for (x in 0 until bitmap.width step 2) {
+        val p = bitmap.getPixel(x, y)
+        val a = (p ushr 24) / 255.0
+        if (a < 0.5) continue
+        r += ((p shr 16) and 0xFF) * a
+        g += ((p shr 8) and 0xFF) * a
+        b += (p and 0xFF) * a
+        weight += a
+    }
+    if (weight < 20) return null
+    return Color((r / weight / 255).toFloat(), (g / weight / 255).toFloat(), (b / weight / 255).toFloat())
+}
+
+/** A round glass button beside play under the artist's logo (shuffle, the heart). */
+@Composable
+fun HeroRoundButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        Modifier
+            .size(56.dp)
+            .pressScale(source)
+            .glass(CircleShape, strength = 0.8f)
+            .clip(CircleShape)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** The big play button under the artist's logo, in [color] (Apple Music's for the artist, or white). */
+@Composable
+fun HeroPlayButton(color: Color, onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        Modifier
+            .size(76.dp)
+            .pressScale(source)
+            .clip(CircleShape)
+            .background(color)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Black on a light colour, white on a dark one.
+        val light = 0.2126f * color.red + 0.7152f * color.green + 0.0722f * color.blue > 0.45f
+        Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = if (light) Color.Black else Color.White, modifier = Modifier.size(40.dp))
     }
 }
 

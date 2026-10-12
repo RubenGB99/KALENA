@@ -67,7 +67,13 @@ class RecapActivity : ComponentActivity() {
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalAppContainer provides container) {
-                SonoraTheme(visual = VisualPrefs(reduceMotion = settings.reduceMotion)) {
+                SonoraTheme(
+                    visual = VisualPrefs(reduceMotion = settings.reduceMotion),
+                    // Kalena's font around the stories too (they keep their own design).
+                    fontFamily = if (settings.font == com.rubengb.kalena.data.settings.FontChoice.ZUNEKI) {
+                        com.rubengb.kalena.ui.theme.ZunekiFamily
+                    } else androidx.compose.ui.text.font.FontFamily.Default,
+                ) {
                     RecapScreen(year, music, onShare = ::share, onClose = ::finish)
                 }
             }

@@ -1,6 +1,78 @@
 {
   "versions": [
     {
+      "version": "2.23.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Barra inferior: cada botón abre siempre su pantalla, vengas de donde vengas (a veces «Biblioteca» abría «Identificar»); pulsar la pestaña en la que estás vuelve a su pantalla principal"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inicio de sesión: el logo ya no sale cortado por arriba; si falta sitio (pantalla bajita, en horizontal o con el teclado abierto) se hace más pequeño, siempre entero"
+        },
+        {
+          "type": "mejora",
+          "text": "Ajustes y sus pantallas sin la barra inferior ni el minirreproductor (Móvil y Tablet): ya no tapan opciones y las listas llegan hasta abajo. Al salir, la barra vuelve con una animación suave"
+        },
+        {
+          "type": "mejora",
+          "text": "Móvil: la barra inferior se esconde y vuelve siguiendo el dedo, poco a poco; si paras a medias se queda a medias y al soltar termina sola con un movimiento suave. Con «Reducir movimiento», cambia directamente"
+        },
+        {
+          "type": "mejora",
+          "text": "Toda la app con la fuente de Kalena (ZunekiKalena): Regular en títulos, botones, listas y nombres, y Light en los textos secundarios (número de canciones, duraciones, descripciones de Ajustes). Sin negrita: los títulos destacan por el tamaño. En Coche y en el reloj, solo la Regular. Las letras de las canciones mantienen su fuente. Se puede elegir otra en Ajustes › Apariencia › Tipografía"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj (Kalena-Reloj 1.2.1): todos los textos con ZunekiKalena Regular"
+        }
+      ]
+    },
+    {
+      "version": "2.22.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Letras: las palabras que crecen en las notas largas ya no se pegan a las de al lado (se veía «Rooftopdown»)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Letras de Apple Music en más canciones: cuando el archivo dura unos segundos más que la versión de Apple, Kalena no la encontraba y se quedaba con otra versión peor (con otras palabras y líneas cortadas). Ahora la encuentra, y las canciones ya buscadas se vuelven a buscar una vez"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: siempre la versión de Apple Music cuando existe, aunque otra tenga mejores tiempos; también se guarda en Jellyfin en lugar de la otra versión de la misma canción (salvo las letras que hayas editado)"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras de Apple Music de respaldo: si el servicio de siempre no da la versión de Apple, Kalena la busca en un segundo sitio (PaxSenix, a partir del catálogo público de Apple), a menudo por sílabas"
+        },
+        {
+          "type": "mejora",
+          "text": "Otra fuente más de letras por sílabas: AMLL TTML DB, letras hechas a mano por una comunidad activa, cuando no hay versión de Apple"
+        },
+        {
+          "type": "mejora",
+          "text": "«Versión de la letra» en el menú «⋮» de cada canción: todas las versiones que hay (Apple Music, su copia de respaldo, la comunidad AMLL, QQ Music o Musixmatch, KuGou, LRCLIB y la de Jellyfin) con si va por sílabas, palabras o líneas y cómo empieza. La que elijas se queda para esa canción; «Automática» vuelve a dejar que elija Kalena"
+        },
+        {
+          "type": "mejora",
+          "text": "Pantalla de letras como Apple Music: de fondo la portada desenfocada con sus colores, moviéndose despacio (quieta con «Reducir movimiento»; con «Portada desenfocada» en Ajustes), y arriba solo la portada pequeña, el título, el artista, favorito y opciones, sin la barra de «Reproduciendo desde»"
+        },
+        {
+          "type": "mejora",
+          "text": "Página de artista: el logo en el centro y debajo, en fila, aleatorio, un play grande (del color del logo) y el corazón de favorito"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras aún más como Apple Music, comparando las dos apps grabadas en el mismo móvil: brillo pequeño y pegado a la letra en vez de una nube, borde del relleno más fino, letra del mismo tamaño y grosor que la de Apple (33, Bold), alineada con la portada, y el paso de línea arranca suave en vez de dar un salto"
+        }
+      ]
+    },
+    {
       "version": "2.21.0",
       "date": "2026-10-12",
       "changes": [

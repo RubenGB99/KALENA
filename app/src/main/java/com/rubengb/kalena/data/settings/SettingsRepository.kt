@@ -256,7 +256,9 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val PALETTE = stringPreferencesKey("accent_palette")
         val PALETTE_DEFAULT_KALENA = booleanPreferencesKey("palette_default_kalena")
         val CUSTOM_COLORS = stringPreferencesKey("custom_colors")
-        val FONT = stringPreferencesKey("font")
+        // A new key since 2.23.0: everyone moves once to ZunekiKalena, the whole app's font (Jorge's
+        // note of 12-oct, evening); another one can still be chosen in Apariencia.
+        val FONT = stringPreferencesKey("app_font")
         val NAV_SLOTS = stringPreferencesKey("nav_slots")
         val VIEW_CONFIGS = stringPreferencesKey("view_configs")
         val AUTO_CACHE = booleanPreferencesKey("auto_cache")

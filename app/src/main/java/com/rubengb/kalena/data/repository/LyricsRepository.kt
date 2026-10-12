@@ -21,6 +21,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.util.concurrent.ConcurrentHashMap
 
+/** The versions of a song's lyrics to pick from, the one [shown] now and whether it was picked by hand. */
+data class LyricsVersions(val all: List<Lyrics>, val shown: Lyrics?, val chosen: Boolean)
+
 /**
  * Lyrics found on the internet for a song (null: none), when they were looked for, and how
  * finely timed they were saved in Jellyfin (null: not saved), so they are saved only once.
@@ -138,16 +141,21 @@ class LyricsRepository(
             return onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } }
         }
         val base = current?.level ?: -1
-        if (base >= Lyrics.SYLLABLE_LEVEL) return null
+        if (base >= Lyrics.SYLLABLE_LEVEL && current?.fromApple == true) return null
         val entry = onlineFor(song) ?: return null
         val found = entry.lyrics?.cleaned() ?: return null
         if (found.edited) return found
-        if (found.level <= base) return null
+        // Always Apple Music's (Rubén, 13-oct): it replaces another version of the same song even
+        // when that one is as good or better timed; otherwise only a better level replaces.
+        val apple = found.appleTimed && current?.fromApple != true && current?.let { !Lyrics.sameText(it, found) } != false
+        if (found.level <= base && !apple) return null
         if (current != null && !Lyrics.sameSong(current, found)) return null
         memory.put(song.id, Entry(LyricsResult.Found(found), System.currentTimeMillis()))
         val saved = minOf(found.level, Lyrics.WORD_LEVEL)
         val server = serverLevels[song.id]
-        if (s.saveOnlineLyrics && server != null && saved > server && (entry.savedLevel ?: -1) < saved && scope != null) {
+        // In Jellyfin too, so every device and app gets Apple's; once (savedLevel marks it saved).
+        val replaceWithApple = apple && current != null && entry.savedLevel == null
+        if (s.saveOnlineLyrics && server != null && ((saved > server && (entry.savedLevel ?: -1) < saved) || replaceWithApple) && scope != null) {
             serverLevels[song.id] = saved
             scope.launch { saveInJellyfin(song, found, server) }
         }
@@ -209,12 +217,69 @@ class LyricsRepository(
             serverLevels[song.id] = level
             remember(song.id, OnlineEntry(edited, System.currentTimeMillis(), level, ONLINE_FORMAT))
             replace(song.id, edited)
+            _revision.value++
             null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppError.from(e).message
         }
+    }
+
+    /** Goes up by one when lyrics change by hand (chosen or edited): the screens showing them load them again. */
+    val revision: kotlinx.coroutines.flow.StateFlow<Int> get() = _revision
+    private val _revision = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /**
+     * «Versión de la letra» (Rubén, 13-oct): every version of [song] the person can pick from (each
+     * place on the internet, and the one in Jellyfin when it is another), and the one shown now.
+     */
+    suspend fun versions(song: Song): LyricsVersions {
+        val jellyfin = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics?.cleaned()
+        val found = online.all(song)
+        val list = found + listOfNotNull(jellyfin?.takeIf { j -> found.none { Lyrics.sameText(it, j) } })
+        val shown = onDevice(song) ?: jellyfin
+        val chosen = shown?.edited == true
+        return LyricsVersions(list, shown, chosen)
+    }
+
+    /**
+     * The person picks [lyrics] for [song]: shown from now on and never replaced by what Kalena
+     * finds by itself. In Jellyfin too when this user may manage lyrics (marked like an edit, so
+     * every device keeps it); otherwise only on this device. Null when saved in Jellyfin; otherwise
+     * a sentence saying it stays on this device.
+     */
+    suspend fun choose(song: Song, lyrics: Lyrics): String? {
+        val picked = lyrics.copy(edited = true)
+        val problem = saveEdited(song, picked)
+        if (problem != null) {
+            remember(song.id, OnlineEntry(picked, System.currentTimeMillis(), null, ONLINE_FORMAT))
+            replace(song.id, picked)
+        }
+        _revision.value++
+        return problem?.let { "Elegida en este móvil (Jellyfin no la ha guardado: $it)" }
+    }
+
+    /** Back to the version Kalena picks by itself for [song] (also in Jellyfin, when it had the picked one). */
+    suspend fun chooseAutomatic(song: Song) {
+        onlineMemory.remove(song.id)
+        onlineStore?.remove(song.id)
+        memory.remove(song.id)
+        cacheStore?.remove(song.id)
+        try {
+            val userId = session?.activeSession()?.userId
+            val server = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics
+            if (userId != null && server?.edited == true && mayManageLyrics(userId)) {
+                val auto = (online.find(song) as? OnlineResult.Found)?.lyrics?.cleaned()
+                if (auto != null && upload(song, userId, auto)) serverLevels[song.id] = minOf(auto.level, Lyrics.WORD_LEVEL)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Jellyfin keeps the picked one for now; this device goes back to the automatic one.
+        }
+        memory.remove(song.id)
+        _revision.value++
     }
 
     /** Uploads [lyrics] as the song's lyrics file (named like the audio file, as Jellyfin does). */
@@ -241,7 +306,9 @@ class LyricsRepository(
                 return
             }
             if (upload(song, userId, lyrics)) {
-                onlineStored(song.id)?.takeIf { it.lyrics == lyrics }?.let { remember(song.id, it.copy(savedLevel = minOf(lyrics.level, Lyrics.WORD_LEVEL))) }
+                // Marked as saved (what is kept is the answer before cleaning; [lyrics] is cleaned).
+                onlineStored(song.id)?.takeIf { it.lyrics == lyrics || it.lyrics?.cleaned() == lyrics }
+                    ?.let { remember(song.id, it.copy(savedLevel = minOf(lyrics.level, Lyrics.WORD_LEVEL))) }
             } else {
                 serverLevels[song.id] = previous
             }
@@ -341,7 +408,8 @@ class LyricsRepository(
         private const val JELLYFIN = "Jellyfin"
 
         /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1); 3: without credits (2.16.2). */
-        const val ONLINE_FORMAT = 3
+        // 4 (2.21.1): LyricsPlus is also asked without the duration; what was found before is looked for again.
+        const val ONLINE_FORMAT = 4
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L

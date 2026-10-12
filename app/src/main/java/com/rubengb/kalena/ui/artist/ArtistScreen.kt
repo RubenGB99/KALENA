@@ -48,6 +48,9 @@ import com.rubengb.kalena.ui.components.DetailSkeleton
 import com.rubengb.kalena.ui.components.PlayButton
 import com.rubengb.kalena.ui.components.SectionHeader
 import com.rubengb.kalena.ui.components.ShuffleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.foundation.layout.size
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
 import com.rubengb.kalena.ui.components.loadInto
@@ -152,11 +155,26 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         page = page,
                         meta = meta,
                         onBack = if (showBack) navigator::back else null,
-                        topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
+                        topActions = {},
                     ) {
-                        val key = keyTone(look?.keyColor)
-                        PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) }, containerColor = key ?: Color.White)
-                        ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                        // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
+                        // Play in the logo's colour; without a logo, Apple Music's colour for the artist.
+                        val logoColor = rememberLogoColor(artistLogoUrl(artist, look))
+                        val key = logoColor ?: keyTone(look?.keyColor)
+                        HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                        }
+                        HeroPlayButton(key ?: Color.White, onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                        if (Sonora.visual.favorites) {
+                            HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
+                                com.rubengb.kalena.ui.components.FavoriteIcon(
+                                    isFavorite = isFav,
+                                    contentDescription = if (isFav) "En favoritos" else "No está en favoritos",
+                                    tint = Color.White,
+                                    activeTint = Sonora.colors.accent,
+                                )
+                            }
+                        }
                     }
                 } else item(key = "hero") {
                     DetailHero(
@@ -237,6 +255,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                 artist.overview,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Sonora.colors.textSecondary,
+                                fontWeight = Sonora.lightFor(artist.overview),
                                 maxLines = if (showFullBio) Int.MAX_VALUE else 5,
                             )
                             TextButton(onClick = { showFullBio = !showFullBio }) { Text(if (showFullBio) "Ver menos" else "Ver más") }

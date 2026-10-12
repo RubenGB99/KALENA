@@ -100,6 +100,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.MoreVert
 import com.rubengb.kalena.data.settings.ArtworkMotion
 import com.rubengb.kalena.data.settings.ArtworkShape
 import com.rubengb.kalena.data.settings.LyricsPosition
@@ -217,6 +218,15 @@ fun FullPlayer(
             PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
             PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
         }
+        // The lyrics screen as in Apple Music: the cover itself, blurred, alive and drifting.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = panel == PlayerPanel.LYRICS && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
+            enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
+            exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
+            label = "lyricsBackdrop",
+        ) {
+            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
+        }
         val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
         BoxWithConstraints(
             Modifier
@@ -294,7 +304,16 @@ fun FullPlayer(
                 }
                 val showControls = !(lyricsImmersive && controlsHidden)
                 Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
-                    TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
+                    // With the lyrics open, no top bar: the header above the lyrics has what it needs
+                    // (as in Apple Music); swiping down still closes the player.
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = panel != PlayerPanel.LYRICS,
+                        enter = expandVertically(KalenaMotion.enter(), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter()),
+                        exit = shrinkVertically(KalenaMotion.exit(), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit()),
+                        label = "topBar",
+                    ) {
+                        TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
+                    }
                     AnimatedContent(
                         targetState = panel,
                         // No clipping, so the lyrics can run down to the bottom edge of the screen.
@@ -359,7 +378,7 @@ fun FullPlayer(
                                 }
                             }
                             PlayerPanel.LYRICS -> Column {
-                                MiniHeader(song)
+                                MiniHeader(song, modifier = dragModifier.padding(top = 8.dp), onMore = { showActions = true })
                                 LyricsPanel(
                                     song,
                                     Modifier.weight(1f).extendLyricsBelow(
@@ -573,8 +592,8 @@ private fun ArtworkView(song: Song, isPlaying: Boolean, modifier: Modifier) {
 }
 
 @Composable
-private fun MiniHeader(song: Song) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val morph = LocalPlayerMorph.current
         val density = androidx.compose.ui.platform.LocalDensity.current
         Artwork(
@@ -594,6 +613,35 @@ private fun MiniHeader(song: Song) {
         Column(Modifier.weight(1f)) {
             Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        // Over the lyrics (as in Apple Music): favourite and the player's options, in round buttons.
+        if (onMore != null) {
+            val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
+            val toggleFavorite = rememberFavoriteToggler()
+            val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton && Sonora.visual.favorites
+            if (showFavorite) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
+                        .clickable(role = Role.Button, onClickLabel = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos") { toggleFavorite(song.id, isFavorite) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    FavoriteIcon(
+                        isFavorite = isFavorite,
+                        contentDescription = if (isFavorite) "En favoritos" else "No está en favoritos",
+                        tint = Color.White,
+                        activeTint = Sonora.colors.accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
+                    .clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones", tint = Color.White, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }

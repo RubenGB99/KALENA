@@ -124,7 +124,7 @@ fun SongRow(
                 }
                 leadingNumber != null -> Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
                     if (isCurrent) PlayingIndicator(isPlaying, color = colors.accent)
-                    else Text(leadingNumber.toString(), style = MaterialTheme.typography.bodyMedium, color = colors.textTertiary)
+                    else Text(leadingNumber.toString(), style = MaterialTheme.typography.bodyMedium, color = colors.textTertiary, fontWeight = Sonora.lightWeight)
                 }
             }
             Spacer(Modifier.width(14.dp))
@@ -140,6 +140,7 @@ fun SongRow(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
+                    fontWeight = Sonora.lightFor(subtitle),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -153,7 +154,7 @@ fun SongRow(
                 Spacer(Modifier.width(8.dp))
             }
             if (song.durationMs > 0) {
-                Text(formatDuration(song.durationMs), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary)
+                Text(formatDuration(song.durationMs), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary, fontWeight = Sonora.lightWeight)
             }
             IconButton(onClick = onMore) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones para ${song.title}", tint = colors.textSecondary)

@@ -21,6 +21,7 @@ import com.rubengb.kalena.ui.theme.KalenaMotion
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -292,7 +293,7 @@ private fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
         ) {
             Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Sin conexión · usando lo guardado", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary)
+            Text("Sin conexión · usando lo guardado", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
         }
     }
 }
@@ -335,8 +336,18 @@ fun MainScaffold(
             it.hasRoute(UpdatesRoute::class)
     } ?: true
     val showMini = player.hasMedia && miniAllowed
-    // Profile is a page of its own: no tab bar there, only its back arrow.
-    val onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true
+    // Profile, Ajustes and the pages under them are pages of their own: no tab bar there, only
+    // their back arrow (Ajustes too since Jorge's note of 12-oct, evening: the bar covered options).
+    val onProfile = !miniAllowed
+    val reduceBarMotion = Sonora.visual.reduceMotion
+    val barEnter: EnterTransition = if (reduceBarMotion) EnterTransition.None else fadeIn(KalenaMotion.enter()) + slideInVertically(KalenaMotion.enter()) { it / 2 }
+    val barExit: ExitTransition = if (reduceBarMotion) ExitTransition.None else fadeOut(KalenaMotion.exit()) + slideOutVertically(KalenaMotion.exit()) { it / 2 }
+    // The room the bar takes at the bottom of the lists (none on those pages: they reach the bottom).
+    val barSpace by animateDpAsState(
+        if (onProfile) 0.dp else BAR_MARGIN + BAR_HEIGHT,
+        if (reduceBarMotion) snap() else tween(KalenaMotion.MEDIUM),
+        label = "barSpace",
+    )
 
     // Remember the tab in use before the automatic "Sin conexión" screen, to return to it.
     var tabBeforeOffline by remember { mutableStateOf<Any?>(null) }
@@ -495,7 +506,7 @@ fun MainScaffold(
                             },
                     ) {
                         // The window already ends above the gesture bar.
-                        val bottomPadding = PaddingValues(bottom = BAR_MARGIN + BAR_HEIGHT + 16.dp)
+                        val bottomPadding = PaddingValues(bottom = barSpace + 16.dp)
                         Box(Modifier.fillMaxSize().haze(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
@@ -519,8 +530,8 @@ fun MainScaffold(
                             val barX = (maxWidth - compact) / 2 * reserved
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = !onProfile,
-                                enter = fadeIn(KalenaMotion.enter()) + slideInVertically(KalenaMotion.enter()) { it / 2 },
-                                exit = fadeOut(KalenaMotion.exit()) + slideOutVertically(KalenaMotion.exit()) { it / 2 },
+                                enter = barEnter,
+                                exit = barExit,
                                 modifier = Modifier.align(Alignment.BottomStart).offset(x = barX).width(barWidth),
                             ) {
                                 FloatingTabBar(destination, navigator)
@@ -599,7 +610,7 @@ fun MainScaffold(
                     }
                 }
             } else if (layout == LayoutClass.COMPACT) {
-                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + BAR_HEIGHT + miniSpace + 16.dp)
+                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + barSpace + miniSpace + 16.dp)
                 // The tab bar folds into Inicio + Buscar while the content scrolls (Móvil only).
                 val collapseScope = androidx.compose.runtime.rememberCoroutineScope()
                 val barCollapse = remember { TabBarCollapse(collapseScope) }
@@ -626,8 +637,8 @@ fun MainScaffold(
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(
                         visible = !onProfile,
-                        enter = fadeIn(KalenaMotion.enter()) + slideInVertically(KalenaMotion.enter()) { it / 2 },
-                        exit = fadeOut(KalenaMotion.exit()) + slideOutVertically(KalenaMotion.exit()) { it / 2 },
+                        enter = barEnter,
+                        exit = barExit,
                     ) {
                         CollapsingTabBar(barCollapse, miniVisible, destination, navigator, onExpandPlayer = { playerExpanded = true })
                     }

@@ -6,6 +6,87 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.23.0 — Tu lista del 12 de octubre (tarde) · reloj 1.2.1
+- **Barra inferior que abría lo que no tocaba:** era el estado guardado de cada pestaña. Al abrir
+  Identificar, Perfil o Ajustes encima de una pestaña, esa página se guardaba con ella y volvía al
+  pulsarla otra vez («Biblioteca» abría «Identificar»). Ahora esas páginas nunca se guardan con la
+  pestaña: cada botón abre siempre su pantalla, y pulsar la pestaña en la que estás vuelve a su
+  pantalla principal. Funciona igual con la barra personalizada.
+- **Ajustes sin barra:** en Ajustes y en todas sus pantallas ya no salen ni la barra inferior ni el
+  minirreproductor (Móvil y Tablet). Las listas llegan hasta abajo, respetando la barra de gestos.
+  Se sale con la flecha o con el gesto de atrás, y la barra vuelve con una animación suave (sin
+  animación con «Reducir movimiento»). En Coche no cambia nada.
+- **Barra al desplazar, siguiendo el dedo:** se esconde poco a poco, en proporción a lo que
+  desplazas, como la barra de Chrome. Si paras a medias se queda a medias; al soltar termina sola
+  con un muelle suave hacia donde ibas (o a lo más cercano). El efecto F de los iconos es el mismo.
+  Con «Reducir movimiento», aparece o desaparece directamente.
+- **Logo del inicio de sesión:** el logo y el nombre ya no se desplazan con el formulario (era lo
+  que lo recortaba por arriba). Quedan siempre enteros, con margen bajo la barra de estado, y se
+  hacen más pequeños si falta sitio: pantalla bajita, en horizontal o con el teclado abierto.
+- **Toda la app con ZunekiKalena:** Regular en títulos, cabeceras, botones, listas, nombres y en
+  Sonando; Light en los textos secundarios en gris («68 canciones», duraciones, descripciones de
+  Ajustes, el artista bajo cada canción). Sin negrita: los títulos son un poco más grandes. En
+  Coche y en el reloj, solo la Regular. Las letras de las canciones no cambian.
+  - Tildes, ñ, ¿ y ¡ están en las dos. A la Light le faltan letras como à, ç, ö o º: si un texto
+    las lleva, ese texto va entero en Regular, para que una palabra nunca mezcle dos fuentes. Lo
+    que no tiene ninguna de las dos (japonés, cirílico…) lo dibuja la fuente de Android, nunca un
+    cuadradito.
+  - Los contadores de tiempo y el temporizador van en Regular, que tiene todas las cifras del
+    mismo ancho: no bailan.
+  - Ojo: la Light que me pasaste es de la familia «Kalena Zuneki» (1.000) y la Regular que ya
+    usábamos es «ZunekiKalena» (1.100); la Light es bastante más ancha. Si tienes la Light de la
+    misma familia que la Regular, pásamela y la cambio.
+  - **Licencia:** los archivos no traen ninguna licencia, y los de «Kalena Zuneki» dicen que están
+    vectorizados a partir de una muestra tipográfica. Si la fuente original es de otra persona,
+    hay que comprobar que su licencia permite meterla en una app.
+  - Al actualizar, todo el mundo pasa a ZunekiKalena una vez; se puede volver a otra en
+    Ajustes › Apariencia › Tipografía.
+
+### 2.22.0 — Letras comparadas con Apple Music lado a lado
+Rubén grabó la misma canción en Kalena y en Apple Music en el mismo móvil. Lo que salía distinto:
+- **Palabras pegadas:** al crecer en una nota larga, una palabra se comía el espacio («Rooftopdown»,
+  «midnightsun»). Ahora crece como mucho hasta un tercio del hueco: nunca se tocan.
+- **Brillo:** en Apple es pequeño, brillante y pegado a la letra; en Kalena era una nube grande.
+  Ahora como Apple.
+- **Relleno:** el borde que avanza con la voz es la mitad de ancho (como en Apple).
+- **Letra:** mismo tamaño (33 en «Normal») y mismo grosor (Bold) que Apple, con su interlineado, y
+  empieza a la altura de la portada de arriba, como en Apple.
+- **Cambio de línea:** antes arrancaba de golpe; ahora acelera suave al principio y frena despacio,
+  con la misma curva que Apple.
+- **La letra buena en más canciones:** en «Midnight Sun» Kalena mostraba otra versión (otras
+  palabras, líneas cortadas) porque el archivo dura 3 segundos más que la versión de Apple y el
+  servicio de letras no la daba. Ahora también se pregunta sin la duración (Kalena la comprueba
+  igual), así que sale la de Apple en todas las canciones con ese problema. Las ya buscadas se
+  vuelven a buscar una vez.
+- **Siempre la de Apple (Rubén):** si Apple Music tiene la letra con tiempos, es la que sale,
+  aunque otra fuente la tenga palabra por palabra. También se guarda en Jellyfin en lugar de la
+  otra versión (una sola vez por canción; las letras editadas a mano no se tocan nunca).
+- **Respaldo para las letras de Apple:** si el servicio de siempre (LyricsPlus) falla o no tiene la
+  versión de Apple, Kalena busca la canción en el catálogo público de Apple (mismo título, artista
+  y duración) y pide su letra a un segundo servicio (PaxSenix), que la da tal cual la tiene Apple,
+  muchas veces por sílabas. Probado con «Midnight Sun»: las 42 líneas idénticas a las de Apple.
+- **Otra fuente por sílabas:** si tampoco hay versión de Apple, Kalena mira AMLL TTML DB, una base
+  de letras hechas a mano por sílabas por una comunidad (activa: añade canciones cada mes; tiene
+  unas 2.700 con su número de Apple, unas 600 de música occidental). Va antes de KuGou.
+- **Versión de la letra (por canción):** en el menú «⋮» de cualquier canción (también desde la
+  letra). Sale la lista de versiones que hay en cada sitio, con su proveedor, si va por sílabas,
+  palabra a palabra o por líneas, cuántas líneas tiene y sus dos primeras líneas. Al elegir una se
+  queda para esa canción y Kalena no la cambia sola; también en Jellyfin si tu usuario puede
+  gestionar letras (si no, solo en ese móvil). «Automática» deja que Kalena vuelva a elegir.
+- **Fondo de la letra:** la portada de la canción muy desenfocada, a pantalla completa, con sus
+  colores vivos (medido: igual de luminoso y de saturado que el de Apple; antes era casi negro) y
+  moviéndose muy despacio. Con «Reducir movimiento» se queda quieto. Solo si en Ajustes el fondo
+  del reproductor es «Portada desenfocada».
+- **Arriba de la letra:** sin la barra de «Reproduciendo desde». Queda la portada pequeña con el
+  título y el artista y, a la derecha, favorito y «⋮» (opciones), en botones redondos, como en
+  Apple. Deslizar hacia abajo sigue cerrando el reproductor.
+- **Página de artista:** el logo centrado sobre la foto y debajo, centrados, tres botones: aleatorio
+  (redondo, de cristal), play grande del color del logo (el color medio de sus píxeles; sin
+  logo, el color del artista que da Apple Music, o blanco; el triángulo negro o blanco según se
+  lea mejor) y el
+  corazón de favorito (redondo, de cristal; verde de Kalena al marcarlo). El corazón ya no está
+  arriba a la derecha. Si «Favoritos» está apagado, solo aleatorio y play.
+
 ### 2.21.0 — Reloj 1.2.0 (tu nota del 12 de octubre)
 - **Una sola pantalla continua:** arriba la carátula ocupando todo el reloj, con el título (dos
   líneas si hace falta) y el artista abajo y la carátula oscurecida por abajo; asoma el botón de

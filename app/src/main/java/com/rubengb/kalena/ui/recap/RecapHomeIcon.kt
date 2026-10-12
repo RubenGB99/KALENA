@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,7 +104,7 @@ fun RecapHomeIcon(today: LocalDate = LocalDate.now(), modifier: Modifier = Modif
         }
         Text(
             "$year",
-            style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.ExtraBold),
+            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
             color = p.ink,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

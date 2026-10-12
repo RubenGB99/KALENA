@@ -79,127 +79,152 @@ fun LoginScreen(expired: StoredSession?) {
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
         com.rubengb.kalena.ui.components.AuroraBackground(Modifier.fillMaxSize())
-        Column(
-            modifier = Modifier
+        // The brand stays out of the scrolling part, so it is never cut by it (Jorge's note of
+        // 12-oct, evening): with little room (short screen, landscape, keyboard open) the logo
+        // gets smaller instead, always whole and away from the status bar.
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 24.dp),
         ) {
-            val intro = rememberLoginIntro()
-            LoginBrand(intro)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Tu música de Jellyfin, a tu manera",
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.textSecondary,
-                modifier = Modifier.introStep(intro, 0.45f),
-            )
-            Spacer(Modifier.height(28.dp))
+            val logoSize = (maxHeight * LOGO_SHARE).coerceIn(LOGO_MIN, LOGO_MAX)
             Column(
-                modifier = Modifier
-                    .introStep(intro, 0.6f)
-                    .widthIn(max = 460.dp)
-                    .fillMaxWidth()
-                    .glass(RoundedCornerShape(28.dp), strength = 1.6f)
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
-                if (state.expiredSession != null) {
-                    val s = state.expiredSession!!
-                    Text("Sesión caducada", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+                val intro = rememberLoginIntro()
+                Spacer(Modifier.height(BRAND_MARGIN))
+                LoginBrand(intro, logoSize)
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 12.dp, bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Text(
-                        "Introduce la contraseña de ${s.userName} en ${s.serverName ?: "tu servidor"} para continuar.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "Tu música de Jellyfin, a tu manera",
+                        style = MaterialTheme.typography.bodyLarge,
                         color = colors.textSecondary,
+                        fontWeight = Sonora.lightWeight,
+                        modifier = Modifier.introStep(intro, 0.45f),
                     )
-                } else {
-                    Text("Conecta tu servidor", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
-                    Field(
-                        value = state.lanUrl,
-                        onChange = vm::onLan,
-                        label = "Dirección en casa (Wi-Fi / LAN)",
-                        placeholder = "http://192.168.1.100:8096",
-                        icon = Icons.Rounded.Home,
-                        keyboardType = KeyboardType.Uri,
-                        tag = "login_lan",
-                    )
-                    Field(
-                        value = state.wanUrl,
-                        onChange = vm::onWan,
-                        label = "Dirección exterior (datos / WAN) · opcional",
-                        placeholder = "https://midominio.example/jellyfin",
-                        icon = Icons.Rounded.Cloud,
-                        keyboardType = KeyboardType.Uri,
-                        tag = "login_wan",
-                    )
-                    Field(
-                        value = state.username,
-                        onChange = vm::onUser,
-                        label = "Usuario de Jellyfin",
-                        placeholder = "",
-                        icon = Icons.Rounded.Person,
-                        keyboardType = KeyboardType.Text,
-                        tag = "login_user",
-                    )
-                }
-                OutlinedTextField(
-                    value = state.password,
-                    onValueChange = vm::onPassword,
-                    label = { Text("Contraseña") },
-                    leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
-                    trailingIcon = {
-                        IconButton(onClick = { showPassword = !showPassword }) {
-                            Icon(
-                                if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = if (showPassword) "Ocultar contraseña" else "Mostrar contraseña",
+                    Spacer(Modifier.height(28.dp))
+                    Column(
+                        modifier = Modifier
+                            .introStep(intro, 0.6f)
+                            .widthIn(max = 460.dp)
+                            .fillMaxWidth()
+                            .glass(RoundedCornerShape(28.dp), strength = 1.6f)
+                            .padding(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (state.expiredSession != null) {
+                            val s = state.expiredSession!!
+                            Text("Sesión caducada", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+                            Text(
+                                "Introduce la contraseña de ${s.userName} en ${s.serverName ?: "tu servidor"} para continuar.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary,
+                                fontWeight = Sonora.lightWeight,
+                            )
+                        } else {
+                            Text("Conecta tu servidor", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+                            Field(
+                                value = state.lanUrl,
+                                onChange = vm::onLan,
+                                label = "Dirección en casa (Wi-Fi / LAN)",
+                                placeholder = "http://192.168.1.100:8096",
+                                icon = Icons.Rounded.Home,
+                                keyboardType = KeyboardType.Uri,
+                                tag = "login_lan",
+                            )
+                            Field(
+                                value = state.wanUrl,
+                                onChange = vm::onWan,
+                                label = "Dirección exterior (datos / WAN) · opcional",
+                                placeholder = "https://midominio.example/jellyfin",
+                                icon = Icons.Rounded.Cloud,
+                                keyboardType = KeyboardType.Uri,
+                                tag = "login_wan",
+                            )
+                            Field(
+                                value = state.username,
+                                onChange = vm::onUser,
+                                label = "Usuario de Jellyfin",
+                                placeholder = "",
+                                icon = Icons.Rounded.Person,
+                                keyboardType = KeyboardType.Text,
+                                tag = "login_user",
                             )
                         }
-                    },
-                    singleLine = true,
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
-                    keyboardActions = KeyboardActions(onDone = { vm.submit(messenger::show) }),
-                    colors = fieldColors(),
-                    modifier = Modifier.fillMaxWidth().testTag("login_password"),
-                )
-                state.error?.let {
-                    Text(it, color = colors.danger, style = MaterialTheme.typography.bodyMedium)
-                }
-                Button(
-                    onClick = { vm.submit(messenger::show) },
-                    enabled = state.canSubmit,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
-                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("login_submit"),
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    if (state.loading) {
-                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
-                    } else {
-                        Text(if (state.expiredSession != null) "Continuar" else "Conectar", style = MaterialTheme.typography.titleMedium)
+                        OutlinedTextField(
+                            value = state.password,
+                            onValueChange = vm::onPassword,
+                            label = { Text("Contraseña") },
+                            leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+                            trailingIcon = {
+                                IconButton(onClick = { showPassword = !showPassword }) {
+                                    Icon(
+                                        if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = if (showPassword) "Ocultar contraseña" else "Mostrar contraseña",
+                                    )
+                                }
+                            },
+                            singleLine = true,
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                            keyboardActions = KeyboardActions(onDone = { vm.submit(messenger::show) }),
+                            colors = fieldColors(),
+                            modifier = Modifier.fillMaxWidth().testTag("login_password"),
+                        )
+                        state.error?.let {
+                            Text(it, color = colors.danger, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Button(
+                            onClick = { vm.submit(messenger::show) },
+                            enabled = state.canSubmit,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
+                            modifier = Modifier.fillMaxWidth().height(52.dp).testTag("login_submit"),
+                            shape = RoundedCornerShape(16.dp),
+                        ) {
+                            if (state.loading) {
+                                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                            } else {
+                                Text(if (state.expiredSession != null) "Continuar" else "Conectar", style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        if (state.expiredSession != null) {
+                            TextButton(onClick = vm::useAnotherAccount, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                Text("Usar otra cuenta u otro servidor")
+                            }
+                        } else {
+                            Text(
+                                "La contraseña solo se usa para obtener un token de acceso, que se guarda cifrado en el dispositivo. " +
+                                    "La app elegirá automáticamente la dirección de casa o la exterior según tu conexión.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textTertiary,
+                                fontWeight = Sonora.lightFor("La contraseña solo se usa para obtener un token de acceso, que se guarda cifrado en el dispositivo. " + "La app elegirá automáticamente la dirección de casa o la exterior según tu conexión."),
+                            )
+                        }
                     }
-                }
-                if (state.expiredSession != null) {
-                    TextButton(onClick = vm::useAnotherAccount, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text("Usar otra cuenta u otro servidor")
-                    }
-                } else {
-                    Text(
-                        "La contraseña solo se usa para obtener un token de acceso, que se guarda cifrado en el dispositivo. " +
-                            "La app elegirá automáticamente la dirección de casa o la exterior según tu conexión.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary,
-                    )
+                    // Lifts the centred block a little, so the brand sits slightly above the middle.
+                    Spacer(Modifier.height(40.dp))
                 }
             }
-            // Lifts the centred block a little, so the brand sits slightly above the middle.
-            Spacer(Modifier.height(40.dp))
         }
     }
 }
+
+// The login logo: a share of the room left (status bar and keyboard already out), within limits.
+private const val LOGO_SHARE = 0.14f
+private val LOGO_MIN = 36.dp
+private val LOGO_MAX = 112.dp
+/** Room between the status bar (or the top edge) and the logo. */
+private val BRAND_MARGIN = 16.dp
 
 /**
  * Entrance of the first screen: 0 → 1 once, when Kalena opens on it. The logo appears first
@@ -238,15 +263,20 @@ private fun Modifier.introStep(
     translationY = rise.toPx() * (1f - t)
 }
 
-/** Official logo (theme colour) over the name «Kalena», larger than in the rest of the app. */
+/** Official logo (theme colour) over the name «Kalena», larger than in the rest of the app (at most [LOGO_MAX]). */
 @Composable
-private fun LoginBrand(intro: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>) {
+private fun LoginBrand(
+    intro: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    logoSize: androidx.compose.ui.unit.Dp,
+) {
+    // The name and the gap shrink with the logo, so the brand keeps its proportions.
+    val ratio = logoSize / LOGO_MAX
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.clearAndSetSemantics { contentDescription = "Kalena"; heading() },
     ) {
         com.rubengb.kalena.ui.components.ThemedKalenaLogo(
-            size = 112.dp,
+            size = logoSize,
             modifier = Modifier.graphicsLayer {
                 val t = stepOf(intro.value, 0f)
                 alpha = t
@@ -256,9 +286,9 @@ private fun LoginBrand(intro: androidx.compose.animation.core.Animatable<Float, 
                 translationY = 22.dp.toPx() * (1f - t)
             },
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(18.dp * ratio))
         com.rubengb.kalena.ui.components.KalenaName(
-            height = 34.dp,
+            height = 34.dp * ratio,
             modifier = Modifier.introStep(intro, 0.22f, rise = 18.dp),
         )
     }

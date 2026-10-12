@@ -39,16 +39,38 @@ private val Outfit by lazy { staticFamily(R.font.outfit_regular, R.font.outfit_m
 private val Manrope by lazy { staticFamily(R.font.manrope_regular, R.font.manrope_medium, R.font.manrope_semibold, R.font.manrope_bold, R.font.manrope_extrabold) }
 
 /**
+ * ZunekiKalena, the whole app's font (Jorge's note of 12-oct, evening): its Regular for every
+ * weight from normal up (it has no bold: a bold asked for anywhere is drawn in Regular, never
+ * thickened) and its Light, from Jorge's Kalena Zuneki, for the light weights, used by the
+ * secondary texts (see [Sonora.lightWeight]). Characters it lacks (Japanese, Cyrillic…) are drawn
+ * by Android's own fonts.
+ */
+val ZunekiFamily: FontFamily by lazy {
+    FontFamily(
+        Font(R.font.zuneki_kalena_light, FontWeight.Thin),
+        Font(R.font.zuneki_kalena_light, FontWeight.ExtraLight),
+        Font(R.font.zuneki_kalena_light, FontWeight.Light),
+        Font(R.font.zuneki_kalena_regular, FontWeight.Normal),
+        Font(R.font.zuneki_kalena_regular, FontWeight.Medium),
+        Font(R.font.zuneki_kalena_regular, FontWeight.SemiBold),
+        Font(R.font.zuneki_kalena_regular, FontWeight.Bold),
+        Font(R.font.zuneki_kalena_regular, FontWeight.ExtraBold),
+        Font(R.font.zuneki_kalena_regular, FontWeight.Black),
+    )
+}
+
+/**
  * Resolves the typeface chosen in Settings. Imported fonts are used as they are: a variable
  * file serves every weight; static files are mapped by the weight detected when importing.
  */
 fun fontFamilyFor(choice: FontChoice, imported: List<ImportedFont>): FontFamily = when (choice) {
+    FontChoice.ZUNEKI -> ZunekiFamily
     FontChoice.FIGTREE -> Figtree
     FontChoice.JAKARTA -> Jakarta
     FontChoice.OUTFIT -> Outfit
     FontChoice.MANROPE -> Manrope
     FontChoice.SYSTEM -> FontFamily.Default
-    FontChoice.CUSTOM -> importedFamily(imported) ?: Figtree
+    FontChoice.CUSTOM -> importedFamily(imported) ?: ZunekiFamily
 }
 
 private fun importedFamily(fonts: List<ImportedFont>): FontFamily? {

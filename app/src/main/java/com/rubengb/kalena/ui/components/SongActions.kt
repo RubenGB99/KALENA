@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
@@ -91,6 +92,7 @@ fun SongActionsSheet(
     var showPlaylistPicker by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
     var showLyricsEditor by remember { mutableStateOf(false) }
+    var showLyricsVersions by remember { mutableStateOf(false) }
     var showArtists by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val profile by container.users.profile.collectAsStateWithLifecycle()
@@ -118,6 +120,10 @@ fun SongActionsSheet(
         com.rubengb.kalena.ui.edit.LyricsEditDialog(song, onDismiss = { showLyricsEditor = false; onDismiss() })
         return
     }
+    if (showLyricsVersions) {
+        com.rubengb.kalena.ui.player.LyricsVersionsSheet(song, onDismiss = { showLyricsVersions = false; onDismiss() })
+        return
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
         com.rubengb.kalena.ui.theme.FrostedBackdrop()
@@ -133,6 +139,7 @@ fun SongActionsSheet(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = Sonora.colors.textSecondary,
+                        fontWeight = Sonora.lightFor(listOfNotNull(song.artistLine, song.album).joinToString(" — ")),
                     )
                 }
             }
@@ -201,6 +208,10 @@ fun SongActionsSheet(
             }
             if (canEdit) {
                 SheetAction(Icons.Rounded.Edit, "Editar información") { showEditor = true }
+            }
+            // Another version of the lyrics, for everyone (Rubén, 13-oct); not in the car.
+            if (settings.onlineLyrics && settings.showLyrics && notInCar) {
+                SheetAction(Icons.Rounded.SwapHoriz, "Versión de la letra") { showLyricsVersions = true }
             }
             if (canEditLyrics) {
                 SheetAction(Icons.Rounded.FormatQuote, "Editar letra") { showLyricsEditor = true }
@@ -285,6 +296,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                 playlists!!.isEmpty() -> Text(
                     "Aún no tienes playlists en Jellyfin.",
                     color = Sonora.colors.textSecondary,
+                    fontWeight = Sonora.lightWeight,
                     modifier = Modifier.padding(24.dp),
                 )
                 else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
@@ -318,7 +330,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(playlist.name, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = Sonora.colors.textPrimary, maxLines = 1)
                                 playlist.songCount?.let {
-                                    Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+                                    Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
                                 }
                             }
                         }
