@@ -5,7 +5,7 @@ la Kalena del móvil por Bluetooth (el canal propio de Wear OS), sin necesitar i
 
 ## Antes de empezar
 
-- **Móvil:** Kalena **2.21.0 o posterior** para la 1.2.0 y la 1.2.1 del reloj (2.19.0 para la 1.1.0, 2.18.0 para la 1.0.0), con la sesión iniciada. La del reloj y la del móvil
+- **Móvil:** Kalena **2.25.0 o posterior** para la 1.3.0 del reloj (2.21.0 para la 1.2.0 y la 1.2.1 2.19.0 para la 1.1.0, 2.18.0 para la 1.0.0), con la sesión iniciada. La del reloj y la del móvil
   tienen que venir de la misma publicación de Kalena (misma firma): si no, no se hablan.
 - **Reloj:** Galaxy Watch 4 o posterior (Wear OS 3 o más), vinculado al móvil.
 - **Ordenador** (Windows, Mac o Linux) con las herramientas de Android, solo para la instalación:
@@ -57,7 +57,7 @@ En el Watch 4 con Wear OS 3 («Depurar por wifi») no hay código: basta con
 ## 3. Instalar Kalena
 
 ```
-adb install -r Kalena-Reloj-1.2.1.apk
+adb install -r Kalena-Reloj-1.3.0.apk
 ```
 
 Debe responder `Success`. Kalena aparece en la lista de apps del reloj con su logo.
@@ -71,16 +71,24 @@ en la esfera mientras suena música. Si se dice que no, todo lo demás funciona 
 
 - **Una sola pantalla (1.2.0):** al abrir Kalena sale arriba la **carátula** ocupando todo el
   reloj, con la **hora** arriba (en un tono claro del color de la portada, que nunca se camufla) y
-  el título (dos líneas si hace falta) y el artista abajo. Por debajo asoma el botón de play.
+  el título (dos líneas como mucho) y el artista abajo. Desde la 1.3.0 ya no asoma el botón de play.
   Desliza hacia arriba, o gira el bisel (o el bisel táctil): **controles** (anterior, play con el
   anillo de progreso, siguiente; debajo volumen, cola y favorito) y después **Buscar** y las
-  **playlists**, con su portada, la que suena en verde con barras. Se desplaza libre, sin
-  encajar, con la barrita de posición a la derecha.
+  **playlists**, con su portada, la que suena en verde con barras (en la segunda línea). Al soltar,
+  se coloca sola en la carátula o en los controles centrados (1.3.0); de las playlists hacia abajo,
+  libre, con la barrita de posición a la derecha.
+- **Al momento (1.3.0):** cambia de canción, pausa o reanuda en el móvil con el reloj delante: el
+  reloj lo enseña en menos de un segundo.
+- **Adelantar y atrasar (1.3.0):** arrastra el dedo en círculo sobre el anillo verde del botón de
+  pausa; al soltar salta ahí. Prueba también a desplazar la pantalla a la vez: no se mezclan.
 - **Volver arriba:** al abrir Kalena (su icono o el de la esfera) o al poner música desde una
   ficha o un resultado, se cierra lo abierto y vuelve a la carátula.
-- **Sin nada sonando:** arriba el aviso «Nada sonando» y debajo las playlists.
+- **Sin nada sonando (1.3.0):** la última canción en pausa; play la retoma con su cola. Pruébalo
+  con Kalena cerrada del todo en el móvil y con el servidor apagado (tiene que avisar). «Nada
+  sonando» solo sale si no hay nada guardado.
 - **Volumen:** botón del altavoz en los controles. Se abre un control con **−** y **+** grandes y
-  un arco en el borde con el nivel (el volumen del móvil). Se cierra solo a los pocos segundos o
+  un arco en el borde con el nivel, sin número (1.3.0); el icono cambia con el nivel, al 0 % y al
+  máximo se apagan − y +, y con un altavoz Bluetooth pone su nombre. Se cierra solo a los pocos segundos o
   con el gesto de atrás. El bisel ya no cambia el volumen: desplaza la pantalla.
 - **Icono en la esfera:** pon música (desde el reloj o desde el móvil): abajo en la esfera sale el
   icono de Kalena. Al tocarlo se abre Kalena en la carátula. Al parar la música, desaparece. Si
@@ -95,8 +103,9 @@ en la esfera mientras suena música. Si se dice que no, todo lo demás funciona 
 - **Cola y opciones:** aleatorio, repetir (al activarlos se ponen en verde con un punto debajo) y
   el **temporizador de apagado** (15–90 minutos o al acabar la canción). Es el mismo temporizador
   que el del móvil (menú «…» del reproductor).
-- **Buscar:** se abre el micrófono; di una canción, un artista, un álbum o una playlist. Con
-  **«Teclado»** se puede escribir. Una playlist de los resultados abre su ficha; lo demás suena.
+- **Buscar (1.3.0):** se abre el teclado del reloj (con escritura a mano y la tecla de dictado).
+  Antes de escribir salen las últimas búsquedas; «Borrar recientes» las quita. Una playlist de los
+  resultados abre su ficha; lo demás suena.
 - **En reposo:** con Kalena abierta en el reloj, baja la muñeca: sale la hora, lo que suena y el
   logo, sobre negro.
 - **Sin el móvil cerca:** aleja el móvil (o apaga su Bluetooth): el reloj dice que no lo encuentra,
@@ -107,7 +116,9 @@ en la esfera mientras suena música. Si se dice que no, todo lo demás funciona 
 - **Rendimiento:** que la pantalla continua (carátula grande, controles y la lista) se desplace
   sin tirones y que la batería no se resienta.
 - **Icono de la esfera:** si sale un solo acceso o dos (el de Kalena y el mando del reloj).
-- **Color de la hora:** con portadas muy claras, muy oscuras y muy recargadas.
+- **Color de la hora:** con portadas muy claras (más oscura desde la 1.3.0), muy oscuras y muy recargadas.
+- **Carátulas animadas (1.3.0):** que salgan quietas y con un fotograma que no sea negro.
+- **«Reducir movimiento» y lector de pantalla** activados (1.3.0).
 - **Lo que quedó de la 1.1.0:** favorito, aleatorio, repetir y temporizador sincronizados con el móvil.
 - **Actualizaciones sin el ordenador:** el reloj aún no se actualiza solo. Cada versión nueva se
   instala igual que arriba (`adb install -r Kalena-Reloj-X.Y.Z.apk`).

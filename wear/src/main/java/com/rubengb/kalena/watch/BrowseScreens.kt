@@ -1,10 +1,8 @@
 package com.rubengb.kalena.watch
 
-import android.app.Activity
 import android.app.RemoteInput
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -31,7 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Keyboard
-import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,22 +76,25 @@ fun ItemRow(item: WearItem, playing: Boolean, onClick: () -> Unit) {
         ItemTile(item.kind, item.id)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    item.title,
-                    style = kalenaStyle(17.sp),
-                    color = if (playing) WatchColors.Accent else WatchColors.Text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                // Not only the colour: the bars say it too.
-                if (playing) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(18.dp))
+            Text(
+                item.title,
+                style = kalenaStyle(17.sp),
+                color = if (playing) WatchColors.Accent else WatchColors.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // The bars go on the second line (1.3.0, Jorge's note 2): on the first they took the
+            // room of the name, already narrow near the round edge («ClassicFe…»). Not only the
+            // colour says it is playing: the bars do too.
+            if (playing || item.subtitle != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (playing) {
+                        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    item.subtitle?.let { Text(it, fontSize = 13.sp, color = WatchColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
-            item.subtitle?.let { Text(it, fontSize = 13.sp, color = WatchColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -124,87 +125,69 @@ fun Problem(text: String, onRetry: () -> Unit) {
 }
 
 /**
- * «Buscar»: by voice first (writing on a watch is awkward), with the keyboard as a fallback.
- * The voice opens by itself on arriving here.
+ * «Buscar» (1.3.0, Jorge's note 12): the watch's own keyboard opens by itself, not the
+ * microphone. Samsung's has handwriting, keys and a dictation key, so the voice is still one tap
+ * away inside it. Before typing, the last searches (kept only on the watch) to tap directly, and a
+ * way to clear them.
  */
 @Composable
-fun SearchScreen(onQuery: (String) -> Unit) {
-    var heard by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    var listening by rememberSaveable { mutableStateOf(false) }
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        listening = false
-        val text = if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        } else null
-        heard = !text.isNullOrBlank()
-        if (!text.isNullOrBlank()) onQuery(text.trim())
-    }
+fun SearchScreen(recents: List<String>, onQuery: (String) -> Unit, onClearRecents: () -> Unit) {
+    var opened by rememberSaveable { mutableStateOf(false) }
     val keyboard = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val text = result.data?.let { RemoteInput.getResultsFromIntent(it)?.getCharSequence(QUERY_KEY)?.toString() }
         if (!text.isNullOrBlank()) onQuery(text.trim())
-    }
-    fun listen() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Di una canción, un artista, un álbum o una playlist")
-        try {
-            listening = true
-            voice.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            listening = false
-            heard = false
-        }
     }
     fun type() {
         val input = RemoteInput.Builder(QUERY_KEY).setLabel("Buscar").build()
         val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
         RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(input))
+        RemoteInputIntentHelper.putTitleExtra(intent, "Buscar")
         try {
             keyboard.launch(intent)
         } catch (_: ActivityNotFoundException) {
         }
     }
-    LaunchedEffect(Unit) { if (heard == null && !listening) listen() }
-
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text("Buscar", fontFamily = HeaderFont, fontSize = 22.sp, color = WatchColors.Text)
-        Spacer(Modifier.size(10.dp))
-        Box(
-            Modifier.size(104.dp).border(1.dp, WatchColors.Accent.copy(alpha = 0.25f), CircleShape).padding(8.dp)
-                .border(2.dp, WatchColors.Accent.copy(alpha = 0.45f), CircleShape).padding(8.dp)
-                .clip(CircleShape).background(WatchColors.Accent)
-                .clickable(role = Role.Button, onClickLabel = "Hablar") { listen() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Mic, contentDescription = "Buscar por voz", tint = Color.Black, modifier = Modifier.size(32.dp))
+    // Straight to the keyboard when there is nothing recent to choose from.
+    LaunchedEffect(Unit) {
+        if (!opened && recents.isEmpty()) {
+            opened = true
+            type()
         }
-        Spacer(Modifier.size(10.dp))
-        Text(
-            when {
-                listening -> "Escuchando…"
-                heard == false -> "No te he entendido"
-                else -> "Toca para hablar"
-            },
-            color = WatchColors.Accent,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-        )
-        Text(
-            "Di una canción, un artista, un álbum o una playlist",
-            color = WatchColors.TextSecondary,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.size(8.dp))
-        Pill(onClick = { type() }) {
-            Icon(Icons.Rounded.Keyboard, contentDescription = null, tint = Color.White)
-            Spacer(Modifier.width(8.dp))
-            Text("Teclado")
+    }
+    val list = rememberScalingLazyListState()
+    Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
+        ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+            item { Text("Buscar", fontFamily = HeaderFont, fontSize = 22.sp, color = WatchColors.Text) }
+            item {
+                Pill(onClick = { type() }) {
+                    Icon(Icons.Rounded.Keyboard, contentDescription = null, tint = Color.White)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Escribir")
+                }
+            }
+            if (recents.isNotEmpty()) {
+                item { Text("Recientes", color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp)) }
+                items(recents, key = { "r:$it" }) { q ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(WatchColors.Surface)
+                            .clickable(role = Role.Button, onClickLabel = "Buscar $q") { onQuery(q) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.History, contentDescription = null, tint = WatchColors.TextSecondary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(q, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                item {
+                    Text(
+                        "Borrar recientes",
+                        color = WatchColors.TextSecondary,
+                        fontSize = 13.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onClearRecents() }.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+            }
         }
     }
 }

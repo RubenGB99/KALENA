@@ -83,11 +83,23 @@ object NowPlayingIcon {
     }
 }
 
-/** Receives the phone's «music started / stopped» (the only message the phone sends unasked). */
+/**
+ * Receives what the phone sends unasked: «music started / stopped» (1.2.0) and, since 1.3.0, the
+ * whole state the moment it changes, for Kalena's screen if it is open and for the last song.
+ */
 class NowPlayingListener : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
-        if (event.path != WearPaths.NOW_PLAYING) return
-        val now = runCatching { WearJson.decodeFromString(WearNowPlaying.serializer(), event.data.decodeToString()) }.getOrNull() ?: return
-        NowPlayingIcon.sync(applicationContext, now.playing, now.title, now.artist)
+        when (event.path) {
+            WearPaths.NOW_PLAYING -> {
+                val now = runCatching { WearJson.decodeFromString(WearNowPlaying.serializer(), event.data.decodeToString()) }.getOrNull() ?: return
+                NowPlayingIcon.sync(applicationContext, now.playing, now.title, now.artist)
+            }
+            WearPaths.STATE_NOW -> {
+                val state = runCatching { WearJson.decodeFromString(com.rubengb.kalena.wearlink.WearState.serializer(), event.data.decodeToString()) }.getOrNull() ?: return
+                NowPlayingIcon.sync(applicationContext, state.isPlaying && state.songId != null, state.title, state.artist)
+                LastSong.remember(applicationContext, state)
+                LiveState.publish(state)
+            }
+        }
     }
 }

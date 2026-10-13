@@ -1,6 +1,44 @@
 {
   "versions": [
     {
+      "version": "2.25.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reloj (Kalena-Reloj 1.3.0, nota de Jorge): lo que cambias en el móvil (canción, pausa, aleatorio, favorito, volumen…) sale en el reloj al momento, en menos de un segundo; el móvil se lo manda en cuanto cambia en vez de esperar a que el reloj pregunte"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj: sin nada sonando sale la última canción, con su carátula, en pausa; al darle a play el móvil la retoma por donde iba y con la misma cola. Si Kalena no puede arrancar en el móvil, o el servidor no está disponible, el reloj lo dice en vez de no hacer nada. El reloj la guarda para enseñarla aunque el móvil no esté cerca"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj: para adelantar o atrasar, arrastra el dedo en círculo sobre el anillo de progreso que rodea el botón de pausa (en el sentido del reloj adelanta); mientras arrastras sale el tiempo en el centro y vibra suave cada 10 segundos; el salto se hace al soltar y se para al principio y al final. Un toque no hace nada y empezar en el anillo no desplaza la pantalla"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj: al soltar el dedo, la pantalla se coloca sola en la carátula entera o en los controles centrados, nunca a medias; de las playlists hacia abajo sigue libre. El título y el artista van más abajo y ya no asoma el botón de pausa en la carátula; el texto se queda dentro del círculo en todos los tamaños de reloj"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj, volumen: al 0 % sale el altavoz tachado y el − se apaga; al máximo se apaga el +. Ya no sale el número (con algunos Samsung iba a tirones): el arco se mueve suave y el icono cambia con el nivel (silencio, una onda, dos ondas). Con un altavoz o auriculares Bluetooth pone su nombre («Volumen de JBL Flip») y ajusta ese volumen"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj: con portadas claras, la hora es algo más oscura, con margen para leerse a pleno sol; las carátulas animadas se ven quietas en el reloj (un fotograma que no sea el primero ni casi negro, preparado en el móvil: menos datos y batería)"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj, Buscar: se abre el teclado del reloj en vez del micrófono (en el del Galaxy Watch se puede escribir a mano y dictar); antes de escribir salen las últimas búsquedas, que se guardan solo en el reloj y se pueden borrar"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj: el nombre de la playlist que suena ya no se corta («ClassicFe…»): las barras verdes pasan a la segunda línea, junto al número de canciones"
+        }
+      ]
+    },
+    {
       "version": "2.24.2",
       "date": "2026-10-13",
       "changes": [

@@ -99,6 +99,10 @@ class PlaybackService : MediaLibraryService() {
         equalizer = EqualizerController(container.playerState)
         inspector = AudioOutputInspector(this, container.playerState)
         container.playerState.updateDiagnostics { it.copy(floatOutput = floatOutput) }
+        // Kalena on the watch learns what plays the moment it changes (watch 1.3.0).
+        container.player.connect()
+        container.wearState.start()
+        container.wearVolume.start()
 
         session = MediaLibrarySession.Builder(this, player, LibraryCallback())
             .setSessionActivity(sessionActivity())
@@ -161,6 +165,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         container.wearNowPlaying.update(playing = false, title = null, artist = null)
+        container.wearVolume.stop()
+        container.wearState.stop()
         preloader.cancel()
         saveNow()
         reporter.stop()

@@ -29,6 +29,13 @@ object WearPaths {
      */
     const val NOW_PLAYING = "/kalena/nowplaying"
 
+    /**
+     * The phone sends the whole [WearState] the moment something changes (song, play/pause,
+     * shuffle, repeat, heart, volume…: watch 1.3.0, Jorge's note): a direct message, so it
+     * arrives at once instead of when the watch next asks.
+     */
+    const val STATE_NOW = "/kalena/statenow"
+
     /** Declared by the phone app (res/values/wear.xml): where the watch finds Kalena. */
     const val PHONE_CAPABILITY = "kalena_phone"
 
@@ -58,6 +65,10 @@ object WearAction {
     /** The phone's music volume, a step up or down (the watch's bezel, 1.1.0). */
     const val VOLUME_UP = "volumeUp"
     const val VOLUME_DOWN = "volumeDown"
+    /** To [WearControl.positionMs] in the song (dragging the ring around play, 1.3.0). */
+    const val SEEK = "seek"
+    /** With nothing loaded: the last song, where it was and with the same queue (1.3.0). */
+    const val RESUME = "resume"
 }
 
 @Serializable
@@ -102,7 +113,19 @@ data class WearSongPage(
 data class WearCoverRequest(val kind: String, val id: String, val size: Int = 120)
 
 @Serializable
-data class WearControl(val action: String, val minutes: Int? = null)
+data class WearControl(val action: String, val minutes: Int? = null, val positionMs: Long? = null)
+
+/** The last song that played, kept by the phone (and the watch) for when nothing is loaded (1.3.0). */
+@Serializable
+data class WearLast(
+    val songId: String,
+    val title: String? = null,
+    val artist: String? = null,
+    val artKey: String? = null,
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val contextTitle: String? = null,
+)
 
 /** What is playing on the phone. [repeat]: 0 off, 1 the song, 2 all. */
 @Serializable
@@ -127,6 +150,13 @@ data class WearState(
     val durationMs: Long = 0,
     /** The phone's music volume, 0 to 1. */
     val volume: Float? = null,
+    /** The volume in the phone's own steps, 0 to [volumeMax] (so the watch knows the ends exactly, 1.3.0). */
+    val volumeStep: Int? = null,
+    val volumeMax: Int? = null,
+    /** The Bluetooth speaker or headphones the music comes out of, when one is (1.3.0). */
+    val output: String? = null,
+    /** Nothing loaded ([songId] null): the last song, to show it paused and resume it (1.3.0). */
+    val last: WearLast? = null,
 )
 
 /** Whether music plays on the phone now, and what (for the watch face's icon). */

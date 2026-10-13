@@ -240,6 +240,12 @@ class AppContainer(private val app: Application) {
     /** Tells Kalena on the watch when music plays here (its icon on the watch face). */
     val wearNowPlaying by lazy { com.rubengb.kalena.wear.WearNowPlayingNotifier(app, appScope) }
 
+    /** Tells Kalena on the watch what plays the moment it changes (watch 1.3.0). */
+    val wearState by lazy { com.rubengb.kalena.wear.WearStatePusher(app, this, appScope) }
+
+    /** The phone's music volume changing, for [wearState]. */
+    val wearVolume by lazy { com.rubengb.kalena.wear.WearVolumeWatcher(app) { wearState.volumeChanged() } }
+
     /** «Temporizador de apagado»: one timer for the phone's player and the watch. */
     val sleepTimer by lazy { com.rubengb.kalena.player.SleepTimer(player, appScope) }
 

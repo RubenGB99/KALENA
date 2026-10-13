@@ -6,6 +6,35 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.25.0 — Reloj 1.3.0 (tu nota)
+- **Al momento:** lo que cambias en el móvil (canción, pausa, aleatorio, favorito, volumen…) sale
+  en el reloj en menos de un segundo. Antes el reloj se enteraba cuando volvía a preguntar; ahora
+  el móvil se lo manda en cuanto cambia, con un mensaje directo.
+- **Sin nada sonando, la última canción:** con su carátula, título y artista, en pausa (play y
+  anillo quieto donde se quedó). Al darle a play, el móvil la retoma por donde iba y con la misma
+  cola. Si Kalena no puede arrancar en el móvil dice «Abre Kalena en el móvil», y si el servidor
+  no está disponible lo avisa: nunca un play que no hace nada. El reloj la guarda para enseñarla
+  aunque el móvil no esté cerca. «Nada sonando» queda solo para cuando no hay nada guardado.
+- **Adelantar y atrasar con el anillo:** dedo sobre el anillo de progreso y en círculo, en el
+  sentido del reloj adelanta. Mientras arrastras sale el tiempo («1:23 / 3:45») en el centro, el
+  anillo se engorda y vibra suave cada 10 segundos; el salto se hace al soltar, se para al
+  principio y al final. Un toque no hace nada, empezar en el anillo no desplaza la pantalla, sin
+  duración no se puede, y con lector de pantalla hay «Adelantar 10 s» y «Atrasar 10 s».
+- **Se imanta:** al soltar, la pantalla se coloca en la carátula entera o en los controles
+  centrados (suave; sin animación con «Reducir movimiento»). De las playlists hacia abajo, libre.
+- **Ya no asoma el botón de pausa** en la carátula: título y artista más abajo, calculado con el
+  alto de la pantalla, y el texto dentro del círculo (dos líneas como mucho y «…»).
+- **Volumen:** al 0 % altavoz tachado y − apagado; al máximo, + apagado. Sin número (en el móvil
+  de Jorge iba a tirones): el arco se mueve suave y el icono dice el nivel (silencio, una onda,
+  dos ondas). Con altavoz o auriculares Bluetooth: «Volumen de JBL Flip», y ajusta ese.
+- **La hora** en portadas claras sale algo más oscura, con margen para el sol.
+- **Carátulas animadas quietas** en el reloj: el móvil manda un fotograma que no es el primero ni
+  casi negro; el reloj nunca recibe la animación.
+- **Buscar** abre el teclado del reloj (con escritura a mano y dictado) y enseña las últimas
+  búsquedas, que se guardan solo en el reloj y se pueden borrar.
+- **El nombre de la playlist que suena** ya no se corta: las barras van en la segunda línea.
+- Lo de controlar la tablet u otro Kalena desde el reloj queda para la 1.4.0, como dice la nota.
+
 ### 2.24.2 — El color de debajo de la portada a pantalla completa
 - En la 2.24.1 todas las portadas animadas se fundían en negro por abajo. Rubén grabó cuatro
   canciones en Apple Music y ahí se ve la regla: debajo va **el color del borde de abajo de la
