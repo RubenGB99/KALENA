@@ -95,6 +95,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -462,44 +466,130 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
     // with the picture (no smoothing that would lag behind); only the still colour of a new song
     // blends in gently.
     val settled by androidx.compose.animation.animateColorAsState(still ?: fallback, tween(600), label = "coverEdge")
-    // As Apple Music (Rubén's video of 13-oct): the cover across the whole width at the top, a
-    // little taller than wide (no more zoom than that), its lower part melting into the player's
-    // background, where the title and the controls are.
+    val edge = { live.value ?: settled }
+    // As Apple Music (Rubén's videos of 13-oct): the cover across the whole width at the top, a
+    // little taller than wide (no more zoom than that). Its lower part does not just fade: it
+    // goes out of focus little by little, and its colours (blue on the left, green in the middle,
+    // red on the right…) carry on down the screen, smeared, before melting into the background
+    // where the title and the controls are. Older Androids (no blur) keep the plain fade.
     androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier.fillMaxSize().drawBehind { drawRect(live.value ?: settled) },
+        modifier.fillMaxSize().drawBehind { drawRect(edge()) },
     ) {
         val coverHeight = minOf(maxWidth * FULL_COVER_RATIO, maxHeight * FULL_COVER_SHARE)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(coverHeight)
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(FULL_COVER_FADE_FROM to Color.Black, 1f to Color.Transparent),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                    )
-                },
-        ) {
+        val picture: @Composable (Modifier) -> Unit = { m ->
             com.rubengb.kalena.ui.components.Artwork(
                 song.artwork,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = m,
                 size = com.rubengb.kalena.ui.components.ArtSize.XL,
                 shape = androidx.compose.ui.graphics.RectangleShape,
                 transparentPlaceholder = true,
                 animate = true,
                 onAnimated = { moving = it },
             )
-            // A little shade at the top, under the top bar.
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val sharp = androidx.compose.ui.graphics.rememberGraphicsLayer()
+            val soft = androidx.compose.ui.graphics.rememberGraphicsLayer()
+            val trail = androidx.compose.ui.graphics.rememberGraphicsLayer()
             Box(
-                Modifier.fillMaxSize().background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.3f), 0.18f to Color.Transparent),
-                ),
-            )
+                Modifier
+                    .fillMaxSize()
+                    .drawWithContent { drawMeltingCover(sharp, soft, trail, coverHeight.toPx(), FULL_COVER_BLUR.toPx(), edge()) },
+            ) {
+                picture(Modifier.fillMaxWidth().height(coverHeight))
+            }
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(coverHeight)
+                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(FULL_COVER_FADE_FROM to Color.Black, 1f to Color.Transparent),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                        drawTopShade()
+                    },
+            ) {
+                picture(Modifier.fillMaxSize())
+            }
         }
     }
+}
+
+/**
+ * The cover ([drawContent], [coverPx] tall) sharp at the top and more and more out of focus
+ * towards its lower edge; under it, that blurred lower edge stretched down the screen, softer
+ * still lower down, melting into [background]. Drawn from the one picture on screen (recorded
+ * once, drawn three times), so a moving cover moves in all three at once.
+ */
+private fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.drawMeltingCover(
+    sharp: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    soft: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    trail: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    coverPx: Float,
+    blurPx: Float,
+    background: Color,
+) {
+    val w = size.width
+    if (w <= 0f || coverPx <= 0f) return
+    val coverSize = androidx.compose.ui.unit.IntSize(w.toInt(), coverPx.toInt())
+    val content = this
+    sharp.record(coverSize) { content.drawContent() }
+    // The blurred copy, only where the cover goes out of focus (a soft-edged band at the bottom).
+    soft.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+    soft.renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx, blurPx, androidx.compose.ui.graphics.TileMode.Clamp)
+    soft.record(coverSize) {
+        drawLayer(sharp)
+        drawRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                0f to Color.Transparent,
+                1f to Color.Black,
+                startY = coverPx * FULL_COVER_BLUR_FROM,
+                endY = coverPx * FULL_COVER_BLUR_FULL,
+            ),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
+    val trailPx = coverPx * FULL_COVER_TRAIL
+    val stretch: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+        // The last rows of the blurred cover, pulled down over the whole trail.
+        scale(1f, trailPx / TRAIL_ROWS_PX, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+            translate(top = -(coverPx - TRAIL_ROWS_PX)) { drawLayer(soft) }
+        }
+    }
+    // Lower down, those colours spread sideways too (Apple Music's smear widens as it falls).
+    trail.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+    trail.renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx * 2f, blurPx / 2f, androidx.compose.ui.graphics.TileMode.Clamp)
+    trail.record(androidx.compose.ui.unit.IntSize(w.toInt(), trailPx.toInt().coerceAtLeast(1))) {
+        stretch()
+        drawRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Black),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
+    drawLayer(sharp)
+    drawLayer(soft)
+    translate(top = coverPx) {
+        clipRect(bottom = trailPx) { stretch() }
+        drawLayer(trail)
+        drawRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(0f to background.copy(alpha = 0f), 1f to background, endY = trailPx),
+            size = androidx.compose.ui.geometry.Size(w, trailPx + 1f),
+        )
+    }
+    drawTopShade(coverPx)
+}
+
+/** A little shade at the top of the cover, under the top bar. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(coverPx: Float = size.height) {
+    drawRect(
+        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.3f), 1f to Color.Transparent, endY = coverPx * 0.18f),
+        size = androidx.compose.ui.geometry.Size(size.width, coverPx * 0.18f),
+    )
 }
 
 /** Full-screen cover: at most this many times the width tall, and this share of the screen. */
@@ -508,6 +598,14 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
 private const val FULL_COVER_RATIO = 1.2f
 private const val FULL_COVER_SHARE = 0.62f
 private const val FULL_COVER_FADE_FROM = 0.72f
+// Android 12 and later (Rubén's video of 13-oct, Apple Music): sharp down to 72 % of the cover,
+// fully out of focus at 95 %, then its lower edge carries on for 45 % of the cover's height more.
+private const val FULL_COVER_BLUR_FROM = 0.72f
+private const val FULL_COVER_BLUR_FULL = 0.95f
+private const val FULL_COVER_TRAIL = 0.45f
+private val FULL_COVER_BLUR = 18.dp
+/** How many rows of the blurred lower edge are pulled down into the trail. */
+private const val TRAIL_ROWS_PX = 4f
 
 @Composable
 private fun TopBar(

@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.25.1",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reproductor a pantalla completa (móvil en vertical), como Apple Music: la parte de abajo de la portada ya no se desvanece sin más, se va desenfocando poco a poco y sus colores siguen bajando por la pantalla, difuminados, hasta fundirse con el fondo de los controles. En Android 12 o más nuevo; en los anteriores sigue el fundido de antes"
+        }
+      ]
+    },
+    {
       "version": "2.25.0",
       "date": "2026-10-13",
       "changes": [
