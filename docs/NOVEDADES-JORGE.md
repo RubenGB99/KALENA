@@ -6,7 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.25.0 — Reloj 1.3.0 (tu nota)
+### 2.25.0 — Reloj 1.3.0 (tu nota) y el gesto de pulsar
+- **Pulsar ya no deja la mancha gris cuadrada** de Android (Rubén: «muy antiestéticas»): lo que
+  tocas se hunde un poco y se oscurece levemente, y al soltar vuelve con un rebote suave, como en
+  Apple Music y como ya hacían play, aleatorio y la flecha de atrás. Mientras mantienes el dedo
+  se queda hundido. En toda la app, también tablet y coche; con «Reducir movimiento», solo se
+  oscurece.
 - **Al momento:** lo que cambias en el móvil (canción, pausa, aleatorio, favorito, volumen…) sale
   en el reloj en menos de un segundo. Antes el reloj se enteraba cuando volvía a preguntar; ahora
   el móvil se lo manda en cuanto cambia, con un mensaje directo.

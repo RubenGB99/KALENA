@@ -37,7 +37,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -197,7 +197,7 @@ fun TransportControls(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else IconButton(
+        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(
             onClick = onShuffle,
             modifier = Modifier.pressScale(shuffleSource),
             interactionSource = shuffleSource,
@@ -211,7 +211,7 @@ fun TransportControls(
                     .semantics { contentDescription = if (state.shuffle) "Desactivar aleatorio" else "Activar aleatorio" },
             )
         }
-        IconButton(
+        androidx.compose.material3.IconButton(
             onClick = { prevTaps++; onPrevious() },
             modifier = Modifier.size(skip).pressScale(prevSource),
             interactionSource = prevSource,
@@ -246,7 +246,7 @@ fun TransportControls(
                 CircularProgressIndicator(color = Color.Black.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
             }
         }
-        IconButton(
+        androidx.compose.material3.IconButton(
             onClick = { nextTaps++; onNext() },
             modifier = Modifier.size(skip).pressScale(nextSource),
             enabled = state.hasNext,

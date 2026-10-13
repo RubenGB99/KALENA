@@ -40,7 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.IconButton
+import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,7 +116,7 @@ fun ArtistHero(
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
                 val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                IconButton(
+                androidx.compose.material3.IconButton(
                     onClick = onBack,
                     modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
                     interactionSource = backSource,
@@ -437,7 +437,7 @@ fun HeroRoundButton(label: String, onClick: () -> Unit, content: @Composable () 
             .pressScale(source)
             .glass(CircleShape, strength = 0.8f)
             .clip(CircleShape)
-            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = label, onClick = onClick),
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -452,7 +452,7 @@ fun HeroPlayButton(color: Color = Color.White, onClick: () -> Unit) {
             .pressScale(source)
             .clip(CircleShape)
             .background(color)
-            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir", onClick = onClick),
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClickLabel = "Reproducir", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         // Black on a light colour, white on a dark one.
@@ -669,7 +669,7 @@ private fun LatestCard(
                 .pressScale(source)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.14f))
-                .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = playLabel, onClick = onPlay),
+                .clickable(interactionSource = source, indication = null, role = Role.Button, onClickLabel = playLabel, onClick = onPlay),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = Color.White, modifier = Modifier.size(22.dp))

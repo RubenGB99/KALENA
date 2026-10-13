@@ -199,7 +199,16 @@ fun SonoraTheme(
         LocalVisualPrefs provides visual,
         LocalLightSecondary provides (zuneki && !carMode),
     ) {
-        MaterialTheme(colorScheme = scheme, typography = typography, shapes = KalenaShapes.material, content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography, shapes = KalenaShapes.material) {
+            // Pressing anything sinks it a little instead of Android's grey square (Rubén, 13-oct):
+            // Kalena's own feedback for every tap, and Material's ripple off in its components.
+            @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+            CompositionLocalProvider(
+                androidx.compose.foundation.LocalIndication provides com.rubengb.kalena.ui.components.KalenaPress(visual.reduceMotion),
+                androidx.compose.material3.LocalRippleConfiguration provides null,
+                content = content,
+            )
+        }
     }
 }
 

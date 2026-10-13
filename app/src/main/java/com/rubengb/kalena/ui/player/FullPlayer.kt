@@ -75,9 +75,9 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
+import com.rubengb.kalena.ui.components.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
@@ -523,7 +523,7 @@ private fun TopBar(
         }
         if (onToggleView != null) {
             val toggleSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            IconButton(onClick = onToggleView, modifier = Modifier.pressScale(toggleSource), interactionSource = toggleSource) {
+            androidx.compose.material3.IconButton(onClick = onToggleView, modifier = Modifier.pressScale(toggleSource), interactionSource = toggleSource) {
                 Icon(
                     if (toPanel) Icons.Rounded.ViewSidebar else Icons.Rounded.OpenInFull,
                     contentDescription = if (toPanel) "Ver como panel lateral" else "Ver a pantalla completa",
@@ -788,7 +788,7 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                 }
             }
             val favSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            if (showFavorite) IconButton(
+            if (showFavorite) androidx.compose.material3.IconButton(
                 onClick = { toggleFavorite(song.id, isFavorite) },
                 modifier = Modifier.pressScale(favSource),
                 interactionSource = favSource,

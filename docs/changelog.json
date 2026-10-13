@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "mejora",
+          "text": "Al pulsar o mantener algo, ya no sale la mancha gris cuadrada de Android: lo que tocas se hunde un poco y se oscurece levemente, y al soltar vuelve con un rebote suave, como en Apple Music. En toda la app (móvil, tablet y coche); con «Reducir movimiento», solo se oscurece"
+        },
+        {
+          "type": "mejora",
           "text": "Reloj (Kalena-Reloj 1.3.0, nota de Jorge): lo que cambias en el móvil (canción, pausa, aleatorio, favorito, volumen…) sale en el reloj al momento, en menos de un segundo; el móvil se lo manda en cuanto cambia en vez de esperar a que el reloj pregunte"
         },
         {
