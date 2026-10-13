@@ -1,0 +1,24 @@
+name: Diagnóstico de fotos de artistas (solo lectura)
+
+# Lee el Jellyfin real y escribe solo cifras (proporciones y posición de las caras); no guarda ni sube fotos.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ccr-54c251dd-vq3bpw ]
+    paths: [ e2e/diag_fotos.py, .github/workflows/diag-fotos.yml ]
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q opencv-python-headless==4.10.0.84
+      - name: Fotos de los artistas
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+        run: python3 e2e/diag_fotos.py | tee -a "$GITHUB_STEP_SUMMARY"
