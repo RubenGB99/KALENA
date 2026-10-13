@@ -22,9 +22,14 @@ versión y lo que cambia, sin detalles técnicos.
     pasado el logo; se funde suavemente detrás de los botones.
   - El logo va abajo, justo encima de los botones y sin nada en medio (fuera el «1 álbum», que
     Apple no pone), así queda bajo la cara del artista y no encima (Rubén: tapaba las caras).
-  - **Tablet:** la franja de la foto es algo más alta (2:1 en vez de 16:7) y, al recortarla, se
-    queda con la parte de arriba, donde suelen estar las caras (antes se recortaba por el centro y
-    se cortaban cabezas). El recuadro de la última canción no se estira a todo lo ancho.
+  - La foto se funde en el color de la página con una curva suave, sin una línea donde acaba
+    (Rubén: «se nota mucho el corte de la imagen»).
+  - **Tablet:** la franja de la foto es algo más alta (2:1 en vez de 16:7). Si el artista tiene
+    foto ancha (la de Apple o el fondo de Jellyfin), la llena recortando por arriba, donde están las
+    caras. Si solo tiene la foto cuadrada, que es lo normal en Jellyfin, ya no se amplía hasta
+    llenar el ancho (salía una cabeza enorme y cortada): se ve **entera**, a la altura de la franja,
+    en el centro, y por los lados se funde con una copia desenfocada de la misma foto. El recuadro
+    de la última canción no se estira a todo lo ancho.
   - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
     de los lados, algo más pequeños (48) y un poco más separados.
   - Debajo, un recuadro como el de su «último lanzamiento»: la **última canción añadida** de ese

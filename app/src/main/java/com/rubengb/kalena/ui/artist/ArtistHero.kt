@@ -1,6 +1,13 @@
 package com.rubengb.kalena.ui.artist
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -86,45 +93,10 @@ fun ArtistHero(
                 .fillMaxWidth()
                 .then(if (wide) Modifier.aspectRatio(WIDE_HERO_RATIO).heightIn(max = 560.dp) else Modifier.aspectRatio(1f / HERO_TALL).heightIn(max = 720.dp)),
         ) {
-            // Tablet: the band is much wider than the photo, so it is cropped above and below; the
-            // top is kept (where faces are) instead of the middle, which cut heads (Rubén, 13-oct).
-            val keep = if (wide) androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP) else Alignment.Center
-            val apple = (if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide)
-            if (apple != null) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context).data(apple.url(if (wide) 2000 else 1200)).crossfade(true).build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = keep,
-                    modifier = Modifier.fillMaxSize().background(page),
-                )
-            } else {
-                Artwork(
-                    ref = artist.backdrop.takeIf { wide } ?: artist.artwork ?: artist.backdrop,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    size = ArtSize.XL,
-                    shape = RectangleShape,
-                    placeholderIcon = Icons.Rounded.Person,
-                    monogram = artist.name,
-                    alignment = keep,
-                )
-            }
+            HeroPhoto(artist, look, wide, page)
             // The picture fades into the page: a little shade at the top for the buttons, and the
             // artist's colour at the bottom, where the logo and the page begin.
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.28f),
-                        0.22f to Color.Transparent,
-                        // As Apple Music (Rubén's capture of 13-oct): the photo stays clear down past
-                        // the logo and fades softly behind the buttons into the page.
-                        0.58f to Color.Transparent,
-                        0.8f to page.copy(alpha = 0.55f),
-                        1f to page,
-                    )
-                )
-            )
+            Box(Modifier.fillMaxSize().background(heroFade(page)))
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
@@ -151,6 +123,102 @@ fun ArtistHero(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp), content = actions)
         }
     }
+}
+
+/**
+ * The artist's picture in the header. Móvil: cropped to fill, as Apple Music. Tablet: a wide
+ * picture (Apple's, or Jellyfin's backdrop) is cropped to the band keeping the top; a picture not
+ * much wider than tall (most artists' photos in Jellyfin are square) is shown whole instead, at
+ * the band's height, over a blurred copy of itself filling the sides, so heads are neither huge
+ * nor cut (Rubén, 13-oct).
+ */
+@Composable
+private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Color) {
+    val context = LocalContext.current
+    val apple = if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide
+    val ref = if (wide) artist.backdrop ?: artist.artwork else artist.artwork ?: artist.backdrop
+    // Width / height of the picture; until it loads, what its kind usually is.
+    val expected = if ((apple != null && apple == look?.wide) || (apple == null && ref == artist.backdrop)) WIDE_PICTURE else 1f
+    var shape by remember(apple, ref) { mutableStateOf(expected) }
+    val read: (android.graphics.drawable.Drawable) -> Unit = { d ->
+        if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) shape = d.intrinsicWidth.toFloat() / d.intrinsicHeight
+    }
+    val picture: @Composable (Modifier, Alignment, Boolean) -> Unit = { modifier, alignment, small ->
+        if (apple != null) {
+            AsyncImage(
+                model = ImageRequest.Builder(context).data(apple.url(if (small) 64 else if (wide) 2000 else 1200)).crossfade(true).build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = alignment,
+                onSuccess = { if (!small) read(it.result.drawable) },
+                modifier = modifier.background(page),
+            )
+        } else {
+            Artwork(
+                ref = ref,
+                contentDescription = null,
+                modifier = modifier,
+                size = if (small) ArtSize.SMALL else ArtSize.XL,
+                shape = RectangleShape,
+                placeholderIcon = Icons.Rounded.Person,
+                monogram = artist.name.takeUnless { small },
+                transparentPlaceholder = small,
+                alignment = alignment,
+                onPicture = if (small) null else read,
+            )
+        }
+    }
+    if (!wide || shape >= WIDE_FIT_BELOW) {
+        val keep = if (wide) androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP) else Alignment.Center
+        picture(Modifier.fillMaxSize(), keep, false)
+        return
+    }
+    Box(Modifier.fillMaxSize().background(page)) {
+        // The sides: the same picture, very soft and a little darker.
+        picture(
+            Modifier
+                .fillMaxSize()
+                .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier)
+                .alpha(0.7f),
+            Alignment.Center,
+            true,
+        )
+        // The whole picture, its left and right edges melting into the sides.
+        picture(
+            Modifier
+                .align(Alignment.Center)
+                .fillMaxHeight()
+                .aspectRatio(shape.coerceAtLeast(0.5f))
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.horizontalGradient(0f to Color.Transparent, SIDE_FADE to Color.Black, 1f - SIDE_FADE to Color.Black, 1f to Color.Transparent),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+            Alignment.Center,
+            false,
+        )
+    }
+}
+
+/**
+ * Over the picture: a little shade at the top for the buttons, clear down past the middle and then
+ * the page's colour coming in along a smooth curve (Rubén, 13-oct: no visible edge where the photo
+ * ends). The page colour itself, see-through, rather than transparent black, so no grey band.
+ */
+private fun heroFade(page: Color): Brush {
+    val stops = buildList {
+        add(0f to Color.Black.copy(alpha = 0.28f))
+        add(0.22f to Color.Black.copy(alpha = 0f))
+        add(FADE_FROM to page.copy(alpha = 0f))
+        for (i in 1..FADE_STEPS) {
+            val t = i / FADE_STEPS.toFloat()
+            add(FADE_FROM + (1f - FADE_FROM) * t to page.copy(alpha = t * t * (3f - 2f * t)))
+        }
+    }
+    return Brush.verticalGradient(*stops.toTypedArray())
 }
 
 /** The artist's logo (Apple Music's, else Jellyfin's) or, without one, its name. */
@@ -300,6 +368,21 @@ fun keyTone(hex: String?): Color? {
 
 /** Tablet: the photo's band, twice as wide as tall (16:7 before cut too much of it). */
 private const val WIDE_HERO_RATIO = 2f
+
+/** Tablet: pictures narrower than this (width / height) are shown whole, not cropped to the band. */
+private const val WIDE_FIT_BELOW = 1.5f
+
+/** What a wide picture (Apple's, Jellyfin's backdrop) usually is, until it loads. */
+private const val WIDE_PICTURE = 16f / 9f
+
+/** Tablet, a whole picture: the share of its width melting into the sides at each edge. */
+private const val SIDE_FADE = 0.16f
+
+/** Where the page's colour starts coming in over the picture, from the top (0) to the bottom (1). */
+private const val FADE_FROM = 0.5f
+
+/** Stops of the smooth curve into the page's colour. */
+private const val FADE_STEPS = 10
 
 /** Tablet: where the crop stays, from -1 (the very top) to 1 (the bottom): mostly the top, for faces. */
 private const val WIDE_KEEP_TOP = -0.6f
