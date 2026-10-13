@@ -6,16 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.25.1 — El desenfoque de la portada, como Apple Music
-- **Reproductor a pantalla completa** (móvil en vertical): la portada ya no
-  se desvanece en un color plano: se ve nítida casi hasta abajo (como en Apple Music, sin cortarla
-  antes de tiempo) y solo su borde inferior se desenfoca y sus colores (azul a un lado,
-  verde en medio, rojo al otro…) siguen bajando por la pantalla, difuminados y cada vez más
-  abiertos, vivos durante un buen trecho, hasta fundirse con el fondo de los controles, como en el
-  vídeo de Apple Music de Rubén. Ese fondo es ahora algo más oscuro y con más color (un gris
-  azulado pasa a azul petróleo, como en Apple Music), no un gris apagado.
-  Con las portadas animadas, el desenfoque y la estela se mueven con ellas. En Android 12 o más
-  nuevo; en los anteriores (sin desenfoque) sigue el fundido de antes.
+### 2.25.1 — La portada a pantalla completa, como Apple Music
+- **Reproductor a pantalla completa** (móvil en vertical), copiado de cómo lo hace Apple Music
+  (vídeos de Rubén): la portada ocupa más, en 3:4 como las animadas de Apple (una cuadrada se
+  recorta un poco por los lados), y ya no termina en un fundido a color plano. La imagen sigue
+  por detrás del título y se va desenfocando poco a poco, cada vez más hacia abajo; solo debajo
+  del título se funde con el fondo de los controles, que ahora es algo más oscuro y con más
+  color (un gris azulado pasa a azul petróleo, como en Apple). Igual con portadas fijas y
+  animadas (con las animadas, el desenfoque se mueve con ellas). En Android 12 o más nuevo; en
+  los anteriores (sin desenfoque), un fundido sencillo.
 
 ### 2.25.0 — Reloj 1.3.0 (tu nota) y el gesto de pulsar
 - **Todas las portadas a pantalla completa** en el reproductor del móvil (en vertical), también las
