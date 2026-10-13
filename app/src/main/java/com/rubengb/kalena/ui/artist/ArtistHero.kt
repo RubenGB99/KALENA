@@ -1,6 +1,9 @@
 package com.rubengb.kalena.ui.artist
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
@@ -173,18 +176,36 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
         picture(Modifier.fillMaxSize(), keep, false)
         return
     }
-    Box(Modifier.fillMaxSize().background(page)) {
-        // The sides: the same picture, very soft and a little darker.
-        picture(
+    val source: Any? = apple?.url(EDGE_SOURCE_PX)
+        ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { java.io.File(it) }
+        ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, EDGE_SOURCE_PX, it.type) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(page)
+            // Sides and picture melt together into the page at the bottom of the picture.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Black, WHOLE_SHARE * (1f - BOTTOM_FADE) to Color.Black, WHOLE_SHARE to Color.Transparent),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
+        // The sides: the picture's own outer edges stretched out to the screen's edges and
+        // softened, so it carries on without a visible end (Rubén, 13-oct: a blurred copy of the
+        // middle showed where the picture was cut).
+        EdgeSides(
+            source,
+            shape.coerceAtLeast(0.5f),
             Modifier
                 .fillMaxSize()
-                .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier)
-                .alpha(0.7f),
-            Alignment.Center,
-            true,
+                .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(24.dp) else Modifier),
         )
-        // The whole picture, its edges melting into the sides. A little shorter than the band and
-        // at its top, so the face stays above the logo and buttons (centred, as on the phone).
+        // The whole picture, its left and right edges melting into the sides. A little shorter
+        // than the band and at its top, so the face stays above the logo and buttons (centred,
+        // as on the phone).
         picture(
             Modifier
                 .align(Alignment.TopCenter)
@@ -197,13 +218,49 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
                         Brush.horizontalGradient(0f to Color.Transparent, SIDE_FADE to Color.Black, 1f - SIDE_FADE to Color.Black, 1f to Color.Transparent),
                         blendMode = BlendMode.DstIn,
                     )
-                    drawRect(
-                        Brush.verticalGradient(0f to Color.Black, 1f - BOTTOM_FADE to Color.Black, 1f to Color.Transparent),
-                        blendMode = BlendMode.DstIn,
-                    )
                 },
             Alignment.Center,
             false,
+        )
+    }
+}
+
+/**
+ * Tablet, a whole picture ([shape]: its width / height, drawn centred at the top and
+ * [WHOLE_SHARE] of the height): left and right of it, its own outermost columns stretched out to
+ * the edges of the screen.
+ */
+@Composable
+private fun EdgeSides(source: Any?, shape: Float, modifier: Modifier) {
+    val context = LocalContext.current
+    val bitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, source) {
+        if (source == null) return@produceState
+        val request = ImageRequest.Builder(context).data(source).size(EDGE_SOURCE_PX).allowHardware(false).build()
+        val result = coil.Coil.imageLoader(context).execute(request) as? coil.request.SuccessResult
+        value = (result?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
+    }
+    val image = bitmap ?: return
+    androidx.compose.foundation.Canvas(modifier) {
+        val h = (size.height * WHOLE_SHARE).toInt().coerceAtLeast(1)
+        val w = h * shape
+        val x0 = (size.width - w) / 2f
+        val x1 = x0 + w
+        // Under the picture's own faded edge too, so nothing shows through there.
+        val overlap = w * SIDE_FADE
+        val edge = (image.width * EDGE_COLUMN).toInt().coerceAtLeast(1)
+        drawImage(
+            image,
+            srcOffset = IntOffset(0, 0),
+            srcSize = IntSize(edge, image.height),
+            dstOffset = IntOffset(0, 0),
+            dstSize = IntSize((x0 + overlap).toInt().coerceAtLeast(1), h),
+        )
+        drawImage(
+            image,
+            srcOffset = IntOffset(image.width - edge, 0),
+            srcSize = IntSize(edge, image.height),
+            dstOffset = IntOffset((x1 - overlap).toInt(), 0),
+            dstSize = IntSize((size.width - x1 + overlap).toInt().coerceAtLeast(1), h),
         )
     }
 }
@@ -386,8 +443,14 @@ private const val SIDE_FADE = 0.16f
 /** Tablet, a whole picture: its height, as a share of the band's (the rest is for the logo). */
 private const val WHOLE_SHARE = 0.82f
 
-/** Tablet, a whole picture: the share of its height melting into the band at the bottom. */
-private const val BOTTOM_FADE = 0.25f
+/** Tablet, a whole picture: the share of its height melting into the page at the bottom. */
+private const val BOTTOM_FADE = 0.4f
+
+/** Tablet, a whole picture: the size it is read at for its stretched edges. */
+private const val EDGE_SOURCE_PX = 200
+
+/** Tablet, a whole picture: the share of its width, at each side, stretched out to the screen's edges. */
+private const val EDGE_COLUMN = 0.03f
 
 /** Where the page's colour starts coming in over the picture, from the top (0) to the bottom (1). */
 private const val FADE_FROM = 0.5f

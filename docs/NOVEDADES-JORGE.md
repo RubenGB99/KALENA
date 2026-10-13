@@ -28,7 +28,9 @@ versión y lo que cambia, sin detalles técnicos.
     foto ancha (la de Apple o el fondo de Jellyfin), la llena recortando por arriba, donde están las
     caras. Si solo tiene la foto cuadrada, que es lo normal en Jellyfin, ya no se amplía hasta
     llenar el ancho (salía una cabeza enorme y cortada): se ve **entera**, a la altura de la franja,
-    en el centro, y por los lados se funde con una copia desenfocada de la misma foto. Ocupa un
+    en el centro, y a los lados sigue con sus propios bordes, alargados hasta el borde de la
+    pantalla y suavizados, así no se nota dónde acaba la foto (con una copia desenfocada del
+    centro se notaba el corte, Rubén con la foto de Karol G). Ocupa un
     poco menos que la franja y va arriba, así la cara queda por encima del logo y los botones, que
     siguen centrados como en el móvil (Rubén los quiere en el centro). 
   - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
