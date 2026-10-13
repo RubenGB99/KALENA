@@ -1,7 +1,9 @@
 package com.rubengb.kalena.artwork
 
 import com.rubengb.kalena.data.artwork.AnimatedCovers
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,5 +31,18 @@ class AnimatedCoversTest {
         assertFalse(AnimatedCovers.isAnimated(webp("VP8 ", 0x00))) // simple WebP
         assertFalse(AnimatedCovers.isAnimated(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()) + ByteArray(29))) // JPEG
         assertFalse(AnimatedCovers.isAnimated(ByteArray(0)))
+    }
+
+    @Test
+    fun sizesAreReadFromTheFirstBytes() {
+        // VP8X: canvas width and height minus one, 24 bits each, little-endian.
+        val tall = webp("VP8X", 0x02).also {
+            it[24] = (719 and 0xFF).toByte(); it[25] = (719 shr 8).toByte(); it[26] = 0
+            it[27] = (959 and 0xFF).toByte(); it[28] = (959 shr 8).toByte(); it[29] = 0
+        }
+        assertEquals(720 to 960, AnimatedCovers.sizeOf(tall))
+        val gif = "GIF89a".toByteArray() + byteArrayOf(0x20, 0x03, 0x58, 0x02) + ByteArray(22)
+        assertEquals(800 to 600, AnimatedCovers.sizeOf(gif))
+        assertNull(AnimatedCovers.sizeOf(webp("VP8 ", 0x00)))
     }
 }

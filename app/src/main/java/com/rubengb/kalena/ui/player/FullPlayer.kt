@@ -237,20 +237,22 @@ fun FullPlayer(
             LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
         }
         val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
-        // Móvil: the cover fills the whole player behind the controls (as in Apple Music, Rubén's
-        // video of 12-oct); its square stays as an invisible place to tap and swipe. First only the
-        // animated ones; since 2.25.0 the still ones too (Rubén, 13-oct), except with the vinyl
-        // (a turning record is its own look) or with no cover at all.
+        // Móvil: a moving cover fills the whole player behind the controls (as in Apple Music,
+        // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe. A
+        // still cover keeps the usual player, as before 2.25.0 (Rubén, 13-oct, night).
         val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
             android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        // Asked always (not only with the panel closed): asked only then, the answer was forgotten
-        // with the lyrics open and the small cover flashed back for a moment on closing them.
-        val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
         // Only in Móvil (Jorge's spec of 13-oct: Tablet and Coche keep their own players).
         val phoneMode = look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
             com.rubengb.kalena.data.settings.ScreenMode.MOBILE
-        val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null &&
-            (moving || look.artworkMotion != ArtworkMotion.SPIN)
+        // The album's vertical animated cover (a tall «Fondo» in Jellyfin), if it has one, goes
+        // there instead of the square one (Rubén, 13-oct).
+        val tall = if (phoneMode && !wide && portrait) com.rubengb.kalena.ui.components.rememberTallCover(song.albumId) else null
+        val tallMoving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(tall) != null
+        // Asked always (not only with the panel closed): asked only then, the answer was forgotten
+        // with the lyrics open and the small cover flashed back for a moment on closing them.
+        val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
+        val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null && (moving || tallMoving)
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
@@ -260,7 +262,8 @@ fun FullPlayer(
             // Under it, the colour of the cover's own lower edge, continuing it downwards (Apple
             // Music: blue under a blue floor, near black under dark grass, pink under pink).
             FullScreenCover(
-                song,
+                if (tallMoving) tall!! else song.artwork!!,
+                tall = tallMoving,
                 fallback = colors.dark,
                 modifier = Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
             )
@@ -485,15 +488,16 @@ fun FullPlayer(
  * 2. The cover, sharp and with its own colours, across the whole width at the top (zoomed only
  *    enough to reach half the screen), fading out over its lower part with a wide, soft
  *    transparency gradient into the ambient background: no band, cut or edge.
- * No card or panel. On a new song (or a moving cover's next frame) the ambient background and its
+ * With the album's vertical cover ([tall]) it is that one, across the whole width, fading as in
+ * Apple Music's screens. No card or panel. On a new song (or a moving cover's next frame) the ambient background and its
  * darkening fade from the old to the new; the work is done on a tiny copy, kept per cover.
  */
 @Composable
-private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Modifier) {
-    var moving by remember(song.id) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
-    val movingUrl = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork)
+private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tall: Boolean, fallback: Color, modifier: Modifier = Modifier) {
+    var moving by remember(ref) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
+    val movingUrl = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(ref)
     val backdrop by com.rubengb.kalena.ui.theme.rememberCoverBackdrop(
-        song.artwork,
+        ref,
         animatedUrl = movingUrl,
         startedWith = moving,
         stillOnly = Sonora.visual.reduceMotion,
@@ -540,8 +544,13 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
                 .drawWithContent {
                     drawContent()
                     val end = coverHeight.toPx()
+                    // A vertical cover fades as Apple Music's (measured on its screens): whole down
+                    // to half the screen, gone by three quarters or by its own bottom edge (Apple's
+                    // own are 3:4, which on a phone end at about 62 %), into the blurred background.
+                    val to = if (tall) minOf(end, size.height * TALL_FADE_TO) else end
+                    val from = if (tall) minOf(size.height * TALL_SHARP_TO, to - size.height * TALL_FADE_MIN).coerceAtLeast(0f) else end * FADE_FROM
                     drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black, Color.Transparent), startY = end * FADE_FROM, endY = end),
+                        androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black, Color.Transparent), startY = from, endY = to),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
                     drawTopShade(size.height)
@@ -549,7 +558,7 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
             contentAlignment = Alignment.TopCenter,
         ) {
             com.rubengb.kalena.ui.components.Artwork(
-                song.artwork,
+                ref,
                 contentDescription = null,
                 modifier = Modifier.wrapContentWidth(unbounded = true).requiredSize(coverWidth, coverHeight),
                 size = com.rubengb.kalena.ui.components.ArtSize.XL,
@@ -580,6 +589,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(h: Flo
 private const val SHARP_MIN = 0.5f
 /** The sharp cover is whole down to this share of its height, then fades out to its bottom edge. */
 private const val FADE_FROM = 0.55f
+/** A vertical cover: whole down to this share of the screen, gone by [TALL_FADE_TO] (or its own bottom edge). */
+private const val TALL_SHARP_TO = 0.5f
+private const val TALL_FADE_TO = 0.75f
+/** The shortest fade of a vertical cover (one ending soon after the middle starts fading a bit earlier). */
+private const val TALL_FADE_MIN = 0.12f
 /** Where the title starts: on the ambient background, at 60 % of the screen. */
 private const val TITLE_AT = 0.60f
 /** The least room above and below the controls before the title goes up, and by how much at a time. */

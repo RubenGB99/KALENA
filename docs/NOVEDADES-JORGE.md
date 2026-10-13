@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.27.0 — Sonando: portada vertical como Apple Music (lo pedido por Rubén)
+- **Portadas animadas verticales:** en Jellyfin, el álbum guarda la portada cuadrada como
+  «Primaria» (la de toda la app) y la vertical animada como «Fondo» (WebP animado o GIF; los vídeos
+  se convierten antes). Si el álbum la tiene, Sonando en Móvil la usa a pantalla completa como Apple
+  Music: a todo el ancho sin recortar, nítida hasta la mitad de la pantalla y fundida en el fondo
+  difuminado hacia las tres cuartas partes (o en su borde de abajo si llega antes). Un «Fondo»
+  horizontal o fijo no cuenta. Las animadas cuadradas siguen como estaban.
+- **Portadas fijas:** vuelven a como estaban antes de la 2.25.0: el reproductor de siempre, con la
+  carátula, la vista previa de la letra y el fondo de los ajustes. A pantalla completa, solo las animadas.
+- Solo Móvil; Tablet y Coche sin cambios.
+
 ### 2.26.1 — Sonando en dos capas (tu nota con Samsung Music)
 - **Exactamente las dos capas que pides, nada más:**
   1. **La carátula**, nítida y con sus colores, a todo el ancho arriba (ampliada solo lo justo para

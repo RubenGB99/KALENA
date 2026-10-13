@@ -19,6 +19,8 @@ import java.util.concurrent.ConcurrentHashMap
 class AnimatedCovers(private val client: OkHttpClient) {
 
     private val known = ConcurrentHashMap<String, Boolean>()
+    /** Width and height of the animated ones, read from the same first bytes. */
+    private val sizes = ConcurrentHashMap<String, Pair<Int, Int>>()
 
     /** What is already known about [ref], without asking Jellyfin: its file if animated, else null. */
     fun knownAnimatedUrl(ref: ArtworkRef): String? =
@@ -37,6 +39,7 @@ class AnimatedCovers(private val client: OkHttpClient) {
                     val source = response.body?.source() ?: return@use null
                     source.request(HEADER_BYTES.toLong())
                     val head = source.buffer.snapshot().toByteArray().copyOf(HEADER_BYTES)
+                    if (isAnimated(head)) sizeOf(head)?.let { sizes[key] = it }
                     isAnimated(head)
                 }
             } catch (e: CancellationException) {
@@ -47,6 +50,12 @@ class AnimatedCovers(private val client: OkHttpClient) {
         } ?: return null
         known[key] = animated
         return if (animated) url else null
+    }
+
+    /** Width and height of [ref] if it is an animated file, null otherwise (or if unknown). */
+    suspend fun animatedSize(ref: ArtworkRef): Pair<Int, Int>? {
+        animatedUrl(ref) ?: return null
+        return sizes["${ref.itemId}:${ref.tag}:${ref.type}"]
     }
 
     companion object {
@@ -60,6 +69,17 @@ class AnimatedCovers(private val client: OkHttpClient) {
             fun text(at: Int, value: String) = head.size >= at + value.length && value.indices.all { head[at + it] == value[it].code.toByte() }
             if (text(0, "GIF8")) return true
             return text(0, "RIFF") && text(8, "WEBP") && text(12, "VP8X") && head.size > 20 && (head[20].toInt() and 0x02) != 0
+        }
+
+        /** Width and height of a GIF or of a WebP with a VP8X chunk, from its first bytes; null otherwise. */
+        fun sizeOf(head: ByteArray): Pair<Int, Int>? {
+            fun u(at: Int) = head[at].toInt() and 0xFF
+            fun text(at: Int, value: String) = head.size >= at + value.length && value.indices.all { head[at + it] == value[it].code.toByte() }
+            if (text(0, "GIF8") && head.size >= 10) return (u(6) or (u(7) shl 8)) to (u(8) or (u(9) shl 8))
+            if (text(0, "RIFF") && text(8, "WEBP") && text(12, "VP8X") && head.size >= 30) {
+                return (1 + (u(24) or (u(25) shl 8) or (u(26) shl 16))) to (1 + (u(27) or (u(28) shl 8) or (u(29) shl 16)))
+            }
+            return null
         }
     }
 }
