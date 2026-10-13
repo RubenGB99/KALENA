@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui
 
+import androidx.compose.ui.graphics.Color
+import com.rubengb.kalena.ui.artist.EdgeColours
+import com.rubengb.kalena.ui.artist.belowRow
 import com.rubengb.kalena.ui.artist.bottomColours
 import com.rubengb.kalena.ui.artist.edgeColours
 import org.junit.Assert.assertEquals
@@ -62,5 +65,19 @@ class EdgeColoursTest {
         assertEquals(1f, below[180].blue, 0.01f)
         // Smoothed across the middle, no jump.
         assertEquals(0.5f, below[100].red, 0.06f)
+    }
+
+    @Test
+    fun underThePictureTheColourChangesGraduallyNotInAStep() {
+        // Sides white, the picture's bottom black: under the picture's edges the colour must go
+        // from one to the other over several pieces, never jump.
+        val edges = EdgeColours(List(10) { Color.White }, List(10) { Color.White }, List(50) { Color.Black })
+        val row = belowRow(edges, x0 = 400f, w = 200f, width = 1000f, segments = 100)
+        assertEquals(100, row.size)
+        assertEquals(1f, row[5].red, 0.02f)
+        // Softened widely: the middle stays clearly dark, with a little of the sides in it.
+        assert(row[50].red < 0.15f) { "middle ${row[50].red}" }
+        val biggestStep = row.zipWithNext { a, b -> kotlin.math.abs(a.red - b.red) }.maxOrNull()!!
+        assert(biggestStep < 0.1f) { "step $biggestStep" }
     }
 }

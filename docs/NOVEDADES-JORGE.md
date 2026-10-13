@@ -21,7 +21,11 @@ versión y lo que cambia, sin detalles técnicos.
   - La cabecera llega más abajo (1,24 veces más alta que ancha, como en Apple). La foto del
     artista se ve **entera, sin zoom**, a todo el ancho arriba (antes se ampliaba para llenar ese
     espacio y se perdían los lados); debajo sigue, columna a columna, el color de su propio borde
-    de abajo, en el que se funde, y después el color de la página. Así con todos los artistas,
+    de abajo, en el que se funde. Por abajo la foto se oscurece **con sus propios colores**, como una
+    sombra (un azul claro pasa a azul oscuro), y solo al final toma el color de la página: antes
+    pasaba directamente al color de la página y se veía una franja gris (Rubén: «que el corte hacia
+    abajo se vea natural»). En la tablet, debajo de la foto siguen los colores de su borde de abajo,
+    suavizados a lo ancho, y se funden igual. Así con todos los artistas,
     los de ahora y los que se añadan (si una foto es más alta que ese espacio, lo llena).
   - El logo va abajo, justo encima de los botones y sin nada en medio (fuera el «1 álbum», que
     Apple no pone), así queda bajo la cara del artista y no encima (Rubén: tapaba las caras).

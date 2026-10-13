@@ -1,6 +1,9 @@
 package com.rubengb.kalena.ui.artist
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.isSupported
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -93,12 +96,14 @@ fun ArtistHero(
         Box(
             Modifier
                 .fillMaxWidth()
-                .then(if (wide) Modifier.aspectRatio(WIDE_HERO_RATIO).heightIn(max = 560.dp) else Modifier.aspectRatio(1f / HERO_TALL).heightIn(max = 720.dp)),
+                .then(if (wide) Modifier.aspectRatio(WIDE_HERO_RATIO).heightIn(max = 560.dp) else Modifier.aspectRatio(1f / HERO_TALL).heightIn(max = 720.dp))
+                // Its own layer, so the fade's colour blending mixes with the picture only.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
         ) {
             HeroPhoto(artist, look, wide, page)
             // The picture fades into the page: a little shade at the top for the buttons, and the
             // artist's colour at the bottom, where the logo and the page begin.
-            Box(Modifier.fillMaxSize().background(heroFade(page)))
+            androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().drawBehind { drawHeroFade(page) })
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
@@ -204,25 +209,12 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
         picture(Modifier.fillMaxSize(), androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP), false)
         return
     }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(page)
-            // Sides and picture melt together into the page at the bottom of the picture.
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                drawRect(
-                    Brush.verticalGradient(0f to Color.Black, WHOLE_SHARE * (1f - BOTTOM_FADE) to Color.Black, WHOLE_SHARE to Color.Transparent),
-                    blendMode = BlendMode.DstIn,
-                )
-            },
-    ) {
+    Box(Modifier.fillMaxSize().background(page)) {
         // The sides: row by row, the colour of the picture's own outer edge, so its border melts
         // into exactly its own colour and nothing shows where it ends (Rubén, 13-oct: a blurred
         // copy, or the edge stretched, still showed the cut).
         EdgeSides(source, shape.coerceAtLeast(0.5f), Modifier.fillMaxSize())
-        // The whole picture, its left and right edges melting into the sides. A little shorter
+        // The whole picture, its left, right and bottom edges melting into its edge colours. A little shorter
         // than the band and at its top, so the face stays above the logo and buttons (centred,
         // as on the phone).
         picture(
@@ -237,6 +229,7 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
                         Brush.horizontalGradient(*edgeFadeStops(bottomOnly = false)),
                         blendMode = BlendMode.DstIn,
                     )
+                    drawRect(Brush.verticalGradient(*edgeFadeStops(bottomOnly = true)), blendMode = BlendMode.DstIn)
                 },
             Alignment.Center,
             false,
@@ -247,26 +240,71 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
 /**
  * Tablet, a whole picture ([shape]: its width / height, drawn centred at the top and
  * [WHOLE_SHARE] of the height): left and right of it, each row in the colour of that row of the
- * picture's outer edge (its outermost [EDGE_COLUMN], smoothed up and down), out to the screen's edges.
+ * picture's outer edge, out to the screen's edges; and below it, across the whole width, the
+ * colours of its bottom edge (and of the sides' last rows), softened widely so nothing under it
+ * shows an edge, down to the bottom.
  */
 @Composable
 private fun EdgeSides(source: Any?, shape: Float, modifier: Modifier) {
     val edges = rememberEdgePixels(source) { pixels, w, h -> edgeColours(pixels, w, h) } ?: return
-    androidx.compose.foundation.Canvas(modifier) {
-        val h = size.height * WHOLE_SHARE
-        val w = h * shape
-        val x0 = (size.width - w) / 2f
-        val x1 = x0 + w
-        // Under the picture's own faded border too, so nothing shows through there.
-        val overlap = w * EDGE_FADE
-        val rows = edges.left.size
-        val step = h / rows
-        for (i in 0 until rows) {
-            val top = i * step
-            // A hair taller than the row, so no line shows between rows.
-            drawRect(edges.left[i], topLeft = Offset(0f, top), size = Size(x0 + overlap, step + 1f))
-            drawRect(edges.right[i], topLeft = Offset(x1 - overlap, top), size = Size(size.width - x1 + overlap, step + 1f))
+    androidx.compose.foundation.layout.Spacer(
+        modifier.drawWithCache {
+            val h = size.height * WHOLE_SHARE
+            val w = h * shape
+            val x0 = (size.width - w) / 2f
+            val x1 = x0 + w
+            // Under the picture's own faded borders too, so nothing shows through there.
+            val overlap = w * EDGE_FADE
+            val rows = edges.left.size
+            val step = h / rows
+            val below = belowRow(edges, x0, w, size.width, BELOW_SEGMENTS)
+            val belowTop = h - h * EDGE_FADE
+            val segment = size.width / below.size
+            onDrawBehind {
+                for (i in 0 until rows) {
+                    val top = i * step
+                    // A hair taller than the row, so no line shows between rows.
+                    drawRect(edges.left[i], topLeft = Offset(0f, top), size = Size(x0 + overlap, step + 1f))
+                    drawRect(edges.right[i], topLeft = Offset(x1 - overlap, top), size = Size(size.width - x1 + overlap, step + 1f))
+                }
+                for (i in below.indices) {
+                    drawRect(below[i], topLeft = Offset(i * segment, belowTop), size = Size(segment + 1f, size.height - belowTop))
+                }
+            }
+        },
+    )
+}
+
+/**
+ * The colours under a whole picture on the tablet, in [segments] across [width]: the picture's
+ * bottom edge under it ([x0], [w] wide) and the sides' last rows either side, each averaged with
+ * its surroundings (a bell [BELOW_SOFTEN] of the width wide) so the part under the picture has no edges.
+ */
+internal fun belowRow(edges: EdgeColours, x0: Float, w: Float, width: Float, segments: Int): List<Color> {
+    fun base(x: Float): Color = when {
+        x < x0 -> edges.left.last()
+        x > x0 + w -> edges.right.last()
+        else -> edges.bottom[((x - x0) / w * edges.bottom.size).toInt().coerceIn(0, edges.bottom.size - 1)]
+    }
+    val samples = segments * 4
+    val raw = List(samples) { i -> base((i + 0.5f) * width / samples) }
+    val sigma = BELOW_SOFTEN * samples
+    val reach = (sigma * 3).toInt()
+    return List(segments) { k ->
+        val centre = k * 4 + 2
+        var r = 0f
+        var g = 0f
+        var b = 0f
+        var total = 0f
+        for (j in (centre - reach)..(centre + reach)) {
+            val c = raw[j.coerceIn(0, samples - 1)]
+            val weight = kotlin.math.exp(-0.5f * ((j - centre) / sigma).let { it * it })
+            r += c.red * weight
+            g += c.green * weight
+            b += c.blue * weight
+            total += weight
         }
+        Color(r / total, g / total, b / total)
     }
 }
 
@@ -305,8 +343,8 @@ private fun <T> rememberEdgePixels(source: Any?, read: (IntArray, Int, Int) -> T
     return value
 }
 
-/** Per row of a picture, the colour of its left and right outer edge. */
-internal class EdgeColours(val left: List<Color>, val right: List<Color>)
+/** Per row of a picture, the colour of its left and right outer edge; per column, of its bottom edge. */
+internal class EdgeColours(val left: List<Color>, val right: List<Color>, val bottom: List<Color>)
 
 /**
  * The colour of a picture's outermost [EDGE_COLUMN] on each side ([pixels]: ARGB, row after row),
@@ -316,7 +354,7 @@ internal class EdgeColours(val left: List<Color>, val right: List<Color>)
 internal fun edgeColours(pixels: IntArray, width: Int, height: Int): EdgeColours {
     val band = (width * EDGE_COLUMN).toInt().coerceAtLeast(1)
     fun side(from: Int) = smoothed(List(height) { y -> average(pixels, width, from until from + band, y..y) })
-    return EdgeColours(side(0), side(width - band))
+    return EdgeColours(side(0), side(width - band), bottomColours(pixels, width, height))
 }
 
 /**
@@ -376,22 +414,29 @@ private fun edgeFadeStops(bottomOnly: Boolean): Array<Pair<Float, Color>> {
 }
 
 /**
- * Over the picture: a little shade at the top for the buttons, clear down past the middle and then
- * the page's colour coming in along a smooth curve (Rubén, 13-oct: no visible edge where the photo
- * ends). The page colour itself, see-through, rather than transparent black, so no grey band.
+ * Over the picture: a little shade at the top for the buttons, clear down past the middle, and then
+ * a natural fall into the page (Rubén, 13-oct: «que el corte hacia abajo se vea natural»). First the
+ * picture keeps its own colours but goes down to the page's brightness, like a shadow (a light
+ * blue photo becomes a deep blue, not grey); only near the end does it take the page's colour.
+ * Fading straight into the page's colour crossed greys and showed a band. Where the phone cannot
+ * blend by brightness (before Android 10), the page colour along a smooth curve.
  */
-private fun heroFade(page: Color): Brush {
-    val stops = buildList {
-        add(0f to Color.Black.copy(alpha = 0.28f))
-        add(0.22f to Color.Black.copy(alpha = 0f))
-        add(FADE_FROM to page.copy(alpha = 0f))
-        for (i in 1..FADE_STEPS) {
-            val t = i / FADE_STEPS.toFloat()
-            add(FADE_FROM + (1f - FADE_FROM) * t to page.copy(alpha = t * t * (3f - 2f * t)))
-        }
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHeroFade(page: Color) {
+    drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.28f), 0.22f to Color.Black.copy(alpha = 0f)))
+    if (BlendMode.Luminosity.isSupported()) {
+        drawRect(Brush.verticalGradient(*smoothFrom(SHADOW_FROM, page)), blendMode = BlendMode.Luminosity)
+        drawRect(Brush.verticalGradient(*smoothFrom(TINT_FROM, page)))
+    } else {
+        drawRect(Brush.verticalGradient(*smoothFrom(FADE_FROM, page)))
     }
-    return Brush.verticalGradient(*stops.toTypedArray())
 }
+
+/** [colour] coming in from [from] (0 the top, 1 the bottom) to full at the bottom, along a smoothstep. */
+private fun smoothFrom(from: Float, colour: Color): Array<Pair<Float, Color>> =
+    (listOf(0f to colour.copy(alpha = 0f)) + List(FADE_STEPS + 1) { i ->
+        val t = i / FADE_STEPS.toFloat()
+        from + (1f - from) * t to colour.copy(alpha = t * t * (3f - 2f * t))
+    }).toTypedArray()
 
 /** The artist's logo (Apple Music's, else Jellyfin's) or, without one, its name. */
 @Composable
@@ -553,9 +598,6 @@ private const val EDGE_FADE = 0.08f
 /** Tablet, a whole picture: its height, as a share of the band's (the rest is for the logo). */
 private const val WHOLE_SHARE = 0.82f
 
-/** Tablet, a whole picture: the share of its height melting into the page at the bottom. */
-private const val BOTTOM_FADE = 0.4f
-
 /** A whole picture: the size it is read at for its edge colours. */
 private const val EDGE_SOURCE_PX = 200
 
@@ -565,8 +607,20 @@ private const val EDGE_COLUMN = 0.03f
 /** A whole picture: neighbouring rows (or columns) averaged into each edge colour (of 200). */
 private const val EDGE_SMOOTH = 10
 
-/** Where the page's colour starts coming in over the picture, from the top (0) to the bottom (1). */
+/** Where the page's colour starts coming in over the picture, from the top (0) to the bottom (1), when it cannot blend by brightness. */
 private const val FADE_FROM = 0.5f
+
+/** Where the picture starts going down to the page's brightness, keeping its colours. */
+private const val SHADOW_FROM = 0.4f
+
+/** Where the page's own colour starts coming in, after the picture is already at its brightness. */
+private const val TINT_FROM = 0.75f
+
+/** Tablet, a whole picture: pieces the colour under it is drawn in, across the width. */
+private const val BELOW_SEGMENTS = 96
+
+/** Tablet, a whole picture: how widely the colour under it is softened (a share of the width). */
+private const val BELOW_SOFTEN = 0.06f
 
 /** Stops of the smooth curve into the page's colour. */
 private const val FADE_STEPS = 10
