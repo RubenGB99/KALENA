@@ -133,15 +133,15 @@ fun ArtistHero(
             Spacer(Modifier.weight(1f))
             topActions()
         }
-        // The logo in the middle and, under it, shuffle, play and the heart (as Apple Music, 13-oct).
+        // The logo and, right under it, shuffle, play and the heart (as Apple Music, 13-oct). Low in
+        // the photo, just over the buttons and with nothing between them, so it sits under the
+        // artist's face instead of over it (Rubén: the logo over faces looked ugly). The album
+        // count is no longer shown here (Apple Music has nothing there either).
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ArtistName(artist, look)
-            if (!meta.isNullOrBlank()) {
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-            }
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp), content = actions)
         }

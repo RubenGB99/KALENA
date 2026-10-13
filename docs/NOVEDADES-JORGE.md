@@ -20,6 +20,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Página de artista como en Apple Music** (captura de Rubén con Anitta):
   - La foto llega más abajo (1,24 veces más alta que ancha, como en Apple) y se queda nítida hasta
     pasado el logo; se funde suavemente detrás de los botones.
+  - El logo va abajo, justo encima de los botones y sin nada en medio (fuera el «1 álbum», que
+    Apple no pone), así queda bajo la cara del artista y no encima (Rubén: tapaba las caras).
   - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
     de los lados, algo más pequeños (48) y un poco más separados.
   - Debajo, un recuadro como el de su «último lanzamiento»: la **última canción añadida** de ese
