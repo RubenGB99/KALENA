@@ -591,20 +591,19 @@ private fun smoothStops(from: Color, to: Color): Array<Pair<Float, Color>> = Arr
 
 /**
  * The background under the cover as Apple Music has it (Rubén's videos of 13-oct): the colour of
- * the cover's lower edge, a little darker and a little more coloured than its plain average
- * (a grey-blue edge gives a deep teal, not a grey).
+ * the cover's lower edge ([com.rubengb.kalena.ui.theme.dominantMix]), kept deep and muted like
+ * Apple's (its El Baifo teal, 63 88 94) so the white text reads on it and the picture shows.
  */
 internal fun appleTone(color: Color): Color {
     val hsl = FloatArray(3)
     androidx.core.graphics.ColorUtils.colorToHSL(color.toArgb(), hsl)
-    hsl[1] = (hsl[1] * BACKGROUND_SATURATE).coerceAtMost(BACKGROUND_MAX_SATURATION).coerceAtLeast(hsl[1])
+    hsl[1] = hsl[1].coerceAtMost(BACKGROUND_MAX_SATURATION)
     hsl[2] = hsl[2].coerceAtMost(BACKGROUND_MAX_LIGHTNESS)
     return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
 }
 
-private const val BACKGROUND_SATURATE = 1.8f
-private const val BACKGROUND_MAX_SATURATION = 0.5f
-private const val BACKGROUND_MAX_LIGHTNESS = 0.32f
+private const val BACKGROUND_MAX_SATURATION = 0.3f
+private const val BACKGROUND_MAX_LIGHTNESS = 0.34f
 
 /** A little shade at the top of the cover, under the top bar. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(coverPx: Float = size.height) {
@@ -626,12 +625,12 @@ private const val FULL_COVER_FADE_FROM = 0.85f
  * the width, where it starts as a share of the cover's height), each one coming in over
  * [FULL_COVER_BLUR_RAMP]. Sharp down to 80 % of the cover, the strongest just past its end.
  */
-private val FULL_COVER_BLURS = listOf(0.0056f to 0.80f, 0.013f to 0.86f, 0.026f to 0.92f, 0.044f to 0.98f)
+private val FULL_COVER_BLURS = listOf(0.0056f to 0.80f, 0.013f to 0.86f, 0.028f to 0.92f, 0.06f to 0.98f)
 private const val FULL_COVER_BLUR_RAMP = 0.07f
 /** How far the picture carries on below the cover (its reflection), as a share of its height. */
-private const val FULL_COVER_REFLECTION = 0.3f
+private const val FULL_COVER_REFLECTION = 0.24f
 /** Where, below the cover, it starts melting into the background (share of the cover's height). */
-private const val FULL_COVER_FADE_START = 0.04f
+private const val FULL_COVER_FADE_START = 0f
 private const val SMOOTH_STEPS = 10
 
 @Composable

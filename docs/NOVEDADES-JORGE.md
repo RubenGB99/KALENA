@@ -11,8 +11,9 @@ versión y lo que cambia, sin detalles técnicos.
   (vídeos de Rubén): la portada ocupa más, en 3:4 como las animadas de Apple (una cuadrada se
   recorta un poco por los lados), y ya no termina en un fundido a color plano. La imagen sigue
   por detrás del título y se va desenfocando poco a poco, cada vez más hacia abajo; solo debajo
-  del título se funde con el fondo de los controles, que ahora es algo más oscuro y con más
-  color (un gris azulado pasa a azul petróleo, como en Apple). Igual con portadas fijas y
+  del título se funde con el fondo de los controles. Ese fondo sale ahora de los colores que
+  más abundan en el borde de abajo de la portada, oscuro y apagado como el de Apple: en El Baifo,
+  el azul del mar y el verde dan azul petróleo, sin que el palo rojo lo ensucie de gris morado. Igual con portadas fijas y
   animadas (con las animadas, el desenfoque se mueve con ellas). En Android 12 o más nuevo; en
   los anteriores (sin desenfoque), un fundido sencillo.
 

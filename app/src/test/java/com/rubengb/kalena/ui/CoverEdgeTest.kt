@@ -25,11 +25,14 @@ class CoverEdgeTest {
     }
 
     @Test
-    fun theFrameAverageSkipsWhatWasNotDrawn() {
-        val blue = (0xFF shl 24) or (21 shl 16) or (52 shl 8) or 100
-        val navy = (0xFF shl 24) or (13 shl 16) or (22 shl 8) or 38
-        val avg = com.rubengb.kalena.ui.theme.averageOpaque(intArrayOf(blue, navy, 0, 0))!!
-        assertEquals(Color(17, 37, 69), avg)
-        assertEquals(null, com.rubengb.kalena.ui.theme.averageOpaque(intArrayOf(0, 0)))
+    fun aThinStripeOfAnotherColourDoesNotMuddyTheEdge() {
+        // El Baifo's lower edge: blue sea, green reeds and a thinner red reed.
+        fun argb(r: Int, g: Int, b: Int) = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        val blue = argb(16, 80, 160)
+        val green = argb(112, 152, 112)
+        val red = argb(232, 16, 32)
+        val pixels = IntArray(4) { blue } + IntArray(3) { green } + IntArray(2) { red } + intArrayOf(0)
+        assertEquals(Color(57, 110, 139), com.rubengb.kalena.ui.theme.dominantMix(pixels))
+        assertEquals(null, com.rubengb.kalena.ui.theme.dominantMix(intArrayOf(0, 0)))
     }
 }

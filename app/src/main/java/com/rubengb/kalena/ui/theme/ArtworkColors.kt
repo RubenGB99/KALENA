@@ -174,20 +174,55 @@ internal fun bottomEdge(bitmap: Bitmap, centreShare: Float): Color {
     val x0 = ((1f - centreShare.coerceIn(0.1f, 1f)) / 2f * w).toInt().coerceIn(0, w - 1)
     val x1 = (w - x0).coerceAtLeast(x0 + 1)
     val y0 = (h * (1f - EDGE_ROWS)).toInt().coerceIn(0, h - 1)
-    var r = 0L
-    var g = 0L
-    var b = 0L
-    var n = 0L
-    for (y in y0 until h) for (x in x0 until x1) {
-        val c = bitmap.getPixel(x, y)
-        r += (c shr 16) and 0xFF
-        g += (c shr 8) and 0xFF
-        b += c and 0xFF
-        n++
-    }
-    if (n == 0L) return Color.Black
-    return readableUnderWhite(Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt()))
+    val pixels = IntArray((x1 - x0) * (h - y0))
+    bitmap.getPixels(pixels, 0, x1 - x0, x0, y0, x1 - x0, h - y0)
+    return readableUnderWhite(dominantMix(pixels) ?: Color.Black)
 }
+
+/**
+ * The colour the eye takes from [pixels] (ARGB; the hidden ones left out): the average of only
+ * the colours that cover a good part of them, so a thin stripe of another colour does not muddy
+ * it (El Baifo's lower edge: blue sea and green reeds give Apple Music's deep teal; with its red
+ * reed averaged in too it turned a dull grey-purple, Rubén 13-oct). Null if none shows.
+ */
+internal fun dominantMix(pixels: IntArray): Color? {
+    // Colours grouped coarsely (4 steps per channel, 64 groups), counted.
+    val count = IntArray(64)
+    val r = LongArray(64)
+    val g = LongArray(64)
+    val b = LongArray(64)
+    var all = 0
+    for (p in pixels) {
+        if ((p ushr 24) < 200) continue
+        val pr = (p shr 16) and 0xFF
+        val pg = (p shr 8) and 0xFF
+        val pb = p and 0xFF
+        val k = (pr shr 6) * 16 + (pg shr 6) * 4 + (pb shr 6)
+        count[k]++
+        r[k] += pr.toLong()
+        g[k] += pg.toLong()
+        b[k] += pb.toLong()
+        all++
+    }
+    if (all == 0) return null
+    val top = count.max()
+    var sr = 0L
+    var sg = 0L
+    var sb = 0L
+    var n = 0L
+    for (k in 0 until 64) {
+        // The biggest group always counts; the others only if they cover enough.
+        if (count[k] == 0 || (count[k] != top && count[k] < all * DOMINANT_SHARE)) continue
+        sr += r[k]
+        sg += g[k]
+        sb += b[k]
+        n += count[k]
+    }
+    return Color((sr / n).toInt(), (sg / n).toInt(), (sb / n).toInt())
+}
+
+/** A colour group counts in [dominantMix] if it covers at least this share of the pixels. */
+private const val DOMINANT_SHARE = 0.25f
 
 /** [color], darkened just enough for white text to read on it (a very light edge, e.g. white). */
 internal fun readableUnderWhite(color: Color): Color {
@@ -247,7 +282,7 @@ fun rememberLiveBottomEdgeColor(url: String?, startedWith: Any?, centreShare: Fl
                 canvas.restore()
                 if (!drawn) return@LaunchedEffect
                 sample.getPixels(pixels, 0, EDGE_SAMPLE_W, 0, 0, EDGE_SAMPLE_W, EDGE_SAMPLE_H)
-                averageOpaque(pixels)?.let { color = readableUnderWhite(it) }
+                dominantMix(pixels)?.let { color = readableUnderWhite(it) }
                 // The next screen frame: the same moment the cover itself is drawn again.
                 androidx.compose.runtime.withFrameNanos { }
             }
@@ -261,22 +296,6 @@ fun rememberLiveBottomEdgeColor(url: String?, startedWith: Any?, centreShare: Fl
 
 /** The size of the copy of a moving cover read for its colour. */
 private const val LIVE_COPY_PX = 64
-
-/** Average colour of the visible [pixels] (ARGB), or null if none could be drawn. */
-internal fun averageOpaque(pixels: IntArray): Color? {
-    var r = 0L
-    var g = 0L
-    var b = 0L
-    var n = 0L
-    for (p in pixels) {
-        if ((p ushr 24) < 200) continue
-        r += (p shr 16) and 0xFF
-        g += (p shr 8) and 0xFF
-        b += p and 0xFF
-        n++
-    }
-    return if (n == 0L) null else Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
-}
 
 private const val EDGE_SAMPLE_W = 24
 private const val EDGE_SAMPLE_H = 4
