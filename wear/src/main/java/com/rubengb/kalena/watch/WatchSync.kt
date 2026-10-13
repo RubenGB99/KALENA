@@ -66,29 +66,6 @@ object LastSong {
     }
 }
 
-/**
- * The covers the watch has shown, kept on the watch by their key (1.5.0, Jorge's note of 13-oct,
- * night): a song that plays again shows its cover at once, also with the phone away.
- */
-object ArtCache {
-    private const val DIR = "art"
-    private const val MAX = 40
-
-    fun read(context: Context, key: String): ByteArray? =
-        runCatching { File(File(context.filesDir, DIR), name(key)).takeIf { it.exists() }?.readBytes() }.getOrNull()?.takeIf { it.isNotEmpty() }
-
-    fun write(context: Context, key: String, bytes: ByteArray) {
-        runCatching {
-            val dir = File(context.filesDir, DIR).apply { mkdirs() }
-            File(dir, name(key)).writeBytes(bytes)
-            dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(MAX)?.forEach { it.delete() }
-        }
-    }
-
-    private fun name(key: String): String =
-        java.security.MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) } + ".jpg"
-}
-
 /** «Reducir movimiento» on the watch: animations off in its accessibility settings. */
 fun reduceMotion(context: Context): Boolean =
     runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }

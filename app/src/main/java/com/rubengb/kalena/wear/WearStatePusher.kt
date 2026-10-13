@@ -2,6 +2,7 @@ package com.rubengb.kalena.wear
 
 import android.content.Context
 import android.media.AudioManager
+import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
 import com.rubengb.kalena.di.AppContainer
 import com.rubengb.kalena.wearlink.WearJson
@@ -82,8 +83,6 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
             try {
                 val ref = WearStates.currentArt(container) ?: return@launch
                 WearStates.stillJpeg(appContext, container, ref, null, WearStates.ART_SIZE)
-                // Its colour is known now: the watch gets it for while the cover arrives.
-                push()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -94,34 +93,25 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
     /** The volume changed on the phone (buttons, or the watch's − and +). */
     fun volumeChanged() = push(SETTLE_MS)
 
-    /** Sends [state] to the watches; once more with the watches looked up again if that failed. */
-    private suspend fun send(state: WearState): Boolean {
+    private suspend fun send(state: WearState): Boolean = try {
         val bytes = WearJson.encodeToString(WearState.serializer(), state).encodeToByteArray()
-        repeat(2) {
-            try {
-                val messages = Wearable.getMessageClient(appContext)
-                watches().forEach { messages.sendMessage(it, WearPaths.STATE_NOW, bytes).await() }
-                return true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                nodes = null
-            }
-        }
-        return false
+        val messages = Wearable.getMessageClient(appContext)
+        watches().forEach { messages.sendMessage(it, WearPaths.STATE_NOW, bytes).await() }
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        nodes = null
+        false
     }
 
-    /**
-     * The watches connected to the phone, looked up again now and then (not for every message).
-     * Every connected one gets the message (only Kalena on it receives it). An empty answer is
-     * never kept: before, a moment without the watch kept it out for a whole minute and it only
-     * learnt of the changes when it next asked, seconds later (Jorge's note of 13-oct, night).
-     */
+    /** The watches with Kalena nearby, looked up again now and then (not for every message). */
     private suspend fun watches(): List<String> {
         val now = System.currentTimeMillis()
         nodes?.takeIf { now - it.first < NODES_FOR_MS }?.let { return it.second }
-        val found = Wearable.getNodeClient(appContext).connectedNodes.await().map { it.id }
-        if (found.isNotEmpty()) nodes = now to found
+        val found = Wearable.getCapabilityClient(appContext)
+            .getCapability(WearPaths.WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await().nodes.map { it.id }
+        nodes = now to found
         return found
     }
 

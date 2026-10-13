@@ -83,14 +83,6 @@ class PhoneLink(context: Context) {
     suspend fun artistPage(id: String, start: Int, limit: Int): WearResponse =
         ask(WearPaths.ARTIST, WearJson.encodeToString(WearPageRequest.serializer(), WearPageRequest(id, start, limit)).encodeToByteArray())
 
-    /** Songs [start]… of an album, in its order, with track and disc numbers (1.5.0). */
-    suspend fun albumPage(id: String, start: Int, limit: Int): WearResponse =
-        ask(WearPaths.ALBUM, WearJson.encodeToString(WearPageRequest.serializer(), WearPageRequest(id, start, limit)).encodeToByteArray())
-
-    /** The phone's queue from the song playing, [start]…, each song once (1.5.0). */
-    suspend fun queuePage(start: Int, limit: Int): WearResponse =
-        ask(WearPaths.QUEUE, WearJson.encodeToString(WearPageRequest.serializer(), WearPageRequest("queue", start, limit)).encodeToByteArray())
-
     /** The cover of a playlist, album, artist or song (JPEG), or nothing. */
     suspend fun cover(kind: String, id: String, size: Int): ByteArray =
         request(WearPaths.COVER, WearJson.encodeToString(WearCoverRequest.serializer(), WearCoverRequest(kind, id, size)).encodeToByteArray())

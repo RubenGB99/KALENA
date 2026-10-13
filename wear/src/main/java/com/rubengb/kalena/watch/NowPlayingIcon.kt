@@ -55,8 +55,7 @@ object NowPlayingIcon {
         )
         val name = title ?: "Kalena"
         val builder = NotificationCompat.Builder(context, CHANNEL)
-            // The new icon, as in the app list (Jorge's note of 13-oct, night), not the old white logo.
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.kalena_logo_white)
             .setContentTitle(name)
             .setContentText(artist)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
@@ -65,7 +64,7 @@ object NowPlayingIcon {
             .setContentIntent(open)
         val status = Status.Builder().addTemplate("#title#").addPart("title", Status.TextPart(name)).build()
         OngoingActivity.Builder(context, ID, builder)
-            .setStaticIcon(R.mipmap.ic_launcher_round)
+            .setStaticIcon(R.drawable.kalena_logo_white)
             .setTouchIntent(open)
             .setStatus(status)
             .build()

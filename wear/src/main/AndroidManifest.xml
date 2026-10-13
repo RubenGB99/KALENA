@@ -19,13 +19,6 @@
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
 
-        <!-- The phone's Kalena notification is not copied to the watch (Jorge's note of 13-oct,
-             night): it brought up the system's media player, which competed with Kalena here for
-             the icon on the watch face. Kalena on the watch has its own controls. -->
-        <meta-data
-            android:name="com.google.android.wearable.notificationBridgeMode"
-            android:value="NO_BRIDGING" />
-
         <activity
             android:name=".WatchActivity"
             android:exported="true"

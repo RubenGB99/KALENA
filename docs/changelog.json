@@ -1,7 +1,7 @@
 {
   "versions": [
     {
-      "version": "2.28.0",
+      "version": "2.27.0",
       "date": "2026-10-13",
       "changes": [
         {
@@ -11,28 +11,6 @@
         {
           "type": "cambio",
           "text": "Sonando (Móvil): las portadas fijas vuelven al reproductor de siempre (carátula, vista previa de la letra y el fondo de tus ajustes); a pantalla completa solo las animadas"
-        }
-      ]
-    },
-    {
-      "version": "2.27.0",
-      "date": "2026-10-13",
-      "changes": [
-        {
-          "type": "arreglo",
-          "text": "Reloj (Kalena-Reloj 1.5.0, nota de Jorge): las canciones ya no salen repetidas en la pantalla de artista ni en las playlists (la primera tanda se pedía dos veces); cada canción una vez por su identificador, también en lo que se manda a reproducir. La pantalla Cola muestra la canción que suena y las siguientes (al tocar una, salta a ella)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Reloj: lo que cambias en el móvil (canción, pausa, aleatorio, favorito…) llega al reloj al momento: el móvil ya no deja de avisar durante un minuto si un instante no encontraba el reloj, y el reloj ya no espera a la carátula para aplicar los cambios"
-        },
-        {
-          "type": "arreglo",
-          "text": "Reloj: el icono de la esfera abre Kalena directamente, sin el selector (el reloj ya no copia la notificación del móvil) y con el icono nuevo; las listas encogen igual a lo ancho y a lo alto, sin deformar letras ni carátulas; carátulas animadas: el primer fotograma (o el primero que no sea casi negro), guardado en el móvil y en el reloj y, mientras llega, el color de la carátula en vez del logo; títulos con caracteres que la fuente no tiene se pasan a letras normales"
-        },
-        {
-          "type": "novedad",
-          "text": "Reloj: al tocar un álbum en Buscar se abre su pantalla (carátula, nombre, artista, Reproducir, Aleatorio y sus canciones con número de pista y separadores de disco)"
         }
       ]
     },

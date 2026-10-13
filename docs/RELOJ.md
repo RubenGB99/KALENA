@@ -5,7 +5,7 @@ la Kalena del móvil por Bluetooth (el canal propio de Wear OS), sin necesitar i
 
 ## Antes de empezar
 
-- **Móvil:** Kalena **2.27.0 o posterior** para la 1.5.0 del reloj (2.26.0 para la 1.4.0, 2.25.0 para la 1.3.0, 2.21.0 para la 1.2.0 y la 1.2.1 2.19.0 para la 1.1.0, 2.18.0 para la 1.0.0), con la sesión iniciada. La del reloj y la del móvil
+- **Móvil:** Kalena **2.26.0 o posterior** para la 1.4.0 del reloj (2.25.0 para la 1.3.0, 2.21.0 para la 1.2.0 y la 1.2.1 2.19.0 para la 1.1.0, 2.18.0 para la 1.0.0), con la sesión iniciada. La del reloj y la del móvil
   tienen que venir de la misma publicación de Kalena (misma firma): si no, no se hablan.
 - **Reloj:** Galaxy Watch 4 o posterior (Wear OS 3 o más), vinculado al móvil.
 - **Ordenador** (Windows, Mac o Linux) con las herramientas de Android, solo para la instalación:
@@ -57,7 +57,7 @@ En el Watch 4 con Wear OS 3 («Depurar por wifi») no hay código: basta con
 ## 3. Instalar Kalena
 
 ```
-adb install -r Kalena-Reloj-1.5.0.apk
+adb install -r Kalena-Reloj-1.4.0.apk
 ```
 
 Debe responder `Success`. Kalena aparece en la lista de apps del reloj con su logo.
