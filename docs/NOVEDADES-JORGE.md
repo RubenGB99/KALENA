@@ -6,21 +6,22 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.26.1 — Fondo ambiental en Sonando (tu nota con Samsung Music)
-- **Las dos técnicas juntas:** la carátula nítida arriba se funde con un degradado amplio (del 45 %
-  al 62 % de la pantalla, sin bandas ni bordes) y, debajo de todo, el **fondo ambiental**: la parte
-  de abajo de la misma carátula, reducida a 6 píxeles de ancho y ampliada a toda la pantalla (manchas
-  suaves de color, sin formas reconocibles, como en la captura), mezclada a medias con el color
-  sólido y oscurecida. Así detrás del título, la barra y
-  los botones están los colores de esa carátula (azul y verde con El Baifo, rosa y violeta con otra),
-  nunca un color liso igual para todos.
-- **Legibilidad:** el oscurecido se calcula para cada carátula: la parte de abajo del fondo nunca
-  queda más clara que el color sólido, que ya da al menos 4,5:1 con el texto blanco. Sin tarjetas
-  ni paneles.
-- **Cambio de canción:** el fondo, el oscurecido y el color pasan de una canción a otra con un
-  fundido suave (600 ms), sin destellos.
-- **Rendimiento:** el fondo sale de la misma copia de 48 px ya desenfocada (guardada en caché por
-  carátula; con las animadas, un fotograma pequeño cada 450 ms), nunca de la imagen grande.
+### 2.26.1 — Sonando en dos capas (tu nota con Samsung Music)
+- **Exactamente las dos capas que pides, nada más:**
+  1. **La carátula**, nítida y con sus colores, a todo el ancho arriba (ampliada solo lo justo para
+     llegar a media pantalla). Desde algo más de la mitad de su alto se desvanece con un degradado
+     de transparencia amplio y suave hasta su borde inferior: sin bandas, cortes ni bordes.
+  2. **El fondo ambiental**: la misma carátula entera, ampliada a toda la pantalla, muy desenfocada
+     (una copia diminuta de 10 píxeles de ancho ampliada con filtrado suave: manchas de color, sin
+     formas) y oscurecida. Debajo del título, la barra y los botones están los colores de esa
+     carátula, nunca un color fijo.
+- **Legibilidad:** el oscurecido se calcula para cada carátula mirando la mancha más clara detrás de
+  los controles, para que el texto blanco pequeño tenga al menos 4,5:1. Siempre algo oscurecido
+  (30 % como mínimo). Sin tarjetas ni paneles.
+- **Quitado** lo que yo había añadido por mi cuenta en la 2.26.0: la capa intermedia con el reflejo
+  desenfocado, el color sólido debajo y la sombra detrás del título.
+- **Cambio de canción:** el fondo y su oscurecido pasan de una a otra con un fundido de 600 ms; con
+  las animadas, un fotograma pequeño cada 450 ms. Todo sobre copias pequeñas guardadas por carátula.
 
 ### 2.26.0 — Tu nota del 13 de octubre (reloj 1.4.0)
 - **Sonando (11), según tu especificación y solo en Móvil.** Tres capas, de abajo arriba:
