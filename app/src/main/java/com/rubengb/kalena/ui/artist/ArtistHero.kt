@@ -183,17 +183,22 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
             Alignment.Center,
             true,
         )
-        // The whole picture, its left and right edges melting into the sides.
+        // The whole picture, its edges melting into the sides. A little shorter than the band and
+        // at its top, so the face stays above the logo and buttons (centred, as on the phone).
         picture(
             Modifier
-                .align(Alignment.Center)
-                .fillMaxHeight()
+                .align(Alignment.TopCenter)
+                .fillMaxHeight(WHOLE_SHARE)
                 .aspectRatio(shape.coerceAtLeast(0.5f))
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
                     drawRect(
                         Brush.horizontalGradient(0f to Color.Transparent, SIDE_FADE to Color.Black, 1f - SIDE_FADE to Color.Black, 1f to Color.Transparent),
+                        blendMode = BlendMode.DstIn,
+                    )
+                    drawRect(
+                        Brush.verticalGradient(0f to Color.Black, 1f - BOTTOM_FADE to Color.Black, 1f to Color.Transparent),
                         blendMode = BlendMode.DstIn,
                     )
                 },
@@ -377,6 +382,12 @@ private const val WIDE_PICTURE = 16f / 9f
 
 /** Tablet, a whole picture: the share of its width melting into the sides at each edge. */
 private const val SIDE_FADE = 0.16f
+
+/** Tablet, a whole picture: its height, as a share of the band's (the rest is for the logo). */
+private const val WHOLE_SHARE = 0.82f
+
+/** Tablet, a whole picture: the share of its height melting into the band at the bottom. */
+private const val BOTTOM_FADE = 0.25f
 
 /** Where the page's colour starts coming in over the picture, from the top (0) to the bottom (1). */
 private const val FADE_FROM = 0.5f
