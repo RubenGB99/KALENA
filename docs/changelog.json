@@ -10,7 +10,7 @@
         },
         {
           "type": "mejora",
-          "text": "Página de artista como en Apple Music: la foto llega más abajo (1,24 veces más alta que ancha) y se funde en el color de la página con una curva suave, sin que se note dónde acaba la foto; el logo va bajo, justo encima de los botones, para que no tape la cara del artista (sin el número de álbumes en medio, como en Apple); el play es blanco con el triángulo negro y los botones de los lados algo más pequeños; y debajo, dos recuadros iguales: a la izquierda la última canción añadida del artista y a la derecha su último álbum añadido (portada, fecha en que se añadió, título, y el álbum o «Álbum · año»), cada uno con un play pequeño; en tablet van uno al lado del otro con el mismo margen a cada lado y entre ellos, y en móvil uno debajo del otro"
+          "text": "Página de artista como en Apple Music: la foto llega más abajo (1,24 veces más alta que ancha) y se funde en el color de la página con una curva suave, sin que se note dónde acaba la foto; el logo va bajo, justo encima de los botones, para que no tape la cara del artista (sin el número de álbumes en medio, como en Apple); el play es blanco con el triángulo negro y los botones de los lados algo más pequeños; y debajo, en tablet, dos recuadros iguales: a la izquierda la última canción añadida del artista y a la derecha su último álbum añadido (portada, fecha en que se añadió, título, y el álbum o «Álbum · año»), cada uno con un play pequeño, uno al lado del otro con el mismo margen a cada lado y entre ellos; en móvil solo el de la canción"
         },
         {
           "type": "arreglo",

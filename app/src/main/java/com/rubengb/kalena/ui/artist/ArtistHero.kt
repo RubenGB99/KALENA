@@ -403,9 +403,9 @@ private const val HERO_TALL = 1.24f
 
 /**
  * The newest of the artist under the buttons, as Apple Music shows its latest release (Rubén's
- * capture of 13-oct): the song added last on the left and the album added last on the right, two
- * equal cards (Rubén, 13-oct). Tablet: side by side. Móvil: one under the other (side by side
- * there would leave each card too narrow for its cover and title). Just one when there is one.
+ * capture of 13-oct). Tablet: the song added last on the left and the album added last on the
+ * right, two equal cards side by side (Rubén, 13-oct; just one when there is one). Móvil: only the
+ * song's card, as before (Rubén: the album's card only on the tablet).
  */
 @Composable
 fun LatestCards(
@@ -432,7 +432,7 @@ fun LatestCards(
             )
         }
     }
-    val albumCard: (@Composable (Modifier) -> Unit)? = album?.let { a ->
+    val albumCard: (@Composable (Modifier) -> Unit)? = album?.takeIf { wide }?.let { a ->
         { m ->
             LatestCard(
                 artwork = a.artwork,
