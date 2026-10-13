@@ -114,16 +114,11 @@ fun ArtistHero(
         // the photo, just over the buttons and with nothing between them, so it sits under the
         // artist's face instead of over it (Rubén: the logo over faces looked ugly). The album
         // count is no longer shown here (Apple Music has nothing there either).
-        // Tablet: the screen is another shape, so they go to the bottom left, beside the photo
-        // (centred, often whole) instead of across the middle of it, as Apple Music on iPad.
         Column(
-            Modifier
-                .align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, bottom = if (wide) 24.dp else 16.dp),
-            horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ArtistName(artist, look, wide)
+            ArtistName(artist, look)
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp), content = actions)
         }
@@ -228,7 +223,7 @@ private fun heroFade(page: Color): Brush {
 
 /** The artist's logo (Apple Music's, else Jellyfin's) or, without one, its name. */
 @Composable
-private fun ArtistName(artist: Artist, look: ArtistLook?, wide: Boolean) {
+private fun ArtistName(artist: Artist, look: ArtistLook?) {
     val context = LocalContext.current
     val logo: String? = artistLogoUrl(artist, look)
     var failed by remember(logo) { mutableStateOf(false) }
@@ -237,12 +232,11 @@ private fun ArtistName(artist: Artist, look: ArtistLook?, wide: Boolean) {
             model = ImageRequest.Builder(context).data(logo).crossfade(true).build(),
             contentDescription = artist.name,
             contentScale = ContentScale.Fit,
-            alignment = if (wide) Alignment.CenterStart else Alignment.Center,
+            alignment = Alignment.Center,
             onError = { failed = true },
             modifier = Modifier
-                // Tablet: no wider than the space left of the photo.
-                .fillMaxWidth(if (wide) 0.3f else 0.78f)
-                .widthIn(max = if (wide) 320.dp else 420.dp)
+                .fillMaxWidth(0.78f)
+                .widthIn(max = 420.dp)
                 .height(72.dp)
                 .semantics { heading(); contentDescription = artist.name },
         )
@@ -256,7 +250,7 @@ private fun ArtistName(artist: Artist, look: ArtistLook?, wide: Boolean) {
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            textAlign = if (wide) TextAlign.Start else TextAlign.Center,
+            textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
     }

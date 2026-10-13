@@ -28,10 +28,8 @@ versión y lo que cambia, sin detalles técnicos.
     foto ancha (la de Apple o el fondo de Jellyfin), la llena recortando por arriba, donde están las
     caras. Si solo tiene la foto cuadrada, que es lo normal en Jellyfin, ya no se amplía hasta
     llenar el ancho (salía una cabeza enorme y cortada): se ve **entera**, a la altura de la franja,
-    en el centro, y por los lados se funde con una copia desenfocada de la misma foto. Como la
-    pantalla tiene otra forma, el logo y los botones no van centrados como en el móvil: van abajo
-    a la izquierda, al lado de la foto y no encima de la cara (como Apple Music en iPad). El
-    recuadro de la última canción no se estira a todo lo ancho.
+    en el centro, y por los lados se funde con una copia desenfocada de la misma foto. El recuadro
+    de la última canción no se estira a todo lo ancho.
   - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
     de los lados, algo más pequeños (48) y un poco más separados.
   - Debajo, un recuadro como el de su «último lanzamiento»: la **última canción añadida** de ese
