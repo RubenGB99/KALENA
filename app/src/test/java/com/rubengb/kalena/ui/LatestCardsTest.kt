@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The date on the artist's «last added» card, written as Apple Music does. */
-class LatestSongCardTest {
+class LatestCardsTest {
     @Test
     fun jellyfinDatesReadAsAppleMusicWritesThem() {
         assertEquals("7 de ago. de 2026", addedLabel("2026-08-07T10:21:03.0000000Z"))

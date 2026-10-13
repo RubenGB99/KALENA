@@ -402,18 +402,83 @@ private const val WIDE_KEEP_TOP = -0.6f
 private const val HERO_TALL = 1.24f
 
 /**
- * The artist's song added last to Jellyfin, as Apple Music shows the latest release under the
- * buttons (Rubén's capture of 13-oct): a rounded glassy card with its cover, the day it was added,
- * its title (two lines at most) and its album, and a small round play instead of Apple's «+».
+ * The newest of the artist under the buttons, as Apple Music shows its latest release (Rubén's
+ * capture of 13-oct): the song added last on the left and the album added last on the right, two
+ * equal cards (Rubén, 13-oct). Tablet: side by side. Móvil: one under the other (side by side
+ * there would leave each card too narrow for its cover and title). Just one when there is one.
  */
 @Composable
-fun LatestSongCard(song: com.rubengb.kalena.domain.model.Song, added: String?, onOpen: () -> Unit, onPlay: () -> Unit) {
+fun LatestCards(
+    song: com.rubengb.kalena.domain.model.Song?,
+    songAdded: String?,
+    album: com.rubengb.kalena.domain.model.Album?,
+    onOpenSong: () -> Unit,
+    onPlaySong: () -> Unit,
+    onOpenAlbum: () -> Unit,
+    onPlayAlbum: () -> Unit,
+) {
+    val wide = LocalLayoutClass.current != LayoutClass.COMPACT
+    val songCard: (@Composable (Modifier) -> Unit)? = song?.let { s ->
+        { m ->
+            LatestCard(
+                artwork = s.artwork,
+                added = songAdded,
+                title = s.title,
+                subtitle = s.album?.takeIf { it.isNotBlank() },
+                playLabel = "Reproducir ${s.title}",
+                onOpen = onOpenSong,
+                onPlay = onPlaySong,
+                modifier = m,
+            )
+        }
+    }
+    val albumCard: (@Composable (Modifier) -> Unit)? = album?.let { a ->
+        { m ->
+            LatestCard(
+                artwork = a.artwork,
+                added = a.dateAdded,
+                title = a.title,
+                subtitle = listOfNotNull("Álbum", a.year?.toString()).joinToString(" · "),
+                playLabel = "Reproducir ${a.title}",
+                onOpen = onOpenAlbum,
+                onPlay = onPlayAlbum,
+                modifier = m,
+            )
+        }
+    }
+    val cards = listOfNotNull(songCard, albumCard)
+    if (cards.isEmpty()) return
+    if (wide) {
+        // The same margin on both sides and between them: symmetric across the screen.
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
+                .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) { cards.forEach { it(Modifier.weight(1f).fillMaxHeight()) } }
+    } else {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { cards.forEach { it(Modifier.fillMaxWidth()) } }
+    }
+}
+
+/** One of [LatestCards]: a rounded glassy card with the cover, the day it was added, the title (two
+ * lines at most) and a line under it, and a small round play where Apple has its «+». */
+@Composable
+private fun LatestCard(
+    artwork: com.rubengb.kalena.domain.model.ArtworkRef?,
+    added: String?,
+    title: String,
+    subtitle: String?,
+    playLabel: String,
+    onOpen: () -> Unit,
+    onPlay: () -> Unit,
+    modifier: Modifier,
+) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
     Row(
-        Modifier
-            // The same margin on both sides, across the whole screen (tablet too, Rubén 13-oct).
-            .padding(horizontal = 20.dp, vertical = 4.dp)
-            .fillMaxWidth()
+        modifier
             .clip(shape)
             .background(Color.White.copy(alpha = 0.08f))
             .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
@@ -422,7 +487,7 @@ fun LatestSongCard(song: com.rubengb.kalena.domain.model.Song, added: String?, o
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(
-            song.artwork,
+            artwork,
             contentDescription = null,
             modifier = Modifier.size(88.dp),
             size = ArtSize.MEDIUM,
@@ -434,13 +499,13 @@ fun LatestSongCard(song: com.rubengb.kalena.domain.model.Song, added: String?, o
                 Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f), maxLines = 1)
             }
             Text(
-                song.title,
+                title,
                 style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium),
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            song.album?.takeIf { it.isNotBlank() }?.let {
+            subtitle?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -452,7 +517,7 @@ fun LatestSongCard(song: com.rubengb.kalena.domain.model.Song, added: String?, o
                 .pressScale(source)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.14f))
-                .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir ${song.title}", onClick = onPlay),
+                .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = playLabel, onClick = onPlay),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = Color.White, modifier = Modifier.size(22.dp))

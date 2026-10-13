@@ -90,6 +90,17 @@ class ArtistViewModel(
         job = viewModelScope.loadInto(_state, job) { library.artist(artistId) }
     }
 
+    /** The small play on the latest album's card: the album from its first song. */
+    fun playAlbum(album: com.rubengb.kalena.domain.model.Album, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = outcome { library.albumSongs(album.id) }) {
+                is Outcome.Success -> if (r.value.isEmpty()) onError("Este álbum no tiene canciones disponibles")
+                else player.play(r.value, 0, PlaybackContext(ContextType.ALBUM, album.id, album.title))
+                is Outcome.Failure -> onError(r.error.message)
+            }
+        }
+    }
+
     /** "Play" on an artist plays the whole available catalogue, in album order or shuffled. */
     fun playCatalogue(shuffle: Boolean, name: String, onError: (String) -> Unit) {
         viewModelScope.launch {
@@ -193,15 +204,20 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
                     }
                 }
-                // The artist's song added last, in a card like Apple Music's latest release
-                // (Rubén, 13-oct): tapping it opens its album, the small play plays it.
-                detail.latest?.let { latest ->
+                // The artist's song and album added last, in cards like Apple Music's latest
+                // release (Rubén, 13-oct): tapping one opens its album, its small play plays it.
+                if (detail.latest != null || detail.latestAlbum != null) {
                     item(key = "latest") {
-                        LatestSongCard(
+                        val latest = detail.latest
+                        val album = detail.latestAlbum
+                        LatestCards(
                             song = latest,
-                            added = detail.latestAdded,
-                            onOpen = { latest.albumId?.let(navigator::openAlbum) ?: navigator.openSong(latest.id) },
-                            onPlay = { container.player.play(listOf(latest), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) },
+                            songAdded = detail.latestAdded,
+                            album = album,
+                            onOpenSong = { latest?.let { s -> s.albumId?.let(navigator::openAlbum) ?: navigator.openSong(s.id) } },
+                            onPlaySong = { latest?.let { s -> container.player.play(listOf(s), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) } },
+                            onOpenAlbum = { album?.let { navigator.openAlbum(it.id) } },
+                            onPlayAlbum = { album?.let { vm.playAlbum(it, messenger::show) } },
                         )
                     }
                 }

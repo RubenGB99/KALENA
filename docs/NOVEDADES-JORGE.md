@@ -30,14 +30,17 @@ versión y lo que cambia, sin detalles técnicos.
     llenar el ancho (salía una cabeza enorme y cortada): se ve **entera**, a la altura de la franja,
     en el centro, y por los lados se funde con una copia desenfocada de la misma foto. Ocupa un
     poco menos que la franja y va arriba, así la cara queda por encima del logo y los botones, que
-    siguen centrados como en el móvil (Rubén los quiere en el centro). El recuadro de la última
-    canción va de lado a lado, con el mismo margen a izquierda y derecha.
+    siguen centrados como en el móvil (Rubén los quiere en el centro). 
   - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
     de los lados, algo más pequeños (48) y un poco más separados.
-  - Debajo, un recuadro como el de su «último lanzamiento»: la **última canción añadida** de ese
-    artista, con su portada, el día en que se añadió («7 de ago. de 2026»), el título (hasta dos
-    líneas) y el álbum, y un **play pequeño** donde Apple tiene el «+». Tocar el recuadro abre el
-    álbum; el play la pone.
+  - Debajo, dos recuadros iguales como el de su «último lanzamiento»: a la izquierda la **última
+    canción añadida** de ese artista y a la derecha su **último álbum añadido** (los singles y EP
+    no cuentan como álbum). Cada uno lleva la portada, el día en que se añadió («7 de ago. de
+    2026»), el título (hasta dos líneas) y debajo el álbum de la canción o «Álbum · año», y un
+    **play pequeño** donde Apple tiene el «+». Tocar el recuadro abre el álbum; el play pone la
+    canción o el álbum entero. En tablet van uno al lado del otro, simétricos (el mismo margen a
+    cada lado y entre ellos); en móvil, uno debajo del otro, porque uno al lado del otro no caben
+    la portada y el título.
 
 ### 2.24.1 — Portada animada a pantalla completa, bien hecha
 Rubén comparó Kalena con Apple Music con la misma canción:

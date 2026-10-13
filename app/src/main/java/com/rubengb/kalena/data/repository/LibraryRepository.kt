@@ -400,6 +400,20 @@ class LibraryRepository(
                         null
                     }
                 }
+                // Their album added last (Rubén, 13-oct: beside the latest song). A few, as the
+                // newest may be a single or an EP.
+                val latestAlbum = async {
+                    try {
+                        api.items(
+                            query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
+                                .sort(ItemQuery.DATE_CREATED, descending = true)
+                                .fields(ItemQuery.F_DATE_CREATED).limit(20).images().build()
+                        ).items.map { it.toAlbum() }.firstOrNull { it.releaseKind() == ReleaseKind.ALBUM }
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        null
+                    }
+                }
                 val own = async {
                     api.items(
                         query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
@@ -438,6 +452,7 @@ class LibraryRepository(
                     similar = similar.await().map { it.toArtist() },
                     latest = latest.await()?.toSong(),
                     latestAdded = latest.await()?.dateCreated,
+                    latestAlbum = latestAlbum.await(),
                 )
             }
         })
