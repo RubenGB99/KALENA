@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "mejora",
-          "text": "Reproductor a pantalla completa (móvil en vertical), como Apple Music y la propuesta de Jorge: la portada es más grande y se ve nítida hasta justo encima del título; desde ahí la imagen sigue por detrás del título, cada vez más desenfocada (sus colores, suaves, sin manchas), y desde la barra de progreso se funde con un color sólido sacado de la propia portada, más vivo que el gris de antes. Título, artista y corazón suben a la zona desenfocada y los controles quedan centrados entre los tiempos y la fila de abajo. Con portadas animadas el desenfoque y el color las siguen suavemente (con «Reducir movimiento», el color se queda quieto). Con portadas muy claras, una sombra suave detrás del título. En Android 11 o anterior, un fundido sin desenfoque"
+          "text": "Sonando (solo Móvil), como Apple Music y la especificación de Jorge: la portada nítida a todo el ancho hasta la mitad de la pantalla; de ahí al 75 % la propia portada se desenfoca poco a poco (detrás del título solo quedan manchas suaves de sus colores) y se tiñe del color sólido, que sale de la parte de abajo de la portada y siempre deja leer el texto blanco; del 75 % abajo, color liso. Sin líneas, rayas ni cajas. Título, artista y corazón sobre el 60 %, el progreso justo debajo y los controles centrados entre los tiempos y la fila de abajo (en móviles bajos o con letra grande el título sube lo justo). Con portadas animadas el desenfoque y el color las siguen cada medio segundo con fundido; con «Reducir movimiento», se calculan una vez. Con la parte de abajo casi blanca, una sombra suave detrás del título. Funciona igual en todas las versiones de Android"
         },
         {
           "type": "cambio",

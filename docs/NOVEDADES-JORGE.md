@@ -7,19 +7,28 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 2.26.0 — Tu nota del 13 de octubre (reloj 1.4.0)
-- **Sonando, como tu propuesta (11):** la portada es más grande y se ve nítida hasta justo encima
-  del título. Desde ahí no se corta: la propia portada sigue hacia abajo (se refleja, sin costuras
-  ni rayas) con un desenfoque que va a más, así que detrás del título se ven sus colores suaves y
-  nada reconocible. Desde la barra de progreso se funde con un color sólido sacado de la portada
-  (los colores que más abundan en su borde de abajo, oscuro y apagado como el de Apple, más vivo
-  que el gris de antes). Título, artista y corazón suben a la zona desenfocada; progreso, tiempos y
-  Dolby Atmos justo debajo; los controles centrados entre los tiempos y la fila de abajo, que se
-  queda donde está (los huecos crecen y menguan con el alto de la pantalla). Con portada animada
-  el desenfoque se mueve con ella y el color la sigue con fundido unas veces por segundo; con
-  «Reducir movimiento», el color se queda quieto. El desenfoque se hace sobre una copia pequeña
-  de la imagen (un cuarto), para que el móvil no se caliente. Portadas muy claras: una sombra
-  suave detrás del título, solo entonces. En Android 11 o anterior, un fundido sin desenfoque.
-  Como las portadas de Jellyfin son cuadradas, a 3:4 se recortan un poco por los lados.
+- **Sonando (11), según tu especificación y solo en Móvil.** Tres capas, de abajo arriba:
+  - **Color sólido**, sacado del cuarto de abajo de la portada (el color que más abunda ahí, no el
+    más llamativo): saturación ×1,2 (0,85 como mucho), luminosidad entre 0,10 y 0,55 y oscurecido
+    hasta que el texto blanco pequeño tenga al menos 4,5:1. Cambia con fundido de 600 ms.
+  - **Portada desenfocada**: una copia de 48 px de ancho con tres pasadas de box blur, ampliada con
+    filtrado suave. Va alineada con la nítida y sigue hacia abajo con su propio reflejo hasta el
+    80 % (así no hay franja pegada ni última fila estirada, y debajo del título solo quedan manchas
+    suaves de color). Opaca hasta el 62 %, transparente al 80 %. Sin RenderEffect: igual en todos
+    los Android.
+  - **Portada nítida**: a todo el ancho, alineada arriba, ampliada solo lo justo para llegar al
+    50 %. Opaca hasta el 48 % y desaparece al 60 % (o en su propio borde, si llega justo al 50 %),
+    con curva suave.
+  - **Cabecera**: sin cajas; un degradado negro muy suave del 35 % arriba a nada al 15 %.
+  - **Disposición**: título, artista y corazón en el 60 %; progreso, tiempos y Dolby Atmos justo
+    debajo; los controles centrados entre los tiempos y la fila de abajo, que se queda donde está.
+    En un móvil bajo o con la letra grande, el título sube de 16 en 16 dp hasta que los controles
+    tengan hueco (se mide, no se adivina).
+  - **Animadas**: cada 450 ms un fotograma pequeño (de su propia copia, nunca de la que se ve),
+    calculado fuera del hilo principal; el desenfoque y el color cambian con fundido. Con «Reducir
+    movimiento», una vez. Las animadas son un AnimatedImageDrawable (no un SurfaceView), así que
+    se pueden leer sus fotogramas sin cambiar nada.
+  - **Parte de abajo casi blanca**: una sombra suave detrás del título.
 - **ZunekiKalena (9 y 10):** solo en las cabeceras de cada pantalla y en el nombre de una
   playlist cuando va encima de su carátula (dos líneas como mucho, «…», nunca partido: si una
   palabra no cabe, la letra se reduce un poco y, si aun así no cabe, una línea con «…»). Todo lo
