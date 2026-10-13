@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 2.25.0 — Reloj 1.3.0 (tu nota) y el gesto de pulsar
+- **Todas las portadas a pantalla completa** en el reproductor del móvil (en vertical), también las
+  fijas, igual que las animadas: arriba a todo el ancho y, debajo de los controles, el color de su
+  propio borde de abajo. Con el vinilo activado sigue el disco girando. Como en la pantalla
+  completa no cabe, la línea de letra bajo la portada ya no sale (la letra sigue en su botón).
 - **Pulsar ya no deja la mancha gris cuadrada** de Android (Rubén: «muy antiestéticas»): lo que
   tocas se hunde un poco y se oscurece levemente, y al soltar vuelve con un rebote suave, como en
   Apple Music y como ya hacían play, aleatorio y la flecha de atrás. Mientras mantienes el dedo

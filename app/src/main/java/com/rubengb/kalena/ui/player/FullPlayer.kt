@@ -230,14 +230,17 @@ fun FullPlayer(
             LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
         }
         val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
-        // Móvil: an animated cover fills the whole player behind the controls (as in Apple Music,
-        // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe.
+        // Móvil: the cover fills the whole player behind the controls (as in Apple Music, Rubén's
+        // video of 12-oct); its square stays as an invisible place to tap and swipe. First only the
+        // animated ones; since 2.25.0 the still ones too (Rubén, 13-oct), except with the vinyl
+        // (a turning record is its own look) or with no cover at all.
         val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
             android.content.res.Configuration.ORIENTATION_LANDSCAPE
         // Asked always (not only with the panel closed): asked only then, the answer was forgotten
         // with the lyrics open and the small cover flashed back for a moment on closing them.
         val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
-        val fullCover = !wide && portrait && panel == PlayerPanel.NONE && moving
+        val fullCover = !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null &&
+            (moving || look.artworkMotion != ArtworkMotion.SPIN)
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
