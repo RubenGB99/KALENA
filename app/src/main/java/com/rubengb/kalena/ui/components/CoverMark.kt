@@ -88,26 +88,33 @@ internal fun CoverMarkOverlay(
         val title = mark.title?.takeIf { it.isNotBlank() && w >= TITLE_MIN_WIDTH && showName }
         if (title != null) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.66f))))
-            val fontSize = (w.value * 0.088f).coerceIn(12f, 30f).sp
+            val side = if (round) w * 0.17f else inset
+            val style = com.rubengb.kalena.ui.theme.overCoverStyle(TextStyle(
+                color = Color.White,
+                fontSize = (w.value * 0.088f).coerceIn(12f, 30f).sp,
+                lineHeight = 1.12.em,
+                letterSpacing = (-0.01).em,
+                shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 6f),
+                textAlign = if (round) TextAlign.Center else TextAlign.Start,
+            ))
+            // Two lines at most, ending in «…», and a word is never cut in two (Jorge's note of
+            // 13-oct): a word too long for the width makes the letters smaller, and if it still
+            // does not fit, the name goes on one line ending in «…».
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val room = with(androidx.compose.ui.platform.LocalDensity.current) { (w - side * 2).roundToPx() }
+            val fit = androidx.compose.runtime.remember(title, style, room) { wordsFit(measurer, title, style, room) }
             Text(
                 title,
-                style = com.rubengb.kalena.ui.theme.nameStyle(TextStyle(
-                    color = Color.White,
-                    fontSize = fontSize,
-                    fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 1.12.em,
-                    letterSpacing = (-0.01).em,
-                    shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 6f),
-                    textAlign = if (round) TextAlign.Center else TextAlign.Start,
-                )),
-                maxLines = 2,
+                style = style.copy(fontSize = fit.first),
+                maxLines = if (fit.second) 2 else 1,
+                softWrap = fit.second,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .align(if (round) Alignment.BottomCenter else Alignment.BottomStart)
                     .fillMaxWidth()
                     .padding(
-                        start = if (round) w * 0.17f else inset,
-                        end = if (round) w * 0.17f else inset,
+                        start = side,
+                        end = side,
                         bottom = if (round) w * 0.14f else inset,
                     ),
             )
@@ -143,3 +150,25 @@ fun CoverLogo(size: Dp, modifier: Modifier, tint: Color = Color.White) {
 /** The two shades, as parts of the logo's height (2 px and 7 px for a 28 px logo). */
 private const val TIGHT_SHADE = 2f / 28f
 private const val WIDE_SHADE = 7f / 28f
+
+/**
+ * The letter size at which every word of [text] fits [width] pixels on a line (down to 70 % of
+ * [style]'s), and whether it may then wrap: false when a word does not fit even so.
+ */
+private fun wordsFit(
+    measurer: androidx.compose.ui.text.TextMeasurer,
+    text: String,
+    style: TextStyle,
+    width: Int,
+): Pair<androidx.compose.ui.unit.TextUnit, Boolean> {
+    val start = style.fontSize
+    if (width <= 0 || !start.isSp) return start to true
+    val longest = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    var size = start.value
+    while (true) {
+        val s = style.copy(fontSize = size.sp)
+        if (longest.all { measurer.measure(it, s, softWrap = false, maxLines = 1).size.width <= width }) return size.sp to true
+        if (size * 0.95f < start.value * 0.7f) return size.sp to false
+        size *= 0.95f
+    }
+}

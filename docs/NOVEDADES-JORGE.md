@@ -6,6 +6,56 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.26.0 — Tu nota del 13 de octubre (reloj 1.4.0)
+- **Sonando (11), según tu especificación y solo en Móvil.** Tres capas, de abajo arriba:
+  - **Color sólido**, sacado del cuarto de abajo de la portada (el color que más abunda ahí, no el
+    más llamativo): saturación ×1,2 (0,85 como mucho), luminosidad entre 0,10 y 0,55 y oscurecido
+    hasta que el texto blanco pequeño tenga al menos 4,5:1. Cambia con fundido de 600 ms.
+  - **Portada desenfocada**: una copia de 48 px de ancho con tres pasadas de box blur, ampliada con
+    filtrado suave. Va alineada con la nítida y sigue hacia abajo con su propio reflejo hasta el
+    80 % (así no hay franja pegada ni última fila estirada, y debajo del título solo quedan manchas
+    suaves de color). Opaca hasta el 62 %, transparente al 80 %. Sin RenderEffect: igual en todos
+    los Android.
+  - **Portada nítida**: a todo el ancho, alineada arriba, ampliada solo lo justo para llegar al
+    50 %. Opaca hasta el 48 % y desaparece al 60 % (o en su propio borde, si llega justo al 50 %),
+    con curva suave.
+  - **Cabecera**: sin cajas; un degradado negro muy suave del 35 % arriba a nada al 15 %.
+  - **Disposición**: título, artista y corazón en el 60 %; progreso, tiempos y Dolby Atmos justo
+    debajo; los controles centrados entre los tiempos y la fila de abajo, que se queda donde está.
+    En un móvil bajo o con la letra grande, el título sube de 16 en 16 dp hasta que los controles
+    tengan hueco (se mide, no se adivina).
+  - **Animadas**: cada 450 ms un fotograma pequeño (de su propia copia, nunca de la que se ve),
+    calculado fuera del hilo principal; el desenfoque y el color cambian con fundido. Con «Reducir
+    movimiento», una vez. Las animadas son un AnimatedImageDrawable (no un SurfaceView), así que
+    se pueden leer sus fotogramas sin cambiar nada.
+  - **Parte de abajo casi blanca**: una sombra suave detrás del título.
+- **ZunekiKalena (9 y 10):** solo en las cabeceras de cada pantalla y en el nombre de una
+  playlist cuando va encima de su carátula (dos líneas como mucho, «…», nunca partido: si una
+  palabra no cabe, la letra se reduce un poco y, si aun así no cabe, una línea con «…»). Todo lo
+  demás vuelve a la tipografía normal, también lo que se puso el 12 de octubre (nombres, títulos,
+  Sonando, miniplayer), en Móvil, Tablet y Coche; también se va su Light de los textos
+  secundarios. La opción de Ajustes desaparece y el valor guardado se borra. El reloj no se toca.
+- **Reloj 1.4.0:**
+  - **Carátulas animadas (1):** el fotograma se saca de una copia pequeña y con un tiempo
+    máximo (antes, con un archivo grande, el reloj se cansaba de esperar y ponía el logo). Si no
+    llega a tiempo o sale casi negro, otra imagen fija que tenga Jellyfin de ese álbum; el logo
+    solo cuando no hay ninguna. El móvil la prepara en cuanto cambia la canción y la guarda.
+  - **Títulos (2):** nunca se parte una palabra: primero se reduce la letra hasta un mínimo y,
+    si aun así no cabe, «…». En la carátula, listas, playlists, cola y reposo.
+  - **Anillo (3):** al arrastrar, el tiempo grande y la duración pequeña y más tenue debajo, sin barra.
+  - **Imán (4):** los controles se paran un poco más abajo (un 8 % del alto de la pantalla):
+    arriba solo queda negro.
+  - **Listas (5):** cada elemento se estrecha al acercarse al borde redondo (además de encoger),
+    en Buscar (Recientes), resultados, playlists, la ficha y el temporizador.
+  - **Fuente (6):** comprobada: la pantalla de la última canción usa la misma carátula y la misma
+    fuente que la normal; lo raro era el título partido, ya arreglado.
+  - **Volumen (7):** el icono más grande y más cerca de los botones.
+  - **Artista (8):** al tocarlo en Buscar se abre su pantalla: foto redonda, nombre, Reproducir,
+    Aleatorio y todas sus canciones con carátula, título y álbum (también colaboraciones), por
+    álbum del más nuevo al más antiguo, cargándose al bajar. Reproducir hace lo de antes; una
+    canción suena desde ahí con el resto en ese orden. La que suena, en verde con las barras.
+    Necesita el móvil en 2.26.0.
+
 ### 2.25.0 — Reloj 1.3.0 (tu nota) y el gesto de pulsar
 - **Todas las portadas a pantalla completa** en el reproductor del móvil (en vertical), también las
   fijas, igual que las animadas: arriba a todo el ancho y, debajo de los controles, el color de su

@@ -249,7 +249,6 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
                         "Abre Kalena con tu cuenta en otro móvil o tablet y aparecerá aquí.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textTertiary,
-                        fontWeight = Sonora.lightWeight,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
                     )
                 }
@@ -328,7 +327,6 @@ private fun CurrentDeviceCard(
                             it,
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary,
-                            fontWeight = Sonora.lightFor(it),
                             maxLines = 1,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
@@ -351,7 +349,7 @@ private fun CurrentDeviceCard(
                         Text(title, style = MaterialTheme.typography.bodySmall, color = colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 } else {
-                    Text("Sin música ahora mismo", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightWeight)
+                    Text("Sin música ahora mismo", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -465,7 +463,7 @@ private fun ConnectRow(icon: ImageVector, title: String, subtitle: String?, onCl
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(it), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

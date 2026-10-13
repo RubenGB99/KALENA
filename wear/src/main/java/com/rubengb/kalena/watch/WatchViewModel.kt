@@ -61,7 +61,10 @@ val WatchUi.last: WearLast?
 /** The time's colour (ARGB) over the cover, and whether it is lighter than what is behind it. */
 data class ClockTone(val color: Int, val lighter: Boolean)
 
-/** A playlist's screen: its songs so far ([total] in all, -1 while the first page arrives). */
+/**
+ * A playlist's or (1.4.0) an artist's screen ([kind]): its songs so far ([total] in all, -1 while
+ * the first page arrives).
+ */
 data class PlaylistPage(
     val id: String,
     val name: String,
@@ -69,6 +72,7 @@ data class PlaylistPage(
     val total: Int = -1,
     val durationMs: Long = 0,
     val loading: Boolean = true,
+    val kind: String = com.rubengb.kalena.wearlink.WearKind.PLAYLIST,
 )
 
 class WatchViewModel(app: Application) : AndroidViewModel(app) {
@@ -126,9 +130,9 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         call(quiet = true) { link.state() }?.let { apply(it) }
     }
 
-    fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false) {
+    fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false, newestFirst: Boolean = false) {
         viewModelScope.launch {
-            call { link.play(item, startIndex, shuffle) }?.let { r ->
+            call { link.play(item, startIndex, shuffle, newestFirst) }?.let { r ->
                 r.error?.let { _messages.tryEmit(it) }
                 apply(r)
             }
@@ -160,10 +164,10 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(recentSearches = emptyList()) }
     }
 
-    /** Opens a playlist's screen and loads its first songs. */
-    fun openPlaylist(id: String, name: String) {
-        if (_ui.value.playlist?.id == id) return
-        _ui.update { it.copy(playlist = PlaylistPage(id, name)) }
+    /** Opens a playlist's or an artist's ([kind]) screen and loads its first songs. */
+    fun openPlaylist(id: String, name: String, kind: String = com.rubengb.kalena.wearlink.WearKind.PLAYLIST) {
+        if (_ui.value.playlist?.let { it.id == id && it.kind == kind } == true) return
+        _ui.update { it.copy(playlist = PlaylistPage(id, name, kind = kind)) }
         loadMoreSongs()
     }
 
@@ -173,9 +177,12 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         if (page.total >= 0 && (page.loading || page.songs.size >= page.total)) return
         _ui.update { it.copy(playlist = page.copy(loading = true)) }
         viewModelScope.launch {
-            val r = call { link.playlistPage(page.id, page.songs.size, PAGE_SIZE) }
+            val r = call {
+                if (page.kind == com.rubengb.kalena.wearlink.WearKind.ARTIST) link.artistPage(page.id, page.songs.size, PAGE_SIZE)
+                else link.playlistPage(page.id, page.songs.size, PAGE_SIZE)
+            }
             _ui.update { ui ->
-                val now = ui.playlist?.takeIf { it.id == page.id } ?: return@update ui
+                val now = ui.playlist?.takeIf { it.id == page.id && it.kind == page.kind } ?: return@update ui
                 val got = r?.page
                 if (got == null) {
                     r?.error?.let { _messages.tryEmit(it) }

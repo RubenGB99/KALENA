@@ -74,13 +74,12 @@ fun LyricsVersionsSheet(song: Song, onDismiss: () -> Unit) {
                 "Elige la que te convenza para esta canción; se queda así. «Automática» deja que Kalena elija (siempre la de Apple Music si existe).",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textSecondary,
-                fontWeight = Sonora.lightWeight,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
             )
             val v = versions
             when {
                 v == null && !failed -> ListSkeleton(rows = 4)
-                v == null -> Text("No se han podido buscar las versiones. Comprueba la conexión.", color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight, modifier = Modifier.padding(20.dp))
+                v == null -> Text("No se han podido buscar las versiones. Comprueba la conexión.", color = Sonora.colors.textSecondary, modifier = Modifier.padding(20.dp))
                 else -> {
                     VersionRow(
                         title = "Automática",
@@ -98,7 +97,7 @@ fun LyricsVersionsSheet(song: Song, onDismiss: () -> Unit) {
                         }
                     }
                     if (v.all.isEmpty()) {
-                        Text("No hay otras versiones de esta canción.", color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight, modifier = Modifier.padding(20.dp))
+                        Text("No hay otras versiones de esta canción.", color = Sonora.colors.textSecondary, modifier = Modifier.padding(20.dp))
                     }
                     v.all.forEach { l ->
                         VersionRow(
@@ -147,7 +146,7 @@ private fun VersionRow(title: String, detail: String, preview: String?, selected
             Text(title, style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.accent)
             if (!preview.isNullOrBlank()) {
-                Text(preview, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(preview), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                Text(preview, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
         }
     }

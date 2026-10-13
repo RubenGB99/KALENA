@@ -5,7 +5,7 @@ la Kalena del móvil por Bluetooth (el canal propio de Wear OS), sin necesitar i
 
 ## Antes de empezar
 
-- **Móvil:** Kalena **2.25.0 o posterior** para la 1.3.0 del reloj (2.21.0 para la 1.2.0 y la 1.2.1 2.19.0 para la 1.1.0, 2.18.0 para la 1.0.0), con la sesión iniciada. La del reloj y la del móvil
+- **Móvil:** Kalena **2.26.0 o posterior** para la 1.4.0 del reloj (2.25.0 para la 1.3.0, 2.21.0 para la 1.2.0 y la 1.2.1 2.19.0 para la 1.1.0, 2.18.0 para la 1.0.0), con la sesión iniciada. La del reloj y la del móvil
   tienen que venir de la misma publicación de Kalena (misma firma): si no, no se hablan.
 - **Reloj:** Galaxy Watch 4 o posterior (Wear OS 3 o más), vinculado al móvil.
 - **Ordenador** (Windows, Mac o Linux) con las herramientas de Android, solo para la instalación:
@@ -57,7 +57,7 @@ En el Watch 4 con Wear OS 3 («Depurar por wifi») no hay código: basta con
 ## 3. Instalar Kalena
 
 ```
-adb install -r Kalena-Reloj-1.3.0.apk
+adb install -r Kalena-Reloj-1.4.0.apk
 ```
 
 Debe responder `Success`. Kalena aparece en la lista de apps del reloj con su logo.
@@ -105,7 +105,8 @@ en la esfera mientras suena música. Si se dice que no, todo lo demás funciona 
   que el del móvil (menú «…» del reproductor).
 - **Buscar (1.3.0):** se abre el teclado del reloj (con escritura a mano y la tecla de dictado).
   Antes de escribir salen las últimas búsquedas; «Borrar recientes» las quita. Una playlist de los
-  resultados abre su ficha; lo demás suena.
+  resultados abre su ficha; un artista, su pantalla (1.4.0: foto, Reproducir, Aleatorio y todas
+  sus canciones por álbum, del más nuevo); lo demás suena.
 - **En reposo:** con Kalena abierta en el reloj, baja la muñeca: sale la hora, lo que suena y el
   logo, sobre negro.
 - **Sin el móvil cerca:** aleja el móvil (o apaga su Bluetooth): el reloj dice que no lo encuentra,
@@ -117,7 +118,11 @@ en la esfera mientras suena música. Si se dice que no, todo lo demás funciona 
   sin tirones y que la batería no se resienta.
 - **Icono de la esfera:** si sale un solo acceso o dos (el de Kalena y el mando del reloj).
 - **Color de la hora:** con portadas muy claras (más oscura desde la 1.3.0), muy oscuras y muy recargadas.
-- **Carátulas animadas (1.3.0):** que salgan quietas y con un fotograma que no sea negro.
+- **Carátulas animadas (1.3.0, 1.4.0):** que salgan quietas y con un fotograma que no sea negro,
+  también *Superestrella* (Aitana) en la última canción, playlists, Buscar y la cola.
+- **Títulos largos (1.4.0):** que ninguno se parta a mitad de palabra (*Superestrella*).
+- **Listas (1.4.0):** que nada se corte por el borde redondo al subir y bajar.
+- **Pantalla de artista (1.4.0):** con un artista con muchas canciones.
 - **«Reducir movimiento» y lector de pantalla** activados (1.3.0).
 - **Lo que quedó de la 1.1.0:** favorito, aleatorio, repetir y temporizador sincronizados con el móvil.
 - **Actualizaciones sin el ordenador:** el reloj aún no se actualiza solo. Cada versión nueva se

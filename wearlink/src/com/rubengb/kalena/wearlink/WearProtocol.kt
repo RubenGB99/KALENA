@@ -19,6 +19,11 @@ object WearPaths {
     const val ART = "/kalena/art"
     /** A playlist's songs, a page at a time (1.1.0). */
     const val PLAYLIST = "/kalena/playlist"
+    /**
+     * An artist's songs, a page at a time ([WearPageRequest] with the artist's id): every song,
+     * also where they only take part, by album from the newest (watch 1.4.0).
+     */
+    const val ARTIST = "/kalena/artist"
     /** The cover of a playlist, album, artist or song, small (1.1.0). */
     const val COVER = "/kalena/cover"
 
@@ -90,9 +95,12 @@ data class WearSearchResults(
 @Serializable
 data class WearSearchRequest(val query: String)
 
-/** Plays [item]; a playlist from its song [startIndex], or shuffled. */
+/**
+ * Plays [item]; a playlist from its song [startIndex], or shuffled. An artist with [newestFirst]:
+ * in the order of their screen on the watch (by album, the newest first), from [startIndex].
+ */
 @Serializable
-data class WearPlayRequest(val item: WearItem, val startIndex: Int = 0, val shuffle: Boolean = false)
+data class WearPlayRequest(val item: WearItem, val startIndex: Int = 0, val shuffle: Boolean = false, val newestFirst: Boolean = false)
 
 /** A page of the songs of the playlist [id]. */
 @Serializable

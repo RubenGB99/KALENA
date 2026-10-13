@@ -553,6 +553,21 @@ class LibraryRepository(
         return api.items(q.build()).items.map { it.toSong() }
     }
 
+    /**
+     * Every song of an artist (also where they only take part, «feat.»), by album from the newest
+     * to the oldest and, within each, in the album's order (the watch's artist screen, 13-oct).
+     */
+    suspend fun artistSongsNewestFirst(artistId: String): List<Song> {
+        val q = songQuery().artistIds(artistId).limit(MAX_QUEUE).sortEach(
+            ItemQuery.PREMIERE_DATE to true,
+            ItemQuery.PRODUCTION_YEAR to true,
+            ItemQuery.ALBUM to false,
+            ItemQuery.PARENT_INDEX to false,
+            ItemQuery.INDEX to false,
+        )
+        return api.items(q.build()).items.map { it.toSong() }
+    }
+
     suspend fun librarySongs(sort: SongSort, filter: LibraryFilter, startIndex: Int, shuffle: Boolean): List<Song> {
         val q = if (shuffle) songQuery().sort(ItemQuery.RANDOM).applyFilter(filter).limit(MAX_QUEUE)
         else songListQuery(sort, filter).page(startIndex, MAX_QUEUE)

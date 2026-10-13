@@ -56,6 +56,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -95,6 +97,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -239,7 +246,10 @@ fun FullPlayer(
         // Asked always (not only with the panel closed): asked only then, the answer was forgotten
         // with the lyrics open and the small cover flashed back for a moment on closing them.
         val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
-        val fullCover = !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null &&
+        // Only in Móvil (Jorge's spec of 13-oct: Tablet and Coche keep their own players).
+        val phoneMode = look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+            com.rubengb.kalena.data.settings.ScreenMode.MOBILE
+        val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null &&
             (moving || look.artworkMotion != ArtworkMotion.SPIN)
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
@@ -330,6 +340,23 @@ fun FullPlayer(
                     }
                 }
                 val showControls = !(lyricsImmersive && controlsHidden)
+                // The cover over the whole player (Jorge's note of 13-oct, as Apple Music): the
+                // title starts right where the cover stops being sharp, the progress just under
+                // it, the controls centred between the times and the row at the bottom.
+                val spread = fullCover && panel == PlayerPanel.NONE
+                val density = LocalDensity.current
+                var topBarPx by remember { mutableIntStateOf(0) }
+                // On a short screen or with big system text the controls might not fit under a
+                // title at 60 %: then the title goes up, a step at a time, until the gaps around
+                // the controls are at least [MIN_CONTROLS_GAP] (measured, never guessed).
+                var lift by remember(constraints.maxHeight, density.fontScale) { mutableIntStateOf(0) }
+                val minGap = with(density) { MIN_CONTROLS_GAP.roundToPx() }
+                val onGaps: (Int) -> Unit = { gaps -> if (gaps < minGap) lift += with(density) { LIFT_STEP.roundToPx() } }
+                val titleSpace = with(density) {
+                    val statusTop = WindowInsets.statusBars.getTop(density)
+                    val fullHeight = constraints.maxHeight + statusTop + WindowInsets.navigationBars.getBottom(density)
+                    (fullHeight * TITLE_AT - statusTop - topBarPx - lift).coerceAtLeast(0f).toDp()
+                }
                 Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
                     // With the lyrics open, no top bar: the header above the lyrics has what it needs
                     // (as in Apple Music); swiping down still closes the player.
@@ -338,6 +365,7 @@ fun FullPlayer(
                         enter = expandVertically(KalenaMotion.enter(), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter()),
                         exit = shrinkVertically(KalenaMotion.exit(), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit()),
                         label = "topBar",
+                        modifier = Modifier.onSizeChanged { topBarPx = it.height },
                     ) {
                         TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
                     }
@@ -345,7 +373,7 @@ fun FullPlayer(
                         targetState = panel,
                         // No clipping, so the lyrics can run down to the bottom edge of the screen.
                         transitionSpec = { (fadeIn() togetherWith fadeOut()).using(androidx.compose.animation.SizeTransform(clip = false)) },
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = (if (spread) Modifier.height(titleSpace) else Modifier.weight(1f)).fillMaxWidth(),
                         label = "panel",
                     ) { current ->
                         when (current) {
@@ -424,9 +452,12 @@ fun FullPlayer(
                         enter = expandVertically(KalenaMotion.enter(KalenaMotion.LONG), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
                         exit = shrinkVertically(KalenaMotion.exit(KalenaMotion.MEDIUM), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit(KalenaMotion.SHORT)),
                         label = "playbackControls",
+                        modifier = if (spread) Modifier.weight(1f) else Modifier,
                     ) {
-                        Column {
-                            if (panel == PlayerPanel.NONE) {
+                        Column(if (spread) Modifier.fillMaxSize() else Modifier) {
+                            if (spread) {
+                                NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true }, spread = true, onGaps = onGaps, modifier = Modifier.weight(1f))
+                            } else if (panel == PlayerPanel.NONE) {
                                 NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                             } else {
                                 PlaybackBlock(state, song, fileInfo, onQuality = { showQuality = true })
@@ -446,68 +477,163 @@ fun FullPlayer(
 }
 
 /**
- * The animated cover over the whole player, cut to fill it, with a shade at the top (the top bar)
- * and a deeper one at the bottom (title and controls), so the white texts stay readable.
+ * The cover over the whole player, Móvil (Jorge's spec of 13-oct, measured on Apple Music), in
+ * three layers, bottom to top:
+ * 1. the solid colour the screen ends in, from the cover's bottom quarter;
+ * 2. the cover blurred (from a tiny copy, [com.rubengb.kalena.ui.theme.rememberCoverBackdrop]),
+ *    lined up with the sharp one and carried on below it by its own reflection, down to 80 % of
+ *    the screen: from about the middle, soft patches of the cover's colours, nothing recognisable,
+ *    melting into the colour from 62 % to 80 %;
+ * 3. the cover sharp, across the whole width (zoomed only enough to reach half the screen),
+ *    melting softly into the blurred one at its bottom.
+ * No line, seam, stripe or box anywhere. A moving cover moves in the sharp layer, and the blur and
+ * the colour follow it every half second; with «Reducir movimiento» they are worked out once.
  */
 @Composable
 private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Modifier) {
-    // The lower edge's colour: read live from the moving frames once the cover plays (it changes
-    // with the video, as in Apple Music), from the still picture until then. Only the centre of the
-    // cover's width shows, so only that part counts.
     var moving by remember(song.id) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
-    val still = com.rubengb.kalena.ui.theme.rememberBottomEdgeColor(song.artwork, centreShare = 1f / FULL_COVER_RATIO)
     val movingUrl = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork)
-    val live = com.rubengb.kalena.ui.theme.rememberLiveBottomEdgeColor(movingUrl, startedWith = moving, centreShare = 1f / FULL_COVER_RATIO)
-    // While the cover moves, its colour is used as it is, frame by frame, so it changes together
-    // with the picture (no smoothing that would lag behind); only the still colour of a new song
-    // blends in gently.
-    val settled by androidx.compose.animation.animateColorAsState(still ?: fallback, tween(600), label = "coverEdge")
-    // As Apple Music (Rubén's video of 13-oct): the cover across the whole width at the top, a
-    // little taller than wide (no more zoom than that), its lower part melting into the player's
-    // background, where the title and the controls are.
-    androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier.fillMaxSize().drawBehind { drawRect(live.value ?: settled) },
-    ) {
-        val coverHeight = minOf(maxWidth * FULL_COVER_RATIO, maxHeight * FULL_COVER_SHARE)
+    val backdrop by com.rubengb.kalena.ui.theme.rememberCoverBackdrop(
+        song.artwork,
+        animatedUrl = movingUrl,
+        startedWith = moving,
+        stillOnly = Sonora.visual.reduceMotion,
+    )
+    val solid by androidx.compose.animation.animateColorAsState(backdrop?.color ?: fallback, tween(600), label = "coverSolid")
+    // The blurred layer fades from one picture to the next (a moving cover's next frame, or the
+    // next song's), never a jump.
+    val blurred = backdrop?.blurred
+    var previous by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var current by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val mix = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(blurred) {
+        if (blurred == null || blurred === current) return@LaunchedEffect
+        previous = current
+        current = blurred
+        mix.snapTo(0f)
+        mix.animateTo(1f, tween(com.rubengb.kalena.ui.theme.FRAME_EVERY_MS.toInt()))
+    }
+    val aspect = backdrop?.aspect ?: 1f
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().drawBehind { drawRect(solid) }) {
+        val screen = maxHeight
+        // The sharp cover: the whole width, zoomed only enough to reach half the screen.
+        val coverWidth = maxOf(maxWidth, screen * SHARP_MIN / aspect)
+        val coverHeight = coverWidth * aspect
+        val light = backdrop?.light == true
+        // 2. Blurred.
         Box(
             Modifier
-                .fillMaxWidth()
-                .height(coverHeight)
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    val h = size.height
+                    val cw = coverWidth.toPx()
+                    val ch = coverHeight.toPx()
+                    val left = (size.width - cw) / 2f
+                    fun picture(image: androidx.compose.ui.graphics.ImageBitmap, alpha: Float) {
+                        val dst = androidx.compose.ui.unit.IntSize(cw.toInt(), ch.toInt())
+                        val at = androidx.compose.ui.unit.IntOffset(left.toInt(), 0)
+                        drawImage(image, dstOffset = at, dstSize = dst, alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+                        // Below the cover, its reflection (blurred, it is just its colours going on).
+                        clipRect(top = ch, bottom = h * BLUR_END) {
+                            scale(1f, -1f, pivot = androidx.compose.ui.geometry.Offset(0f, ch)) {
+                                drawImage(image, dstOffset = at, dstSize = dst, alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+                            }
+                        }
+                    }
+                    previous?.takeIf { mix.value < 1f }?.let { picture(it, 1f) }
+                    current?.let { picture(it, mix.value) }
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            *smoothStops(Color.Black, Color.Transparent),
+                            startY = h * BLUR_OPAQUE_TO,
+                            endY = h * BLUR_END,
+                        ),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                    // A light cover: a soft shade where the title goes, only then.
+                    if (light) drawTitleShade(h)
+                },
+        )
+        // 3. Sharp.
+        Box(
+            Modifier
+                .fillMaxSize()
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
+                    val h = size.height
+                    val end = minOf(h * SHARP_END, coverHeight.toPx())
+                    val start = minOf(h * SHARP_OPAQUE_TO, end - h * SHARP_MELT)
                     drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(FULL_COVER_FADE_FROM to Color.Black, 1f to Color.Transparent),
+                        androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black, Color.Transparent), startY = start, endY = end),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
+                    drawTopShade(h)
                 },
+            contentAlignment = Alignment.TopCenter,
         ) {
             com.rubengb.kalena.ui.components.Artwork(
                 song.artwork,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.wrapContentWidth(unbounded = true).requiredSize(coverWidth, coverHeight),
                 size = com.rubengb.kalena.ui.components.ArtSize.XL,
                 shape = androidx.compose.ui.graphics.RectangleShape,
                 transparentPlaceholder = true,
                 animate = true,
                 onAnimated = { moving = it },
             )
-            // A little shade at the top, under the top bar.
-            Box(
-                Modifier.fillMaxSize().background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.3f), 0.18f to Color.Transparent),
-                ),
-            )
         }
     }
 }
 
-/** Full-screen cover: at most this many times the width tall, and this share of the screen. */
-// Measured on Apple Music (Rubén's videos of 13-oct): the picture 1.2 times as tall as wide,
-// sharp down to 72 % of it, then melting into near black (the controls' background).
-private const val FULL_COVER_RATIO = 1.2f
-private const val FULL_COVER_SHARE = 0.62f
-private const val FULL_COVER_FADE_FROM = 0.72f
+/** A soft shade behind the title (about 52 % to 75 % of the screen [h]), for a light cover. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTitleShade(h: Float) {
+    drawRect(
+        androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.45f to Color.Black.copy(alpha = TITLE_SHADE),
+            1f to Color.Transparent,
+            startY = h * 0.50f,
+            endY = h * 0.78f,
+        ),
+    )
+}
+
+/** A gradient from [from] to [to] that starts and ends gently (ease-in-out), as colour stops. */
+private fun smoothStops(from: Color, to: Color): Array<Pair<Float, Color>> = Array(SMOOTH_STEPS + 1) { i ->
+    val f = i.toFloat() / SMOOTH_STEPS
+    f to androidx.compose.ui.graphics.lerp(from, to, f * f * (3f - 2f * f))
+}
+
+/**
+ * Under «Reproduciendo desde», the arrow and «…»: a very soft black from the top (35 %) to
+ * nothing at 15 % of the screen [h], with no edge, so they read on any cover.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(h: Float) {
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black.copy(alpha = 0.35f), Color.Transparent), startY = 0f, endY = h * 0.15f))
+}
+
+// Where things are, as shares of the screen's height (Jorge's spec of 13-oct, measured on Apple
+// Music): the sharp cover to 50 %, the blur from there, solid colour from 75-80 %.
+/** The sharp cover reaches at least this far down (zoomed just enough if the width is not enough). */
+private const val SHARP_MIN = 0.5f
+/** The sharp cover is whole down to here and gone by [SHARP_END] (or by its own bottom, if higher). */
+private const val SHARP_OPAQUE_TO = 0.48f
+private const val SHARP_END = 0.60f
+/** When the cover ends above [SHARP_END], it melts over this much of the screen above its end. */
+private const val SHARP_MELT = 0.08f
+/** The blurred cover is whole down to here and gone by [BLUR_END]. */
+private const val BLUR_OPAQUE_TO = 0.62f
+private const val BLUR_END = 0.80f
+/** Where the title starts: in the blur, at 60 % of the screen. */
+private const val TITLE_AT = 0.60f
+/** The least room above and below the controls before the title goes up, and by how much at a time. */
+private val MIN_CONTROLS_GAP = 12.dp
+private val LIFT_STEP = 16.dp
+/** How dark the shade behind the title is over a light cover. */
+private const val TITLE_SHADE = 0.5f
+private const val SMOOTH_STEPS = 12
 
 @Composable
 private fun TopBar(
@@ -556,8 +682,7 @@ private fun TopBar(
             Text("REPRODUCIENDO DESDE", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
             Text(
                 ctx?.title ?: contextLabel(ctx?.type),
-                // The playlist's or album's name in ZunekiKalena; a plain label («Tu cola») keeps the app's font.
-                style = if (ctx?.title != null) com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.labelLarge) else MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -712,7 +837,7 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
         var showGoTo by remember { mutableStateOf(false) }
         if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
         Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true }) {
-            Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // Over the lyrics (as in Apple Music): favourite and the player's options, in round buttons.
@@ -749,7 +874,17 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
 
 /** Title, artist/album links, favourite, seek bar, quality indicator and transport controls. */
 @Composable
-private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit) {
+private fun NowPlayingInfo(
+    state: PlayerUiState,
+    song: Song,
+    file: FileAudioInfo?,
+    onQuality: () -> Unit,
+    /** The cover over the whole player: the title at the top, the controls centred below (13-oct). */
+    spread: Boolean = false,
+    /** Spread: the room left around the controls, in pixels, each time it is laid out. */
+    onGaps: (Int) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val navigator = LocalNavigator.current
     val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
     val toggleFavorite = rememberFavoriteToggler()
@@ -757,7 +892,7 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
     // The title opens «Ir al artista» / «Ir al álbum» (as in Apple Music).
     var showGoTo by remember { mutableStateOf(false) }
     if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+    Column(modifier.fillMaxWidth().padding(top = if (spread) 0.dp else 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Only title and artists; the change of song slides the new text in softly.
             AnimatedContent(
@@ -773,8 +908,7 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                 Column {
                     Text(
                         s.title,
-                        // ZunekiKalena, like every name and song title (Jorge, 12 October).
-                        style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.headlineSmall),
+                        style = MaterialTheme.typography.headlineSmall,
                         color = Color.White,
                         maxLines = 1,
                         modifier = Modifier
@@ -805,16 +939,25 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                 )
             }
         }
-        PlaybackBlock(state, song, file, onQuality)
+        PlaybackBlock(state, song, file, onQuality, spread, onGaps, if (spread) Modifier.weight(1f) else Modifier)
     }
 }
 
 @Composable
-private fun PlaybackBlock(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit) {
+private fun PlaybackBlock(
+    state: PlayerUiState,
+    song: Song,
+    file: FileAudioInfo?,
+    onQuality: () -> Unit,
+    spread: Boolean = false,
+    onGaps: (Int) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val container = LocalAppContainer.current
+    var above by remember { mutableIntStateOf(0) }
     val position by container.player.position.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp))
         val label = AudioQualityFormatter.compactLabel(file, state.delivery)
         val badge: @Composable () -> Unit = {
@@ -832,8 +975,9 @@ private fun PlaybackBlock(state: PlayerUiState, song: Song, file: FileAudioInfo?
         } else if (look.showTechInfo) {
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
         }
-        Spacer(Modifier.height(10.dp))
-        Spacer(Modifier.height(4.dp))
+        // Spread: the controls centred in the room left down to the bottom row (it grows and
+        // shrinks with the screen's height).
+        if (spread) Spacer(Modifier.weight(1f).onGloballyPositioned { above = it.size.height }) else Spacer(Modifier.height(14.dp))
         TransportControls(
             scale = look.controlsSize.factor,
             showShuffleRepeat = look.showShuffleRepeat,
@@ -844,6 +988,7 @@ private fun PlaybackBlock(state: PlayerUiState, song: Song, file: FileAudioInfo?
             onNext = container.player::next,
             onRepeat = container.player::cycleRepeat,
         )
+        if (spread) Spacer(Modifier.weight(1f).onGloballyPositioned { onGaps(minOf(above, it.size.height)) })
     }
 }
 

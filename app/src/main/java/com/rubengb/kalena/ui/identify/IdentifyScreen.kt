@@ -629,7 +629,7 @@ private fun Status(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, fontWeight = Sonora.lightFor(message), textAlign = TextAlign.Center)
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, textAlign = TextAlign.Center)
         if (action != null && onAction != null) {
             Spacer(Modifier.height(20.dp))
             if (outlined) {
@@ -663,7 +663,6 @@ private fun TokenSetup(onSave: (String) -> Unit, saveFailed: Boolean) {
             "Fase de prueba: escribe el token de tu cuenta de AudD (dashboard.audd.io). Se guarda cifrado solo en este dispositivo.",
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
-            fontWeight = Sonora.lightWeight,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))
@@ -722,7 +721,7 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
         Spacer(Modifier.height(16.dp))
         Text(
             song.title,
-            style = com.rubengb.kalena.ui.theme.nameStyle((if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.Bold)),
+            style = (if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.Bold),
             color = colors.textPrimary,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -732,7 +731,6 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
             listOfNotNull(song.artist, song.album?.takeIf { it.isNotBlank() }).joinToString(" · "),
             style = MaterialTheme.typography.bodyLarge,
             color = colors.textSecondary,
-            fontWeight = Sonora.lightFor(listOfNotNull(song.artist, song.album?.takeIf { it.isNotBlank() }).joinToString(" · ")),
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -740,7 +738,7 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
         // Test phase: the date and ISRC help to check the exact version.
         val extra = listOfNotNull(song.releaseDate?.takeIf { it.isNotBlank() }, song.isrc?.let { "ISRC $it" })
         if (extra.isNotEmpty()) {
-            Text(extra.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary, fontWeight = Sonora.lightFor(extra.joinToString(" · ")), textAlign = TextAlign.Center)
+            Text(extra.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
@@ -776,10 +774,10 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
                 else -> "No disponible en Spotify."
             }
             Spacer(Modifier.height(10.dp))
-            Text(note, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(note), textAlign = TextAlign.Center)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onRetry) { Text("Identificar otra canción", color = colors.textSecondary, fontWeight = Sonora.lightWeight) }
+        TextButton(onClick = onRetry) { Text("Identificar otra canción", color = colors.textSecondary) }
     }
 }
 
@@ -816,7 +814,7 @@ private fun HistorySection(
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { confirmClear = true }) { Text("Borrar", color = colors.textSecondary, fontWeight = Sonora.lightWeight) }
+            TextButton(onClick = { confirmClear = true }) { Text("Borrar", color = colors.textSecondary) }
         }
         Spacer(Modifier.height(4.dp))
         Column(
@@ -835,7 +833,6 @@ private fun HistorySection(
                         g,
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textSecondary,
-                        fontWeight = Sonora.lightFor(g),
                         modifier = Modifier.padding(start = 10.dp, top = if (i == 0) 6.dp else 12.dp, bottom = 4.dp).semantics { heading() },
                     )
                 }
@@ -893,12 +890,11 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)), color = colors.textPrimary, maxLines = if (phone) 2 else 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary, maxLines = if (phone) 2 else 1, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(item.artist, item.album?.takeIf { it.isNotBlank() }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
-                fontWeight = Sonora.lightFor(listOfNotNull(item.artist, item.album?.takeIf { it.isNotBlank() }).joinToString(" · ")),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -989,7 +985,6 @@ private fun TrialSection(count: Int, export: suspend () -> String?, onClear: () 
             if (count == 1) "1 identificación registrada" else "$count identificaciones registradas",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
-            fontWeight = Sonora.lightWeight,
         )
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             TextButton(
@@ -1006,9 +1001,9 @@ private fun TrialSection(count: Int, export: suspend () -> String?, onClear: () 
                     }
                 },
             ) { Text("Copiar registro", color = colors.accent) }
-            TextButton(enabled = count > 0, onClick = { confirmClear = true }) { Text("Borrar registro", color = colors.textSecondary, fontWeight = Sonora.lightWeight) }
+            TextButton(enabled = count > 0, onClick = { confirmClear = true }) { Text("Borrar registro", color = colors.textSecondary) }
         }
-        TextButton(onClick = { confirmToken = true }) { Text("Cambiar token", color = colors.textSecondary, fontWeight = Sonora.lightWeight) }
+        TextButton(onClick = { confirmToken = true }) { Text("Cambiar token", color = colors.textSecondary) }
     }
     if (confirmClear) {
         ConfirmDialog(

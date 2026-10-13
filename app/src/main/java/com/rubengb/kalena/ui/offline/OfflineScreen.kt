@@ -100,7 +100,6 @@ fun OfflineScreen(contentPadding: PaddingValues) {
                         else "No se puede conectar con Jellyfin. Puedes escuchar lo que está guardado en el dispositivo; se sigue intentando.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textSecondary,
-                        fontWeight = Sonora.lightWeight,
                         modifier = Modifier.weight(1f),
                     )
                     com.rubengb.kalena.ui.components.TextButton(onClick = { container.endpoints.refresh() }) { Text("Reintentar") }
@@ -110,7 +109,6 @@ fun OfflineScreen(contentPadding: PaddingValues) {
                 "${com.rubengb.kalena.core.pluralEs(completed.size, "canción", "canciones")} · ${formatBytes(totalBytes)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Sonora.colors.textSecondary,
-                fontWeight = Sonora.lightWeight,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
             if (pending.isNotEmpty()) {
@@ -247,13 +245,12 @@ private fun CollectionList(
                 )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(c.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(c.title, style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         listOfNotNull(c.subtitle, if (done < c.songIds.size) "$done/${c.songIds.size} descargadas" else com.rubengb.kalena.core.pluralEs(done, "canción", "canciones"))
                             .joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textSecondary,
-                        fontWeight = Sonora.lightFor(listOfNotNull(c.subtitle, if (done < c.songIds.size) "$done/${c.songIds.size} descargadas" else com.rubengb.kalena.core.pluralEs(done, "canción", "canciones")) .joinToString(" · ")),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -186,6 +187,9 @@ fun MainScreen(
     }
 }
 
+/** How much further down the controls stop than centred, as a share of the screen's height. */
+private const val CONTROLS_LOWER = 0.08f
+
 /** How the last scroll of the main screen was made (read when it stops, so plain fields). */
 private class ScrollInput {
     var byFinger = true
@@ -214,7 +218,9 @@ private fun SnapToCoverOrControls(list: LazyListState, input: ScrollInput, reduc
             // How far down the screen is, from the top of the cover.
             val scrolled = -cover.offset
             val viewport = info.viewportEndOffset - info.viewportStartOffset
-            val controlsCentred = (cover.size + controls.size / 2 - viewport / 2).coerceAtLeast(0)
+            // The controls a little below the centre (Jorge's note of 13-oct: «Inna» and a strip
+            // of cover peeped in at the top), measured on the screen's height: above, only black.
+            val controlsCentred = (cover.size + controls.size / 2 - viewport / 2 + (viewport * CONTROLS_LOWER).toInt()).coerceAtLeast(0)
             // Past the controls (on the playlists): free. At either place already: nothing to do.
             if (scrolled > controlsCentred + controls.size / 2) return@collect
             if (scrolled <= 0 || scrolled == controlsCentred) return@collect
@@ -260,12 +266,12 @@ private fun Cover(ui: WatchUi, state: WearState, screen: Dp, modifier: Modifier)
             Modifier.align(Alignment.BottomCenter).padding(start = side, end = side, bottom = bottom),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
+            FitText(
                 state.title.orEmpty(),
                 style = kalenaStyle(20.sp),
                 color = Color.White,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                minSize = 15.sp,
                 textAlign = TextAlign.Center,
             )
             MovingText(state.artist.orEmpty(), TextStyle(fontSize = 14.sp), ArtistGrey)
@@ -343,14 +349,15 @@ private fun Controls(
                     ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
                 } else {
                     // While dragging: where it will jump to, in place of the button.
-                    Box(Modifier.size(60.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        Text(
-                            "${clock(dragging)}\n/ ${clock(state.durationMs)}",
-                            color = Color.Black,
-                            fontSize = 11.sp,
-                            lineHeight = 12.sp,
-                            textAlign = TextAlign.Center,
-                        )
+                    // The time it will jump to big, the song's length small and fainter under it
+                    // (Jorge's note of 13-oct).
+                    Column(
+                        Modifier.size(60.dp).clip(CircleShape).background(Color.White),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(clock(dragging), color = Color.Black, fontSize = 16.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(clock(state.durationMs), color = Color.Black.copy(alpha = 0.5f), fontSize = 10.sp, lineHeight = 11.sp)
                     }
                 }
             }

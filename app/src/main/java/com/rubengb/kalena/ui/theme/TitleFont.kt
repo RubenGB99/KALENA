@@ -1,8 +1,5 @@
 package com.rubengb.kalena.ui.theme
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -13,9 +10,9 @@ import com.rubengb.kalena.R
 /**
  * ZunekiKalena, Jorge's font (2.15.0, his note of 10 October): the title at the top of each
  * screen or panel («Buscar», «Biblioteca», «Ajustes», «Actualizaciones», «Kalena Connect»…), in
- * the three modes, whatever font the app uses. Since 2.23.0 it can also be the app's own font for
- * everything («ZunekiKalena en toda la app», see [ZunekiFamily]); the lyrics have their own (see
- * [lyricsStyle]). Only its Regular (400), never with a synthesized bold on top.
+ * the three modes, whatever font the app uses, and a playlist's name on its cover
+ * ([overCoverStyle]); the lyrics have their own (see [lyricsStyle]). Only its Regular (400),
+ * never with a synthesized bold on top.
  *
  * It has 170 characters (Spanish and Western Europe; not ø, æ, œ, ß…): a title with any other
  * character keeps the app's font as a whole, so two fonts never mix in one title. The logo and the
@@ -36,17 +33,9 @@ fun headerStyle(style: TextStyle, text: String): TextStyle =
     } else style
 
 /**
- * ZunekiKalena Regular for the names of artists, albums and playlists and the titles of songs
- * (2.18.1, Jorge's note of 12 October): lists, cards, players, the headers of their own pages,
- * search and «Canciones identificadas», in every mode. Unlike [headerStyle], a name with letters
- * the font lacks (ø, ß, Japanese…) keeps it for the rest: the system draws just those letters.
- * Size and colour keep the difference between a song's title and its artist.
+ * ZunekiKalena Regular for a playlist's name written over its cover (Jorge's note of 13-oct: the
+ * only names in it; under or beside the cover, and every other name, keep the app's font). A name
+ * with letters the font lacks (ø, ß, Japanese…) keeps it for the rest: the system draws just those.
  */
-fun nameStyle(style: TextStyle): TextStyle =
-    if (!KalenaNames.inZuneki) style
-    else style.copy(fontFamily = HeaderFamily, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None)
-
-/** Whether names and song titles go in ZunekiKalena («ZunekiKalena en toda la app», on by default). */
-object KalenaNames {
-    var inZuneki by androidx.compose.runtime.mutableStateOf(true)
-}
+fun overCoverStyle(style: TextStyle): TextStyle =
+    style.copy(fontFamily = HeaderFamily, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None)

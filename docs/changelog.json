@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.26.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Sonando (solo Móvil), como Apple Music y la especificación de Jorge: la portada nítida a todo el ancho hasta la mitad de la pantalla; de ahí al 75 % la propia portada se desenfoca poco a poco (detrás del título solo quedan manchas suaves de sus colores) y se tiñe del color sólido, que sale de la parte de abajo de la portada y siempre deja leer el texto blanco; del 75 % abajo, color liso. Sin líneas, rayas ni cajas. Título, artista y corazón sobre el 60 %, el progreso justo debajo y los controles centrados entre los tiempos y la fila de abajo (en móviles bajos o con letra grande el título sube lo justo). Con portadas animadas el desenfoque y el color las siguen cada medio segundo con fundido; con «Reducir movimiento», se calculan una vez. Con la parte de abajo casi blanca, una sombra suave detrás del título. Funciona igual en todas las versiones de Android"
+        },
+        {
+          "type": "cambio",
+          "text": "ZunekiKalena solo en las cabeceras de cada pantalla y en el nombre de una playlist cuando va encima de su carátula; todo lo demás (canciones, artistas, álbumes, botones, Sonando, miniplayer…) vuelve a la tipografía normal, en Móvil, Tablet y Coche. Desaparece de Ajustes «ZunekiKalena en toda la app» (si estaba activada se borra). El nombre sobre la carátula: dos líneas como mucho, sin partir palabras y con «…»"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Kalena-Reloj 1.4.0, nota de Jorge): al tocar un artista en Buscar se abre su pantalla (foto, Reproducir, Aleatorio y todas sus canciones, también colaboraciones, por álbum del más nuevo al más antiguo, cargándose poco a poco); los títulos ya no se parten a mitad de palabra (primero se reduce la letra, luego «…»); las carátulas animadas vuelven a verse (antes salía el logo); al arrastrar el anillo, el tiempo grande y la duración pequeña debajo; los controles se imantan un poco más abajo; las listas se estrechan al acercarse al borde redondo; icono del volumen más grande"
+        }
+      ]
+    },
+    {
       "version": "2.25.0",
       "date": "2026-10-13",
       "changes": [

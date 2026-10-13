@@ -89,7 +89,7 @@ private fun GoToRow(title: String, subtitle: String, picture: @Composable (Modif
             Text(title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1)
             Text(
                 subtitle,
-                style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodySmall),
+                style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

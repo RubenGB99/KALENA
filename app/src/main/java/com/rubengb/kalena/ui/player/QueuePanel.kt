@@ -187,7 +187,7 @@ private fun QueueRow(
         Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(entry.song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.song.title, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(entry.song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f * alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (isCurrent) {

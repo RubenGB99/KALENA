@@ -71,7 +71,22 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
             }
             // Only what the watch shows; the position moves by itself there.
             if (sent?.copy(positionMs = 0) == now.copy(positionMs = 0)) return@launch
+            val newSong = sent?.artKey != now.artKey
             if (send(now)) sent = now
+            // The watch will ask for the new cover at once: have it ready (a moving one takes a moment).
+            if (newSong && now.artKey != null && nodes?.second?.isNotEmpty() == true) warmArt()
+        }
+    }
+
+    private fun warmArt() {
+        scope.launch {
+            try {
+                val ref = WearStates.currentArt(container) ?: return@launch
+                WearStates.stillJpeg(appContext, container, ref, null, WearStates.ART_SIZE)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
         }
     }
 

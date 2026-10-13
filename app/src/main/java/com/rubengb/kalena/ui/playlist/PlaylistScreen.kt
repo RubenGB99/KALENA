@@ -322,7 +322,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                             TextButton(onClick = { sortMenu = true }) {
                                 Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(currentSort.label, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight, style = MaterialTheme.typography.labelLarge)
+                                Text(currentSort.label, color = Sonora.colors.textSecondary, style = MaterialTheme.typography.labelLarge)
                             }
                             DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                                 PlaylistSort.entries.forEach { option ->
@@ -345,7 +345,6 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                             "Modo edición: se muestra el orden personalizado. Usa las flechas para reordenar o el botón para quitar. Los cambios se guardan en Jellyfin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Sonora.colors.textTertiary,
-                            fontWeight = Sonora.lightWeight,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         )
                     }
@@ -399,8 +398,8 @@ private fun EditableRow(
             Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Quitar ${song.title}", tint = Sonora.colors.danger)
         }
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.bodyLarge), color = Sonora.colors.textPrimary, maxLines = 1)
-            Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(song.artistLine), maxLines = 1)
+            Text(song.title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1)
+            Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1)
         }
         IconButton(onClick = onUp, enabled = canMoveUp) {
             Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir ${song.title}")

@@ -91,7 +91,7 @@ fun MessageState(
         Spacer(Modifier.height(16.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(message), textAlign = TextAlign.Center)
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, textAlign = TextAlign.Center)
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(20.dp))
             FilledTonalButton(onClick = onAction) { Text(actionLabel) }

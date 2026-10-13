@@ -108,8 +108,9 @@ class WatchActivity : ComponentActivity() {
                     vm.play(item)
                     toTop()
                 }
+                // A playlist, or (1.4.0, Jorge's note of 13-oct) an artist: their screen, nothing plays yet.
                 fun open(item: WearItem) {
-                    vm.openPlaylist(item.id, item.title)
+                    vm.openPlaylist(item.id, item.title, if (item.kind == WearKind.ARTIST) WearKind.ARTIST else WearKind.PLAYLIST)
                     nav.navigate(PLAYLIST) { launchSingleTop = true }
                 }
                 // «En reposo» covers the screen without losing where the person was.
@@ -149,6 +150,10 @@ class WatchActivity : ComponentActivity() {
                             ui,
                             onPlay = { index, shuffle ->
                                 ui.playlist?.let { p -> vm.play(WearItem(WearKind.PLAYLIST, p.id, p.name), index, shuffle) }
+                                toTop()
+                            },
+                            onPlayArtist = { index, shuffle, fromSong ->
+                                ui.playlist?.let { p -> vm.play(WearItem(WearKind.ARTIST, p.id, p.name), index, shuffle, newestFirst = fromSong) }
                                 toTop()
                             },
                             onMore = vm::loadMoreSongs,

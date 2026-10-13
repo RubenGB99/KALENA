@@ -1,35 +1,54 @@
 package com.rubengb.kalena.ui
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import com.rubengb.kalena.ui.theme.readableUnderWhite
+import com.rubengb.kalena.ui.theme.boxBlur
+import com.rubengb.kalena.ui.theme.contrastWithWhite
+import com.rubengb.kalena.ui.theme.dominantMix
+import com.rubengb.kalena.ui.theme.solidColour
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The colour under the full-screen cover keeps its hue and stays dark enough for white text. */
+/** The solid colour under the full-screen cover and the tiny blur behind it (Jorge's spec of 13-oct). */
 class CoverEdgeTest {
+    private fun argb(r: Int, g: Int, b: Int) = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+
     @Test
-    fun appleLikeEdgesStayAsTheyAre() {
-        // Colours measured under Apple Music's covers (Rubén's recordings of 13-oct).
-        for (c in listOf(Color(21, 52, 100), Color(9, 11, 8), Color(9, 56, 61), Color(167, 53, 95))) {
-            assertEquals(c, readableUnderWhite(c))
+    fun aThinStripeOfAnotherColourDoesNotMuddyTheBottom() {
+        // El Baifo's bottom: blue sea, green reeds and a thinner red reed.
+        val pixels = IntArray(4) { argb(16, 80, 160) } + IntArray(3) { argb(112, 152, 112) } + IntArray(2) { argb(232, 16, 32) } + intArrayOf(0)
+        assertEquals(Color(57, 110, 139), dominantMix(pixels))
+        assertEquals(null, dominantMix(intArrayOf(0, 0)))
+    }
+
+    @Test
+    fun theSolidColourAlwaysLetsSmallWhiteTextRead() {
+        // White, pale yellow, bright pink, navy, near black: all end at 4.5:1 or more.
+        for (c in listOf(Color.White, Color(250, 240, 180), Color(240, 90, 160), Color(20, 40, 110), Color(5, 5, 5))) {
+            val solid = solidColour(c)
+            assertTrue("$c -> $solid", contrastWithWhite(solid) >= 4.5f)
         }
     }
 
     @Test
-    fun aWhiteEdgeIsDarkenedForTheText() {
-        val c = readableUnderWhite(Color.White)
-        assertTrue(c.luminance() <= 0.3f)
-        assertTrue(c.luminance() > 0.1f)
+    fun theSolidColourKeepsTheHue() {
+        // A pink stays pink (red the strongest, then blue), a navy stays blue.
+        val pink = solidColour(Color(240, 90, 160))
+        assertTrue(pink.red > pink.blue && pink.blue > pink.green)
+        val navy = solidColour(Color(20, 40, 110))
+        assertTrue(navy.blue > navy.green && navy.green > navy.red)
     }
 
     @Test
-    fun theFrameAverageSkipsWhatWasNotDrawn() {
-        val blue = (0xFF shl 24) or (21 shl 16) or (52 shl 8) or 100
-        val navy = (0xFF shl 24) or (13 shl 16) or (22 shl 8) or 38
-        val avg = com.rubengb.kalena.ui.theme.averageOpaque(intArrayOf(blue, navy, 0, 0))!!
-        assertEquals(Color(17, 37, 69), avg)
-        assertEquals(null, com.rubengb.kalena.ui.theme.averageOpaque(intArrayOf(0, 0)))
+    fun theBlurSpreadsAColourEvenly() {
+        // A single white dot on black spreads into its neighbours and loses its peak.
+        val w = 9
+        val h = 9
+        val pixels = IntArray(w * h) { argb(0, 0, 0) }
+        pixels[4 * w + 4] = argb(255, 255, 255)
+        boxBlur(pixels, w, h, 1)
+        val centre = pixels[4 * w + 4] and 0xFF
+        val side = pixels[4 * w + 5] and 0xFF
+        assertTrue("centre $centre side $side", centre in 1..254 && side == centre)
     }
 }

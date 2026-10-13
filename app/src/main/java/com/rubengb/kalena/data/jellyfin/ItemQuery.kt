@@ -11,6 +11,11 @@ class ItemQuery(userId: String) {
         params["sortOrder"] = if (descending) "Descending" else "Ascending"
     }
     fun fields(vararg f: String) = apply { if (f.isNotEmpty()) params["fields"] = f.joinToString(",") }
+    /** Several sorts, each with its own direction (true: descending). */
+    fun sortEach(vararg by: Pair<String, Boolean>) = apply {
+        params["sortBy"] = by.joinToString(",") { it.first }
+        params["sortOrder"] = by.joinToString(",") { if (it.second) "Descending" else "Ascending" }
+    }
     fun page(startIndex: Int, limit: Int) = apply {
         params["startIndex"] = startIndex.toString()
         params["limit"] = limit.toString()
@@ -61,6 +66,7 @@ class ItemQuery(userId: String) {
         const val DATE_PLAYED = "DatePlayed"
         const val PLAY_COUNT = "PlayCount"
         const val PRODUCTION_YEAR = "ProductionYear"
+        const val PREMIERE_DATE = "PremiereDate"
         const val RANDOM = "Random"
         const val RUNTIME = "Runtime"
         const val PARENT_INDEX = "ParentIndexNumber"

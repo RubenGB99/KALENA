@@ -230,7 +230,7 @@ private fun FullBleedHero(
             ) {
                 Text(
                     title,
-                    style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleLarge),
+                    style = com.rubengb.kalena.ui.theme.overCoverStyle(MaterialTheme.typography.titleLarge),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -316,7 +316,7 @@ private fun ColumnScope.HeroTexts(
     } else {
         Text(
             title,
-            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.headlineMedium),
+            style = MaterialTheme.typography.headlineMedium,
             color = Color.White,
             textAlign = align,
             maxLines = 3,

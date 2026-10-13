@@ -182,7 +182,6 @@ fun ProfileScreen(contentPadding: PaddingValues) {
                         "Se muestra solo en esta app. Tu nombre de usuario de Jellyfin no cambia.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textSecondary,
-                        fontWeight = Sonora.lightWeight,
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
@@ -256,7 +255,6 @@ fun ProfileScreen(contentPadding: PaddingValues) {
                 "Usuario de Jellyfin: ${profile?.name ?: session?.userName.orEmpty()}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Sonora.colors.textSecondary,
-                fontWeight = Sonora.lightWeight,
             )
             Spacer(Modifier.height(20.dp))
 
@@ -334,14 +332,14 @@ fun connectionText(state: ConnectionState): String = when (state) {
 private fun Stat(value: Int, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("%,d".format(value).replace(',', '.'), style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(label))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
     }
 }
 
 @Composable
 private fun ProfileLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(label), modifier = Modifier.width(130.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, modifier = Modifier.width(130.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textPrimary)
     }
 }

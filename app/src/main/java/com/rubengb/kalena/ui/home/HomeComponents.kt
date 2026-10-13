@@ -108,7 +108,7 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
         )
         Text(
             item.title,
-            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.labelLarge),
+            style = MaterialTheme.typography.labelLarge,
             color = if (playing) colors.accent else colors.textPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -164,7 +164,7 @@ fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(mix.subtitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
