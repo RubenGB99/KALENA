@@ -479,11 +479,14 @@ fun FullPlayer(
 /**
  * The cover over the whole player, Móvil (Jorge's spec of 13-oct, measured on Apple Music), in
  * three layers, bottom to top:
- * 1. the solid colour the screen ends in, from the cover's bottom quarter;
+ * 1. the ambient background (Jorge's note of 13-oct, evening, after Samsung Music): the blurred
+ *    cover filling the whole screen, over the solid colour from the cover's bottom quarter and
+ *    darkened just enough for the controls, so under them there are the cover's own colours,
+ *    never one flat colour;
  * 2. the cover blurred (from a tiny copy, [com.rubengb.kalena.ui.theme.rememberCoverBackdrop]),
  *    lined up with the sharp one and carried on below it by its own reflection, down to 80 % of
  *    the screen: from about the middle, soft patches of the cover's colours, nothing recognisable,
- *    melting into the colour from 62 % to 80 %;
+ *    melting into the ambient background from 58 % to 80 %;
  * 3. the cover sharp, across the whole width (zoomed only enough to reach half the screen),
  *    melting softly into the blurred one at its bottom.
  * No line, seam, stripe or box anywhere. A moving cover moves in the sharp layer, and the blur and
@@ -500,6 +503,7 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
         stillOnly = Sonora.visual.reduceMotion,
     )
     val solid by androidx.compose.animation.animateColorAsState(backdrop?.color ?: fallback, tween(600), label = "coverSolid")
+    val dim by androidx.compose.animation.core.animateFloatAsState(backdrop?.dim ?: 0.3f, tween(600), label = "ambientDim")
     // The blurred layer fades from one picture to the next (a moving cover's next frame, or the
     // next song's), never a jump.
     val blurred = backdrop?.blurred
@@ -516,6 +520,25 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
     val aspect = backdrop?.aspect ?: 1f
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().drawBehind { drawRect(solid) }) {
         val screen = maxHeight
+        // 1. Ambient: the blurred cover filling the screen (cut at the sides, its bottom at the
+        // bottom), over the solid colour, then darkened.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = com.rubengb.kalena.ui.theme.AMBIENT_ALPHA }
+                .drawBehind {
+                    fun fill(image: androidx.compose.ui.graphics.ImageBitmap, alpha: Float) {
+                        val scale = maxOf(size.width / image.width, size.height / image.height)
+                        val w = (image.width * scale).toInt() + 1
+                        val h = (image.height * scale).toInt() + 1
+                        val at = androidx.compose.ui.unit.IntOffset(((size.width - w) / 2f).toInt(), (size.height - h).toInt())
+                        drawImage(image, dstOffset = at, dstSize = androidx.compose.ui.unit.IntSize(w, h), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+                    }
+                    previous?.takeIf { mix.value < 1f }?.let { fill(it, 1f) }
+                    current?.let { fill(it, mix.value) }
+                },
+        )
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = dim)) })
         // The sharp cover: the whole width, zoomed only enough to reach half the screen.
         val coverWidth = maxOf(maxWidth, screen * SHARP_MIN / aspect)
         val coverHeight = coverWidth * aspect
@@ -619,12 +642,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(h: Flo
 /** The sharp cover reaches at least this far down (zoomed just enough if the width is not enough). */
 private const val SHARP_MIN = 0.5f
 /** The sharp cover is whole down to here and gone by [SHARP_END] (or by its own bottom, if higher). */
-private const val SHARP_OPAQUE_TO = 0.48f
-private const val SHARP_END = 0.60f
+private const val SHARP_OPAQUE_TO = 0.45f
+private const val SHARP_END = 0.62f
 /** When the cover ends above [SHARP_END], it melts over this much of the screen above its end. */
-private const val SHARP_MELT = 0.08f
+private const val SHARP_MELT = 0.12f
 /** The blurred cover is whole down to here and gone by [BLUR_END]. */
-private const val BLUR_OPAQUE_TO = 0.62f
+private const val BLUR_OPAQUE_TO = 0.58f
 private const val BLUR_END = 0.80f
 /** Where the title starts: in the blur, at 60 % of the screen. */
 private const val TITLE_AT = 0.60f

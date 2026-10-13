@@ -1,6 +1,7 @@
 package com.rubengb.kalena.ui
 
 import androidx.compose.ui.graphics.Color
+import com.rubengb.kalena.ui.theme.ambientDim
 import com.rubengb.kalena.ui.theme.boxBlur
 import com.rubengb.kalena.ui.theme.contrastWithWhite
 import com.rubengb.kalena.ui.theme.dominantMix
@@ -50,5 +51,14 @@ class CoverEdgeTest {
         val centre = pixels[4 * w + 4] and 0xFF
         val side = pixels[4 * w + 5] and 0xFF
         assertTrue("centre $centre side $side", centre in 1..254 && side == centre)
+    }
+
+    @Test
+    fun aLightAmbientIsDarkenedMoreThanADarkOne() {
+        val solid = solidColour(Color(20, 40, 110))
+        val light = IntArray(16) { argb(240, 240, 230) }
+        val dark = IntArray(16) { argb(20, 30, 60) }
+        assertTrue(ambientDim(light, 4, 4, solid) > ambientDim(dark, 4, 4, solid))
+        assertTrue(ambientDim(light, 4, 4, solid) <= 0.75f && ambientDim(dark, 4, 4, solid) >= 0.15f)
     }
 }

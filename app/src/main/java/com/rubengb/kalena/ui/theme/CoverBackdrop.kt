@@ -27,9 +27,11 @@ import kotlinx.coroutines.withContext
  * box-blurred, drawn back big with smooth scaling: cheap, the same on every Android, no stripes),
  * the solid colour the screen ends in, taken from the cover's own bottom quarter, and whether that
  * bottom is light (a soft shade then goes behind the title). [aspect] is the cover's height over
- * its width.
+ * its width. [dim]: how much black goes over the ambient background (the blurred cover filling
+ * the whole screen behind the controls, Jorge's note of 13-oct, evening) so the controls read on
+ * it as well as on [color].
  */
-class CoverBackdrop(val blurred: ImageBitmap, val color: Color, val light: Boolean, val aspect: Float)
+class CoverBackdrop(val blurred: ImageBitmap, val color: Color, val light: Boolean, val aspect: Float, val dim: Float)
 
 /**
  * The [CoverBackdrop] of [ref]'s cover, worked out off the main thread on small pictures. Once a
@@ -100,8 +102,37 @@ private fun backdropOf(bitmap: Bitmap): CoverBackdrop {
     repeat(BLUR_PASSES) { boxBlur(pixels, w, h, BLUR_RADIUS) }
     val out = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
     if (small !== bitmap) small.recycle()
-    return CoverBackdrop(out.asImageBitmap(), solidColour(raw), raw.luminance() > LIGHT_BOTTOM, bitmap.height.toFloat() / bitmap.width)
+    val solid = solidColour(raw)
+    return CoverBackdrop(out.asImageBitmap(), solid, raw.luminance() > LIGHT_BOTTOM, bitmap.height.toFloat() / bitmap.width, ambientDim(pixels, w, h, solid))
 }
+
+/**
+ * How much black to lay over the ambient background (the blurred [pixels], mixed with [solid] as
+ * the player draws it, [AMBIENT_ALPHA]) so its lower part, behind the controls, is no lighter
+ * than [solid], which already lets small white text read.
+ */
+internal fun ambientDim(pixels: IntArray, w: Int, h: Int, solid: Color): Float {
+    var r = 0f
+    var g = 0f
+    var b = 0f
+    var n = 0
+    for (y in (h * 4 / 10) until h) for (x in 0 until w) {
+        val p = pixels[y * w + x]
+        r += ((p shr 16) and 0xFF) / 255f
+        g += ((p shr 8) and 0xFF) / 255f
+        b += (p and 0xFF) / 255f
+        n++
+    }
+    if (n == 0) return MIN_DIM
+    val a = AMBIENT_ALPHA
+    val mixed = Color(r / n * a + solid.red * (1 - a), g / n * a + solid.green * (1 - a), b / n * a + solid.blue * (1 - a))
+    return (1f - (solid.luminance() + 0.02f) / (mixed.luminance() + 0.02f)).coerceIn(MIN_DIM, MAX_DIM)
+}
+
+/** The ambient background is the blurred cover at this much over the solid colour. */
+const val AMBIENT_ALPHA = 0.7f
+private const val MIN_DIM = 0.15f
+private const val MAX_DIM = 0.75f
 
 /**
  * The solid colour under the cover from the colour of its bottom ([raw]): in HSL, saturation ×1.2

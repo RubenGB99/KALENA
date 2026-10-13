@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.26.1",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Sonando (Móvil), nota de Jorge: debajo de la portada ya no hay un color fijo. Detrás de los controles va la propia carátula ampliada, desenfocada y oscurecida lo justo para que se lean (fondo ambiental), así que el fondo cambia con cada álbum y la carátula, el degradado y los controles forman una sola composición. La portada nítida se funde en una franja más amplia (del 45 % al 62 % de la pantalla) y al cambiar de canción todo pasa con un fundido suave"
+        }
+      ]
+    },
+    {
       "version": "2.26.0",
       "date": "2026-10-13",
       "changes": [

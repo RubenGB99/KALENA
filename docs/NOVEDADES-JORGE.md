@@ -6,6 +6,20 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.26.1 — Fondo ambiental en Sonando (tu nota con Samsung Music)
+- **Las dos técnicas juntas:** la carátula nítida arriba se funde con un degradado amplio (del 45 %
+  al 62 % de la pantalla, sin bandas ni bordes) y, debajo de todo, el **fondo ambiental**: la misma
+  carátula ampliada a toda la pantalla, desenfocada y oscurecida. Así detrás del título, la barra y
+  los botones están los colores de esa carátula (azul y verde con El Baifo, rosa y violeta con otra),
+  nunca un color liso igual para todos.
+- **Legibilidad:** el oscurecido se calcula para cada carátula: la parte de abajo del fondo nunca
+  queda más clara que el color sólido, que ya da al menos 4,5:1 con el texto blanco. Sin tarjetas
+  ni paneles.
+- **Cambio de canción:** el fondo, el oscurecido y el color pasan de una canción a otra con un
+  fundido suave (600 ms), sin destellos.
+- **Rendimiento:** el fondo sale de la misma copia de 48 px ya desenfocada (guardada en caché por
+  carátula; con las animadas, un fotograma pequeño cada 450 ms), nunca de la imagen grande.
+
 ### 2.26.0 — Tu nota del 13 de octubre (reloj 1.4.0)
 - **Sonando (11), según tu especificación y solo en Móvil.** Tres capas, de abajo arriba:
   - **Color sólido**, sacado del cuarto de abajo de la portada (el color que más abunda ahí, no el
