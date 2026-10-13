@@ -453,7 +453,8 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
     // cover's width shows, so only that part counts.
     var moving by remember(song.id) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
     val still = com.rubengb.kalena.ui.theme.rememberBottomEdgeColor(song.artwork, centreShare = 1f / FULL_COVER_RATIO)
-    val live = com.rubengb.kalena.ui.theme.rememberLiveBottomEdgeColor(moving, centreShare = 1f / FULL_COVER_RATIO)
+    val movingUrl = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork)
+    val live = com.rubengb.kalena.ui.theme.rememberLiveBottomEdgeColor(movingUrl, startedWith = moving, centreShare = 1f / FULL_COVER_RATIO)
     // While the cover moves, its colour is used as it is, frame by frame, so it changes together
     // with the picture (no smoothing that would lag behind); only the still colour of a new song
     // blends in gently.

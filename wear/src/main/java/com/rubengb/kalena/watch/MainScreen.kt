@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.ui.input.rotary.onPreRotaryScrollEvent
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.semantics.customActions
@@ -129,11 +130,26 @@ fun MainScreen(
             // The cover fills the screen: nothing of the controls shows on it (Jorge's note 8).
             val heroHeight = maxHeight
             val screen = maxHeight
-            if (shown != null) SnapToCoverOrControls(list, reduceMotion = remember { reduceMotion(context) })
+            // How the last scroll was made: with the finger, or the bezel and which way.
+            val input = remember { ScrollInput() }
+            if (shown != null) SnapToCoverOrControls(list, input, reduceMotion = remember { reduceMotion(context) })
             LazyColumn(
                 state = list,
                 modifier = Modifier
                     .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                if (event.changes.any { it.pressed }) input.byFinger = true
+                            }
+                        }
+                    }
+                    .onPreRotaryScrollEvent {
+                        input.byFinger = false
+                        input.down = it.verticalScrollPixels > 0
+                        false
+                    }
                     .rotaryScrollable(RotaryScrollableDefaults.behavior(list), focus),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 contentPadding = PaddingValues(bottom = 36.dp),
@@ -170,19 +186,27 @@ fun MainScreen(
     }
 }
 
+/** How the last scroll of the main screen was made (read when it stops, so plain fields). */
+private class ScrollInput {
+    var byFinger = true
+    /** With the bezel: towards the playlists. */
+    var down = true
+}
+
 /**
- * On letting go (finger or bezel) within the cover and the controls, the screen settles on the
- * nearer of the two: the whole cover (the top) or the controls centred on the screen (Jorge's
- * note 1). From the playlists down nothing moves by itself. A soft movement, none with
- * «Reducir movimiento».
+ * When the screen stops within the cover and the controls, it settles on one of the two: the
+ * whole cover (the top) or the controls centred on the screen (Jorge's note 1). On letting go of
+ * the finger, the nearer one; after the bezel, the next one in the way it turned (one click of the
+ * bezel would otherwise never get past halfway and always fall back). From the playlists down
+ * nothing moves by itself. A soft movement, none with «Reducir movimiento».
  */
 @Composable
-private fun SnapToCoverOrControls(list: LazyListState, reduceMotion: Boolean) {
+private fun SnapToCoverOrControls(list: LazyListState, input: ScrollInput, reduceMotion: Boolean) {
     LaunchedEffect(list) {
         androidx.compose.runtime.snapshotFlow { list.isScrollInProgress }.collect { scrolling ->
             if (scrolling) return@collect
             // A moment, in case the bezel keeps turning.
-            delay(120)
+            delay(if (input.byFinger) 60 else 220)
             if (list.isScrollInProgress) return@collect
             val info = list.layoutInfo
             val cover = info.visibleItemsInfo.firstOrNull { it.key == "cover" } ?: return@collect
@@ -191,9 +215,14 @@ private fun SnapToCoverOrControls(list: LazyListState, reduceMotion: Boolean) {
             val scrolled = -cover.offset
             val viewport = info.viewportEndOffset - info.viewportStartOffset
             val controlsCentred = (cover.size + controls.size / 2 - viewport / 2).coerceAtLeast(0)
-            // Past the controls (on the playlists): free.
+            // Past the controls (on the playlists): free. At either place already: nothing to do.
             if (scrolled > controlsCentred + controls.size / 2) return@collect
-            val target = if (scrolled < controlsCentred / 2) 0 else controlsCentred
+            if (scrolled <= 0 || scrolled == controlsCentred) return@collect
+            val target = when {
+                input.byFinger -> if (scrolled < controlsCentred / 2) 0 else controlsCentred
+                input.down -> if (scrolled < controlsCentred) controlsCentred else return@collect
+                else -> if (scrolled <= controlsCentred) 0 else controlsCentred
+            }
             val by = (target - scrolled).toFloat()
             if (kotlin.math.abs(by) < 1f) return@collect
             if (reduceMotion) list.scrollBy(by)

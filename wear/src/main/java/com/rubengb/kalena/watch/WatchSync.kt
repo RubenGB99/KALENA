@@ -15,12 +15,18 @@ import java.io.File
  * screen while Kalena is open on the watch.
  */
 object LiveState {
-    private val _states = MutableSharedFlow<WearState>(replay = 1, extraBufferCapacity = 4)
-    val states: SharedFlow<WearState> = _states.asSharedFlow()
+    /** A state and when it arrived. */
+    class Pushed(val state: WearState, val at: Long)
+
+    private val _states = MutableSharedFlow<Pushed>(replay = 1, extraBufferCapacity = 4)
+    val states: SharedFlow<Pushed> = _states.asSharedFlow()
 
     fun publish(state: WearState) {
-        _states.tryEmit(state)
+        _states.tryEmit(Pushed(state, System.currentTimeMillis()))
     }
+
+    /** One kept from before Kalena opened is only used if recent (the phone is asked at once anyway). */
+    const val FRESH_MS = 10_000L
 }
 
 /**

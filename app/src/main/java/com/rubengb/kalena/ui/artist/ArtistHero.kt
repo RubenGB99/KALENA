@@ -2,7 +2,6 @@ package com.rubengb.kalena.ui.artist
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.isSupported
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -10,8 +9,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
@@ -161,14 +158,14 @@ private fun HeroPhoto(
     val read: (android.graphics.drawable.Drawable) -> Unit = { d ->
         if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) onShape(d.intrinsicWidth.toFloat() / d.intrinsicHeight)
     }
-    val picture: @Composable (Modifier, Alignment, Boolean) -> Unit = { modifier, alignment, small ->
+    val picture: @Composable (Modifier, Alignment) -> Unit = { modifier, alignment ->
         if (apple != null) {
             AsyncImage(
-                model = ImageRequest.Builder(context).data(apple.url(if (small) 64 else if (wide) 2000 else 1200)).crossfade(true).build(),
+                model = ImageRequest.Builder(context).data(apple.url(if (wide) 2000 else 1200)).crossfade(true).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = alignment,
-                onSuccess = { if (!small) read(it.result.drawable) },
+                onSuccess = { read(it.result.drawable) },
                 modifier = modifier.background(page),
             )
         } else {
@@ -176,13 +173,12 @@ private fun HeroPhoto(
                 ref = ref,
                 contentDescription = null,
                 modifier = modifier,
-                size = if (small) ArtSize.SMALL else ArtSize.XL,
+                size = ArtSize.XL,
                 shape = RectangleShape,
                 placeholderIcon = Icons.Rounded.Person,
-                monogram = artist.name.takeUnless { small },
-                transparentPlaceholder = small,
+                monogram = artist.name,
                 alignment = alignment,
-                onPicture = if (small) null else read,
+                onPicture = read,
             )
         }
     }
@@ -191,11 +187,11 @@ private fun HeroPhoto(
         ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, EDGE_SOURCE_PX, it.type) }
     if (!wide) {
         // Móvil: the header has the picture's shape (see ArtistHero), so filling it shows it whole.
-        picture(Modifier.fillMaxSize(), Alignment.Center, false)
+        picture(Modifier.fillMaxSize(), Alignment.Center)
         return
     }
     if (shape >= WIDE_FIT_BELOW) {
-        picture(Modifier.fillMaxSize(), androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP), false)
+        picture(Modifier.fillMaxSize(), androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP))
         return
     }
     Box(Modifier.fillMaxSize().background(page)) {
@@ -219,7 +215,6 @@ private fun HeroPhoto(
                     )
                 },
             Alignment.Center,
-            false,
         )
     }
 }

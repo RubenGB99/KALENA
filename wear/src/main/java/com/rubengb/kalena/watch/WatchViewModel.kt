@@ -106,7 +106,9 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
         // What the phone pushes the moment it changes (1.3.0): applied at once.
         viewModelScope.launch {
-            LiveState.states.collect { apply(WearResponse(state = it)) }
+            LiveState.states.collect { pushed ->
+                if (System.currentTimeMillis() - pushed.at <= LiveState.FRESH_MS) apply(WearResponse(state = pushed.state))
+            }
         }
     }
 

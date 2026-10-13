@@ -207,48 +207,60 @@ private const val EDGE_ROWS = 0.06f
 private const val MAX_EDGE_LUMINANCE = 0.3f
 
 /**
- * The colour of the lower edge of the frame [drawable] shows now, read again on every frame the
- * screen draws: under a moving cover the colour moves together with it, never behind (Apple
+ * The colour of the lower edge of the moving cover at [url] as it plays, read again on every frame
+ * the screen draws: under a moving cover the colour moves together with it, never behind (Apple
  * Music's recordings: the blue under «Superestrella» darkens and comes back with the light of the
- * video).
- * Only the centre [centreShare] of the width counts (the part that shows). Null until read.
+ * video). It reads its own small copy of the animation, started when the one on screen starts
+ * ([startedWith] changes then), so the cover on screen is never touched (drawing it here too could
+ * make it skip frames). Only the centre [centreShare] of the width counts (the part that shows).
+ * Null until read.
  */
 @Composable
-fun rememberLiveBottomEdgeColor(drawable: android.graphics.drawable.Drawable?, centreShare: Float = 1f): androidx.compose.runtime.State<Color?> {
+fun rememberLiveBottomEdgeColor(url: String?, startedWith: Any?, centreShare: Float = 1f): androidx.compose.runtime.State<Color?> {
+    val context = LocalContext.current
     // A state read only where it is drawn: changing every frame, it never recomposes the screen.
-    val state = remember(drawable) { mutableStateOf<Color?>(null) }
+    val state = remember(url) { mutableStateOf<Color?>(null) }
     var color by state
-    LaunchedEffect(drawable, centreShare) {
-        val d = drawable ?: return@LaunchedEffect
+    LaunchedEffect(url, startedWith, centreShare) {
+        if (url == null || startedWith == null) return@LaunchedEffect
+        // A small copy: cheap to decode frame by frame (only its colours matter).
+        val request = ImageRequest.Builder(context).data(url).size(LIVE_COPY_PX).allowHardware(false).build()
+        val d = (context.imageLoader.execute(request) as? SuccessResult)?.drawable ?: return@LaunchedEffect
+        val moving = d as? android.graphics.drawable.Animatable ?: return@LaunchedEffect
+        val w = d.intrinsicWidth.takeIf { it > 0 } ?: return@LaunchedEffect
+        val h = d.intrinsicHeight.takeIf { it > 0 } ?: return@LaunchedEffect
+        d.setBounds(0, 0, w, h)
         val sample = Bitmap.createBitmap(EDGE_SAMPLE_W, EDGE_SAMPLE_H, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(sample)
         val pixels = IntArray(EDGE_SAMPLE_W * EDGE_SAMPLE_H)
+        moving.start()
         try {
             while (true) {
-                val b = d.bounds
-                if (b.width() > 0 && b.height() > 0) {
-                    sample.eraseColor(0)
-                    val share = centreShare.coerceIn(0.1f, 1f)
-                    canvas.save()
-                    // The bottom strip of the picture (its centre part) drawn into a tiny bitmap.
-                    canvas.scale(EDGE_SAMPLE_W / (b.width() * share), EDGE_SAMPLE_H / (b.height() * EDGE_ROWS))
-                    canvas.translate(-(b.left + b.width() * (1f - share) / 2f), -(b.top + b.height() * (1f - EDGE_ROWS)))
-                    // A picture that cannot be drawn here keeps the still colour (never a crash).
-                    val drawn = runCatching { d.draw(canvas) }.isSuccess
-                    canvas.restore()
-                    if (!drawn) return@LaunchedEffect
-                    sample.getPixels(pixels, 0, EDGE_SAMPLE_W, 0, 0, EDGE_SAMPLE_W, EDGE_SAMPLE_H)
-                    averageOpaque(pixels)?.let { color = readableUnderWhite(it) }
-                }
+                sample.eraseColor(0)
+                val share = centreShare.coerceIn(0.1f, 1f)
+                canvas.save()
+                // The bottom strip of the picture (its centre part) drawn into a tiny bitmap.
+                canvas.scale(EDGE_SAMPLE_W / (w * share), EDGE_SAMPLE_H / (h * EDGE_ROWS))
+                canvas.translate(-(w * (1f - share) / 2f), -(h * (1f - EDGE_ROWS)))
+                // A picture that cannot be drawn here keeps the still colour (never a crash).
+                val drawn = runCatching { d.draw(canvas) }.isSuccess
+                canvas.restore()
+                if (!drawn) return@LaunchedEffect
+                sample.getPixels(pixels, 0, EDGE_SAMPLE_W, 0, 0, EDGE_SAMPLE_W, EDGE_SAMPLE_H)
+                averageOpaque(pixels)?.let { color = readableUnderWhite(it) }
                 // The next screen frame: the same moment the cover itself is drawn again.
                 androidx.compose.runtime.withFrameNanos { }
             }
         } finally {
+            moving.stop()
             sample.recycle()
         }
     }
     return state
 }
+
+/** The size of the copy of a moving cover read for its colour. */
+private const val LIVE_COPY_PX = 64
 
 /** Average colour of the visible [pixels] (ARGB), or null if none could be drawn. */
 internal fun averageOpaque(pixels: IntArray): Color? {
