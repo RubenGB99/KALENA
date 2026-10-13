@@ -18,15 +18,13 @@ versión y lo que cambia, sin detalles técnicos.
   se ve en cada fotograma de la pantalla y pone ese color tal cual, así cambia a la vez que la
   portada, sin ir por detrás.
 - **Página de artista como en Apple Music** (captura de Rubén con Anitta):
-  - La cabecera llega más abajo (1,24 veces más alta que ancha, como en Apple). La foto del
-    artista se ve **entera, sin zoom**, a todo el ancho arriba (antes se ampliaba para llenar ese
-    espacio y se perdían los lados); debajo sigue, columna a columna, el color de su propio borde
-    de abajo, en el que se funde. Por abajo la foto se oscurece **con sus propios colores**, como una
-    sombra (un azul claro pasa a azul oscuro), y solo al final toma el color de la página: antes
-    pasaba directamente al color de la página y se veía una franja gris (Rubén: «que el corte hacia
-    abajo se vea natural»). En la tablet, debajo de la foto siguen los colores de su borde de abajo,
-    suavizados a lo ancho, y se funden igual. Así con todos los artistas,
-    los de ahora y los que se añadan (si una foto es más alta que ese espacio, lo llena).
+  - La cabecera tiene **la forma de la foto** del artista, así se ve entera, sin zoom y sin nada
+    añadido: con una foto cuadrada (lo normal) la cabecera es cuadrada; con una más alta, hasta 1,24
+    veces más alta que ancha, como en Apple. Por abajo es la propia foto la que se oscurece **con sus
+    propios colores**, como una sombra (un azul claro pasa a azul oscuro), y solo al final toma el
+    color de la página: antes pasaba directamente al color de la página y se veía una franja gris, y
+    debajo de la foto había un relleno de color que no quedaba natural (Rubén: «que el corte hacia
+    abajo se vea natural»). Así con todos los artistas, los de ahora y los que se añadan.
   - El logo va abajo, justo encima de los botones y sin nada en medio (fuera el «1 álbum», que
     Apple no pone), así queda bajo la cara del artista y no encima (Rubén: tapaba las caras).
   - La foto se funde en el color de la página con una curva suave, sin una línea donde acaba
@@ -39,9 +37,9 @@ versión y lo que cambia, sin detalles técnicos.
     de arriba, abajo el de abajo), y el borde de la foto se funde en él. Así se ve toda la foto,
     natural y sin cortes (con una copia desenfocada o con el borde estirado todavía se notaba,
     Rubén con la foto de Karol G). Con fondos de estudio lisos no se nota nada; con fondos muy
-    variados, los lados son colores suaves. Ocupa un
-    poco menos que la franja y va arriba, así la cara queda por encima del logo y los botones, que
-    siguen centrados como en el móvil (Rubén los quiere en el centro). 
+    variados, los lados son colores suaves. Ocupa todo el alto de la franja y por abajo cae en el
+    color de la página igual que en el móvil, sobre la propia foto; el logo y los botones siguen
+    centrados como en el móvil (Rubén los quiere en el centro). 
   - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
     de los lados, algo más pequeños (48) y un poco más separados.
   - Debajo, dos recuadros iguales como el de su «último lanzamiento»: a la izquierda la **última
