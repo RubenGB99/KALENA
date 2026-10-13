@@ -507,13 +507,14 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
     // The blurred layer fades from one picture to the next (a moving cover's next frame, or the
     // next song's), never a jump.
     val blurred = backdrop?.blurred
-    var previous by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    var current by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var previous by remember { mutableStateOf<com.rubengb.kalena.ui.theme.CoverBackdrop?>(null) }
+    var current by remember { mutableStateOf<com.rubengb.kalena.ui.theme.CoverBackdrop?>(null) }
     val mix = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(blurred) {
-        if (blurred == null || blurred === current) return@LaunchedEffect
+        val next = backdrop
+        if (blurred == null || next == null || next === current) return@LaunchedEffect
         previous = current
-        current = blurred
+        current = next
         mix.snapTo(0f)
         mix.animateTo(1f, tween(com.rubengb.kalena.ui.theme.FRAME_EVERY_MS.toInt()))
     }
@@ -532,10 +533,11 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
                         val w = (image.width * scale).toInt() + 1
                         val h = (image.height * scale).toInt() + 1
                         val at = androidx.compose.ui.unit.IntOffset(((size.width - w) / 2f).toInt(), (size.height - h).toInt())
-                        drawImage(image, dstOffset = at, dstSize = androidx.compose.ui.unit.IntSize(w, h), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+                        // Smooth scaling of a tiny picture: soft patches, no blocks.
+                        drawImage(image, dstOffset = at, dstSize = androidx.compose.ui.unit.IntSize(w, h), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                     }
-                    previous?.takeIf { mix.value < 1f }?.let { fill(it, 1f) }
-                    current?.let { fill(it, mix.value) }
+                    previous?.takeIf { mix.value < 1f }?.let { fill(it.ambient, 1f) }
+                    current?.let { fill(it.ambient, mix.value) }
                 },
         )
         Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = dim)) })
@@ -564,8 +566,8 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
                             }
                         }
                     }
-                    previous?.takeIf { mix.value < 1f }?.let { picture(it, 1f) }
-                    current?.let { picture(it, mix.value) }
+                    previous?.takeIf { mix.value < 1f }?.let { picture(it.blurred, 1f) }
+                    current?.let { picture(it.blurred, mix.value) }
                     drawRect(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             *smoothStops(Color.Black, Color.Transparent),

@@ -31,7 +31,15 @@ import kotlinx.coroutines.withContext
  * the whole screen behind the controls, Jorge's note of 13-oct, evening) so the controls read on
  * it as well as on [color].
  */
-class CoverBackdrop(val blurred: ImageBitmap, val color: Color, val light: Boolean, val aspect: Float, val dim: Float)
+class CoverBackdrop(
+    val blurred: ImageBitmap,
+    val color: Color,
+    val light: Boolean,
+    val aspect: Float,
+    val dim: Float,
+    /** The ambient background: the lower part of the cover, so small it spreads into soft patches. */
+    val ambient: ImageBitmap,
+)
 
 /**
  * The [CoverBackdrop] of [ref]'s cover, worked out off the main thread on small pictures. Once a
@@ -103,7 +111,19 @@ private fun backdropOf(bitmap: Bitmap): CoverBackdrop {
     val out = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
     if (small !== bitmap) small.recycle()
     val solid = solidColour(raw)
-    return CoverBackdrop(out.asImageBitmap(), solid, raw.luminance() > LIGHT_BOTTOM, bitmap.height.toFloat() / bitmap.width, ambientDim(pixels, w, h, solid))
+    // The ambient background: the lower part of the blurred copy (its colours are the ones that
+    // go on under the controls), down to [AMBIENT_WIDTH] pixels: drawn big it is soft patches of
+    // colour with nothing recognisable (Jorge: the bottom of Apple's is almost even).
+    val lowerTop = (h * AMBIENT_FROM).toInt().coerceIn(0, h - 1)
+    val lower = Bitmap.createBitmap(out, 0, lowerTop, w, h - lowerTop)
+    val ambientH = (AMBIENT_WIDTH * lower.height.toFloat() / w).toInt().coerceAtLeast(1)
+    val ambient = Bitmap.createScaledBitmap(lower, AMBIENT_WIDTH, ambientH, true)
+    val ambientPixels = IntArray(AMBIENT_WIDTH * ambientH)
+    ambient.getPixels(ambientPixels, 0, AMBIENT_WIDTH, 0, 0, AMBIENT_WIDTH, ambientH)
+    return CoverBackdrop(
+        out.asImageBitmap(), solid, raw.luminance() > LIGHT_BOTTOM, bitmap.height.toFloat() / bitmap.width,
+        ambientDim(ambientPixels, AMBIENT_WIDTH, ambientH, solid), ambient.asImageBitmap(),
+    )
 }
 
 /**
@@ -126,11 +146,17 @@ internal fun ambientDim(pixels: IntArray, w: Int, h: Int, solid: Color): Float {
     if (n == 0) return MIN_DIM
     val a = AMBIENT_ALPHA
     val mixed = Color(r / n * a + solid.red * (1 - a), g / n * a + solid.green * (1 - a), b / n * a + solid.blue * (1 - a))
-    return (1f - (solid.luminance() + 0.02f) / (mixed.luminance() + 0.02f)).coerceIn(MIN_DIM, MAX_DIM)
+    return (1f - (solid.luminance() * AMBIENT_DEPTH + 0.02f) / (mixed.luminance() + 0.02f)).coerceIn(MIN_DIM, MAX_DIM)
 }
 
 /** The ambient background is the blurred cover at this much over the solid colour. */
-const val AMBIENT_ALPHA = 0.7f
+const val AMBIENT_ALPHA = 0.5f
+/** The ambient background comes from the cover below this share of its height. */
+private const val AMBIENT_FROM = 0.4f
+/** …made this many pixels wide. */
+private const val AMBIENT_WIDTH = 6
+/** Under the controls the ambient background ends a little deeper than the solid colour. */
+private const val AMBIENT_DEPTH = 0.75f
 private const val MIN_DIM = 0.15f
 private const val MAX_DIM = 0.75f
 
@@ -236,7 +262,7 @@ internal fun boxBlur(pixels: IntArray, w: Int, h: Int, radius: Int) {
 
 /** The tiny copy that is blurred: this many pixels wide. */
 private const val BLUR_WIDTH = 48
-private const val BLUR_RADIUS = 3
+private const val BLUR_RADIUS = 4
 private const val BLUR_PASSES = 3
 /** The size the still cover is loaded at for this (only its colours and big shapes matter). */
 private const val SOURCE_PX = 160

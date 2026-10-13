@@ -8,8 +8,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ### 2.26.1 — Fondo ambiental en Sonando (tu nota con Samsung Music)
 - **Las dos técnicas juntas:** la carátula nítida arriba se funde con un degradado amplio (del 45 %
-  al 62 % de la pantalla, sin bandas ni bordes) y, debajo de todo, el **fondo ambiental**: la misma
-  carátula ampliada a toda la pantalla, desenfocada y oscurecida. Así detrás del título, la barra y
+  al 62 % de la pantalla, sin bandas ni bordes) y, debajo de todo, el **fondo ambiental**: la parte
+  de abajo de la misma carátula, reducida a 6 píxeles de ancho y ampliada a toda la pantalla (manchas
+  suaves de color, sin formas reconocibles, como en la captura), mezclada a medias con el color
+  sólido y oscurecida. Así detrás del título, la barra y
   los botones están los colores de esa carátula (azul y verde con El Baifo, rosa y violeta con otra),
   nunca un color liso igual para todos.
 - **Legibilidad:** el oscurecido se calcula para cada carátula: la parte de abajo del fondo nunca
