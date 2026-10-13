@@ -17,6 +17,15 @@ versión y lo que cambia, sin detalles técnicos.
   oscurece y vuelve con la luz del vídeo. Kalena vuelve a mirar el borde de abajo del fotograma que
   se ve en cada fotograma de la pantalla y pone ese color tal cual, así cambia a la vez que la
   portada, sin ir por detrás.
+- **Página de artista como en Apple Music** (captura de Rubén con Anitta):
+  - La foto llega más abajo (1,24 veces más alta que ancha, como en Apple) y se queda nítida hasta
+    pasado el logo; se funde suavemente detrás de los botones.
+  - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
+    de los lados, algo más pequeños (48) y un poco más separados.
+  - Debajo, un recuadro como el de su «último lanzamiento»: la **última canción añadida** de ese
+    artista, con su portada, el día en que se añadió («7 de ago. de 2026»), el título (hasta dos
+    líneas) y el álbum, y un **play pequeño** donde Apple tiene el «+». Tocar el recuadro abre el
+    álbum; el play la pone.
 
 ### 2.24.1 — Portada animada a pantalla completa, bien hecha
 Rubén comparó Kalena con Apple Music con la misma canción:

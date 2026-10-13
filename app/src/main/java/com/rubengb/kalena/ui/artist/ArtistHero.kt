@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,7 +84,7 @@ fun ArtistHero(
         Box(
             Modifier
                 .fillMaxWidth()
-                .then(if (wide) Modifier.aspectRatio(16f / 7f).heightIn(max = 460.dp) else Modifier.aspectRatio(1f).heightIn(max = 560.dp)),
+                .then(if (wide) Modifier.aspectRatio(16f / 7f).heightIn(max = 460.dp) else Modifier.aspectRatio(1f / HERO_TALL).heightIn(max = 720.dp)),
         ) {
             val apple = (if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide)
             if (apple != null) {
@@ -110,8 +112,10 @@ fun ArtistHero(
                     Brush.verticalGradient(
                         0f to Color.Black.copy(alpha = 0.28f),
                         0.22f to Color.Transparent,
-                        0.5f to Color.Transparent,
-                        0.82f to page.copy(alpha = 0.78f),
+                        // As Apple Music (Rubén's capture of 13-oct): the photo stays clear down past
+                        // the logo and fades softly behind the buttons into the page.
+                        0.58f to Color.Transparent,
+                        0.8f to page.copy(alpha = 0.55f),
                         1f to page,
                     )
                 )
@@ -139,7 +143,7 @@ fun ArtistHero(
                 Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             }
             Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp), content = actions)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp), content = actions)
         }
     }
 }
@@ -226,7 +230,7 @@ fun HeroRoundButton(label: String, onClick: () -> Unit, content: @Composable () 
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         Modifier
-            .size(56.dp)
+            .size(48.dp)
             .pressScale(source)
             .glass(CircleShape, strength = 0.8f)
             .clip(CircleShape)
@@ -235,13 +239,13 @@ fun HeroRoundButton(label: String, onClick: () -> Unit, content: @Composable () 
     ) { content() }
 }
 
-/** The big play button under the artist's logo, in [color] (Apple Music's for the artist, or white). */
+/** The big play button under the artist's logo: white with a black triangle, as Apple Music's. */
 @Composable
-fun HeroPlayButton(color: Color, onClick: () -> Unit) {
+fun HeroPlayButton(color: Color = Color.White, onClick: () -> Unit) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         Modifier
-            .size(76.dp)
+            .size(72.dp)
             .pressScale(source)
             .clip(CircleShape)
             .background(color)
@@ -250,7 +254,7 @@ fun HeroPlayButton(color: Color, onClick: () -> Unit) {
     ) {
         // Black on a light colour, white on a dark one.
         val light = 0.2126f * color.red + 0.7152f * color.green + 0.0722f * color.blue > 0.45f
-        Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = if (light) Color.Black else Color.White, modifier = Modifier.size(40.dp))
+        Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = if (light) Color.Black else Color.White, modifier = Modifier.size(44.dp))
     }
 }
 
@@ -288,3 +292,73 @@ fun keyTone(hex: String?): Color? {
     val luminance = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue
     return c.takeIf { luminance > 0.35f }
 }
+
+/** Móvil: the artist's photo is this many times as tall as wide (Apple Music: about 1.24). */
+private const val HERO_TALL = 1.24f
+
+/**
+ * The artist's song added last to Jellyfin, as Apple Music shows the latest release under the
+ * buttons (Rubén's capture of 13-oct): a rounded glassy card with its cover, the day it was added,
+ * its title (two lines at most) and its album, and a small round play instead of Apple's «+».
+ */
+@Composable
+fun LatestSongCard(song: com.rubengb.kalena.domain.model.Song, added: String?, onOpen: () -> Unit, onPlay: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            .clickable(role = Role.Button, onClickLabel = "Abrir", onClick = onOpen)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Artwork(
+            song.artwork,
+            contentDescription = null,
+            modifier = Modifier.size(88.dp),
+            size = ArtSize.MEDIUM,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            addedLabel(added)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f), maxLines = 1)
+            }
+            Text(
+                song.title,
+                style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            song.album?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        Box(
+            Modifier
+                .size(36.dp)
+                .pressScale(source)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
+                .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir ${song.title}", onClick = onPlay),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+/** «7 de ago. de 2026» from Jellyfin's ISO date (as Apple Music writes it); null if unreadable. */
+internal fun addedLabel(iso: String?): String? = runCatching {
+    val day = java.time.LocalDate.parse(iso!!.take(10))
+    "${day.dayOfMonth} de ${SHORT_MONTHS[day.monthValue - 1]} de ${day.year}"
+}.getOrNull()
+
+/** Spanish short months as Apple Music writes them (the same on every phone, whatever its language data). */
+private val SHORT_MONTHS = listOf("ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sept.", "oct.", "nov.", "dic.")

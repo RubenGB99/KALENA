@@ -160,13 +160,11 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         topActions = {},
                     ) {
                         // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
-                        // Play in the logo's colour; without a logo, Apple Music's colour for the artist.
-                        val logoColor = rememberLogoColor(artistLogoUrl(artist, look))
-                        val key = logoColor ?: keyTone(look?.keyColor)
                         HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                         }
-                        HeroPlayButton(key ?: Color.White, onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                        // White with a black triangle, as Apple Music's (Rubén, 13-oct).
+                        HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                         if (Sonora.visual.favorites) {
                             HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
                                 com.rubengb.kalena.ui.components.FavoriteIcon(
@@ -193,6 +191,18 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     ) {
                         PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                         ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                    }
+                }
+                // The artist's song added last, in a card like Apple Music's latest release
+                // (Rubén, 13-oct): tapping it opens its album, the small play plays it.
+                detail.latest?.let { latest ->
+                    item(key = "latest") {
+                        LatestSongCard(
+                            song = latest,
+                            added = detail.latestAdded,
+                            onOpen = { latest.albumId?.let(navigator::openAlbum) ?: navigator.openSong(latest.id) },
+                            onPlay = { container.player.play(listOf(latest), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) },
+                        )
                     }
                 }
                 if (detail.topSongs.isNotEmpty()) {

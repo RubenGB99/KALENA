@@ -391,6 +391,15 @@ class LibraryRepository(
                 val top = async {
                     api.items(songQuery().artistIds(artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(TOP_SONGS).build()).items
                 }
+                // The song of theirs added last (Rubén, 13-oct: shown like Apple Music's latest release).
+                val latest = async {
+                    try {
+                        api.items(songQuery().artistIds(artistId).sort(ItemQuery.DATE_CREATED, descending = true).limit(1).build()).items.firstOrNull()
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        null
+                    }
+                }
                 val own = async {
                     api.items(
                         query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
@@ -427,6 +436,8 @@ class LibraryRepository(
                     singlesAndEps = ownAlbums.filter { it.releaseKind() != ReleaseKind.ALBUM },
                     appearsOn = appears.await().map { it.toAlbum() }.filter { it.id !in ownIds },
                     similar = similar.await().map { it.toArtist() },
+                    latest = latest.await()?.toSong(),
+                    latestAdded = latest.await()?.dateCreated,
                 )
             }
         })
