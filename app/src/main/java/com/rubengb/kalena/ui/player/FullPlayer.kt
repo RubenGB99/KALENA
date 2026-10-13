@@ -99,6 +99,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -466,7 +467,7 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
     // with the picture (no smoothing that would lag behind); only the still colour of a new song
     // blends in gently.
     val settled by androidx.compose.animation.animateColorAsState(still ?: fallback, tween(600), label = "coverEdge")
-    val edge = { live.value ?: settled }
+    val edge = { appleTone(live.value ?: settled) }
     // As Apple Music (Rubén's videos of 13-oct): the cover across the whole width at the top, a
     // little taller than wide (no more zoom than that). Its lower part does not just fade: it
     // goes out of focus little by little, and its colours (blue on the left, green in the middle,
@@ -576,13 +577,36 @@ private fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.drawMeltingC
     translate(top = coverPx) {
         clipRect(bottom = trailPx) { stretch() }
         drawLayer(trail)
+        // The colours stay vivid for the first part of the trail, then melt into the background.
+        val stops = Array(TRAIL_FADE_STEPS + 1) { i ->
+            val f = i.toFloat() / TRAIL_FADE_STEPS
+            val t = ((f - FULL_COVER_TRAIL_HOLD) / (1f - FULL_COVER_TRAIL_HOLD)).coerceIn(0f, 1f)
+            f to background.copy(alpha = t * t * (3f - 2f * t))
+        }
         drawRect(
-            androidx.compose.ui.graphics.Brush.verticalGradient(0f to background.copy(alpha = 0f), 1f to background, endY = trailPx),
+            androidx.compose.ui.graphics.Brush.verticalGradient(*stops, endY = trailPx),
             size = androidx.compose.ui.geometry.Size(w, trailPx + 1f),
         )
     }
     drawTopShade(coverPx)
 }
+
+/**
+ * The background under the cover as Apple Music has it (Rubén's videos of 13-oct): the colour of
+ * the cover's lower edge, a little darker and a little more coloured than its plain average
+ * (a grey-blue edge gives a deep teal, not a grey).
+ */
+internal fun appleTone(color: Color): Color {
+    val hsl = FloatArray(3)
+    androidx.core.graphics.ColorUtils.colorToHSL(color.toArgb(), hsl)
+    hsl[1] = (hsl[1] * BACKGROUND_SATURATE).coerceAtMost(BACKGROUND_MAX_SATURATION).coerceAtLeast(hsl[1])
+    hsl[2] = hsl[2].coerceAtMost(BACKGROUND_MAX_LIGHTNESS)
+    return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
+}
+
+private const val BACKGROUND_SATURATE = 1.8f
+private const val BACKGROUND_MAX_SATURATION = 0.5f
+private const val BACKGROUND_MAX_LIGHTNESS = 0.32f
 
 /** A little shade at the top of the cover, under the top bar. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(coverPx: Float = size.height) {
@@ -600,10 +624,13 @@ private const val FULL_COVER_SHARE = 0.62f
 private const val FULL_COVER_FADE_FROM = 0.85f
 // Android 12 and later (Rubén's videos of 13-oct, Apple Music): sharp down to 88 % of the cover
 // (2.25.1 started at 72 %: «cortas con el desenfoque muy pronto»), fully out of focus at its lower
-// edge, which then carries on for 45 % of the cover's height more.
+// edge, which then carries on for 55 % of the cover's height more.
 private const val FULL_COVER_BLUR_FROM = 0.88f
 private const val FULL_COVER_BLUR_FULL = 1f
-private const val FULL_COVER_TRAIL = 0.45f
+private const val FULL_COVER_TRAIL = 0.55f
+/** The share of the trail where the cover's colours stay vivid before melting into the background. */
+private const val FULL_COVER_TRAIL_HOLD = 0.4f
+private const val TRAIL_FADE_STEPS = 10
 private val FULL_COVER_BLUR = 18.dp
 /** How many rows of the blurred lower edge are pulled down into the trail. */
 private const val TRAIL_ROWS_PX = 4f

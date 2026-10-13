@@ -11,7 +11,9 @@ versión y lo que cambia, sin detalles técnicos.
   se desvanece en un color plano: se ve nítida casi hasta abajo (como en Apple Music, sin cortarla
   antes de tiempo) y solo su borde inferior se desenfoca y sus colores (azul a un lado,
   verde en medio, rojo al otro…) siguen bajando por la pantalla, difuminados y cada vez más
-  abiertos, hasta fundirse con el fondo de los controles, como en el vídeo de Apple Music de Rubén.
+  abiertos, vivos durante un buen trecho, hasta fundirse con el fondo de los controles, como en el
+  vídeo de Apple Music de Rubén. Ese fondo es ahora algo más oscuro y con más color (un gris
+  azulado pasa a azul petróleo, como en Apple Music), no un gris apagado.
   Con las portadas animadas, el desenfoque y la estela se mueven con ellas. En Android 12 o más
   nuevo; en los anteriores (sin desenfoque) sigue el fundido de antes.
 
