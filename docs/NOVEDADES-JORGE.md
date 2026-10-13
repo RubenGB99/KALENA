@@ -6,6 +6,40 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.27.0 — Reloj 1.5.0 (tu nota del 13 de octubre por la noche)
+- **7. Canciones repetidas:** la causa era que, al abrir una lista, la primera tanda se pedía dos
+  veces (al abrir y porque la lista vacía parecía estar ya «al final»). Ahora va una tanda cada
+  vez, cada tanda va en su sitio y la lista quita los repetidos por el identificador de Jellyfin
+  (nunca por título). El móvil también manda cada canción una sola vez y reproduce esa misma
+  lista, así que el contador, la lista y la cola del móvil coinciden.
+- **8. Cola:** debajo de la cabecera y los botones, la canción que suena (turquesa, con el
+  ecualizador) y las siguientes en orden, sin repetidas; al tocar una, salta a ella. Se actualiza
+  al cambiar de canción. Los botones ya marcaban su estado (aleatorio y repetir en turquesa,
+  repetir una con su icono, temporizador con sus minutos).
+- **1. Del móvil al reloj:** el móvil ya mandaba un mensaje directo en cada cambio, pero tenía dos
+  fallos: si en un momento no encontraba el reloj, dejaba de avisarle durante un minuto entero (el
+  reloj solo se enteraba al volver a preguntar); y el reloj, al cambiar de canción, esperaba a
+  tener la carátula antes de atender el siguiente aviso. Arreglados los dos.
+- **3. Icono de la esfera:** el reloj ya no recibe la notificación de Kalena del móvil (que era lo
+  que hacía aparecer el reproductor del sistema y el selector), y la actividad en curso usa el
+  icono nuevo. El play desde el reloj con la app del móvil cerrada no depende de esa notificación.
+- **4. Bordes de las listas:** al acercarse arriba o abajo, cada elemento encoge igual a lo ancho
+  y a lo alto: nada se deforma.
+- **2. Álbum en Buscar:** abre su pantalla: carátula, nombre, artista, Reproducir (lo de antes),
+  Aleatorio y sus canciones en orden con número de pista; con varios discos, «Disco 1», «Disco 2»….
+  Una canción suena desde ahí con el resto del álbum. La que suena, en turquesa con el ecualizador.
+- **5. Carátulas animadas:** la imagen fija es el primer fotograma (o el primero que no sea casi
+  negro). El móvil la saca una sola vez, ya reducida, y la guarda; el reloj también la guarda por
+  canción, así que si vuelve a sonar sale al momento, también en la última canción con el móvil
+  lejos. Mientras llega, el color de la carátula con un fundido, no el logo. La hora toma su color
+  de ese fotograma.
+- **6. Títulos en mayúsculas:** la fuente del reloj tiene todas las mayúsculas (comprobado en el
+  archivo) y el código no trata distinto esos títulos, así que no he podido confirmar la causa. Lo
+  más probable es que esos títulos traigan caracteres que ZunekiKalena no tiene (letras «decoradas»
+  de Unicode o caracteres invisibles): ahora se pasan a letras normales y los invisibles se quitan.
+  Si sigue pasando, dime un título exacto y lo miro en Jellyfin. En el móvil, las cabeceras y los
+  nombres sobre la carátula usan ZunekiKalena también en mayúsculas.
+
 ### 2.26.1 — Sonando en dos capas (tu nota con Samsung Music)
 - **Exactamente las dos capas que pides, nada más:**
   1. **La carátula**, nítida y con sus colores, a todo el ancho arriba (ampliada solo lo justo para
