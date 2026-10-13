@@ -221,8 +221,24 @@ fun FullPlayer(
         }
     }
 
+    val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
+    val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // Only in Móvil (Jorge's spec of 13-oct: Tablet and Coche keep their own players).
+    val phoneMode = look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.MOBILE
+    val phonePortrait = phoneMode && !wide && portrait
+    // Rubén, 13-oct: a moving cover fills the whole player (its vertical version, a tall «Fondo»
+    // of the album in Jellyfin, if it has one); a still cover is a square card over a dark,
+    // slowly moving background of its colours (the design «Carátula en tarjeta»). Asked always
+    // (not only with the panel closed): asked only then, the answer was forgotten with the lyrics
+    // open and the small cover flashed back for a moment on closing them.
+    val tall = if (phonePortrait) com.rubengb.kalena.ui.components.rememberTallCover(song.albumId) else null
+    val animatedFile = com.rubengb.kalena.ui.components.rememberIsAnimatedCover(song.artwork)
+    val coverMoves = song.artwork != null && (tall != null || animatedFile)
+    val card = phonePortrait && !coverMoves
     Box(Modifier.fillMaxSize()) {
-        when (look.playerBackground) {
+        if (card) GlowBackdrop(song.artwork) else when (look.playerBackground) {
             PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
             PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
             PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
@@ -236,21 +252,9 @@ fun FullPlayer(
         ) {
             LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
         }
-        val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
-        // Móvil: the cover fills the whole player behind the controls (as in Apple Music, Rubén's
-        // video of 12-oct); its square stays as an invisible place to tap and swipe. First only the
-        // animated ones; since 2.25.0 the still ones too (Rubén, 13-oct), except with the vinyl
-        // (a turning record is its own look) or with no cover at all.
-        val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
-            android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        // Asked always (not only with the panel closed): asked only then, the answer was forgotten
-        // with the lyrics open and the small cover flashed back for a moment on closing them.
-        val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
-        // Only in Móvil (Jorge's spec of 13-oct: Tablet and Coche keep their own players).
-        val phoneMode = look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
-            com.rubengb.kalena.data.settings.ScreenMode.MOBILE
-        val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null &&
-            (moving || look.artworkMotion != ArtworkMotion.SPIN)
+        // Móvil: a moving cover fills the whole player behind the controls (as in Apple Music,
+        // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe.
+        val fullCover = phonePortrait && panel == PlayerPanel.NONE && coverMoves
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
@@ -260,7 +264,8 @@ fun FullPlayer(
             // Under it, the colour of the cover's own lower edge, continuing it downwards (Apple
             // Music: blue under a blue floor, near black under dark grass, pink under pink).
             FullScreenCover(
-                song,
+                tall ?: song.artwork!!,
+                tall = tall != null,
                 fallback = colors.dark,
                 modifier = Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
             )
@@ -343,7 +348,7 @@ fun FullPlayer(
                 // The cover over the whole player (Jorge's note of 13-oct, as Apple Music): the
                 // title starts right where the cover stops being sharp, the progress just under
                 // it, the controls centred between the times and the row at the bottom.
-                val spread = fullCover && panel == PlayerPanel.NONE
+                val spread = (fullCover || card) && panel == PlayerPanel.NONE
                 val density = LocalDensity.current
                 var topBarPx by remember { mutableIntStateOf(0) }
                 // On a short screen or with big system text the controls might not fit under a
@@ -383,7 +388,8 @@ fun FullPlayer(
                                 // left between the cover and the title; without lyrics the cover
                                 // stays centred as always. The change is animated.
                                 val withPreview by animateFloatAsState(
-                                    if (previewLyrics != null) 1f else 0f,
+                                    // Not on the card (the design has the title right under it).
+                                    if (previewLyrics != null && !card) 1f else 0f,
                                     com.rubengb.kalena.ui.theme.KalenaMotion.change(com.rubengb.kalena.ui.theme.KalenaMotion.LONG),
                                     label = "previewSlot",
                                 )
@@ -399,16 +405,19 @@ fun FullPlayer(
                                 }
                                 // Full size whenever it fits; only on very short screens it leaves the
                                 // lyrics line its room.
-                                val side = minOf(maxWidth, (maxHeight - margin * 2 - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
+                                // The card: right under the top bar, as wide as the screen less
+                                // its side margins (design «Carátula en tarjeta»).
+                                val top = if (card) CARD_TOP else margin
+                                val side = minOf(maxWidth, (maxHeight - top - margin - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
                                 // Cover and lyrics line form one compact block, centred in the free
                                 // space (no big empty gaps between the cover, the line and the title).
                                 Column(
                                     Modifier
                                         .fillMaxSize()
-                                        .padding(vertical = margin),
+                                        .padding(top = top, bottom = margin),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Spacer(Modifier.weight(1f))
+                                    if (!card) Spacer(Modifier.weight(1f))
                                     ArtworkView(song, state.isPlaying, Modifier.size(side), hidden = fullCover)
                                     Box(
                                         Modifier
@@ -421,7 +430,7 @@ fun FullPlayer(
                                         val p = previewLyrics
                                         // Nothing from the previous song while the new lyrics load. The
                                         // two lines may use the area's margins if the gap is tight.
-                                        if (p != null && p.first == song.id && !fullCover) {
+                                        if (p != null && p.first == song.id && !fullCover && !card) {
                                             LyricsPreview(
                                                 p.second,
                                                 onOpen = { panel = PlayerPanel.LYRICS },
@@ -485,15 +494,16 @@ fun FullPlayer(
  * 2. The cover, sharp and with its own colours, across the whole width at the top (zoomed only
  *    enough to reach half the screen), fading out over its lower part with a wide, soft
  *    transparency gradient into the ambient background: no band, cut or edge.
- * No card or panel. On a new song (or a moving cover's next frame) the ambient background and its
+ * With the album's vertical cover ([tall]) it is that one, across the whole width, fading as in
+ * Apple Music's screens. No card or panel. On a new song (or a moving cover's next frame) the ambient background and its
  * darkening fade from the old to the new; the work is done on a tiny copy, kept per cover.
  */
 @Composable
-private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Modifier) {
-    var moving by remember(song.id) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
-    val movingUrl = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork)
+private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tall: Boolean, fallback: Color, modifier: Modifier = Modifier) {
+    var moving by remember(ref) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
+    val movingUrl = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(ref)
     val backdrop by com.rubengb.kalena.ui.theme.rememberCoverBackdrop(
-        song.artwork,
+        ref,
         animatedUrl = movingUrl,
         startedWith = moving,
         stillOnly = Sonora.visual.reduceMotion,
@@ -540,8 +550,12 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
                 .drawWithContent {
                     drawContent()
                     val end = coverHeight.toPx()
+                    // A vertical cover fades as Apple Music's (measured on its screens): whole down
+                    // to half the screen, gone by three quarters (or by its own bottom edge).
+                    val to = if (tall) minOf(end, size.height * TALL_FADE_TO) else end
+                    val from = if (tall) (to - size.height * TALL_FADE_SPAN).coerceAtLeast(0f) else end * FADE_FROM
                     drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black, Color.Transparent), startY = end * FADE_FROM, endY = end),
+                        androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black, Color.Transparent), startY = from, endY = to),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
                     drawTopShade(size.height)
@@ -549,7 +563,7 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
             contentAlignment = Alignment.TopCenter,
         ) {
             com.rubengb.kalena.ui.components.Artwork(
-                song.artwork,
+                ref,
                 contentDescription = null,
                 modifier = Modifier.wrapContentWidth(unbounded = true).requiredSize(coverWidth, coverHeight),
                 size = com.rubengb.kalena.ui.components.ArtSize.XL,
@@ -580,6 +594,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(h: Flo
 private const val SHARP_MIN = 0.5f
 /** The sharp cover is whole down to this share of its height, then fades out to its bottom edge. */
 private const val FADE_FROM = 0.55f
+/** A vertical cover: gone by this share of the screen (or its own bottom edge), fading over [TALL_FADE_SPAN]. */
+private const val TALL_FADE_TO = 0.75f
+private const val TALL_FADE_SPAN = 0.25f
+/** The card (still covers): its gap under the top bar. */
+private val CARD_TOP = 16.dp
 /** Where the title starts: on the ambient background, at 60 % of the screen. */
 private const val TITLE_AT = 0.60f
 /** The least room above and below the controls before the title goes up, and by how much at a time. */

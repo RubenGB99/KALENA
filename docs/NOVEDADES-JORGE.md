@@ -6,6 +6,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.28.0 — Sonando: portada vertical y tarjeta para las fijas (lo pedido por Rubén)
+- **Portadas animadas verticales:** en Jellyfin, el álbum guarda la portada cuadrada como
+  «Primaria» (la de toda la app) y la vertical animada como «Fondo» (WebP animado o GIF; los vídeos
+  se convierten antes). Si el álbum la tiene, Sonando en Móvil la usa a pantalla completa como Apple
+  Music: a todo el ancho sin recortar, nítida hasta la mitad de la pantalla y fundida en el fondo
+  difuminado hacia las tres cuartas partes (o en su borde de abajo si llega antes). Un «Fondo»
+  horizontal o fijo no cuenta. Las animadas cuadradas siguen como estaban.
+- **Portadas fijas:** el diseño «Carátula en tarjeta sobre fondo oscuro animado»: la carátula
+  cuadrada debajo de la cabecera, con los márgenes de los lados, y debajo el título, la barra y los
+  controles; detrás, fondo casi negro con tres brillos de los colores de la carátula que se mueven
+  despacio (quietos con «Reducir movimiento»). Forma y sombra de la carátula, las de tus ajustes.
+- Solo Móvil; Tablet y Coche sin cambios.
+
 ### 2.27.0 — Reloj 1.5.0 (tu nota del 13 de octubre por la noche)
 - **7. Canciones repetidas:** la causa era que, al abrir una lista, la primera tanda se pedía dos
   veces (al abrir y porque la lista vacía parecía estar ya «al final»). Ahora va una tanda cada

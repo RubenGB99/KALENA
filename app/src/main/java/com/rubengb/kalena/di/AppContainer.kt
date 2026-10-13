@@ -165,6 +165,9 @@ class AppContainer(private val app: Application) {
     /** Which big covers move (animated WebP / GIF uploaded to Jellyfin). */
     val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(httpClient)
 
+    /** Albums' vertical animated covers (a tall «Fondo»), for Sonando in Móvil. */
+    val tallCovers = com.rubengb.kalena.data.artwork.TallCovers(api, sessionManager, animatedCovers)
+
     // ---- Playback
     val playerState = PlayerSharedState()
 

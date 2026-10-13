@@ -51,6 +51,25 @@ fun rememberAnimatedCoverUrl(ref: ArtworkRef?): String? {
     return androidx.compose.runtime.produceState(covers.knownAnimatedUrl(ref), ref) { value = covers.animatedUrl(ref) }.value
 }
 
+/**
+ * Whether [ref] is an animated file in Jellyfin, whatever Kalena's settings: with «Reducir
+ * movimiento» or the animated covers off it is shown still, but it is still a moving cover.
+ */
+@Composable
+fun rememberIsAnimatedCover(ref: ArtworkRef?): Boolean {
+    if (ref == null) return false
+    val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.animatedCovers
+    return androidx.compose.runtime.produceState(covers.knownAnimatedUrl(ref) != null, ref) { value = covers.animatedUrl(ref) != null }.value
+}
+
+/** The vertical animated cover of [albumId] (a tall «Fondo» in Jellyfin), or null. */
+@Composable
+fun rememberTallCover(albumId: String?): ArtworkRef? {
+    if (albumId == null) return null
+    val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.tallCovers
+    return androidx.compose.runtime.produceState(covers.known(albumId), albumId) { value = covers.of(albumId) }.value
+}
+
 /** Requested sizes are bucketed so the same image is cached once per bucket. */
 enum class ArtSize(val px: Int) { SMALL(160), MEDIUM(400), LARGE(800), XL(1200) }
 

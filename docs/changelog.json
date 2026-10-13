@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.28.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Sonando (Móvil): si el álbum tiene en Jellyfin una portada animada vertical (subida como «Fondo», WebP animado o GIF más alto que ancho), Sonando la usa a pantalla completa como Apple Music: nítida hasta la mitad de la pantalla y fundida en el fondo difuminado hacia las tres cuartas partes. El resto de la app sigue con la portada cuadrada"
+        },
+        {
+          "type": "cambio",
+          "text": "Sonando (Móvil): con portada fija, la carátula cuadrada en tarjeta bajo la cabecera, sobre un fondo casi negro con tres brillos de sus colores que se mueven despacio (quietos con «Reducir movimiento»). Las portadas animadas siguen a pantalla completa"
+        }
+      ]
+    },
+    {
       "version": "2.27.0",
       "date": "2026-10-13",
       "changes": [
