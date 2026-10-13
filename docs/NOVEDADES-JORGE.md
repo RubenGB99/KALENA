@@ -18,8 +18,11 @@ versión y lo que cambia, sin detalles técnicos.
   se ve en cada fotograma de la pantalla y pone ese color tal cual, así cambia a la vez que la
   portada, sin ir por detrás.
 - **Página de artista como en Apple Music** (captura de Rubén con Anitta):
-  - La foto llega más abajo (1,24 veces más alta que ancha, como en Apple) y se queda nítida hasta
-    pasado el logo; se funde suavemente detrás de los botones.
+  - La cabecera llega más abajo (1,24 veces más alta que ancha, como en Apple). La foto del
+    artista se ve **entera, sin zoom**, a todo el ancho arriba (antes se ampliaba para llenar ese
+    espacio y se perdían los lados); debajo sigue, columna a columna, el color de su propio borde
+    de abajo, en el que se funde, y después el color de la página. Así con todos los artistas,
+    los de ahora y los que se añadan (si una foto es más alta que ese espacio, lo llena).
   - El logo va abajo, justo encima de los botones y sin nada en medio (fuera el «1 álbum», que
     Apple no pone), así queda bajo la cara del artista y no encima (Rubén: tapaba las caras).
   - La foto se funde en el color de la página con una curva suave, sin una línea donde acaba

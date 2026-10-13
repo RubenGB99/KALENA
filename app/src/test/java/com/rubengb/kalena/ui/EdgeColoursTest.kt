@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui
 
+import com.rubengb.kalena.ui.artist.bottomColours
 import com.rubengb.kalena.ui.artist.edgeColours
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -38,5 +39,28 @@ class EdgeColoursTest {
         assertEquals(0f, left[50].red, 0.01f)
         assertEquals(1f, left[150].red, 0.01f)
         assertEquals(0.5f, left[100].red, 0.06f)
+    }
+
+    @Test
+    fun belowTakesTheBottomEdgeColumnByColumn() {
+        // 200 × 100: the bottom rows are red on the left half and blue on the right; above, green.
+        val w = 200
+        val h = 100
+        val pixels = IntArray(w * h) { i ->
+            val x = i % w
+            val y = i / w
+            when {
+                y < 97 -> rgb(0, 255, 0)
+                x < 100 -> rgb(255, 0, 0)
+                else -> rgb(0, 0, 255)
+            }
+        }
+        val below = bottomColours(pixels, w, h)
+        assertEquals(w, below.size)
+        assertEquals(1f, below[20].red, 0.01f)
+        assertEquals(0f, below[20].green, 0.01f)
+        assertEquals(1f, below[180].blue, 0.01f)
+        // Smoothed across the middle, no jump.
+        assertEquals(0.5f, below[100].red, 0.06f)
     }
 }

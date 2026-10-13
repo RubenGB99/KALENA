@@ -170,14 +170,40 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
             )
         }
     }
-    if (!wide || shape >= WIDE_FIT_BELOW) {
-        val keep = if (wide) androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP) else Alignment.Center
-        picture(Modifier.fillMaxSize(), keep, false)
-        return
-    }
     val source: Any? = apple?.url(EDGE_SOURCE_PX)
         ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { java.io.File(it) }
         ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, EDGE_SOURCE_PX, it.type) }
+    if (!wide) {
+        // Móvil: a picture taller than the photo's space fills it (cropped at the sides only a
+        // little). One as wide as tall or wider (most artists' photos) is shown whole across the
+        // width at the top, not zoomed in, and below it, column by column, the colour of its own
+        // bottom edge, into which it melts (Rubén, 13-oct: every artist's photo whole and natural).
+        if (shape <= 1f / HERO_TALL + 0.02f) {
+            picture(Modifier.fillMaxSize(), Alignment.Center, false)
+            return
+        }
+        Box(Modifier.fillMaxSize().background(page)) {
+            EdgeBelow(source, shape, Modifier.fillMaxSize())
+            picture(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .aspectRatio(shape)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(Brush.verticalGradient(*edgeFadeStops(bottomOnly = true)), blendMode = BlendMode.DstIn)
+                    },
+                Alignment.Center,
+                false,
+            )
+        }
+        return
+    }
+    if (shape >= WIDE_FIT_BELOW) {
+        picture(Modifier.fillMaxSize(), androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP), false)
+        return
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -208,7 +234,7 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
                 .drawWithContent {
                     drawContent()
                     drawRect(
-                        Brush.horizontalGradient(*sideFadeStops()),
+                        Brush.horizontalGradient(*edgeFadeStops(bottomOnly = false)),
                         blendMode = BlendMode.DstIn,
                     )
                 },
@@ -225,8 +251,47 @@ private fun HeroPhoto(artist: Artist, look: ArtistLook?, wide: Boolean, page: Co
  */
 @Composable
 private fun EdgeSides(source: Any?, shape: Float, modifier: Modifier) {
+    val edges = rememberEdgePixels(source) { pixels, w, h -> edgeColours(pixels, w, h) } ?: return
+    androidx.compose.foundation.Canvas(modifier) {
+        val h = size.height * WHOLE_SHARE
+        val w = h * shape
+        val x0 = (size.width - w) / 2f
+        val x1 = x0 + w
+        // Under the picture's own faded border too, so nothing shows through there.
+        val overlap = w * EDGE_FADE
+        val rows = edges.left.size
+        val step = h / rows
+        for (i in 0 until rows) {
+            val top = i * step
+            // A hair taller than the row, so no line shows between rows.
+            drawRect(edges.left[i], topLeft = Offset(0f, top), size = Size(x0 + overlap, step + 1f))
+            drawRect(edges.right[i], topLeft = Offset(x1 - overlap, top), size = Size(size.width - x1 + overlap, step + 1f))
+        }
+    }
+}
+
+/**
+ * Móvil, a whole picture ([shape]: its width / height, across the width at the top): below it,
+ * each column in the colour of that column of the picture's bottom edge, down to the bottom.
+ */
+@Composable
+private fun EdgeBelow(source: Any?, shape: Float, modifier: Modifier) {
+    val colours = rememberEdgePixels(source) { pixels, w, h -> bottomColours(pixels, w, h) } ?: return
+    androidx.compose.foundation.Canvas(modifier) {
+        val h = size.width / shape
+        val top = h - h * EDGE_FADE
+        val step = size.width / colours.size
+        for (i in colours.indices) {
+            drawRect(colours[i], topLeft = Offset(i * step, top), size = Size(step + 1f, size.height - top))
+        }
+    }
+}
+
+/** The picture at [source], read small, turned into [read] (off the main thread); null until then. */
+@Composable
+private fun <T> rememberEdgePixels(source: Any?, read: (IntArray, Int, Int) -> T): T? {
     val context = LocalContext.current
-    val edges by androidx.compose.runtime.produceState<EdgeColours?>(null, source) {
+    val value by androidx.compose.runtime.produceState<T?>(null, source) {
         if (source == null) return@produceState
         val request = ImageRequest.Builder(context).data(source).size(EDGE_SOURCE_PX).allowHardware(false).build()
         val result = coil.Coil.imageLoader(context).execute(request) as? coil.request.SuccessResult
@@ -234,26 +299,10 @@ private fun EdgeSides(source: Any?, shape: Float, modifier: Modifier) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val pixels = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            edgeColours(pixels, bitmap.width, bitmap.height)
+            read(pixels, bitmap.width, bitmap.height)
         }
     }
-    val colours = edges ?: return
-    androidx.compose.foundation.Canvas(modifier) {
-        val h = size.height * WHOLE_SHARE
-        val w = h * shape
-        val x0 = (size.width - w) / 2f
-        val x1 = x0 + w
-        // Under the picture's own faded border too, so nothing shows through there.
-        val overlap = w * SIDE_FADE
-        val rows = colours.left.size
-        val step = h / rows
-        for (i in 0 until rows) {
-            val top = i * step
-            // A hair taller than the row, so no line shows between rows.
-            drawRect(colours.left[i], topLeft = Offset(0f, top), size = Size(x0 + overlap, step + 1f))
-            drawRect(colours.right[i], topLeft = Offset(x1 - overlap, top), size = Size(size.width - x1 + overlap, step + 1f))
-        }
-    }
+    return value
 }
 
 /** Per row of a picture, the colour of its left and right outer edge. */
@@ -266,45 +315,64 @@ internal class EdgeColours(val left: List<Color>, val right: List<Color>)
  */
 internal fun edgeColours(pixels: IntArray, width: Int, height: Int): EdgeColours {
     val band = (width * EDGE_COLUMN).toInt().coerceAtLeast(1)
-    fun rows(from: Int): List<FloatArray> = List(height) { y ->
-        var r = 0f
-        var g = 0f
-        var b = 0f
-        for (x in from until from + band) {
-            val p = pixels[y * width + x]
-            r += (p shr 16) and 0xFF
-            g += (p shr 8) and 0xFF
-            b += p and 0xFF
-        }
-        floatArrayOf(r / band, g / band, b / band)
-    }
-    fun smooth(raw: List<FloatArray>): List<Color> = List(raw.size) { y ->
-        val from = (y - EDGE_SMOOTH).coerceAtLeast(0)
-        val to = (y + EDGE_SMOOTH).coerceAtMost(raw.size - 1)
-        val n = (to - from + 1).toFloat()
-        var r = 0f
-        var g = 0f
-        var b = 0f
-        for (k in from..to) {
-            r += raw[k][0]
-            g += raw[k][1]
-            b += raw[k][2]
-        }
-        Color(r / n / 255f, g / n / 255f, b / n / 255f)
-    }
-    return EdgeColours(smooth(rows(0)), smooth(rows(width - band)))
+    fun side(from: Int) = smoothed(List(height) { y -> average(pixels, width, from until from + band, y..y) })
+    return EdgeColours(side(0), side(width - band))
 }
 
-/** The picture's left and right borders fading in quickly (ease-out), over [SIDE_FADE] of its width. */
-private fun sideFadeStops(): Array<Pair<Float, Color>> {
+/**
+ * The colour of a picture's bottom [EDGE_COLUMN] of rows, column by column, each the average of
+ * the columns around it (up to [EDGE_SMOOTH] each side).
+ */
+internal fun bottomColours(pixels: IntArray, width: Int, height: Int): List<Color> {
+    val band = (height * EDGE_COLUMN).toInt().coerceAtLeast(1)
+    return smoothed(List(width) { x -> average(pixels, width, x..x, height - band until height) })
+}
+
+/** Average red, green and blue (0–255) of [pixels] (ARGB, row after row) in [xs] × [ys]. */
+private fun average(pixels: IntArray, width: Int, xs: IntRange, ys: IntRange): FloatArray {
+    var r = 0f
+    var g = 0f
+    var b = 0f
+    var n = 0
+    for (y in ys) for (x in xs) {
+        val p = pixels[y * width + x]
+        r += (p shr 16) and 0xFF
+        g += (p shr 8) and 0xFF
+        b += p and 0xFF
+        n++
+    }
+    return floatArrayOf(r / n, g / n, b / n)
+}
+
+/** Each of [raw] averaged with up to [EDGE_SMOOTH] neighbours either side, as colours. */
+private fun smoothed(raw: List<FloatArray>): List<Color> = List(raw.size) { i ->
+    val from = (i - EDGE_SMOOTH).coerceAtLeast(0)
+    val to = (i + EDGE_SMOOTH).coerceAtMost(raw.size - 1)
+    val n = (to - from + 1).toFloat()
+    var r = 0f
+    var g = 0f
+    var b = 0f
+    for (k in from..to) {
+        r += raw[k][0]
+        g += raw[k][1]
+        b += raw[k][2]
+    }
+    Color(r / n / 255f, g / n / 255f, b / n / 255f)
+}
+
+/**
+ * A whole picture's borders fading in quickly (ease-out) over [EDGE_FADE] of its size: both ends
+ * (the tablet's left and right), or only the end ([bottomOnly], the phone's bottom).
+ */
+private fun edgeFadeStops(bottomOnly: Boolean): Array<Pair<Float, Color>> {
     val steps = 6
     val inside = List(steps + 1) { i ->
         val t = i / steps.toFloat()
         // 1 - (1 - t)²: most of the picture shows soon after the very edge.
-        val a = 1f - (1f - t) * (1f - t)
-        t * SIDE_FADE to Color.Black.copy(alpha = a)
+        t * EDGE_FADE to Color.Black.copy(alpha = 1f - (1f - t) * (1f - t))
     }
-    return (inside + inside.reversed().map { (x, c) -> 1f - x to c }).toTypedArray()
+    val end = inside.reversed().map { (x, c) -> 1f - x to c }
+    return (if (bottomOnly) listOf(0f to Color.Black) + end else inside + end).toTypedArray()
 }
 
 /**
@@ -479,8 +547,8 @@ private const val WIDE_FIT_BELOW = 1.5f
 /** What a wide picture (Apple's, Jellyfin's backdrop) usually is, until it loads. */
 private const val WIDE_PICTURE = 16f / 9f
 
-/** Tablet, a whole picture: the share of its width melting into the sides at each edge. */
-private const val SIDE_FADE = 0.08f
+/** A whole picture: the share of its size melting into its edge colours at each faded border. */
+private const val EDGE_FADE = 0.08f
 
 /** Tablet, a whole picture: its height, as a share of the band's (the rest is for the logo). */
 private const val WHOLE_SHARE = 0.82f
@@ -488,13 +556,13 @@ private const val WHOLE_SHARE = 0.82f
 /** Tablet, a whole picture: the share of its height melting into the page at the bottom. */
 private const val BOTTOM_FADE = 0.4f
 
-/** Tablet, a whole picture: the size it is read at for its stretched edges. */
+/** A whole picture: the size it is read at for its edge colours. */
 private const val EDGE_SOURCE_PX = 200
 
-/** Tablet, a whole picture: the share of its width, at each side, whose colour fills the sides. */
+/** A whole picture: the share of it, at each faded border, whose colour carries on past it. */
 private const val EDGE_COLUMN = 0.03f
 
-/** Tablet, a whole picture: rows above and below averaged into each row's side colour (of 200). */
+/** A whole picture: neighbouring rows (or columns) averaged into each edge colour (of 200). */
 private const val EDGE_SMOOTH = 10
 
 /** Where the page's colour starts coming in over the picture, from the top (0) to the bottom (1). */
