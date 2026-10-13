@@ -31,17 +31,27 @@ import kotlinx.coroutines.withContext
  * so the controls read. [aspect]: the cover's height over its width. [edge]: the colour of the
  * cover's own bottom edge, flat and as vivid as it is (only darkened if white text would not read
  * on it): what Apple Music shows under a vertical cover (Rubén's recordings of 14-oct).
+ * [strip]: what goes right under a vertical cover, as Apple Music (Rubén's recordings of 14-oct):
+ * each part of the cover's bottom edge, very blurred, continuing down and blending into [edge]
+ * ([STRIP_COLUMNS] × [STRIP_ROWS] pixels, drawn stretched with smooth scaling).
  */
-class CoverBackdrop(val ambient: ImageBitmap, val dim: Float, val aspect: Float, val edge: Color)
+class CoverBackdrop(val ambient: ImageBitmap, val dim: Float, val aspect: Float, val edge: Color, val strip: ImageBitmap)
 
 /**
  * The [CoverBackdrop] of [ref]'s cover, worked out off the main thread on small pictures. Once a
  * moving cover ([animatedUrl]) plays (its drawable is [startedWith]), it is worked out again from
- * a small frame every [FRAME_EVERY_MS], so the blur and the colour follow the animation; with
+ * a small frame every [everyMs], so the blur and the colour follow the animation; with
  * [stillOnly] («Reducir movimiento») only once. Null until known.
  */
 @Composable
-fun rememberCoverBackdrop(ref: ArtworkRef?, animatedUrl: String?, startedWith: Any?, stillOnly: Boolean): State<CoverBackdrop?> {
+fun rememberCoverBackdrop(
+    ref: ArtworkRef?,
+    animatedUrl: String?,
+    startedWith: Any?,
+    stillOnly: Boolean,
+    /** How often a moving cover is worked out again (a vertical one follows its frames closely). */
+    everyMs: Long = FRAME_EVERY_MS,
+): State<CoverBackdrop?> {
     val context = LocalContext.current
     val key = ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
     val state = remember(key) { mutableStateOf(key?.let { backdrops.get(it) }) }
@@ -75,7 +85,7 @@ fun rememberCoverBackdrop(ref: ArtworkRef?, animatedUrl: String?, startedWith: A
         moving.start()
         try {
             while (true) {
-                delay(FRAME_EVERY_MS)
+                delay(everyMs)
                 frame.eraseColor(0)
                 if (runCatching { d.draw(canvas) }.isFailure) return@LaunchedEffect
                 val copy = frame.copy(Bitmap.Config.ARGB_8888, false)
@@ -109,12 +119,58 @@ private fun backdropOf(bitmap: Bitmap): CoverBackdrop {
     val band = (bitmap.height * EDGE_BAND).toInt().coerceAtLeast(1)
     val edgePixels = IntArray(bitmap.width * band)
     bitmap.getPixels(edgePixels, 0, bitmap.width, 0, bitmap.height - band, bitmap.width, band)
+    val strip = edgeStrip(edgePixels, bitmap.width, band)
     return CoverBackdrop(
         ambient.asImageBitmap(),
         ambientDim(ambientPixels, AMBIENT_WIDTH, ambientH),
         bitmap.height.toFloat() / bitmap.width,
         Color(edgeColor(edgePixels)),
+        Bitmap.createBitmap(strip, STRIP_COLUMNS, STRIP_ROWS, Bitmap.Config.ARGB_8888).asImageBitmap(),
     )
+}
+
+/**
+ * What goes under a vertical cover ([pixels]: its bottom edge, [w] × [h]): [STRIP_COLUMNS] parts
+ * across, each the average of its part of the edge, blurred into its neighbours, darkened only if
+ * white text would not read on it; down its [STRIP_ROWS] rows each part blends, gently, into the
+ * edge's single colour ([edgeColor]), which is its last row.
+ */
+internal fun edgeStrip(pixels: IntArray, w: Int, h: Int): IntArray {
+    val out = IntArray(STRIP_COLUMNS * STRIP_ROWS)
+    if (w <= 0 || h <= 0) return out.also { it.fill(0xFF000000.toInt()) }
+    val columns = IntArray(STRIP_COLUMNS) { c ->
+        val x0 = c * w / STRIP_COLUMNS
+        val x1 = ((c + 1) * w / STRIP_COLUMNS).coerceAtLeast(x0 + 1)
+        var r = 0L; var g = 0L; var b = 0L; var n = 0
+        for (y in 0 until h) for (x in x0 until x1.coerceAtMost(w)) {
+            val p = pixels[y * w + x]
+            r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF; n++
+        }
+        (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
+    }
+    repeat(STRIP_BLUR_PASSES) { boxBlur(columns, STRIP_COLUMNS, 1, 1) }
+    val readable = IntArray(STRIP_COLUMNS) { readableOn(Color(columns[it])).toArgb() }
+    val flat = Color(edgeColor(pixels))
+    for (row in 0 until STRIP_ROWS) {
+        val t = row.toFloat() / (STRIP_ROWS - 1)
+        val k = t * t * (3f - 2f * t)
+        for (c in 0 until STRIP_COLUMNS) {
+            out[row * STRIP_COLUMNS + c] = androidx.compose.ui.graphics.lerp(Color(readable[c]), flat, k).toArgb()
+        }
+    }
+    return out
+}
+
+/** [color] darkened, a little at a time, only until small white text on it gives 4.5:1. */
+private fun readableOn(color: Color): Color {
+    var c = color
+    val allowed = 1.05f / MIN_CONTRAST - 0.05f
+    var guard = 0
+    while (c.luminance() > allowed && guard < 40) {
+        c = Color(c.red * 0.94f, c.green * 0.94f, c.blue * 0.94f)
+        guard++
+    }
+    return c
 }
 
 /**
@@ -125,14 +181,7 @@ internal fun edgeColor(pixels: IntArray): Int {
     if (pixels.isEmpty()) return 0xFF000000.toInt()
     var r = 0L; var g = 0L; var b = 0L
     for (p in pixels) { r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF }
-    var c = Color(r / pixels.size / 255f, g / pixels.size / 255f, b / pixels.size / 255f)
-    val allowed = 1.05f / MIN_CONTRAST - 0.05f
-    var guard = 0
-    while (c.luminance() > allowed && guard < 40) {
-        c = Color(c.red * 0.94f, c.green * 0.94f, c.blue * 0.94f)
-        guard++
-    }
-    return c.toArgb()
+    return readableOn(Color(r / pixels.size / 255f, g / pixels.size / 255f, b / pixels.size / 255f)).toArgb()
 }
 
 /**
@@ -179,6 +228,12 @@ internal fun boxBlur(pixels: IntArray, w: Int, h: Int, radius: Int) {
 
 /** The cover's bottom edge, for [CoverBackdrop.edge]: this share of its height. */
 private const val EDGE_BAND = 0.08f
+/** Under a vertical cover: its bottom edge in this many parts across, blending down over these rows. */
+internal const val STRIP_COLUMNS = 12
+internal const val STRIP_ROWS = 16
+private const val STRIP_BLUR_PASSES = 2
+/** A vertical moving cover is followed this closely (Apple's follows each flash of light). */
+const val TALL_FRAME_EVERY_MS = 100L
 /** The copy that is blurred: this many pixels wide. */
 private const val BLUR_WIDTH = 48
 private const val BLUR_RADIUS = 4

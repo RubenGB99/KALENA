@@ -2,7 +2,10 @@ package com.rubengb.kalena.ui
 
 import com.rubengb.kalena.ui.theme.ambientDim
 import com.rubengb.kalena.ui.theme.boxBlur
+import com.rubengb.kalena.ui.theme.STRIP_COLUMNS
+import com.rubengb.kalena.ui.theme.STRIP_ROWS
 import com.rubengb.kalena.ui.theme.edgeColor
+import com.rubengb.kalena.ui.theme.edgeStrip
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,5 +60,22 @@ class CoverEdgeTest {
         assertTrue(b > g && g > r)
         val lum = androidx.compose.ui.graphics.Color(c).luminance()
         assertTrue(1.05f / (lum + 0.05f) >= 4.5f)
+    }
+
+    @Test
+    fun underAVerticalCoverEachSideKeepsItsColourThenBlendsIntoOne() {
+        // «Al golpito»: blue on the left of the bottom edge, orange on the right.
+        val w = 24
+        val pixels = IntArray(w * 2) { i -> if (i % w < w / 2) argb(15, 62, 124) else argb(125, 95, 66) }
+        val strip = edgeStrip(pixels, w, 2)
+        fun blue(p: Int) = p and 0xFF
+        fun red(p: Int) = (p shr 16) and 0xFF
+        val left = strip[0]
+        val right = strip[STRIP_COLUMNS - 1]
+        assertTrue(blue(left) > red(left))
+        assertTrue(red(right) > blue(right))
+        // The last row is one colour: the edge's own.
+        val last = (0 until STRIP_COLUMNS).map { strip[(STRIP_ROWS - 1) * STRIP_COLUMNS + it] }.toSet()
+        assertEquals(setOf(edgeColor(pixels)), last)
     }
 }

@@ -6,12 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.28.1 — Portada vertical: el color de abajo como Apple Music
-- Comparando los vídeos de Rubén (Superestrella en Apple Music y en Kalena): Apple pone debajo de la
-  portada vertical un azul liso y vivo, el del suelo de la foto, igual hasta abajo; Kalena ponía la
-  portada difuminada y oscurecida, más gris y casi negra abajo. Ahora, con portada vertical, debajo va
-  el color liso del borde de abajo de la propia portada, con su intensidad; sigue la animación y solo
-  se oscurece si el texto blanco no se leyera bien. Las cuadradas no cambian.
+### 2.28.1 — Portada vertical: la parte de abajo como Apple Music
+- Comparando los vídeos de Rubén (Superestrella, Al golpito y Blinding Lights en Apple Music):
+  debajo de la portada vertical, Apple continúa cada parte de su borde de abajo muy difuminada (en Al
+  golpito, azul a la izquierda y naranja a la derecha) y hacia el 80 % de la pantalla todo se funde en
+  un solo color, liso hasta abajo; y sigue la animación al momento (en Blinding Lights se enciende de
+  rojo con cada destello). Kalena ahora hace lo mismo con las verticales: recalcula unas 10 veces por
+  segundo sobre una copia diminuta, y solo oscurece el color si el texto blanco no se leyera bien.
+  Las cuadradas no cambian.
 
 ### 2.28.0 — Reloj 1.5.0 (tu nota del 13 de octubre por la noche)
 - **7. Canciones repetidas:** la causa era que, al abrir una lista, la primera tanda se pedía dos

@@ -501,6 +501,7 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
         animatedUrl = movingUrl,
         startedWith = moving,
         stillOnly = Sonora.visual.reduceMotion,
+        everyMs = if (tall) com.rubengb.kalena.ui.theme.TALL_FRAME_EVERY_MS else com.rubengb.kalena.ui.theme.FRAME_EVERY_MS,
     )
     val dim by androidx.compose.animation.core.animateFloatAsState(backdrop?.dim ?: 0.5f, tween(600), label = "ambientDim")
     var previous by remember { mutableStateOf<com.rubengb.kalena.ui.theme.CoverBackdrop?>(null) }
@@ -512,10 +513,13 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
         previous = current
         current = next
         mix.snapTo(0f)
-        mix.animateTo(1f, tween(600))
+        // A vertical cover's colours follow its frames almost at once (Apple's flash with them).
+        mix.animateTo(1f, tween(if (tall) TALL_CROSSFADE_MS else 600))
     }
     val aspect = backdrop?.aspect ?: 1f
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().drawBehind { drawRect(fallback) }) {
+        val coverWidth = maxOf(maxWidth, maxHeight * SHARP_MIN / aspect)
+        val coverHeight = coverWidth * aspect
         // 1. Ambient: the cover filling the screen (cut at the sides), blurred, then darkened.
         Box(
             Modifier
@@ -530,11 +534,28 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
                         drawImage(image, dstOffset = at, dstSize = androidx.compose.ui.unit.IntSize(w, h), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                     }
                     if (tall) {
-                        // A vertical cover: under it, the flat colour of its own bottom edge, as
-                        // Apple Music (Rubén's recordings of 14-oct), following its animation.
+                        // A vertical cover, as Apple Music (Rubén's recordings of 14-oct): right
+                        // under it each part of its bottom edge continues down, very blurred, and
+                        // blends into one colour by [TALL_STRIP_TO] of the screen, flat below;
+                        // all of it following the animation.
                         val from = previous?.edge ?: current?.edge ?: fallback
                         val to = current?.edge ?: fallback
                         drawRect(androidx.compose.ui.graphics.lerp(from, to, mix.value))
+                        // From where the cover starts fading (the same place as in layer 2).
+                        val fadeEnd = minOf(coverHeight.toPx(), size.height * TALL_FADE_TO)
+                        val top = minOf(size.height * TALL_SHARP_TO, fadeEnd - size.height * TALL_FADE_MIN).coerceAtLeast(0f)
+                        val bottom = size.height * TALL_STRIP_TO
+                        if (bottom > top) {
+                            fun strip(image: androidx.compose.ui.graphics.ImageBitmap, alpha: Float) = drawImage(
+                                image,
+                                dstOffset = androidx.compose.ui.unit.IntOffset(0, top.toInt()),
+                                dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt() + 1, (bottom - top).toInt() + 1),
+                                alpha = alpha,
+                                filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+                            )
+                            previous?.takeIf { mix.value < 1f }?.let { strip(it.strip, 1f) }
+                            current?.let { strip(it.strip, mix.value) }
+                        }
                         return@drawBehind
                     }
                     previous?.takeIf { mix.value < 1f }?.let { fill(it.ambient, 1f) }
@@ -543,8 +564,6 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
                 },
         )
         // 2. The cover, sharp, fading into the ambient background over its lower part.
-        val coverWidth = maxOf(maxWidth, maxHeight * SHARP_MIN / aspect)
-        val coverHeight = coverWidth * aspect
         Box(
             Modifier
                 .fillMaxSize()
@@ -600,6 +619,10 @@ private const val FADE_FROM = 0.55f
 /** A vertical cover: whole down to this share of the screen, gone by [TALL_FADE_TO] (or its own bottom edge). */
 private const val TALL_SHARP_TO = 0.5f
 private const val TALL_FADE_TO = 0.75f
+/** Under a vertical cover, its edge's colours have blended into one by this share of the screen. */
+private const val TALL_STRIP_TO = 0.8f
+/** A vertical cover's colours change from frame to frame in this long. */
+private const val TALL_CROSSFADE_MS = 120
 /** The shortest fade of a vertical cover (one ending soon after the middle starts fading a bit earlier). */
 private const val TALL_FADE_MIN = 0.12f
 /** Where the title starts: on the ambient background, at 60 % of the screen. */

@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "mejora",
-          "text": "Sonando (Móvil), portada vertical: debajo de la portada, el color liso de su propio borde de abajo, con su intensidad (como Apple Music), en vez de la portada difuminada y oscurecida; sigue la animación y solo se oscurece si el texto blanco no se leyera"
+          "text": "Sonando (Móvil), portada vertical, como Apple Music: justo debajo de la portada cada parte de su borde de abajo continúa hacia abajo muy difuminada (azul a un lado, naranja al otro…) y se funde en un solo color hacia el 80 % de la pantalla, liso hasta abajo; sigue la animación al momento (unas 10 veces por segundo), como los destellos de luz de Apple. Solo se oscurece si el texto blanco no se leyera"
         }
       ]
     },
