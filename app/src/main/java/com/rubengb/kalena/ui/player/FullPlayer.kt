@@ -545,9 +545,10 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
                     drawContent()
                     val end = coverHeight.toPx()
                     // A vertical cover fades as Apple Music's (measured on its screens): whole down
-                    // to half the screen, gone by three quarters (or by its own bottom edge).
+                    // to half the screen, gone by three quarters or by its own bottom edge (Apple's
+                    // own are 3:4, which on a phone end at about 62 %), into the blurred background.
                     val to = if (tall) minOf(end, size.height * TALL_FADE_TO) else end
-                    val from = if (tall) (to - size.height * TALL_FADE_SPAN).coerceAtLeast(0f) else end * FADE_FROM
+                    val from = if (tall) minOf(size.height * TALL_SHARP_TO, to - size.height * TALL_FADE_MIN).coerceAtLeast(0f) else end * FADE_FROM
                     drawRect(
                         androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black, Color.Transparent), startY = from, endY = to),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
@@ -588,9 +589,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(h: Flo
 private const val SHARP_MIN = 0.5f
 /** The sharp cover is whole down to this share of its height, then fades out to its bottom edge. */
 private const val FADE_FROM = 0.55f
-/** A vertical cover: gone by this share of the screen (or its own bottom edge), fading over [TALL_FADE_SPAN]. */
+/** A vertical cover: whole down to this share of the screen, gone by [TALL_FADE_TO] (or its own bottom edge). */
+private const val TALL_SHARP_TO = 0.5f
 private const val TALL_FADE_TO = 0.75f
-private const val TALL_FADE_SPAN = 0.25f
+/** The shortest fade of a vertical cover (one ending soon after the middle starts fading a bit earlier). */
+private const val TALL_FADE_MIN = 0.12f
 /** Where the title starts: on the ambient background, at 60 % of the screen. */
 private const val TITLE_AT = 0.60f
 /** The least room above and below the controls before the title goes up, and by how much at a time. */
