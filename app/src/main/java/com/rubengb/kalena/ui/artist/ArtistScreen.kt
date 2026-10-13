@@ -212,7 +212,6 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         val album = detail.latestAlbum
                         LatestCards(
                             song = latest,
-                            songAdded = detail.latestAdded,
                             album = album,
                             onOpenSong = { latest?.let { s -> s.albumId?.let(navigator::openAlbum) ?: navigator.openSong(s.id) } },
                             onPlaySong = { latest?.let { s -> container.player.play(listOf(s), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) } },

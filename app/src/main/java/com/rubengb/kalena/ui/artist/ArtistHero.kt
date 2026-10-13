@@ -548,7 +548,6 @@ private const val HERO_TALL = 1.24f
 @Composable
 fun LatestCards(
     song: com.rubengb.kalena.domain.model.Song?,
-    songAdded: String?,
     album: com.rubengb.kalena.domain.model.Album?,
     onOpenSong: () -> Unit,
     onPlaySong: () -> Unit,
@@ -560,7 +559,6 @@ fun LatestCards(
         { m ->
             LatestCard(
                 artwork = s.artwork,
-                added = songAdded,
                 title = s.title,
                 subtitle = s.album?.takeIf { it.isNotBlank() },
                 playLabel = "Reproducir ${s.title}",
@@ -574,7 +572,6 @@ fun LatestCards(
         { m ->
             LatestCard(
                 artwork = a.artwork,
-                added = a.dateAdded,
                 title = a.title,
                 subtitle = listOfNotNull("Álbum", a.year?.toString()).joinToString(" · "),
                 playLabel = "Reproducir ${a.title}",
@@ -621,12 +618,12 @@ private val LATEST_NEXT_PEEK = 34.dp
 /** Móvil: the cards' height when they swipe (the cover and its margins). */
 private val LATEST_CARD_HEIGHT = 112.dp
 
-/** One of [LatestCards]: a rounded glassy card with the cover, the day it was added, the title (two
- * lines at most) and a line under it, and a small round play where Apple has its «+». */
+/** One of [LatestCards]: a rounded glassy card with the cover, the title (two
+ * lines at most) and a line under it, and a small round play where Apple has its «+». No date
+ * (Rubén, 13-oct: it was too much). */
 @Composable
 private fun LatestCard(
     artwork: com.rubengb.kalena.domain.model.ArtworkRef?,
-    added: String?,
     title: String,
     subtitle: String?,
     playLabel: String,
@@ -653,9 +650,6 @@ private fun LatestCard(
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            addedLabel(added)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f), maxLines = 1)
-            }
             Text(
                 title,
                 style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium),
@@ -683,11 +677,3 @@ private fun LatestCard(
     }
 }
 
-/** «7 de ago. de 2026» from Jellyfin's ISO date (as Apple Music writes it); null if unreadable. */
-internal fun addedLabel(iso: String?): String? = runCatching {
-    val day = java.time.LocalDate.parse(iso!!.take(10))
-    "${day.dayOfMonth} de ${SHORT_MONTHS[day.monthValue - 1]} de ${day.year}"
-}.getOrNull()
-
-/** Spanish short months as Apple Music writes them (the same on every phone, whatever its language data). */
-private val SHORT_MONTHS = listOf("ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sept.", "oct.", "nov.", "dic.")

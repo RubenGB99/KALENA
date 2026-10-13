@@ -73,8 +73,7 @@ versión y lo que cambia, sin detalles técnicos.
     de los lados, algo más pequeños (48) y un poco más separados.
   - Debajo, dos recuadros iguales como el de su «último lanzamiento»: a la izquierda la **última
     canción añadida** de ese artista y a la derecha su **último álbum añadido** (los singles y EP
-    no cuentan como álbum). Cada uno lleva la portada, el día en que se añadió («7 de ago. de
-    2026»), el título (hasta dos líneas) y debajo el álbum de la canción o «Álbum · año», y un
+    no cuentan como álbum). Cada uno lleva la portada (sin fecha: sobraba), el título (hasta dos líneas) y debajo el álbum de la canción o «Álbum · año», y un
     **play pequeño** donde Apple tiene el «+». Tocar el recuadro abre el álbum; el play pone la
     canción o el álbum entero. En tablet van uno al lado del otro y simétricos (el mismo margen a
     cada lado y entre ellos); en móvil son los mismos dos, pero se desliza de derecha a izquierda,

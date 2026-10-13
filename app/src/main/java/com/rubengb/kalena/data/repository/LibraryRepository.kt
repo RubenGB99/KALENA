@@ -451,7 +451,6 @@ class LibraryRepository(
                     appearsOn = appears.await().map { it.toAlbum() }.filter { it.id !in ownIds },
                     similar = similar.await().map { it.toArtist() },
                     latest = latest.await()?.toSong(),
-                    latestAdded = latest.await()?.dateCreated,
                     latestAlbum = latestAlbum.await(),
                 )
             }
