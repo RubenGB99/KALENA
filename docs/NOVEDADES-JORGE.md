@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.28.1 — Portada vertical: el color de abajo como Apple Music
+- Comparando los vídeos de Rubén (Superestrella en Apple Music y en Kalena): Apple pone debajo de la
+  portada vertical un azul liso y vivo, el del suelo de la foto, igual hasta abajo; Kalena ponía la
+  portada difuminada y oscurecida, más gris y casi negra abajo. Ahora, con portada vertical, debajo va
+  el color liso del borde de abajo de la propia portada, con su intensidad; sigue la animación y solo
+  se oscurece si el texto blanco no se leyera bien. Las cuadradas no cambian.
+
 ### 2.28.0 — Reloj 1.5.0 (tu nota del 13 de octubre por la noche)
 - **7. Canciones repetidas:** la causa era que, al abrir una lista, la primera tanda se pedía dos
   veces (al abrir y porque la lista vacía parecía estar ya «al final»). Ahora va una tanda cada

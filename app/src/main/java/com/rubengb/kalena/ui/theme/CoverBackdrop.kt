@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import coil.imageLoader
 import coil.request.ImageRequest
@@ -27,9 +28,11 @@ import kotlinx.coroutines.withContext
  * the title and the controls, so they sit on the cover's own colours. [ambient] is a tiny copy of
  * the whole cover ([AMBIENT_WIDTH] pixels wide, box-blurred): drawn big with smooth scaling it is
  * soft patches of colour, cheap and the same on every Android. [dim]: how much black goes over it
- * so the controls read. [aspect]: the cover's height over its width.
+ * so the controls read. [aspect]: the cover's height over its width. [edge]: the colour of the
+ * cover's own bottom edge, flat and as vivid as it is (only darkened if white text would not read
+ * on it): what Apple Music shows under a vertical cover (Rubén's recordings of 14-oct).
  */
-class CoverBackdrop(val ambient: ImageBitmap, val dim: Float, val aspect: Float)
+class CoverBackdrop(val ambient: ImageBitmap, val dim: Float, val aspect: Float, val edge: Color)
 
 /**
  * The [CoverBackdrop] of [ref]'s cover, worked out off the main thread on small pictures. Once a
@@ -103,7 +106,33 @@ private fun backdropOf(bitmap: Bitmap): CoverBackdrop {
     blurred.recycle()
     val ambientPixels = IntArray(AMBIENT_WIDTH * ambientH)
     ambient.getPixels(ambientPixels, 0, AMBIENT_WIDTH, 0, 0, AMBIENT_WIDTH, ambientH)
-    return CoverBackdrop(ambient.asImageBitmap(), ambientDim(ambientPixels, AMBIENT_WIDTH, ambientH), bitmap.height.toFloat() / bitmap.width)
+    val band = (bitmap.height * EDGE_BAND).toInt().coerceAtLeast(1)
+    val edgePixels = IntArray(bitmap.width * band)
+    bitmap.getPixels(edgePixels, 0, bitmap.width, 0, bitmap.height - band, bitmap.width, band)
+    return CoverBackdrop(
+        ambient.asImageBitmap(),
+        ambientDim(ambientPixels, AMBIENT_WIDTH, ambientH),
+        bitmap.height.toFloat() / bitmap.width,
+        Color(edgeColor(edgePixels)),
+    )
+}
+
+/**
+ * The average colour of [pixels] (the cover's bottom edge), kept as vivid as it is and only
+ * darkened, a little at a time, until small white text on it gives at least 4.5:1.
+ */
+internal fun edgeColor(pixels: IntArray): Int {
+    if (pixels.isEmpty()) return 0xFF000000.toInt()
+    var r = 0L; var g = 0L; var b = 0L
+    for (p in pixels) { r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF }
+    var c = Color(r / pixels.size / 255f, g / pixels.size / 255f, b / pixels.size / 255f)
+    val allowed = 1.05f / MIN_CONTRAST - 0.05f
+    var guard = 0
+    while (c.luminance() > allowed && guard < 40) {
+        c = Color(c.red * 0.94f, c.green * 0.94f, c.blue * 0.94f)
+        guard++
+    }
+    return c.toArgb()
 }
 
 /**
@@ -148,6 +177,8 @@ internal fun boxBlur(pixels: IntArray, w: Int, h: Int, radius: Int) {
     }
 }
 
+/** The cover's bottom edge, for [CoverBackdrop.edge]: this share of its height. */
+private const val EDGE_BAND = 0.08f
 /** The copy that is blurred: this many pixels wide. */
 private const val BLUR_WIDTH = 48
 private const val BLUR_RADIUS = 4

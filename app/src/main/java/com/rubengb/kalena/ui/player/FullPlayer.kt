@@ -529,6 +529,14 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
                         // Smooth scaling of a tiny picture: soft patches of colour, no blocks.
                         drawImage(image, dstOffset = at, dstSize = androidx.compose.ui.unit.IntSize(w, h), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                     }
+                    if (tall) {
+                        // A vertical cover: under it, the flat colour of its own bottom edge, as
+                        // Apple Music (Rubén's recordings of 14-oct), following its animation.
+                        val from = previous?.edge ?: current?.edge ?: fallback
+                        val to = current?.edge ?: fallback
+                        drawRect(androidx.compose.ui.graphics.lerp(from, to, mix.value))
+                        return@drawBehind
+                    }
                     previous?.takeIf { mix.value < 1f }?.let { fill(it.ambient, 1f) }
                     current?.let { fill(it.ambient, mix.value) }
                     drawRect(Color.Black.copy(alpha = dim))

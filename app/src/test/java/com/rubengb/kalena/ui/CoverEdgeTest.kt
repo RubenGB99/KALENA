@@ -2,6 +2,8 @@ package com.rubengb.kalena.ui
 
 import com.rubengb.kalena.ui.theme.ambientDim
 import com.rubengb.kalena.ui.theme.boxBlur
+import com.rubengb.kalena.ui.theme.edgeColor
+import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,5 +41,21 @@ class CoverEdgeTest {
         val centre = pixels[4 * w + 4] and 0xFF
         val side = pixels[4 * w + 5] and 0xFF
         assertTrue("centre $centre side $side", centre in 1..254 && side == centre)
+    }
+
+    @Test
+    fun theEdgeKeepsItsColourWhenWhiteReadsOnIt() {
+        // Apple's blue under «Superestrella» stays as it is.
+        val blue = argb(21, 52, 100)
+        assertEquals(blue, edgeColor(IntArray(8) { blue }))
+    }
+
+    @Test
+    fun aLightEdgeIsDarkenedKeepingItsHue() {
+        val c = edgeColor(IntArray(8) { argb(120, 180, 240) })
+        val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+        assertTrue(b > g && g > r)
+        val lum = androidx.compose.ui.graphics.Color(c).luminance()
+        assertTrue(1.05f / (lum + 0.05f) >= 4.5f)
     }
 }

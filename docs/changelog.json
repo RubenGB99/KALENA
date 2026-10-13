@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.28.1",
+      "date": "2026-10-14",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Sonando (Móvil), portada vertical: debajo de la portada, el color liso de su propio borde de abajo, con su intensidad (como Apple Music), en vez de la portada difuminada y oscurecida; sigue la animación y solo se oscurece si el texto blanco no se leyera"
+        }
+      ]
+    },
+    {
       "version": "2.28.0",
       "date": "2026-10-13",
       "changes": [
