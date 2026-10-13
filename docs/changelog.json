@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "mejora",
-          "text": "Reproductor a pantalla completa (móvil en vertical), como Apple Music: la parte de abajo de la portada ya no se desvanece sin más, se va desenfocando poco a poco y sus colores siguen bajando por la pantalla, difuminados, hasta fundirse con el fondo de los controles. En Android 12 o más nuevo; en los anteriores sigue el fundido de antes"
+          "text": "Reproductor a pantalla completa (móvil en vertical), como Apple Music: la portada se ve nítida casi hasta abajo y solo su borde inferior se desenfoca y sus colores siguen bajando por la pantalla, difuminados, hasta fundirse con el fondo de los controles. En Android 12 o más nuevo; en los anteriores sigue el fundido de antes"
         }
       ]
     },

@@ -563,11 +563,11 @@ private fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.drawMeltingC
     }
     // Lower down, those colours spread sideways too (Apple Music's smear widens as it falls).
     trail.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
-    trail.renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx * 2f, blurPx / 2f, androidx.compose.ui.graphics.TileMode.Clamp)
+    trail.renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx * 3f, blurPx / 2f, androidx.compose.ui.graphics.TileMode.Clamp)
     trail.record(androidx.compose.ui.unit.IntSize(w.toInt(), trailPx.toInt().coerceAtLeast(1))) {
         stretch()
         drawRect(
-            androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Black),
+            androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Black),
             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
         )
     }
@@ -594,14 +594,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(coverP
 
 /** Full-screen cover: at most this many times the width tall, and this share of the screen. */
 // Measured on Apple Music (Rubén's videos of 13-oct): the picture 1.2 times as tall as wide,
-// sharp down to 72 % of it, then melting into near black (the controls' background).
+// sharp down to 85 % of it (Android 11 and older), then melting into near black (the controls' background).
 private const val FULL_COVER_RATIO = 1.2f
 private const val FULL_COVER_SHARE = 0.62f
-private const val FULL_COVER_FADE_FROM = 0.72f
-// Android 12 and later (Rubén's video of 13-oct, Apple Music): sharp down to 72 % of the cover,
-// fully out of focus at 95 %, then its lower edge carries on for 45 % of the cover's height more.
-private const val FULL_COVER_BLUR_FROM = 0.72f
-private const val FULL_COVER_BLUR_FULL = 0.95f
+private const val FULL_COVER_FADE_FROM = 0.85f
+// Android 12 and later (Rubén's videos of 13-oct, Apple Music): sharp down to 88 % of the cover
+// (2.25.1 started at 72 %: «cortas con el desenfoque muy pronto»), fully out of focus at its lower
+// edge, which then carries on for 45 % of the cover's height more.
+private const val FULL_COVER_BLUR_FROM = 0.88f
+private const val FULL_COVER_BLUR_FULL = 1f
 private const val FULL_COVER_TRAIL = 0.45f
 private val FULL_COVER_BLUR = 18.dp
 /** How many rows of the blurred lower edge are pulled down into the trail. */

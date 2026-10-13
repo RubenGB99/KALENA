@@ -7,8 +7,9 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 2.25.1 — El desenfoque de la portada, como Apple Music
-- **Reproductor a pantalla completa** (móvil en vertical): la parte de abajo de la portada ya no
-  se desvanece en un color plano. Se va desenfocando poco a poco y sus colores (azul a un lado,
+- **Reproductor a pantalla completa** (móvil en vertical): la portada ya no
+  se desvanece en un color plano: se ve nítida casi hasta abajo (como en Apple Music, sin cortarla
+  antes de tiempo) y solo su borde inferior se desenfoca y sus colores (azul a un lado,
   verde en medio, rojo al otro…) siguen bajando por la pantalla, difuminados y cada vez más
   abiertos, hasta fundirse con el fondo de los controles, como en el vídeo de Apple Music de Rubén.
   Con las portadas animadas, el desenfoque y la estela se mueven con ellas. En Android 12 o más
