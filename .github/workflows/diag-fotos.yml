@@ -13,7 +13,7 @@ permissions:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q opencv-python-headless==4.10.0.84
@@ -21,4 +21,4 @@ jobs:
         env:
           JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
-        run: python3 e2e/diag_fotos.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 -u e2e/diag_fotos.py | tee -a "$GITHUB_STEP_SUMMARY"

@@ -9,12 +9,14 @@ ni se suben a ningún sitio; no se escriben nombres.
 """
 import collections
 import json
+import random
 import os
 import sys
 import urllib.parse
 import urllib.request
 
 URL = os.environ["JELLYFIN_URL"].rstrip("/")
+SAMPLE = 200
 KEY = os.environ["JELLYFIN_API_KEY"]
 
 
@@ -75,6 +77,10 @@ def main():
     artists = get("/Artists/AlbumArtists", Recursive="true", Limit="5000", Fields="", EnableImages="true",
                   ImageTypeLimit="1", EnableImageTypes="Primary,Backdrop,Logo").get("Items", [])
     print(f"Artistas de álbum: {len(artists)}")
+    # Una muestra al azar basta para las proporciones (la primera vez, todos tardaron más de 10 min).
+    random.seed(13)
+    artists = random.sample(artists, min(SAMPLE, len(artists)))
+    print(f"Muestra: {len(artists)}")
     have = collections.Counter()
     shapes = {t: collections.Counter() for t in ("Primary", "Backdrop", "Logo")}
     sizes = {t: [] for t in shapes}
@@ -101,7 +107,7 @@ def main():
         for t, url in (("Primary", f"/Items/{a['Id']}/Images/Primary"), ("Backdrop", f"/Items/{a['Id']}/Images/Backdrop/0")):
             if t not in kinds:
                 continue
-            found = faces(url, maxWidth="800")
+            found = faces(url, maxWidth="400")
             if found is None:
                 continue
             if not found:
@@ -115,7 +121,7 @@ def main():
             face[t]["bottom"].append(y + fh * 0.6)  # con la barbilla
             face[t]["h"].append(fh)
 
-    print("\n## Cuántos tienen cada imagen")
+    print("\n## Cuántos de la muestra tienen cada imagen")
     for k in ("Primary", "Backdrop", "Logo"):
         print(f"- {k}: {have[k]}")
     print("\n## Proporción (ancho / alto)")
