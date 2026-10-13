@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.content.ContextCompat
@@ -109,8 +110,10 @@ class WatchActivity : ComponentActivity() {
                     toTop()
                 }
                 // A playlist, or (1.4.0, Jorge's note of 13-oct) an artist: their screen, nothing plays yet.
+                // An album too (1.5.0, Jorge's note of 13-oct, night).
                 fun open(item: WearItem) {
-                    vm.openPlaylist(item.id, item.title, if (item.kind == WearKind.ARTIST) WearKind.ARTIST else WearKind.PLAYLIST)
+                    val kind = if (item.kind == WearKind.ARTIST || item.kind == WearKind.ALBUM) item.kind else WearKind.PLAYLIST
+                    vm.openPlaylist(item.id, item.title, kind, subtitle = item.subtitle.takeIf { kind == WearKind.ALBUM })
                     nav.navigate(PLAYLIST) { launchSingleTop = true }
                 }
                 // «En reposo» covers the screen without losing where the person was.
@@ -148,12 +151,10 @@ class WatchActivity : ComponentActivity() {
                     composable(PLAYLIST) {
                         PlaylistScreen(
                             ui,
-                            onPlay = { index, shuffle ->
-                                ui.playlist?.let { p -> vm.play(WearItem(WearKind.PLAYLIST, p.id, p.name), index, shuffle) }
-                                toTop()
-                            },
-                            onPlayArtist = { index, shuffle, fromSong ->
-                                ui.playlist?.let { p -> vm.play(WearItem(WearKind.ARTIST, p.id, p.name), index, shuffle, newestFirst = fromSong) }
+                            onPlay = { index, shuffle, fromSong ->
+                                ui.playlist?.let { p ->
+                                    vm.play(WearItem(p.kind, p.id, p.name), index, shuffle, newestFirst = fromSong && p.kind == WearKind.ARTIST)
+                                }
                                 toTop()
                             },
                             onMore = vm::loadMoreSongs,
@@ -163,7 +164,15 @@ class WatchActivity : ComponentActivity() {
                         VolumeScreen(ui, onControl = { vm.control(it) }, onClose = { if (nav.currentDestination?.route == VOLUME) nav.popBackStack() })
                     }
                     composable(QUEUE) {
-                        QueueScreen(ui, onControl = { vm.control(it) }, onTimer = { nav.navigate(TIMER) })
+                        DisposableEffect(Unit) { onDispose { vm.closeQueue() } }
+                        QueueScreen(
+                            ui,
+                            onControl = { vm.control(it) },
+                            onTimer = { nav.navigate(TIMER) },
+                            onRefresh = vm::openQueue,
+                            onMore = { vm.loadMoreQueue() },
+                            onSkipTo = { vm.control(com.rubengb.kalena.wearlink.WearAction.SKIP_TO, queueIndex = it) },
+                        )
                     }
                     composable(TIMER) {
                         TimerScreen(ui, onChoose = { action, minutes ->

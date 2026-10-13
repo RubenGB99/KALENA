@@ -218,7 +218,8 @@ fun ResultsScreen(query: String, ui: WatchUi, onPlay: (WearItem) -> Unit, onOpen
                 else -> {
                     // An artist opens their screen (1.4.0): nothing plays until something is chosen.
                     section("Artista", results.artists, playingSong, onOpen)
-                    section("Álbumes", results.albums, playingSong, onPlay)
+                    // An album opens its screen too (1.5.0): nothing plays until something is chosen.
+                    section("Álbumes", results.albums, playingSong, onOpen)
                     section("Playlists", results.playlists, playingSong, onOpen)
                     section("Canciones", results.songs, playingSong, onPlay)
                 }
@@ -262,16 +263,15 @@ private fun durationLabel(ms: Long): String {
 @Composable
 fun PlaylistScreen(
     ui: WatchUi,
-    onPlay: (startIndex: Int, shuffle: Boolean) -> Unit,
-    onPlayArtist: (startIndex: Int, shuffle: Boolean, fromSong: Boolean) -> Unit,
+    onPlay: (startIndex: Int, shuffle: Boolean, fromSong: Boolean) -> Unit,
     onMore: () -> Unit,
 ) {
     val page = ui.playlist ?: return
     val artist = page.kind == WearKind.ARTIST
+    val album = page.kind == WearKind.ALBUM
     val list = rememberScalingLazyListState()
-    val playingHere = artist || (ui.state?.contextKind == WearKind.PLAYLIST && ui.state.contextId == page.id)
-    fun play(index: Int, shuffle: Boolean, fromSong: Boolean) =
-        if (artist) onPlayArtist(index, shuffle, fromSong) else onPlay(index, shuffle)
+    val playingHere = artist || album || (ui.state?.contextKind == WearKind.PLAYLIST && ui.state.contextId == page.id)
+    fun play(index: Int, shuffle: Boolean, fromSong: Boolean) = onPlay(index, shuffle, fromSong)
     val nearEnd by remember(page) {
         derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.index >= list.layoutInfo.totalItemsCount - 6 } == true }
     }
@@ -282,10 +282,12 @@ fun PlaylistScreen(
             item {
                 FitText(page.name, style = kalenaStyle(18.sp), color = WatchColors.Text, maxLines = 2, minSize = 14.sp, textAlign = TextAlign.Center)
             }
+            // An album: its artist under its name.
+            page.subtitle?.let { item { Text(it, fontSize = 14.sp, color = WatchColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
             item {
                 val info = when {
                     page.total < 0 -> "…"
-                    artist -> songsLabel(page.total)
+                    artist || album -> songsLabel(page.total)
                     else -> listOfNotNull(songsLabel(page.total), page.durationMs.takeIf { it > 0 }?.let(::durationLabel)).joinToString(" · ")
                 }
                 Text(info, fontSize = 13.sp, color = WatchColors.TextSecondary)
@@ -304,20 +306,39 @@ fun PlaylistScreen(
                     ) { Icon(Icons.Rounded.Shuffle, contentDescription = "Aleatorio", tint = Color.White, modifier = Modifier.size(24.dp)) }
                 }
             }
-            itemsIndexed(page.songs, key = { i, song -> "$i:${song.id}" }) { i, song ->
-                val playing = playingHere && ui.state?.songId == song.id
-                if (artist) ItemRow(song, playing = playing) { play(i, false, fromSong = true) }
-                else SongLine(song, playing = playing) { play(i, false, fromSong = true) }
+            // An album of several discs: «Disco 1», «Disco 2»… before each one's songs.
+            val discs = album && page.songs.mapNotNull { it.disc }.distinct().size > 1
+            page.songs.forEachIndexed { i, song ->
+                if (discs && song.disc != null && song.disc != page.songs.getOrNull(i - 1)?.disc) {
+                    item(key = "disc:${song.disc}:$i") {
+                        Text("Disco ${song.disc}", color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp))
+                    }
+                }
+                item(key = "song:${song.id}") {
+                    val playing = playingHere && ui.state?.songId == song.id
+                    when {
+                        artist -> ItemRow(song, playing = playing) { play(i, false, fromSong = true) }
+                        else -> SongLine(song, playing = playing, number = song.track.takeIf { album }) { play(i, false, fromSong = true) }
+                    }
+                }
             }
             if (page.loading) items(if (page.songs.isEmpty()) 4 else 2) { SkeletonLine() }
-            else if (page.total == 0) item { Hint(if (artist) "No hay canciones de este artista." else "Esta playlist no tiene canciones.") }
+            else if (page.total == 0) item {
+                Hint(
+                    when {
+                        artist -> "No hay canciones de este artista."
+                        album -> "Este álbum no tiene canciones."
+                        else -> "Esta playlist no tiene canciones."
+                    },
+                )
+            }
         }
     }
 }
 
-/** A song in a playlist's screen: title and artist (no cover: the list is long). */
+/** A song in a playlist's screen: title and artist (no cover: the list is long); an album's, its [number] first. */
 @Composable
-private fun SongLine(song: WearItem, playing: Boolean, onClick: () -> Unit) {
+fun SongLine(song: WearItem, playing: Boolean, number: Int? = null, onClick: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().fitRound().heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)
@@ -326,6 +347,9 @@ private fun SongLine(song: WearItem, playing: Boolean, onClick: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (number != null) {
+                Text("$number", fontSize = 14.sp, color = if (playing) WatchColors.Accent else WatchColors.TextSecondary, modifier = Modifier.padding(end = 8.dp))
+            }
             FitText(song.title, style = kalenaStyle(16.sp), color = if (playing) WatchColors.Accent else WatchColors.Text, minSize = 13.sp, modifier = Modifier.weight(1f, fill = false))
             if (playing) {
                 Spacer(Modifier.width(6.dp))
@@ -338,7 +362,7 @@ private fun SongLine(song: WearItem, playing: Boolean, onClick: () -> Unit) {
 
 /** A grey song line while the songs arrive. */
 @Composable
-private fun SkeletonLine() {
+fun SkeletonLine() {
     Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp)) {
         Box(Modifier.fillMaxWidth(0.75f).height(13.dp).clip(RoundedCornerShape(7.dp)).background(Placeholder))
         Spacer(Modifier.height(6.dp))

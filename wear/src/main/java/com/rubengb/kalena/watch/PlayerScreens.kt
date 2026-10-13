@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -96,7 +97,7 @@ import java.util.Locale
 @Composable
 fun MovingText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     Text(
-        text,
+        remember(text) { forKalenaFont(text) },
         style = style,
         color = color,
         maxLines = 1,
@@ -196,32 +197,58 @@ private const val VOLUME_OPEN_MS = 3_500L
 
 /** «Cola y opciones»: what is playing from, shuffle, repeat and the sleep timer. */
 @Composable
-fun QueueScreen(ui: WatchUi, onControl: (String) -> Unit, onTimer: () -> Unit) {
+fun QueueScreen(
+    ui: WatchUi,
+    onControl: (String) -> Unit,
+    onTimer: () -> Unit,
+    onRefresh: () -> Unit,
+    onMore: () -> Unit,
+    onSkipTo: (Int) -> Unit,
+) {
     val state = ui.state
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text("Cola", style = kalenaStyle(24.sp))
-        Text("Reproduciendo", color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-        FitText(
-            state?.contextTitle ?: "Cola de reproducción",
-            style = if (state?.contextTitle != null) kalenaStyle(17.sp) else TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-            color = WatchColors.Text,
-            minSize = 13.sp,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Toggle(Icons.Rounded.Shuffle, "Aleatorio", active = state?.shuffle == true) { onControl(WearAction.SHUFFLE) }
-            Toggle(
-                if (state?.repeat == 1) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                when (state?.repeat) { 1 -> "Repetir la canción"; 2 -> "Repetir todo"; else -> "Repetir" },
-                active = (state?.repeat ?: 0) != 0,
-            ) { onControl(WearAction.REPEAT) }
-            val timerOn = state?.sleepMinutesLeft != null || state?.sleepEndOfSong == true
-            Toggle(Icons.Rounded.Timer, "Temporizador", active = timerOn, below = state?.sleepMinutesLeft?.let { "$it min" }) { onTimer() }
+    val queue = ui.queue
+    val list = rememberScalingLazyListState()
+    // The queue again whenever the song changes (also on opening).
+    LaunchedEffect(state?.songId) { onRefresh() }
+    val nearEnd by remember {
+        derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.index >= list.layoutInfo.totalItemsCount - 4 } == true }
+    }
+    LaunchedEffect(nearEnd, queue?.songs?.size) { if (nearEnd) onMore() }
+    Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
+        ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+            item { Text("Cola", style = kalenaStyle(24.sp)) }
+            item { Text("Reproduciendo", color = WatchColors.TextSecondary, fontSize = 14.sp) }
+            item {
+                FitText(
+                    state?.contextTitle ?: "Cola de reproducción",
+                    style = if (state?.contextTitle != null) kalenaStyle(17.sp) else TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                    color = WatchColors.Text,
+                    minSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Toggle(Icons.Rounded.Shuffle, "Aleatorio", active = state?.shuffle == true) { onControl(WearAction.SHUFFLE) }
+                    Toggle(
+                        if (state?.repeat == 1) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                        when (state?.repeat) { 1 -> "Repetir la canción"; 2 -> "Repetir todo"; else -> "Repetir" },
+                        active = (state?.repeat ?: 0) != 0,
+                    ) { onControl(WearAction.REPEAT) }
+                    val timerOn = state?.sleepMinutesLeft != null || state?.sleepEndOfSong == true
+                    Toggle(Icons.Rounded.Timer, "Temporizador", active = timerOn, below = state?.sleepMinutesLeft?.let { "$it min" }) { onTimer() }
+                }
+            }
+            // The song playing (Kalena's green, the bars) and the next ones, in order (Jorge's
+            // note of 13-oct, night). Tapping one jumps to it.
+            val songs = queue?.songs.orEmpty()
+            songs.forEach { song ->
+                item(key = "q:${song.id}") {
+                    val playing = song.id == state?.songId
+                    SongLine(song, playing = playing) { if (!playing) song.queueIndex?.let(onSkipTo) }
+                }
+            }
+            if (queue == null || queue.loading && songs.isEmpty()) items(3) { SkeletonLine() }
         }
     }
 }

@@ -18,11 +18,10 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * A list item that gets narrower as it nears the top or the bottom of the round screen, so it is
- * never cut by the edge (Jorge's note of 13-oct: the pills of «Recientes» were): as in Wear OS's
- * own lists, where items shrink and narrow towards the edges. It is drawn narrower, around its
- * centre, to the width the circle leaves at its farthest edge (less [margin] each side); the list
- * already makes it smaller there too.
+ * A list item that gets smaller as it nears the top or the bottom of the round screen, so it is
+ * never cut by the edge (Jorge's note of 13-oct: the pills of «Recientes» were), as in Wear OS's
+ * own lists: drawn smaller around its centre, the same across and down, until it fits the width
+ * the circle leaves at its farthest edge (less [margin] each side).
  */
 fun Modifier.fitRound(margin: Dp = 6.dp): Modifier = this then FitRoundElement(margin)
 
@@ -54,7 +53,9 @@ private class FitRoundNode(var margin: Dp) : Modifier.Node(), DrawModifierNode, 
         if (sx >= 1f) {
             drawContent()
         } else {
-            scale(sx, 1f, pivot = Offset(size.width / 2f, size.height / 2f)) { this@draw.drawContent() }
+            // The same in both directions: smaller, never squashed (Jorge's note of 13-oct, night:
+            // squeezed only across, the letters and covers were deformed).
+            scale(sx, sx, pivot = Offset(size.width / 2f, size.height / 2f)) { this@draw.drawContent() }
         }
     }
 }

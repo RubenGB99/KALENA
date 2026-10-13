@@ -120,6 +120,7 @@ fun MainScreen(
             positionMs = last.positionMs,
             durationMs = last.durationMs,
             volume = state?.volume,
+            artColor = state?.artColor,
         )
         else -> null
     }
@@ -246,12 +247,19 @@ private fun SnapToCoverOrControls(list: LazyListState, input: ScrollInput, reduc
 @Composable
 private fun Cover(ui: WatchUi, state: WearState, screen: Dp, modifier: Modifier) {
     Box(modifier) {
-        val art = ui.art
-        if (art != null) {
-            Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        } else {
-            Box(Modifier.fillMaxSize().background(WatchColors.Surface), contentAlignment = Alignment.Center) {
-                KalenaLogo(height = 40.dp, tint = Color.White.copy(alpha = 0.25f))
+        // While the cover arrives, its colour (when the phone knows it), never the placeholder;
+        // then the cover fades in (1.5.0, Jorge's note of 13-oct, night). The placeholder only
+        // when there is no cover at all.
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val still = remember { reduceMotion(context) }
+        val tint by animateColorAsState(state.artColor?.let { Color(it) } ?: WatchColors.Surface, tween(if (still) 0 else 450), label = "artColor")
+        androidx.compose.animation.Crossfade(ui.art, animationSpec = tween(if (still) 0 else 350), label = "cover") { art ->
+            when {
+                art != null -> Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                ui.artLoading -> Box(Modifier.fillMaxSize().background(tint))
+                else -> Box(Modifier.fillMaxSize().background(WatchColors.Surface), contentAlignment = Alignment.Center) {
+                    KalenaLogo(height = 40.dp, tint = Color.White.copy(alpha = 0.25f))
+                }
             }
         }
         Box(

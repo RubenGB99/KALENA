@@ -24,6 +24,16 @@ object WearPaths {
      * also where they only take part, by album from the newest (watch 1.4.0).
      */
     const val ARTIST = "/kalena/artist"
+    /**
+     * An album's songs in the album's order, a page at a time ([WearPageRequest] with the album's
+     * id), each with its track and disc number (watch 1.5.0).
+     */
+    const val ALBUM = "/kalena/album"
+    /**
+     * The phone's queue: the song playing, then the next ones in order, a page at a time
+     * ([WearPageRequest], id unused), each with its [WearItem.queueIndex] (watch 1.5.0).
+     */
+    const val QUEUE = "/kalena/queue"
     /** The cover of a playlist, album, artist or song, small (1.1.0). */
     const val COVER = "/kalena/cover"
 
@@ -74,14 +84,27 @@ object WearAction {
     const val SEEK = "seek"
     /** With nothing loaded: the last song, where it was and with the same queue (1.3.0). */
     const val RESUME = "resume"
+    /** To the song at [WearControl.queueIndex] of the queue (the watch's queue, 1.5.0). */
+    const val SKIP_TO = "skipTo"
 }
 
 @Serializable
 data class WearPlaylist(val id: String, val name: String, val songCount: Int? = null)
 
-/** A search result or something to play: [kind] from [WearKind]. */
+/**
+ * A search result or something to play: [kind] from [WearKind]. A song of an album has its
+ * [track] and [disc] numbers; a song of the queue its [queueIndex] (1.5.0).
+ */
 @Serializable
-data class WearItem(val kind: String, val id: String, val title: String, val subtitle: String? = null)
+data class WearItem(
+    val kind: String,
+    val id: String,
+    val title: String,
+    val subtitle: String? = null,
+    val track: Int? = null,
+    val disc: Int? = null,
+    val queueIndex: Int? = null,
+)
 
 @Serializable
 data class WearSearchResults(
@@ -121,7 +144,7 @@ data class WearSongPage(
 data class WearCoverRequest(val kind: String, val id: String, val size: Int = 120)
 
 @Serializable
-data class WearControl(val action: String, val minutes: Int? = null, val positionMs: Long? = null)
+data class WearControl(val action: String, val minutes: Int? = null, val positionMs: Long? = null, val queueIndex: Int? = null)
 
 /** The last song that played, kept by the phone (and the watch) for when nothing is loaded (1.3.0). */
 @Serializable
@@ -165,6 +188,8 @@ data class WearState(
     val output: String? = null,
     /** Nothing loaded ([songId] null): the last song, to show it paused and resume it (1.3.0). */
     val last: WearLast? = null,
+    /** The cover's colour (ARGB), once the phone knows it: shown while the cover arrives (1.5.0). */
+    val artColor: Int? = null,
 )
 
 /** Whether music plays on the phone now, and what (for the watch face's icon). */
