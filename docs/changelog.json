@@ -14,7 +14,7 @@
         },
         {
           "type": "arreglo",
-          "text": "Tablet, página de artista: si el artista tiene foto ancha (de Apple o el fondo de Jellyfin), llena la franja recortando por arriba, donde están las caras; si solo tiene la foto cuadrada (lo normal en Jellyfin), se ve entera a la altura de la franja, centrada, y a los lados continúa con sus propios bordes alargados hasta el borde de la pantalla y suavizados, así no se nota dónde acaba la foto, así la cabeza ya no sale enorme ni cortada, y algo más arriba para que el logo y los botones, centrados como en el móvil, queden debajo de la cara"
+          "text": "Tablet, página de artista: si el artista tiene foto ancha (de Apple o el fondo de Jellyfin), llena la franja recortando por arriba, donde están las caras; si solo tiene la foto cuadrada (lo normal en Jellyfin), se ve entera a la altura de la franja, centrada, y a los lados va, fila a fila, el color del propio borde de la foto, en el que se funde, así se ve toda la foto, natural y sin cortes, así la cabeza ya no sale enorme ni cortada, y algo más arriba para que el logo y los botones, centrados como en el móvil, queden debajo de la cara"
         }
       ]
     },
