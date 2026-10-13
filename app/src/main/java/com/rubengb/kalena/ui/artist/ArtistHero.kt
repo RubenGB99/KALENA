@@ -541,8 +541,9 @@ private const val HERO_TALL = 1.24f
 /**
  * The newest of the artist under the buttons, as Apple Music shows its latest release (Rubén's
  * capture of 13-oct). Tablet: the song added last on the left and the album added last on the
- * right, two equal cards side by side (Rubén, 13-oct; just one when there is one). Móvil: only the
- * song's card, as before (Rubén: the album's card only on the tablet).
+ * right, two equal cards side by side (Rubén, 13-oct; just one when there is one). Móvil: the
+ * same two, the song's first and the album's next to it, swiping right to left, with the album's
+ * peeking in at the edge (Rubén, 13-oct: the same on both, without taking more height).
  */
 @Composable
 fun LatestCards(
@@ -569,7 +570,7 @@ fun LatestCards(
             )
         }
     }
-    val albumCard: (@Composable (Modifier) -> Unit)? = album?.takeIf { wide }?.let { a ->
+    val albumCard: (@Composable (Modifier) -> Unit)? = album?.let { a ->
         { m ->
             LatestCard(
                 artwork = a.artwork,
@@ -592,13 +593,33 @@ fun LatestCards(
                 .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) { cards.forEach { it(Modifier.weight(1f).fillMaxHeight()) } }
+    } else if (cards.size == 1) {
+        cards.single()(Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth())
     } else {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) { cards.forEach { it(Modifier.fillMaxWidth()) } }
+        // One card per swipe (a pager), the next peeking in at the right edge, as «Canciones».
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            val cardWidth = maxWidth - 20.dp - LATEST_NEXT_PEEK
+            val pager = androidx.compose.foundation.pager.rememberPagerState { cards.size }
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pager,
+                pageSize = androidx.compose.foundation.pager.PageSize.Fixed(cardWidth),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
+                pageSpacing = 10.dp,
+                beyondViewportPageCount = 1,
+                key = { it },
+            ) { i ->
+                // The same height for both, whatever their titles.
+                cards[i](Modifier.width(cardWidth).height(LATEST_CARD_HEIGHT))
+            }
+        }
     }
 }
+
+/** Móvil: how much of the next card shows at the right edge. */
+private val LATEST_NEXT_PEEK = 34.dp
+
+/** Móvil: the cards' height when they swipe (the cover and its margins). */
+private val LATEST_CARD_HEIGHT = 112.dp
 
 /** One of [LatestCards]: a rounded glassy card with the cover, the day it was added, the title (two
  * lines at most) and a line under it, and a small round play where Apple has its «+». */

@@ -76,8 +76,9 @@ versión y lo que cambia, sin detalles técnicos.
     no cuentan como álbum). Cada uno lleva la portada, el día en que se añadió («7 de ago. de
     2026»), el título (hasta dos líneas) y debajo el álbum de la canción o «Álbum · año», y un
     **play pequeño** donde Apple tiene el «+». Tocar el recuadro abre el álbum; el play pone la
-    canción o el álbum entero. Los dos van solo en tablet, uno al lado del otro y simétricos (el
-    mismo margen a cada lado y entre ellos); en móvil solo está el de la canción.
+    canción o el álbum entero. En tablet van uno al lado del otro y simétricos (el mismo margen a
+    cada lado y entre ellos); en móvil son los mismos dos, pero se desliza de derecha a izquierda,
+    con el del álbum asomando por el borde, así no ocupa más alto.
 
 ### 2.24.1 — Portada animada a pantalla completa, bien hecha
 Rubén comparó Kalena con Apple Music con la misma canción:
