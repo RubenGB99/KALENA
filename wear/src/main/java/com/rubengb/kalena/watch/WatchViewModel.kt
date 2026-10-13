@@ -35,6 +35,8 @@ data class WatchUi(
     /** When [state] arrived (the progress ring moves on from there while playing). */
     val stateAt: Long = 0,
     val art: ImageBitmap? = null,
+    /** The cover is on its way: its colour shows meanwhile, not the placeholder (1.5.0). */
+    val artLoading: Boolean = false,
     /** The colour of the time over [art]. */
     val clock: ClockTone? = null,
     /** The phone could not be reached, or could not do it: a sentence to show. */
@@ -43,6 +45,8 @@ data class WatchUi(
     val searching: Boolean = false,
     /** The playlist open in its own screen. */
     val playlist: PlaylistPage? = null,
+    /** The phone's queue, while «Cola» is open (1.5.0). */
+    val queue: QueueList? = null,
     /** The last song kept on the watch (1.3.0): shown paused while the phone has not answered. */
     val savedLast: WearLast? = null,
     /** Recent searches, newest first (kept only on the watch, 1.3.0). */
@@ -73,7 +77,20 @@ data class PlaylistPage(
     val durationMs: Long = 0,
     val loading: Boolean = true,
     val kind: String = com.rubengb.kalena.wearlink.WearKind.PLAYLIST,
+    /** An album's artist, under its name. */
+    val subtitle: String? = null,
 )
+
+/** The queue on the phone: the song playing first, then the next ones ([total] in all, -1 while it arrives). */
+data class QueueList(val songs: List<WearItem> = emptyList(), val total: Int = -1, val loading: Boolean = true)
+
+/**
+ * The songs so far with a new page that starts at [start] put in its place (a page asked twice
+ * is never added twice), each song once by its Jellyfin id (never by title: two versions of a
+ * song can share it).
+ */
+internal fun mergePage(songs: List<WearItem>, start: Int, page: List<WearItem>): List<WearItem> =
+    (songs.take(start.coerceIn(0, songs.size)) + page).distinctBy { it.id }
 
 class WatchViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -95,7 +112,13 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // The last song kept on the watch, shown paused until the phone answers (1.3.0).
         viewModelScope.launch {
-            val saved = withContext(Dispatchers.IO) { LastSong.read(app) to LastSong.art(app) }
+            val saved = withContext(Dispatchers.IO) {
+                val last = LastSong.read(app)
+                val art = LastSong.art(app)
+                // Its cover with the others kept, so it is found by its key too.
+                if (last?.artKey != null && art != null && ArtCache.read(app, last.artKey) == null) ArtCache.write(app, last.artKey, art)
+                last to art
+            }
             val recents = withContext(Dispatchers.IO) { RecentSearches.read(app) }
             val image = saved.second?.let { decode(it) }
             val tone = saved.second?.let { clockTone(it) }
@@ -139,9 +162,9 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun control(action: String, minutes: Int? = null, positionMs: Long? = null) {
+    fun control(action: String, minutes: Int? = null, positionMs: Long? = null, queueIndex: Int? = null) {
         viewModelScope.launch {
-            call { link.control(WearControl(action, minutes, positionMs)) }?.let { r ->
+            call { link.control(WearControl(action, minutes, positionMs, queueIndex)) }?.let { r ->
                 r.error?.let { _messages.tryEmit(it) }
                 apply(r)
             }
@@ -165,21 +188,61 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Opens a playlist's or an artist's ([kind]) screen and loads its first songs. */
-    fun openPlaylist(id: String, name: String, kind: String = com.rubengb.kalena.wearlink.WearKind.PLAYLIST) {
+    fun openPlaylist(id: String, name: String, kind: String = com.rubengb.kalena.wearlink.WearKind.PLAYLIST, subtitle: String? = null) {
         if (_ui.value.playlist?.let { it.id == id && it.kind == kind } == true) return
-        _ui.update { it.copy(playlist = PlaylistPage(id, name, kind = kind)) }
+        pageJob?.cancel()
+        _ui.update { it.copy(playlist = PlaylistPage(id, name, kind = kind, subtitle = subtitle)) }
         loadMoreSongs()
+    }
+
+    /** The page of songs on its way (one at a time). */
+    private var pageJob: kotlinx.coroutines.Job? = null
+
+    /** «Cola» opens, or the song changes while it is open: the queue from the start. */
+    fun openQueue() {
+        queueJob?.cancel()
+        _ui.update { it.copy(queue = QueueList(songs = it.queue?.songs.orEmpty())) }
+        loadMoreQueue(fromStart = true)
+    }
+
+    /** The next songs of the queue (as the list nears its end). */
+    fun loadMoreQueue(fromStart: Boolean = false) {
+        val queue = _ui.value.queue ?: return
+        if (queueJob?.isActive == true) return
+        val start = if (fromStart) 0 else queue.songs.size
+        if (!fromStart && queue.total >= 0 && start >= queue.total) return
+        queueJob = viewModelScope.launch {
+            val r = call(quiet = true) { link.queuePage(start, PAGE_SIZE) }
+            _ui.update { ui ->
+                val now = ui.queue ?: return@update ui
+                val got = r?.page ?: return@update ui.copy(queue = now.copy(loading = false))
+                ui.copy(queue = QueueList(mergePage(if (fromStart) emptyList() else now.songs, got.start, got.songs), got.total, loading = false))
+            }
+        }
+    }
+
+    private var queueJob: kotlinx.coroutines.Job? = null
+
+    fun closeQueue() {
+        queueJob?.cancel()
+        _ui.update { it.copy(queue = null) }
     }
 
     /** The next songs of the open playlist (as the list nears its end). */
     fun loadMoreSongs() {
         val page = _ui.value.playlist ?: return
-        if (page.total >= 0 && (page.loading || page.songs.size >= page.total)) return
+        // One page at a time: the first one was asked twice (on opening, and by the empty list
+        // seeming to be at its end) and every song showed twice (Jorge's note of 13-oct, night).
+        if (pageJob?.isActive == true) return
+        if (page.total >= 0 && page.songs.size >= page.total) return
         _ui.update { it.copy(playlist = page.copy(loading = true)) }
-        viewModelScope.launch {
+        pageJob = viewModelScope.launch {
             val r = call {
-                if (page.kind == com.rubengb.kalena.wearlink.WearKind.ARTIST) link.artistPage(page.id, page.songs.size, PAGE_SIZE)
-                else link.playlistPage(page.id, page.songs.size, PAGE_SIZE)
+                when (page.kind) {
+                    com.rubengb.kalena.wearlink.WearKind.ARTIST -> link.artistPage(page.id, page.songs.size, PAGE_SIZE)
+                    com.rubengb.kalena.wearlink.WearKind.ALBUM -> link.albumPage(page.id, page.songs.size, PAGE_SIZE)
+                    else -> link.playlistPage(page.id, page.songs.size, PAGE_SIZE)
+                }
             }
             _ui.update { ui ->
                 val now = ui.playlist?.takeIf { it.id == page.id && it.kind == page.kind } ?: return@update ui
@@ -188,7 +251,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
                     r?.error?.let { _messages.tryEmit(it) }
                     ui.copy(playlist = now.copy(loading = false, total = if (now.total < 0) now.songs.size else now.total))
                 } else {
-                    ui.copy(playlist = now.copy(songs = now.songs + got.songs, total = got.total, durationMs = got.durationMs, loading = false))
+                    ui.copy(playlist = now.copy(songs = mergePage(now.songs, got.start, got.songs), total = got.total, durationMs = got.durationMs, loading = false))
                 }
             }
         }
@@ -222,16 +285,51 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
                 _ui.update { it.copy(savedLast = null) }
             }
         }
-        // The cover of what plays, or of the last song with nothing loaded.
+        // The cover of what plays, or of the last song with nothing loaded: fetched on its own,
+        // so the next change from the phone never waits for it (before, a slow cover held up the
+        // pause, shuffle… that came after it: Jorge's note of 13-oct, night).
         val key = state.artKey ?: state.last?.artKey
         if (key != artKey) {
             artKey = key
-            val bytes = if (key == null) null else call(quiet = true) { link.art() }
-            val image = bytes?.let { decode(it) }
-            val tone = bytes?.let { clockTone(it) }
-            if (bytes != null) withContext(Dispatchers.IO) { LastSong.rememberArt(app, bytes) }
-            _ui.update { it.copy(art = image, clock = tone) }
+            artJob?.cancel()
+            artJob = viewModelScope.launch { loadArt(key) }
         }
+    }
+
+    private var artJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * The cover with [key]: kept on the watch, at once; if not, asked to the phone (its colour
+     * shows meanwhile) and then kept. If the phone cannot be reached, what is shown stays.
+     */
+    private suspend fun loadArt(key: String?) {
+        if (key == null) {
+            _ui.update { it.copy(art = null, clock = null, artLoading = false) }
+            return
+        }
+        val kept = withContext(Dispatchers.IO) { ArtCache.read(app, key) }
+        if (kept != null) {
+            show(kept)
+            return
+        }
+        // Not the previous song's cover meanwhile: this one's colour.
+        _ui.update { it.copy(art = null, clock = null, artLoading = true) }
+        val bytes = call(quiet = true) { link.art() }
+        when {
+            bytes == null -> _ui.update { it.copy(artLoading = false) }
+            bytes.isEmpty() -> _ui.update { it.copy(art = null, clock = null, artLoading = false) }
+            else -> {
+                withContext(Dispatchers.IO) { ArtCache.write(app, key, bytes) }
+                show(bytes)
+            }
+        }
+    }
+
+    private suspend fun show(bytes: ByteArray) {
+        val image = decode(bytes)
+        val tone = clockTone(bytes)
+        withContext(Dispatchers.IO) { LastSong.rememberArt(app, bytes) }
+        _ui.update { it.copy(art = image, clock = tone, artLoading = false) }
     }
 
     /** The time's colour for the cover in [bytes] (worked out on a small copy of it). */
