@@ -82,6 +82,8 @@ fun Artwork(
     paused: Boolean = false,
     /** Receives the moving picture once it plays (the full-screen cover reads its frames). */
     onAnimated: ((android.graphics.drawable.Drawable) -> Unit)? = null,
+    /** Which part stays when the picture is cropped to fill (the centre by default). */
+    alignment: Alignment = Alignment.Center,
 ) {
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
@@ -134,6 +136,7 @@ fun Artwork(
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
+                alignment = alignment,
                 modifier = Modifier.fillMaxSize(),
                 onSuccess = if (monogram == null && animatedUrl == null) null else { state ->
                     if (animatedUrl != null) {

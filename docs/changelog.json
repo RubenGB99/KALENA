@@ -11,6 +11,10 @@
         {
           "type": "mejora",
           "text": "Página de artista como en Apple Music: la foto llega más abajo (1,24 veces más alta que ancha) y se funde suavemente detrás de los botones; el logo va bajo, justo encima de los botones, para que no tape la cara del artista (sin el número de álbumes en medio, como en Apple); el play es blanco con el triángulo negro y los botones de los lados algo más pequeños; y debajo, un recuadro con la última canción añadida del artista (portada, fecha en que se añadió, título y álbum) con un play pequeño"
+        },
+        {
+          "type": "arreglo",
+          "text": "Tablet, página de artista: la foto de arriba es algo más alta y, al recortarla para llenar la franja, se queda con la parte de arriba (donde están las caras) en lugar del centro, que cortaba cabezas; el recuadro de la última canción no se estira a todo el ancho"
         }
       ]
     },

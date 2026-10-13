@@ -84,14 +84,18 @@ fun ArtistHero(
         Box(
             Modifier
                 .fillMaxWidth()
-                .then(if (wide) Modifier.aspectRatio(16f / 7f).heightIn(max = 460.dp) else Modifier.aspectRatio(1f / HERO_TALL).heightIn(max = 720.dp)),
+                .then(if (wide) Modifier.aspectRatio(WIDE_HERO_RATIO).heightIn(max = 560.dp) else Modifier.aspectRatio(1f / HERO_TALL).heightIn(max = 720.dp)),
         ) {
+            // Tablet: the band is much wider than the photo, so it is cropped above and below; the
+            // top is kept (where faces are) instead of the middle, which cut heads (Rubén, 13-oct).
+            val keep = if (wide) androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP) else Alignment.Center
             val apple = (if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide)
             if (apple != null) {
                 AsyncImage(
                     model = ImageRequest.Builder(context).data(apple.url(if (wide) 2000 else 1200)).crossfade(true).build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    alignment = keep,
                     modifier = Modifier.fillMaxSize().background(page),
                 )
             } else {
@@ -103,6 +107,7 @@ fun ArtistHero(
                     shape = RectangleShape,
                     placeholderIcon = Icons.Rounded.Person,
                     monogram = artist.name,
+                    alignment = keep,
                 )
             }
             // The picture fades into the page: a little shade at the top for the buttons, and the
@@ -293,6 +298,12 @@ fun keyTone(hex: String?): Color? {
     return c.takeIf { luminance > 0.35f }
 }
 
+/** Tablet: the photo's band, twice as wide as tall (16:7 before cut too much of it). */
+private const val WIDE_HERO_RATIO = 2f
+
+/** Tablet: where the crop stays, from -1 (the very top) to 1 (the bottom): mostly the top, for faces. */
+private const val WIDE_KEEP_TOP = -0.6f
+
 /** Móvil: the artist's photo is this many times as tall as wide (Apple Music: about 1.24). */
 private const val HERO_TALL = 1.24f
 
@@ -306,8 +317,10 @@ fun LatestSongCard(song: com.rubengb.kalena.domain.model.Song, added: String?, o
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
     Row(
         Modifier
-            .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 4.dp)
+            // Tablet: no wider than a phone's, not stretched across the screen.
+            .widthIn(max = 520.dp)
+            .fillMaxWidth()
             .clip(shape)
             .background(Color.White.copy(alpha = 0.08f))
             .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
