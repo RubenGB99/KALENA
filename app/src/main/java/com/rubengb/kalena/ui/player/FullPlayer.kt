@@ -562,13 +562,13 @@ private fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.drawMeltingC
             translate(top = -(coverPx - TRAIL_ROWS_PX)) { drawLayer(soft) }
         }
     }
-    // Lower down, those colours spread sideways too (Apple Music's smear widens as it falls).
+    // Right under the cover those colours mix sideways, so they do not run down in stripes.
     trail.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
-    trail.renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx * 3f, blurPx / 2f, androidx.compose.ui.graphics.TileMode.Clamp)
+    trail.renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx * 7f, blurPx / 2f, androidx.compose.ui.graphics.TileMode.Clamp)
     trail.record(androidx.compose.ui.unit.IntSize(w.toInt(), trailPx.toInt().coerceAtLeast(1))) {
         stretch()
         drawRect(
-            androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Black),
+            androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black),
             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
         )
     }
@@ -622,16 +622,17 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(coverP
 private const val FULL_COVER_RATIO = 1.2f
 private const val FULL_COVER_SHARE = 0.62f
 private const val FULL_COVER_FADE_FROM = 0.85f
-// Android 12 and later (Rubén's videos of 13-oct, Apple Music): sharp down to 88 % of the cover
-// (2.25.1 started at 72 %: «cortas con el desenfoque muy pronto»), fully out of focus at its lower
-// edge, which then carries on for 55 % of the cover's height more.
-private const val FULL_COVER_BLUR_FROM = 0.88f
+// Android 12 and later (Rubén's videos of 13-oct, Apple Music): sharp down to 94 % of the cover
+// («cortas con el desenfoque muy pronto»), fully out of focus at its lower edge, which then
+// carries on for half the cover's height more, its colours mixed together at once (not running
+// down in stripes: «se te está corriendo el color de la imagen»).
+private const val FULL_COVER_BLUR_FROM = 0.94f
 private const val FULL_COVER_BLUR_FULL = 1f
-private const val FULL_COVER_TRAIL = 0.55f
+private const val FULL_COVER_TRAIL = 0.5f
 /** The share of the trail where the cover's colours stay vivid before melting into the background. */
-private const val FULL_COVER_TRAIL_HOLD = 0.4f
+private const val FULL_COVER_TRAIL_HOLD = 0.15f
 private const val TRAIL_FADE_STEPS = 10
-private val FULL_COVER_BLUR = 18.dp
+private val FULL_COVER_BLUR = 14.dp
 /** How many rows of the blurred lower edge are pulled down into the trail. */
 private const val TRAIL_ROWS_PX = 4f
 
