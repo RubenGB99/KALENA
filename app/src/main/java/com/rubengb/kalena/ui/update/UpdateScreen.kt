@@ -212,7 +212,7 @@ private fun InstallProgress(update: AppUpdate, state: UpdateState, onCancel: () 
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = colors.textPrimary,
                 )
-                Text("Kalena · v${update.version}", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, fontWeight = Sonora.lightWeight)
+                Text("Kalena · v${update.version}", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -237,7 +237,6 @@ private fun InstallProgress(update: AppUpdate, state: UpdateState, onCancel: () 
                         "Kalena se cerrará para finalizar la actualización",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
-                        fontWeight = Sonora.lightWeight,
                     )
                 }
             }
@@ -283,7 +282,6 @@ private fun ProgressRing(bytes: Long, total: Long) {
                 if (total > 0) "${mbLabel(bytes)} / ${mbLabel(total)} MB" else "${mbLabel(bytes)} MB",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
-                fontWeight = Sonora.lightWeight,
             )
         }
     }
@@ -306,7 +304,7 @@ private fun Header(update: AppUpdate, onClose: () -> Unit, closeEnabled: Boolean
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
             )
-            Text("Kalena · v${update.version}", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, fontWeight = Sonora.lightWeight)
+            Text("Kalena · v${update.version}", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
         }
         IconButton(
             onClick = onClose,
@@ -446,7 +444,6 @@ internal fun Timeline(
                     "Versiones anteriores",
                     style = MaterialTheme.typography.labelLarge,
                     color = Sonora.colors.textSecondary,
-                    fontWeight = Sonora.lightWeight,
                     modifier = Modifier.padding(start = 30.dp, top = 12.dp, bottom = 8.dp),
                 )
                 is TimelineRow.Version -> VersionEntry(row, initiallyOpen = row.latest)
@@ -505,7 +502,6 @@ private fun VersionEntry(row: TimelineRow.Version, initiallyOpen: Boolean) {
                         (listOfNotNull(dateLabel(v.date)) + v.blocks().map { it.label }).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
-                        fontWeight = Sonora.lightWeight,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -566,7 +562,7 @@ private fun ChangeGroup(kind: ChangeBlock.Kind, items: List<ChangelogItem>) {
             ) { Icon(kindIcon(kind), contentDescription = null, tint = tint, modifier = Modifier.size(16.dp)) }
             Spacer(Modifier.width(10.dp))
             Text(kind.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary, modifier = Modifier.weight(1f))
-            Text("${items.size}", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary, fontWeight = Sonora.lightWeight)
+            Text("${items.size}", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         }
         Spacer(Modifier.height(8.dp))
         shown.forEach { item ->

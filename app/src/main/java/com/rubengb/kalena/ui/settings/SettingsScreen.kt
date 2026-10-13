@@ -200,7 +200,7 @@ private fun CategoryRow(category: SettingsCategory, summary: String, onOpen: (Se
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(category.title, style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary)
-            Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, fontWeight = Sonora.lightFor(summary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(26.dp))
@@ -460,14 +460,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     PaletteSetting(s) { t -> update(t) }
                     Divider()
-                    SettingSwitch(
-                        "ZunekiKalena en toda la app",
-                        "Encendido, todos los textos van con la fuente de Kalena, también los títulos de las canciones y los nombres. " +
-                            "Apagado, solo los títulos de las pantallas (Buscar, Biblioteca, Identificar canción…) y el resto con la tipografía de abajo. En Coche siempre va en todo. Las letras de las canciones no cambian.",
-                        s.kalenaFontEverywhere,
-                        { v -> update { it.copy(kalenaFontEverywhere = v) } },
-                    )
-                    Divider()
                     FontSetting(s) { t -> update(t) }
                     Divider()
                     SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
@@ -548,7 +540,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         ABOUT_DESCRIPTION,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Sonora.colors.textSecondary,
-                        fontWeight = Sonora.lightFor(ABOUT_DESCRIPTION),
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
                     )
                     Divider()
@@ -663,7 +654,6 @@ private fun EndpointsDialog(lan: String, wan: String, onDismiss: () -> Unit, onS
                     "Se comprueba que ambas direcciones pertenezcan al mismo servidor Jellyfin.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textSecondary,
-                    fontWeight = Sonora.lightWeight,
                 )
             }
         },

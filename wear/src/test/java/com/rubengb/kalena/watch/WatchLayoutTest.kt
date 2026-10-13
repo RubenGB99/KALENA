@@ -25,4 +25,16 @@ class WatchLayoutTest {
         assertEquals("3:45", clock(225_000))
         assertEquals("0:00", clock(-10))
     }
+
+    @Test
+    fun listItemsNarrowNearTheRoundEdge() {
+        // A 450 px round screen, an item 400 px wide.
+        val middle = roundFitScale(top = 200f, bottom = 250f, width = 400f, screenWidth = 450f, screenHeight = 450f, margin = 10f)
+        assertEquals(1f, middle, 0.001f)
+        val nearTop = roundFitScale(top = 30f, bottom = 80f, width = 400f, screenWidth = 450f, screenHeight = 450f, margin = 10f)
+        assertTrue("near the top $nearTop", nearTop < 0.8f)
+        // Even further out it is narrower still, but never below the floor.
+        val edge = roundFitScale(top = 0f, bottom = 20f, width = 400f, screenWidth = 450f, screenHeight = 450f, margin = 10f)
+        assertTrue(edge <= nearTop && edge >= 0.55f)
+    }
 }

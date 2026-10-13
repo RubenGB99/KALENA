@@ -295,7 +295,7 @@ fun SearchField(
                 .focusRequester(focus)
                 .padding(horizontal = 10.dp, vertical = 14.dp),
             decorationBox = { inner ->
-                if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textTertiary, fontWeight = Sonora.lightFor(placeholder))
+                if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textTertiary)
                 inner()
             },
         )

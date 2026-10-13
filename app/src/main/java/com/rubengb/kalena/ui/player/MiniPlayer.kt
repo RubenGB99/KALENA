@@ -202,8 +202,8 @@ fun MiniPlayer(
                     contentKey = { it.id },
                 ) { s ->
                     Column {
-                        Text(s.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(s.artistLine), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

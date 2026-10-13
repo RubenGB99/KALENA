@@ -44,6 +44,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
                     if (prefs[PALETTE] == null || prefs[PALETTE] == AccentPalette.SUNSET.name) prefs[PALETTE] = AccentPalette.KALENA.name
                     prefs[PALETTE_DEFAULT_KALENA] = true
                 }
+                // «ZunekiKalena en toda la app» is gone (Jorge's note of 13-oct): the saved choice too.
+                prefs.remove(LEGACY_KALENA_FONT_EVERYWHERE)
             }
         }
     }
@@ -100,7 +102,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             customColors = this[CUSTOM_COLORS]?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.takeIf { it.isNotEmpty() }
                 ?: d.customColors,
             font = enumOr(this[FONT], d.font),
-            kalenaFontEverywhere = this[KALENA_FONT_EVERYWHERE] ?: d.kalenaFontEverywhere,
             navSlots = this[NAV_SLOTS]?.split(',')?.mapNotNull { n -> NavSection.entries.firstOrNull { it.name == n } }
                 ?.let(NavSection::sanitize) ?: d.navSlots,
             viewConfigs = ViewConfigCodec.decode(this[VIEW_CONFIGS]),
@@ -178,7 +179,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[PALETTE] = s.palette.name
         this[CUSTOM_COLORS] = s.customColors.joinToString(",")
         this[FONT] = s.font.name
-        this[KALENA_FONT_EVERYWHERE] = s.kalenaFontEverywhere
+        // «ZunekiKalena en toda la app» is gone (Jorge's note of 13-oct): whatever was saved is dropped.
+        remove(LEGACY_KALENA_FONT_EVERYWHERE)
         this[NAV_SLOTS] = NavSection.sanitize(s.navSlots).joinToString(",") { it.name }
         this[VIEW_CONFIGS] = ViewConfigCodec.encode(s.viewConfigs)
         this[AUTO_CACHE] = s.autoCacheEnabled
@@ -259,7 +261,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val PALETTE_DEFAULT_KALENA = booleanPreferencesKey("palette_default_kalena")
         val CUSTOM_COLORS = stringPreferencesKey("custom_colors")
         val FONT = stringPreferencesKey("font")
-        val KALENA_FONT_EVERYWHERE = booleanPreferencesKey("kalena_font_everywhere")
+        /** «ZunekiKalena en toda la app» (2.23.0–2.25.x), removed: only to delete it. */
+        val LEGACY_KALENA_FONT_EVERYWHERE = booleanPreferencesKey("kalena_font_everywhere")
         val NAV_SLOTS = stringPreferencesKey("nav_slots")
         val VIEW_CONFIGS = stringPreferencesKey("view_configs")
         val AUTO_CACHE = booleanPreferencesKey("auto_cache")

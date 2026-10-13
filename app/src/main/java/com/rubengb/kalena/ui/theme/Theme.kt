@@ -94,34 +94,12 @@ data class VisualPrefs(
 val LocalSonoraColors = staticCompositionLocalOf { DarkSonoraColors }
 val LocalVisualPrefs = compositionLocalOf { VisualPrefs() }
 
-/** Letters ZunekiKalena Regular has and its Light does not (read from the two font files). */
-private const val LIGHT_LACKS = "\u00AA\u00AD\u00BA\u00C0\u00C2\u00C3\u00C4\u00C5\u00C7\u00C8\u00CA\u00CB\u00CC\u00CE\u00CF\u00D2\u00D4\u00D5\u00D6\u00D9\u00DB\u00DD" +
-    "\u00E0\u00E2\u00E3\u00E4\u00E5\u00E7\u00E8\u00EA\u00EB\u00EC\u00EE\u00EF\u00F2\u00F4\u00F5\u00F6\u00F9\u00FB\u00FD\u00FF"
-
-/** Whether secondary texts use the font's Light (ZunekiKalena outside Coche). */
-val LocalLightSecondary = staticCompositionLocalOf { false }
-
 object Sonora {
     val colors: SonoraColors
         @Composable get() = LocalSonoraColors.current
     val visual: VisualPrefs
         @Composable get() = LocalVisualPrefs.current
 
-    /**
-     * Weight of the secondary texts («68 canciones», durations, descriptions of Ajustes…): the
-     * Light of ZunekiKalena (Jorge's note of 12-oct, evening); null keeps the style's own weight
-     * (other fonts, and Coche, where only the Regular is used).
-     */
-    val lightWeight: androidx.compose.ui.text.font.FontWeight?
-        @Composable get() = if (LocalLightSecondary.current) androidx.compose.ui.text.font.FontWeight.Light else null
-
-    /**
-     * [lightWeight] for a secondary [text], unless it has a letter the Light lacks and the
-     * Regular has (à, ç, ö, º…): then the Regular, so a word is never drawn in two fonts.
-     */
-    @Composable
-    fun lightFor(text: CharSequence): androidx.compose.ui.text.font.FontWeight? =
-        if (text.any { it in LIGHT_LACKS }) null else lightWeight
 }
 
 /**
@@ -133,8 +111,6 @@ fun SonoraTheme(
     visual: VisualPrefs = VisualPrefs(),
     accents: List<Color>? = null,
     fontFamily: FontFamily = FontFamily.Default,
-    /** Coche: ZunekiKalena only in its Regular. */
-    carMode: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -155,8 +131,7 @@ fun SonoraTheme(
             accentTertiary = a.getOrElse(2) { a.getOrElse(1) { lerp(a[0], Color.Black, 0.25f) } },
         )
     }
-    val zuneki = fontFamily === ZunekiFamily
-    val typography = remember(fontFamily) { sonoraTypography(fontFamily, zuneki) }
+    val typography = remember(fontFamily) { sonoraTypography(fontFamily) }
     val scheme = if (dark) {
         darkColorScheme(
             primary = colors.accent,
@@ -197,7 +172,6 @@ fun SonoraTheme(
     CompositionLocalProvider(
         LocalSonoraColors provides colors,
         LocalVisualPrefs provides visual,
-        LocalLightSecondary provides (zuneki && !carMode),
     ) {
         MaterialTheme(colorScheme = scheme, typography = typography, shapes = KalenaShapes.material) {
             // Pressing anything sinks it a little instead of Android's grey square (Rubén, 13-oct):

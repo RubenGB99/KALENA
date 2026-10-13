@@ -72,12 +72,16 @@ class PhoneLink(context: Context) {
     suspend fun search(query: String): WearResponse =
         ask(WearPaths.SEARCH, WearJson.encodeToString(WearSearchRequest.serializer(), WearSearchRequest(query)).encodeToByteArray())
 
-    suspend fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false): WearResponse =
-        ask(WearPaths.PLAY, WearJson.encodeToString(WearPlayRequest.serializer(), WearPlayRequest(item, startIndex, shuffle)).encodeToByteArray())
+    suspend fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false, newestFirst: Boolean = false): WearResponse =
+        ask(WearPaths.PLAY, WearJson.encodeToString(WearPlayRequest.serializer(), WearPlayRequest(item, startIndex, shuffle, newestFirst)).encodeToByteArray())
 
     /** Songs [start]… of a playlist. */
     suspend fun playlistPage(id: String, start: Int, limit: Int): WearResponse =
         ask(WearPaths.PLAYLIST, WearJson.encodeToString(WearPageRequest.serializer(), WearPageRequest(id, start, limit)).encodeToByteArray())
+
+    /** Songs [start]… of an artist, by album from the newest (their screen, 1.4.0). */
+    suspend fun artistPage(id: String, start: Int, limit: Int): WearResponse =
+        ask(WearPaths.ARTIST, WearJson.encodeToString(WearPageRequest.serializer(), WearPageRequest(id, start, limit)).encodeToByteArray())
 
     /** The cover of a playlist, album, artist or song (JPEG), or nothing. */
     suspend fun cover(kind: String, id: String, size: Int): ByteArray =

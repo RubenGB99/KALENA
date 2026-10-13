@@ -92,6 +92,7 @@ class WearBridgeService : WearableListenerService() {
             WearPaths.STATE -> reply(WearResponse(state = state()))
             WearPaths.ART -> art()
             WearPaths.PLAYLIST -> reply(WearResponse(page = page(decode(request, WearPageRequest.serializer()))))
+            WearPaths.ARTIST -> reply(WearResponse(page = artistPage(decode(request, WearPageRequest.serializer()))))
             WearPaths.COVER -> cover(decode(request, WearCoverRequest.serializer()))
             else -> reply(WearResponse(error = "Actualiza Kalena en el móvil."))
         }
@@ -118,17 +119,41 @@ class WearBridgeService : WearableListenerService() {
         return songs
     }
 
+    /** An artist's songs kept for a moment (by album, the newest first), for the pages. */
+    private var keptArtist: Pair<String, List<com.rubengb.kalena.domain.model.Song>>? = null
+    private var keptArtistAt = 0L
+
+    private suspend fun artistSongs(id: String): List<com.rubengb.kalena.domain.model.Song> {
+        val now = System.currentTimeMillis()
+        keptArtist?.takeIf { it.first == id && now - keptArtistAt < KEEP_SONGS_MS }?.let { return it.second }
+        val songs = container.library.artistSongsNewestFirst(id)
+        keptArtist = id to songs
+        keptArtistAt = now
+        return songs
+    }
+
+    /** A page of an artist's songs for their screen on the watch: title and album. */
+    private suspend fun artistPage(request: WearPageRequest): WearSongPage =
+        page(request.id, artistSongs(request.id), request) { it.album }
+
     /** A page of a playlist's songs, in its order in Jellyfin (the watch loads them bit by bit). */
-    private suspend fun page(request: WearPageRequest): WearSongPage {
-        val songs = playlistSongs(request.id)
+    private suspend fun page(request: WearPageRequest): WearSongPage =
+        page(request.id, playlistSongs(request.id), request) { it.artistLine }
+
+    private fun page(
+        id: String,
+        songs: List<com.rubengb.kalena.domain.model.Song>,
+        request: WearPageRequest,
+        subtitle: (com.rubengb.kalena.domain.model.Song) -> String?,
+    ): WearSongPage {
         val start = request.start.coerceIn(0, songs.size)
         val end = (start + request.limit.coerceIn(1, 100)).coerceAtMost(songs.size)
         return WearSongPage(
-            id = request.id,
+            id = id,
             start = start,
             total = songs.size,
             durationMs = songs.sumOf { it.durationMs },
-            songs = songs.subList(start, end).map { WearItem(WearKind.SONG, it.id, it.title, it.artistLine) },
+            songs = songs.subList(start, end).map { WearItem(WearKind.SONG, it.id, it.title, subtitle(it)) },
         )
     }
 
@@ -153,7 +178,9 @@ class WearBridgeService : WearableListenerService() {
         val (songs, context) = when (item.kind) {
             WearKind.PLAYLIST -> playlistSongs(item.id) to PlaybackContext(ContextType.PLAYLIST, item.id, item.title)
             WearKind.ALBUM -> library.albumSongs(item.id) to PlaybackContext(ContextType.ALBUM, item.id, item.title)
-            WearKind.ARTIST -> library.artistSongs(item.id, shuffle = false) to PlaybackContext(ContextType.ARTIST, item.id, item.title)
+            // From a song of their screen on the watch: in that screen's order (13-oct).
+            WearKind.ARTIST -> (if (request.newestFirst) artistSongs(item.id) else library.artistSongs(item.id, shuffle = false)) to
+                PlaybackContext(ContextType.ARTIST, item.id, item.title)
             WearKind.SONG -> listOf(library.song(item.id).song) to PlaybackContext(ContextType.SONG, item.id, item.title)
             else -> return "Actualiza Kalena en el móvil."
         }
@@ -219,7 +246,7 @@ class WearBridgeService : WearableListenerService() {
     /** The cover of what is playing (or of the last song), small and still; empty without one. */
     private suspend fun art(): ByteArray {
         val ref = WearStates.currentArt(container) ?: return ByteArray(0)
-        return WearStates.stillJpeg(this, container, ref, null, ART_SIZE)
+        return WearStates.stillJpeg(this, container, ref, null, WearStates.ART_SIZE)
     }
 
     /**
@@ -241,7 +268,6 @@ class WearBridgeService : WearableListenerService() {
 
     companion object {
         private const val ANSWER_WITHIN_MS = 12_000L
-        private const val ART_SIZE = 320
         private const val KEEP_SONGS_MS = 60_000L
         private const val RESUME_WAIT_MS = 6_000L
         private const val SERVER_WAIT_MS = 4_000L

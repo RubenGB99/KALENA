@@ -78,14 +78,12 @@ fun LyricsFontSetting(enabled: Boolean) {
                         if (big) "Letra grande" else "Letra pequeña",
                         style = MaterialTheme.typography.labelLarge,
                         color = Sonora.colors.textSecondary,
-                        fontWeight = Sonora.lightWeight,
                         modifier = Modifier.padding(top = if (big) 0.dp else 16.dp),
                     )
                     Text(
                         if (big) "La letra completa" else "La vista previa bajo la portada y los coros",
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textTertiary,
-                        fontWeight = Sonora.lightWeight,
                     )
                     // A sample in the font itself, at the size it is used.
                     Text(
@@ -103,7 +101,6 @@ fun LyricsFontSetting(enabled: Boolean) {
                         chosen?.name ?: if (big) "Inter Display (incluida)" else "Inter (incluida)",
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textSecondary,
-                        fontWeight = Sonora.lightFor(chosen?.name ?: if (big) "Inter Display (incluida)" else "Inter (incluida)"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -132,7 +129,6 @@ fun LyricsFontSetting(enabled: Boolean) {
                         "Sin archivos, Kalena usa Inter, una fuente libre (SIL Open Font License) muy parecida a la de Apple Music.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textTertiary,
-                    fontWeight = Sonora.lightFor("Un archivo .ttf u .otf para cada una, mejor en negrita. Se guardan solo en este dispositivo. " + "Solo cambia las letras: la tipografía del resto de Kalena (Apariencia → Tipografía) y sus fuentes importadas no se tocan, ni al revés. " + "Sin archivos, Kalena usa Inter, una fuente libre (SIL Open Font License) muy parecida a la de Apple Music."),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

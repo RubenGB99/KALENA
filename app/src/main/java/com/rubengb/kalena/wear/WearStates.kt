@@ -20,7 +20,9 @@ import com.rubengb.kalena.wearlink.WearState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 
 /**
@@ -114,9 +116,24 @@ object WearStates {
     /**
      * A still JPEG of [data] about [size] pixels wide. The watch never gets a moving cover
      * (Jorge's note, 1.3.0): for an animated one, a frame a moment in, not the first (often
-     * black or a fade), and not one that is almost all black.
+     * black or a fade), and not one that is almost all black. If that frame cannot be had in
+     * time (a big moving file, a slow server: the watch gave up and showed its placeholder,
+     * Jorge's note of 13-oct with «Superestrella»), another still picture Jellyfin has of the
+     * same album; the placeholder only when there is truly none. Kept for the next asks.
      */
     suspend fun stillJpeg(context: Context, container: AppContainer, ref: ArtworkRef?, fallback: Any?, size: Int): ByteArray {
+        val key = ref?.let { "${artKey(it)}:$size" }
+        key?.let { k -> stills.get(k)?.let { return it } }
+        // One at a time: the watch's ask and the warm-up right after a song starts share the work.
+        return stillLock.withLock {
+            key?.let { k -> stills.get(k)?.let { return@withLock it } }
+            val made = makeStill(context, container, ref, fallback, size)
+            if (key != null && made.isNotEmpty()) stills.put(key, made)
+            made
+        }
+    }
+
+    private suspend fun makeStill(context: Context, container: AppContainer, ref: ArtworkRef?, fallback: Any?, size: Int): ByteArray {
         if (ref != null && Build.VERSION.SDK_INT >= 28) {
             val animated = try {
                 container.animatedCovers.animatedUrl(ref)
@@ -125,13 +142,46 @@ object WearStates {
             } catch (_: Exception) {
                 null
             }
-            if (animated != null) middleFrame(context, container, animated, size)?.let { return it }
+            if (animated != null) {
+                guarded { withTimeoutOrNull(FRAME_BUDGET_MS) { middleFrame(context, container, animated, size) } }?.let { return it }
+                guarded { otherStill(context, container, ref, size) }?.let { return it }
+            }
         }
         val data = fallback ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, size, it.type) } ?: return ByteArray(0)
-        return jpeg(context, container, data, size)
+        return guarded { jpeg(context, container, data, size) } ?: ByteArray(0)
     }
 
-    private suspend fun jpeg(context: Context, container: AppContainer, data: Any, size: Int): ByteArray {
+    /**
+     * Another still picture Jellyfin keeps of the item of [ref] (its thumbnail, disc, art,
+     * backdrop…), not almost all black, or null.
+     */
+    private suspend fun otherStill(context: Context, container: AppContainer, ref: ArtworkRef, size: Int): ByteArray? {
+        val userId = container.sessionManager.activeSession()?.userId ?: return null
+        val item = container.api.item(ref.itemId, userId)
+        val choices = buildList {
+            item.imageTags.orEmpty().forEach { (type, tag) -> if (type != ref.type && type != "Logo") add(type to tag) }
+            item.backdropImageTags?.firstOrNull()?.let { add("Backdrop" to it) }
+        }.sortedBy { (type, _) -> STILL_ORDER.indexOf(type).let { if (it < 0) STILL_ORDER.size else it } }
+        for ((type, tag) in choices) {
+            val bitmap = bitmap(context, container, JellyfinUrls.image(ref.itemId, tag, size, type), size) ?: continue
+            if (!mostlyBlack(bitmap)) return compress(bitmap)
+        }
+        return null
+    }
+
+    /** [block], or null if it failed (never a crash for the watch). */
+    private suspend fun <T> guarded(block: suspend () -> T?): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun jpeg(context: Context, container: AppContainer, data: Any, size: Int): ByteArray =
+        bitmap(context, container, data, size)?.let { compress(it) } ?: ByteArray(0)
+
+    private suspend fun bitmap(context: Context, container: AppContainer, data: Any, size: Int): Bitmap? {
         val request = ImageRequest.Builder(context)
             .data(data)
             .size(size)
@@ -139,14 +189,13 @@ object WearStates {
             // Always a still picture, even if Jellyfin sends the animated file itself.
             .decoderFactory(coil.decode.BitmapFactoryDecoder.Factory())
             .build()
-        val bitmap = (container.imageLoader.execute(request) as? SuccessResult)?.drawable
-            ?.let { (it as? BitmapDrawable)?.bitmap } ?: return ByteArray(0)
-        return compress(bitmap)
+        return (container.imageLoader.execute(request) as? SuccessResult)?.drawable?.let { (it as? BitmapDrawable)?.bitmap }
     }
 
     /** A frame of the animated picture at [url] a moment in (played for a while, then drawn). */
     private suspend fun middleFrame(context: Context, container: AppContainer, url: String, size: Int): ByteArray? {
-        val request = ImageRequest.Builder(context).data(url).allowHardware(false).build()
+        // Decoded small (not the whole big file at full size, frame after frame): quicker.
+        val request = ImageRequest.Builder(context).data(url).size(size * 2).allowHardware(false).build()
         val drawable = (container.imageLoader.execute(request) as? SuccessResult)?.drawable ?: return null
         val moving = drawable as? android.graphics.drawable.Animatable
         val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: return null
@@ -171,7 +220,8 @@ object WearStates {
             } finally {
                 moving?.stop()
             }
-            withContext(Dispatchers.Default) { compress(out) }
+            // Still almost all black after waiting: not a usable frame (another picture is tried).
+            if (mostlyBlack(out)) null else withContext(Dispatchers.Default) { compress(out) }
         }
     }
 
@@ -201,6 +251,19 @@ object WearStates {
             out.toByteArray()
         }
     }
+
+    /** The size of the cover sent for what plays (the watch's main screen). */
+    const val ART_SIZE = 320
+
+    /** Covers already made for the watch (a few songs' worth). */
+    private val stills = android.util.LruCache<String, ByteArray>(24)
+    private val stillLock = kotlinx.coroutines.sync.Mutex()
+
+    /** The time a moving cover's frame may take before another still picture is used. */
+    private const val FRAME_BUDGET_MS = 6_000L
+
+    /** Which of the other still pictures of an album to try first. */
+    private val STILL_ORDER = listOf("Thumb", "Disc", "Art", "Box", "Backdrop", "Banner")
 
     /** How long an animated cover plays before its frame is taken (well past the first, often black). */
     private const val FRAME_AFTER_MS = 1_500L

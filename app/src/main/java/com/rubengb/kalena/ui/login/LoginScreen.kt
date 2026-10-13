@@ -109,7 +109,6 @@ fun LoginScreen(expired: StoredSession?) {
                         "Tu música de Jellyfin, a tu manera",
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.textSecondary,
-                        fontWeight = Sonora.lightWeight,
                         modifier = Modifier.introStep(intro, 0.45f),
                     )
                     Spacer(Modifier.height(28.dp))
@@ -129,7 +128,6 @@ fun LoginScreen(expired: StoredSession?) {
                                 "Introduce la contraseña de ${s.userName} en ${s.serverName ?: "tu servidor"} para continuar.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.textSecondary,
-                                fontWeight = Sonora.lightWeight,
                             )
                         } else {
                             Text("Conecta tu servidor", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
@@ -207,7 +205,6 @@ fun LoginScreen(expired: StoredSession?) {
                                     "La app elegirá automáticamente la dirección de casa o la exterior según tu conexión.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textTertiary,
-                                fontWeight = Sonora.lightFor("La contraseña solo se usa para obtener un token de acceso, que se guarda cifrado en el dispositivo. " + "La app elegirá automáticamente la dirección de casa o la exterior según tu conexión."),
                             )
                         }
                     }

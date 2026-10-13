@@ -6,16 +6,46 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.25.1 — La portada a pantalla completa, como Apple Music
-- **Reproductor a pantalla completa** (móvil en vertical), copiado de cómo lo hace Apple Music
-  (vídeos de Rubén): la portada ocupa más, en 3:4 como las animadas de Apple (una cuadrada se
-  recorta un poco por los lados), y ya no termina en un fundido a color plano. La imagen sigue
-  por detrás del título y se va desenfocando poco a poco, cada vez más hacia abajo; solo debajo
-  del título se funde con el fondo de los controles. Ese fondo sale ahora de los colores que
-  más abundan en el borde de abajo de la portada, oscuro y apagado como el de Apple: en El Baifo,
-  el azul del mar y el verde dan azul petróleo, sin que el palo rojo lo ensucie de gris morado. Igual con portadas fijas y
-  animadas (con las animadas, el desenfoque se mueve con ellas). En Android 12 o más nuevo; en
-  los anteriores (sin desenfoque), un fundido sencillo.
+### 2.26.0 — Tu nota del 13 de octubre (reloj 1.4.0)
+- **Sonando, como tu propuesta (11):** la portada es más grande y se ve nítida hasta justo encima
+  del título. Desde ahí no se corta: la propia portada sigue hacia abajo (se refleja, sin costuras
+  ni rayas) con un desenfoque que va a más, así que detrás del título se ven sus colores suaves y
+  nada reconocible. Desde la barra de progreso se funde con un color sólido sacado de la portada
+  (los colores que más abundan en su borde de abajo, oscuro y apagado como el de Apple, más vivo
+  que el gris de antes). Título, artista y corazón suben a la zona desenfocada; progreso, tiempos y
+  Dolby Atmos justo debajo; los controles centrados entre los tiempos y la fila de abajo, que se
+  queda donde está (los huecos crecen y menguan con el alto de la pantalla). Con portada animada
+  el desenfoque se mueve con ella y el color la sigue con fundido unas veces por segundo; con
+  «Reducir movimiento», el color se queda quieto. El desenfoque se hace sobre una copia pequeña
+  de la imagen (un cuarto), para que el móvil no se caliente. Portadas muy claras: una sombra
+  suave detrás del título, solo entonces. En Android 11 o anterior, un fundido sin desenfoque.
+  Como las portadas de Jellyfin son cuadradas, a 3:4 se recortan un poco por los lados.
+- **ZunekiKalena (9 y 10):** solo en las cabeceras de cada pantalla y en el nombre de una
+  playlist cuando va encima de su carátula (dos líneas como mucho, «…», nunca partido: si una
+  palabra no cabe, la letra se reduce un poco y, si aun así no cabe, una línea con «…»). Todo lo
+  demás vuelve a la tipografía normal, también lo que se puso el 12 de octubre (nombres, títulos,
+  Sonando, miniplayer), en Móvil, Tablet y Coche; también se va su Light de los textos
+  secundarios. La opción de Ajustes desaparece y el valor guardado se borra. El reloj no se toca.
+- **Reloj 1.4.0:**
+  - **Carátulas animadas (1):** el fotograma se saca de una copia pequeña y con un tiempo
+    máximo (antes, con un archivo grande, el reloj se cansaba de esperar y ponía el logo). Si no
+    llega a tiempo o sale casi negro, otra imagen fija que tenga Jellyfin de ese álbum; el logo
+    solo cuando no hay ninguna. El móvil la prepara en cuanto cambia la canción y la guarda.
+  - **Títulos (2):** nunca se parte una palabra: primero se reduce la letra hasta un mínimo y,
+    si aun así no cabe, «…». En la carátula, listas, playlists, cola y reposo.
+  - **Anillo (3):** al arrastrar, el tiempo grande y la duración pequeña y más tenue debajo, sin barra.
+  - **Imán (4):** los controles se paran un poco más abajo (un 8 % del alto de la pantalla):
+    arriba solo queda negro.
+  - **Listas (5):** cada elemento se estrecha al acercarse al borde redondo (además de encoger),
+    en Buscar (Recientes), resultados, playlists, la ficha y el temporizador.
+  - **Fuente (6):** comprobada: la pantalla de la última canción usa la misma carátula y la misma
+    fuente que la normal; lo raro era el título partido, ya arreglado.
+  - **Volumen (7):** el icono más grande y más cerca de los botones.
+  - **Artista (8):** al tocarlo en Buscar se abre su pantalla: foto redonda, nombre, Reproducir,
+    Aleatorio y todas sus canciones con carátula, título y álbum (también colaboraciones), por
+    álbum del más nuevo al más antiguo, cargándose al bajar. Reproducir hace lo de antes; una
+    canción suena desde ahí con el resto en ese orden. La que suena, en verde con las barras.
+    Necesita el móvil en 2.26.0.
 
 ### 2.25.0 — Reloj 1.3.0 (tu nota) y el gesto de pulsar
 - **Todas las portadas a pantalla completa** en el reproductor del móvil (en vertical), también las

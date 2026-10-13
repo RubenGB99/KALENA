@@ -21,7 +21,7 @@ import java.util.Locale
 @Composable
 fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(label), modifier = Modifier.width(150.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, modifier = Modifier.width(150.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
@@ -31,7 +31,7 @@ fun InfoSection(title: String, source: String?, modifier: Modifier = Modifier, c
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
         if (source != null) {
-            Text(source, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textTertiary, fontWeight = Sonora.lightFor(source))
+            Text(source, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textTertiary)
         }
         HorizontalDivider(color = Sonora.colors.divider, modifier = Modifier.padding(vertical = 6.dp))
         content()

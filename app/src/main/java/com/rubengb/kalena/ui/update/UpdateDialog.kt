@@ -107,7 +107,7 @@ fun UpdateDialog(manager: UpdateManager) {
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text("Actualización disponible", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
-                    Text("Hay una nueva versión de Kalena", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, fontWeight = Sonora.lightWeight)
+                    Text("Hay una nueva versión de Kalena", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -178,7 +178,7 @@ private fun VersionRow(current: String, next: String) {
 private fun VersionChip(label: String, version: String, highlighted: Boolean) {
     val colors = Sonora.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textSecondary, fontWeight = Sonora.lightFor(label))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         Spacer(Modifier.height(6.dp))
         Text(
             version,
@@ -207,7 +207,7 @@ private fun Notes(update: AppUpdate) {
             .padding(16.dp),
     ) {
         if (update.notes.isEmpty()) {
-            Text("Mejoras y correcciones.", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, fontWeight = Sonora.lightWeight)
+            Text("Mejoras y correcciones.", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
         } else {
             update.notes.forEach { line ->
                 Row(Modifier.padding(vertical = 3.dp)) {
@@ -250,7 +250,6 @@ internal fun DownloadProgress(bytes: Long, total: Long, onCancel: () -> Unit) {
                     if (total > 0) "${mb(bytes)} / ${mb(total)} MB" else "${mb(bytes)} MB",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
-                    fontWeight = Sonora.lightWeight,
                     modifier = Modifier.weight(1f),
                 )
                 if (total > 0) Text("${(fraction * 100).toInt()} %", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
@@ -324,7 +323,7 @@ private fun SecondaryRow(onSkip: () -> Unit, onLater: () -> Unit) {
     val colors = Sonora.colors
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onSkip, modifier = Modifier.weight(1f).height(52.dp), shape = KalenaShapes.pill) {
-            Text("No recordar", color = colors.textSecondary, fontWeight = Sonora.lightWeight, textAlign = TextAlign.Center)
+            Text("No recordar", color = colors.textSecondary, textAlign = TextAlign.Center)
         }
         OutlinedButton(
             onClick = onLater,

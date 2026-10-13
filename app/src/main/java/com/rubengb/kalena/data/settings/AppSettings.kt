@@ -201,13 +201,6 @@ data class AppSettings(
     /** ARGB colours of the CUSTOM palette (1–3). */
     val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),
     val font: FontChoice = FontChoice.FIGTREE,
-    /**
-     * ZunekiKalena for the whole app (Jorge's note of 12-oct, evening), names and song titles
-     * included. Off, it stays only in the titles of the screens (Buscar, Biblioteca, Identificar
-     * canción…) and everything else uses [font] (Rubén, 12-oct). Móvil and Tablet only: Coche
-     * always has it everywhere.
-     */
-    val kalenaFontEverywhere: Boolean = true,
     /** The three configurable tab-bar slots, in order. */
     val navSlots: List<NavSection> = NavSection.DEFAULT,
     /** Per-section view mode, columns and spacing (sections not present use their default). */

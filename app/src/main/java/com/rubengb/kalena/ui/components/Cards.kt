@@ -62,7 +62,7 @@ fun SectionHeader(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(subtitle))
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
             }
         }
         if (onSeeAll != null) {
@@ -119,14 +119,13 @@ fun AlbumCard(
             shape = KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
-        Text(album.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+        Text(album.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
         Text(
             listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = Sonora.colors.textSecondary,
-            fontWeight = Sonora.lightFor(listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · ")),
         )
     }
 }
@@ -156,7 +155,7 @@ fun ArtistCard(
         Spacer(Modifier.height(8.dp))
         Text(
             artist.name,
-            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall),
+            style = MaterialTheme.typography.titleSmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -190,10 +189,10 @@ fun PlaylistCard(
         val names = Sonora.visual.playlistNames
         if (names.nameBelow || (names.countBelow && playlist.songCount != null)) Spacer(Modifier.height(8.dp))
         if (names.nameBelow) {
-            Text(playlist.name, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+            Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
         }
         if (names.countBelow) playlist.songCount?.let {
-            Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightWeight)
+            Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
         }
     }
 }
@@ -220,8 +219,8 @@ fun SongCard(
             shape = KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
-        Text(song.title, style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleSmall), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        Text(song.artistLine, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(song.artistLine))
+        Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+        Text(song.artistLine, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary)
     }
 }
 

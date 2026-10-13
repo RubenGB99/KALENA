@@ -157,18 +157,33 @@ fun rememberBottomEdgeColor(ref: ArtworkRef?, centreShare: Float = 1f): Color? {
             .allowHardware(false)
             .build()
         val bitmap = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return@LaunchedEffect
-        val edge = withContext(Dispatchers.Default) { bottomEdge(bitmap, centreShare) }
+        val raw = withContext(Dispatchers.Default) { rawBottomEdge(bitmap, centreShare) }
+        val edge = readableUnderWhite(raw)
+        lightEdges[key] = raw.luminance() > LIGHT_EDGE
         edgeCache.put(key, edge)
         color = edge
     }
     return color
 }
 
+/** Covers whose lower edge is light (by [rememberBottomEdgeColor]'s key). */
+private val lightEdges = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+
 /**
- * Average colour of the bottom [EDGE_ROWS] share of [bitmap], over its centre [centreShare] of the
- * width (the part that shows), kept dark enough for white text on it.
+ * Whether the lower edge of [ref]'s cover is light (white, pale yellow…), as found by
+ * [rememberBottomEdgeColor] with the same [centreShare]: white text over it needs a soft shade.
  */
-internal fun bottomEdge(bitmap: Bitmap, centreShare: Float): Color {
+fun isLightBottomEdge(ref: ArtworkRef?, centreShare: Float = 1f): Boolean =
+    ref?.let { lightEdges["${it.itemId}:${it.tag}:${it.type}:$centreShare"] } == true
+
+/** A lower edge this light (luminance) or more counts as light for [isLightBottomEdge]. */
+private const val LIGHT_EDGE = 0.4f
+
+/**
+ * The colour of the bottom [EDGE_ROWS] share of [bitmap] ([dominantMix]), over its centre
+ * [centreShare] of the width (the part that shows), as it is (not yet darkened for the text).
+ */
+private fun rawBottomEdge(bitmap: Bitmap, centreShare: Float): Color {
     val w = bitmap.width
     val h = bitmap.height
     val x0 = ((1f - centreShare.coerceIn(0.1f, 1f)) / 2f * w).toInt().coerceIn(0, w - 1)
@@ -176,7 +191,7 @@ internal fun bottomEdge(bitmap: Bitmap, centreShare: Float): Color {
     val y0 = (h * (1f - EDGE_ROWS)).toInt().coerceIn(0, h - 1)
     val pixels = IntArray((x1 - x0) * (h - y0))
     bitmap.getPixels(pixels, 0, x1 - x0, x0, y0, x1 - x0, h - y0)
-    return readableUnderWhite(dominantMix(pixels) ?: Color.Black)
+    return dominantMix(pixels) ?: Color.Black
 }
 
 /**
@@ -283,8 +298,9 @@ fun rememberLiveBottomEdgeColor(url: String?, startedWith: Any?, centreShare: Fl
                 if (!drawn) return@LaunchedEffect
                 sample.getPixels(pixels, 0, EDGE_SAMPLE_W, 0, 0, EDGE_SAMPLE_W, EDGE_SAMPLE_H)
                 dominantMix(pixels)?.let { color = readableUnderWhite(it) }
-                // The next screen frame: the same moment the cover itself is drawn again.
-                androidx.compose.runtime.withFrameNanos { }
+                // A few times a second (Jorge's note of 13-oct: every frame warmed the phone); the
+                // player fades from one to the next.
+                kotlinx.coroutines.delay(LIVE_EVERY_MS)
             }
         } finally {
             moving.stop()
@@ -293,6 +309,9 @@ fun rememberLiveBottomEdgeColor(url: String?, startedWith: Any?, centreShare: Fl
     }
     return state
 }
+
+/** How often the colour of a moving cover is read again. */
+const val LIVE_EVERY_MS = 250L
 
 /** The size of the copy of a moving cover read for its colour. */
 private const val LIVE_COPY_PX = 64

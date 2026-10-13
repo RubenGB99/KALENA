@@ -196,7 +196,6 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                             "Jellyfin no ha proporcionado información técnica de este archivo.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Sonora.colors.textTertiary,
-                            fontWeight = Sonora.lightWeight,
                         )
                     }
                 }
@@ -214,7 +213,6 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                             lyricsPreview ?: "Cargando…",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Sonora.colors.textSecondary,
-                            fontWeight = Sonora.lightWeight,
                         )
                     }
                 }

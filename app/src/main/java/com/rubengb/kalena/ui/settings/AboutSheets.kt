@@ -86,19 +86,17 @@ fun LicensesSheet(onDismiss: () -> Unit) {
                     "Kalena usa estas bibliotecas de código abierto. Gracias a quienes las hacen.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Sonora.colors.textSecondary,
-                    fontWeight = Sonora.lightWeight,
                 )
                 Spacer(Modifier.height(12.dp))
             }
             items(libraries.orEmpty(), key = { it.id }) { lib ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                     Text(lib.name, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary)
-                    Text("${lib.id} · ${lib.version}", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, fontWeight = Sonora.lightWeight)
+                    Text("${lib.id} · ${lib.version}", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary)
                     Text(
                         lib.licenses.joinToString(" · ") { it.name }.ifEmpty { "Licencia indicada en su proyecto" },
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textSecondary,
-                        fontWeight = Sonora.lightFor(lib.licenses.joinToString(" · ") { it.name }.ifEmpty { "Licencia indicada en su proyecto" }),
                     )
                 }
                 HorizontalDivider(color = Sonora.colors.divider)
@@ -122,6 +120,6 @@ private fun SheetTitle(text: String) {
 private fun Credit(title: String, text: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(text))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
     }
 }

@@ -40,7 +40,6 @@ fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Compos
             title,
             style = MaterialTheme.typography.labelLarge,
             color = Sonora.colors.textSecondary,
-            fontWeight = Sonora.lightFor(title),
             modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
         )
         Column(Modifier.fillMaxWidth().glass(KalenaShapes.container)) { content() }
@@ -58,7 +57,7 @@ fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: 
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = if (enabled) Sonora.colors.textPrimary else Sonora.colors.textTertiary)
-            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(it)) }
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
         }
         Spacer(Modifier.width(12.dp))
         Switch(
@@ -82,7 +81,7 @@ fun SettingClick(title: String, value: String?, onClick: () -> Unit, subtitle: S
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = if (enabled) Sonora.colors.textPrimary else Sonora.colors.textTertiary)
-        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(it)) }
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
         value?.let {
             Spacer(Modifier.height(2.dp))
             Text(it, style = MaterialTheme.typography.bodyMedium, color = if (enabled) Sonora.colors.accent else Sonora.colors.textTertiary)
@@ -104,9 +103,9 @@ fun SettingSlider(
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(valueLabel))
+            Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
         }
-        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(it)) }
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
         Slider(
             value = value,
             onValueChange = onChange,
@@ -124,7 +123,6 @@ fun SettingNote(text: String) {
         text,
         style = MaterialTheme.typography.bodySmall,
         color = Sonora.colors.textTertiary,
-        fontWeight = Sonora.lightFor(text),
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
     )
 }
@@ -161,7 +159,7 @@ fun <T> ChoiceDialog(
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(label(option), style = MaterialTheme.typography.bodyLarge)
-                            description(option)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(it)) }
+                            description(option)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary) }
                             preview?.invoke(option)
                         }
                     }

@@ -203,7 +203,7 @@ private fun CarPlaylistCard(playlist: Playlist, modifier: Modifier, onClick: () 
         if (names.nameBelow) {
             Text(
                 playlist.name,
-                style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = Sonora.colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

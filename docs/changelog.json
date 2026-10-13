@@ -1,12 +1,20 @@
 {
   "versions": [
     {
-      "version": "2.25.1",
+      "version": "2.26.0",
       "date": "2026-10-13",
       "changes": [
         {
           "type": "mejora",
-          "text": "Reproductor a pantalla completa (móvil en vertical), como Apple Music: la portada ocupa más (en 3:4, como las animadas de Apple) y ya no termina en un fundido: la imagen sigue por detrás del título, cada vez más desenfocada, y solo después se funde con el fondo de los controles, que ahora sale de los colores que más abundan en el borde de abajo de la portada (un palo rojo ya no ensucia el azul del mar: queda azul petróleo, como en Apple). Igual con portadas fijas y animadas. En Android 12 o más nuevo; en los anteriores, un fundido sencillo"
+          "text": "Reproductor a pantalla completa (móvil en vertical), como Apple Music y la propuesta de Jorge: la portada es más grande y se ve nítida hasta justo encima del título; desde ahí la imagen sigue por detrás del título, cada vez más desenfocada (sus colores, suaves, sin manchas), y desde la barra de progreso se funde con un color sólido sacado de la propia portada, más vivo que el gris de antes. Título, artista y corazón suben a la zona desenfocada y los controles quedan centrados entre los tiempos y la fila de abajo. Con portadas animadas el desenfoque y el color las siguen suavemente (con «Reducir movimiento», el color se queda quieto). Con portadas muy claras, una sombra suave detrás del título. En Android 11 o anterior, un fundido sin desenfoque"
+        },
+        {
+          "type": "cambio",
+          "text": "ZunekiKalena solo en las cabeceras de cada pantalla y en el nombre de una playlist cuando va encima de su carátula; todo lo demás (canciones, artistas, álbumes, botones, Sonando, miniplayer…) vuelve a la tipografía normal, en Móvil, Tablet y Coche. Desaparece de Ajustes «ZunekiKalena en toda la app» (si estaba activada se borra). El nombre sobre la carátula: dos líneas como mucho, sin partir palabras y con «…»"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Kalena-Reloj 1.4.0, nota de Jorge): al tocar un artista en Buscar se abre su pantalla (foto, Reproducir, Aleatorio y todas sus canciones, también colaboraciones, por álbum del más nuevo al más antiguo, cargándose poco a poco); los títulos ya no se parten a mitad de palabra (primero se reduce la letra, luego «…»); las carátulas animadas vuelven a verse (antes salía el logo); al arrastrar el anillo, el tiempo grande y la duración pequeña debajo; los controles se imantan un poco más abajo; las listas se estrechan al acercarse al borde redondo; icono del volumen más grande"
         }
       ]
     },

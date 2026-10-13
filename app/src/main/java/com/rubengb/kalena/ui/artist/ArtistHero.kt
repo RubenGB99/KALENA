@@ -368,10 +368,10 @@ private fun ArtistName(artist: Artist, look: ArtistLook?) {
     } else {
         Text(
             artist.name,
-            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.displaySmall.copy(
+            style = MaterialTheme.typography.displaySmall.copy(
                 fontWeight = FontWeight.Bold,
                 shadow = Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 16f),
-            )),
+            ),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -647,7 +647,7 @@ private fun LatestCard(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium),
+                style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

@@ -265,7 +265,6 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             "Mostrando datos guardados: ${err.message}",
                             style = MaterialTheme.typography.bodySmall,
                             color = Sonora.colors.textTertiary,
-                            fontWeight = Sonora.lightWeight,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                         )
                     }
@@ -280,7 +279,6 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 "Disco ${song.discNumber ?: 1}",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = Sonora.colors.textSecondary,
-                                fontWeight = Sonora.lightWeight,
                                 modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
                             )
                         }
@@ -305,7 +303,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                 }
                 detail.quality?.detail?.let { note ->
                     item(key = "quality_note") {
-                        Text(note, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, fontWeight = Sonora.lightFor(note), modifier = Modifier.padding(20.dp))
+                        Text(note, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(20.dp))
                     }
                 }
                 if (!album.overview.isNullOrBlank() && !appleHero) {
@@ -313,7 +311,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         Column(Modifier.padding(20.dp)) {
                             Text("Información", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
                             Spacer(Modifier.height(6.dp))
-                            Text(album.overview, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, fontWeight = Sonora.lightFor(album.overview))
+                            Text(album.overview, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
                         }
                     }
                 }
@@ -352,7 +350,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         }
                         Text(
                             album.title,
-                            style = com.rubengb.kalena.ui.theme.nameStyle(MaterialTheme.typography.titleMedium),
+                            style = MaterialTheme.typography.titleMedium,
                             color = Color.White,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

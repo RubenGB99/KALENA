@@ -79,13 +79,9 @@ fun SonoraRoot(
     // Animated covers never move in the car (Jorge, 10-oct): the road comes first.
     val carMode = settings.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
         com.rubengb.kalena.data.settings.ScreenMode.CAR
-    // Coche always has ZunekiKalena everywhere (its Regular), whatever the switch says: the switch
-    // is Rubén's for Móvil and Tablet; the car is his brother's (Rubén, 12-oct).
-    val kalenaEverywhere = settings.kalenaFontEverywhere || carMode
-    val fontFamily = remember(settings.font, importedFonts, kalenaEverywhere) {
-        if (kalenaEverywhere) com.rubengb.kalena.ui.theme.ZunekiFamily else fontFamilyFor(settings.font, importedFonts)
-    }
-    androidx.compose.runtime.SideEffect { com.rubengb.kalena.ui.theme.KalenaNames.inZuneki = kalenaEverywhere }
+    // The app's font everywhere; ZunekiKalena only in the screens' headers and on playlists'
+    // covers (Jorge's note of 13-oct, which undoes «ZunekiKalena en toda la app»).
+    val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
     SonoraTheme(
         themeMode = settings.theme,
         visual = VisualPrefs(
@@ -99,7 +95,6 @@ fun SonoraRoot(
         ),
         accents = accents,
         fontFamily = fontFamily,
-        carMode = carMode,
     ) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }

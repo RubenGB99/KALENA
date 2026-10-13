@@ -159,8 +159,9 @@ fun VolumeScreen(ui: WatchUi, onControl: (String) -> Unit, onClose: () -> Unit) 
             if (arc > 0.001f) drawArc(WatchColors.Accent, 135f, 270f * arc, false, Offset(inset, inset), size2, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(volumeIconFor(step, max), contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
-            Spacer(Modifier.height(12.dp))
+            // A bigger icon, closer to the buttons: no gap where the number was (Jorge's note of 13-oct).
+            Icon(volumeIconFor(step, max), contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 RoundButton(Icons.Rounded.Remove, "Bajar el volumen", 60.dp, WatchColors.Surface, Color.White, enabled = step > 0) { change(up = false) }
                 RoundButton(Icons.Rounded.Add, "Subir el volumen", 60.dp, WatchColors.Surface, Color.White, enabled = step < max) { change(up = true) }
@@ -204,11 +205,11 @@ fun QueueScreen(ui: WatchUi, onControl: (String) -> Unit, onTimer: () -> Unit) {
     ) {
         Text("Cola", style = kalenaStyle(24.sp))
         Text("Reproduciendo", color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-        Text(
+        FitText(
             state?.contextTitle ?: "Cola de reproducción",
             style = if (state?.contextTitle != null) kalenaStyle(17.sp) else TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            color = WatchColors.Text,
+            minSize = 13.sp,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(18.dp))
@@ -268,7 +269,7 @@ fun TimerScreen(ui: WatchUi, onChoose: (action: String, minutes: Int?) -> Unit) 
 @Composable
 private fun Option(label: String, color: Color = Color.White, onClick: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().clip(CircleShape).background(WatchColors.Surface)
+        Modifier.fillMaxWidth().fitRound().clip(CircleShape).background(WatchColors.Surface)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
     ) { Text(label, color = color, fontSize = 15.sp) }
 }
@@ -296,7 +297,7 @@ fun AmbientScreen(state: WearState?, now: Long) {
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(state.title.orEmpty(), style = kalenaStyle(17.sp), color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                FitText(state.title.orEmpty(), style = kalenaStyle(17.sp), color = Color.White.copy(alpha = 0.9f), minSize = 14.sp, textAlign = TextAlign.Center)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KalenaLogo(height = 14.dp, tint = Color.White.copy(alpha = 0.6f))
                     Spacer(Modifier.width(6.dp))
