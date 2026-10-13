@@ -6,6 +6,23 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.26.1 — Sonando en dos capas (tu nota con Samsung Music)
+- **Exactamente las dos capas que pides, nada más:**
+  1. **La carátula**, nítida y con sus colores, a todo el ancho arriba (ampliada solo lo justo para
+     llegar a media pantalla). Desde algo más de la mitad de su alto se desvanece con un degradado
+     de transparencia amplio y suave hasta su borde inferior: sin bandas, cortes ni bordes.
+  2. **El fondo ambiental**: la misma carátula entera, ampliada a toda la pantalla, muy desenfocada
+     (una copia diminuta de 10 píxeles de ancho ampliada con filtrado suave: manchas de color, sin
+     formas) y oscurecida. Debajo del título, la barra y los botones están los colores de esa
+     carátula, nunca un color fijo.
+- **Legibilidad:** el oscurecido se calcula para cada carátula mirando la mancha más clara detrás de
+  los controles, para que el texto blanco pequeño tenga al menos 4,5:1. Siempre algo oscurecido
+  (30 % como mínimo). Sin tarjetas ni paneles.
+- **Quitado** lo que yo había añadido por mi cuenta en la 2.26.0: la capa intermedia con el reflejo
+  desenfocado, el color sólido debajo y la sombra detrás del título.
+- **Cambio de canción:** el fondo y su oscurecido pasan de una a otra con un fundido de 600 ms; con
+  las animadas, un fotograma pequeño cada 450 ms. Todo sobre copias pequeñas guardadas por carátula.
+
 ### 2.26.0 — Tu nota del 13 de octubre (reloj 1.4.0)
 - **Sonando (11), según tu especificación y solo en Móvil.** Tres capas, de abajo arriba:
   - **Color sólido**, sacado del cuarto de abajo de la portada (el color que más abunda ahí, no el

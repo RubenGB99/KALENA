@@ -22,14 +22,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * What goes behind and under the cover over the whole player (Sonando, Móvil; Jorge's note and
- * spec of 13-oct, as Apple Music): the cover blurred, from a tiny copy ([BLUR_WIDTH] pixels wide,
- * box-blurred, drawn back big with smooth scaling: cheap, the same on every Android, no stripes),
- * the solid colour the screen ends in, taken from the cover's own bottom quarter, and whether that
- * bottom is light (a soft shade then goes behind the title). [aspect] is the cover's height over
- * its width.
+ * The ambient background of the cover over the whole player (Sonando, Móvil; Jorge's note of
+ * 13-oct, evening, after Samsung Music): the same cover, enlarged, blurred and darkened, behind
+ * the title and the controls, so they sit on the cover's own colours. [ambient] is a tiny copy of
+ * the whole cover ([AMBIENT_WIDTH] pixels wide, box-blurred): drawn big with smooth scaling it is
+ * soft patches of colour, cheap and the same on every Android. [dim]: how much black goes over it
+ * so the controls read. [aspect]: the cover's height over its width.
  */
-class CoverBackdrop(val blurred: ImageBitmap, val color: Color, val light: Boolean, val aspect: Float)
+class CoverBackdrop(val ambient: ImageBitmap, val dim: Float, val aspect: Float)
 
 /**
  * The [CoverBackdrop] of [ref]'s cover, worked out off the main thread on small pictures. Once a
@@ -88,96 +88,41 @@ fun rememberCoverBackdrop(ref: ArtworkRef?, animatedUrl: String?, startedWith: A
 
 private val backdrops = android.util.LruCache<String, CoverBackdrop>(40)
 
-/** The blur, the colour and the light bottom of [bitmap] (run off the main thread). */
+/** The ambient background of [bitmap] (run off the main thread). */
 private fun backdropOf(bitmap: Bitmap): CoverBackdrop {
     val w = BLUR_WIDTH
     val h = (BLUR_WIDTH * bitmap.height.toFloat() / bitmap.width).toInt().coerceAtLeast(1)
     val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
     val pixels = IntArray(w * h)
     small.getPixels(pixels, 0, w, 0, 0, w, h)
-    val bottom = pixels.copyOfRange(w * (h * 3 / 4), pixels.size)
-    val raw = dominantMix(bottom, BOTTOM_SHARE) ?: Color.Black
-    repeat(BLUR_PASSES) { boxBlur(pixels, w, h, BLUR_RADIUS) }
-    val out = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
     if (small !== bitmap) small.recycle()
-    return CoverBackdrop(out.asImageBitmap(), solidColour(raw), raw.luminance() > LIGHT_BOTTOM, bitmap.height.toFloat() / bitmap.width)
+    repeat(BLUR_PASSES) { boxBlur(pixels, w, h, BLUR_RADIUS) }
+    val blurred = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+    val ambientH = (AMBIENT_WIDTH * h.toFloat() / w).toInt().coerceAtLeast(1)
+    val ambient = Bitmap.createScaledBitmap(blurred, AMBIENT_WIDTH, ambientH, true)
+    blurred.recycle()
+    val ambientPixels = IntArray(AMBIENT_WIDTH * ambientH)
+    ambient.getPixels(ambientPixels, 0, AMBIENT_WIDTH, 0, 0, AMBIENT_WIDTH, ambientH)
+    return CoverBackdrop(ambient.asImageBitmap(), ambientDim(ambientPixels, AMBIENT_WIDTH, ambientH), bitmap.height.toFloat() / bitmap.width)
 }
 
 /**
- * The solid colour under the cover from the colour of its bottom ([raw]): in HSL, saturation ×1.2
- * (0.85 at most), lightness between 0.10 and 0.55, then darkened until small white text on it
- * has at least 4.5:1 contrast (Jorge's spec of 13-oct; Apple Music: a deep maroon under Blinding
- * Lights, navy under Superestrella, bright pink under Azizam, dark teal under Al golpito).
+ * How much black to lay over the ambient background ([pixels], [w] × [h]) so that, behind the
+ * title and the controls (its lower part, where the screen fills with it), even its lightest
+ * patch gives small white text at least 4.5:1. Never less than [MIN_DIM]: it is always darkened.
  */
-internal fun solidColour(raw: Color): Color {
-    val (hue, saturation, lightness) = hslOf(raw)
-    var c = Color.hsl(hue, (saturation * 1.2f).coerceAtMost(0.85f), lightness.coerceIn(0.10f, 0.55f))
-    var guard = 0
-    while (contrastWithWhite(c) < MIN_CONTRAST && guard < 60) {
-        c = Color(c.red * 0.95f, c.green * 0.95f, c.blue * 0.95f)
-        guard++
+internal fun ambientDim(pixels: IntArray, w: Int, h: Int): Float {
+    var lightest = 0f
+    for (y in (h * CONTROLS_FROM).toInt() until h) for (x in 0 until w) {
+        val p = pixels[y * w + x]
+        val c = Color(((p shr 16) and 0xFF) / 255f, ((p shr 8) and 0xFF) / 255f, (p and 0xFF) / 255f)
+        lightest = maxOf(lightest, c.luminance())
     }
-    return c
-}
-
-/** [c] as hue (0–360), saturation and lightness (0–1). */
-internal fun hslOf(c: Color): Triple<Float, Float, Float> {
-    val max = maxOf(c.red, c.green, c.blue)
-    val min = minOf(c.red, c.green, c.blue)
-    val l = (max + min) / 2f
-    val d = max - min
-    if (d < 1e-6f) return Triple(0f, 0f, l)
-    val s = d / (1f - kotlin.math.abs(2f * l - 1f))
-    val h = when (max) {
-        c.red -> 60f * (((c.green - c.blue) / d).mod(6f))
-        c.green -> 60f * ((c.blue - c.red) / d + 2f)
-        else -> 60f * ((c.red - c.green) / d + 4f)
-    }
-    return Triple(h, s.coerceIn(0f, 1f), l)
-}
-
-/** The contrast of white text on [c] (WCAG). */
-internal fun contrastWithWhite(c: Color): Float = 1.05f / (c.luminance() + 0.05f)
-
-/**
- * The colour the eye takes from [pixels] (ARGB; the hidden ones left out): the average of only
- * the colours that cover at least [share] of them (and always the biggest), so a thin stripe of
- * another colour does not muddy it (El Baifo's bottom: its blue sea, not a grey mixed with its
- * red reed and yellow sand). Null if none shows.
- */
-internal fun dominantMix(pixels: IntArray, share: Float = 0.25f): Color? {
-    // Colours grouped coarsely (4 steps per channel, 64 groups), counted.
-    val count = IntArray(64)
-    val r = LongArray(64)
-    val g = LongArray(64)
-    val b = LongArray(64)
-    var all = 0
-    for (p in pixels) {
-        if ((p ushr 24) < 200) continue
-        val pr = (p shr 16) and 0xFF
-        val pg = (p shr 8) and 0xFF
-        val pb = p and 0xFF
-        val k = (pr shr 6) * 16 + (pg shr 6) * 4 + (pb shr 6)
-        count[k]++
-        r[k] += pr.toLong()
-        g[k] += pg.toLong()
-        b[k] += pb.toLong()
-        all++
-    }
-    if (all == 0) return null
-    val top = count.max()
-    var sr = 0L
-    var sg = 0L
-    var sb = 0L
-    var n = 0L
-    for (k in 0 until 64) {
-        if (count[k] == 0 || (count[k] != top && count[k] < all * share)) continue
-        sr += r[k]
-        sg += g[k]
-        sb += b[k]
-        n += count[k]
-    }
-    return Color((sr / n).toInt(), (sg / n).toInt(), (sb / n).toInt())
+    // White on the darkened colour: 1.05 / (L × (1 − dim) + 0.05) ≥ 4.5, taking the black as
+    // lowering the luminance in proportion (it lowers it more than that: on the safe side).
+    val allowed = 1.05f / MIN_CONTRAST - 0.05f
+    val needed = if (lightest <= allowed) 0f else 1f - allowed / lightest
+    return needed.coerceIn(MIN_DIM, MAX_DIM)
 }
 
 /** One pass of a box blur of [radius] over [pixels] ([w] × [h], ARGB), across then down; edges clamped. */
@@ -203,16 +148,19 @@ internal fun boxBlur(pixels: IntArray, w: Int, h: Int, radius: Int) {
     }
 }
 
-/** The tiny copy that is blurred: this many pixels wide. */
+/** The copy that is blurred: this many pixels wide. */
 private const val BLUR_WIDTH = 48
-private const val BLUR_RADIUS = 3
+private const val BLUR_RADIUS = 4
 private const val BLUR_PASSES = 3
+/** The ambient background is the blurred cover made this many pixels wide. */
+private const val AMBIENT_WIDTH = 10
 /** The size the still cover is loaded at for this (only its colours and big shapes matter). */
 private const val SOURCE_PX = 160
 /** How often a moving cover's backdrop is worked out again. */
 const val FRAME_EVERY_MS = 450L
-/** In the bottom quarter, a colour counts if it covers at least this share of it. */
-private const val BOTTOM_SHARE = 0.2f
-/** A bottom this light (luminance) or more gets a soft shade behind the title. */
-private const val LIGHT_BOTTOM = 0.45f
+/** Behind the title and the controls: the ambient background below this share of its height. */
+private const val CONTROLS_FROM = 0.5f
 private const val MIN_CONTRAST = 4.5f
+/** Always somewhat darkened, never black. */
+private const val MIN_DIM = 0.3f
+private const val MAX_DIM = 0.85f

@@ -477,17 +477,16 @@ fun FullPlayer(
 }
 
 /**
- * The cover over the whole player, Móvil (Jorge's spec of 13-oct, measured on Apple Music), in
- * three layers, bottom to top:
- * 1. the solid colour the screen ends in, from the cover's bottom quarter;
- * 2. the cover blurred (from a tiny copy, [com.rubengb.kalena.ui.theme.rememberCoverBackdrop]),
- *    lined up with the sharp one and carried on below it by its own reflection, down to 80 % of
- *    the screen: from about the middle, soft patches of the cover's colours, nothing recognisable,
- *    melting into the colour from 62 % to 80 %;
- * 3. the cover sharp, across the whole width (zoomed only enough to reach half the screen),
- *    melting softly into the blurred one at its bottom.
- * No line, seam, stripe or box anywhere. A moving cover moves in the sharp layer, and the blur and
- * the colour follow it every half second; with «Reducir movimiento» they are worked out once.
+ * The cover over the whole player, Móvil (Jorge's note of 13-oct, evening, after Samsung Music):
+ * one composition in two layers, nothing else.
+ * 1. The ambient background: the same cover enlarged to fill the screen, blurred and darkened
+ *    just enough for the title and the controls ([com.rubengb.kalena.ui.theme.rememberCoverBackdrop]),
+ *    so under them are the cover's own colours, never one fixed colour.
+ * 2. The cover, sharp and with its own colours, across the whole width at the top (zoomed only
+ *    enough to reach half the screen), fading out over its lower part with a wide, soft
+ *    transparency gradient into the ambient background: no band, cut or edge.
+ * No card or panel. On a new song (or a moving cover's next frame) the ambient background and its
+ * darkening fade from the old to the new; the work is done on a tiny copy, kept per cover.
  */
 @Composable
 private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Modifier) {
@@ -499,77 +498,53 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
         startedWith = moving,
         stillOnly = Sonora.visual.reduceMotion,
     )
-    val solid by androidx.compose.animation.animateColorAsState(backdrop?.color ?: fallback, tween(600), label = "coverSolid")
-    // The blurred layer fades from one picture to the next (a moving cover's next frame, or the
-    // next song's), never a jump.
-    val blurred = backdrop?.blurred
-    var previous by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    var current by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val dim by androidx.compose.animation.core.animateFloatAsState(backdrop?.dim ?: 0.5f, tween(600), label = "ambientDim")
+    var previous by remember { mutableStateOf<com.rubengb.kalena.ui.theme.CoverBackdrop?>(null) }
+    var current by remember { mutableStateOf<com.rubengb.kalena.ui.theme.CoverBackdrop?>(null) }
     val mix = remember { androidx.compose.animation.core.Animatable(1f) }
-    LaunchedEffect(blurred) {
-        if (blurred == null || blurred === current) return@LaunchedEffect
+    LaunchedEffect(backdrop) {
+        val next = backdrop
+        if (next == null || next === current) return@LaunchedEffect
         previous = current
-        current = blurred
+        current = next
         mix.snapTo(0f)
-        mix.animateTo(1f, tween(com.rubengb.kalena.ui.theme.FRAME_EVERY_MS.toInt()))
+        mix.animateTo(1f, tween(600))
     }
     val aspect = backdrop?.aspect ?: 1f
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().drawBehind { drawRect(solid) }) {
-        val screen = maxHeight
-        // The sharp cover: the whole width, zoomed only enough to reach half the screen.
-        val coverWidth = maxOf(maxWidth, screen * SHARP_MIN / aspect)
-        val coverHeight = coverWidth * aspect
-        val light = backdrop?.light == true
-        // 2. Blurred.
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().drawBehind { drawRect(fallback) }) {
+        // 1. Ambient: the cover filling the screen (cut at the sides), blurred, then darkened.
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    val h = size.height
-                    val cw = coverWidth.toPx()
-                    val ch = coverHeight.toPx()
-                    val left = (size.width - cw) / 2f
-                    fun picture(image: androidx.compose.ui.graphics.ImageBitmap, alpha: Float) {
-                        val dst = androidx.compose.ui.unit.IntSize(cw.toInt(), ch.toInt())
-                        val at = androidx.compose.ui.unit.IntOffset(left.toInt(), 0)
-                        drawImage(image, dstOffset = at, dstSize = dst, alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
-                        // Below the cover, its reflection (blurred, it is just its colours going on).
-                        clipRect(top = ch, bottom = h * BLUR_END) {
-                            scale(1f, -1f, pivot = androidx.compose.ui.geometry.Offset(0f, ch)) {
-                                drawImage(image, dstOffset = at, dstSize = dst, alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
-                            }
-                        }
+                .drawBehind {
+                    fun fill(image: androidx.compose.ui.graphics.ImageBitmap, alpha: Float) {
+                        val scale = maxOf(size.width / image.width, size.height / image.height)
+                        val w = (image.width * scale).toInt() + 1
+                        val h = (image.height * scale).toInt() + 1
+                        val at = androidx.compose.ui.unit.IntOffset(((size.width - w) / 2f).toInt(), ((size.height - h) / 2f).toInt())
+                        // Smooth scaling of a tiny picture: soft patches of colour, no blocks.
+                        drawImage(image, dstOffset = at, dstSize = androidx.compose.ui.unit.IntSize(w, h), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                     }
-                    previous?.takeIf { mix.value < 1f }?.let { picture(it, 1f) }
-                    current?.let { picture(it, mix.value) }
-                    drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            *smoothStops(Color.Black, Color.Transparent),
-                            startY = h * BLUR_OPAQUE_TO,
-                            endY = h * BLUR_END,
-                        ),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                    )
-                    // A light cover: a soft shade where the title goes, only then.
-                    if (light) drawTitleShade(h)
+                    previous?.takeIf { mix.value < 1f }?.let { fill(it.ambient, 1f) }
+                    current?.let { fill(it.ambient, mix.value) }
+                    drawRect(Color.Black.copy(alpha = dim))
                 },
         )
-        // 3. Sharp.
+        // 2. The cover, sharp, fading into the ambient background over its lower part.
+        val coverWidth = maxOf(maxWidth, maxHeight * SHARP_MIN / aspect)
+        val coverHeight = coverWidth * aspect
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
-                    val h = size.height
-                    val end = minOf(h * SHARP_END, coverHeight.toPx())
-                    val start = minOf(h * SHARP_OPAQUE_TO, end - h * SHARP_MELT)
+                    val end = coverHeight.toPx()
                     drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black, Color.Transparent), startY = start, endY = end),
+                        androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black, Color.Transparent), startY = end * FADE_FROM, endY = end),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
-                    drawTopShade(h)
+                    drawTopShade(size.height)
                 },
             contentAlignment = Alignment.TopCenter,
         ) {
@@ -587,19 +562,6 @@ private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Mo
     }
 }
 
-/** A soft shade behind the title (about 52 % to 75 % of the screen [h]), for a light cover. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTitleShade(h: Float) {
-    drawRect(
-        androidx.compose.ui.graphics.Brush.verticalGradient(
-            0f to Color.Transparent,
-            0.45f to Color.Black.copy(alpha = TITLE_SHADE),
-            1f to Color.Transparent,
-            startY = h * 0.50f,
-            endY = h * 0.78f,
-        ),
-    )
-}
-
 /** A gradient from [from] to [to] that starts and ends gently (ease-in-out), as colour stops. */
 private fun smoothStops(from: Color, to: Color): Array<Pair<Float, Color>> = Array(SMOOTH_STEPS + 1) { i ->
     val f = i.toFloat() / SMOOTH_STEPS
@@ -614,25 +576,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(h: Flo
     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*smoothStops(Color.Black.copy(alpha = 0.35f), Color.Transparent), startY = 0f, endY = h * 0.15f))
 }
 
-// Where things are, as shares of the screen's height (Jorge's spec of 13-oct, measured on Apple
-// Music): the sharp cover to 50 %, the blur from there, solid colour from 75-80 %.
-/** The sharp cover reaches at least this far down (zoomed just enough if the width is not enough). */
+/** The sharp cover reaches at least this share of the screen down (zoomed just enough if needed). */
 private const val SHARP_MIN = 0.5f
-/** The sharp cover is whole down to here and gone by [SHARP_END] (or by its own bottom, if higher). */
-private const val SHARP_OPAQUE_TO = 0.48f
-private const val SHARP_END = 0.60f
-/** When the cover ends above [SHARP_END], it melts over this much of the screen above its end. */
-private const val SHARP_MELT = 0.08f
-/** The blurred cover is whole down to here and gone by [BLUR_END]. */
-private const val BLUR_OPAQUE_TO = 0.62f
-private const val BLUR_END = 0.80f
-/** Where the title starts: in the blur, at 60 % of the screen. */
+/** The sharp cover is whole down to this share of its height, then fades out to its bottom edge. */
+private const val FADE_FROM = 0.55f
+/** Where the title starts: on the ambient background, at 60 % of the screen. */
 private const val TITLE_AT = 0.60f
 /** The least room above and below the controls before the title goes up, and by how much at a time. */
 private val MIN_CONTROLS_GAP = 12.dp
 private val LIFT_STEP = 16.dp
-/** How dark the shade behind the title is over a light cover. */
-private const val TITLE_SHADE = 0.5f
 private const val SMOOTH_STEPS = 12
 
 @Composable

@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.26.1",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Sonando (Móvil), nota de Jorge: carátula y controles forman una sola composición en dos capas. Arriba, la carátula nítida y con sus colores, a todo el ancho, que en su parte de abajo se desvanece con un degradado amplio y suave. Detrás de todo, la misma carátula ampliada a toda la pantalla, desenfocada y oscurecida lo justo para que el título y los controles se lean (fondo ambiental), así que el fondo cambia con cada álbum. Sin tarjetas ni paneles; al cambiar de canción, fundido suave"
+        }
+      ]
+    },
+    {
       "version": "2.26.0",
       "date": "2026-10-13",
       "changes": [
