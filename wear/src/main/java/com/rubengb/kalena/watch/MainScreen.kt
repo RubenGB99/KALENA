@@ -4,6 +4,17 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.ui.input.rotary.onPreRotaryScrollEvent
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,14 +88,16 @@ import java.util.Locale
 /**
  * Kalena on the watch as one continuous screen (1.2.0, Jorge's note): the cover filling the
  * watch with the time, the title and the artist; under it the controls; under them «Buscar» and
- * the playlists. It scrolls freely (no snapping) with the finger or the bezel, with the position
- * bar on the right edge. With nothing playing, the notice and then the playlists.
+ * the playlists. Since 1.3.0, on letting go it settles by itself on the whole cover or on the
+ * controls centred (never halfway, with previous and next cut by the round edge); from the
+ * playlists down it scrolls freely. With nothing loaded, the last song, paused.
  */
 @Composable
 fun MainScreen(
     ui: WatchUi,
     list: LazyListState,
     onControl: (String) -> Unit,
+    onSeek: (Long) -> Unit,
     onVolume: () -> Unit,
     onQueue: () -> Unit,
     onSearch: () -> Unit,
@@ -93,24 +106,60 @@ fun MainScreen(
 ) {
     val state = ui.state
     val playing = state?.songId != null
+    val last = ui.last
+    // What the cover and the controls show: what plays, or the last song paused (1.3.0).
+    val shown: WearState? = when {
+        playing -> state
+        last != null -> WearState(
+            songId = last.songId,
+            title = last.title,
+            artist = last.artist,
+            isPlaying = false,
+            contextTitle = last.contextTitle,
+            positionMs = last.positionMs,
+            durationMs = last.durationMs,
+            volume = state?.volume,
+        )
+        else -> null
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val context = androidx.compose.ui.platform.LocalContext.current
     Scaffold(positionIndicator = { PositionIndicator(lazyListState = list) }) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-            // The cover leaves the top of the play button showing: there is more below.
-            val heroHeight = maxHeight - PEEK
+            // The cover fills the screen: nothing of the controls shows on it (Jorge's note 8).
+            val heroHeight = maxHeight
+            val screen = maxHeight
+            // How the last scroll was made: with the finger, or the bezel and which way.
+            val input = remember { ScrollInput() }
+            if (shown != null) SnapToCoverOrControls(list, input, reduceMotion = remember { reduceMotion(context) })
             LazyColumn(
                 state = list,
                 modifier = Modifier
                     .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                if (event.changes.any { it.pressed }) input.byFinger = true
+                            }
+                        }
+                    }
+                    .onPreRotaryScrollEvent {
+                        input.byFinger = false
+                        input.down = it.verticalScrollPixels > 0
+                        false
+                    }
                     .rotaryScrollable(RotaryScrollableDefaults.behavior(list), focus),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 contentPadding = PaddingValues(bottom = 36.dp),
             ) {
                 when {
-                    playing -> {
-                        item(key = "cover") { Cover(ui, state!!, Modifier.fillMaxWidth().height(heroHeight)) }
-                        item(key = "controls") { Controls(ui, state!!, onControl, onVolume, onQueue) }
+                    shown != null -> {
+                        item(key = "cover") { Cover(ui, shown, screen, Modifier.fillMaxWidth().height(heroHeight)) }
+                        item(key = "controls") {
+                            Controls(ui, shown, resume = !playing, onControl, onSeek, onVolume, onQueue)
+                        }
                     }
                     state == null && ui.problem == null -> item(key = "wait") { Waiting(Modifier.fillMaxWidth().height(heroHeight)) }
                     else -> item(key = "nothing") { NothingPlaying(ui.problem) }
@@ -137,15 +186,59 @@ fun MainScreen(
     }
 }
 
-/** How much of the controls shows under the cover. */
-private val PEEK = 26.dp
+/** How the last scroll of the main screen was made (read when it stops, so plain fields). */
+private class ScrollInput {
+    var byFinger = true
+    /** With the bezel: towards the playlists. */
+    var down = true
+}
 
 /**
- * The cover over the whole watch, darker at the bottom so the title (two lines if needed) and
- * the artist always read; the time on top in a light tone of the cover's own colour.
+ * When the screen stops within the cover and the controls, it settles on one of the two: the
+ * whole cover (the top) or the controls centred on the screen (Jorge's note 1). On letting go of
+ * the finger, the nearer one; after the bezel, the next one in the way it turned (one click of the
+ * bezel would otherwise never get past halfway and always fall back). From the playlists down
+ * nothing moves by itself. A soft movement, none with «Reducir movimiento».
  */
 @Composable
-private fun Cover(ui: WatchUi, state: WearState, modifier: Modifier) {
+private fun SnapToCoverOrControls(list: LazyListState, input: ScrollInput, reduceMotion: Boolean) {
+    LaunchedEffect(list) {
+        androidx.compose.runtime.snapshotFlow { list.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) return@collect
+            // A moment, in case the bezel keeps turning.
+            delay(if (input.byFinger) 60 else 220)
+            if (list.isScrollInProgress) return@collect
+            val info = list.layoutInfo
+            val cover = info.visibleItemsInfo.firstOrNull { it.key == "cover" } ?: return@collect
+            val controls = info.visibleItemsInfo.firstOrNull { it.key == "controls" } ?: return@collect
+            // How far down the screen is, from the top of the cover.
+            val scrolled = -cover.offset
+            val viewport = info.viewportEndOffset - info.viewportStartOffset
+            val controlsCentred = (cover.size + controls.size / 2 - viewport / 2).coerceAtLeast(0)
+            // Past the controls (on the playlists): free. At either place already: nothing to do.
+            if (scrolled > controlsCentred + controls.size / 2) return@collect
+            if (scrolled <= 0 || scrolled == controlsCentred) return@collect
+            val target = when {
+                input.byFinger -> if (scrolled < controlsCentred / 2) 0 else controlsCentred
+                input.down -> if (scrolled < controlsCentred) controlsCentred else return@collect
+                else -> if (scrolled <= controlsCentred) 0 else controlsCentred
+            }
+            val by = (target - scrolled).toFloat()
+            if (kotlin.math.abs(by) < 1f) return@collect
+            if (reduceMotion) list.scrollBy(by)
+            else list.animateScrollBy(by, androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
+    }
+}
+
+/**
+ * The cover over the whole watch, darker at the bottom so the title (two lines at most, then «…»)
+ * and the artist always read; the time on top in a tone of the cover's own colour. The title sits
+ * low (Jorge's note 8), measured from the screen's height so it is the same on every watch, and
+ * kept inside the round screen: the bottom of a circle is narrow.
+ */
+@Composable
+private fun Cover(ui: WatchUi, state: WearState, screen: Dp, modifier: Modifier) {
     Box(modifier) {
         val art = ui.art
         if (art != null) {
@@ -161,8 +254,10 @@ private fun Cover(ui: WatchUi, state: WearState, modifier: Modifier) {
             ),
         )
         CoverClock(ui.clock, Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
+        val bottom = screen * TITLE_FROM_BOTTOM
+        val side = sideInset(screen, bottom)
         Column(
-            Modifier.align(Alignment.BottomCenter).padding(start = 30.dp, end = 30.dp, bottom = 22.dp),
+            Modifier.align(Alignment.BottomCenter).padding(start = side, end = side, bottom = bottom),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -176,6 +271,20 @@ private fun Cover(ui: WatchUi, state: WearState, modifier: Modifier) {
             MovingText(state.artist.orEmpty(), TextStyle(fontSize = 14.sp), ArtistGrey)
         }
     }
+}
+
+/** How high the artist's line sits above the bottom of the screen, as a share of its height. */
+private const val TITLE_FROM_BOTTOM = 0.1f
+
+/**
+ * How far in from the sides text must keep at [fromBottom] above the bottom of a round screen
+ * [screen] across (its width there, measured a little higher for the line's own height), plus a margin.
+ */
+internal fun sideInset(screen: Dp, fromBottom: Dp): Dp {
+    val r = screen.value / 2f
+    val y = (fromBottom.value + 6f).coerceAtMost(r)
+    val halfChord = kotlin.math.sqrt((r * r - (r - y) * (r - y)).coerceAtLeast(0f))
+    return (r - halfChord + 6f).dp.coerceAtLeast(16.dp)
 }
 
 /**
@@ -201,29 +310,64 @@ private fun CoverClock(tone: ClockTone?, modifier: Modifier) {
     }
 }
 
-/** Previous, play with the song's progress around it, next; under them volume, queue and the heart. */
+/**
+ * Previous, play with the song's progress around it, next; under them volume, queue and the heart.
+ * [resume]: the last song, paused, with nothing loaded (1.3.0): play picks it up where it was;
+ * what needs a loaded song is dimmed and does nothing.
+ */
 @Composable
-private fun Controls(ui: WatchUi, state: WearState, onControl: (String) -> Unit, onVolume: () -> Unit, onQueue: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RoundButton(Icons.Rounded.SkipPrevious, "Anterior", 48.dp, WatchColors.Surface, Color.White) { onControl(WearAction.PREVIOUS) }
-            Box(contentAlignment = Alignment.Center) {
-                ProgressRing(state, ui.stateAt, Modifier.size(72.dp))
-                RoundButton(
-                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (state.isPlaying) "Pausar" else "Reproducir",
-                    60.dp, Color.White, Color.Black,
-                ) { onControl(WearAction.TOGGLE) }
+private fun Controls(
+    ui: WatchUi,
+    state: WearState,
+    resume: Boolean,
+    onControl: (String) -> Unit,
+    onSeek: (Long) -> Unit,
+    onVolume: () -> Unit,
+    onQueue: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            RoundButton(Icons.Rounded.SkipPrevious, "Anterior", 48.dp, WatchColors.Surface, Color.White, enabled = !resume) { onControl(WearAction.PREVIOUS) }
+            SeekRing(
+                state = state,
+                stateAt = ui.stateAt,
+                canSeek = !resume,
+                onSeek = onSeek,
+                modifier = Modifier.size(RING_TOUCH),
+            ) { dragging ->
+                if (dragging == null) {
+                    RoundButton(
+                        if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
+                        60.dp, Color.White, Color.Black,
+                    ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
+                } else {
+                    // While dragging: where it will jump to, in place of the button.
+                    Box(Modifier.size(60.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                        Text(
+                            "${clock(dragging)}\n/ ${clock(state.durationMs)}",
+                            color = Color.Black,
+                            fontSize = 11.sp,
+                            lineHeight = 12.sp,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
-            RoundButton(Icons.Rounded.SkipNext, "Siguiente", 48.dp, WatchColors.Surface, Color.White) { onControl(WearAction.NEXT) }
+            RoundButton(Icons.Rounded.SkipNext, "Siguiente", 48.dp, WatchColors.Surface, Color.White, enabled = !resume) { onControl(WearAction.NEXT) }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(Icons.AutoMirrored.Rounded.VolumeUp, "Volumen", 46.dp, WatchColors.Surface, Color.White) { onVolume() }
-            RoundButton(Icons.AutoMirrored.Rounded.QueueMusic, "Cola y opciones", 46.dp, WatchColors.Surface, Color.White) { onQueue() }
+            RoundButton(volumeIcon(ui.state), "Volumen", 46.dp, WatchColors.Surface, Color.White) { onVolume() }
+            RoundButton(Icons.AutoMirrored.Rounded.QueueMusic, "Cola y opciones", 46.dp, WatchColors.Surface, Color.White, enabled = !resume) { onQueue() }
             Box(
                 Modifier.size(46.dp).clip(CircleShape).background(WatchColors.Surface)
-                    .clickable(role = Role.Button, onClickLabel = if (state.favorite) "Quitar de favoritos" else "Añadir a favoritos") { onControl(WearAction.FAVORITE) },
+                    .alpha(if (resume) DIMMED else 1f)
+                    .clickable(
+                        enabled = !resume,
+                        role = Role.Button,
+                        onClickLabel = if (state.favorite) "Quitar de favoritos" else "Añadir a favoritos",
+                    ) { onControl(WearAction.FAVORITE) },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -235,6 +379,15 @@ private fun Controls(ui: WatchUi, state: WearState, onControl: (String) -> Unit,
             }
         }
     }
+}
+
+/** How dim a button is when it does nothing. */
+private const val DIMMED = 0.35f
+
+/** «1:23» from milliseconds. */
+internal fun clock(ms: Long): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
 }
 
 /** While the phone first answers: the logo where the cover goes. */
@@ -265,9 +418,30 @@ private fun NothingPlaying(problem: String?) {
     }
 }
 
-/** The song's progress around the play button; it moves on by itself between the phone's answers. */
+/** The ring's drawn size (around the 60 dp play button). */
+private val RING = 72.dp
+
+/** The space that catches a drag on the ring: a little inside and outside it, not over play. */
+private val RING_TOUCH = 88.dp
+
+/**
+ * The song's progress around the play button (it moves on by itself between the phone's
+ * answers), and since 1.3.0 a way to move in the song (Jorge's note 13): put a finger on the ring
+ * and drag it round, clockwise forward, the other way back. While dragging the ring is thicker,
+ * [content] gets the time it will jump to (in place of the button) and it buzzes softly every
+ * 10 seconds; the jump is made on letting go, once. It stops at the start and at the end. A tap
+ * on the ring does nothing; a touch that starts on it never scrolls the screen; with no length
+ * (a radio) it cannot be dragged. With a screen reader: «Adelantar 10 s» and «Atrasar 10 s».
+ */
 @Composable
-private fun ProgressRing(state: WearState, stateAt: Long, modifier: Modifier) {
+private fun SeekRing(
+    state: WearState,
+    stateAt: Long,
+    canSeek: Boolean,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier,
+    content: @Composable (dragging: Long?) -> Unit,
+) {
     val now by produceState(System.currentTimeMillis(), state.isPlaying, stateAt) {
         value = System.currentTimeMillis()
         while (state.isPlaying) {
@@ -276,21 +450,100 @@ private fun ProgressRing(state: WearState, stateAt: Long, modifier: Modifier) {
         }
     }
     val duration = state.durationMs
-    val position = state.positionMs + if (state.isPlaying) (now - stateAt).coerceAtLeast(0) else 0
-    val progress = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    Canvas(modifier) {
-        val stroke = 3.dp.toPx()
-        val inset = stroke / 2
-        val arcSize = Size(size.width - stroke, size.height - stroke)
-        drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-        drawArc(WatchColors.Accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+    val position = (state.positionMs + if (state.isPlaying) (now - stateAt).coerceAtLeast(0) else 0).coerceIn(0, duration.coerceAtLeast(0))
+    var dragging by remember { mutableStateOf<Long?>(null) }
+    val seekable = canSeek && duration > 0
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val shownPosition = dragging ?: position
+    // Read inside the gesture without restarting it when the phone's state arrives mid-drag.
+    val livePosition = androidx.compose.runtime.rememberUpdatedState(position)
+    val liveDuration = androidx.compose.runtime.rememberUpdatedState(duration)
+    val progress = if (duration > 0) (shownPosition.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    Box(
+        modifier
+            .then(
+                if (!seekable) Modifier else Modifier
+                    .semantics {
+                        customActions = listOf(
+                            androidx.compose.ui.semantics.CustomAccessibilityAction("Adelantar 10 s") { onSeek((position + 10_000).coerceAtMost(duration)); true },
+                            androidx.compose.ui.semantics.CustomAccessibilityAction("Atrasar 10 s") { onSeek((position - 10_000).coerceAtLeast(0)); true },
+                        )
+                    }
+                    .pointerInput(Unit) {
+                        val inner = with(density) { (60.dp / 2 + 1.dp).toPx() }
+                        val outer = with(density) { (RING_TOUCH / 2).toPx() }
+                        val centre = Offset(size.width / 2f, size.height / 2f)
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val from = (down.position - centre).getDistance()
+                            // Only on the ring (not over play, not outside).
+                            if (from < inner || from > outer) return@awaitEachGesture
+                            down.consume()
+                            val length = liveDuration.value
+                            var target = livePosition.value.coerceIn(0, length)
+                            var lastAngle = angleOf(down.position - centre)
+                            var moved = false
+                            var lastTick = target / TICK_MS
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    break
+                                }
+                                // A touch that starts on the ring never scrolls the screen.
+                                change.consume()
+                                val travelled = (change.position - down.position).getDistance()
+                                if (!moved && travelled < viewConfiguration.touchSlop) continue
+                                moved = true
+                                val angle = angleOf(change.position - centre)
+                                var delta = angle - lastAngle
+                                if (delta > 180f) delta -= 360f
+                                if (delta < -180f) delta += 360f
+                                lastAngle = angle
+                                // Stops at the ends: never round from the end to the start.
+                                target = (target + (delta / 360f * length).toLong()).coerceIn(0, length)
+                                dragging = target
+                                val tick = target / TICK_MS
+                                if (tick != lastTick) {
+                                    lastTick = tick
+                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                }
+                            }
+                            if (moved) onSeek(target)
+                            dragging = null
+                        }
+                    },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(RING)) {
+            val stroke = (if (dragging != null) 5.dp else 3.dp).toPx()
+            val inset = stroke / 2
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            drawArc(WatchColors.Accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        content(dragging)
     }
 }
 
+/** Every this much of the song dragged, a soft buzz. */
+private const val TICK_MS = 10_000L
+
+/** Angle of [v] from the top, clockwise, in degrees (0 to 360). */
+private fun angleOf(v: Offset): Float {
+    val a = Math.toDegrees(kotlin.math.atan2(v.x.toDouble(), -v.y.toDouble())).toFloat()
+    return if (a < 0f) a + 360f else a
+}
+
 @Composable
-fun RoundButton(icon: ImageVector, label: String, size: Dp, background: Color, tint: Color, onClick: () -> Unit) {
+fun RoundButton(icon: ImageVector, label: String, size: Dp, background: Color, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(background).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        Modifier.size(size).clip(CircleShape).background(background)
+            .alpha(if (enabled) 1f else DIMMED)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(size * 0.5f))

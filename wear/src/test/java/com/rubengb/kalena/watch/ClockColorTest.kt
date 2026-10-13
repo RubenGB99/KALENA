@@ -34,4 +34,22 @@ class ClockColorTest {
         val (color, _) = ClockColor.of(cover(grey, grey), 32, 32)
         assertTrue(contrastBehind(color, grey) >= ClockColor.MIN_CONTRAST)
     }
+
+    @Test
+    fun onAnAlmostWhiteCoverItIsDarkWithAMargin() {
+        // «Hot Together»: almost white behind the time. Before 1.3.0 a maroon that only just read.
+        val white = 0xFFF4F1EC.toInt()
+        val (color, lighter) = ClockColor.of(cover(white, 0xFFB03040.toInt()), 32, 32)
+        assertTrue(!lighter)
+        assertTrue(contrastBehind(color, white) >= ClockColor.MIN_CONTRAST_ON_LIGHT)
+    }
+
+    @Test
+    fun onDarkCoversItStaysAsItWas() {
+        val dark = 0xFF202830.toInt()
+        val (color, lighter) = ClockColor.of(cover(dark, dark), 32, 32)
+        assertTrue(lighter)
+        val c = contrastBehind(color, dark)
+        assertTrue(c >= ClockColor.MIN_CONTRAST)
+    }
 }

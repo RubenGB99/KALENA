@@ -36,7 +36,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -220,7 +220,7 @@ fun MiniPlayer(
                     .background(Sonora.colors.textPrimary)
                     .clickable(
                         interactionSource = playSource,
-                        indication = androidx.compose.material3.ripple(),
+                        indication = null,
                         role = Role.Button,
                         onClickLabel = if (state.isPlaying) "Pausar" else "Reproducir",
                         onClick = container.player::togglePlayPause,

@@ -6,6 +6,88 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.25.0 — Reloj 1.3.0 (tu nota) y el gesto de pulsar
+- **Todas las portadas a pantalla completa** en el reproductor del móvil (en vertical), también las
+  fijas, igual que las animadas: arriba a todo el ancho y, debajo de los controles, el color de su
+  propio borde de abajo. Con el vinilo activado sigue el disco girando. Como en la pantalla
+  completa no cabe, la línea de letra bajo la portada ya no sale (la letra sigue en su botón).
+- **Pulsar ya no deja la mancha gris cuadrada** de Android (Rubén: «muy antiestéticas»): lo que
+  tocas se hunde un poco y se oscurece levemente, y al soltar vuelve con un rebote suave, como en
+  Apple Music y como ya hacían play, aleatorio y la flecha de atrás. Mientras mantienes el dedo
+  se queda hundido. En toda la app, también tablet y coche; con «Reducir movimiento», solo se
+  oscurece.
+- **Al momento:** lo que cambias en el móvil (canción, pausa, aleatorio, favorito, volumen…) sale
+  en el reloj en menos de un segundo. Antes el reloj se enteraba cuando volvía a preguntar; ahora
+  el móvil se lo manda en cuanto cambia, con un mensaje directo.
+- **Sin nada sonando, la última canción:** con su carátula, título y artista, en pausa (play y
+  anillo quieto donde se quedó). Al darle a play, el móvil la retoma por donde iba y con la misma
+  cola. Si Kalena no puede arrancar en el móvil dice «Abre Kalena en el móvil», y si el servidor
+  no está disponible lo avisa: nunca un play que no hace nada. El reloj la guarda para enseñarla
+  aunque el móvil no esté cerca. «Nada sonando» queda solo para cuando no hay nada guardado.
+- **Adelantar y atrasar con el anillo:** dedo sobre el anillo de progreso y en círculo, en el
+  sentido del reloj adelanta. Mientras arrastras sale el tiempo («1:23 / 3:45») en el centro, el
+  anillo se engorda y vibra suave cada 10 segundos; el salto se hace al soltar, se para al
+  principio y al final. Un toque no hace nada, empezar en el anillo no desplaza la pantalla, sin
+  duración no se puede, y con lector de pantalla hay «Adelantar 10 s» y «Atrasar 10 s».
+- **Se imanta:** al soltar, la pantalla se coloca en la carátula entera o en los controles
+  centrados (suave; sin animación con «Reducir movimiento»). De las playlists hacia abajo, libre.
+- **Ya no asoma el botón de pausa** en la carátula: título y artista más abajo, calculado con el
+  alto de la pantalla, y el texto dentro del círculo (dos líneas como mucho y «…»).
+- **Volumen:** al 0 % altavoz tachado y − apagado; al máximo, + apagado. Sin número (en el móvil
+  de Jorge iba a tirones): el arco se mueve suave y el icono dice el nivel (silencio, una onda,
+  dos ondas). Con altavoz o auriculares Bluetooth: «Volumen de JBL Flip», y ajusta ese.
+- **La hora** en portadas claras sale algo más oscura, con margen para el sol.
+- **Carátulas animadas quietas** en el reloj: el móvil manda un fotograma que no es el primero ni
+  casi negro; el reloj nunca recibe la animación.
+- **Buscar** abre el teclado del reloj (con escritura a mano y dictado) y enseña las últimas
+  búsquedas, que se guardan solo en el reloj y se pueden borrar.
+- **El nombre de la playlist que suena** ya no se corta: las barras van en la segunda línea.
+- Lo de controlar la tablet u otro Kalena desde el reloj queda para la 1.4.0, como dice la nota.
+
+### 2.24.2 — El color de debajo de la portada a pantalla completa
+- En la 2.24.1 todas las portadas animadas se fundían en negro por abajo. Rubén grabó cuatro
+  canciones en Apple Music y ahí se ve la regla: debajo va **el color del borde de abajo de la
+  propia portada**, que la continúa (azul bajo el suelo azul de «Superestrella», casi negro bajo la
+  hierba oscura de «Midnight Sun», verde azulado bajo el mar de «Houdini», rosa en «Sapphire»).
+  Kalena mira ahora la franja de abajo de cada portada (solo la parte que se ve) y usa su color
+  medio; si fuera muy claro (blanco), lo oscurece lo justo para que se lea el texto blanco.
+- Y como en Apple, ese color **se mueve con la portada**: en «Superestrella» el azul de abajo se
+  oscurece y vuelve con la luz del vídeo. Kalena vuelve a mirar el borde de abajo del fotograma que
+  se ve en cada fotograma de la pantalla y pone ese color tal cual, así cambia a la vez que la
+  portada, sin ir por detrás.
+- **Página de artista como en Apple Music** (captura de Rubén con Anitta):
+  - La cabecera tiene **la forma de la foto** del artista, así se ve entera, sin zoom y sin nada
+    añadido: con una foto cuadrada (lo normal) la cabecera es cuadrada; con una más alta, hasta 1,24
+    veces más alta que ancha, como en Apple. Por abajo es la propia foto la que se oscurece **con sus
+    propios colores**, como una sombra (un azul claro pasa a azul oscuro), y solo al final toma el
+    color de la página: antes pasaba directamente al color de la página y se veía una franja gris, y
+    debajo de la foto había un relleno de color que no quedaba natural (Rubén: «que el corte hacia
+    abajo se vea natural»). Así con todos los artistas, los de ahora y los que se añadan.
+  - El logo va abajo, justo encima de los botones y sin nada en medio (fuera el «1 álbum», que
+    Apple no pone), así queda bajo la cara del artista y no encima (Rubén: tapaba las caras).
+  - La foto se funde en el color de la página con una curva suave, sin una línea donde acaba
+    (Rubén: «se nota mucho el corte de la imagen»).
+  - **Tablet:** la franja de la foto es algo más alta (2:1 en vez de 16:7). Si el artista tiene
+    foto ancha (la de Apple o el fondo de Jellyfin), la llena recortando por arriba, donde están las
+    caras. Si solo tiene la foto cuadrada, que es lo normal en Jellyfin, ya no se amplía hasta
+    llenar el ancho (salía una cabeza enorme y cortada): se ve **entera**, a la altura de la franja,
+    en el centro, y a los lados va el color del propio borde de la foto, fila a fila (arriba el
+    de arriba, abajo el de abajo), y el borde de la foto se funde en él. Así se ve toda la foto,
+    natural y sin cortes (con una copia desenfocada o con el borde estirado todavía se notaba,
+    Rubén con la foto de Karol G). Con fondos de estudio lisos no se nota nada; con fondos muy
+    variados, los lados son colores suaves. Ocupa todo el alto de la franja y por abajo cae en el
+    color de la página igual que en el móvil, sobre la propia foto; el logo y los botones siguen
+    centrados como en el móvil (Rubén los quiere en el centro). 
+  - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
+    de los lados, algo más pequeños (48) y un poco más separados.
+  - Debajo, dos recuadros iguales como el de su «último lanzamiento»: a la izquierda la **última
+    canción añadida** de ese artista y a la derecha su **último álbum añadido** (los singles y EP
+    no cuentan como álbum). Cada uno lleva la portada (sin fecha: sobraba), el título (hasta dos líneas) y debajo el álbum de la canción o «Álbum · año», y un
+    **play pequeño** donde Apple tiene el «+». Tocar el recuadro abre el álbum; el play pone la
+    canción o el álbum entero. En tablet van uno al lado del otro y simétricos (el mismo margen a
+    cada lado y entre ellos); en móvil son los mismos dos, pero se desliza de derecha a izquierda,
+    con el del álbum asomando por el borde, así no ocupa más alto.
+
 ### 2.24.1 — Portada animada a pantalla completa, bien hecha
 Rubén comparó Kalena con Apple Music con la misma canción:
 - **Demasiado zoom:** la portada cuadrada se estiraba hasta llenar todo el alto de la pantalla, y

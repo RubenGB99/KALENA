@@ -30,7 +30,7 @@ android {
         minSdk = 30
         targetSdk = 34
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.2.1"
+        versionName = "1.3.0"
     }
 
     signingConfigs {

@@ -144,6 +144,10 @@ data class ArtistDetail(
     val singlesAndEps: List<Album>,
     val appearsOn: List<Album>,
     val similar: List<Artist>,
+    /** The artist's song added last to Jellyfin, for the card under the photo. */
+    val latest: Song? = null,
+    /** The artist's album (not a single or EP) added last, for the card beside the song's. */
+    val latestAlbum: Album? = null,
 )
 
 data class PlaylistDetail(val playlist: Playlist, val songs: List<Song>)

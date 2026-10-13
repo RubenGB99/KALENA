@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rubengb.kalena.wearlink.WearControl
 import com.rubengb.kalena.wearlink.WearItem
+import com.rubengb.kalena.wearlink.WearLast
 import com.rubengb.kalena.wearlink.WearPlaylist
 import com.rubengb.kalena.wearlink.WearResponse
 import com.rubengb.kalena.wearlink.WearSearchResults
@@ -42,7 +43,20 @@ data class WatchUi(
     val searching: Boolean = false,
     /** The playlist open in its own screen. */
     val playlist: PlaylistPage? = null,
+    /** The last song kept on the watch (1.3.0): shown paused while the phone has not answered. */
+    val savedLast: WearLast? = null,
+    /** Recent searches, newest first (kept only on the watch, 1.3.0). */
+    val recentSearches: List<String> = emptyList(),
 )
+
+/** What the cover shows paused when nothing is loaded: the phone's last song, or the one kept here. */
+val WatchUi.last: WearLast?
+    get() = when {
+        // The phone has not answered (yet, or it is out of reach): the one kept on the watch.
+        state == null -> savedLast
+        state.songId != null -> null
+        else -> state.last
+    }
 
 /** The time's colour (ARGB) over the cover, and whether it is lighter than what is behind it. */
 data class ClockTone(val color: Int, val lighter: Boolean)
@@ -74,6 +88,30 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     private val asked = HashSet<String>()
     private val coverSlots = Semaphore(2)
 
+    init {
+        // The last song kept on the watch, shown paused until the phone answers (1.3.0).
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) { LastSong.read(app) to LastSong.art(app) }
+            val recents = withContext(Dispatchers.IO) { RecentSearches.read(app) }
+            val image = saved.second?.let { decode(it) }
+            val tone = saved.second?.let { clockTone(it) }
+            _ui.update { ui ->
+                ui.copy(
+                    savedLast = saved.first,
+                    art = ui.art ?: image,
+                    clock = ui.clock ?: tone,
+                    recentSearches = recents,
+                )
+            }
+        }
+        // What the phone pushes the moment it changes (1.3.0): applied at once.
+        viewModelScope.launch {
+            LiveState.states.collect { pushed ->
+                if (System.currentTimeMillis() - pushed.at <= LiveState.FRESH_MS) apply(WearResponse(state = pushed.state))
+            }
+        }
+    }
+
     fun loadPlaylists() {
         viewModelScope.launch {
             call { link.playlists() }?.let { r ->
@@ -97,19 +135,29 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun control(action: String, minutes: Int? = null) {
+    fun control(action: String, minutes: Int? = null, positionMs: Long? = null) {
         viewModelScope.launch {
-            call { link.control(WearControl(action, minutes)) }?.let { apply(it) }
+            call { link.control(WearControl(action, minutes, positionMs)) }?.let { r ->
+                r.error?.let { _messages.tryEmit(it) }
+                apply(r)
+            }
         }
     }
 
     fun search(query: String) {
-        _ui.update { it.copy(searching = true, results = null) }
+        val recents = RecentSearches.add(app, query)
+        _ui.update { it.copy(searching = true, results = null, recentSearches = recents) }
         viewModelScope.launch {
             val r = call { link.search(query) }
             _ui.update { it.copy(searching = false, results = r?.results ?: WearSearchResults(query)) }
             r?.error?.let { _messages.tryEmit(it) }
         }
+    }
+
+    /** Empties the recent searches. */
+    fun clearRecentSearches() {
+        RecentSearches.clear(app)
+        _ui.update { it.copy(recentSearches = emptyList()) }
     }
 
     /** Opens a playlist's screen and loads its first songs. */
@@ -159,11 +207,22 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null) }
         // The watch face's icon follows what plays (also if a message from the phone got lost).
         NowPlayingIcon.sync(app, state.isPlaying && state.songId != null, state.title, state.artist)
-        if (state.artKey != artKey) {
-            artKey = state.artKey
-            val bytes = if (state.artKey == null) null else call(quiet = true) { link.art() }
+        when {
+            state.songId != null -> withContext(Dispatchers.IO) { LastSong.remember(app, state) }
+            // The phone has nothing saved either (first use, signed out): «Nada sonando».
+            state.last == null -> {
+                withContext(Dispatchers.IO) { LastSong.forget(app) }
+                _ui.update { it.copy(savedLast = null) }
+            }
+        }
+        // The cover of what plays, or of the last song with nothing loaded.
+        val key = state.artKey ?: state.last?.artKey
+        if (key != artKey) {
+            artKey = key
+            val bytes = if (key == null) null else call(quiet = true) { link.art() }
             val image = bytes?.let { decode(it) }
             val tone = bytes?.let { clockTone(it) }
+            if (bytes != null) withContext(Dispatchers.IO) { LastSong.rememberArt(app, bytes) }
             _ui.update { it.copy(art = image, clock = tone) }
         }
     }

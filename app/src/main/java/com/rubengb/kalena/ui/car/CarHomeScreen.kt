@@ -131,7 +131,7 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
                     SonoraWordmark(Modifier, home = true)
                     // How the playlists are ordered, with big touch targets for the car.
                     Box(Modifier.align(Alignment.CenterEnd)) {
-                        androidx.compose.material3.TextButton(
+                        com.rubengb.kalena.ui.components.TextButton(
                             onClick = { sortMenu = true },
                             modifier = Modifier.height(52.dp),
                         ) {
@@ -139,7 +139,7 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
                         }
                         androidx.compose.material3.DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                             com.rubengb.kalena.data.repository.PlaylistSort.entries.forEach { sort ->
-                                androidx.compose.material3.DropdownMenuItem(
+                                com.rubengb.kalena.ui.components.DropdownMenuItem(
                                     text = { Text(sort.label, style = MaterialTheme.typography.titleMedium) },
                                     onClick = { store.setSort(sort); sortMenu = false },
                                     modifier = Modifier.height(56.dp),

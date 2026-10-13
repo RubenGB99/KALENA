@@ -14,7 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.rubengb.kalena.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +90,17 @@ class ArtistViewModel(
         job = viewModelScope.loadInto(_state, job) { library.artist(artistId) }
     }
 
+    /** The small play on the latest album's card: the album from its first song. */
+    fun playAlbum(album: com.rubengb.kalena.domain.model.Album, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = outcome { library.albumSongs(album.id) }) {
+                is Outcome.Success -> if (r.value.isEmpty()) onError("Este álbum no tiene canciones disponibles")
+                else player.play(r.value, 0, PlaybackContext(ContextType.ALBUM, album.id, album.title))
+                is Outcome.Failure -> onError(r.error.message)
+            }
+        }
+    }
+
     /** "Play" on an artist plays the whole available catalogue, in album order or shuffled. */
     fun playCatalogue(shuffle: Boolean, name: String, onError: (String) -> Unit) {
         viewModelScope.launch {
@@ -160,13 +171,11 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         topActions = {},
                     ) {
                         // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
-                        // Play in the logo's colour; without a logo, Apple Music's colour for the artist.
-                        val logoColor = rememberLogoColor(artistLogoUrl(artist, look))
-                        val key = logoColor ?: keyTone(look?.keyColor)
                         HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                         }
-                        HeroPlayButton(key ?: Color.White, onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                        // White with a black triangle, as Apple Music's (Rubén, 13-oct).
+                        HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                         if (Sonora.visual.favorites) {
                             HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
                                 com.rubengb.kalena.ui.components.FavoriteIcon(
@@ -193,6 +202,22 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     ) {
                         PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                         ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                    }
+                }
+                // The artist's song and album added last, in cards like Apple Music's latest
+                // release (Rubén, 13-oct): tapping one opens its album, its small play plays it.
+                if (detail.latest != null || detail.latestAlbum != null) {
+                    item(key = "latest") {
+                        val latest = detail.latest
+                        val album = detail.latestAlbum
+                        LatestCards(
+                            song = latest,
+                            album = album,
+                            onOpenSong = { latest?.let { s -> s.albumId?.let(navigator::openAlbum) ?: navigator.openSong(s.id) } },
+                            onPlaySong = { latest?.let { s -> container.player.play(listOf(s), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) } },
+                            onOpenAlbum = { album?.let { navigator.openAlbum(it.id) } },
+                            onPlayAlbum = { album?.let { vm.playAlbum(it, messenger::show) } },
+                        )
                     }
                 }
                 if (detail.topSongs.isNotEmpty()) {

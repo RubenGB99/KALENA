@@ -1,6 +1,70 @@
 {
   "versions": [
     {
+      "version": "2.25.0",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Al pulsar o mantener algo, ya no sale la mancha gris cuadrada de Android: lo que tocas se hunde un poco y se oscurece levemente, y al soltar vuelve con un rebote suave, como en Apple Music. En toda la app (móvil, tablet y coche); con «Reducir movimiento», solo se oscurece"
+        },
+        {
+          "type": "mejora",
+          "text": "Reproductor (móvil en vertical): todas las portadas, fijas o animadas, se ven a pantalla completa como las animadas, con el color de su borde de abajo debajo de los controles; con el vinilo activado sigue el disco girando"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj (Kalena-Reloj 1.3.0, nota de Jorge): lo que cambias en el móvil (canción, pausa, aleatorio, favorito, volumen…) sale en el reloj al momento, en menos de un segundo; el móvil se lo manda en cuanto cambia en vez de esperar a que el reloj pregunte"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj: sin nada sonando sale la última canción, con su carátula, en pausa; al darle a play el móvil la retoma por donde iba y con la misma cola. Si Kalena no puede arrancar en el móvil, o el servidor no está disponible, el reloj lo dice en vez de no hacer nada. El reloj la guarda para enseñarla aunque el móvil no esté cerca"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj: para adelantar o atrasar, arrastra el dedo en círculo sobre el anillo de progreso que rodea el botón de pausa (en el sentido del reloj adelanta); mientras arrastras sale el tiempo en el centro y vibra suave cada 10 segundos; el salto se hace al soltar y se para al principio y al final. Un toque no hace nada y empezar en el anillo no desplaza la pantalla"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj: al soltar el dedo, la pantalla se coloca sola en la carátula entera o en los controles centrados, nunca a medias; de las playlists hacia abajo sigue libre. El título y el artista van más abajo y ya no asoma el botón de pausa en la carátula; el texto se queda dentro del círculo en todos los tamaños de reloj"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj, volumen: al 0 % sale el altavoz tachado y el − se apaga; al máximo se apaga el +. Ya no sale el número (con algunos Samsung iba a tirones): el arco se mueve suave y el icono cambia con el nivel (silencio, una onda, dos ondas). Con un altavoz o auriculares Bluetooth pone su nombre («Volumen de JBL Flip») y ajusta ese volumen"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj: con portadas claras, la hora es algo más oscura, con margen para leerse a pleno sol; las carátulas animadas se ven quietas en el reloj (un fotograma que no sea el primero ni casi negro, preparado en el móvil: menos datos y batería)"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj, Buscar: se abre el teclado del reloj en vez del micrófono (en el del Galaxy Watch se puede escribir a mano y dictar); antes de escribir salen las últimas búsquedas, que se guardan solo en el reloj y se pueden borrar"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj: el nombre de la playlist que suena ya no se corta («ClassicFe…»): las barras verdes pasan a la segunda línea, junto al número de canciones"
+        }
+      ]
+    },
+    {
+      "version": "2.24.2",
+      "date": "2026-10-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Portada animada a pantalla completa: debajo ya no es siempre negro. Como en Apple Music, la portada se funde con el color de su propio borde de abajo y ese color sigue hasta el final de la pantalla (azul, verde, rosa… o casi negro si la portada acaba en oscuro), y va cambiando con la animación, fotograma a fotograma"
+        },
+        {
+          "type": "mejora",
+          "text": "Página de artista como en Apple Music: la cabecera tiene la forma de la foto del artista, así se ve entera, sin zoom y sin nada añadido (una foto cuadrada, cabecera cuadrada; una más alta, hasta 1,24 veces más alta que ancha, como Apple), y por abajo la propia foto se oscurece conservando sus colores, como una sombra, y solo al final toma el color de la página, así no se ve una franja gris ni dónde acaba la foto (con todos los artistas); el logo va bajo, justo encima de los botones, para que no tape la cara del artista (sin el número de álbumes en medio, como en Apple); el play es blanco con el triángulo negro y los botones de los lados algo más pequeños; y debajo, en tablet, dos recuadros iguales: a la izquierda la última canción añadida del artista y a la derecha su último álbum añadido (portada, título, y el álbum o «Álbum · año»; sin fecha), cada uno con un play pequeño, uno al lado del otro con el mismo margen a cada lado y entre ellos; en móvil los mismos dos, deslizando de derecha a izquierda, con el del álbum asomando por el borde"
+        },
+        {
+          "type": "arreglo",
+          "text": "Tablet, página de artista: si el artista tiene foto ancha (de Apple o el fondo de Jellyfin), llena la franja recortando por arriba, donde están las caras; si solo tiene la foto cuadrada (lo normal en Jellyfin), se ve entera a la altura de la franja, centrada, y a los lados va, fila a fila, el color del propio borde de la foto, en el que se funde, así se ve toda la foto, natural y sin cortes, así la cabeza ya no sale enorme ni cortada, y algo más arriba para que el logo y los botones, centrados como en el móvil, queden debajo de la cara"
+        }
+      ]
+    },
+    {
       "version": "2.24.1",
       "date": "2026-10-13",
       "changes": [

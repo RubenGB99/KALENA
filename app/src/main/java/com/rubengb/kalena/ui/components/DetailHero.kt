@@ -30,11 +30,8 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -112,7 +109,7 @@ fun DetailHero(
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
                     val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    IconButton(
+                    androidx.compose.material3.IconButton(
                         onClick = onBack,
                         modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
                         interactionSource = backSource,
@@ -218,7 +215,7 @@ private fun FullBleedHero(
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
                     val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    IconButton(
+                    androidx.compose.material3.IconButton(
                         onClick = onBack,
                         modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
                         interactionSource = backSource,
@@ -293,7 +290,7 @@ private fun FullBleedHero(
 @Composable
 fun RoundAction(icon: ImageVector, contentDescription: String, onClick: () -> Unit, enabled: Boolean = true, tint: Color = Color.White) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    IconButton(
+    androidx.compose.material3.IconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(52.dp).pressScale(source).glass(CircleShape, strength = 0.8f),
@@ -389,7 +386,7 @@ fun FavoriteIconButton(isFavorite: Boolean, onToggle: () -> Unit, tint: Color = 
     // «Favoritos» off: no heart (the buttons beside it close up).
     if (!Sonora.visual.favorites) return
     val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    IconButton(onClick = onToggle, modifier = modifier.pressScale(source).glass(CircleShape, strength = 0.8f), interactionSource = source) {
+    androidx.compose.material3.IconButton(onClick = onToggle, modifier = modifier.pressScale(source).glass(CircleShape, strength = 0.8f), interactionSource = source) {
         FavoriteIcon(
             isFavorite = isFavorite,
             contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",

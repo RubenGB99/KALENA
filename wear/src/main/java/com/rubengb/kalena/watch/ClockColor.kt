@@ -15,12 +15,22 @@ object ClockColor {
     const val MIN_CONTRAST = 3.5
 
     /**
+     * Over a light background (1.3.0, Jorge's note 3: an almost white cover gave a maroon that
+     * read, but only just; in full sun it would not), a tone dark enough to have a margin.
+     */
+    const val MIN_CONTRAST_ON_LIGHT = 6.0
+
+    /** From this luminance (WCAG) up, what is behind the time counts as light. */
+    const val LIGHT_BEHIND = 0.45
+
+    /**
      * [pixels] (ARGB) of the cover, small ([width] × [height]), as it is shown (cropped to the
      * screen). Returns the colour (ARGB) and whether it is lighter than what is behind it.
      */
     fun of(pixels: IntArray, width: Int, height: Int): Pair<Int, Boolean> {
         val (hue, saturation) = dominantHue(pixels)
         val behind = luminanceBehind(pixels, width, height)
+        val needed = if (behind >= LIGHT_BEHIND) MIN_CONTRAST_ON_LIGHT else MIN_CONTRAST
         var best = hsl(hue, saturation, LIGHTNESS)
         var bestScore = Double.MAX_VALUE
         var bestContrast = 0.0
@@ -29,7 +39,7 @@ object ClockColor {
         while (l <= 0.99f) {
             val c = hsl(hue, saturation, l)
             val contrast = contrast(luminance(c), behind)
-            val score = if (contrast >= MIN_CONTRAST) abs(l - LIGHTNESS).toDouble() else 10.0 + (MIN_CONTRAST - contrast)
+            val score = if (contrast >= needed) abs(l - LIGHTNESS).toDouble() else 10.0 + (needed - contrast)
             if (score < bestScore) {
                 bestScore = score
                 best = c

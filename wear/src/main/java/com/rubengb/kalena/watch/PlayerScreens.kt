@@ -1,6 +1,10 @@
 package com.rubengb.kalena.watch
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material.icons.automirrored.rounded.VolumeDown
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -105,44 +109,86 @@ fun MovingText(text: String, style: TextStyle, color: Color, modifier: Modifier 
  * The phone's volume on the screen (1.2.0): big − and + buttons and an arc around the edge that
  * shows the level. The watch's bezel scrolls Kalena, so the volume always goes by buttons. It
  * closes by itself a few seconds after the last touch, or with the back gesture.
+ *
+ * 1.3.0 (Jorge's note): no number (phones with more volume steps than Android tells apps, like
+ * Samsung's, made it jump); the arc moves smoothly and the icon says the level (silence at 0, one
+ * wave low, two waves high). At 0 the − is off and does nothing; at the top the + is. The name
+ * of the Bluetooth speaker or headphones it plays on, when it does. A screen reader still says
+ * the level («Volumen al 50 %»).
  */
 @Composable
 fun VolumeScreen(ui: WatchUi, onControl: (String) -> Unit, onClose: () -> Unit) {
-    var shown by remember { mutableStateOf(ui.state?.volume ?: 0.5f) }
+    val max = ui.state?.volumeMax?.takeIf { it > 0 } ?: 15
+    var step by remember { mutableIntStateOf(ui.state?.volumeStep ?: ((ui.state?.volume ?: 0.5f) * max).toInt()) }
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     // The phone's answer, once the presses stop.
-    LaunchedEffect(ui.state?.volume) {
-        val v = ui.state?.volume ?: return@LaunchedEffect
-        if (System.currentTimeMillis() - lastTouch > 700) shown = v
+    LaunchedEffect(ui.state?.volumeStep, ui.state?.volume) {
+        val s = ui.state ?: return@LaunchedEffect
+        val now = s.volumeStep ?: s.volume?.let { (it * max).toInt() } ?: return@LaunchedEffect
+        if (System.currentTimeMillis() - lastTouch > 700) step = now
     }
     LaunchedEffect(lastTouch) {
         delay(VOLUME_OPEN_MS)
         onClose()
     }
-    fun step(up: Boolean) {
+    fun change(up: Boolean) {
+        val next = (step + if (up) 1 else -1).coerceIn(0, max)
+        if (next == step) return
         onControl(if (up) WearAction.VOLUME_UP else WearAction.VOLUME_DOWN)
-        shown = (shown + if (up) 1f / 15 else -1f / 15).coerceIn(0f, 1f)
+        step = next
         lastTouch = System.currentTimeMillis()
     }
-    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+    val level = step.toFloat() / max
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val still = remember { reduceMotion(context) }
+    val arc by androidx.compose.animation.core.animateFloatAsState(
+        level,
+        if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(220),
+        label = "volumeArc",
+    )
+    val percent = (level * 100).toInt()
+    Box(
+        Modifier.fillMaxSize().background(Color.Black).semantics { stateDescription = "Volumen al $percent %" },
+        contentAlignment = Alignment.Center,
+    ) {
         Canvas(Modifier.fillMaxSize().padding(6.dp)) {
             val stroke = 6.dp.toPx()
             val inset = stroke / 2
-            val arc = Size(size.width - stroke, size.height - stroke)
-            drawArc(Color.White.copy(alpha = 0.16f), 135f, 270f, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
-            if (shown > 0f) drawArc(WatchColors.Accent, 135f, 270f * shown, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+            val size2 = Size(size.width - stroke, size.height - stroke)
+            drawArc(Color.White.copy(alpha = 0.16f), 135f, 270f, false, Offset(inset, inset), size2, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (arc > 0.001f) drawArc(WatchColors.Accent, 135f, 270f * arc, false, Offset(inset, inset), size2, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = WatchColors.TextSecondary, modifier = Modifier.size(22.dp))
-            Text("${(shown * 100).toInt()} %", style = kalenaStyle(26.sp), color = Color.White)
-            Spacer(Modifier.height(10.dp))
+            Icon(volumeIconFor(step, max), contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                RoundButton(Icons.Rounded.Remove, "Bajar el volumen", 60.dp, WatchColors.Surface, Color.White) { step(up = false) }
-                RoundButton(Icons.Rounded.Add, "Subir el volumen", 60.dp, WatchColors.Surface, Color.White) { step(up = true) }
+                RoundButton(Icons.Rounded.Remove, "Bajar el volumen", 60.dp, WatchColors.Surface, Color.White, enabled = step > 0) { change(up = false) }
+                RoundButton(Icons.Rounded.Add, "Subir el volumen", 60.dp, WatchColors.Surface, Color.White, enabled = step < max) { change(up = true) }
             }
-            Text("Volumen del móvil", fontSize = 12.sp, color = WatchColors.TextSecondary, modifier = Modifier.padding(top = 8.dp))
+            Text(
+                ui.state?.output?.let { "Volumen de $it" } ?: "Volumen del móvil",
+                fontSize = 12.sp,
+                color = WatchColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp, start = 28.dp, end = 28.dp),
+            )
         }
     }
+}
+
+/** The volume's icon for its level: silence at 0, one wave low, two waves high. */
+fun volumeIconFor(step: Int, max: Int): ImageVector = when {
+    step <= 0 -> Icons.AutoMirrored.Rounded.VolumeOff
+    step * 2 < max -> Icons.AutoMirrored.Rounded.VolumeDown
+    else -> Icons.AutoMirrored.Rounded.VolumeUp
+}
+
+/** The volume button's icon on the controls, from what the phone last said. */
+fun volumeIcon(state: WearState?): ImageVector {
+    val max = state?.volumeMax?.takeIf { it > 0 } ?: return Icons.AutoMirrored.Rounded.VolumeUp
+    return volumeIconFor(state.volumeStep ?: return Icons.AutoMirrored.Rounded.VolumeUp, max)
 }
 
 private const val VOLUME_OPEN_MS = 3_500L

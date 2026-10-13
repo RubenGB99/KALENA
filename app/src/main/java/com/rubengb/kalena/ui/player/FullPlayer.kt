@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -74,9 +75,9 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
+import com.rubengb.kalena.ui.components.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
@@ -229,24 +230,28 @@ fun FullPlayer(
             LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
         }
         val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
-        // Móvil: an animated cover fills the whole player behind the controls (as in Apple Music,
-        // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe.
+        // Móvil: the cover fills the whole player behind the controls (as in Apple Music, Rubén's
+        // video of 12-oct); its square stays as an invisible place to tap and swipe. First only the
+        // animated ones; since 2.25.0 the still ones too (Rubén, 13-oct), except with the vinyl
+        // (a turning record is its own look) or with no cover at all.
         val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
             android.content.res.Configuration.ORIENTATION_LANDSCAPE
         // Asked always (not only with the panel closed): asked only then, the answer was forgotten
         // with the lyrics open and the small cover flashed back for a moment on closing them.
         val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
-        val fullCover = !wide && portrait && panel == PlayerPanel.NONE && moving
+        val fullCover = !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null &&
+            (moving || look.artworkMotion != ArtworkMotion.SPIN)
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "fullCover",
         ) {
-            // Under it, the cover's darkest tone, almost black (Apple Music: the controls on near black).
+            // Under it, the colour of the cover's own lower edge, continuing it downwards (Apple
+            // Music: blue under a blue floor, near black under dark grass, pink under pink).
             FullScreenCover(
                 song,
-                base = androidx.compose.ui.graphics.lerp(colors.dark, Color.Black, 0.75f),
+                fallback = colors.dark,
                 modifier = Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
             )
         }
@@ -445,11 +450,24 @@ fun FullPlayer(
  * and a deeper one at the bottom (title and controls), so the white texts stay readable.
  */
 @Composable
-private fun FullScreenCover(song: Song, base: Color, modifier: Modifier = Modifier) {
+private fun FullScreenCover(song: Song, fallback: Color, modifier: Modifier = Modifier) {
+    // The lower edge's colour: read live from the moving frames once the cover plays (it changes
+    // with the video, as in Apple Music), from the still picture until then. Only the centre of the
+    // cover's width shows, so only that part counts.
+    var moving by remember(song.id) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
+    val still = com.rubengb.kalena.ui.theme.rememberBottomEdgeColor(song.artwork, centreShare = 1f / FULL_COVER_RATIO)
+    val movingUrl = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork)
+    val live = com.rubengb.kalena.ui.theme.rememberLiveBottomEdgeColor(movingUrl, startedWith = moving, centreShare = 1f / FULL_COVER_RATIO)
+    // While the cover moves, its colour is used as it is, frame by frame, so it changes together
+    // with the picture (no smoothing that would lag behind); only the still colour of a new song
+    // blends in gently.
+    val settled by androidx.compose.animation.animateColorAsState(still ?: fallback, tween(600), label = "coverEdge")
     // As Apple Music (Rubén's video of 13-oct): the cover across the whole width at the top, a
     // little taller than wide (no more zoom than that), its lower part melting into the player's
     // background, where the title and the controls are.
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().background(base)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier.fillMaxSize().drawBehind { drawRect(live.value ?: settled) },
+    ) {
         val coverHeight = minOf(maxWidth * FULL_COVER_RATIO, maxHeight * FULL_COVER_SHARE)
         Box(
             Modifier
@@ -472,6 +490,7 @@ private fun FullScreenCover(song: Song, base: Color, modifier: Modifier = Modifi
                 shape = androidx.compose.ui.graphics.RectangleShape,
                 transparentPlaceholder = true,
                 animate = true,
+                onAnimated = { moving = it },
             )
             // A little shade at the top, under the top bar.
             Box(
@@ -508,7 +527,7 @@ private fun TopBar(
         }
         if (onToggleView != null) {
             val toggleSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            IconButton(onClick = onToggleView, modifier = Modifier.pressScale(toggleSource), interactionSource = toggleSource) {
+            androidx.compose.material3.IconButton(onClick = onToggleView, modifier = Modifier.pressScale(toggleSource), interactionSource = toggleSource) {
                 Icon(
                     if (toPanel) Icons.Rounded.ViewSidebar else Icons.Rounded.OpenInFull,
                     contentDescription = if (toPanel) "Ver como panel lateral" else "Ver a pantalla completa",
@@ -773,7 +792,7 @@ private fun NowPlayingInfo(state: PlayerUiState, song: Song, file: FileAudioInfo
                 }
             }
             val favSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            if (showFavorite) IconButton(
+            if (showFavorite) androidx.compose.material3.IconButton(
                 onClick = { toggleFavorite(song.id, isFavorite) },
                 modifier = Modifier.pressScale(favSource),
                 interactionSource = favSource,

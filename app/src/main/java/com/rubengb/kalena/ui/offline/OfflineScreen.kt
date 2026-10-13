@@ -22,13 +22,13 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.FilledTonalButton
+import com.rubengb.kalena.ui.components.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
+import com.rubengb.kalena.ui.components.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
@@ -103,7 +103,7 @@ fun OfflineScreen(contentPadding: PaddingValues) {
                         fontWeight = Sonora.lightWeight,
                         modifier = Modifier.weight(1f),
                     )
-                    androidx.compose.material3.TextButton(onClick = { container.endpoints.refresh() }) { Text("Reintentar") }
+                    com.rubengb.kalena.ui.components.TextButton(onClick = { container.endpoints.refresh() }) { Text("Reintentar") }
                 }
             }
             Text(

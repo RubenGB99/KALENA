@@ -1,0 +1,103 @@
+package com.rubengb.kalena.watch
+
+import android.content.Context
+import com.rubengb.kalena.wearlink.WearJson
+import com.rubengb.kalena.wearlink.WearLast
+import com.rubengb.kalena.wearlink.WearState
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.serialization.builtins.serializer
+import java.io.File
+
+/**
+ * What the phone pushes the moment it changes (1.3.0, Jorge's note 9), from the listener to the
+ * screen while Kalena is open on the watch.
+ */
+object LiveState {
+    /** A state and when it arrived. */
+    class Pushed(val state: WearState, val at: Long)
+
+    private val _states = MutableSharedFlow<Pushed>(replay = 1, extraBufferCapacity = 4)
+    val states: SharedFlow<Pushed> = _states.asSharedFlow()
+
+    fun publish(state: WearState) {
+        _states.tryEmit(Pushed(state, System.currentTimeMillis()))
+    }
+
+    /** One kept from before Kalena opened is only used if recent (the phone is asked at once anyway). */
+    const val FRESH_MS = 10_000L
+}
+
+/**
+ * The last song the watch saw playing and its cover, kept on the watch (1.3.0, Jorge's note 7):
+ * shown paused when nothing is loaded, even with the phone out of reach. Only the title, the
+ * artist, ids and the small cover, in Kalena's own files on the watch.
+ */
+object LastSong {
+    private const val FILE = "last_song.json"
+    private const val ART = "last_song.jpg"
+
+    fun remember(context: Context, state: WearState) {
+        val id = state.songId ?: return
+        val last = WearLast(id, state.title, state.artist, state.artKey, state.positionMs, state.durationMs, state.contextTitle)
+        runCatching { File(context.filesDir, FILE).writeText(WearJson.encodeToString(WearLast.serializer(), last)) }
+    }
+
+    fun rememberArt(context: Context, bytes: ByteArray?) {
+        runCatching {
+            val file = File(context.filesDir, ART)
+            if (bytes == null || bytes.isEmpty()) file.delete() else file.writeBytes(bytes)
+        }
+    }
+
+    fun read(context: Context): WearLast? = runCatching {
+        File(context.filesDir, FILE).takeIf { it.exists() }?.readText()?.let { WearJson.decodeFromString(WearLast.serializer(), it) }
+    }.getOrNull()
+
+    fun art(context: Context): ByteArray? = runCatching { File(context.filesDir, ART).takeIf { it.exists() }?.readBytes() }.getOrNull()
+
+    /** After signing out on the phone, or when the phone has nothing either: nothing to show. */
+    fun forget(context: Context) {
+        runCatching {
+            File(context.filesDir, FILE).delete()
+            File(context.filesDir, ART).delete()
+        }
+    }
+}
+
+/** «Reducir movimiento» on the watch: animations off in its accessibility settings. */
+fun reduceMotion(context: Context): Boolean =
+    runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+        .getOrDefault(false)
+
+/** The last few searches, newest first, kept only on the watch (1.3.0, Jorge's note 12). */
+object RecentSearches {
+    private const val PREFS = "kalena"
+    private const val KEY = "recentSearches"
+    private const val MAX = 5
+    private val LIST = kotlinx.serialization.builtins.ListSerializer(String.serializer())
+
+    fun read(context: Context): List<String> = runCatching {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+            ?.let { WearJson.decodeFromString(LIST, it) }
+    }.getOrNull().orEmpty()
+
+    /** Adds [query] at the top (once) and returns the new list. */
+    fun add(context: Context, query: String): List<String> {
+        val q = query.trim()
+        if (q.isEmpty()) return read(context)
+        val list = (listOf(q) + read(context).filterNot { it.equals(q, ignoreCase = true) }).take(MAX)
+        save(context, list)
+        return list
+    }
+
+    fun clear(context: Context) = save(context, emptyList())
+
+    private fun save(context: Context, list: List<String>) {
+        runCatching {
+            val json = WearJson.encodeToString(LIST, list)
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply()
+        }
+    }
+}

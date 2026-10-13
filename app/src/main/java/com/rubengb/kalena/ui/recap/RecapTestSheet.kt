@@ -11,7 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.rubengb.kalena.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,7 +62,7 @@ fun RecapTestSheet(onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             val context = androidx.compose.ui.platform.LocalContext.current
-            androidx.compose.material3.Button(onClick = { context.startActivity(RecapActivity.intent(context, year)) }) { Text("Ver las historias") }
+            com.rubengb.kalena.ui.components.Button(onClick = { context.startActivity(RecapActivity.intent(context, year)) }) { Text("Ver las historias") }
             androidx.compose.foundation.layout.Row {
                 TextButton(onClick = { year -= 1 }) { Text("← ${year - 1}") }
                 TextButton(onClick = { reload++ }) { Text("Actualizar") }

@@ -121,6 +121,7 @@ class WatchActivity : ComponentActivity() {
                             ui = ui,
                             list = list,
                             onControl = { vm.control(it) },
+                            onSeek = { vm.control(com.rubengb.kalena.wearlink.WearAction.SEEK, positionMs = it) },
                             onVolume = { nav.navigate(VOLUME) { launchSingleTop = true } },
                             onQueue = { nav.navigate(QUEUE) },
                             onSearch = { nav.navigate(SEARCH) },
@@ -129,10 +130,14 @@ class WatchActivity : ComponentActivity() {
                         )
                     }
                     composable(SEARCH) {
-                        SearchScreen(onQuery = { q ->
-                            vm.search(q)
-                            nav.navigate("$RESULTS/${Uri.encode(q)}") { popUpTo(SEARCH) { inclusive = true } }
-                        })
+                        SearchScreen(
+                            recents = ui.recentSearches,
+                            onQuery = { q ->
+                                vm.search(q)
+                                nav.navigate("$RESULTS/${Uri.encode(q)}") { popUpTo(SEARCH) { inclusive = true } }
+                            },
+                            onClearRecents = vm::clearRecentSearches,
+                        )
                     }
                     composable("$RESULTS/{q}") { entry ->
                         val q = entry.arguments?.getString("q").orEmpty()
@@ -194,7 +199,7 @@ class WatchActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val STATE_EVERY_MS = 3_000L
+        private const val STATE_EVERY_MS = 5_000L
         private const val MAIN = "main"
         private const val VOLUME = "volume"
         private const val ASKED_NOTIFICATIONS = "askedNotifications"

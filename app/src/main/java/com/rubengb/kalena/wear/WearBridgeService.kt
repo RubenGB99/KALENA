@@ -10,6 +10,7 @@ import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.wearable.WearableListenerService
 import com.rubengb.kalena.KalenaApp
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
+import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.PlaybackContext
 import com.rubengb.kalena.wearlink.WearAction
@@ -35,7 +36,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 
 /**
@@ -83,8 +86,8 @@ class WearBridgeService : WearableListenerService() {
                 reply(WearResponse(error = error, state = settledState()))
             }
             WearPaths.CONTROL -> {
-                control(decode(request, WearControl.serializer()))
-                reply(WearResponse(state = settledState()))
+                val error = control(decode(request, WearControl.serializer()))
+                reply(WearResponse(error = error, state = settledState()))
             }
             WearPaths.STATE -> reply(WearResponse(state = state()))
             WearPaths.ART -> art()
@@ -159,7 +162,8 @@ class WearBridgeService : WearableListenerService() {
         return null
     }
 
-    private suspend fun control(control: WearControl) {
+    /** Does what the watch asked; a sentence for the watch when it could not. */
+    private suspend fun control(control: WearControl): String? {
         val player = container.player
         val timer = container.sleepTimer
         when (control.action) {
@@ -177,7 +181,29 @@ class WearBridgeService : WearableListenerService() {
             WearAction.SLEEP_OFF -> timer.cancel()
             WearAction.VOLUME_UP -> audio().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
             WearAction.VOLUME_DOWN -> audio().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+            WearAction.SEEK -> control.positionMs?.let { player.seekTo(it.coerceAtLeast(0)) }
+            WearAction.RESUME -> return resume()
         }
+        return null
+    }
+
+    /**
+     * The last song, where it was and with the same queue (watch 1.3.0): wakes Kalena's player,
+     * which loads the saved queue by itself, and plays it. Says why when it cannot.
+     */
+    private suspend fun resume(): String? {
+        val player = container.player
+        if (!player.ensureConnected()) return "Abre Kalena en el móvil."
+        if (player.state.value.current == null) {
+            // The player loads the saved queue as it starts: a moment.
+            withTimeoutOrNull(RESUME_WAIT_MS) { player.state.first { it.current != null } }
+                ?: return if (container.queuePersistence.load() == null) "No hay nada que retomar." else "Abre Kalena en el móvil."
+        }
+        if (container.endpoints.awaitConnected(SERVER_WAIT_MS) == null) return "El servidor no está disponible ahora."
+        if (!player.state.value.isPlaying) player.togglePlayPause()
+        // It really started? (Android can stop a closed app from playing from the background.)
+        val started = withTimeoutOrNull(START_WAIT_MS) { player.state.first { it.isPlaying || (it.playWhenReady && it.isBuffering) } }
+        return if (started == null) "Abre Kalena en el móvil." else null
     }
 
     /** The state once the player has had a moment to do what was asked. */
@@ -186,74 +212,25 @@ class WearBridgeService : WearableListenerService() {
         return state()
     }
 
-    private fun state(): WearState {
-        val s = container.player.state.value
-        val song = s.current
-        val timer = container.sleepTimer.state.value
-        val context = s.currentContext
-        return WearState(
-            songId = song?.id,
-            title = song?.title,
-            artist = song?.artistLine,
-            isPlaying = s.isPlaying || (s.playWhenReady && s.isBuffering),
-            shuffle = s.shuffle,
-            repeat = s.repeatMode,
-            favorite = song?.let { container.favorites.overrides.value[it.id] ?: it.isFavorite } ?: false,
-            contextKind = when (context?.type) {
-                ContextType.PLAYLIST -> WearKind.PLAYLIST
-                ContextType.ALBUM -> WearKind.ALBUM
-                ContextType.ARTIST -> WearKind.ARTIST
-                ContextType.SONG -> WearKind.SONG
-                else -> null
-            },
-            contextId = context?.id,
-            contextTitle = context?.title,
-            sleepMinutesLeft = timer?.minutesLeft(),
-            sleepEndOfSong = timer?.endOfSong == true,
-            artKey = song?.artwork?.let { "${it.itemId}:${it.tag}" },
-            positionMs = if (song != null) container.player.currentPositionNow().coerceAtLeast(0) else 0,
-            durationMs = s.durationMs.takeIf { it > 0 } ?: song?.durationMs ?: 0,
-            volume = audio().let { a ->
-                val max = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                a.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
-            },
-        )
-    }
+    private suspend fun state(): WearState = WearStates.build(this, container)
 
     private fun audio(): AudioManager = getSystemService(AudioManager::class.java)
 
-    /** The cover of what is playing, small (the watch shows it dimmed); empty without one. */
+    /** The cover of what is playing (or of the last song), small and still; empty without one. */
     private suspend fun art(): ByteArray {
-        val ref = container.player.state.value.current?.artwork ?: return ByteArray(0)
-        return jpeg(JellyfinUrls.image(ref.itemId, ref.tag, ART_SIZE, ref.type), ART_SIZE)
+        val ref = WearStates.currentArt(container) ?: return ByteArray(0)
+        return WearStates.stillJpeg(this, container, ref, null, ART_SIZE)
     }
 
     /**
      * The cover of a playlist (the one chosen on the phone, if any), album, artist or song, as
-     * the phone shows it; empty when it has none (the watch keeps its coloured tile).
+     * the phone shows it, always still; empty when it has none (the watch keeps its coloured tile).
      */
     private suspend fun cover(request: WearCoverRequest): ByteArray {
         val size = request.size.coerceIn(48, 240)
         val local = if (request.kind == WearKind.PLAYLIST) container.settings.current.localPlaylistCovers[request.id] else null
-        val data: Any = local?.let { java.io.File(it) }?.takeIf { it.exists() }
-            ?: JellyfinUrls.image(request.id, null, size)
-        return jpeg(data, size)
-    }
-
-    private suspend fun jpeg(data: Any, size: Int): ByteArray {
-        val request = ImageRequest.Builder(this)
-            .data(data)
-            .size(size)
-            .allowHardware(false)
-            .build()
-        val bitmap = (container.imageLoader.execute(request) as? SuccessResult)?.drawable
-            ?.let { (it as? BitmapDrawable)?.bitmap } ?: return ByteArray(0)
-        return withContext(Dispatchers.Default) {
-            ByteArrayOutputStream().use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
-                out.toByteArray()
-            }
-        }
+        val file = local?.let { java.io.File(it) }?.takeIf { it.exists() }
+        return WearStates.stillJpeg(this, container, if (file == null) ArtworkRef(request.id, null) else null, file, size)
     }
 
     private fun <T> decode(bytes: ByteArray, serializer: kotlinx.serialization.KSerializer<T>): T =
@@ -266,5 +243,8 @@ class WearBridgeService : WearableListenerService() {
         private const val ANSWER_WITHIN_MS = 12_000L
         private const val ART_SIZE = 320
         private const val KEEP_SONGS_MS = 60_000L
+        private const val RESUME_WAIT_MS = 6_000L
+        private const val SERVER_WAIT_MS = 4_000L
+        private const val START_WAIT_MS = 5_000L
     }
 }
