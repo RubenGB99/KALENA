@@ -31,7 +31,7 @@ versión y lo que cambia, sin detalles técnicos.
     en el centro, y por los lados se funde con una copia desenfocada de la misma foto. Ocupa un
     poco menos que la franja y va arriba, así la cara queda por encima del logo y los botones, que
     siguen centrados como en el móvil (Rubén los quiere en el centro). El recuadro de la última
-    canción no se estira a todo lo ancho.
+    canción va de lado a lado, con el mismo margen a izquierda y derecha.
   - El play es como el de Apple: blanco, 72, con el triángulo negro (antes del color del logo); los
     de los lados, algo más pequeños (48) y un poco más separados.
   - Debajo, un recuadro como el de su «último lanzamiento»: la **última canción añadida** de ese

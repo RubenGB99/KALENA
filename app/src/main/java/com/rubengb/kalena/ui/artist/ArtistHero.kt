@@ -411,9 +411,8 @@ fun LatestSongCard(song: com.rubengb.kalena.domain.model.Song, added: String?, o
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
     Row(
         Modifier
+            // The same margin on both sides, across the whole screen (tablet too, Rubén 13-oct).
             .padding(horizontal = 20.dp, vertical = 4.dp)
-            // Tablet: no wider than a phone's, not stretched across the screen.
-            .widthIn(max = 520.dp)
             .fillMaxWidth()
             .clip(shape)
             .background(Color.White.copy(alpha = 0.08f))
