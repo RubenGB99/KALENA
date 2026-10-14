@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.29.0 — Subir un archivo .lrc con la letra (lo pedido por Rubén)
+- En el menú de cada canción, junto a «Editar letra» (solo para quien puede gestionar letras en
+  Jellyfin; no en Coche), está **«Subir archivo de letra (.lrc)»**: eliges el archivo en el móvil
+  (.lrc con tiempos por línea o por palabra, o un texto sin tiempos) y se guarda en Jellyfin como la
+  letra de esa canción. Así no se pierde y la ven todos los dispositivos. Queda marcada como editada,
+  para que las letras de internet nunca la cambien. Si el archivo no tiene letra o Jellyfin no deja
+  guardarla, Kalena lo dice.
+
 ### 2.28.1 — Portada vertical: la parte de abajo como Apple Music
 - Comparando los vídeos de Rubén (Superestrella, Al golpito y Blinding Lights en Apple Music):
   debajo de la portada vertical, Apple continúa cada parte de su borde de abajo muy difuminada (en Al

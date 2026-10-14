@@ -39,6 +39,17 @@ object LrcParser {
         return Lyrics(sorted, sync, source)
     }
 
+    /**
+     * A lyrics file the person picked on their device (Rubén, 14-oct): an .lrc with times (by line
+     * or by word), or else plain text, one line per line. Null if it has no lyrics at all.
+     */
+    fun fromFile(text: String): Lyrics? {
+        val clean = text.removePrefix("\uFEFF")
+        return parse(clean, FILE_SOURCE) ?: plain(clean.trim(), FILE_SOURCE)
+    }
+
+    const val FILE_SOURCE = "Archivo"
+
     fun plain(text: String, source: String): Lyrics? {
         val lines = text.lines().map { LyricLine(it.trim(), null, emptyList()) }
         if (lines.all { it.text.isBlank() }) return null
