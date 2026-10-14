@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "novedad",
-          "text": "«Subir archivo de letra (.lrc)» en el menú de cada canción (junto a «Editar letra», para quien puede gestionar letras en Jellyfin): eliges un archivo .lrc (con tiempos por línea o por palabra) o de texto del móvil y se guarda en Jellyfin como la letra de la canción, así no se pierde y la ven todos los dispositivos; queda marcada como editada, para que las letras de internet nunca la sustituyan"
+          "text": "Dentro de «Editar letra», un botón para subir un archivo de letra (.lrc con tiempos por línea o por palabra, o texto) desde el móvil: se guarda en Jellyfin como la letra de la canción, así no se pierde y la ven todos los dispositivos; queda marcada como editada, para que las letras de internet nunca la sustituyan. También sirve para canciones que aún no tienen letra"
         }
       ]
     },

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.UploadFile
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
@@ -103,27 +102,6 @@ fun SongActionsSheet(
     val canEdit = profile?.isAdministrator == true && notInCar
     // «Editar letra» for users who may manage lyrics in Jellyfin.
     val canEditLyrics = profile?.canManageLyrics == true && notInCar
-
-    // «Subir archivo de letra»: an .lrc (or plain text) from the device, saved in Jellyfin.
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val pickLyrics = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        val bytes = input.readNBytesCompat(MAX_LYRICS_FILE_BYTES + 1)
-                        if (bytes.size > MAX_LYRICS_FILE_BYTES) null else String(bytes, Charsets.UTF_8)
-                    }
-                }.getOrNull()
-            }
-            val problem = if (text == null) "No se ha podido leer el archivo (¿es una letra .lrc?)." else container.lyrics.saveFile(song, text)
-            messenger.show(problem ?: "Letra guardada en Jellyfin")
-            onDismiss()
-        }
-    }
 
     if (showPlaylistPicker) {
         AddToPlaylistSheet(songIds = listOf(song.id), onDismiss = { showPlaylistPicker = false; onDismiss() })
@@ -235,10 +213,6 @@ fun SongActionsSheet(
             }
             if (canEditLyrics) {
                 SheetAction(Icons.Rounded.FormatQuote, "Editar letra") { showLyricsEditor = true }
-                SheetAction(Icons.Rounded.UploadFile, "Subir archivo de letra (.lrc)") {
-                    // Any type: Android rarely knows .lrc files by their type.
-                    pickLyrics.launch(arrayOf("*/*"))
-                }
             }
             SheetAction(Icons.Rounded.Info, "Ver canción e información técnica") {
                 onDismiss()
@@ -397,19 +371,4 @@ fun ConfirmDialog(title: String, message: String, confirmLabel: String, onConfir
         confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirmLabel, color = Sonora.colors.danger) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
-}
-
-/** A lyrics file larger than this is not a lyrics file. */
-private const val MAX_LYRICS_FILE_BYTES = 512 * 1024
-
-/** Up to [limit] bytes of this stream (InputStream.readNBytes needs Android 13). */
-private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
-    val out = java.io.ByteArrayOutputStream()
-    val buffer = ByteArray(8 * 1024)
-    while (out.size() < limit) {
-        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
-        if (n < 0) break
-        out.write(buffer, 0, n)
-    }
-    return out.toByteArray()
 }
