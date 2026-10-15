@@ -82,7 +82,8 @@ class CollaborationSplitter(
                     )
                     val whitelist = libraries.flatMap { it.options.strings("DelimiterWhitelist").orEmpty() }.distinct()
                     val found = LinkedHashMap<String, Candidate>()
-                    for (library in libraries) {
+                    val visible = visibleLibraries(userId)
+                    for (library in libraries.filter { it.id.plain() in visible }) {
                         // The names on the songs themselves too: a joined name may have no card.
                         val onSongs = songsOf(userId, library.id).flatMap { it.names() }.distinct().map { "$SONG_ONLY$it" to it }
                         (artistsOf(userId, library.id) + onSongs).forEach { (id, name) ->
@@ -156,7 +157,8 @@ class CollaborationSplitter(
             // And every song of the music libraries with a name that will be cut, whatever card it
             // leads to (Rubén, 15-oct: seven songs were left joined, their names on no card found).
             val cutNames = split.map { it.name.lowercase() }.toSet()
-            for (library in musicLibraries()) {
+            val visible = visibleLibraries(userId)
+            for (library in musicLibraries().filter { it.id.plain() in visible }) {
                 songsOf(userId, library.id).forEach { song ->
                     if (song.names().any { it.lowercase() in cutNames || Collaborations.split(it, ready.delimiters, whitelist).size > 1 }) {
                         songs += song.id
@@ -243,6 +245,16 @@ class CollaborationSplitter(
             val options = folder["LibraryOptions"] as? JsonObject
             if (type.equals("music", ignoreCase = true) && id != null && options != null) Library(id, options) else null
         }
+
+    /**
+     * The libraries this person can open (ids without dashes). Asking for another library's songs
+     * answers «401» and Kalena would take it as the session gone (Rubén, 15-oct: one of his three
+     * music libraries is not his user's; pressing «Separar colaboraciones» signed him out).
+     */
+    private suspend fun visibleLibraries(userId: String): Set<String> =
+        api.userViews(userId).items.map { it.id.plain() }.toSet()
+
+    private fun String.plain(): String = replace("-", "").lowercase()
 
     /** Every song of the library [libraryId] (with its artists' names). */
     private suspend fun songsOf(userId: String, libraryId: String): List<com.rubengb.kalena.data.jellyfin.dto.BaseItemDto> {

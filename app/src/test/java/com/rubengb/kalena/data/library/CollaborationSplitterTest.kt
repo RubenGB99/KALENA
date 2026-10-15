@@ -54,9 +54,13 @@ class CollaborationSplitterTest {
                     path.startsWith("/Library/VirtualFolders/LibraryOptions") -> MockResponse().setResponseCode(204)
                     path.startsWith("/Library/VirtualFolders") -> MockResponse().setBody(
                         """[{"Name":"Películas","CollectionType":"movies","ItemId":"mov","LibraryOptions":{"Enabled":true}},
+                           {"Name":"Otra","CollectionType":"music","ItemId":"other","LibraryOptions":{"Enabled":true,"PathInfos":[]}},
                            {"Name":"Música","CollectionType":"music","ItemId":"lib","LibraryOptions":{"Enabled":true,"PathInfos":[{"Path":"/music"}],
                             "UseCustomTagDelimiters":false,"CustomTagDelimiters":["/","|",";","\\"],"DelimiterWhitelist":[],"SaveLyricsWithMedia":true}}]""",
                     )
+                    // The person sees the music library «lib» (and the movies), not «other».
+                    path.startsWith("/UserViews") -> MockResponse().setBody("""{"Items":[{"Id":"lib"},{"Id":"mov"}],"TotalRecordCount":2,"StartIndex":0}""")
+                    path.contains("other") -> MockResponse().setResponseCode(401)
                     path.startsWith("/Artists") -> MockResponse().setBody(
                         """{"Items":[{"Id":"a1","Name":"KAROL G, Judeline, rusowsky","Type":"MusicArtist"},{"Id":"a2","Name":"Tyler, The Creator","Type":"MusicArtist"},
                            {"Id":"a3","Name":"Aitana","Type":"MusicArtist"}],"TotalRecordCount":3,"StartIndex":0}""",
@@ -111,7 +115,9 @@ class CollaborationSplitterTest {
         assertTrue(done)
 
         // The music library's options, all of them kept, with the separation on.
-        val saved = requests.single { it.path!!.startsWith("/Library/VirtualFolders/LibraryOptions") }
+        // A library this person cannot open is never asked for (it would sign them out).
+        assertTrue(requests.none { it.path!!.contains("parentId=other") })
+        val saved = requests.first { it.path!!.startsWith("/Library/VirtualFolders/LibraryOptions") && it.body.clone().readUtf8().contains("\"lib\"") }
         val body = Json.parseToJsonElement(saved.body.readUtf8()).jsonObject
         assertEquals("lib", body["Id"]!!.jsonPrimitive.content)
         val options = body["LibraryOptions"] as JsonObject
