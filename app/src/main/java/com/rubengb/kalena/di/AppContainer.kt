@@ -199,6 +199,12 @@ class AppContainer(private val app: Application) {
             appScope.launch { library.invalidate() }
         }
     }
+    /** «Separar colaboraciones»: one artist per name in Jellyfin (Ajustes, administrators). */
+    val collaborations by lazy {
+        com.rubengb.kalena.data.library.CollaborationSplitter(api, { sessionManager.activeSession()?.userId }, appScope) {
+            appScope.launch { library.invalidate() }
+        }
+    }
     /** Same identified-songs history on all the user's devices (through their Jellyfin account). */
     /** The order of the playlists, shared between the user's devices through Jellyfin. */
     val playlistOrder by lazy {

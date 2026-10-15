@@ -333,7 +333,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
 }
 
 /**
- * «Estilo del reproductor» (Jorge's note of 14-oct): «Modo soso» (Galaxia) or «Kalena inmersivo», each with a miniature of
+ * «Estilo del reproductor» (Jorge's note of 14-oct): «Kalena Galaxy» or «Kalena inmersivo», each with a miniature of
  * how it looks. Changes at once (the open player fades to it); one setting for Móvil and Tablet.
  */
 @Composable

@@ -1,0 +1,32 @@
+name: Diagnóstico de un artista (solo lectura)
+
+# Hace contra el Jellyfin real las mismas consultas que la página de artista de Kalena y escribe
+# solo pasos, recuentos y códigos de error (ni títulos ni nombres).
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ccr-54c251dd-vq3bpw ]
+    paths: [ app/src/test/java/com/rubengb/kalena/live/**, .github/workflows/diag-artista.yml ]
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Página de artista contra el Jellyfin real
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+          DIAG_OUT: ${{ runner.temp }}/diag-artista.md
+        run: |
+          ./gradlew -q :app:testDebugUnitTest --tests "com.rubengb.kalena.live.LiveArtistDiagTest" > /dev/null 2>&1 || echo "Gradle terminó con error" >> "$GITHUB_STEP_SUMMARY"
+          cat "$DIAG_OUT" | tee -a "$GITHUB_STEP_SUMMARY" || echo "Sin resultado"

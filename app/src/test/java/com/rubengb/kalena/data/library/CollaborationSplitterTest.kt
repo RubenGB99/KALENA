@@ -1,0 +1,116 @@
+package com.rubengb.kalena.data.library
+
+import com.rubengb.kalena.data.jellyfin.JellyfinApi
+import com.rubengb.kalena.data.jellyfin.JellyfinJson
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.Collections
+
+/** «Separar colaboraciones» against a fake Jellyfin (routes and shapes from the Jellyfin sources). */
+class CollaborationSplitterTest {
+    private lateinit var server: MockWebServer
+    private lateinit var api: JellyfinApi
+    private val requests = Collections.synchronizedList(mutableListOf<RecordedRequest>())
+    @Volatile private var refreshed = false
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                requests += request
+                val path = request.path!!
+                return when {
+                    path.startsWith("/Library/VirtualFolders/LibraryOptions") -> MockResponse().setResponseCode(204)
+                    path.startsWith("/Library/VirtualFolders") -> MockResponse().setBody(
+                        """[{"Name":"Películas","CollectionType":"movies","ItemId":"mov","LibraryOptions":{"Enabled":true}},
+                           {"Name":"Música","CollectionType":"music","ItemId":"lib","LibraryOptions":{"Enabled":true,"PathInfos":[{"Path":"/music"}],
+                            "UseCustomTagDelimiters":false,"CustomTagDelimiters":["/","|",";","\\"],"DelimiterWhitelist":[],"SaveLyricsWithMedia":true}}]""",
+                    )
+                    path.startsWith("/Artists") -> MockResponse().setBody(
+                        """{"Items":[{"Id":"a1","Name":"KAROL G, Judeline, rusowsky","Type":"MusicArtist"},{"Id":"a2","Name":"Tyler, The Creator","Type":"MusicArtist"},
+                           {"Id":"a3","Name":"Aitana","Type":"MusicArtist"}],"TotalRecordCount":3,"StartIndex":0}""",
+                    )
+                    path.startsWith("/Items/") && path.contains("/Refresh") -> { refreshed = true; MockResponse().setResponseCode(204) }
+                    path.startsWith("/Library/Refresh") -> MockResponse().setResponseCode(204)
+                    path.startsWith("/Items?") && path.contains("limit=0") ->
+                        MockResponse().setBody("""{"Items":[],"TotalRecordCount":${if (refreshed) 0 else 2},"StartIndex":0}""")
+                    path.startsWith("/Items?") && path.contains("artistIds=a1") -> MockResponse().setBody(
+                        """{"Items":[{"Id":"s1","Name":"BbY WOW","Type":"Audio","AlbumId":"al1"},{"Id":"s2","Name":"Otra","Type":"Audio","AlbumId":"al1"}],"TotalRecordCount":2,"StartIndex":0}""",
+                    )
+                    path.startsWith("/Items?") -> MockResponse().setBody("""{"Items":[],"TotalRecordCount":0,"StartIndex":0}""")
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+        }
+        server.start()
+        api = Retrofit.Builder()
+            .baseUrl(server.url("/"))
+            .client(OkHttpClient())
+            .addConverterFactory(JellyfinJson.instance.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(JellyfinApi::class.java)
+    }
+
+    @After
+    fun tearDown() = server.shutdown()
+
+    @Test
+    fun findsTheJoinedArtistsAndSplitsThemInJellyfin() = runBlocking {
+        var done = false
+        val splitter = CollaborationSplitter(api, { "user" }, CoroutineScope(SupervisorJob() + Dispatchers.IO), pollMs = 10) { done = true }
+        splitter.read()
+        val ready = withTimeout(10_000) { splitter.state.first { it is CollaborationSplitter.State.Ready } } as CollaborationSplitter.State.Ready
+        // Only names with a delimiter; the well-known one offered whole.
+        assertEquals(listOf("KAROL G, Judeline, rusowsky" to false, "Tyler, The Creator" to true), ready.candidates.map { it.name to it.whole })
+        assertEquals(listOf("/", "|", ";", "\\", ","), ready.delimiters)
+
+        splitter.start(ready, setOf("Tyler, The Creator"))
+        val end = withTimeout(10_000) { splitter.state.first { it is CollaborationSplitter.State.Done || it is CollaborationSplitter.State.Failed } }
+        assertEquals(CollaborationSplitter.State.Done(artists = 1, songs = 2), end)
+        assertTrue(done)
+
+        // The music library's options, all of them kept, with the separation on.
+        val saved = requests.single { it.path!!.startsWith("/Library/VirtualFolders/LibraryOptions") }
+        val body = Json.parseToJsonElement(saved.body.readUtf8()).jsonObject
+        assertEquals("lib", body["Id"]!!.jsonPrimitive.content)
+        val options = body["LibraryOptions"] as JsonObject
+        assertTrue(options["UseCustomTagDelimiters"]!!.jsonPrimitive.boolean)
+        assertEquals(listOf("/", "|", ";", "\\", ","), options["CustomTagDelimiters"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("Tyler, The Creator"), options["DelimiterWhitelist"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertTrue(options["SaveLyricsWithMedia"]!!.jsonPrimitive.boolean)
+        assertEquals("/music", options["PathInfos"]!!.jsonArray.first().jsonObject["Path"]!!.jsonPrimitive.content)
+
+        // Songs read again from their files (all their data), then their album; then a scan.
+        val refreshes = requests.filter { it.path!!.contains("/Refresh?") }.map { it.path!! }
+        assertEquals(3, refreshes.size)
+        assertTrue(refreshes.filter { it.startsWith("/Items/s") }.all { it.contains("metadataRefreshMode=FullRefresh") && it.contains("replaceAllMetadata=true") && it.contains("replaceAllImages=false") })
+        assertTrue(refreshes.single { it.startsWith("/Items/al1") }.contains("replaceAllMetadata=false"))
+        assertTrue(requests.any { it.method == "POST" && it.path == "/Library/Refresh" })
+        // The whole one's songs are not touched.
+        assertTrue(requests.none { it.path!!.contains("artistIds=a2") })
+    }
+}
