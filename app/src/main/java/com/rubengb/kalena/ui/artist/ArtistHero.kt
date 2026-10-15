@@ -88,8 +88,8 @@ fun ArtistHero(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
-    val apple = if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide
-    val ref = if (wide) artist.backdrop ?: artist.artwork else artist.artwork ?: artist.backdrop
+    val apple = heroApplePicture(look, wide)
+    val ref = heroJellyfinPicture(artist, wide)
     // Width / height of the picture; until it loads, what its kind usually is.
     val expected = if ((apple != null && apple == look?.wide) || (apple == null && ref == artist.backdrop)) WIDE_PICTURE else 1f
     var shape by remember(apple, ref) { mutableStateOf(expected) }
@@ -158,6 +158,14 @@ fun ArtistHero(
         }
     }
 }
+
+/** Apple Music's picture shown in the header ([wide]: Tablet), or null. */
+fun heroApplePicture(look: ArtistLook?, wide: Boolean): com.rubengb.kalena.data.artwork.AppleArt? =
+    if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide
+
+/** Jellyfin's picture shown in the header when Apple Music has none ([wide]: Tablet). */
+fun heroJellyfinPicture(artist: Artist, wide: Boolean): com.rubengb.kalena.domain.model.ArtworkRef? =
+    if (wide) artist.backdrop ?: artist.artwork else artist.artwork ?: artist.backdrop
 
 /**
  * The artist's picture in the header, always the real photo, whole, with nothing invented under it
@@ -384,15 +392,9 @@ fun HeroPlayButton(color: Color = Color.White, onClick: () -> Unit) {
 }
 
 /**
- * The page's colour from Apple Music's colour for the artist or album ([hex], `rrggbb`), kept
- * dark so white text reads on it (Kalena is dark): same hue, softened, at a deep brightness.
+ * [color] (the picture's own, see [com.rubengb.kalena.ui.theme.ArtworkColors.tone]) as a page
+ * colour, kept dark so white text reads on it (Kalena is dark): same hue, softened, deep.
  */
-fun pageTone(hex: String?, fallback: Color): Color {
-    val rgb = hex?.toLongOrNull(16) ?: return pageTone(fallback)
-    return pageTone(Color((0xFF000000 or rgb).toInt()))
-}
-
-/** [color] as a page colour: same hue, softened, dark enough for white text. */
 fun pageTone(color: Color): Color {
     val r = color.red
     val g = color.green

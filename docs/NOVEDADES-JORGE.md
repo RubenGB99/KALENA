@@ -36,6 +36,11 @@ versión y lo que cambia, sin detalles técnicos.
   cabecera tome la forma de la foto (cuadrada casi siempre) volvió a subir hasta la barbilla. Ahora
   el logo va abajo del todo de la foto, donde ya se funde con la página, y aleatorio, play y el
   corazón van justo debajo de la foto. La tablet no cambia.
+- Páginas de álbum y de artista: el color de fondo sale ahora de la propia portada o foto que se ve
+  arriba, en vez del color que daba Apple Music (a veces un gris o un marrón que no tenía que ver).
+  Se coge el color que más se ve y que de verdad tiene color: un rojo que llena un tercio de la
+  portada gana a un fondo gris; una foto en blanco y negro sigue dando un fondo gris. Se oscurece
+  igual que antes para que el texto blanco se lea. En móvil y tablet.
 
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia

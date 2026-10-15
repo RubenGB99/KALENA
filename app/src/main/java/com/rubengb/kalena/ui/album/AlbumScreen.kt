@@ -131,16 +131,12 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val album = detail.album
-            val ownColors = rememberArtworkColors(album.artwork)
+            // The cover as it shows standing still (its «Miniatura» if it has one).
+            val ownColors = rememberArtworkColors(album.artwork?.still())
             // As Apple Music shows it (2.17.0): the cover fades into the album's colour, the page too.
+            // That colour comes from the cover itself (Rubén, 15-oct), not from Apple Music's.
             val settings by container.settings.settings.collectAsStateWithLifecycle()
-            var look by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumLook?>(null) }
-            if (settings.appleLooks) {
-                androidx.compose.runtime.LaunchedEffect(album.id) {
-                    look = container.appleLooks.album(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)
-                }
-            }
-            val page = com.rubengb.kalena.ui.artist.pageTone(look?.cover?.bgColor, ownColors.dominant)
+            val page = com.rubengb.kalena.ui.artist.pageTone(ownColors.tone)
             val colors = if (settings.appleLooks) ownColors.copy(dominant = page, dark = page) else ownColors
             val albumFavorite = rememberIsFavorite(album.id, album.isFavorite)
             val context = PlaybackContext(ContextType.ALBUM, album.id, album.title)

@@ -43,6 +43,10 @@
         {
           "type": "arreglo",
           "text": "Página del artista (Móvil): el logo ya no tapa la cara. Con fotos cuadradas había subido hasta la barbilla; ahora va abajo del todo de la foto, donde ya se funde con la página, y aleatorio, play y el corazón van justo debajo de la foto"
+        },
+        {
+          "type": "cambio",
+          "text": "Páginas de álbum y de artista: el color de fondo sale ahora de la propia portada o foto que se ve arriba (el color con más presencia y que de verdad tiene color, no un gris de fondo), en vez del color que daba Apple Music, que a veces no tenía nada que ver"
         }
       ]
     },

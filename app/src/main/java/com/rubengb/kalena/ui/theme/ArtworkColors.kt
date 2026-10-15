@@ -24,12 +24,17 @@ import com.rubengb.kalena.domain.model.ArtworkRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Colours derived from a cover, used for backgrounds and accents behind that cover. */
+/**
+ * Colours derived from a cover, used for backgrounds and accents behind that cover. [tone] is the
+ * picture's own colour for a page behind it (album and artist pages): the one that best stands
+ * for the picture, plentiful and with colour, not a grey that happens to cover more of it.
+ */
 @Immutable
 data class ArtworkColors(
     val dominant: Color,
     val vibrant: Color,
     val dark: Color,
+    val tone: Color = dominant,
 ) {
     companion object {
         val Default = ArtworkColors(Color(0xFF2A1B3D), Color(0xFFFF4F7B), Color(0xFF0B0B10))
@@ -88,7 +93,8 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
     val dominant by animateColorAsState(target.dominant, tween(600), label = "dominant")
     val vibrant by animateColorAsState(target.vibrant, tween(600), label = "vibrant")
     val dark by animateColorAsState(target.dark, tween(600), label = "dark")
-    return ArtworkColors(dominant, vibrant, dark)
+    val tone by animateColorAsState(target.tone, tween(600), label = "tone")
+    return ArtworkColors(dominant, vibrant, dark, tone)
 }
 
 private fun extract(bitmap: Bitmap): ArtworkColors {
@@ -100,8 +106,25 @@ private fun extract(bitmap: Bitmap): ArtworkColors {
     val darkBase = (palette.darkVibrantSwatch ?: palette.darkMutedSwatch)?.rgb?.let { Color(it) } ?: dominant
     // Keep the background dark enough for white text (WCAG contrast).
     val dark = darken(darkBase, targetLuminance = 0.06f)
-    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark)
+    val tone = pickTone(palette.swatches.map { it.rgb to it.population })?.let { Color(it) } ?: dominant
+    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone)
 }
+
+/**
+ * The colour that stands for a picture ([swatches]: ARGB and how many pixels have it): how much
+ * of it there is, weighed up by how much colour it has, so a red that fills a third of a cover
+ * wins over a grey background that fills half, while a picture that is truly grey stays grey.
+ */
+internal fun pickTone(swatches: List<Pair<Int, Int>>): Int? =
+    swatches.maxByOrNull { (rgb, population) ->
+        val r = (rgb shr 16 and 0xFF) / 255f
+        val g = (rgb shr 8 and 0xFF) / 255f
+        val b = (rgb and 0xFF) / 255f
+        population * (TONE_BASE + maxOf(r, g, b) - minOf(r, g, b))
+    }?.first
+
+/** How much a colourless swatch still counts in [pickTone] (a colourful one adds up to 1 more). */
+private const val TONE_BASE = 0.15f
 
 private fun darken(color: Color, targetLuminance: Float): Color {
     var c = color
