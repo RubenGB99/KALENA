@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.29.1",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "«Tipografía de las letras»: los archivos .otf ya se pueden elegir (Android les da el tipo de una plantilla de OpenOffice y salían en gris en el selector); Kalena reconoce la fuente por el propio archivo, también si llega sin extensión"
+        }
+      ]
+    },
+    {
       "version": "2.29.0",
       "date": "2026-10-14",
       "changes": [

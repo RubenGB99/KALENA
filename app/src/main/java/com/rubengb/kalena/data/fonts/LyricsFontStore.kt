@@ -36,9 +36,11 @@ class LyricsFontStore(context: Context) {
 
     /** Uses the file at [uri] as the font of [slot]; false when it is not a usable .ttf/.otf. */
     suspend fun import(slot: LyricsFontSlot, uri: Uri): Boolean = withContext(Dispatchers.IO) {
-        val name = displayName(uri) ?: "fuente.ttf"
-        val ext = name.substringAfterLast('.', "").lowercase()
-        if (ext !in EXTENSIONS) return@withContext false
+        val name = displayName(uri) ?: "fuente"
+        // By its name, or else by its first bytes (some file apps give the name without extension).
+        val ext = name.substringAfterLast('.', "").lowercase().takeIf { it in EXTENSIONS }
+            ?: runCatching { appContext.contentResolver.openInputStream(uri)?.use { fontKind(it.readNBytesUpTo(4)) } }.getOrNull()
+            ?: return@withContext false
         dir.mkdirs()
         val incoming = File(dir, "${slot.key}.incoming")
         try {
@@ -102,8 +104,31 @@ class LyricsFontStore(context: Context) {
         null
     } ?: uri.lastPathSegment?.substringAfterLast('/')
 
-    private companion object {
+    private fun InputStream.readNBytesUpTo(n: Int): ByteArray {
+        val out = ByteArray(n)
+        var read = 0
+        while (read < n) {
+            val r = read(out, read, n - read)
+            if (r < 0) break
+            read += r
+        }
+        return out.copyOf(read)
+    }
+
+    internal companion object {
         val EXTENSIONS = setOf("ttf", "otf")
+
+        /** "otf" or "ttf" from a font file's first four bytes, or null if it is not one. */
+        fun fontKind(head: ByteArray): String? {
+            if (head.size < 4) return null
+            val tag = String(head, 0, 4, Charsets.ISO_8859_1)
+            return when {
+                tag == "OTTO" -> "otf"
+                tag == "true" || tag == "ttcf" -> "ttf"
+                head[0] == 0.toByte() && head[1] == 1.toByte() && head[2] == 0.toByte() && head[3] == 0.toByte() -> "ttf"
+                else -> null
+            }
+        }
         /** A font file is a few MB at most; anything bigger is not one. */
         const val MAX_BYTES = 30L * 1024 * 1024
     }

@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.29.1 — Las fuentes .otf para las letras
+- En «Tipografía de las letras», los archivos .otf salían en gris y no se podían elegir: Android les
+  da el tipo de una plantilla de OpenOffice, no de fuente. Ahora el selector deja elegir cualquier
+  archivo y Kalena comprueba que sea una fuente .ttf u .otf por su contenido (también si llega sin
+  extensión). Si no lo es, lo dice.
+
 ### 2.29.0 — Subir un archivo .lrc con la letra (lo pedido por Rubén)
 - Dentro de **«Editar letra»** (no en el menú de la canción, para no llenarlo de opciones), arriba
   junto a «Guardar», hay un botón para **subir un archivo de letra**: eliges en el móvil un .lrc (con
