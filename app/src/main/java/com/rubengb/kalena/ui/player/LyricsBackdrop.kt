@@ -36,16 +36,23 @@ import com.rubengb.kalena.ui.theme.ArtworkColors
  * flow. With «Reducir movimiento» it stays still.
  */
 @Composable
-fun LyricsBackdrop(ref: ArtworkRef?, colors: ArtworkColors, motion: Boolean, modifier: Modifier = Modifier) {
+fun LyricsBackdrop(
+    ref: ArtworkRef?,
+    colors: ArtworkColors,
+    motion: Boolean,
+    modifier: Modifier = Modifier,
+    /** How much faster than the lyrics' own pace the colours flow (Sonando with a still cover: [PLAYER_SPEED]). */
+    speed: Float = 1f,
+) {
     val context = LocalContext.current
     val data: Any? = com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { java.io.File(it) }
         ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, 96, it.type) }
     // Livelier colours: the blur mixes them and they would go grey.
     val vivid = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(SATURATION) }) }
     val turn = rememberInfiniteTransition(label = "lyricsBackdrop")
-    val spinA = if (motion) turn.animateFloat(0f, 360f, infiniteRepeatable(tween(SPIN_A_MS, easing = LinearEasing)), label = "a").value else 20f
-    val spinB = if (motion) turn.animateFloat(360f, 0f, infiniteRepeatable(tween(SPIN_B_MS, easing = LinearEasing)), label = "b").value else 200f
-    val drift = if (motion) turn.animateFloat(-1f, 1f, infiniteRepeatable(tween(DRIFT_MS), RepeatMode.Reverse), label = "drift").value else 0f
+    val spinA = if (motion) turn.animateFloat(0f, 360f, infiniteRepeatable(tween((SPIN_A_MS / speed).toInt(), easing = LinearEasing)), label = "a").value else 20f
+    val spinB = if (motion) turn.animateFloat(360f, 0f, infiniteRepeatable(tween((SPIN_B_MS / speed).toInt(), easing = LinearEasing)), label = "b").value else 200f
+    val drift = if (motion) turn.animateFloat(-1f, 1f, infiniteRepeatable(tween((DRIFT_MS / speed).toInt()), RepeatMode.Reverse), label = "drift").value else 0f
     val blurred = if (Build.VERSION.SDK_INT >= 31) Modifier.blur(BLUR, BlurredEdgeTreatment.Rectangle) else Modifier
     Box(modifier.fillMaxSize().background(colors.dominant)) {
         if (data != null) {
@@ -92,3 +99,10 @@ private const val DIM = 0.32f
 private const val SPIN_A_MS = 90_000
 private const val SPIN_B_MS = 120_000
 private const val DRIFT_MS = 23_000
+
+/**
+ * Behind a still cover in Sonando the colours flow this much faster than behind the lyrics: in
+ * Rubén's recording of Apple Music (15-oct, «Colors») each part of the screen changes colour in a
+ * few seconds (green, blue, purple in about 15 s).
+ */
+const val PLAYER_SPEED = 2.5f

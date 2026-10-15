@@ -226,6 +226,16 @@ class LyricsRepository(
         }
     }
 
+    /**
+     * «Subir archivo de letra» (Rubén, 14-oct): the lyrics in [text] (an .lrc or plain text file
+     * from the device) saved in Jellyfin as [song]'s lyrics, marked as edited so the internet never
+     * replaces them. Null when saved; otherwise what went wrong, in words for the person.
+     */
+    suspend fun saveFile(song: Song, text: String): String? {
+        val lyrics = LrcParser.fromFile(text) ?: return "El archivo no tiene ninguna letra."
+        return saveEdited(song, lyrics)
+    }
+
     /** Goes up by one when lyrics change by hand (chosen or edited): the screens showing them load them again. */
     val revision: kotlinx.coroutines.flow.StateFlow<Int> get() = _revision
     private val _revision = kotlinx.coroutines.flow.MutableStateFlow(0)

@@ -107,7 +107,10 @@ fun LyricsFontSetting(enabled: Boolean) {
                     Row {
                         TextButton(onClick = {
                             choosing = slot
-                            picker.launch(arrayOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream"))
+                            // Any type: Android gives .otf files the type of an OpenOffice formula
+                            // template, so a list of font types left them greyed out (Rubén, 15-oct).
+                            // Kalena checks the file itself.
+                            picker.launch(arrayOf("*/*"))
                         }) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                             Spacer(Modifier.width(6.dp))

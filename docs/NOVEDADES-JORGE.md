@@ -6,6 +6,50 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
+- En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia
+  portada muy difuminada con sus colores moviéndose despacio, como en Apple Music. Es el fondo de la
+  pantalla de la letra, pero con los colores fluyendo unas 2,5 veces más rápido: en el vídeo de Apple
+  Music de Rubén («Colors») cada zona cambia de color en pocos segundos. La portada se ve en su sitio como siempre. Con «Reducir
+  movimiento» el fondo se queda quieto. Solo con el fondo «Difuminado» (el de por defecto) y
+  «Fondos a partir de la portada» activados. Las portadas animadas siguen a pantalla completa.
+
+### 2.30.0 — Etiqueta de calidad y barra de progreso nuevas (lo pedido por Rubén)
+- **Etiqueta de calidad del reproductor:** en vez de «FLAC • 24-bit/96 kHz • Hi-Res» dorado con
+  borde, la de las imágenes de Rubén: una píldora fina, casi transparente por dentro y con el borde
+  más visible. A la izquierda un cuadradito: el **logo oficial de Hi-Res Audio** si el archivo es
+  Hi-Res, un **disco** para el resto sin pérdida (calidad CD) y el **formato en letras** (MP3, AAC…)
+  para los demás; después «24 Bit / 96 kHz», «16 Bit / 44.1 kHz» o «MP3». Dolby Atmos, su logo
+  oficial, ahora en blanco (en negro si el fondo detrás es claro), ya no dorado. Al tocarla se abren los detalles. Solo en el reproductor: la página del álbum
+  y la de la canción siguen con la etiqueta de antes.
+- **Barra de progreso «Clásica»** (la de siempre por defecto), como en su vídeo: fina, y al tocarla o
+  arrastrarla se hace gruesa; sin el punto; la parte reproducida en blanco con un brillo suave
+  alrededor; los tiempos se ponen en blanco mientras se arrastra. Los otros estilos de barra no cambian.
+
+### 2.29.1 — Las fuentes de las letras ya se pueden elegir
+- En «Tipografía de las letras», elegir cualquier fuente daba «Ese archivo no es una fuente que se
+  pueda usar»: al quitar la fuente anterior, Kalena borraba también la nueva que acababa de copiar.
+  Arreglado. Además, los .otf salían en gris en el selector (Android les da el tipo de una plantilla
+  de OpenOffice); ahora se puede elegir cualquier archivo y Kalena comprueba que sea una fuente .ttf u
+  .otf por su contenido, también si llega sin extensión.
+
+### 2.29.0 — Subir un archivo .lrc con la letra (lo pedido por Rubén)
+- Dentro de **«Editar letra»** (no en el menú de la canción, para no llenarlo de opciones), arriba
+  junto a «Guardar», hay un botón para **subir un archivo de letra**: eliges en el móvil un .lrc (con
+  tiempos por línea o por palabra) o un texto sin tiempos y se guarda en Jellyfin como la letra de
+  esa canción. Así no se pierde y la ven todos los dispositivos. Queda marcada como editada, para que
+  las letras de internet nunca la cambien. Sirve también para canciones que todavía no tienen letra.
+  Si el archivo no tiene letra o Jellyfin no deja guardarla, Kalena lo dice.
+
+### 2.28.1 — Portada vertical: la parte de abajo como Apple Music
+- Comparando los vídeos de Rubén (Superestrella, Al golpito y Blinding Lights en Apple Music):
+  debajo de la portada vertical, Apple continúa cada parte de su borde de abajo muy difuminada (en Al
+  golpito, azul a la izquierda y naranja a la derecha) y hacia el 80 % de la pantalla todo se funde en
+  un solo color, liso hasta abajo; y sigue la animación al momento (en Blinding Lights se enciende de
+  rojo con cada destello). Kalena ahora hace lo mismo con las verticales: recalcula unas 10 veces por
+  segundo sobre una copia diminuta, y solo oscurece el color si el texto blanco no se leyera bien.
+  Las cuadradas no cambian.
+
 ### 2.28.0 — Reloj 1.5.0 (tu nota del 13 de octubre por la noche)
 - **7. Canciones repetidas:** la causa era que, al abrir una lista, la primera tanda se pedía dos
   veces (al abrir y porque la lista vacía parecía estar ya «al final»). Ahora va una tanda cada

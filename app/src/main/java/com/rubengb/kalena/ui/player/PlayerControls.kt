@@ -151,13 +151,19 @@ fun SeekBar(
         // The badge stays in the middle of the bar, whatever the width of the times beside it
         // (centred between them, it moved a little every second); digits all of the same width.
         val timeStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
+        // While dragging the times light up, as the bar does (Rubén's video of 15-oct).
+        val timeColor by androidx.compose.animation.animateColorAsState(
+            color.copy(alpha = if (dragging) 1f else 0.7f),
+            com.rubengb.kalena.ui.theme.KalenaMotion.change(com.rubengb.kalena.ui.theme.KalenaMotion.SHORT),
+            label = "timeColor",
+        )
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(formatDuration(shownPosition), style = timeStyle, color = color.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.CenterStart))
+            Text(formatDuration(shownPosition), style = timeStyle, color = timeColor, modifier = Modifier.align(Alignment.CenterStart))
             Box(Modifier.padding(horizontal = 48.dp), contentAlignment = Alignment.Center) { center?.invoke() }
             Text(
                 "-" + formatDuration((durationMs - shownPosition).coerceAtLeast(0)),
                 style = timeStyle,
-                color = color.copy(alpha = 0.7f),
+                color = timeColor,
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         }

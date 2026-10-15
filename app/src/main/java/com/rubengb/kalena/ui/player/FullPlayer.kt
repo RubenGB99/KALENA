@@ -125,7 +125,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rubengb.kalena.domain.model.AudioQualityFormatter
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.FileAudioInfo
 import com.rubengb.kalena.domain.model.Song
@@ -134,7 +133,6 @@ import com.rubengb.kalena.player.audio.OutputKind
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.ArtworkBackdrop
-import com.rubengb.kalena.ui.components.QualityBadge
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -227,15 +225,6 @@ fun FullPlayer(
             PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
             PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
         }
-        // The lyrics screen as in Apple Music: the cover itself, blurred, alive and drifting.
-        androidx.compose.animation.AnimatedVisibility(
-            visible = panel == PlayerPanel.LYRICS && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
-            enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
-            exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
-            label = "lyricsBackdrop",
-        ) {
-            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
-        }
         val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
         // Móvil: a moving cover fills the whole player behind the controls (as in Apple Music,
         // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe. A
@@ -252,6 +241,18 @@ fun FullPlayer(
         // Asked always (not only with the panel closed): asked only then, the answer was forgotten
         // with the lyrics open and the small cover flashed back for a moment on closing them.
         val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
+        // A still cover in Móvil: behind it, as in Apple Music, the same background as the lyrics
+        // (Rubén, 15-oct): the cover itself very blurred, its colours moving slowly.
+        val stillCover = phoneMode && !wide && portrait && song.artwork != null && !moving && !tallMoving
+        // The lyrics screen as in Apple Music: the cover itself, blurred, alive and drifting.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = (panel == PlayerPanel.LYRICS || stillCover) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
+            enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
+            exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
+            label = "lyricsBackdrop",
+        ) {
+            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion, speed = if (stillCover) PLAYER_SPEED else 1f)
+        }
         val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null && (moving || tallMoving)
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
@@ -501,6 +502,7 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
         animatedUrl = movingUrl,
         startedWith = moving,
         stillOnly = Sonora.visual.reduceMotion,
+        everyMs = if (tall) com.rubengb.kalena.ui.theme.TALL_FRAME_EVERY_MS else com.rubengb.kalena.ui.theme.FRAME_EVERY_MS,
     )
     val dim by androidx.compose.animation.core.animateFloatAsState(backdrop?.dim ?: 0.5f, tween(600), label = "ambientDim")
     var previous by remember { mutableStateOf<com.rubengb.kalena.ui.theme.CoverBackdrop?>(null) }
@@ -512,10 +514,13 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
         previous = current
         current = next
         mix.snapTo(0f)
-        mix.animateTo(1f, tween(600))
+        // A vertical cover's colours follow its frames almost at once (Apple's flash with them).
+        mix.animateTo(1f, tween(if (tall) TALL_CROSSFADE_MS else 600))
     }
     val aspect = backdrop?.aspect ?: 1f
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().drawBehind { drawRect(fallback) }) {
+        val coverWidth = maxOf(maxWidth, maxHeight * SHARP_MIN / aspect)
+        val coverHeight = coverWidth * aspect
         // 1. Ambient: the cover filling the screen (cut at the sides), blurred, then darkened.
         Box(
             Modifier
@@ -529,14 +534,37 @@ private fun FullScreenCover(ref: com.rubengb.kalena.domain.model.ArtworkRef, tal
                         // Smooth scaling of a tiny picture: soft patches of colour, no blocks.
                         drawImage(image, dstOffset = at, dstSize = androidx.compose.ui.unit.IntSize(w, h), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                     }
+                    if (tall) {
+                        // A vertical cover, as Apple Music (Rubén's recordings of 14-oct): right
+                        // under it each part of its bottom edge continues down, very blurred, and
+                        // blends into one colour by [TALL_STRIP_TO] of the screen, flat below;
+                        // all of it following the animation.
+                        val from = previous?.edge ?: current?.edge ?: fallback
+                        val to = current?.edge ?: fallback
+                        drawRect(androidx.compose.ui.graphics.lerp(from, to, mix.value))
+                        // From where the cover starts fading (the same place as in layer 2).
+                        val fadeEnd = minOf(coverHeight.toPx(), size.height * TALL_FADE_TO)
+                        val top = minOf(size.height * TALL_SHARP_TO, fadeEnd - size.height * TALL_FADE_MIN).coerceAtLeast(0f)
+                        val bottom = size.height * TALL_STRIP_TO
+                        if (bottom > top) {
+                            fun strip(image: androidx.compose.ui.graphics.ImageBitmap, alpha: Float) = drawImage(
+                                image,
+                                dstOffset = androidx.compose.ui.unit.IntOffset(0, top.toInt()),
+                                dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt() + 1, (bottom - top).toInt() + 1),
+                                alpha = alpha,
+                                filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+                            )
+                            previous?.takeIf { mix.value < 1f }?.let { strip(it.strip, 1f) }
+                            current?.let { strip(it.strip, mix.value) }
+                        }
+                        return@drawBehind
+                    }
                     previous?.takeIf { mix.value < 1f }?.let { fill(it.ambient, 1f) }
                     current?.let { fill(it.ambient, mix.value) }
                     drawRect(Color.Black.copy(alpha = dim))
                 },
         )
         // 2. The cover, sharp, fading into the ambient background over its lower part.
-        val coverWidth = maxOf(maxWidth, maxHeight * SHARP_MIN / aspect)
-        val coverHeight = coverWidth * aspect
         Box(
             Modifier
                 .fillMaxSize()
@@ -592,6 +620,10 @@ private const val FADE_FROM = 0.55f
 /** A vertical cover: whole down to this share of the screen, gone by [TALL_FADE_TO] (or its own bottom edge). */
 private const val TALL_SHARP_TO = 0.5f
 private const val TALL_FADE_TO = 0.75f
+/** Under a vertical cover, its edge's colours have blended into one by this share of the screen. */
+private const val TALL_STRIP_TO = 0.8f
+/** A vertical cover's colours change from frame to frame in this long. */
+private const val TALL_CROSSFADE_MS = 120
 /** The shortest fade of a vertical cover (one ending soon after the middle starts fading a bit earlier). */
 private const val TALL_FADE_MIN = 0.12f
 /** Where the title starts: on the ambient background, at 60 % of the screen. */
@@ -925,9 +957,8 @@ private fun PlaybackBlock(
     val look by container.settings.settings.collectAsStateWithLifecycle()
     Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp))
-        val label = AudioQualityFormatter.compactLabel(file, state.delivery)
         val badge: @Composable () -> Unit = {
-            if (label != null) QualityBadge(label, onClick = onQuality, tint = if (label.contains("Hi-Res") || label.contains("Atmos")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.75f))
+            com.rubengb.kalena.ui.components.QualityTag(file, state.delivery, onClick = onQuality)
         }
         if (look.showProgressBar) {
             SeekBar(

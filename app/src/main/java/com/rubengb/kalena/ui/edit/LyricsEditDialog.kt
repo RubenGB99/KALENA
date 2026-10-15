@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.edit
 
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,10 +88,38 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
         val jellyfin = container.lyrics.lyricsFor(song)
         val shown = container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics) ?: (jellyfin as? LyricsResult.Found)?.lyrics
         if (shown == null) {
-            loadError = (jellyfin as? LyricsResult.Error)?.error?.message ?: "Esta canción no tiene letra."
+            loadError = (jellyfin as? LyricsResult.Error)?.error?.message ?: "Esta canción no tiene letra. Puedes subir un archivo .lrc con el botón de arriba."
         } else {
             original = shown
             lines.addAll(EditLine.flatten(shown.lines))
+        }
+    }
+
+    // «Subir archivo .lrc» (Rubén, 14-oct): a lyrics file from the device, saved in Jellyfin as the
+    // song's lyrics; also when the song has none yet.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        saving = true
+        scope.launch {
+            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readUpTo(MAX_LYRICS_FILE_BYTES + 1)
+                        if (bytes.size > MAX_LYRICS_FILE_BYTES) null else String(bytes, Charsets.UTF_8)
+                    }
+                }.getOrNull()
+            }
+            val problem = if (text == null) "No se ha podido leer el archivo (¿es una letra .lrc?)." else container.lyrics.saveFile(song, text)
+            saving = false
+            if (problem == null) {
+                messenger.show("Letra guardada en Jellyfin")
+                onDismiss()
+            } else {
+                messenger.show(problem)
+            }
         }
     }
 
@@ -119,6 +148,19 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                         Text("Editar letra", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
                         Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    androidx.compose.material3.IconButton(
+                        // Any type: Android rarely knows .lrc files by their type.
+                        onClick = { pickFile.launch(arrayOf("*/*")) },
+                        enabled = !saving,
+                        modifier = Modifier.testTag("lyrics_editor_file"),
+                    ) {
+                        androidx.compose.material3.Icon(
+                            androidx.compose.material.icons.Icons.Rounded.UploadFile,
+                            contentDescription = "Subir archivo de letra (.lrc)",
+                            tint = Sonora.colors.textPrimary,
+                        )
+                    }
+                    Spacer(Modifier.width(4.dp))
                     Button(
                         onClick = {
                             original?.let { base ->
@@ -277,4 +319,19 @@ internal data class EditLine(val line: LyricLine, val coro: Boolean = false) {
             }
         }
     }
+}
+
+/** A lyrics file larger than this is not a lyrics file. */
+private const val MAX_LYRICS_FILE_BYTES = 512 * 1024
+
+/** Up to [limit] bytes of this stream (InputStream.readNBytes needs Android 13). */
+private fun java.io.InputStream.readUpTo(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    while (out.size() < limit) {
+        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
 }
