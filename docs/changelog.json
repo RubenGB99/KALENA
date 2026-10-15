@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.31.0",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Sonando (Móvil) con portada fija: el fondo es ahora animado, como en Apple Music: la propia portada muy difuminada y con sus colores moviéndose despacio (el mismo fondo que la pantalla de la letra). Quieto con «Reducir movimiento»; solo con el fondo «Difuminado» y «Fondos a partir de la portada» activados"
+        }
+      ]
+    },
+    {
       "version": "2.30.0",
       "date": "2026-10-15",
       "changes": [

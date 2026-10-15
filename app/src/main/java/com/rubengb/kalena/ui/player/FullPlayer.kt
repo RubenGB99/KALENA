@@ -225,15 +225,6 @@ fun FullPlayer(
             PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
             PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
         }
-        // The lyrics screen as in Apple Music: the cover itself, blurred, alive and drifting.
-        androidx.compose.animation.AnimatedVisibility(
-            visible = panel == PlayerPanel.LYRICS && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
-            enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
-            exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
-            label = "lyricsBackdrop",
-        ) {
-            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
-        }
         val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
         // Móvil: a moving cover fills the whole player behind the controls (as in Apple Music,
         // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe. A
@@ -250,6 +241,18 @@ fun FullPlayer(
         // Asked always (not only with the panel closed): asked only then, the answer was forgotten
         // with the lyrics open and the small cover flashed back for a moment on closing them.
         val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
+        // A still cover in Móvil: behind it, as in Apple Music, the same background as the lyrics
+        // (Rubén, 15-oct): the cover itself very blurred, its colours moving slowly.
+        val stillCover = phoneMode && !wide && portrait && song.artwork != null && !moving && !tallMoving
+        // The lyrics screen as in Apple Music: the cover itself, blurred, alive and drifting.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = (panel == PlayerPanel.LYRICS || stillCover) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
+            enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
+            exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
+            label = "lyricsBackdrop",
+        ) {
+            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
+        }
         val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null && (moving || tallMoving)
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,

@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
+- En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia
+  portada muy difuminada con sus colores moviéndose despacio, como en Apple Music. Es el mismo fondo
+  que ya tenía la pantalla de la letra. La portada se ve en su sitio como siempre. Con «Reducir
+  movimiento» el fondo se queda quieto. Solo con el fondo «Difuminado» (el de por defecto) y
+  «Fondos a partir de la portada» activados. Las portadas animadas siguen a pantalla completa.
+
 ### 2.30.0 — Etiqueta de calidad y barra de progreso nuevas (lo pedido por Rubén)
 - **Etiqueta de calidad del reproductor:** en vez de «FLAC • 24-bit/96 kHz • Hi-Res» dorado con
   borde, la de las imágenes de Rubén: una píldora fina, casi transparente por dentro y con el borde
