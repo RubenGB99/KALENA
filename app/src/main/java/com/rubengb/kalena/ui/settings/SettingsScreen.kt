@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS }
+private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, DEEPL_KEY }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -320,6 +320,21 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 },
             )
         }
+        Dialog.DEEPL_KEY -> {
+            val configured by container.deeplKey.configured.collectAsStateWithLifecycle(false)
+            DeeplKeyDialog(
+                configured,
+                onSave = { k ->
+                    dialog = Dialog.NONE
+                    scope.launch { container.deeplKey.save(k); messenger.show("Clave de DeepL guardada") }
+                },
+                onRemove = {
+                    dialog = Dialog.NONE
+                    scope.launch { container.deeplKey.clear(); messenger.show("Clave de DeepL quitada") }
+                },
+                onDismiss = { dialog = Dialog.NONE },
+            )
+        }
         Dialog.NONE -> Unit
     }
 
@@ -481,6 +496,24 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 }
 
                 SettingsCategory.LYRICS -> {
+                    // «Traducir letras» (Rubén, 16-oct): the key for the button over the lyrics.
+                    SettingsGroup("Traducción") {
+                        val configured by container.deeplKey.configured.collectAsStateWithLifecycle(false)
+                        val refused by container.deeplKey.invalid.collectAsStateWithLifecycle(false)
+                        val usedUp by container.deeplKey.exhaustedMonth.collectAsStateWithLifecycle(null)
+                        val thisMonth = remember { java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.ROOT).format(java.util.Date()) }
+                        SettingClick(
+                            "Clave de DeepL",
+                            when {
+                                !configured -> "Sin clave"
+                                refused -> "DeepL no acepta la clave"
+                                usedUp == thisMonth -> "Caracteres de este mes agotados"
+                                else -> "Guardada"
+                            },
+                            onClick = { dialog = Dialog.DEEPL_KEY },
+                            subtitle = "Con la letra a pantalla completa, el botón de traducir pone el español bajo cada línea. Las líneas de la letra se envían a DeepL; la traducción se guarda en tu cuenta de Jellyfin.",
+                        )
+                    }
                     SettingsGroup("Fuente") {
                         SettingSwitch(
                             "Buscar letras mejores en internet",
