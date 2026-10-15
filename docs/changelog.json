@@ -30,7 +30,11 @@
         },
         {
           "type": "cambio",
-          "text": "Tablet, reproductor en el panel lateral: ahora es exactamente el reproductor del móvil (portadas animadas y verticales a todo el panel, fondo animado con las fijas, letra y cola dentro, etiqueta y barra nuevas); deslizar hacia abajo lo cierra"
+          "text": "Tablet, reproductor en el panel lateral: ahora es exactamente el reproductor del móvil (portadas animadas y verticales a todo el panel, fondo animado con las fijas, letra dentro, sin la cola, etiqueta y barra nuevas); deslizar hacia abajo lo cierra"
+        },
+        {
+          "type": "novedad",
+          "text": "Tablet, reproductor a pantalla completa: también con el fondo animado con los colores de la portada"
         }
       ]
     },

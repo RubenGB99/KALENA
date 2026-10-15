@@ -261,14 +261,17 @@ fun FullPlayer(
         // A still cover in Móvil: behind it, as in Apple Music, the same background as the lyrics
         // (Rubén, 15-oct): the cover itself very blurred, its colours moving slowly.
         val stillCover = phoneMode && !wide && portrait && song.artwork != null && !moving && !tallMoving
+        // Tablet, full screen: the same moving background behind its cover (Rubén, 15-oct).
+        val tabletFull = docked == null && look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+            com.rubengb.kalena.data.settings.ScreenMode.TABLET && song.artwork != null
         // The lyrics screen as in Apple Music: the cover itself, blurred, alive and drifting.
         androidx.compose.animation.AnimatedVisibility(
-            visible = (panel == PlayerPanel.LYRICS || stillCover) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
+            visible = (panel == PlayerPanel.LYRICS || stillCover || tabletFull) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "lyricsBackdrop",
         ) {
-            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion, speed = if (stillCover) PLAYER_SPEED else 1f)
+            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion, speed = if (stillCover || tabletFull) PLAYER_SPEED else 1f)
         }
         val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null && (moving || tallMoving)
         androidx.compose.animation.AnimatedVisibility(
@@ -492,6 +495,8 @@ fun FullPlayer(
                                 panel = panel,
                                 onPanel = { panel = if (panel == it) PlayerPanel.NONE else it },
                                 onQuality = { showDevices = true },
+                                // Docked on a tablet: no queue in the panel (Rubén, 15-oct).
+                                showQueue = docked == null,
                             )
                             Spacer(Modifier.height(8.dp))
                         }
@@ -1026,7 +1031,14 @@ private fun PlaybackBlock(
 }
 
 @Composable
-private fun BottomActions(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, onQuality: () -> Unit, showPanelToggles: Boolean = true) {
+private fun BottomActions(
+    panel: PlayerPanel,
+    onPanel: (PlayerPanel) -> Unit,
+    onQuality: () -> Unit,
+    showPanelToggles: Boolean = true,
+    /** The queue button (not in the tablet's side panel, Rubén 15-oct). */
+    showQueue: Boolean = showPanelToggles,
+) {
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
@@ -1068,7 +1080,7 @@ private fun BottomActions(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, on
                 modifier = Modifier.semantics { contentDescription = if (controlling != null) "Sonando en $label" else label },
             )
         }
-        if (showPanelToggles) {
+        if (showQueue) {
             IconButton(onClick = { onPanel(PlayerPanel.QUEUE) }) {
                 Icon(
                     Icons.AutoMirrored.Rounded.QueueMusic,

@@ -21,9 +21,11 @@ versión y lo que cambia, sin detalles técnicos.
   reproducida, el mismo que ya tenía la «Clásica».
 - Al pulsar el nombre de un artista ya no se subraya.
 - Tablet, reproductor en el panel lateral: ahora es exactamente el reproductor del móvil (portadas
-  animadas y verticales a todo el panel, fondo animado con las fijas, letra y cola dentro, etiqueta y
-  barra nuevas). Deslizar hacia abajo lo cierra; el botón de al lado de la flecha lo pasa a pantalla
-  completa, como antes. Solo el panel: el reproductor a pantalla completa de la tablet no cambia.
+  animadas y verticales a todo el panel, fondo animado con las fijas, la letra dentro, etiqueta y
+  barra nuevas), sin el botón de la cola. Deslizar hacia abajo lo cierra; el botón de al lado de la
+  flecha lo pasa a pantalla completa, como antes.
+- Tablet, reproductor a pantalla completa: también con el fondo animado con los colores de la
+  portada, como el móvil.
 
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia
