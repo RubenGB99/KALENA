@@ -11,6 +11,10 @@
         {
           "type": "arreglo",
           "text": "Biblioteca con el orden «Aleatorio»: al bajar, la app podía cerrarse. Cada tanda de la lista llega en un orden al azar nuevo, así que se repetían álbumes, artistas o canciones de tandas anteriores; ahora lo que ya está en la lista no se vuelve a añadir"
+        },
+        {
+          "type": "novedad",
+          "text": "Tablet, página del artista: si el artista tiene en Apple Music su vídeo en bucle (como KATSEYE, Billie Eilish o Aitana), sale en la cabecera en lugar de la foto, a todo el ancho, sin sonido y sin cortar la música. Mientras carga se ve su primer fotograma, y el color de la página sale de él. Quieto con «Reducir movimiento» o el ahorro de batería. Los artistas sin vídeo siguen con su foto. El móvil no cambia"
         }
       ]
     },

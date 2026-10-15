@@ -57,6 +57,27 @@ class AppleLooksTest {
     }
 
     @Test
+    fun readsTheWideMovingPicture() {
+        val header = json.parseToJsonElement(
+            """{"wideVideoArtwork":{"dictionary":{
+                "motionArtistFullscreen16x9":{"previewFrame":{"url":"https://example.com/f/{w}x{h}{c}.{f}","width":3840,"height":2160,"bgColor":"c9b79f"},"video":"https://example.com/full.m3u8"},
+                "motionArtistWide16x9":{"previewFrame":{"url":"https://example.com/p/{w}x{h}{c}.{f}","width":3840,"height":2160,"bgColor":"c9b79f"},"video":"https://example.com/wide.m3u8"}}},
+               "videoArtwork":{"dictionary":{"motionArtistSquare1x1":{"previewFrame":{"url":"https://example.com/s.png","width":10,"height":10},"video":"http://example.com/plain.m3u8"}}}}""",
+        ) as kotlinx.serialization.json.JsonObject
+        with(AppleLooks) {
+            // The header's own (wide) first, else the full-screen one.
+            val wide = header.video("wideVideoArtwork", "motionArtistWide16x9", "motionArtistFullscreen16x9")!!
+            assertEquals("https://example.com/wide.m3u8", wide.url)
+            assertEquals(3840, wide.preview.width)
+            assertEquals("c9b79f", wide.preview.bgColor)
+            assertEquals("https://example.com/full.m3u8", header.video("wideVideoArtwork", "motionArtistFullscreen16x9")!!.url)
+            // Only a secure address; none at all when the artist has no moving picture.
+            assertNull(header.video("videoArtwork", "motionArtistSquare1x1"))
+            assertNull(header.video("missing", "motionArtistWide16x9"))
+        }
+    }
+
+    @Test
     fun picturesKeepTheirShapeAndNeverGrow() {
         val logo = AppleArt("https://example.com/{w}x{h}{c}.{f}", width = 3200, height = 800)
         assertEquals("https://example.com/1600x400bb.png", logo.url(1600, png = true))

@@ -13,6 +13,12 @@ versión y lo que cambia, sin detalles técnicos.
 - Revisión de fallos: en Biblioteca, con el orden «Aleatorio», la app podía cerrarse al bajar por la
   lista. Cada tanda llega en un orden al azar nuevo y repetía cosas de las anteriores; ahora lo que
   ya está en la lista no se añade otra vez.
+- Tablet, página del artista (lo pedido por Rubén): muchos artistas tienen en Apple Music un vídeo
+  en bucle junto al logo. Si lo tienen (KATSEYE, Billie Eilish, Aitana…), en la tablet sale ese
+  vídeo ancho en la cabecera en lugar de la foto cuadrada con los lados fundidos. Sin sonido y sin
+  tocar la música. Mientras carga, su primer fotograma; con «Reducir movimiento» o el ahorro de
+  batería, solo ese fotograma. Los que no tienen vídeo (Karol G, Taylor Swift, Bad Bunny…) siguen
+  como ahora. El móvil no cambia. Gasta datos mientras se ve la página (es vídeo).
 
 ### 2.31.1 — La etiqueta nueva en todas partes (lo pedido por Rubén)
 - La etiqueta de calidad del reproductor (burbuja transparente con borde y cuadradito: logo Hi-Res,

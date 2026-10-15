@@ -6,6 +6,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
@@ -108,6 +109,12 @@ fun ArtistHero(
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
                 ) {
                     HeroPhoto(artist, apple, ref, shape, { shape = it }, wide, page)
+                    // Tablet: the artist's moving picture over its first frame, when they have one
+                    // (Rubén, 15-oct). Still with «Reducir movimiento» or the battery saver.
+                    val video = if (wide) look?.wideVideo else null
+                    if (video != null && !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion && !com.rubengb.kalena.ui.components.rememberPowerSaveMode()) {
+                        HeroVideo(video.url)
+                    }
                     // The picture fades into the page: a little shade at the top for the buttons, and the
                     // artist's colour at the bottom, where the logo and the page begin.
                     androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().drawBehind { drawHeroFade(page) })
@@ -159,9 +166,80 @@ fun ArtistHero(
     }
 }
 
-/** Apple Music's picture shown in the header ([wide]: Tablet), or null. */
+/**
+ * Tablet: the artist's moving picture from Apple Music ([url], an HLS stream with no sound), over
+ * the band as its picture is (the whole width, the top kept), looping (Rubén, 15-oct: so the page
+ * no longer shows a square photo with its sides filled). It appears gently over its first frame
+ * once it plays, never takes the sound or the music's place (muted, no audio focus), stops when
+ * Kalena goes to the background and is let go when the header leaves the screen.
+ */
+@Composable
+private fun HeroVideo(url: String) {
+    val context = LocalContext.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    var ready by remember(url) { mutableStateOf(false) }
+    val player = remember(url) {
+        androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
+            volume = 0f
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+            trackSelectionParameters = trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
+                .build()
+            setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
+            prepare()
+            playWhenReady = true
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(player) {
+        val listener = object : androidx.media3.common.Player.Listener {
+            override fun onRenderedFirstFrame() {
+                ready = true
+            }
+        }
+        player.addListener(listener)
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> player.play()
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> player.pause()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+    val shown by androidx.compose.animation.core.animateFloatAsState(
+        if (ready) 1f else 0f,
+        androidx.compose.animation.core.tween(VIDEO_FADE_MS),
+        label = "heroVideo",
+    )
+    androidx.compose.ui.layout.Layout(
+        content = {
+            androidx.compose.ui.viewinterop.AndroidView(
+                factory = { android.view.TextureView(it).also { view -> player.setVideoTextureView(view) } },
+                modifier = Modifier.graphicsLayer { alpha = shown },
+            )
+        },
+        modifier = Modifier.fillMaxSize().clipToBounds(),
+    ) { measurables, constraints ->
+        // The whole width at its own 16:9, cut at the bottom more than at the top, as the picture.
+        val w = constraints.maxWidth
+        val h = (w * VIDEO_ASPECT).toInt()
+        val video = measurables.first().measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
+        val height = constraints.maxHeight
+        layout(w, height) { video.place(0, ((height - h) * (1f + WIDE_KEEP_TOP) / 2f).toInt()) }
+    }
+}
+
+/**
+ * Apple Music's picture shown in the header ([wide]: Tablet), or null. On a tablet, an artist with
+ * a moving picture shows its first frame (and then the loop over it, see [HeroVideo]).
+ */
 fun heroApplePicture(look: ArtistLook?, wide: Boolean): com.rubengb.kalena.data.artwork.AppleArt? =
-    if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide
+    if (wide) look?.wideVideo?.preview ?: look?.wide ?: look?.header else look?.header ?: look?.wide
 
 /** Jellyfin's picture shown in the header when Apple Music has none ([wide]: Tablet). */
 fun heroJellyfinPicture(artist: Artist, wide: Boolean): com.rubengb.kalena.domain.model.ArtworkRef? =
@@ -446,6 +524,10 @@ private const val TINT_FROM = 0.75f
 
 /** Stops of the smooth curve into the page's colour. */
 private const val FADE_STEPS = 10
+
+/** Tablet: the moving picture's height over its width (Apple's are 16:9), and how long it takes to appear. */
+private const val VIDEO_ASPECT = 9f / 16f
+private const val VIDEO_FADE_MS = 400
 
 /** Tablet: where the crop stays, from -1 (the very top) to 1 (the bottom): mostly the top, for faces. */
 private const val WIDE_KEEP_TOP = -0.6f
