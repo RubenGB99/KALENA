@@ -98,10 +98,12 @@ fun Artwork(
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
+    // Standing still, the album's «Miniatura» if it has one (else the first frame of the cover).
+    val still = ref?.still()
     val data: Any? = animatedUrl
         ?: localPath?.let { File(it.substringBefore('?')) }
         ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) }
-        ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) }
+        ?: still?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) }
     val colors = Sonora.colors
     var rejected by remember(data) { mutableStateOf(false) }
     var moving by remember(data) { mutableStateOf<android.graphics.drawable.Animatable?>(null) }

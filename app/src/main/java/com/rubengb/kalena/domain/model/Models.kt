@@ -2,9 +2,21 @@ package com.rubengb.kalena.domain.model
 
 import kotlinx.serialization.Serializable
 
-/** Reference to an image stored in Jellyfin (item id + cache tag). */
+/**
+ * Reference to an image stored in Jellyfin (item id + cache tag). [stillTag] is the tag of the
+ * album's «Miniatura» (Thumb) picture: its still cover when the «Primaria» is the animated one
+ * (Rubén, 15-oct), shown everywhere the cover stands still.
+ */
 @Serializable
-data class ArtworkRef(val itemId: String, val tag: String?, val type: String = "Primary")
+data class ArtworkRef(val itemId: String, val tag: String?, val type: String = "Primary", val stillTag: String? = null) {
+    /** The picture to show standing still: the album's «Miniatura» if it has one, else this one. */
+    fun still(): ArtworkRef = if (stillTag != null && type == "Primary") ArtworkRef(itemId, stillTag, THUMB) else this
+
+    companion object {
+        /** Jellyfin's «Miniatura» picture type. */
+        const val THUMB = "Thumb"
+    }
+}
 
 @Serializable
 data class ArtistRef(val id: String?, val name: String)

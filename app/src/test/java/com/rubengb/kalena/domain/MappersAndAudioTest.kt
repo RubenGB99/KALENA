@@ -6,6 +6,7 @@ import com.rubengb.kalena.data.settings.NormalizationMode
 import com.rubengb.kalena.domain.mapper.releaseKind
 import com.rubengb.kalena.domain.mapper.toAlbum
 import com.rubengb.kalena.domain.mapper.toSong
+import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.PlaybackContext
 import com.rubengb.kalena.domain.model.ReleaseKind
@@ -40,6 +41,25 @@ class MappersAndAudioTest {
         assertTrue(song.isFavorite)
         assertEquals(-6.5f, song.trackGainDb!!, 0.001f)
         assertNull(song.albumGainDb)
+    }
+
+    @Test
+    fun stillCoverIsTheAlbumsOwnMiniatura() {
+        fun song(extra: String) = json.decodeFromString(
+            BaseItemDto.serializer(),
+            """{"Id":"s1","Name":"Song","AlbumId":"a1","AlbumPrimaryImageTag":"anim"$extra}""",
+        ).toSong()
+        // The album's «Miniatura» is its still cover; the animated «Primaria» stays the cover.
+        val withThumb = song(""","ParentThumbItemId":"a1","ParentThumbImageTag":"fija"""").artwork!!
+        assertEquals("anim", withThumb.tag)
+        assertEquals(ArtworkRef("a1", "fija", ArtworkRef.THUMB), withThumb.still())
+        // Without one, Jellyfin hands down the artist's: never taken for the cover.
+        val artistThumb = song(""","ParentThumbItemId":"ar1","ParentThumbImageTag":"artista"""").artwork!!
+        assertNull(artistThumb.stillTag)
+        assertEquals(artistThumb, artistThumb.still())
+        val album = BaseItemDto(id = "a1", imageTags = mapOf("Primary" to "anim", "Thumb" to "fija")).toAlbum()
+        assertEquals(ArtworkRef("a1", "fija", ArtworkRef.THUMB), album.artwork!!.still())
+        assertNull(BaseItemDto(id = "a1", imageTags = mapOf("Primary" to "p")).toAlbum().artwork!!.stillTag)
     }
 
     @Test

@@ -35,6 +35,10 @@
         {
           "type": "novedad",
           "text": "Tablet, reproductor a pantalla completa: también con el fondo animado con los colores de la portada; la portada, la de siempre (fija también si es animada)"
+        },
+        {
+          "type": "novedad",
+          "text": "Portada fija propia para los álbumes con portada animada: si en Jellyfin el álbum tiene también una imagen «Miniatura», Kalena la usa como portada fija en todos los sitios donde la portada no se mueve (cuadrículas, listas, minirreproductor, notificación, coche, reloj y tablet a pantalla completa); la animada sigue siendo la «Primaria». Sin «Miniatura», como hasta ahora: el primer fotograma de la animada"
         }
       ]
     },

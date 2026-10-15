@@ -120,6 +120,7 @@ en la esfera mientras suena música. Si se dice que no, todo lo demás funciona 
 - **Color de la hora:** con portadas muy claras (más oscura desde la 1.3.0), muy oscuras y muy recargadas.
 - **Carátulas animadas (1.3.0, 1.4.0):** que salgan quietas y con un fotograma que no sea negro,
   también *Superestrella* (Aitana) en la última canción, playlists, Buscar y la cola.
+  Desde la 2.31.1 del móvil, si el álbum tiene «Miniatura» en Jellyfin, el reloj muestra esa.
 - **Títulos largos (1.4.0):** que ninguno se parta a mitad de palabra (*Superestrella*).
 - **Listas (1.4.0):** que nada se corte por el borde redondo al subir y bajar.
 - **Pantalla de artista (1.4.0):** con un artista con muchas canciones.

@@ -168,6 +168,9 @@ en pausa) y en las cabeceras del álbum y de la ficha de canción (Android 9+); 
 minirreproductor, listas, sin conexión y con «Reducir movimiento», fijas. Características recomendadas a Rubén para subirlas a Jellyfin:
 WebP animado en bucle, cuadrado de 800×800 px (600–1000), menos de 3 MB (máximo 5), 3–10 s con bucle sin
 cortes, 24 fps (15–30), sRGB sin transparencia, y un primer fotograma que funcione como portada fija.
+Desde 2.31.1 un álbum puede tener su propia portada fija: la animada como «Primaria» y la fija como «Miniatura»
+(Thumb) en Jellyfin; Kalena usa la «Miniatura» donde la portada sale quieta (cuadrículas, listas, minirreproductor,
+notificación, coche, reloj, tablet a pantalla completa). Sin ella, el primer fotograma.
 
 ## Pendiente o conocido
 - Identificar canción: FASE DE PRUEBA con AudD (1.5.0). ShazamKit descartado (Apple Developer de

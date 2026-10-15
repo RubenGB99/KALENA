@@ -27,6 +27,11 @@ versión y lo que cambia, sin detalles técnicos.
 - Tablet, reproductor a pantalla completa: también con el fondo animado con los colores de la
   portada, como el móvil. La portada es la de siempre: fija, también la de los álbumes con portada
   animada (las animadas se ven en el panel lateral, como en el móvil).
+- Portada fija propia para los álbumes con portada animada: en Jellyfin, la animada se sube como
+  «Primaria» y la fija como «Miniatura». Kalena usa la «Miniatura» en todos los sitios donde la
+  portada no se mueve: cuadrículas, listas, minirreproductor, notificación, coche, reloj y tablet a
+  pantalla completa. Si el álbum no tiene «Miniatura», como hasta ahora (el primer fotograma de la
+  animada). Solo se usa la del propio álbum, nunca la del artista.
 
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia

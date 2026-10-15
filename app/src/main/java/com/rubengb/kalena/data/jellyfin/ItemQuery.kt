@@ -34,7 +34,8 @@ class ItemQuery(userId: String) {
     fun search(term: String) = apply { params["searchTerm"] = term }
     fun mediaTypes(vararg t: String) = apply { params["mediaTypes"] = t.joinToString(",") }
     fun totalCount(enabled: Boolean) = apply { params["enableTotalRecordCount"] = enabled.toString() }
-    fun images(types: List<String> = listOf("Primary", "Backdrop")) = apply {
+    /** «Thumb» too: an album's «Miniatura» is its still cover (see [com.rubengb.kalena.domain.model.ArtworkRef.stillTag]). */
+    fun images(types: List<String> = listOf("Primary", "Backdrop", "Thumb")) = apply {
         params["imageTypeLimit"] = "1"
         params["enableImageTypes"] = types.joinToString(",")
     }

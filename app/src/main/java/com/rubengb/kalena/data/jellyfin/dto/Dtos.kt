@@ -118,6 +118,9 @@ data class BaseItemDto(
     @SerialName("ImageTags") val imageTags: Map<String, String>? = null,
     @SerialName("BackdropImageTags") val backdropImageTags: List<String>? = null,
     @SerialName("AlbumPrimaryImageTag") val albumPrimaryImageTag: String? = null,
+    /** The «Miniatura» a song takes from its album (or, without one, from a further parent). */
+    @SerialName("ParentThumbItemId") val parentThumbItemId: String? = null,
+    @SerialName("ParentThumbImageTag") val parentThumbImageTag: String? = null,
     @SerialName("UserData") val userData: UserItemDataDto? = null,
     @SerialName("MediaSources") val mediaSources: List<MediaSourceDto>? = null,
     @SerialName("MediaStreams") val mediaStreams: List<MediaStreamDto>? = null,
