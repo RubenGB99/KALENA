@@ -40,6 +40,7 @@ import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -262,24 +263,31 @@ fun MiniPlayer(
         // end to the right one (Rubén, 15-oct).
         val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
         val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-        val track = Sonora.colors.textPrimary.copy(alpha = 0.12f)
-        val played = colors.vibrant
-        androidx.compose.foundation.Canvas(
-            Modifier
+        EdgeProgress(
+            fraction,
+            played = colors.vibrant,
+            track = Sonora.colors.textPrimary.copy(alpha = 0.12f),
+            modifier = Modifier
                 .matchParentSize()
                 // Goes away as the mini-player narrows (Móvil's folded bar), like «next».
                 .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) },
-        ) {
-            val stroke = EDGE_PROGRESS_WIDTH.toPx()
-            val edge = bottomEdge(size.width, size.height, stroke / 2f)
-            val style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-            drawPath(edge, track, style = style)
-            if (fraction > 0f) {
-                val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(edge, false) }
-                val part = androidx.compose.ui.graphics.Path()
-                measure.getSegment(0f, measure.length * fraction, part, true)
-                drawPath(part, played, style = style)
-            }
+        )
+    }
+}
+
+/** The progress ([fraction]) along the bottom edge of a capsule as big as [modifier]. */
+@Composable
+internal fun EdgeProgress(fraction: Float, played: Color, track: Color, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val stroke = EDGE_PROGRESS_WIDTH.toPx()
+        val edge = bottomEdge(size.width, size.height, stroke / 2f)
+        val style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawPath(edge, track, style = style)
+        if (fraction > 0f) {
+            val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(edge, false) }
+            val part = androidx.compose.ui.graphics.Path()
+            measure.getSegment(0f, measure.length * fraction, part, true)
+            drawPath(part, played, style = style)
         }
     }
 }
