@@ -27,6 +27,10 @@
         {
           "type": "cambio",
           "text": "Al pulsar el nombre de un artista ya no se subraya"
+        },
+        {
+          "type": "cambio",
+          "text": "Tablet, reproductor en el panel lateral: ahora es exactamente el reproductor del móvil (portadas animadas y verticales a todo el panel, fondo animado con las fijas, letra y cola dentro, etiqueta y barra nuevas); deslizar hacia abajo lo cierra"
         }
       ]
     },
