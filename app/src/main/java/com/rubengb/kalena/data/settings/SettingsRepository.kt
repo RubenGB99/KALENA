@@ -133,6 +133,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             appleLooks = this[APPLE_LOOKS] ?: d.appleLooks,
             artistVideoPhone = this[ARTIST_VIDEO_PHONE] ?: d.artistVideoPhone,
             classicMode = this[CLASSIC_MODE] ?: d.classicMode,
+            playerStyle = enumOr(this[PLAYER_STYLE], d.playerStyle),
             playsResetDone = this[PLAYS_RESET_DONE] ?: d.playsResetDone,
             appleSync = this[APPLE_SYNC] ?: d.appleSync,
             saveOnlineLyrics = this[SAVE_ONLINE_LYRICS] ?: d.saveOnlineLyrics,
@@ -214,6 +215,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[APPLE_LOOKS] = s.appleLooks
         this[ARTIST_VIDEO_PHONE] = s.artistVideoPhone
         this[CLASSIC_MODE] = s.classicMode
+        this[PLAYER_STYLE] = s.playerStyle.name
         this[PLAYS_RESET_DONE] = s.playsResetDone
         this[APPLE_SYNC] = s.appleSync
         this[SAVE_ONLINE_LYRICS] = s.saveOnlineLyrics
@@ -299,6 +301,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val APPLE_LOOKS = booleanPreferencesKey("apple_looks")
         val ARTIST_VIDEO_PHONE = booleanPreferencesKey("artist_video_phone")
         val CLASSIC_MODE = booleanPreferencesKey("classic_mode")
+        val PLAYER_STYLE = stringPreferencesKey("player_style")
         val PLAYS_RESET_DONE = booleanPreferencesKey("plays_reset_done")
         val APPLE_SYNC = booleanPreferencesKey("apple_sync")
         val SAVE_ONLINE_LYRICS = booleanPreferencesKey("save_online_lyrics")

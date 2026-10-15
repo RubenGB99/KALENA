@@ -237,9 +237,15 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             // works on the playlist's own order, which is the one saved in Jellyfin.
             val currentSort = sort ?: PlaylistSort.CUSTOM
             val songs = remember(detail.songs, currentSort, editing) { if (editing) detail.songs else currentSort.apply(detail.songs) }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+            // «Galaxia» (Jorge's note of 14-oct): only the background changes, the cover stays as it is.
+            val galaxy = container.settings.settings.collectAsStateWithLifecycle().value.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
+            LazyColumn(
+                Modifier.fillMaxSize().then(if (galaxy) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+            ) {
                 item(key = "hero") {
                     DetailHero(
+                        galaxy = galaxy,
                         titleOnCover = true,
                         artwork = playlist.artwork,
                         localCover = playlist.localCoverPath,

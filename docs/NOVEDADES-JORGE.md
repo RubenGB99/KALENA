@@ -22,6 +22,15 @@ versión y lo que cambia, sin detalles técnicos.
   sacado de la foto o la portada, el vídeo en bucle del artista (tablet, y la opción del móvil), en
   el móvil el logo al pie de la foto con los botones debajo y, en la tablet, los lados de la foto
   con el color de su borde. Apagado, esas páginas se ven como antes de esos cambios.
+- «Estilo Galaxia» (tu nota del 14 de octubre): en Ajustes → Apariencia → Tema y estilo está
+  «Estilo del reproductor», con dos tarjetas con su miniatura: Inmersivo (el de siempre, de serie)
+  y Galaxia. Con Galaxia, en Sonando la portada va en su tarjeta sobre un fondo casi negro con tres
+  brillos suaves sacados de sus colores, que se mueven muy despacio, cada uno a su ritmo (13, 17 y
+  21 segundos); con «Reducir movimiento» se quedan quietos. En las páginas de álbum y playlist, la
+  portada en su tarjeta con los brillos quietos detrás; en la del artista, su foto en un círculo con
+  sombra suave, el logo (o el nombre) y los botones. Desde los botones hacia abajo, negro liso, con
+  un fundido corto. Una portada sin apenas color da brillos neutros. Funciona en Móvil y Tablet;
+  Coche no cambia.
 
 ### 2.31.5 — «Reproduciendo desde» en una línea en la tablet (lo pedido por Rubén)
 - En el panel lateral, desde la 2.31.2 «Reproduciendo desde» se partía en dos líneas: el hueco que

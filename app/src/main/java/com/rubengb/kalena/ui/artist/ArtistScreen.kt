@@ -155,7 +155,11 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             // «Modo clásico» (Rubén, 15-oct): the header's latest looks only when it is on.
             val classic = settings.classicMode
             val phoneVideo = classic && settings.artistVideoPhone
-            val page = if (classic) {
+            // «Galaxia» (Jorge's note of 14-oct): the photo in a circle, glows behind, black below.
+            val galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
+            val page = if (galaxy) {
+                com.rubengb.kalena.ui.theme.GalaxyBlack
+            } else if (classic) {
                 // The page's colour comes from the photo shown at the top (Rubén, 15-oct): Apple
                 // Music's when it has one, else Jellyfin's; Apple's own colour only until it is read.
                 val wideHero = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
@@ -176,7 +180,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 detail.singlesAndEps.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "single o EP", "singles y EPs") },
             ).joinToString(" · ")
             LazyColumn(
-                Modifier.fillMaxSize().then(if (apple) Modifier.background(page) else Modifier),
+                Modifier.fillMaxSize().then(
+                    if (galaxy || apple) Modifier.background(page) else Modifier,
+                ),
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
             ) {
                 if (apple) item(key = "hero") {
@@ -189,6 +195,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         topActions = {},
                         phoneVideo = phoneVideo,
                         classic = classic,
+                        galaxy = galaxy,
                     ) {
                         // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
                         HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
@@ -218,6 +225,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         circular = true,
                         placeholderIcon = Icons.Rounded.Person,
                         monogram = artist.name,
+                        galaxy = galaxy,
                         topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
                     ) {
                         PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
@@ -281,7 +289,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                             subtitle = listOfNotNull(song.artistLine.ifBlank { null }, song.year?.toString()).joinToString(" · "),
                                             compact = true,
                                             bare = true,
-                                            background = if (apple) page else Sonora.colors.background,
+                                            background = if (galaxy || apple) page else Sonora.colors.background,
                                         )
                                         // A thin line between songs, from where the text starts.
                                         if (i < column.lastIndex) {

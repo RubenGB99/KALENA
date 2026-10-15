@@ -502,6 +502,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         )
                     }
                     SettingsGroup("Tema y estilo") {
+                    PlayerStyleSetting(s) { t -> update(t) }
+                    Divider()
                     SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME })
                     Divider()
                     PaletteSetting(s) { t -> update(t) }

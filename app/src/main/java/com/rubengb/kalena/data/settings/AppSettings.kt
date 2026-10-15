@@ -22,6 +22,15 @@ enum class ThemeMode(val label: String) { SYSTEM("Según el sistema"), DARK("Osc
 enum class ArtworkSize(val label: String, val factor: Float) { SMALL("Pequeña", 0.72f), MEDIUM("Mediana", 0.86f), LARGE("Grande", 1f) }
 enum class ArtworkShape(val label: String) { SQUARE("Rectangular"), ROUNDED("Redondeada"), CIRCLE("Circular") }
 enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Encoger al pausar"), SPIN("Disco de vinilo girando") }
+/**
+ * «Estilo del reproductor» (Jorge's note of 14-oct): [GALAXY], the cover in a card on a dark,
+ * slowly moving background of its colours (player, album, artist and playlist pages); [IMMERSIVE],
+ * Kalena's own look as it is. Móvil and Tablet; Coche and the watch keep theirs.
+ */
+enum class PlayerStyle(val label: String, val description: String) {
+    IMMERSIVE("Inmersivo", "El estilo de siempre, inspirado en Apple Music: la portada a pantalla completa."),
+    GALAXY("Galaxia", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
+}
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
 enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños", 0.82f), NORMAL("Normales", 1f), LARGE("Grandes", 1.16f) }
 /** Look of the full player's progress bar (the behaviour is the same for every style). */
@@ -250,6 +259,8 @@ data class AppSettings(
      * photo, the Tablet photo's sides in its edge's colours). Off, those pages look as before them.
      */
     val classicMode: Boolean = false,
+    /** «Estilo del reproductor»: Inmersivo by default, so nobody finds the screen changed. */
+    val playerStyle: PlayerStyle = PlayerStyle.IMMERSIVE,
     /** «Reiniciar reproducciones» was done (here or on another device): its button is gone for good. */
     val playsResetDone: Boolean = false,
     /** Administrators: Apple Music's artist photos and logos kept up to date in Jellyfin (weekly and on each artist's page). */

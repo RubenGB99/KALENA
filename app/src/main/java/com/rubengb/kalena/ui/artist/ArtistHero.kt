@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
@@ -95,8 +97,14 @@ fun ArtistHero(
      * Tablet photo's sides in its own edge's colours. Off, the header is as it was before them.
      */
     classic: Boolean = false,
+    /** «Galaxia» (Jorge's note of 14-oct): the photo in a circle over still glows, black below. */
+    galaxy: Boolean = false,
     actions: @Composable RowScope.() -> Unit,
 ) {
+    if (galaxy) {
+        GalaxyArtistHero(artist, look, onBack, topActions, actions)
+        return
+    }
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
     // Móvil with «Modo clásico»: the logo at the foot of the photo and the buttons under it.
     val footLogo = classic && !wide
@@ -177,6 +185,100 @@ fun ArtistHero(
         }
     }
 }
+
+/**
+ * «Galaxia» (Jorge's note of 14-oct, his canvas «Galaxia · Artista»): instead of the photo across
+ * the page, the artist's photo in a circle with a soft shadow, the logo (or name) under it and the
+ * buttons; behind, still glows of the photo's colours that fade out just before the buttons, the
+ * page black from there down. Apple Music's square photo when it has one, Jellyfin's otherwise.
+ */
+@Composable
+private fun GalaxyArtistHero(
+    artist: Artist,
+    look: ArtistLook?,
+    onBack: (() -> Unit)?,
+    topActions: @Composable RowScope.() -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    val context = LocalContext.current
+    val wide = LocalLayoutClass.current != LayoutClass.COMPACT
+    val apple = look?.photo ?: look?.header
+    val ref = artist.artwork ?: artist.backdrop
+    val colors = if (apple != null) {
+        com.rubengb.kalena.ui.theme.rememberUrlColors(apple.url(96))
+    } else {
+        com.rubengb.kalena.ui.theme.rememberArtworkColors(ref)
+    }
+    // Where the buttons start (from the top of the header), for the glows to end there.
+    var heroCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    var buttonsTop by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    Box(Modifier.fillMaxWidth().onGloballyPositioned { heroCoords = it }) {
+        com.rubengb.kalena.ui.theme.GalaxyBackdrop(
+            colors.glows,
+            if (wide) com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE_WIDE else com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE,
+            motion = false,
+            modifier = Modifier.matchParentSize(),
+            fadeEnd = buttonsTop ?: GALAXY_PHOTO_TOP + GALAXY_PHOTO + 74.dp,
+        )
+        Column(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(top = GALAXY_PHOTO_TOP, start = 20.dp, end = 20.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val photo = Modifier
+                .size(GALAXY_PHOTO)
+                .shadow(24.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(CircleShape)
+            if (apple != null) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context).data(apple.url(600)).crossfade(true).build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = photo.background(Color(0xFF1A1B20)),
+                )
+            } else {
+                Artwork(
+                    ref = ref,
+                    contentDescription = null,
+                    modifier = photo,
+                    size = ArtSize.XL,
+                    shape = CircleShape,
+                    placeholderIcon = Icons.Rounded.Person,
+                    monogram = artist.name,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            ArtistName(artist, look)
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier.onGloballyPositioned { row ->
+                    heroCoords?.takeIf { it.isAttached }?.let { hero ->
+                        buttonsTop = with(density) { hero.localPositionOf(row, Offset.Zero).y.toDp() }
+                    }
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                content = actions,
+            )
+        }
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                androidx.compose.material3.IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
+                    interactionSource = backSource,
+                ) { BackArrowIcon(backSource, tint = Color.White) }
+            }
+            Spacer(Modifier.weight(1f))
+            topActions()
+        }
+    }
+}
+
+/** Galaxia: the photo's circle and how far it is under the status bar (under the back button). */
+private val GALAXY_PHOTO = 220.dp
+private val GALAXY_PHOTO_TOP = 48.dp
 
 /**
  * The artist's moving picture from Apple Music ([url], an HLS stream with no sound), over the

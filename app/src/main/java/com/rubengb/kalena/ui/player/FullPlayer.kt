@@ -236,14 +236,29 @@ fun FullPlayer(
     // How much of the texts and controls shows: the second half of the opening (full screen), or
     // the panel's own fade while it grows out of the mini-player (docked).
     val appear: () -> Float = docked?.contentAlpha ?: { ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) }
+    // «Estilo del reproductor» (Jorge's note of 14-oct): Galaxia puts the cover in its card on a dark
+    // background of slowly moving glows of its colours (Móvil and Tablet; Coche keeps its own).
+    val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY &&
+        look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
     Box(modifier.fillMaxSize()) {
-        when (look.playerBackground) {
-            PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
-            PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
-            PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
-        }
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
     val wide = docked == null && LocalLayoutClass.current == LayoutClass.EXPANDED
+        // Changing the style with the player open fades from one background to the other.
+        androidx.compose.animation.Crossfade(galaxy, animationSpec = tween(KalenaMotion.LONG), label = "playerStyle") { isGalaxy ->
+            if (isGalaxy) {
+                com.rubengb.kalena.ui.theme.GalaxyBackdrop(
+                    colors.glows,
+                    if (wide) com.rubengb.kalena.ui.theme.GalaxyLayout.TABLET else com.rubengb.kalena.ui.theme.GalaxyLayout.PHONE,
+                    motion = !Sonora.visual.reduceMotion,
+                )
+            } else {
+                when (look.playerBackground) {
+                    PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
+                    PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
+                    PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
+                }
+            }
+        }
         // Móvil: a moving cover fills the whole player behind the controls (as in Apple Music,
         // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe. A
         // still cover keeps the usual player, as before 2.25.0 (Rubén, 13-oct, night).
@@ -254,27 +269,27 @@ fun FullPlayer(
             com.rubengb.kalena.data.settings.ScreenMode.MOBILE
         // The album's vertical animated cover (a tall «Fondo» in Jellyfin), if it has one, goes
         // there instead of the square one (Rubén, 13-oct).
-        val tall = if (phoneMode && !wide && portrait) com.rubengb.kalena.ui.components.rememberTallCover(song.albumId) else null
+        val tall = if (!galaxy && phoneMode && !wide && portrait) com.rubengb.kalena.ui.components.rememberTallCover(song.albumId) else null
         val tallMoving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(tall) != null
         // Asked always (not only with the panel closed): asked only then, the answer was forgotten
         // with the lyrics open and the small cover flashed back for a moment on closing them.
         val moving = com.rubengb.kalena.ui.components.rememberAnimatedCoverUrl(song.artwork) != null
         // A still cover in Móvil: behind it, as in Apple Music, the same background as the lyrics
         // (Rubén, 15-oct): the cover itself very blurred, its colours moving slowly.
-        val stillCover = phoneMode && !wide && portrait && song.artwork != null && !moving && !tallMoving
+        val stillCover = !galaxy && phoneMode && !wide && portrait && song.artwork != null && !moving && !tallMoving
         // Tablet, full screen: the same moving background behind its cover (Rubén, 15-oct).
-        val tabletFull = docked == null && look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        val tabletFull = !galaxy && docked == null && look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
             com.rubengb.kalena.data.settings.ScreenMode.TABLET && song.artwork != null
         // The lyrics screen as in Apple Music: the cover itself, blurred, alive and drifting.
         androidx.compose.animation.AnimatedVisibility(
-            visible = (panel == PlayerPanel.LYRICS || stillCover || tabletFull) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
+            visible = !galaxy && (panel == PlayerPanel.LYRICS || stillCover || tabletFull) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "lyricsBackdrop",
         ) {
             LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion, speed = if (stillCover || tabletFull) PLAYER_SPEED else 1f)
         }
-        val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null && (moving || tallMoving)
+        val fullCover = !galaxy && phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null && (moving || tallMoving)
         androidx.compose.animation.AnimatedVisibility(
             visible = fullCover,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),

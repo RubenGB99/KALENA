@@ -15,6 +15,10 @@
         {
           "type": "novedad",
           "text": "Ajustes → Apariencia → Artistas y álbumes → «Modo clásico» (apagado de serie): los últimos cambios de las páginas de artista y álbum van ahora dentro de él (el color de la página sacado de la foto o la portada, el vídeo en bucle del artista, en el móvil el logo al pie de la foto con los botones debajo, en la tablet los lados de la foto con el color de su borde). Apagado, esas páginas se ven como antes de esos cambios. «Vídeo del artista en el móvil» solo aparece con el Modo clásico encendido"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Apariencia → Tema y estilo → «Estilo del reproductor»: Inmersivo (el de siempre, de serie) o Galaxia (propuesta de Jorge). Con Galaxia, en Sonando la portada va en su tarjeta sobre un fondo casi negro con tres brillos suaves de sus colores que se mueven muy despacio (quietos con «Reducir movimiento»). En las páginas de álbum y playlist, la portada en su tarjeta con los brillos quietos detrás; en la del artista, su foto en un círculo con sombra suave, el logo y los botones. Desde los botones hacia abajo, negro liso. Móvil y Tablet; Coche no cambia"
         }
       ]
     },
