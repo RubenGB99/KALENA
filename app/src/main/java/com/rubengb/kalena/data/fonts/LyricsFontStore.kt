@@ -51,7 +51,9 @@ class LyricsFontStore(context: Context) {
                 incoming.delete()
                 return@withContext false
             }
-            filesOf(slot).forEach { it.delete() }
+            // The old font goes, never the new one: «big.incoming» is also one of the slot's
+            // files, and deleting it here is what made every font fail (Rubén, 15-oct).
+            filesOf(slot).filter { it != incoming }.forEach { it.delete() }
             if (!incoming.renameTo(File(dir, "${slot.key}.$ext"))) {
                 incoming.delete()
                 return@withContext false

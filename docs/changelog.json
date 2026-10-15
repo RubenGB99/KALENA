@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "arreglo",
-          "text": "«Tipografía de las letras»: los archivos .otf ya se pueden elegir (Android les da el tipo de una plantilla de OpenOffice y salían en gris en el selector); Kalena reconoce la fuente por el propio archivo, también si llega sin extensión"
+          "text": "«Tipografía de las letras»: elegir una fuente siempre daba «Ese archivo no es una fuente que se pueda usar»: al quitar la fuente anterior se borraba también la nueva recién copiada. Arreglado. Además los archivos .otf ya no salen en gris en el selector (Android les da el tipo de una plantilla de OpenOffice) y Kalena reconoce la fuente por el propio archivo, también si llega sin extensión"
         }
       ]
     },
