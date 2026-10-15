@@ -21,14 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubengb.kalena.domain.model.AudioQualityFormatter
-import com.rubengb.kalena.domain.model.DeliveryMethod
 import com.rubengb.kalena.domain.model.FileAudioInfo
 import com.rubengb.kalena.domain.model.SpatialFormat
 import com.rubengb.kalena.domain.model.Song
-import com.rubengb.kalena.player.audio.OutputKind
 import com.rubengb.kalena.ui.components.InfoRow
 import com.rubengb.kalena.ui.components.InfoSection
-import com.rubengb.kalena.ui.components.QualityBadge
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.theme.Sonora
 
@@ -53,7 +50,6 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
         fileLoaded = true
     }
     val delivery = diagnostics.delivery
-    val device = diagnostics.device
     val unknown = "No disponible"
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
@@ -67,7 +63,7 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
         ) {
             Text("Calidad de audio", style = MaterialTheme.typography.headlineSmall, color = Sonora.colors.textPrimary)
             Spacer(Modifier.height(8.dp))
-            AudioQualityFormatter.compactLabel(file, delivery)?.let { QualityBadge(it) }
+            com.rubengb.kalena.ui.components.QualityTag(file, delivery, content = Sonora.colors.textPrimary)
             Spacer(Modifier.height(8.dp))
 
             InfoSection("Archivo", null) {
@@ -90,23 +86,6 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
                 }
             }
 
-            InfoSection("Reproducción", null) {
-                InfoRow(
-                    "Entrega",
-                    when (delivery?.method) {
-                        DeliveryMethod.ORIGINAL -> "Archivo original"
-                        DeliveryMethod.TRANSCODED -> "Transcodificado a AAC" +
-                            (delivery?.transcodeBitrate?.let { " ${AudioQualityFormatter.formatBitrate(it)}" } ?: "")
-                        null -> unknown
-                    },
-                )
-                if (delivery?.method == DeliveryMethod.TRANSCODED) delivery?.reason?.let { InfoRow("Motivo", it) }
-                InfoRow("Dispositivo", device?.let { d -> d.name?.takeIf { it.isNotBlank() } ?: d.kind.label } ?: unknown)
-                val processing = diagnostics.activeProcessing
-                InfoRow("Procesamiento", if (processing.isEmpty()) "Ninguno" else processing.joinToString(", "))
-                // Bit-perfect is only possible with a USB DAC: anywhere else it would always say «no».
-                if (device?.kind == OutputKind.USB) InfoRow("Bit-perfect", diagnostics.bitPerfect.label)
-            }
             Spacer(Modifier.height(24.dp))
         }
     }

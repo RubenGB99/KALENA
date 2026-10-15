@@ -76,13 +76,11 @@ class AppleLooksTest {
 
     @Test
     fun pageColourIsDarkWithTheSameHue() {
-        val page = pageTone("bbe4ff", Color.Black)
+        val page = pageTone(Color(0xFFBBE4FF))
         val luminance = 0.2126f * page.red + 0.7152f * page.green + 0.0722f * page.blue
         assertTrue("dark enough for white text", luminance < 0.35f)
         assertTrue("not near-black", luminance > 0.15f)
         assertTrue("still blue", page.blue > page.red)
-        // Without Apple's colour, the cover's.
-        assertEquals(pageTone(Color.Red), pageTone(null, Color.Red))
     }
 
     @Test

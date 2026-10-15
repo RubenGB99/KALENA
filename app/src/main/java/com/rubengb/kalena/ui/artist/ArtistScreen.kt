@@ -152,7 +152,18 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 }
             }
             val apple = settings.appleLooks
-            val page = pageTone(look?.header?.bgColor ?: look?.photo?.bgColor, colors.dominant)
+            // The page's colour comes from the photo shown at the top (Rubén, 15-oct): Apple Music's
+            // when it has one, else Jellyfin's; Apple's own colour for it only until it is read.
+            val wideHero = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+            val shownApple = heroApplePicture(look, wideHero)
+            val startTone = (look?.header?.bgColor ?: look?.photo?.bgColor)?.toLongOrNull(16)?.let { Color((0xFF000000 or it).toInt()) }
+            val photoStart = com.rubengb.kalena.ui.theme.ArtworkColors.Default.let { it.copy(tone = startTone ?: it.tone) }
+            val photoColors = if (shownApple != null) {
+                com.rubengb.kalena.ui.theme.rememberUrlColors(shownApple.url(96), photoStart)
+            } else {
+                rememberArtworkColors(heroJellyfinPicture(artist, wideHero), fallback = photoStart)
+            }
+            val page = pageTone(photoColors.tone)
             val meta = listOfNotNull(
                 detail.albums.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "álbum", "álbumes") },
                 detail.singlesAndEps.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "single o EP", "singles y EPs") },

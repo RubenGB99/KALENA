@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.graphics.Color
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.offline.OfflineCollection
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -64,5 +63,5 @@ fun OfflineBadge(songIds: List<String>, collectionId: String) {
     if (collectionId !in LocalDownloadedCollections.current || songIds.isEmpty()) return
     val done = songIds.count { it in LocalDownloadedIds.current }
     val label = if (done >= songIds.size) "Sin conexión" else "Descargando $done/${songIds.size}"
-    QualityBadge(label, tint = Color.White.copy(alpha = 0.85f), icon = Icons.Rounded.DownloadDone)
+    QualityPill(TagLead.Symbol(Icons.Rounded.DownloadDone), label)
 }

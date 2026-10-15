@@ -36,6 +36,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -157,11 +158,14 @@ fun FullPlayer(
     onCollapse: () -> Unit,
     /** Tablet mode: switches to the player docked as a side panel. */
     onShowAsPanel: (() -> Unit)? = null,
+    /** Tablet: this player is the side panel ([PlayerSidePanel]), the same as Móvil's player. */
+    docked: DockedPanel? = null,
+    modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
     val state by container.player.state.collectAsStateWithLifecycle()
     val song = state.current
-    BackHandler(onBack = onCollapse)
+    if (docked == null) BackHandler(onBack = onCollapse)
     if (song == null) {
         LaunchedEffect(Unit) { onCollapse() }
         return
@@ -197,7 +201,16 @@ fun FullPlayer(
     // (the panel, the travelling cover and the cross-fade all follow [PlayerMorph.progress]).
     // It only starts when the finger moves clearly up or down: sideways movements (even with
     // some vertical wobble) never move the player.
-    val dragModifier = Modifier.pointerInput(Unit) {
+    // Docked: swiping down far enough closes the panel, as pulling it did before.
+    val closeDistance = with(LocalDensity.current) { DOCKED_CLOSE_DRAG.toPx() }
+    val dragModifier = if (docked != null) Modifier.pointerInput(Unit) {
+        var pulled = 0f
+        detectVerticalDragGestures(
+            onDragStart = { pulled = 0f },
+            onDragEnd = { if (pulled > closeDistance) onCollapse() },
+            onVerticalDrag = { change, dy -> pulled += dy; change.consume() },
+        )
+    } else Modifier.pointerInput(Unit) {
         val velocity = VelocityTracker()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -219,20 +232,24 @@ fun FullPlayer(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // How much of the texts and controls shows: the second half of the opening (full screen), or
+    // the panel's own fade while it grows out of the mini-player (docked).
+    val appear: () -> Float = docked?.contentAlpha ?: { ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) }
+    Box(modifier.fillMaxSize()) {
         when (look.playerBackground) {
             PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
             PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
             PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
         }
-        val wide = LocalLayoutClass.current == LayoutClass.EXPANDED
+        // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
+    val wide = docked == null && LocalLayoutClass.current == LayoutClass.EXPANDED
         // Móvil: a moving cover fills the whole player behind the controls (as in Apple Music,
         // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe. A
         // still cover keeps the usual player, as before 2.25.0 (Rubén, 13-oct, night).
-        val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
+        val portrait = docked != null || androidx.compose.ui.platform.LocalConfiguration.current.orientation !=
             android.content.res.Configuration.ORIENTATION_LANDSCAPE
         // Only in Móvil (Jorge's spec of 13-oct: Tablet and Coche keep their own players).
-        val phoneMode = look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        val phoneMode = docked != null || look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
             com.rubengb.kalena.data.settings.ScreenMode.MOBILE
         // The album's vertical animated cover (a tall «Fondo» in Jellyfin), if it has one, goes
         // there instead of the square one (Rubén, 13-oct).
@@ -244,14 +261,17 @@ fun FullPlayer(
         // A still cover in Móvil: behind it, as in Apple Music, the same background as the lyrics
         // (Rubén, 15-oct): the cover itself very blurred, its colours moving slowly.
         val stillCover = phoneMode && !wide && portrait && song.artwork != null && !moving && !tallMoving
+        // Tablet, full screen: the same moving background behind its cover (Rubén, 15-oct).
+        val tabletFull = docked == null && look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+            com.rubengb.kalena.data.settings.ScreenMode.TABLET && song.artwork != null
         // The lyrics screen as in Apple Music: the cover itself, blurred, alive and drifting.
         androidx.compose.animation.AnimatedVisibility(
-            visible = (panel == PlayerPanel.LYRICS || stillCover) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
+            visible = (panel == PlayerPanel.LYRICS || stillCover || tabletFull) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "lyricsBackdrop",
         ) {
-            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion, speed = if (stillCover) PLAYER_SPEED else 1f)
+            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion, speed = if (stillCover || tabletFull) PLAYER_SPEED else 1f)
         }
         val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null && (moving || tallMoving)
         androidx.compose.animation.AnimatedVisibility(
@@ -266,15 +286,15 @@ fun FullPlayer(
                 if (tallMoving) tall!! else song.artwork!!,
                 tall = tallMoving,
                 fallback = colors.dark,
-                modifier = Modifier.graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
+                modifier = Modifier.graphicsLayer { alpha = if (docked != null) 1f else appear() },
             )
         }
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 // Texts and controls appear in the second half of the opening (and leave first when closing).
-                .graphicsLayer { alpha = ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) }
-                .statusBarsPadding()
+                .graphicsLayer { alpha = appear() }
+                .then(if (docked != null) Modifier else Modifier.statusBarsPadding())
                 .navigationBarsPadding()
         ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
@@ -286,7 +306,7 @@ fun FullPlayer(
                             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                                 // Fit the square cover inside the free space, leaving air around it.
                                 val side = minOf(maxWidth * 0.78f, maxHeight * 0.9f, 420.dp) * look.artworkSize.factor
-                                ArtworkView(song, state.isPlaying, Modifier.size(side))
+                                ArtworkView(song, state.isPlaying, Modifier.size(side), animate = !tabletFull)
                             }
                             NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                             Spacer(Modifier.height(8.dp))
@@ -357,7 +377,8 @@ fun FullPlayer(
                 val minGap = with(density) { MIN_CONTROLS_GAP.roundToPx() }
                 val onGaps: (Int) -> Unit = { gaps -> if (gaps < minGap) lift += with(density) { LIFT_STEP.roundToPx() } }
                 val titleSpace = with(density) {
-                    val statusTop = WindowInsets.statusBars.getTop(density)
+                    // Docked: the panel sits under the status bar, which is not part of it.
+                    val statusTop = if (docked != null) 0 else WindowInsets.statusBars.getTop(density)
                     val fullHeight = constraints.maxHeight + statusTop + WindowInsets.navigationBars.getBottom(density)
                     (fullHeight * TITLE_AT - statusTop - topBarPx - lift).coerceAtLeast(0f).toDp()
                 }
@@ -371,7 +392,11 @@ fun FullPlayer(
                         label = "topBar",
                         modifier = Modifier.onSizeChanged { topBarPx = it.height },
                     ) {
-                        TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
+                        if (docked != null) {
+                            TopBar(state, onCollapse, onMore = { showActions = true }, onToggleView = docked.onFullScreen, toPanel = false)
+                        } else {
+                            TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
+                        }
                     }
                     AnimatedContent(
                         targetState = panel,
@@ -413,7 +438,7 @@ fun FullPlayer(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Spacer(Modifier.weight(1f))
-                                    ArtworkView(song, state.isPlaying, Modifier.size(side), hidden = fullCover)
+                                    ArtworkView(song, state.isPlaying, Modifier.size(side), hidden = fullCover, animate = !tabletFull)
                                     Box(
                                         Modifier
                                             .fillMaxWidth()
@@ -470,6 +495,8 @@ fun FullPlayer(
                                 panel = panel,
                                 onPanel = { panel = if (panel == it) PlayerPanel.NONE else it },
                                 onQuality = { showDevices = true },
+                                // Docked on a tablet: no queue in the panel (Rubén, 15-oct).
+                                showQueue = docked == null,
                             )
                             Spacer(Modifier.height(8.dp))
                         }
@@ -617,6 +644,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopShade(h: Flo
 private const val SHARP_MIN = 0.5f
 /** The sharp cover is whole down to this share of its height, then fades out to its bottom edge. */
 private const val FADE_FROM = 0.55f
+/** Docked on a tablet: how far down a swipe closes the panel. */
+private val DOCKED_CLOSE_DRAG = 96.dp
 /** A vertical cover: whole down to this share of the screen, gone by [TALL_FADE_TO] (or its own bottom edge). */
 private const val TALL_SHARP_TO = 0.5f
 private const val TALL_FADE_TO = 0.75f
@@ -707,6 +736,8 @@ private fun ArtworkView(
     modifier: Modifier,
     /** The cover fills the player behind (an animated one): this square stays only to tap and swipe. */
     hidden: Boolean = false,
+    /** Moving covers move; the tablet's full-screen player shows them still, as always (Rubén, 15-oct). */
+    animate: Boolean = true,
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
@@ -755,14 +786,18 @@ private fun ArtworkView(
     // Horizontal drag: the cover follows the finger and fades a little. While the player is
     // opening/closing the travelling copy drawn by the morph stands in for it.
     val morph = LocalPlayerMorph.current
+    val docked = LocalDockedPanel.current
     val swipeLayer = Modifier.graphicsLayer {
         translationX = swipe.value
-        alpha = if (hidden || morph.progress.value < 1f) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
+        // Docked: hidden while the full player opens or closes, or while the cover travels to it.
+        val away = if (docked != null) morph.progress.value > 0f || docked.coverHidden() else morph.progress.value < 1f
+        alpha = if (hidden || away) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val vinyl = look.artworkMotion == ArtworkMotion.SPIN
     // The travelling copy mirrors the live scale and turn of this cover.
     androidx.compose.runtime.SideEffect {
+        if (docked != null) return@SideEffect
         morph.fullArtFades = hidden
         morph.fullArtScale = if (vinyl) 1f else scale
         morph.vinylRotation = { rotation.value }
@@ -775,7 +810,13 @@ private fun ArtworkView(
             else -> minOf(r.width * 0.12f, with(density) { 28.dp.toPx() })
         }
         val shadow = if (!look.artworkShadow) 0f else with(density) { (if (vinyl) 28.dp else 32.dp).toPx() }
-        morph.fullArt = FullArtTarget(r, corner, vinyl, shadow)
+        if (docked != null) {
+            // The cover the mini-player's travels to and from when the panel opens.
+            morph.panelArt = r
+            morph.panelArtCornerPx = corner
+        } else {
+            morph.fullArt = FullArtTarget(r, corner, vinyl, shadow)
+        }
     }
     if (look.artworkMotion == ArtworkMotion.SPIN) {
         // Vinyl mode: the record turns while playing, stops on pause and resumes where it was.
@@ -807,7 +848,7 @@ private fun ArtworkView(
     ) {
         // The new cover dissolves over the previous one instead of popping in.
         Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(KalenaMotion.LONG), label = "cover") { ref ->
-            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = true)
+            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
         }
     }
 }
@@ -816,6 +857,7 @@ private fun ArtworkView(
 private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val morph = LocalPlayerMorph.current
+        val docked = LocalDockedPanel.current
         val density = androidx.compose.ui.platform.LocalDensity.current
         Artwork(
             song.artwork,
@@ -823,11 +865,12 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
             modifier = Modifier
                 .size(56.dp)
                 .onGloballyPositioned { c ->
+                    if (docked != null) return@onGloballyPositioned
                     morph.fullArtScale = 1f
                     morph.fullArtFades = false
                     morph.fullArt = FullArtTarget(c.rectInRoot(), with(density) { 8.dp.toPx() }, vinyl = false)
                 }
-                .graphicsLayer { alpha = if (morph.progress.value < 1f) 0f else 1f },
+                .graphicsLayer { alpha = if (docked == null && morph.progress.value < 1f) 0f else 1f },
             size = ArtSize.SMALL,
             shape = KalenaShapes.art,
         )
@@ -990,7 +1033,14 @@ private fun PlaybackBlock(
 }
 
 @Composable
-private fun BottomActions(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, onQuality: () -> Unit, showPanelToggles: Boolean = true) {
+private fun BottomActions(
+    panel: PlayerPanel,
+    onPanel: (PlayerPanel) -> Unit,
+    onQuality: () -> Unit,
+    showPanelToggles: Boolean = true,
+    /** The queue button (not in the tablet's side panel, Rubén 15-oct). */
+    showQueue: Boolean = showPanelToggles,
+) {
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
@@ -1032,7 +1082,7 @@ private fun BottomActions(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, on
                 modifier = Modifier.semantics { contentDescription = if (controlling != null) "Sonando en $label" else label },
             )
         }
-        if (showPanelToggles) {
+        if (showQueue) {
             IconButton(onClick = { onPanel(PlayerPanel.QUEUE) }) {
                 Icon(
                     Icons.AutoMirrored.Rounded.QueueMusic,
@@ -1088,10 +1138,23 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
     }
 }
 
+/** Tablet: what the side panel gives the player ([FullPlayer] with [FullPlayer]'s `docked`). */
+class DockedPanel(
+    val onFullScreen: () -> Unit,
+    /** While it grows out of the mini-player, its texts and controls fade in. */
+    val contentAlpha: () -> Float,
+    /** While the cover travels from the mini-player, the panel's own cover is hidden. */
+    val coverHidden: () -> Boolean,
+)
+
+/** Inside the docked player: its covers report to the panel, not to the full-screen player. */
+val LocalDockedPanel = androidx.compose.runtime.staticCompositionLocalOf<DockedPanel?> { null }
+
 /**
  * Tablet, "panel lateral" view of the player: docked on the right while the rest of Kalena stays
- * usable on the left. Same cover, lyrics preview, information and controls as the full-screen
- * player; the button next to the arrow switches back to the full-screen view.
+ * usable on the left. Exactly Móvil's player (Rubén, 15-oct: the same everything: animated and
+ * vertical covers over the whole panel, the moving background of still covers, lyrics, queue…);
+ * the button next to the arrow switches to the full-screen view.
  */
 @Composable
 fun PlayerSidePanel(
@@ -1103,89 +1166,20 @@ fun PlayerSidePanel(
     /** While the cover travels from the mini-player, the panel's own cover is hidden. */
     coverHidden: () -> Boolean = { false },
 ) {
-    val container = LocalAppContainer.current
-    val state by container.player.state.collectAsStateWithLifecycle()
-    val song = state.current ?: return
-    val colors = rememberArtworkColors(song.artwork)
-    val look by container.settings.settings.collectAsStateWithLifecycle()
-    val previewLyrics = if (look.showLyrics) rememberPreviewLyrics(song) else null
-    var showQuality by remember { mutableStateOf(false) }
-    var showActions by remember { mutableStateOf(false) }
-    var showDevices by remember { mutableStateOf(false) }
-    var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
-    LaunchedEffect(song.id) {
-        fileInfo = try {
-            container.library.fileInfo(song.id)
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            null
-        }
-    }
-    if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
-    if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
-    var showTimer by remember { mutableStateOf(false) }
-    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true })
-    if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
-
     val morph = LocalPlayerMorph.current
-    val density = LocalDensity.current
-    Box(
-        modifier
-            // The full player grows out of this panel (and shrinks back into it).
-            .onGloballyPositioned { morph.panelBounds = it.rectInRoot() }
-            // Framed like the content window next to it (all corners rounded).
-            .clip(com.rubengb.kalena.ui.navigation.TabletWindowShape)
-            .background(colors.dark),
-    ) {
-        when (look.playerBackground) {
-            PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
-            PlayerBackground.GRADIENT -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, showImage = false)
-            PlayerBackground.SOLID -> Unit
-        }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = contentAlpha() }
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-                // The panel reaches the bottom edge: its last controls stay above the system bar.
-                .navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            TopBar(state, onCollapse = onClose, onMore = { showActions = true }, onToggleView = onFullScreen, toPanel = false)
-            Spacer(Modifier.height(8.dp))
-            Crossfade(
-                targetState = song,
-                animationSpec = KalenaMotion.change(),
-                label = "panelCover",
-                modifier = Modifier
-                    .onGloballyPositioned {
-                        val r = it.rectInRoot()
-                        morph.panelArt = r
-                        // Same radius as KalenaShapes.art at this size (12 %, 8–28 dp).
-                        morph.panelArtCornerPx = with(density) { (r.width * 0.12f).coerceIn(8.dp.toPx(), 28.dp.toPx()) }
-                    }
-                    // While the full player opens or closes, the travelling cover is drawn by the morph.
-                    .graphicsLayer { alpha = if (morph.progress.value > 0f || coverHidden()) 0f else 1f },
-            ) { s ->
-                com.rubengb.kalena.ui.components.Artwork(
-                    s.artwork,
-                    contentDescription = "Portada de ${s.title}",
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                    size = com.rubengb.kalena.ui.components.ArtSize.XL,
-                    shape = KalenaShapes.art,
-                    animate = true,
-                )
-            }
-            val p = previewLyrics
-            if (p != null && p.first == song.id) {
-                Spacer(Modifier.height(14.dp))
-                LyricsPreview(p.second, onOpen = onFullScreen)
-            }
-            Spacer(Modifier.height(14.dp))
-            NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
-            BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showDevices = true }, showPanelToggles = false)
-            Spacer(Modifier.height(8.dp))
-        }
+    val docked = remember(onFullScreen, contentAlpha, coverHidden) { DockedPanel(onFullScreen, contentAlpha, coverHidden) }
+    val colors = rememberArtworkColors(LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current?.artwork)
+    // Inside, a phone's layout (lyrics, queue…), as in Móvil.
+    androidx.compose.runtime.CompositionLocalProvider(LocalDockedPanel provides docked, LocalLayoutClass provides LayoutClass.COMPACT) {
+        FullPlayer(
+            onCollapse = onClose,
+            docked = docked,
+            modifier = modifier
+                // The full player grows out of this panel (and shrinks back into it).
+                .onGloballyPositioned { morph.panelBounds = it.rectInRoot() }
+                // Framed like the content window next to it (all corners rounded).
+                .clip(com.rubengb.kalena.ui.navigation.TabletWindowShape)
+                .background(colors.dark),
+        )
     }
 }

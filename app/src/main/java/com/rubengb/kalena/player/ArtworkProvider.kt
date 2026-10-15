@@ -29,7 +29,7 @@ class ArtworkProvider : ContentProvider() {
         if (segments.size != 2 || segments[0] != "item") throw FileNotFoundException(uri.toString())
         val itemId = segments[1].filter { it.isLetterOrDigit() || it == '-' }
         val tag = uri.getQueryParameter("tag")?.filter { it.isLetterOrDigit() }
-        val type = uri.getQueryParameter("type")?.takeIf { it == "Primary" || it == "Backdrop" } ?: "Primary"
+        val type = uri.getQueryParameter("type")?.takeIf { it == "Primary" || it == "Backdrop" || it == ArtworkRef.THUMB } ?: "Primary"
         val context = context ?: throw FileNotFoundException()
         val dir = File(context.cacheDir, "artwork").apply { mkdirs() }
         val file = File(dir, "${itemId}_${type}_${tag ?: "none"}.jpg")
@@ -66,13 +66,17 @@ class ArtworkProvider : ContentProvider() {
         private const val SIZE = 512
         private val AUTHORITY = BuildConfig.APPLICATION_ID + ".artwork"
 
-        fun uriFor(ref: ArtworkRef): Uri = Uri.Builder()
-            .scheme("content")
-            .authority(AUTHORITY)
-            .appendPath("item")
-            .appendPath(ref.itemId)
-            .apply { ref.tag?.let { appendQueryParameter("tag", it) } }
-            .appendQueryParameter("type", ref.type)
-            .build()
+        /** The cover standing still: the album's «Miniatura» if it has one. */
+        fun uriFor(cover: ArtworkRef): Uri {
+            val ref = cover.still()
+            return Uri.Builder()
+                .scheme("content")
+                .authority(AUTHORITY)
+                .appendPath("item")
+                .appendPath(ref.itemId)
+                .apply { ref.tag?.let { appendQueryParameter("tag", it) } }
+                .appendQueryParameter("type", ref.type)
+                .build()
+        }
     }
 }

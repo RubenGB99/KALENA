@@ -15,9 +15,18 @@ import com.rubengb.kalena.domain.model.UserProfile
 private fun BaseItemDto.primaryArtwork(): ArtworkRef? =
     imageTags?.get("Primary")?.let { ArtworkRef(id, it) }
 
+/**
+ * The tag of the album's «Miniatura», its still cover. Only the album's own: without one, Jellyfin
+ * hands down the artist's instead, which is not a cover.
+ */
+private fun BaseItemDto.albumThumb(): String? =
+    parentThumbImageTag?.takeIf { albumId != null && sameId(parentThumbItemId, albumId) }
+
+private fun sameId(a: String?, b: String): Boolean = a != null && a.replace("-", "").equals(b.replace("-", ""), ignoreCase = true)
+
 fun BaseItemDto.toSong(): Song {
     val own = primaryArtwork()
-    val albumArt = if (albumId != null && albumPrimaryImageTag != null) ArtworkRef(albumId, albumPrimaryImageTag) else null
+    val albumArt = if (albumId != null && albumPrimaryImageTag != null) ArtworkRef(albumId, albumPrimaryImageTag, stillTag = albumThumb()) else null
     val artistRefs = artistItems?.mapNotNull { pair -> pair.name?.let { ArtistRef(pair.id, it) } }
         ?.takeIf { it.isNotEmpty() }
         ?: artists?.map { ArtistRef(null, it) }
@@ -77,7 +86,7 @@ fun BaseItemDto.toAlbum(): Album = Album(
     year = productionYear,
     songCount = childCount ?: songCount,
     durationMs = (cumulativeRunTimeTicks ?: runTimeTicks)?.ticksToMs(),
-    artwork = primaryArtwork(),
+    artwork = primaryArtwork()?.copy(stillTag = imageTags?.get(ArtworkRef.THUMB)),
     isFavorite = userData?.isFavorite ?: false,
     dateAdded = dateCreated,
     overview = overview,

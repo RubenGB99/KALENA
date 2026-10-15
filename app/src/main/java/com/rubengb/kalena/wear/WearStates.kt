@@ -94,7 +94,7 @@ object WearStates {
         container.player.state.value.current?.artwork
             ?: container.queuePersistence.load()?.takeIf { it.songs.isNotEmpty() }?.let { it.songs[it.index.coerceIn(0, it.songs.size - 1)].artwork }
 
-    fun artKey(ref: ArtworkRef): String = "${ref.itemId}:${ref.tag}"
+    fun artKey(ref: ArtworkRef): String = "${ref.itemId}:${ref.tag}" + (ref.stillTag?.let { ":$it" } ?: "")
 
     /**
      * The Bluetooth speaker or headphones the music comes out of («JBL Flip»), or null when it
@@ -179,6 +179,11 @@ object WearStates {
     }
 
     private suspend fun makeStill(context: Context, container: AppContainer, ref: ArtworkRef?, fallback: Any?, size: Int): ByteArray {
+        // The album's «Miniatura», its still cover, when it has one.
+        val still = ref?.still()
+        if (fallback == null && still != null && still !== ref) {
+            guarded { jpeg(context, container, JellyfinUrls.image(still.itemId, still.tag, size, still.type), size) }?.takeIf { it.isNotEmpty() }?.let { return it }
+        }
         if (ref != null && Build.VERSION.SDK_INT >= 28) {
             val animated = try {
                 container.animatedCovers.animatedUrl(ref)

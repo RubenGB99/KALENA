@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -59,7 +60,6 @@ import com.rubengb.kalena.ui.components.FavoriteIconButton
 import com.rubengb.kalena.ui.components.LoadingState
 import com.rubengb.kalena.ui.components.DetailSkeleton
 import com.rubengb.kalena.ui.components.PlayButton
-import com.rubengb.kalena.ui.components.QualityBadge
 import com.rubengb.kalena.ui.components.SectionHeader
 import com.rubengb.kalena.ui.components.ShuffleButton
 import com.rubengb.kalena.ui.components.SongActionsSheet
@@ -113,11 +113,15 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
     val favorites by container.favorites.overrides.collectAsStateWithLifecycle()
     val toggleFavorite = rememberFavoriteToggler()
     var sheetSong by remember { mutableStateOf<Song?>(null) }
+    var showMixed by remember { mutableStateOf(false) }
     var addAllToPlaylist by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val detail = state.data
+    if (showMixed && detail != null) {
+        com.rubengb.kalena.ui.components.MixedQualitySheet(detail.songs, detail.songFiles, onDismiss = { showMixed = false })
+    }
     if (addAllToPlaylist && detail != null) {
         AddToPlaylistSheet(detail.songs.map { it.id }, onDismiss = { addAllToPlaylist = false })
     }
@@ -127,16 +131,12 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val album = detail.album
-            val ownColors = rememberArtworkColors(album.artwork)
+            // The cover as it shows standing still (its «Miniatura» if it has one).
+            val ownColors = rememberArtworkColors(album.artwork?.still())
             // As Apple Music shows it (2.17.0): the cover fades into the album's colour, the page too.
+            // That colour comes from the cover itself (Rubén, 15-oct), not from Apple Music's.
             val settings by container.settings.settings.collectAsStateWithLifecycle()
-            var look by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumLook?>(null) }
-            if (settings.appleLooks) {
-                androidx.compose.runtime.LaunchedEffect(album.id) {
-                    look = container.appleLooks.album(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)
-                }
-            }
-            val page = com.rubengb.kalena.ui.artist.pageTone(look?.cover?.bgColor, ownColors.dominant)
+            val page = com.rubengb.kalena.ui.artist.pageTone(ownColors.tone)
             val colors = if (settings.appleLooks) ownColors.copy(dominant = page, dark = page) else ownColors
             val albumFavorite = rememberIsFavorite(album.id, album.isFavorite)
             val context = PlaybackContext(ContextType.ALBUM, album.id, album.title)
@@ -188,10 +188,24 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         fullBleed = appleHero,
                         description = album.overview.takeIf { appleHero },
                         badges = {
-                            detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }
-                            // Some songs in Atmos (not all, or the badge above is already its logo): its logo too.
+                            // The same quality tag as in the player (Rubén, 15-oct): one song stands for
+                            // an album whose songs are all alike; otherwise what they have in common.
+                            detail.quality?.let { q ->
+                                if (q.file != null) {
+                                    com.rubengb.kalena.ui.components.QualityTag(q.file, null)
+                                } else {
+                                    // Songs of different quality: «Calidad mixta»; tapping it shows each
+                                    // song's (Rubén, 15-oct).
+                                    com.rubengb.kalena.ui.components.QualityPill(
+                                        com.rubengb.kalena.ui.components.TagLead.Symbol(androidx.compose.material.icons.Icons.Rounded.Layers),
+                                        "Calidad mixta",
+                                        onClick = { showMixed = true },
+                                    )
+                                }
+                            }
+                            // Some songs in Atmos (not all, or the tag above is already its logo): its logo too.
                             if (detail.quality?.atmos == true && detail.quality.label != com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS) {
-                                QualityBadge(com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS, tint = Color.White.copy(alpha = 0.85f))
+                                com.rubengb.kalena.ui.components.AtmosTag()
                             }
                             com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, album.id)
                         },

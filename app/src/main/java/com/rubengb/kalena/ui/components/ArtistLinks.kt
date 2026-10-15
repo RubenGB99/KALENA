@@ -23,11 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
@@ -59,11 +56,8 @@ fun ArtistLinksText(
                 if (id == null) {
                     append(artist.name)
                 } else {
-                    // Underlined while pressed, like a link in Spotify.
-                    val link = LinkAnnotation.Clickable(
-                        tag = id,
-                        styles = TextLinkStyles(pressedStyle = SpanStyle(textDecoration = TextDecoration.Underline)),
-                    ) { onArtist(id) }
+                    // No underline when pressed (Rubén, 15-oct).
+                    val link = LinkAnnotation.Clickable(tag = id) { onArtist(id) }
                     withLink(link) { append(artist.name) }
                 }
             }

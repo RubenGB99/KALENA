@@ -379,6 +379,7 @@ class LibraryRepository(
                 songs = songs,
                 discCount = songs.mapNotNull { it.discNumber }.distinct().size.coerceAtLeast(1),
                 quality = summarizeQuality(songDtos.map { FileAudioInfo.from(it) }),
+                songFiles = songDtos.mapNotNull { dto -> FileAudioInfo.from(dto)?.let { dto.id to it } }.toMap(),
                 moreFromArtist = more.map { it.toAlbum() },
             )
         },
@@ -737,7 +738,7 @@ class LibraryRepository(
             val complete = known.size == files.size
             val atmos = known.any { it.spatial == com.rubengb.kalena.domain.model.SpatialFormat.DOLBY_ATMOS }
             val labels = known.mapNotNull { AudioQualityFormatter.compactLabel(it, null) }.distinct()
-            if (complete && labels.size == 1) return AlbumQuality(labels.first(), null, atmos)
+            if (complete && labels.size == 1) return AlbumQuality(labels.first(), null, atmos, file = known.first())
             val allLossless = complete && known.all { AudioQualityFormatter.isLossless(it.codec) == true }
             val allHiRes = complete && known.all { AudioQualityFormatter.isHiRes(it) }
             val label = when {
@@ -745,7 +746,7 @@ class LibraryRepository(
                 allLossless -> "Lossless"
                 else -> "Calidad mixta"
             }
-            return AlbumQuality(label, "Las pistas del álbum tienen formatos o resoluciones distintas.", atmos)
+            return AlbumQuality(label, "Las pistas del álbum tienen formatos o resoluciones distintas.", atmos, allHiRes = allHiRes, allLossless = allLossless)
         }
     }
 }

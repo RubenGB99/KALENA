@@ -6,6 +6,42 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.1 — La etiqueta nueva en todas partes (lo pedido por Rubén)
+- La etiqueta de calidad del reproductor (burbuja transparente con borde y cuadradito: logo Hi-Res,
+  disco o formato; Dolby Atmos en blanco) ahora también en la página del álbum, la de la canción, la
+  hoja «Calidad de audio» y la etiqueta «Sin conexión». En un álbum con canciones distintas: el logo
+  Hi-Res si todas lo son, el disco si todas son sin pérdida, y «Calidad mixta» si no.
+- En «Calidad de audio» se quita la parte «Reproducción» (Entrega, Dispositivo, Procesamiento).
+- Álbum con canciones de distinta calidad: la etiqueta dice «Calidad mixta»; al tocarla sale una
+  lista sencilla con cada canción: portada pequeña, título, artista y su etiqueta de calidad.
+- Tablet, cabecera del artista con foto cuadrada: los lados eran franjas con el color del borde de la
+  foto y quedaban mal. Ahora la foto se ve entera en el centro y se funde suavemente por los lados en
+  el color de la página (el mismo en el que ya se funde por abajo), sin negro.
+- Barra de progreso «Cápsula»: ahora también con el halo que brilla alrededor de la parte
+  reproducida, el mismo que ya tenía la «Clásica».
+- Al pulsar el nombre de un artista ya no se subraya.
+- Tablet, reproductor en el panel lateral: ahora es exactamente el reproductor del móvil (portadas
+  animadas y verticales a todo el panel, fondo animado con las fijas, la letra dentro, etiqueta y
+  barra nuevas), sin el botón de la cola. Deslizar hacia abajo lo cierra; el botón de al lado de la
+  flecha lo pasa a pantalla completa, como antes.
+- Tablet, reproductor a pantalla completa: también con el fondo animado con los colores de la
+  portada, como el móvil. La portada es la de siempre: fija, también la de los álbumes con portada
+  animada (las animadas se ven en el panel lateral, como en el móvil).
+- Portada fija propia para los álbumes con portada animada: en Jellyfin, la animada se sube como
+  «Primaria» y la fija como «Miniatura». Kalena usa la «Miniatura» en todos los sitios donde la
+  portada no se mueve: cuadrículas, listas, minirreproductor, notificación, coche, reloj y tablet a
+  pantalla completa. Si el álbum no tiene «Miniatura», como hasta ahora (el primer fotograma de la
+  animada). Solo se usa la del propio álbum, nunca la del artista.
+- Página del artista (Móvil): el logo ya no tapa la cara. El 13-oct se bajó, pero al hacer que la
+  cabecera tome la forma de la foto (cuadrada casi siempre) volvió a subir hasta la barbilla. Ahora
+  el logo va abajo del todo de la foto, donde ya se funde con la página, y aleatorio, play y el
+  corazón van justo debajo de la foto. La tablet no cambia.
+- Páginas de álbum y de artista: el color de fondo sale ahora de la propia portada o foto que se ve
+  arriba, en vez del color que daba Apple Music (a veces un gris o un marrón que no tenía que ver).
+  Se coge el color que más se ve y que de verdad tiene color: un rojo que llena un tercio de la
+  portada gana a un fondo gris; una foto en blanco y negro sigue dando un fondo gris. Se oscurece
+  igual que antes para que el texto blanco se lea. En móvil y tablet.
+
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia
   portada muy difuminada con sus colores moviéndose despacio, como en Apple Music. Es el fondo de la

@@ -27,17 +27,20 @@ object OfflineArtwork {
 
     private fun fileName(ref: ArtworkRef) = "${ref.itemId}_${ref.type}_${ref.tag ?: "x"}.jpg"
 
-    /** Local copy of [ref], if one was saved. */
+    /**
+     * Local copy of [ref], if one was saved: of its still cover (the album's «Miniatura») first,
+     * else of the cover itself (saved before the album had one).
+     */
     fun pathFor(ref: ArtworkRef?): String? {
         val d = dir ?: return null
         if (ref == null) return null
-        val name = fileName(ref)
-        return if (name in present) File(d, name).path else null
+        return listOf(ref.still(), ref).map(::fileName).firstOrNull { it in present }?.let { File(d, it).path }
     }
 
-    suspend fun save(ref: ArtworkRef?, client: OkHttpClient) = withContext(Dispatchers.IO) {
+    /** Saves the cover as it shows standing still (the album's «Miniatura» if it has one). */
+    suspend fun save(cover: ArtworkRef?, client: OkHttpClient) = withContext(Dispatchers.IO) {
         val d = dir ?: return@withContext
-        if (ref == null) return@withContext
+        val ref = cover?.still() ?: return@withContext
         val name = fileName(ref)
         if (name in present) return@withContext
         try {
