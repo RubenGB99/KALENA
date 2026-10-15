@@ -19,6 +19,7 @@ versión y lo que cambia, sin detalles técnicos.
   el color de la página (el mismo en el que ya se funde por abajo), sin negro.
 - Barra de progreso «Cápsula»: ahora también con el halo que brilla alrededor de la parte
   reproducida, el mismo que ya tenía la «Clásica».
+- Al pulsar el nombre de un artista ya no se subraya.
 
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia

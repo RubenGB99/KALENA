@@ -23,6 +23,10 @@
         {
           "type": "mejora",
           "text": "Barra de progreso «Cápsula»: ahora también con el halo que brilla alrededor de la parte reproducida, el mismo de la «Clásica»"
+        },
+        {
+          "type": "cambio",
+          "text": "Al pulsar el nombre de un artista ya no se subraya"
         }
       ]
     },
