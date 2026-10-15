@@ -129,11 +129,11 @@ class PlaylistViewModel(
     fun move(from: Int, to: Int, onMessage: (String) -> Unit) {
         val songs = _state.value.data?.songs ?: return
         if (from !in songs.indices || to !in songs.indices) return
-        val entry = songs[from].playlistItemId ?: return
         val reordered = songs.toMutableList().apply { add(to, removeAt(from)) }
+        val wanted = reordered.map { it.playlistItemId ?: return onMessage("No se puede mover esta canción") }
         _state.update { s -> s.copy(data = s.data?.copy(songs = reordered)) }
         viewModelScope.launch {
-            val r = playlists.move(playlistId, entry, to)
+            val r = playlists.reorder(playlistId, wanted)
             if (r is Outcome.Failure) {
                 onMessage(r.error.message)
                 load()

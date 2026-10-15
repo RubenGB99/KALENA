@@ -13,6 +13,10 @@ versión y lo que cambia, sin detalles técnicos.
   el que se hace el Kalena Recap, en todos los dispositivos. La música, las playlists y los favoritos
   no se tocan. Se hace una sola vez: después el botón desaparece para siempre, también en los otros
   dispositivos. Si falla a medias (sin conexión), el botón se queda para volver a intentarlo.
+- Arreglo (lo avisó Rubén): en «Editar orden y canciones» de una playlist, las flechas no hacían
+  nada o movían mal. Es un fallo de Jellyfin 10.10 (subir una canción al primer puesto no hace nada;
+  bajarla un puesto la baja dos). Kalena ahora calcula el movimiento según la versión de Jellyfin del
+  servidor, comprueba que la canción ha quedado en su sitio y, si hace falta, lo hace en dos pasos.
 
 ### 2.31.5 — «Reproduciendo desde» en una línea en la tablet (lo pedido por Rubén)
 - En el panel lateral, desde la 2.31.2 «Reproduciendo desde» se partía en dos líneas: el hueco que

@@ -7,6 +7,10 @@
         {
           "type": "novedad",
           "text": "Ajustes → Caché y descargas → «Reiniciar todas las reproducciones»: tras confirmarlo, pone a cero las reproducciones de todas tus canciones en Jellyfin («Reproducciones», «Más escuchadas», «Escuchado recientemente») y borra el historial de Kalena (Kalena Recap) en todos tus dispositivos. Solo se hace una vez: después el botón desaparece para siempre, también en tus otros dispositivos"
+        },
+        {
+          "type": "arreglo",
+          "text": "Playlists, «Editar orden y canciones»: las flechas para subir y bajar canciones no hacían nada o las movían mal. Jellyfin 10.10 tiene un fallo al mover canciones (subir una al primer puesto no hace nada y bajarla un puesto la baja dos); ahora Kalena calcula el movimiento según la versión de Jellyfin del servidor, comprueba en Jellyfin que ha quedado en su sitio y, si hace falta, lo hace en dos pasos"
         }
       ]
     },
