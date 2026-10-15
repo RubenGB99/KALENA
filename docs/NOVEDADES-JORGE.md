@@ -6,6 +6,18 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.8 — Hi-Res en blanco o negro; colaboradores que no salían tras separar
+- El logo de Hi-Res Audio de la etiqueta de calidad ya no es dorado: va en su versión oficial de un
+  solo color, igual que el de Dolby Atmos (blanco sobre la portada y el reproductor, negro sobre
+  fondo claro).
+- Arreglo (lo avisó Rubén): justo después de «Separar colaboraciones», las canciones afectadas
+  salían solo con el artista principal. Los artistas recién separados (Judeline, rusowsky…) aún no
+  tenían página en Jellyfin, que las crea al escanear la biblioteca, y Kalena solo enseñaba los que
+  la tenían. Ahora enseña también su nombre, y la separación espera a que Jellyfin termine de leer
+  las canciones antes de escanear (y vuelve a escanear si aún faltan páginas).
+  Además busca las canciones con artistas juntos directamente en las bibliotecas de música (antes
+  solo a través de las fichas de artista, y se le escaparon siete).
+
 ### 2.31.7 — Separar colaboraciones; página de Lola Indigo; portadas que no se quedan en la nota; «Kalena Galaxy»
 - Arreglo (lo avisó Rubén): la página de Lola Indigo daba «No se ha podido cargar». Su ficha de
   Jellyfin estaba en una biblioteca que el usuario de Rubén no puede abrir, y no había otra suya en
