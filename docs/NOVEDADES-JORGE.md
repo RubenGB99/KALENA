@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.2 — «Reproduciendo desde» centrado en la tablet (lo pedido por Rubén)
+- En el reproductor de la tablet (panel lateral y pantalla completa), «Reproduciendo desde» y el
+  nombre de lo que suena se iban a la derecha: a la izquierda hay dos botones (cerrar y ampliar) y a
+  la derecha uno («⋯»). Ahora quedan centrados. Los botones no se mueven. El móvil no cambia.
+
 ### 2.31.1 — La etiqueta nueva en todas partes (lo pedido por Rubén)
 - La etiqueta de calidad del reproductor (burbuja transparente con borde y cuadradito: logo Hi-Res,
   disco o formato; Dolby Atmos en blanco) ahora también en la página del álbum, la de la canción, la

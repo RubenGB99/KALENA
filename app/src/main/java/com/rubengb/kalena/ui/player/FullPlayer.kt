@@ -715,6 +715,9 @@ private fun TopBar(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        // Tablet: two buttons on the left, so an empty one's width on the right keeps
+        // «Reproduciendo desde» centred (Rubén, 15-oct); the buttons stay where they were.
+        if (onToggleView != null) Spacer(Modifier.width(48.dp))
         IconButton(onClick = onMore) {
             Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones", tint = Color.White)
         }

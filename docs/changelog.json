@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.31.2",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Tablet, reproductor (panel lateral y pantalla completa): «Reproduciendo desde» ahora queda centrado; antes se iba a la derecha porque a la izquierda hay dos botones y a la derecha uno. Los botones siguen en su sitio"
+        }
+      ]
+    },
+    {
       "version": "2.31.1",
       "date": "2026-10-15",
       "changes": [
