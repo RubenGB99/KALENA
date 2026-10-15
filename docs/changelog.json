@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.31.1",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "La etiqueta de calidad nueva en todas partes: página del álbum, página de la canción, «Calidad de audio» y «Sin conexión» (antes «FLAC • 16-bit/44.1 kHz • Lossless» con borde o dorada)"
+        },
+        {
+          "type": "cambio",
+          "text": "«Calidad de audio»: quitada la parte «Reproducción» (Entrega, Dispositivo, Procesamiento)"
+        }
+      ]
+    },
+    {
       "version": "2.31.0",
       "date": "2026-10-15",
       "changes": [

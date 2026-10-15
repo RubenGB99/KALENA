@@ -54,7 +54,7 @@ data class StreamDelivery(val method: DeliveryMethod, val transcodeBitrate: Int?
 
 object AudioQualityFormatter {
 
-    /** The compact label of a Dolby Atmos song ([com.rubengb.kalena.ui.components.QualityBadge] draws the logo). */
+    /** The compact label of a Dolby Atmos song ([com.rubengb.kalena.ui.components.QualityTag] draws the logo). */
     const val DOLBY_ATMOS = "Dolby Atmos"
 
     private val losslessCodecs = setOf("flac", "alac", "wavpack", "ape", "tta", "truehd", "mlp")

@@ -127,6 +127,11 @@ data class AlbumQuality(
     val detail: String?,
     /** At least one of its songs is in Dolby Atmos. */
     val atmos: Boolean = false,
+    /** All its songs alike: one of them, for the quality tag ([com.rubengb.kalena.ui.components.QualityTag]). */
+    val file: FileAudioInfo? = null,
+    /** Not all alike, but all Hi-Res / all lossless (the tag's logo or disc). */
+    val allHiRes: Boolean = false,
+    val allLossless: Boolean = false,
 )
 
 data class AlbumDetail(

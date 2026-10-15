@@ -58,7 +58,6 @@ import com.rubengb.kalena.ui.components.InfoSection
 import com.rubengb.kalena.ui.components.LoadingState
 import com.rubengb.kalena.ui.components.DetailSkeleton
 import com.rubengb.kalena.ui.components.PlayButton
-import com.rubengb.kalena.ui.components.QualityBadge
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
@@ -154,7 +153,7 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                             else -> null
                         },
                         badges = {
-                            AudioQualityFormatter.compactLabel(detail.file, null)?.let { QualityBadge(it, tint = Color.White.copy(alpha = 0.85f)) }
+                            com.rubengb.kalena.ui.components.QualityTag(detail.file, null)
                         },
                     ) {
                         PlayButton(onClick = { container.player.play(listOf(song), 0, PlaybackContext(ContextType.SONG, song.id, song.title)) })

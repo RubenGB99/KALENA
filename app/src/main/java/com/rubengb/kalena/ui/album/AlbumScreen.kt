@@ -59,7 +59,6 @@ import com.rubengb.kalena.ui.components.FavoriteIconButton
 import com.rubengb.kalena.ui.components.LoadingState
 import com.rubengb.kalena.ui.components.DetailSkeleton
 import com.rubengb.kalena.ui.components.PlayButton
-import com.rubengb.kalena.ui.components.QualityBadge
 import com.rubengb.kalena.ui.components.SectionHeader
 import com.rubengb.kalena.ui.components.ShuffleButton
 import com.rubengb.kalena.ui.components.SongActionsSheet
@@ -188,10 +187,23 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         fullBleed = appleHero,
                         description = album.overview.takeIf { appleHero },
                         badges = {
-                            detail.quality?.let { QualityBadge(it.label, tint = if (it.label.contains("Hi-Res")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.85f)) }
-                            // Some songs in Atmos (not all, or the badge above is already its logo): its logo too.
+                            // The same quality tag as in the player (Rubén, 15-oct): one song stands for
+                            // an album whose songs are all alike; otherwise what they have in common.
+                            detail.quality?.let { q ->
+                                if (q.file != null) {
+                                    com.rubengb.kalena.ui.components.QualityTag(q.file, null)
+                                } else {
+                                    val lead = when {
+                                        q.allHiRes -> com.rubengb.kalena.ui.components.TagLead.HiRes
+                                        q.allLossless -> com.rubengb.kalena.ui.components.TagLead.Disc
+                                        else -> com.rubengb.kalena.ui.components.TagLead.None
+                                    }
+                                    com.rubengb.kalena.ui.components.QualityPill(lead, q.label)
+                                }
+                            }
+                            // Some songs in Atmos (not all, or the tag above is already its logo): its logo too.
                             if (detail.quality?.atmos == true && detail.quality.label != com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS) {
-                                QualityBadge(com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS, tint = Color.White.copy(alpha = 0.85f))
+                                com.rubengb.kalena.ui.components.AtmosTag()
                             }
                             com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, album.id)
                         },

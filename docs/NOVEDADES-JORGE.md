@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.1 — La etiqueta nueva en todas partes (lo pedido por Rubén)
+- La etiqueta de calidad del reproductor (burbuja transparente con borde y cuadradito: logo Hi-Res,
+  disco o formato; Dolby Atmos en blanco) ahora también en la página del álbum, la de la canción, la
+  hoja «Calidad de audio» y la etiqueta «Sin conexión». En un álbum con canciones distintas: el logo
+  Hi-Res si todas lo son, el disco si todas son sin pérdida, y «Calidad mixta» si no.
+- En «Calidad de audio» se quita la parte «Reproducción» (Entrega, Dispositivo, Procesamiento).
+
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia
   portada muy difuminada con sus colores moviéndose despacio, como en Apple Music. Es el fondo de la
