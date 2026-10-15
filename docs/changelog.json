@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.31.8",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "El logo de Hi-Res Audio de la etiqueta de calidad va ahora en su versión de un solo color, como el de Dolby Atmos: blanco (o negro sobre fondo claro) en lugar de dorado"
+        }
+      ]
+    },
+    {
       "version": "2.31.7",
       "date": "2026-10-15",
       "changes": [

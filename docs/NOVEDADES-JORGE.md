@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.8 — Hi-Res en blanco o negro (lo pidió Rubén)
+- El logo de Hi-Res Audio de la etiqueta de calidad ya no es dorado: va en su versión oficial de un
+  solo color, igual que el de Dolby Atmos (blanco sobre la portada y el reproductor, negro sobre
+  fondo claro).
+
 ### 2.31.7 — Separar colaboraciones; página de Lola Indigo; portadas que no se quedan en la nota; «Kalena Galaxy»
 - Arreglo (lo avisó Rubén): la página de Lola Indigo daba «No se ha podido cargar». Su ficha de
   Jellyfin estaba en una biblioteca que el usuario de Rubén no puede abrir, y no había otra suya en

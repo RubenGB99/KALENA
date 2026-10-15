@@ -38,7 +38,7 @@ import com.rubengb.kalena.domain.model.StreamDelivery
 
 /** What sits in the small square at the start of a quality tag. */
 sealed interface TagLead {
-    /** The official Hi-Res Audio logo. */
+    /** The official Hi-Res Audio logo (its one-colour version). */
     data object HiRes : TagLead
     /** A disc: lossless, CD quality or so. */
     data object Disc : TagLead
@@ -66,8 +66,10 @@ fun QualityPill(
     PillFrame(modifier, onClick, content, start = if (lead == TagLead.None) 10.dp else 6.dp) {
         val square = Modifier.size(CHIP).clip(RoundedCornerShape(3.dp))
         when (lead) {
-            // The official logo, whole and as it is (Jorge: always the official images; Rubén: never cut).
-            TagLead.HiRes -> Image(painterResource(R.drawable.ic_hires_audio), contentDescription = "Hi-Res Audio", modifier = Modifier.size(CHIP))
+            // The official logo, whole (Jorge: always the official images; Rubén: never cut), in its
+            // one-colour version and in [content] colour like Dolby Atmos's (Rubén, 15-oct: white,
+            // or black on light, instead of gold).
+            TagLead.HiRes -> Icon(painterResource(R.drawable.ic_hires_audio), contentDescription = "Hi-Res Audio", tint = content, modifier = Modifier.size(CHIP))
             TagLead.Disc -> Box(square.background(content.copy(alpha = CHIP_FILL))) {
                 Canvas(Modifier.size(CHIP)) {
                     drawCircle(content, radius = size.minDimension * 0.31f, center = center, style = Stroke(size.minDimension * 0.1f))
