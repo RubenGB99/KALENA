@@ -29,4 +29,4 @@ jobs:
           DIAG_OUT: ${{ runner.temp }}/diag-artista.md
         run: |
           ./gradlew -q :app:testDebugUnitTest --tests "com.rubengb.kalena.live.LiveArtistDiagTest" > /dev/null 2>&1 || echo "Gradle terminó con error" >> "$GITHUB_STEP_SUMMARY"
-          cat "$DIAG_OUT" >> "$GITHUB_STEP_SUMMARY" || echo "Sin resultado" >> "$GITHUB_STEP_SUMMARY"
+          cat "$DIAG_OUT" | tee -a "$GITHUB_STEP_SUMMARY" || echo "Sin resultado"
