@@ -95,9 +95,9 @@ private fun DrawScope.drawClassic(f: Float, color: Color, grow: Float) {
 /** The classic bar: its thickness, thin and while dragging, and its glow (dp, from the video). */
 private const val CLASSIC_THIN = 5f
 private const val CLASSIC_THICK = 12f
-private const val CLASSIC_GLOW = 3f
-private const val GLOW_STEPS = 3
-private const val GLOW_ALPHA = 0.35f
+private const val CLASSIC_GLOW = 4f
+private const val GLOW_STEPS = 8
+private const val GLOW_ALPHA = 0.3f
 
 /** Thick rounded capsule (One UI media slider); the fill is itself a capsule that never vanishes. */
 private fun DrawScope.drawCapsule(f: Float, color: Color, grow: Float) {

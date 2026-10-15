@@ -96,7 +96,7 @@ fun QualityTag(
             .background(Color.White.copy(alpha = TAG_FILL))
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver detalles de calidad", onClick = onClick) else Modifier)
             .height(TAG_HEIGHT)
-            .padding(start = if (hiRes) 3.dp else 9.dp, end = 9.dp),
+            .padding(start = if (hiRes) 4.dp else 9.dp, end = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (atmos) {
