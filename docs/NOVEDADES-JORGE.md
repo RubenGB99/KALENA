@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.3 — Progreso más abajo en el minirreproductor (lo pedido por Rubén)
+- La barra de progreso del minirreproductor, la misma línea recta, va ahora más abajo, pegada al
+  borde de abajo de la píldora (antes quedaba un poco por dentro). Se probó haciéndola seguir la
+  curva de la píldora y Rubén la quiso recta.
+
 ### 2.31.2 — «Reproduciendo desde» centrado en la tablet (lo pedido por Rubén)
 - En el reproductor de la tablet (panel lateral y pantalla completa), «Reproduciendo desde» y el
   nombre de lo que suena se iban a la derecha: a la izquierda hay dos botones (cerrar y ampliar) y a

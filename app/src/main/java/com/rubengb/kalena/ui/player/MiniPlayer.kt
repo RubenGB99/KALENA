@@ -258,7 +258,7 @@ fun MiniPlayer(
                 )
             }
         }
-        // Thin progress line along the bottom edge of the capsule.
+        // Thin straight progress line right on the capsule's bottom edge (Rubén, 15-oct: lower).
         val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
         val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
         Box(
@@ -267,7 +267,6 @@ fun MiniPlayer(
                 // Goes away as the mini-player narrows (Móvil's folded bar), like «next».
                 .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
                 .padding(horizontal = 32.dp)
-                .padding(bottom = 3.dp)
                 .fillMaxWidth()
                 .height(2.dp)
                 .clip(RoundedCornerShape(1.dp))

@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.31.3",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Minirreproductor: la barra de progreso, igual de recta, va ahora más abajo, pegada al borde de abajo de la píldora"
+        }
+      ]
+    },
+    {
       "version": "2.31.2",
       "date": "2026-10-15",
       "changes": [
