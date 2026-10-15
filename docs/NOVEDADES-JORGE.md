@@ -23,7 +23,7 @@ versión y lo que cambia, sin detalles técnicos.
   el móvil el logo al pie de la foto con los botones debajo y, en la tablet, los lados de la foto
   con el color de su borde. Apagado, esas páginas se ven como antes de esos cambios.
 - «Modo soso» (tu nota del 14 de octubre, el estilo Galaxia): en Ajustes → Apariencia → Tema y estilo está
-  «Estilo del reproductor», con dos tarjetas con su miniatura: «Modo Kalena» (el de siempre, de serie)
+  «Estilo del reproductor», con dos tarjetas con su miniatura: «Modo vistoso» (el de siempre, de serie)
   y «Modo soso». Con el Modo soso, en Sonando la portada va en su tarjeta sobre un fondo casi negro con tres
   brillos suaves sacados de sus colores, que se mueven muy despacio, cada uno a su ritmo (13, 17 y
   21 segundos); con «Reducir movimiento» se quedan quietos. En las páginas de álbum y playlist, la
