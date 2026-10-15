@@ -251,7 +251,7 @@ fun FullPlayer(
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "lyricsBackdrop",
         ) {
-            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion)
+            LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion, speed = if (stillCover) PLAYER_SPEED else 1f)
         }
         val fullCover = phoneMode && !wide && portrait && panel == PlayerPanel.NONE && song.artwork != null && (moving || tallMoving)
         androidx.compose.animation.AnimatedVisibility(
