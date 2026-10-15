@@ -35,6 +35,13 @@ class CollaborationSplitterTest {
     private lateinit var api: JellyfinApi
     private val requests = Collections.synchronizedList(mutableListOf<RecordedRequest>())
     @Volatile private var refreshed = false
+    @Volatile private var scans = 0
+    /** The songs as Jellyfin has them: joined until read again, the new artists' pages only after a scan. */
+    private fun song(id: String): String = when {
+        !refreshed -> """{"Id":"$id","Type":"Audio","Artists":["KAROL G, Judeline, rusowsky"],"ArtistItems":[{"Name":"KAROL G, Judeline, rusowsky","Id":"a1"}]}"""
+        scans == 0 -> """{"Id":"$id","Type":"Audio","Artists":["KAROL G","Judeline","rusowsky"],"ArtistItems":[{"Name":"KAROL G","Id":"k"}]}"""
+        else -> """{"Id":"$id","Type":"Audio","Artists":["KAROL G","Judeline","rusowsky"],"ArtistItems":[{"Name":"KAROL G","Id":"k"},{"Name":"Judeline","Id":"j"},{"Name":"rusowsky","Id":"r"}]}"""
+    }
 
     @Before
     fun setUp() {
@@ -55,9 +62,10 @@ class CollaborationSplitterTest {
                            {"Id":"a3","Name":"Aitana","Type":"MusicArtist"}],"TotalRecordCount":3,"StartIndex":0}""",
                     )
                     path.startsWith("/Items/") && path.contains("/Refresh") -> { refreshed = true; MockResponse().setResponseCode(204) }
-                    path.startsWith("/Library/Refresh") -> MockResponse().setResponseCode(204)
-                    path.startsWith("/Items?") && path.contains("limit=0") ->
-                        MockResponse().setBody("""{"Items":[],"TotalRecordCount":${if (refreshed) 0 else 2},"StartIndex":0}""")
+                    path.startsWith("/Library/Refresh") -> { scans++; MockResponse().setResponseCode(204) }
+                    path.startsWith("/Items?") && path.contains("ids=") -> MockResponse().setBody(
+                        """{"Items":[${song("s1")},${song("s2")}],"TotalRecordCount":2,"StartIndex":0}""",
+                    )
                     path.startsWith("/Items?") && path.contains("artistIds=a1") -> MockResponse().setBody(
                         """{"Items":[{"Id":"s1","Name":"BbY WOW","Type":"Audio","AlbumId":"al1"},{"Id":"s2","Name":"Otra","Type":"Audio","AlbumId":"al1"}],"TotalRecordCount":2,"StartIndex":0}""",
                     )
@@ -109,7 +117,10 @@ class CollaborationSplitterTest {
         assertEquals(3, refreshes.size)
         assertTrue(refreshes.filter { it.startsWith("/Items/s") }.all { it.contains("metadataRefreshMode=FullRefresh") && it.contains("replaceAllMetadata=true") && it.contains("replaceAllImages=false") })
         assertTrue(refreshes.single { it.startsWith("/Items/al1") }.contains("replaceAllMetadata=false"))
-        assertTrue(requests.any { it.method == "POST" && it.path == "/Library/Refresh" })
+        // Scanned once the songs were read again, and only once: after it, every artist has a page.
+        assertEquals(1, requests.count { it.method == "POST" && it.path == "/Library/Refresh" })
+        val firstScan = requests.indexOfFirst { it.path == "/Library/Refresh" }
+        assertTrue(requests.indexOfLast { it.path!!.contains("/Refresh?") } < firstScan)
         // The whole one's songs are not touched.
         assertTrue(requests.none { it.path!!.contains("artistIds=a2") })
     }

@@ -7,6 +7,10 @@
         {
           "type": "cambio",
           "text": "El logo de Hi-Res Audio de la etiqueta de calidad va ahora en su versión de un solo color, como el de Dolby Atmos: blanco (o negro sobre fondo claro) en lugar de dorado"
+        },
+        {
+          "type": "arreglo",
+          "text": "Justo después de «Separar colaboraciones», las canciones afectadas mostraban solo al artista principal: los artistas recién separados (por ejemplo Judeline o rusowsky) aún no tenían página en Jellyfin, que las crea al escanear la biblioteca. Ahora Kalena muestra su nombre igualmente, y «Separar colaboraciones» espera a que Jellyfin termine de volver a leer las canciones antes de escanear (y escanea otra vez si aún faltan páginas)"
         }
       ]
     },

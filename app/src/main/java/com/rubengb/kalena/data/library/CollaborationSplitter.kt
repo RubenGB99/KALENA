@@ -177,20 +177,15 @@ class CollaborationSplitter(
             }
             refreshAll(songs, replace = true)
             refreshAll(albums, replace = false)
-            // Jellyfin reads them one by one: wait until no song is left with a joined artist.
+            // Jellyfin reads them one by one: wait until none of these songs keeps a joined artist,
+            // then scan (it makes the new artists' pages and removes the joined ones), and wait for
+            // every artist of theirs to have a page (Rubén, 15-oct: scanning too early left songs
+            // whose new artists had no page yet); one more scan if some are still missing.
             _state.value = State.Running(total, total, waiting = true)
-            val until = System.currentTimeMillis() + WAIT_MS
-            while (split.isNotEmpty() && System.currentTimeMillis() < until) {
-                delay(pollMs)
-                val left = split.map { it.id }.chunked(IDS_PER_QUERY).sumOf { ids ->
-                    runCatching {
-                        api.items(ItemQuery(userId).types(ItemQuery.AUDIO).recursive().artistIds(*ids.toTypedArray()).limit(0).build()).totalRecordCount
-                    }.getOrDefault(1)
-                }
-                if (left == 0) break
-            }
-            // The scan makes the new artists' pages and removes the joined ones.
+            val joined = split.map { it.name.lowercase() }.toSet()
+            waitFor(WAIT_MS) { pending(userId, songs, joined).first == 0 }
             runCatching { api.scanLibraries() }
+            if (!waitFor(SCAN_WAIT_MS) { pending(userId, songs, joined).second == 0 }) runCatching { api.scanLibraries() }
             onDone()
             _state.value = State.Done(
                 split.size, songs.size,
@@ -202,6 +197,30 @@ class CollaborationSplitter(
         } catch (_: Exception) {
             _state.value = State.Failed("No se ha podido cambiar Jellyfin. Hace falta conexión y ser administrador.")
         }
+    }
+
+    /** Waits (checking every [pollMs]) until [done] or [maxMs]; whether it got done. */
+    private suspend fun waitFor(maxMs: Long, done: suspend () -> Boolean): Boolean {
+        val until = System.currentTimeMillis() + maxMs
+        while (System.currentTimeMillis() < until) {
+            delay(pollMs)
+            if (runCatching { done() }.getOrDefault(false)) return true
+        }
+        return false
+    }
+
+    /** Of [songIds]: how many still have a joined artist, and how many have artists without a page. */
+    private suspend fun pending(userId: String, songIds: Collection<String>, joined: Set<String>): Pair<Int, Int> {
+        var notRead = 0
+        var noPage = 0
+        songIds.chunked(IDS_PER_QUERY).forEach { ids ->
+            api.items(ItemQuery(userId).ids(ids).build()).items.forEach { song ->
+                val names = song.artists.orEmpty() + song.albumArtists.orEmpty().mapNotNull { it.name }
+                if (names.any { it.lowercase() in joined }) notRead++
+                if (song.artistItems.orEmpty().size < song.artists.orEmpty().size) noPage++
+            }
+        }
+        return notRead to noPage
     }
 
     private suspend fun musicLibraries(): List<Library> =
@@ -230,7 +249,8 @@ class CollaborationSplitter(
         const val PARALLEL = 4
         const val IDS_PER_QUERY = 20
         const val POLL_MS = 10_000L
-        const val WAIT_MS = 10 * 60_000L
+        const val WAIT_MS = 15 * 60_000L
+        const val SCAN_WAIT_MS = 5 * 60_000L
     }
 }
 

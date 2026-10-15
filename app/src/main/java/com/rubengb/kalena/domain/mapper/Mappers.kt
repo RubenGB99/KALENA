@@ -27,11 +27,10 @@ private fun sameId(a: String?, b: String): Boolean = a != null && a.replace("-",
 fun BaseItemDto.toSong(): Song {
     val own = primaryArtwork()
     val albumArt = if (albumId != null && albumPrimaryImageTag != null) ArtworkRef(albumId, albumPrimaryImageTag, stillTag = albumThumb()) else null
-    val artistRefs = artistItems?.mapNotNull { pair -> pair.name?.let { ArtistRef(pair.id, it) } }
-        ?.takeIf { it.isNotEmpty() }
-        ?: artists?.map { ArtistRef(null, it) }
-        ?: albumArtists?.mapNotNull { pair -> pair.name?.let { ArtistRef(pair.id, it) } }
-        ?: emptyList()
+    val artistRefs = songArtists(
+        artistItems?.mapNotNull { pair -> pair.name?.let { ArtistRef(pair.id, it) } }.orEmpty(),
+        artists.orEmpty(),
+    ).ifEmpty { albumArtists?.mapNotNull { pair -> pair.name?.let { ArtistRef(pair.id, it) } }.orEmpty() }
     val mainArtists = albumArtists.orEmpty().mapNotNull { pair -> pair.name?.let { ArtistRef(pair.id, it) } }
     return Song(
         id = id,
@@ -54,6 +53,18 @@ fun BaseItemDto.toSong(): Song {
         hasLyrics = hasLyrics,
         playlistItemId = playlistItemId,
     )
+}
+
+/**
+ * The song's artists in their order ([names], Jellyfin's «Artists»), each with its page ([items],
+ * «ArtistItems») when it has one. An artist Jellyfin has no page for yet keeps its name (Rubén,
+ * 15-oct: right after «Separar colaboraciones», until the library scan made Judeline's page, songs
+ * showed only KAROL G).
+ */
+internal fun songArtists(items: List<ArtistRef>, names: List<String>): List<ArtistRef> {
+    if (names.isEmpty()) return items
+    val named = names.map { n -> items.firstOrNull { it.name.equals(n, ignoreCase = true) } ?: ArtistRef(null, n) }
+    return named + items.filter { item -> named.none { it.name.equals(item.name, ignoreCase = true) } }
 }
 
 /**
