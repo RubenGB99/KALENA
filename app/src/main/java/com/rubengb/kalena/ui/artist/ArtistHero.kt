@@ -94,21 +94,42 @@ fun ArtistHero(
     val expected = if ((apple != null && apple == look?.wide) || (apple == null && ref == artist.backdrop)) WIDE_PICTURE else 1f
     var shape by remember(apple, ref) { mutableStateOf(expected) }
     Box(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                // Móvil: the header takes the picture's own shape, so the whole photo shows and
-                // only it, nothing added (Rubén, 13-oct: natural): a square photo makes a square
-                // header; a taller one up to 1,24 times as tall as wide (Apple Music's), cropped
-                // beyond that; a wider one stays square, cropped at the sides.
-                .then(if (wide) Modifier.aspectRatio(WIDE_HERO_RATIO).heightIn(max = 560.dp) else Modifier.aspectRatio(shape.coerceIn(1f / HERO_TALL, 1f)).heightIn(max = 720.dp))
-                // Its own layer, so the fade's colour blending mixes with the picture only.
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
-        ) {
-            HeroPhoto(artist, apple, ref, shape, { shape = it }, wide, page)
-            // The picture fades into the page: a little shade at the top for the buttons, and the
-            // artist's colour at the bottom, where the logo and the page begin.
-            androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().drawBehind { drawHeroFade(page) })
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth()) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        // Móvil: the header takes the picture's own shape, so the whole photo shows and
+                        // only it, nothing added (Rubén, 13-oct: natural): a square photo makes a square
+                        // header; a taller one up to 1,24 times as tall as wide (Apple Music's), cropped
+                        // beyond that; a wider one stays square, cropped at the sides.
+                        .then(if (wide) Modifier.aspectRatio(WIDE_HERO_RATIO).heightIn(max = 560.dp) else Modifier.aspectRatio(shape.coerceIn(1f / HERO_TALL, 1f)).heightIn(max = 720.dp))
+                        // Its own layer, so the fade's colour blending mixes with the picture only.
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+                ) {
+                    HeroPhoto(artist, apple, ref, shape, { shape = it }, wide, page)
+                    // The picture fades into the page: a little shade at the top for the buttons, and the
+                    // artist's colour at the bottom, where the logo and the page begin.
+                    androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().drawBehind { drawHeroFade(page) })
+                }
+                // Móvil: the logo at the very bottom of the photo, where it already melts into the
+                // page, and the buttons under the photo (Rubén, 15-oct: lower, so it does not cut
+                // the face; with a square photo it had come up to the chin).
+                if (!wide) {
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = PHONE_LOGO_BOTTOM),
+                        contentAlignment = Alignment.Center,
+                    ) { ArtistName(artist, look) }
+                }
+            }
+            if (!wide) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+                    content = actions,
+                )
+            }
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
@@ -125,8 +146,9 @@ fun ArtistHero(
         // The logo and, right under it, shuffle, play and the heart (as Apple Music, 13-oct). Low in
         // the photo, just over the buttons and with nothing between them, so it sits under the
         // artist's face instead of over it (Rubén: the logo over faces looked ugly). The album
-        // count is no longer shown here (Apple Music has nothing there either).
-        Column(
+        // count is no longer shown here (Apple Music has nothing there either). Tablet only now;
+        // Móvil has them above.
+        if (wide) Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -425,6 +447,9 @@ private const val FADE_STEPS = 10
 
 /** Tablet: where the crop stays, from -1 (the very top) to 1 (the bottom): mostly the top, for faces. */
 private const val WIDE_KEEP_TOP = -0.6f
+
+/** Móvil: space between the logo and the bottom edge of the photo (the buttons go under the photo). */
+private val PHONE_LOGO_BOTTOM = 8.dp
 
 /** Móvil: the artist's photo is this many times as tall as wide (Apple Music: about 1.24). */
 private const val HERO_TALL = 1.24f

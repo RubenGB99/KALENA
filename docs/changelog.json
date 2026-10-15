@@ -39,6 +39,10 @@
         {
           "type": "novedad",
           "text": "Portada fija propia para los álbumes con portada animada: si en Jellyfin el álbum tiene también una imagen «Miniatura», Kalena la usa como portada fija en todos los sitios donde la portada no se mueve (cuadrículas, listas, minirreproductor, notificación, coche, reloj y tablet a pantalla completa); la animada sigue siendo la «Primaria». Sin «Miniatura», como hasta ahora: el primer fotograma de la animada"
+        },
+        {
+          "type": "arreglo",
+          "text": "Página del artista (Móvil): el logo ya no tapa la cara. Con fotos cuadradas había subido hasta la barbilla; ahora va abajo del todo de la foto, donde ya se funde con la página, y aleatorio, play y el corazón van justo debajo de la foto"
         }
       ]
     },

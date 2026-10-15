@@ -32,6 +32,10 @@ versión y lo que cambia, sin detalles técnicos.
   portada no se mueve: cuadrículas, listas, minirreproductor, notificación, coche, reloj y tablet a
   pantalla completa. Si el álbum no tiene «Miniatura», como hasta ahora (el primer fotograma de la
   animada). Solo se usa la del propio álbum, nunca la del artista.
+- Página del artista (Móvil): el logo ya no tapa la cara. El 13-oct se bajó, pero al hacer que la
+  cabecera tome la forma de la foto (cuadrada casi siempre) volvió a subir hasta la barbilla. Ahora
+  el logo va abajo del todo de la foto, donde ya se funde con la página, y aleatorio, play y el
+  corazón van justo debajo de la foto. La tablet no cambia.
 
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia
