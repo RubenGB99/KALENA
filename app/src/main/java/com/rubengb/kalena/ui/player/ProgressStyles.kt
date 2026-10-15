@@ -78,7 +78,8 @@ private fun DrawScope.drawClassic(f: Float, color: Color, grow: Float) {
     val w = size.width * f
     if (w <= 0f) return
     // The glow: a few faint, ever wider copies of the played part (cheap, the same on every Android).
-    val glow = CLASSIC_GLOW.dp.toPx()
+    // As far out as Apple's (measured on Rubén's video: about 7 dp thin, 10 dp while dragging).
+    val glow = (CLASSIC_GLOW + CLASSIC_GLOW_GROW * grow).dp.toPx()
     for (i in GLOW_STEPS downTo 1) {
         val g = glow * i / GLOW_STEPS
         val gh = h + g * 2
@@ -92,11 +93,13 @@ private fun DrawScope.drawClassic(f: Float, color: Color, grow: Float) {
     drawRoundRect(color, Offset(0f, y), Size(maxOf(w, h), h), CornerRadius(h / 2, h / 2))
 }
 
-/** The classic bar: its thickness, thin and while dragging, and its glow (dp, from the video). */
+/** The classic bar: its thickness, thin and while dragging, and how far its glow reaches (dp, from the video). */
 private const val CLASSIC_THIN = 5f
 private const val CLASSIC_THICK = 12f
-private const val CLASSIC_GLOW = 4f
-private const val GLOW_STEPS = 8
+private const val CLASSIC_GLOW = 7f
+private const val CLASSIC_GLOW_GROW = 3f
+private const val GLOW_STEPS = 14
+/** The glow right at the played part's edge (Apple's: about a quarter of white), fading out linearly. */
 private const val GLOW_ALPHA = 0.3f
 
 /** Thick rounded capsule (One UI media slider); the fill is itself a capsule that never vanishes. */

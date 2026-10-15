@@ -19,6 +19,10 @@
         {
           "type": "cambio",
           "text": "Tablet, cabecera del artista con foto cuadrada: los lados ya no son franjas del color del borde de la foto; la foto se funde suavemente por los lados en el color de la página, el mismo en el que ya se fundía por abajo"
+        },
+        {
+          "type": "mejora",
+          "text": "Barra de progreso «Clásica»: el halo que brilla alrededor de la parte reproducida llega tan lejos como en Apple Music (unos 7 dp, 10 al arrastrar; antes 4 y apenas se veía)"
         }
       ]
     },
