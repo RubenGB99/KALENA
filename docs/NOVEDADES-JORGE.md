@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.4 — Los lados de la foto del artista en la tablet, de su propio color (lo pedido por Rubén)
+- Tablet, cabecera del artista con foto cuadrada: los lados ya no son del
+  color oscuro de la página. Cada lado es del color del propio borde de la foto (izquierdo y
+  derecho), liso, sin desenfocar nada, y la foto se funde en él. Una foto con fondo blanco queda con
+  los lados blancos. Más abajo, todo pasa al color de la página igual que antes.
+
 ### 2.31.3 — Progreso más abajo en el minirreproductor (lo pedido por Rubén)
 - La barra de progreso del minirreproductor, la misma línea recta, va ahora más abajo, pegada al
   borde de abajo de la píldora (antes quedaba un poco por dentro). Se probó haciéndola seguir la
