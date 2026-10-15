@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.5 — «Reproduciendo desde» en una línea en la tablet (lo pedido por Rubén)
+- En el panel lateral, desde la 2.31.2 «Reproduciendo desde» se partía en dos líneas: el hueco que
+  puse a la derecha para centrarlo le quitaba sitio. Ahora tiene todo el ancho de antes y se mueve
+  medio botón a la izquierda para quedar en el centro: en una línea, y un nombre largo acaba en «…»
+  sin meterse bajo los botones.
+
 ### 2.31.4 — Los lados de la foto del artista en la tablet, de su propio color (lo pedido por Rubén)
 - Tablet, cabecera del artista con foto cuadrada: los lados ya no son del
   color oscuro de la página. Cada lado es del color del propio borde de la foto (izquierdo y

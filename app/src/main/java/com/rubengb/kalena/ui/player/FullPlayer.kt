@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -646,6 +647,8 @@ private const val SHARP_MIN = 0.5f
 private const val FADE_FROM = 0.55f
 /** Docked on a tablet: how far down a swipe closes the panel. */
 private val DOCKED_CLOSE_DRAG = 96.dp
+/** Tablet's top bar: half a button, how far its title is moved left to sit in the middle. */
+private val TITLE_SHIFT = 24.dp
 /** A vertical cover: whole down to this share of the screen, gone by [TALL_FADE_TO] (or its own bottom edge). */
 private const val TALL_SHARP_TO = 0.5f
 private const val TALL_FADE_TO = 0.75f
@@ -680,7 +683,8 @@ private fun TopBar(
         }
         if (onToggleView != null) {
             val toggleSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            androidx.compose.material3.IconButton(onClick = onToggleView, modifier = Modifier.pressScale(toggleSource), interactionSource = toggleSource) {
+            // Above the title, which may reach under it (see below): a tap here is always the button's.
+            androidx.compose.material3.IconButton(onClick = onToggleView, modifier = Modifier.zIndex(1f).pressScale(toggleSource), interactionSource = toggleSource) {
                 Icon(
                     if (toPanel) Icons.Rounded.ViewSidebar else Icons.Rounded.OpenInFull,
                     contentDescription = if (toPanel) "Ver como panel lateral" else "Ver a pantalla completa",
@@ -689,9 +693,13 @@ private fun TopBar(
                 )
             }
         }
+        // Tablet: two buttons on the left and one on the right. The title keeps all the room
+        // between them and is moved half a button to the left, so it sits in the middle (Rubén,
+        // 15-oct); the label on one line, a long name ending in «…» clear of the buttons.
         Column(
             Modifier
                 .weight(1f)
+                .then(if (onToggleView != null) Modifier.offset(x = -TITLE_SHIFT) else Modifier)
                 .clickable(enabled = ctx?.id != null, role = Role.Button) {
                     val id = ctx?.id ?: return@clickable
                     // The docked side panel stays open while the page opens next to it.
@@ -706,18 +714,16 @@ private fun TopBar(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("REPRODUCIENDO DESDE", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+            Text("REPRODUCIENDO DESDE", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1, softWrap = false)
             Text(
                 ctx?.title ?: contextLabel(ctx?.type),
                 style = MaterialTheme.typography.labelLarge,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = if (onToggleView != null) Modifier.padding(horizontal = TITLE_SHIFT) else Modifier,
             )
         }
-        // Tablet: two buttons on the left, so an empty one's width on the right keeps
-        // «Reproduciendo desde» centred (Rubén, 15-oct); the buttons stay where they were.
-        if (onToggleView != null) Spacer(Modifier.width(48.dp))
         IconButton(onClick = onMore) {
             Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones", tint = Color.White)
         }

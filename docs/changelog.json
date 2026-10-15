@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.31.5",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Tablet, panel lateral del reproductor: «Reproduciendo desde» se partía en dos líneas desde la 2.31.2 (el hueco para centrarlo le quitaba sitio). Ahora va en una línea, centrado, con todo el ancho de antes; un nombre largo acaba en «…» sin tocar los botones"
+        }
+      ]
+    },
+    {
       "version": "2.31.4",
       "date": "2026-10-15",
       "changes": [
