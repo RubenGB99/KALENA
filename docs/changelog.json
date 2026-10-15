@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "novedad",
-          "text": "Traducir letras: con la letra a pantalla completa, el botón del corazón pasa a ser «Traducir». Al pulsarlo, bajo cada línea sale su traducción al español de España, más pequeña y en otro color, que se ilumina a la vez que la línea. Traduce DeepL con tu clave gratuita (Ajustes → Letras → «Clave de DeepL»; 500.000 caracteres al mes), toda la letra de una vez para que entienda el contexto y tuteando, como las canciones. Cada canción se traduce una sola vez: se guarda en el dispositivo y en tu cuenta de Jellyfin. Las letras que ya están en español no se traducen"
+          "text": "Traducir letras: con la letra a pantalla completa, el botón del corazón pasa a ser «Traducir». Al pulsarlo, bajo cada línea sale su traducción al español de España, más pequeña y en otro color, que se ilumina a la vez que la línea. Traduce DeepL con tu clave gratuita (Ajustes → Letras → «Clave de DeepL»; caracteres gratis cada mes), toda la letra de una vez para que entienda el contexto y tuteando, como las canciones. Cada canción se traduce una sola vez: se guarda en el dispositivo y en tu cuenta de Jellyfin. Las letras que ya están en español no se traducen"
         }
       ]
     },

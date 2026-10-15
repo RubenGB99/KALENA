@@ -32,8 +32,8 @@ fun DeeplKeyDialog(configured: Boolean, onSave: (String) -> Unit, onRemove: () -
         text = {
             Column {
                 Text(
-                    "Para traducir las letras al español. Crea una cuenta gratuita en deepl.com → API (plan «DeepL API Free», " +
-                        "500.000 caracteres al mes) y pega aquí tu clave. Se guarda cifrada solo en este dispositivo. " +
+                    "Para traducir las letras al español. Crea una cuenta gratuita en deepl.com → API (plan «DeepL API Free», con caracteres gratis cada mes) " +
+                        "y pega aquí tu clave. Se guarda cifrada solo en este dispositivo. " +
                         "Cada canción se traduce una vez y la traducción se guarda en tu cuenta de Jellyfin.",
                 )
                 Spacer(Modifier.height(12.dp))

@@ -10,8 +10,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Con la letra a pantalla completa, el botón del corazón pasa a ser «Traducir». Al pulsarlo, bajo
   cada línea sale su traducción al español de España, más pequeña y en el color de Kalena, y se
   ilumina a la vez que la línea original. Se vuelve a pulsar para quitarla.
-- Traduce DeepL con la clave gratuita de cada uno (Ajustes → Letras → «Clave de DeepL», 500.000
-  caracteres al mes, se guarda cifrada solo en el móvil). Envía la letra entera de una vez para que
+- Traduce DeepL con la clave gratuita de cada uno (Ajustes → Letras → «Clave de DeepL», con
+  caracteres gratis cada mes, se guarda cifrada solo en el móvil). Envía la letra entera de una vez para que
   tenga el contexto, y tutea. Cada canción se traduce una sola vez y la traducción se guarda en el
   móvil y en la cuenta de Jellyfin. Si la letra ya está en español, lo avisa y no traduce.
 
