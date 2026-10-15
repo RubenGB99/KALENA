@@ -29,7 +29,7 @@ enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Enc
  */
 enum class PlayerStyle(val label: String, val description: String) {
     IMMERSIVE("Inmersivo", "El estilo de siempre, inspirado en Apple Music: la portada a pantalla completa."),
-    GALAXY("Galaxia", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
+    GALAXY("Modo soso", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
 }
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
 enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños", 0.82f), NORMAL("Normales", 1f), LARGE("Grandes", 1.16f) }
