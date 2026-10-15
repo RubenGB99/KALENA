@@ -100,7 +100,8 @@ fun QualityTag(
             .border(1.dp, Color.White.copy(alpha = TAG_EDGE), shape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver detalles de calidad", onClick = onClick) else Modifier)
             .height(TAG_HEIGHT)
-            .padding(start = if (atmos) 10.dp else 4.dp, end = 10.dp),
+            // Far enough in that the square sits clear of the pill's rounded end.
+            .padding(start = if (atmos) 10.dp else 6.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (atmos) {
@@ -120,7 +121,8 @@ fun QualityTag(
         val square = Modifier.size(CHIP).clip(RoundedCornerShape(3.dp))
         if (hiRes) {
             // The official logo, as it is (Jorge: always the official images).
-            androidx.compose.foundation.Image(painterResource(R.drawable.ic_hires_audio), contentDescription = "Hi-Res Audio", modifier = square)
+            // Whole, never clipped: its corners are part of the logo (Rubén, 15-oct).
+            androidx.compose.foundation.Image(painterResource(R.drawable.ic_hires_audio), contentDescription = "Hi-Res Audio", modifier = Modifier.size(CHIP))
         } else {
             Box(square.background(Color.White.copy(alpha = CHIP_FILL)), contentAlignment = Alignment.Center) {
                 if (chip == null) {
