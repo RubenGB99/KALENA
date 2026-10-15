@@ -57,12 +57,12 @@ def main():
     print(f"Recuento del servidor: canciones={counts.get('SongCount')}, álbumes={counts.get('AlbumCount')}, artistas={counts.get('ArtistCount')}")
     # Sin usuario: con la clave de API se ve toda la biblioteca.
     songs = get("/Items", IncludeItemTypes="Audio", Recursive="true", Limit="100000",
-                Fields="DateCreated", EnableImages="false", EnableUserData="false").get("Items", [])
+                Fields="DateCreated,DateLastRefreshed,DateLastSaved", EnableImages="false", EnableUserData="false").get("Items", [])
     if not songs:
         best = []
         for u in users:
             got = get("/Items", userId=u["Id"], IncludeItemTypes="Audio", Recursive="true", Limit="100000",
-                      Fields="DateCreated", EnableImages="false", EnableUserData="false").get("Items", [])
+                      Fields="DateCreated,DateLastRefreshed,DateLastSaved", EnableImages="false", EnableUserData="false").get("Items", [])
             if len(got) > len(best):
                 best = got
         songs = best
@@ -108,6 +108,20 @@ def main():
     print(f"- su artista del álbum NO está entre sus artistas: {album_out}")
     print(f"- con «feat» en el título: {feat}; de ellas, sin su artista del álbum entre sus artistas: {feat_out}")
     print(f"- ArtistItems con menos artistas que Artists: {items_short}")
+
+    # «Separar colaboraciones» (2.31.7): artistas que aún llevan un separador dentro de su nombre.
+    seps = (",", ";", "/", "|", "\\")
+    joined_song = sum(1 for s in songs if any(any(c in (a or "") for c in seps) for a in (s.get("Artists") or [])))
+    joined_album = sum(1 for s in songs if any(any(c in (a.get("Name") or "") for c in seps) for a in (s.get("AlbumArtists") or [])))
+    joined_items = sum(1 for s in songs if any(any(c in (a.get("Name") or "") for c in seps) for a in (s.get("ArtistItems") or [])))
+    print(f"- canciones con un artista que aún lleva separador: Artists={joined_song}, ArtistItems={joined_items}, AlbumArtists={joined_album}")
+    for lib in get("/Library/VirtualFolders"):
+        if (lib.get("CollectionType") or "").lower() != "music":
+            continue
+        arts = get("/Artists", ParentId=lib.get("ItemId"), Limit="100000", EnableImages="false").get("Items", [])
+        print(f"- fichas de artista de una biblioteca: {len(arts)}; con separador en el nombre: {sum(1 for a in arts if any(c in (a.get('Name') or '') for c in seps))}")
+    hour = collections.Counter((s.get("DateLastRefreshed") or "")[:13] or "sin fecha" for s in songs)
+    print("- última lectura de las canciones, por hora (UTC): " + ", ".join(f"{k}: {v}" for k, v in sorted(hour.items(), reverse=True)[:8]))
 
     def show(title, counter):
         print(f"\n{title}")
