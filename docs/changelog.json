@@ -15,6 +15,10 @@
         {
           "type": "novedad",
           "text": "Tablet, página del artista: si el artista tiene en Apple Music su vídeo en bucle (como KATSEYE, Billie Eilish o Aitana), sale en la cabecera en lugar de la foto, a todo el ancho, sin sonido y sin cortar la música. Mientras carga se ve su primer fotograma, y el color de la página sale de él. Quieto con «Reducir movimiento» o el ahorro de batería. Los artistas sin vídeo siguen con su foto. El móvil no cambia"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Artistas y álbumes → «Vídeo del artista en el móvil» (apagado de serie): quien quiera puede ver también en el móvil el vídeo en bucle del artista, el cuadrado de Apple Music, arriba de su página en lugar de la foto"
         }
       ]
     },

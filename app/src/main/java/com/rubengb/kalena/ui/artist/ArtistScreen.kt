@@ -155,7 +155,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             // The page's colour comes from the photo shown at the top (Rubén, 15-oct): Apple Music's
             // when it has one, else Jellyfin's; Apple's own colour for it only until it is read.
             val wideHero = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
-            val shownApple = heroApplePicture(look, wideHero)
+            val shownApple = heroApplePicture(look, wideHero, settings.artistVideoPhone)
             val startTone = (look?.header?.bgColor ?: look?.photo?.bgColor)?.toLongOrNull(16)?.let { Color((0xFF000000 or it).toInt()) }
             val photoStart = com.rubengb.kalena.ui.theme.ArtworkColors.Default.let { it.copy(tone = startTone ?: it.tone) }
             val photoColors = if (shownApple != null) {
@@ -180,6 +180,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         meta = meta,
                         onBack = if (showBack) navigator::back else null,
                         topActions = {},
+                        phoneVideo = settings.artistVideoPhone,
                     ) {
                         // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
                         HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {

@@ -239,6 +239,11 @@ data class AppSettings(
     val lyricsKaraoke: Boolean = true,
     /** Artist and album pages as Apple Music shows them: logo, header picture fading into the page, colours. */
     val appleLooks: Boolean = true,
+    /**
+     * Móvil: the artist's moving picture from Apple Music at the top of their page, as on tablets
+     * (Rubén, 15-oct: for whoever wants it; off by default, it is video).
+     */
+    val artistVideoPhone: Boolean = false,
     /** Administrators: Apple Music's artist photos and logos kept up to date in Jellyfin (weekly and on each artist's page). */
     val appleSync: Boolean = true,
     /** Look for better lyrics on the internet (LyricsPlus, KuGou, LRCLIB): by syllables, word by word, by line. */

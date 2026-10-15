@@ -63,6 +63,8 @@ data class ArtistLook(
     val keyColor: String? = null,
     /** Tablets: the artist's wide moving picture (16:9), when they have one (Rubén, 15-oct). */
     val wideVideo: AppleVideo? = null,
+    /** Phones, when asked for («Vídeo del artista en el móvil»): the square one (1:1). */
+    val squareVideo: AppleVideo? = null,
 )
 
 /** How an album looks in Apple Music: its cover with Apple's colours. */
@@ -116,6 +118,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             wide = header.art("wideArtwork"),
             keyColor = header.str("keyColor"),
             wideVideo = header.video("wideVideoArtwork", "motionArtistWide16x9", "motionArtistFullscreen16x9"),
+            squareVideo = header.video("videoArtwork", "motionArtistSquare1x1"),
         )
     }
 

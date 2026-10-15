@@ -18,7 +18,10 @@ versión y lo que cambia, sin detalles técnicos.
   vídeo ancho en la cabecera en lugar de la foto cuadrada con los lados fundidos. Sin sonido y sin
   tocar la música. Mientras carga, su primer fotograma; con «Reducir movimiento» o el ahorro de
   batería, solo ese fotograma. Los que no tienen vídeo (Karol G, Taylor Swift, Bad Bunny…) siguen
-  como ahora. El móvil no cambia. Gasta datos mientras se ve la página (es vídeo).
+  como ahora. Gasta datos mientras se ve la página (es vídeo).
+- En el móvil, solo para quien lo quiera: Ajustes → Artistas y álbumes → «Vídeo del artista en el
+  móvil» (apagado de serie). Encendido, sale el vídeo cuadrado de Apple Music arriba de la página
+  del artista, en lugar de la foto, igual de mudo y con las mismas excepciones.
 
 ### 2.31.1 — La etiqueta nueva en todas partes (lo pedido por Rubén)
 - La etiqueta de calidad del reproductor (burbuja transparente con borde y cuadradito: logo Hi-Res,
