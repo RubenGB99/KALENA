@@ -129,11 +129,11 @@ class PlaylistViewModel(
     fun move(from: Int, to: Int, onMessage: (String) -> Unit) {
         val songs = _state.value.data?.songs ?: return
         if (from !in songs.indices || to !in songs.indices) return
-        val entry = songs[from].playlistItemId ?: return
         val reordered = songs.toMutableList().apply { add(to, removeAt(from)) }
+        val wanted = reordered.map { it.playlistItemId ?: return onMessage("No se puede mover esta canción") }
         _state.update { s -> s.copy(data = s.data?.copy(songs = reordered)) }
         viewModelScope.launch {
-            val r = playlists.move(playlistId, entry, to)
+            val r = playlists.reorder(playlistId, wanted)
             if (r is Outcome.Failure) {
                 onMessage(r.error.message)
                 load()
@@ -237,9 +237,15 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             // works on the playlist's own order, which is the one saved in Jellyfin.
             val currentSort = sort ?: PlaylistSort.CUSTOM
             val songs = remember(detail.songs, currentSort, editing) { if (editing) detail.songs else currentSort.apply(detail.songs) }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+            // «Galaxia» (Jorge's note of 14-oct): only the background changes, the cover stays as it is.
+            val galaxy = container.settings.settings.collectAsStateWithLifecycle().value.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
+            LazyColumn(
+                Modifier.fillMaxSize().then(if (galaxy) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+            ) {
                 item(key = "hero") {
                     DetailHero(
+                        galaxy = galaxy,
                         titleOnCover = true,
                         artwork = playlist.artwork,
                         localCover = playlist.localCoverPath,

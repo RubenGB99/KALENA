@@ -36,6 +36,8 @@ class ListeningLogSync(
     /** Months with listens not uploaded yet (offline, or waiting for the next upload). */
     private val pending = mutableSetOf<YearMonth>()
     @Volatile private var flushedSinceStart = false
+    /** When the listens were last reset («Reiniciar reproducciones»), once read from the account. */
+    @Volatile private var resetAt: Long? = null
 
     /** Uploads this device's [month] (at most every few minutes unless [force]). */
     suspend fun upload(month: YearMonth, force: Boolean = false): Boolean = mutex.withLock {
@@ -81,6 +83,8 @@ class ListeningLogSync(
      * the first time after start-up it also covers this month and the previous one.
      */
     suspend fun flush() {
+        // A reset made on another device: this one forgets what it heard before it.
+        resetMark()?.let { log.clearBefore(it) }
         val months = mutex.withLock {
             val now = YearMonth.now()
             pending.toSet() + if (flushedSinceStart) emptySet() else setOf(now, now.minusMonths(1))
@@ -111,7 +115,59 @@ class ListeningLogSync(
                 }
             }
         } ?: emptyList()
-        (own + others).sortedBy { it.t }
+        val since = resetMark() ?: 0L
+        (own + others).filter { it.t >= since }.sortedBy { it.t }
+    }
+
+    /**
+     * When the user reset their listens («Reiniciar reproducciones», on any of their devices),
+     * epoch ms, or null if never (or if the account cannot be read now: what was known before).
+     */
+    suspend fun resetMark(): Long? = withContext(Dispatchers.IO) {
+        safely {
+            val userId = session.activeSession()?.userId ?: return@safely null
+            val custom = api.displayPreferences(INDEX_ID, userId, CLIENT)[CUSTOM] as? JsonObject
+            custom?.text(KEY_RESET)?.toLongOrNull()
+        }?.also { resetAt = it } ?: resetAt
+    }
+
+    /**
+     * «Reiniciar reproducciones»: every listen of every device of the user is forgotten. The time
+     * goes in the account (so the other devices forget theirs too, and the button is gone on all
+     * of them), each month already shared is emptied, and this device's own are deleted. False if
+     * the account could not be written (nothing is lost then: the button stays).
+     */
+    suspend fun resetEverywhere(at: Long): Boolean = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val ok = safely {
+                val userId = session.activeSession()?.userId ?: return@safely false
+                val index = api.displayPreferences(INDEX_ID, userId, CLIENT)
+                val custom = (index[CUSTOM] as? JsonObject) ?: JsonObject(emptyMap())
+                val marked = JsonObject(custom + (KEY_RESET to JsonPrimitive(at.toString())))
+                if (!api.updateDisplayPreferences(INDEX_ID, userId, CLIENT, JsonObject(index + (CUSTOM to marked))).isSuccessful) return@safely false
+                val devices = (custom.text(KEY_DEVICES)?.split(',').orEmpty() + device).filter { it.isNotBlank() }.distinct()
+                var month = FIRST_MONTH
+                val last = YearMonth.now()
+                while (!month.isAfter(last)) {
+                    for (d in devices) {
+                        val id = entryId(d, month)
+                        val prefs = api.displayPreferences(id, userId, CLIENT)
+                        val parts = ((prefs[CUSTOM] as? JsonObject)?.text(KEY_PARTS))?.toIntOrNull() ?: 0
+                        if (parts > 0) {
+                            api.updateDisplayPreferences(id, userId, CLIENT, JsonObject(prefs + (CUSTOM to JsonObject(mapOf(KEY_PARTS to JsonPrimitive("0"))))))
+                        }
+                    }
+                    month = month.plusMonths(1)
+                }
+                true
+            } ?: false
+            if (ok) {
+                resetAt = at
+                pending.clear()
+                log.clearBefore(at)
+            }
+            ok
+        }
     }
 
     private fun entryId(device: String, month: YearMonth) = "kalena-listen-$device-$month"
@@ -132,6 +188,9 @@ class ListeningLogSync(
         private const val INDEX_ID = "kalena-listen-index"
         private const val CUSTOM = "CustomPrefs"
         private const val KEY_DEVICES = "devices"
+        private const val KEY_RESET = "resetAt"
+        /** Kalena's listening history began after this month: none to empty before it. */
+        private val FIRST_MONTH: YearMonth = YearMonth.of(2025, 1)
         private const val KEY_PARTS = "parts"
         private const val KEY_PART = "part."
         private const val PART_SIZE = 4000

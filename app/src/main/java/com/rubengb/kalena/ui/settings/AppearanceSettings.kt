@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -329,3 +331,91 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         )
     }
 }
+
+/**
+ * «Estilo del reproductor» (Jorge's note of 14-oct): «Modo soso» (Galaxia) or «Kalena inmersivo», each with a miniature of
+ * how it looks. Changes at once (the open player fades to it); one setting for Móvil and Tablet.
+ */
+@Composable
+fun PlayerStyleSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Text("Estilo del reproductor", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
+        Text(
+            "Cómo se ven el reproductor y las páginas de álbum, artista y playlist en el móvil y la tablet.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Sonora.colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            com.rubengb.kalena.data.settings.PlayerStyle.entries.forEach { style ->
+                val selected = s.playerStyle == style
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .selectable(selected = selected, role = Role.RadioButton) { update { it.copy(playerStyle = style) } },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                            .border(if (selected) 3.dp else 1.dp, if (selected) Sonora.colors.textPrimary else Sonora.colors.divider, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                    ) { PlayerStyleMiniature(style) }
+                    Spacer(Modifier.height(8.dp))
+                    Text(style.label, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary)
+                    Text(style.description, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+/** A tiny player in [style]: the cover, the title lines and the play button, drawn (no real cover needed). */
+@Composable
+private fun PlayerStyleMiniature(style: com.rubengb.kalena.data.settings.PlayerStyle) {
+    val cover = Brush.linearGradient(listOf(Color(0xFFE0607A), Color(0xFF7A4AB0), Color(0xFF2E6AA7)))
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(150.dp)) {
+        val w = maxWidth
+        when (style) {
+            com.rubengb.kalena.data.settings.PlayerStyle.GALAXY -> {
+                com.rubengb.kalena.ui.theme.GalaxyBackdrop(
+                    listOf(Color(0xFF2E6AA7), Color(0xFF904588), Color(0xFF2D9DA8)),
+                    com.rubengb.kalena.ui.theme.GalaxyLayout.PHONE,
+                    motion = false,
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 14.dp)
+                        .size(w * 0.56f)
+                        .androidxShadow()
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                        .background(cover),
+                )
+            }
+            com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE -> {
+                Box(Modifier.fillMaxSize().background(Color(0xFF1A1220)))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(96.dp)
+                        .background(cover),
+                )
+                Box(Modifier.fillMaxWidth().height(96.dp).background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xFF1A1220))))
+            }
+        }
+        // Title, artist and the play button.
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.width(w * 0.5f).height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)))
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.width(w * 0.32f).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.size(16.dp).clip(CircleShape).background(Color.White))
+        }
+    }
+}
+
+private fun Modifier.androidxShadow(): Modifier =
+    this.then(Modifier.shadow(8.dp, androidx.compose.foundation.shape.RoundedCornerShape(6.dp)))

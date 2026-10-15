@@ -134,9 +134,22 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             // The cover as it shows standing still (its «Miniatura» if it has one).
             val ownColors = rememberArtworkColors(album.artwork?.still())
             // As Apple Music shows it (2.17.0): the cover fades into the album's colour, the page too.
-            // That colour comes from the cover itself (Rubén, 15-oct), not from Apple Music's.
             val settings by container.settings.settings.collectAsStateWithLifecycle()
-            val page = com.rubengb.kalena.ui.artist.pageTone(ownColors.tone)
+            // «Modo inmersivo» (Rubén, 15-oct): that colour from the cover itself; without it, Apple
+            // Music's colour for the album, as before.
+            var look by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumLook?>(null) }
+            // «Galaxia» (Jorge's note of 14-oct): the cover in its card, glows behind, black below.
+            val galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
+            if (settings.appleLooks && !settings.immersiveMode && !galaxy) {
+                androidx.compose.runtime.LaunchedEffect(album.id) {
+                    look = container.appleLooks.album(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)
+                }
+            }
+            val page = when {
+                galaxy -> com.rubengb.kalena.ui.theme.GalaxyBlack
+                settings.immersiveMode -> com.rubengb.kalena.ui.artist.pageTone(ownColors.tone)
+                else -> com.rubengb.kalena.ui.artist.pageTone(look?.cover?.bgColor, ownColors.dominant)
+            }
             val colors = if (settings.appleLooks) ownColors.copy(dominant = page, dark = page) else ownColors
             val albumFavorite = rememberIsFavorite(album.id, album.isFavorite)
             val context = PlaybackContext(ContextType.ALBUM, album.id, album.title)
@@ -150,11 +163,13 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             }
             val withPages = album.artists.withPages()
             // Phones: the cover across the page as Apple Music's album page (2.17.3).
-            val appleHero = settings.appleLooks && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+            val appleHero = !galaxy && settings.appleLooks && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             LazyColumn(
-                Modifier.fillMaxSize().then(if (settings.appleLooks) Modifier.background(page) else Modifier),
+                Modifier.fillMaxSize().then(
+                    if (galaxy || settings.appleLooks) Modifier.background(page) else Modifier,
+                ),
                 state = listState,
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
             ) {
@@ -162,7 +177,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                     DetailHero(
                         artwork = album.artwork,
                         colors = colors,
-                        fadeTo = if (settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
+                        fadeTo = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
                         title = album.title,
                         subtitle = album.artistLine,
                         meta = listOfNotNull(
@@ -186,6 +201,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         placeholderIcon = Icons.Rounded.Album,
                         animateCover = true,
                         fullBleed = appleHero,
+                        galaxy = galaxy,
                         description = album.overview.takeIf { appleHero },
                         badges = {
                             // The same quality tag as in the player (Rubén, 15-oct): one song stands for
@@ -311,7 +327,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             subtitle = if (song.artistLine != album.artistLine) song.artistLine else album.artistLine,
                             onQueue = { container.player.addToQueue(listOf(song)) },
                             onToggleFavorite = { toggleFavorite(song.id, fav) },
-                            background = if (settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
+                            background = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
                         )
                     }
                 }

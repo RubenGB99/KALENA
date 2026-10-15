@@ -95,4 +95,16 @@ class RecapStatsTest {
         assertEquals(1, log.month(YearMonth.of(2026, 10)).size)
         assertEquals(2, ListeningLog(tmp.root, JellyfinJson.instance) { utc }.year(2026).size)
     }
+
+    @Test
+    fun resetForgetsWhatCameBefore() = runTest {
+        val log = ListeningLog(tmp.root, JellyfinJson.instance) { utc }
+        log.record(play("2026-10-06", "a", "Aitana"))
+        log.record(play("2026-11-02", "b", "Vicco", time = "10:00:00"))
+        log.record(play("2026-11-02", "c", "Rels B", time = "18:00:00"))
+        // «Reiniciar reproducciones» at noon on 2 November: only the evening listen stays.
+        log.clearBefore(LocalDateTime.parse("2026-11-02T12:00:00").toInstant(ZoneOffset.UTC).toEpochMilli())
+        assertEquals(listOf("c"), log.year(2026).map { it.id })
+        assertTrue(log.month(YearMonth.of(2026, 10)).isEmpty())
+    }
 }

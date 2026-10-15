@@ -27,6 +27,8 @@ sealed class AppError(val message: String) {
     data object InvalidUrl : AppError("La dirección del servidor no es válida. Ejemplo: http://192.168.1.100:8096")
     data class Server(val code: Int) : AppError("El servidor devolvió un error ($code). Inténtalo más tarde.")
     data object Unknown : AppError("Ha ocurrido un error inesperado.")
+    /** A problem with its own words for the person. */
+    data class Message(val text: String) : AppError(text)
 
     companion object {
         fun from(t: Throwable): AppError = when (t) {

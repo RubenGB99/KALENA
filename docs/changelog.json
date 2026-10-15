@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "2.31.6",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Ajustes → Caché y descargas → «Reiniciar todas las reproducciones»: tras confirmarlo, pone a cero las reproducciones de todas tus canciones en Jellyfin («Reproducciones», «Más escuchadas», «Escuchado recientemente») y borra el historial de Kalena (Kalena Recap) en todos tus dispositivos. Solo se hace una vez: después el botón desaparece para siempre, también en tus otros dispositivos"
+        },
+        {
+          "type": "arreglo",
+          "text": "Playlists, «Editar orden y canciones»: las flechas para subir y bajar canciones no hacían nada o las movían mal. Jellyfin 10.10 tiene un fallo al mover canciones (subir una al primer puesto no hace nada y bajarla un puesto la baja dos); ahora Kalena calcula el movimiento según la versión de Jellyfin del servidor, comprueba en Jellyfin que ha quedado en su sitio y, si hace falta, lo hace en dos pasos"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Apariencia → Artistas y álbumes → «Modo inmersivo» (apagado de serie): los últimos cambios de las páginas de artista y álbum van ahora dentro de él (el color de la página sacado de la foto o la portada, el vídeo en bucle del artista, en el móvil el logo al pie de la foto con los botones debajo, en la tablet los lados de la foto con el color de su borde). Apagado, esas páginas se ven como antes de esos cambios. «Vídeo del artista en el móvil» solo aparece con el Modo inmersivo encendido"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Apariencia → Tema y estilo → «Estilo del reproductor»: «Kalena inmersivo» (el de siempre, de serie) o «Modo soso» (propuesta de Jorge). Con el Modo soso, en Sonando la portada va en su tarjeta sobre un fondo casi negro con tres brillos suaves de sus colores que se mueven muy despacio (quietos con «Reducir movimiento»). En las páginas de álbum y playlist, la portada en su tarjeta con los brillos quietos detrás; en la del artista, su foto en un círculo con sombra suave, el logo y los botones. Desde los botones hacia abajo, negro liso. Móvil y Tablet; Coche no cambia"
+        }
+      ]
+    },
+    {
       "version": "2.31.5",
       "date": "2026-10-15",
       "changes": [

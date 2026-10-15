@@ -35,6 +35,8 @@ data class ArtworkColors(
     val vibrant: Color,
     val dark: Color,
     val tone: Color = dominant,
+    /** «Galaxia»: the three glows of the background, from the picture (see [glowColours]). */
+    val glows: List<Color> = GalaxyNeutral,
 ) {
     companion object {
         val Default = ArtworkColors(Color(0xFF2A1B3D), Color(0xFFFF4F7B), Color(0xFF0B0B10))
@@ -94,7 +96,11 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
     val vibrant by animateColorAsState(target.vibrant, tween(600), label = "vibrant")
     val dark by animateColorAsState(target.dark, tween(600), label = "dark")
     val tone by animateColorAsState(target.tone, tween(600), label = "tone")
-    return ArtworkColors(dominant, vibrant, dark, tone)
+    // New song: the glows fade to the new picture's colours.
+    val glow0 by animateColorAsState(target.glows[0], tween(GLOW_FADE_MS), label = "glow0")
+    val glow1 by animateColorAsState(target.glows[1], tween(GLOW_FADE_MS), label = "glow1")
+    val glow2 by animateColorAsState(target.glows[2], tween(GLOW_FADE_MS), label = "glow2")
+    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2))
 }
 
 private fun extract(bitmap: Bitmap): ArtworkColors {
@@ -106,9 +112,86 @@ private fun extract(bitmap: Bitmap): ArtworkColors {
     val darkBase = (palette.darkVibrantSwatch ?: palette.darkMutedSwatch)?.rgb?.let { Color(it) } ?: dominant
     // Keep the background dark enough for white text (WCAG contrast).
     val dark = darken(darkBase, targetLuminance = 0.06f)
-    val tone = pickTone(palette.swatches.map { it.rgb to it.population })?.let { Color(it) } ?: dominant
-    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone)
+    val swatches = palette.swatches.map { it.rgb to it.population }
+    val tone = pickTone(swatches)?.let { Color(it) } ?: dominant
+    val glows = glowColours(swatches).map { Color(it) }
+    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone, glows = glows)
 }
+
+/**
+ * «Galaxia» (Jorge's note of 14-oct): three colours for the background's glows, from the picture's
+ * ([swatches]: ARGB and pixel count): the ones with most presence and colour, each different
+ * enough from the others, toned down (never too bright or too saturated, so white text always
+ * reads over them). A picture with almost no colour gives a soft neutral instead.
+ */
+internal fun glowColours(swatches: List<Pair<Int, Int>>): List<Int> {
+    fun weight(p: Pair<Int, Int>): Float = hsvOf(p.first).let { p.second * (0.1f + it[1] * it[2]) }
+    val colourful = swatches.filter { hsvOf(it.first).let { c -> c[1] * c[2] > GLOW_MIN_CHROMA } }.sortedByDescending(::weight)
+    if (colourful.isEmpty()) return GalaxyNeutral.map { it.toArgbInt() }
+    val picked = mutableListOf<Int>()
+    for ((rgb, _) in colourful) {
+        val h = hsvOf(rgb)[0]
+        if (picked.none { hueGap(hsvOf(it)[0], h) < GLOW_MIN_HUE_GAP }) picked += rgb
+        if (picked.size == 3) break
+    }
+    // Fewer than three different colours: the first again, a little lighter or darker.
+    while (picked.size < 3) picked += withValue(picked[0], if (picked.size == 1) 1.15f else 0.8f)
+    return picked.map(::toneDown)
+}
+
+private fun hueGap(a: Float, b: Float): Float = kotlin.math.abs(a - b).let { minOf(it, 360f - it) }
+
+/** Hue (0–360), saturation and value (0–1) of [rgb]; plain Kotlin, so it is tested on the computer. */
+internal fun hsvOf(rgb: Int): FloatArray {
+    val r = (rgb shr 16 and 0xFF) / 255f
+    val g = (rgb shr 8 and 0xFF) / 255f
+    val b = (rgb and 0xFF) / 255f
+    val max = maxOf(r, g, b)
+    val d = max - minOf(r, g, b)
+    val h = when {
+        d == 0f -> 0f
+        max == r -> 60f * (((g - b) / d) % 6f)
+        max == g -> 60f * ((b - r) / d + 2f)
+        else -> 60f * ((r - g) / d + 4f)
+    }.let { if (it < 0f) it + 360f else it }
+    return floatArrayOf(h, if (max == 0f) 0f else d / max, max)
+}
+
+internal fun rgbOf(h: Float, s: Float, v: Float): Int {
+    val c = v * s
+    val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
+    val m = v - c
+    val (r, g, b) = when {
+        h < 60f -> Triple(c, x, 0f)
+        h < 120f -> Triple(x, c, 0f)
+        h < 180f -> Triple(0f, c, x)
+        h < 240f -> Triple(0f, x, c)
+        h < 300f -> Triple(x, 0f, c)
+        else -> Triple(c, 0f, x)
+    }
+    fun ch(f: Float) = ((f + m) * 255f + 0.5f).toInt().coerceIn(0, 255)
+    return (0xFF shl 24) or (ch(r) shl 16) or (ch(g) shl 8) or ch(b)
+}
+
+private fun withValue(rgb: Int, by: Float): Int = hsvOf(rgb).let { rgbOf(it[0], it[1], (it[2] * by).coerceIn(0f, 1f)) }
+
+/** Not too saturated nor too bright: glows, not lights. */
+private fun toneDown(rgb: Int): Int = hsvOf(rgb).let {
+    rgbOf(it[0], it[1].coerceAtMost(GLOW_MAX_SATURATION), it[2].coerceIn(GLOW_MIN_VALUE, GLOW_MAX_VALUE))
+}
+
+private fun Color.toArgbInt(): Int =
+    (((alpha * 255).toInt() and 0xFF) shl 24) or (((red * 255).toInt() and 0xFF) shl 16) or (((green * 255).toInt() and 0xFF) shl 8) or ((blue * 255).toInt() and 0xFF)
+
+/** «Galaxia»: the glows of a picture with almost no colour (or no picture): a soft neutral. */
+val GalaxyNeutral = listOf(Color(0xFF4A5468), Color(0xFF5A5668), Color(0xFF3E5060))
+
+private const val GLOW_FADE_MS = 900
+private const val GLOW_MIN_CHROMA = 0.12f
+private const val GLOW_MIN_HUE_GAP = 28f
+private const val GLOW_MAX_SATURATION = 0.62f
+private const val GLOW_MIN_VALUE = 0.42f
+private const val GLOW_MAX_VALUE = 0.72f
 
 /**
  * The colour that stands for a picture ([swatches]: ARGB and how many pixels have it): how much

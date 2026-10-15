@@ -58,9 +58,56 @@ class PlaylistRepository(
         changed(playlistId)
     }
 
-    suspend fun move(playlistId: String, entryId: String, newIndex: Int): Outcome<Unit> = outcome {
-        api.movePlaylistItem(playlistId, entryId, newIndex).orThrow()
+    /**
+     * Puts the playlist in the order [wanted] (its entry ids, the same ones in another order: one
+     * song moved). Jellyfin's own move does not land where asked in every version (see
+     * [PlaylistMoves]), so the move is worked out for the server's way, and what the server then
+     * holds is read back: if it is not the wanted order yet, the next likely way is tried.
+     */
+    suspend fun reorder(playlistId: String, wanted: List<String>): Outcome<Unit> = outcome {
+        // One at a time: quick taps on the arrows each wait for the one before.
+        moves.lock()
+        try { reorderNow(playlistId, wanted) } finally { moves.unlock() }
+    }
+
+    private val moves = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun reorderNow(playlistId: String, wanted: List<String>) {
+        val version = runCatching { api.publicInfo().version }.getOrNull()
+        val models = (knownModel?.let { listOf(it) }.orEmpty() + PlaylistMoves.modelsFor(version)).distinct()
+        var current = entryIds(playlistId)
+        var done = current == wanted
+        for (model in models) {
+            if (done) break
+            val steps = PlaylistMoves.movesFor(model, current, wanted) ?: continue
+            for ((entry, index) in steps) api.movePlaylistItem(playlistId, entry, index).orThrow()
+            current = entryIds(playlistId)
+            if (current == wanted) {
+                knownModel = model
+                done = true
+            }
+        }
         changed(playlistId)
+        if (!done) throw AppException(AppError.Message("Jellyfin no ha podido mover la canción. Vuelve a intentarlo."))
+    }
+
+    /** The way this server moves songs, once seen to work. */
+    @Volatile private var knownModel: PlaylistMoves.Model? = null
+
+    /** The playlist's entry ids, in its order in Jellyfin. */
+    private suspend fun entryIds(playlistId: String): List<String> {
+        val ids = mutableListOf<String>()
+        var start = 0
+        while (true) {
+            val page = api.playlistItems(
+                playlistId,
+                mapOf("userId" to uid(), "startIndex" to start.toString(), "limit" to "500", "enableImages" to "false", "enableUserData" to "false"),
+            )
+            ids += page.items.map { it.playlistItemId ?: it.id }
+            start += page.items.size
+            if (page.items.isEmpty() || start >= page.totalRecordCount || start >= 5_000) break
+        }
+        return ids
     }
 
     suspend fun rename(playlistId: String, name: String): Outcome<Unit> = outcome {

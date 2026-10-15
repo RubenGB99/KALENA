@@ -6,6 +6,32 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.6 — Reiniciar todas las reproducciones (lo pedido por Rubén)
+- En Ajustes → Caché y descargas hay un botón «Reiniciar todas las reproducciones». Pide
+  confirmación y luego pone a cero las reproducciones de todas las canciones en Jellyfin
+  («Reproducciones», «Más escuchadas», «Escuchado recientemente») y borra el historial de Kalena con
+  el que se hace el Kalena Recap, en todos los dispositivos. La música, las playlists y los favoritos
+  no se tocan. Se hace una sola vez: después el botón desaparece para siempre, también en los otros
+  dispositivos. Si falla a medias (sin conexión), el botón se queda para volver a intentarlo.
+- Arreglo (lo avisó Rubén): en «Editar orden y canciones» de una playlist, las flechas no hacían
+  nada o movían mal. Es un fallo de Jellyfin 10.10 (subir una canción al primer puesto no hace nada;
+  bajarla un puesto la baja dos). Kalena ahora calcula el movimiento según la versión de Jellyfin del
+  servidor, comprueba que la canción ha quedado en su sitio y, si hace falta, lo hace en dos pasos.
+- «Modo inmersivo» (lo pidió Rubén): Ajustes → Apariencia → Artistas y álbumes, apagado de serie.
+  Los últimos cambios de las páginas de artista y álbum van dentro de él: el color de la página
+  sacado de la foto o la portada, el vídeo en bucle del artista (tablet, y la opción del móvil), en
+  el móvil el logo al pie de la foto con los botones debajo y, en la tablet, los lados de la foto
+  con el color de su borde. Apagado, esas páginas se ven como antes de esos cambios.
+- «Modo soso» (tu nota del 14 de octubre, el estilo Galaxia): en Ajustes → Apariencia → Tema y estilo está
+  «Estilo del reproductor», con dos tarjetas con su miniatura: «Kalena inmersivo» (el de siempre, de serie)
+  y «Modo soso». Con el Modo soso, en Sonando la portada va en su tarjeta sobre un fondo casi negro con tres
+  brillos suaves sacados de sus colores, que se mueven muy despacio, cada uno a su ritmo (13, 17 y
+  21 segundos); con «Reducir movimiento» se quedan quietos. En las páginas de álbum y playlist, la
+  portada en su tarjeta con los brillos quietos detrás; en la del artista, su foto en un círculo con
+  sombra suave, el logo (o el nombre) y los botones. Desde los botones hacia abajo, negro liso, con
+  un fundido corto. Una portada sin apenas color da brillos neutros. Funciona en Móvil y Tablet;
+  Coche no cambia.
+
 ### 2.31.5 — «Reproduciendo desde» en una línea en la tablet (lo pedido por Rubén)
 - En el panel lateral, desde la 2.31.2 «Reproduciendo desde» se partía en dos líneas: el hueco que
   puse a la derecha para centrarlo le quitaba sitio. Ahora tiene todo el ancho de antes y se mueve

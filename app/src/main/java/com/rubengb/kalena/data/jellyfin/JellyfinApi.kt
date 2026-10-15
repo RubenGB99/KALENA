@@ -86,6 +86,10 @@ interface JellyfinApi {
     @DELETE("UserFavoriteItems/{id}")
     suspend fun unmarkFavorite(@Path("id") id: String, @Query("userId") userId: String): UserItemDataDto
 
+    /** Not played: Jellyfin also puts its play count back to 0 and forgets when it was last played. */
+    @DELETE("UserPlayedItems/{id}")
+    suspend fun markUnplayed(@Path("id") id: String, @Query("userId") userId: String): Response<Unit>
+
     // ---- Playlists ----
 
     @GET("Playlists/{id}/Items")

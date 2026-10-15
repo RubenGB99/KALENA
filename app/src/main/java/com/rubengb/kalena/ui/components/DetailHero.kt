@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,18 +94,42 @@ fun DetailHero(
      */
     fullBleed: Boolean = false,
     description: String? = null,
+    /**
+     * «Galaxia» (Jorge's note of 14-oct): the cover in its card, never across the page, and behind
+     * it still glows of its colours that fade out just before the buttons (the page black below).
+     */
+    galaxy: Boolean = false,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
-    if (fullBleed && !wide) {
+    if (fullBleed && !wide && !galaxy) {
         FullBleedHero(artwork, title, subtitle, meta, description, onBack, localCover, placeholderIcon, onSubtitleClick, animateCover, badges, topActions, fadeTo, actions)
         return
     }
     // The name goes on the cover unless playlists show it «Solo debajo»; then it shows under it
     // as usual (on the cover it is never repeated under it here).
     val nameOnCover = titleOnCover && Sonora.visual.playlistNames.onCover
-    Box(modifier.fillMaxWidth()) {
-        ArtworkBackdrop(artwork, colors, height = if (wide) 400.dp else 520.dp, fadeTo = fadeTo, localPath = localCover)
+    // Galaxia: where the buttons start (from the top of the header), for the glows to end there.
+    var heroCoords by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    var buttonsTop by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val measureButtons = if (!galaxy) Modifier else Modifier.onGloballyPositioned { row ->
+        heroCoords?.takeIf { it.isAttached }?.let { hero ->
+            buttonsTop = with(density) { hero.localPositionOf(row, androidx.compose.ui.geometry.Offset.Zero).y.toDp() }
+        }
+    }
+    Box(modifier.fillMaxWidth().then(if (galaxy) Modifier.onGloballyPositioned { heroCoords = it } else Modifier)) {
+        if (galaxy) {
+            com.rubengb.kalena.ui.theme.GalaxyBackdrop(
+                colors.glows,
+                if (wide) com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE_WIDE else com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE,
+                motion = false,
+                modifier = Modifier.matchParentSize(),
+                fadeEnd = buttonsTop ?: (if (wide) 400.dp else 520.dp),
+            )
+        } else {
+            ArtworkBackdrop(artwork, colors, height = if (wide) 400.dp else 520.dp, fadeTo = fadeTo, localPath = localCover)
+        }
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
@@ -146,7 +171,7 @@ fun DetailHero(
                     Column(Modifier.weight(1f)) {
                         HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges, nameOnCover)
                         Spacer(Modifier.height(16.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
+                        Row(measureButtons, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
                     }
                 }
             } else {
@@ -156,7 +181,7 @@ fun DetailHero(
                     HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges, nameOnCover)
                     Spacer(Modifier.height(16.dp))
                     Row(
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().then(measureButtons),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                         content = actions,
