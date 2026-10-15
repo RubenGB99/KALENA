@@ -103,12 +103,16 @@ class CollaborationSplitter(
 
     /** Saves the options and splits [ready]'s artists but those in [keepWhole]. */
     fun start(ready: State.Ready, keepWhole: Set<String>) {
-        if (job?.isActive == true) return
+        if (_state.value is State.Running) return
+        // The reading may still be finishing (its list already shown): it has nothing left to do.
+        job?.cancel()
         job = scope.launch { run(ready, keepWhole) }
     }
 
     fun dismiss() {
-        if (job?.isActive != true) _state.value = null
+        if (_state.value is State.Running) return
+        job?.cancel()
+        _state.value = null
     }
 
     private suspend fun run(ready: State.Ready, keepWhole: Set<String>) {
