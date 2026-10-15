@@ -42,6 +42,13 @@ data class AppleArt(
     }
 }
 
+/**
+ * A moving picture of Apple Music's (the loop some artists have at the top of their page): an HLS
+ * stream with no sound, and its [preview] frame, shown while it loads or when it may not move.
+ */
+@Serializable
+data class AppleVideo(val url: String, val preview: AppleArt)
+
 /** How an artist looks in Apple Music: logo, header pictures and colours (null: not in Apple Music). */
 @Serializable
 data class ArtistLook(
@@ -54,6 +61,10 @@ data class ArtistLook(
     val wide: AppleArt? = null,
     /** The colour of the artist's buttons. */
     val keyColor: String? = null,
+    /** Tablets: the artist's wide moving picture (16:9), when they have one (Rubén, 15-oct). */
+    val wideVideo: AppleVideo? = null,
+    /** Phones, when asked for («Vídeo del artista en el móvil»): the square one (1:1). */
+    val squareVideo: AppleVideo? = null,
 )
 
 /** How an album looks in Apple Music: its cover with Apple's colours. */
@@ -91,7 +102,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         albums: List<String> = emptyList(),
         maxAgeMs: Long = FOUND_KEEP_MS,
         songs: List<String> = emptyList(),
-    ): ArtistLook? = cached("artist$MATCHING:$key", ArtistLook.serializer(), maxAgeMs) {
+    ): ArtistLook? = cached("artist$MATCHING.$FIELDS:$key", ArtistLook.serializer(), maxAgeMs) {
         val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
         val verify = albums.isNotEmpty() || songs.isNotEmpty()
         val id = candidates.firstOrNull { c ->
@@ -106,6 +117,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             header = header.art("colorBackdropArtwork") ?: header.art("artwork"),
             wide = header.art("wideArtwork"),
             keyColor = header.str("keyColor"),
+            wideVideo = header.video("wideVideoArtwork", "motionArtistWide16x9", "motionArtistFullscreen16x9"),
+            squareVideo = header.video("videoArtwork", "motionArtistSquare1x1"),
         )
     }
 
@@ -217,6 +230,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
          * Rubén: «Young Thug sí tiene imagen y logo en Apple Music y no carga»).
          */
         private const val MATCHING = 2
+        /** What is read of an artist, in the keys of what is kept: 2 added the moving picture (2.31.2). */
+        private const val FIELDS = 2
         private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
         private val DATA = Regex("""<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
 
@@ -246,6 +261,22 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
                 bgColor = d.str("bgColor"),
                 textColor = d.str("textColor1"),
             )
+        }
+
+        /**
+         * An Apple moving picture in the header (`{dictionary: {<kind>: {previewFrame, video}}}`),
+         * the first of [kinds] it has; only a secure (https) HLS address.
+         */
+        internal fun JsonObject.video(key: String, vararg kinds: String): AppleVideo? {
+            val d = (this[key] as? JsonObject)?.get("dictionary") as? JsonObject ?: return null
+            for (kind in kinds) {
+                val v = d[kind] as? JsonObject ?: continue
+                val url = v.str("video")?.takeIf { it.startsWith("https://") && it.substringBefore('?').endsWith(".m3u8") } ?: continue
+                val frame = v["previewFrame"] as? JsonObject ?: continue
+                val preview = JsonObject(mapOf("p" to JsonObject(mapOf("dictionary" to frame)))).art("p") ?: continue
+                return AppleVideo(url, preview)
+            }
+            return null
         }
 
         private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

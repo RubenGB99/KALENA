@@ -6,6 +6,23 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.2 — «Reproduciendo desde» centrado en la tablet (lo pedido por Rubén)
+- En el reproductor de la tablet (panel lateral y pantalla completa), «Reproduciendo desde» y el
+  nombre de lo que suena se iban a la derecha: a la izquierda hay dos botones (cerrar y ampliar) y a
+  la derecha uno («⋯»). Ahora quedan centrados. Los botones no se mueven. El móvil no cambia.
+- Revisión de fallos: en Biblioteca, con el orden «Aleatorio», la app podía cerrarse al bajar por la
+  lista. Cada tanda llega en un orden al azar nuevo y repetía cosas de las anteriores; ahora lo que
+  ya está en la lista no se añade otra vez.
+- Tablet, página del artista (lo pedido por Rubén): muchos artistas tienen en Apple Music un vídeo
+  en bucle junto al logo. Si lo tienen (KATSEYE, Billie Eilish, Aitana…), en la tablet sale ese
+  vídeo ancho en la cabecera en lugar de la foto cuadrada con los lados fundidos. Sin sonido y sin
+  tocar la música. Mientras carga, su primer fotograma; con «Reducir movimiento» o el ahorro de
+  batería, solo ese fotograma. Los que no tienen vídeo (Karol G, Taylor Swift, Bad Bunny…) siguen
+  como ahora. Gasta datos mientras se ve la página (es vídeo).
+- En el móvil, solo para quien lo quiera: Ajustes → Artistas y álbumes → «Vídeo del artista en el
+  móvil» (apagado de serie). Encendido, sale el vídeo cuadrado de Apple Music arriba de la página
+  del artista, en lugar de la foto, igual de mudo y con las mismas excepciones.
+
 ### 2.31.1 — La etiqueta nueva en todas partes (lo pedido por Rubén)
 - La etiqueta de calidad del reproductor (burbuja transparente con borde y cuadradito: logo Hi-Res,
   disco o formato; Dolby Atmos en blanco) ahora también en la página del álbum, la de la canción, la

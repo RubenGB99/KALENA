@@ -484,6 +484,14 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             s.appleLooks,
                             { v -> update { it.copy(appleLooks = v) } },
                         )
+                        Divider()
+                        SettingSwitch(
+                            "Vídeo del artista en el móvil",
+                            "Si el artista tiene en Apple Music su vídeo en bucle, sale arriba de su página en lugar de la foto, sin sonido. En la tablet sale siempre. Usa datos mientras ves la página; quieto con «Reducir movimiento» o el ahorro de batería.",
+                            s.artistVideoPhone && s.appleLooks,
+                            { v -> update { it.copy(artistVideoPhone = v) } },
+                            enabled = s.appleLooks,
+                        )
                         val profile by container.users.profile.collectAsStateWithLifecycle()
                         if (profile?.isAdministrator == true) {
                             val progress by container.artistPhotos.progress.collectAsStateWithLifecycle()
