@@ -14,21 +14,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
-private val Context.deeplDataStore: DataStore<Preferences> by preferencesDataStore(name = "deepl")
+private val Context.geminiDataStore: DataStore<Preferences> by preferencesDataStore(name = "gemini")
 
 /**
- * The person's DeepL API key («Traducir letras», Rubén, 16-oct). Typed once in Ajustes → Letras and
- * kept only on this device, encrypted with a key in the Android Keystore (like the Jellyfin
- * session): never in the repository, the build or the published APK, and never logged. Also
- * remembers the month whose characters ran out, so nothing more is sent until the next one.
+ * The person's free Gemini API key («Traducir letras», Rubén, 16-oct). Typed once in Ajustes →
+ * Letras and kept only on this device, encrypted with a key in the Android Keystore (like the
+ * Jellyfin session): never in the repository, the build or the published APK, and never logged.
+ * Also remembers the day whose free requests ran out, so nothing more is sent until the next one.
  */
-class DeeplKeyStore(context: Context, private val cipher: SecretCipher) {
-    private val dataStore = context.applicationContext.deeplDataStore
+class GeminiKeyStore(context: Context, private val cipher: SecretCipher) {
+    private val dataStore = context.applicationContext.geminiDataStore
 
     val configured: Flow<Boolean> = dataStore.data.map { it[KEY] != null }
 
-    /** The month (yyyy-MM) whose free characters ran out, if any. */
-    val exhaustedMonth: Flow<String?> = dataStore.data.map { it[EXHAUSTED] }
+    /** The day (yyyy-MM-dd) whose free requests ran out, if any. */
+    val exhaustedDay: Flow<String?> = dataStore.data.map { it[EXHAUSTED] }
 
     suspend fun key(): String? =
         dataStore.data.map { prefs -> prefs[KEY]?.let { runCatching { cipher.decrypt(it) }.getOrNull() } }.flowOn(Dispatchers.IO).first()
@@ -50,11 +50,11 @@ class DeeplKeyStore(context: Context, private val cipher: SecretCipher) {
         }
     }
 
-    suspend fun markExhausted(month: String) {
-        dataStore.edit { it[EXHAUSTED] = month }
+    suspend fun markExhausted(day: String) {
+        dataStore.edit { it[EXHAUSTED] = day }
     }
 
-    /** DeepL refused the key (wrong or revoked): nothing is sent until another one is saved. */
+    /** Google refused the key (wrong or revoked): nothing is sent until another one is saved. */
     val invalid: Flow<Boolean> = dataStore.data.map { it[INVALID] == true }
 
     suspend fun markInvalid() {
@@ -63,7 +63,7 @@ class DeeplKeyStore(context: Context, private val cipher: SecretCipher) {
 
     private companion object {
         val KEY = stringPreferencesKey("api_key")
-        val EXHAUSTED = stringPreferencesKey("exhausted_month")
+        val EXHAUSTED = stringPreferencesKey("exhausted_day")
         val INVALID = booleanPreferencesKey("invalid")
     }
 }

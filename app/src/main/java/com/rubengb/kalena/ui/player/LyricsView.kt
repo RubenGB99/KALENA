@@ -92,9 +92,9 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
                 if (t.translation.alreadySpanish) messenger.show("La letra ya está en español")
                 t.translation.lines.takeUnless { t.translation.alreadySpanish }
             }
-            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.NoKey -> { messenger.show("Para traducir, pon tu clave de DeepL en Ajustes → Letras"); null }
-            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.KeyRefused -> { messenger.show("DeepL no acepta la clave: revísala en Ajustes → Letras"); null }
-            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.MonthUsedUp -> { messenger.show("Se han acabado los caracteres gratis de DeepL de este mes"); null }
+            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.NoKey -> { messenger.show("Para traducir, pon tu clave de Gemini en Ajustes → Letras"); null }
+            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.KeyRefused -> { messenger.show("Google no acepta la clave de Gemini: revísala en Ajustes → Letras"); null }
+            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.DayUsedUp -> { messenger.show("Se han acabado las traducciones gratis de hoy. Mañana se renuevan"); null }
             is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Failed -> { messenger.show(t.message); null }
         }
     }

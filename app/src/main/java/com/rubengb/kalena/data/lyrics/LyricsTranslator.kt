@@ -32,16 +32,17 @@ import java.security.MessageDigest
 
 /**
  * «Traducir letras» (Rubén, 16-oct): the lyrics in Spanish from Spain, line by line, under the
- * original. Translated by DeepL with the person's own key (Ajustes → Letras), the whole lyrics in
- * one request so each line is translated knowing the rest (more exact than line by line), with
- * «tú» (informal, as songs speak). Each song is translated once: the translation is kept on the
- * device and in the person's Jellyfin account (its per-user storage), so other devices and later
- * plays spend nothing. Lyrics already in Spanish are not translated.
+ * original. Translated by Gemini (Google's AI) with the person's own free key (Ajustes → Letras):
+ * the whole lyrics in one request, asked for a natural translation that keeps the sense of each
+ * line (not word by word), with «tú» as songs speak, and exactly one translated line per line.
+ * Each song is translated once: the translation is kept on the device and in the person's Jellyfin
+ * account (its per-user storage), so other devices and later plays spend nothing. Lyrics already in
+ * Spanish are not translated.
  */
 class LyricsTranslator(
     private val client: OkHttpClient,
     private val json: Json,
-    private val keys: DeeplKeyStore,
+    private val keys: GeminiKeyStore,
     private val api: JellyfinApi,
     private val session: SessionManager,
     private val dir: File,
@@ -63,7 +64,7 @@ class LyricsTranslator(
         data class Done(val translation: Translation) : Result
         data object NoKey : Result
         data object KeyRefused : Result
-        data object MonthUsedUp : Result
+        data object DayUsedUp : Result
         data class Failed(val message: String) : Result
     }
 
@@ -78,8 +79,8 @@ class LyricsTranslator(
         readJellyfin(songId, key)?.let { saveLocal(key, it); memory[key] = it; return@withLock Result.Done(it) }
         val apiKey = keys.key() ?: return@withLock Result.NoKey
         if (keys.invalid.first()) return@withLock Result.KeyRefused
-        if (keys.exhaustedMonth.first() == month()) return@withLock Result.MonthUsedUp
-        val result = deepl(apiKey, texts)
+        if (keys.exhaustedDay.first() == today()) return@withLock Result.DayUsedUp
+        val result = gemini(apiKey, texts)
         if (result is Result.Done) {
             memory[key] = result.translation
             saveLocal(key, result.translation)
@@ -88,68 +89,103 @@ class LyricsTranslator(
         result
     }
 
-    private suspend fun deepl(apiKey: String, texts: List<String>): Result = withContext(Dispatchers.IO) {
+    private suspend fun gemini(apiKey: String, texts: List<String>): Result = withContext(Dispatchers.IO) {
         val sung = sungLines(texts)
         if (sung.isEmpty()) return@withContext Result.Done(Translation(texts.map { null }))
-        val host = if (apiKey.endsWith(":fx")) "https://api-free.deepl.com" else "https://api.deepl.com"
-        try {
-            // The whole lyrics as one text, a line each, so DeepL sees the context; if it does not
-            // come back with as many lines, line by line (still in one request).
-            val whole = request(host, apiKey, listOf(sung.joinToString("\n") { it.value }))
-            val joined = whole.first.firstOrNull()?.split("\n")?.map { it.trim() }
-            val (lines, source) = if (joined != null && joined.size == sung.size) joined to whole.second
-            else request(host, apiKey, sung.map { it.value }).let { it.first.map(String::trim) to it.second }
-            Result.Done(align(texts, lines, source))
-        } catch (e: DeeplError) {
-            when (e.code) {
-                403 -> { keys.markInvalid(); Result.KeyRefused }
-                456 -> { keys.markExhausted(month()); Result.MonthUsedUp }
-                else -> Result.Failed("DeepL no ha podido traducir la letra (${e.code}). Inténtalo más tarde.")
+        var lastError: Int? = null
+        // The newest Flash model; its lighter sibling if that one is not available to the key.
+        for (model in MODELS) {
+            try {
+                val answer = request(model, apiKey, sung.map { it.value }) ?: continue
+                if (answer.lines.size != sung.size) continue
+                return@withContext Result.Done(align(texts, answer.lines, answer.language))
+            } catch (e: ApiError) {
+                lastError = e.code
+                when (e.code) {
+                    400, 401, 403 -> if (e.badKey) { keys.markInvalid(); return@withContext Result.KeyRefused }
+                    429 -> continue
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@withContext Result.Failed("No se ha podido conectar con Gemini. Comprueba la conexión.")
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            Result.Failed("No se ha podido conectar con DeepL. Comprueba la conexión.")
         }
+        if (lastError == 429) { keys.markExhausted(today()); Result.DayUsedUp }
+        else Result.Failed("Gemini no ha podido traducir la letra. Inténtalo más tarde.")
     }
 
-    private class DeeplError(val code: Int) : Exception()
+    private class ApiError(val code: Int, val badKey: Boolean) : Exception()
 
-    internal companion object Align {
-        /** The lines with words to translate (not empty ones nor «♪»), with their index. */
-        fun sungLines(texts: List<String>) = texts.withIndex().filter { (_, t) -> t.isNotBlank() && t.any { it.isLetter() } }
+    private data class Answer(val language: String?, val lines: List<String>)
 
-        /** [translated] (one per sung line) put back by line; a line DeepL left as it was shows nothing. */
-        fun align(texts: List<String>, translated: List<String>, source: String?): Translation {
-            if (source?.uppercase()?.startsWith("ES") == true) return Translation(texts.map { null }, alreadySpanish = true)
-            val out = MutableList<String?>(texts.size) { null }
-            sungLines(texts).forEachIndexed { i, (index, original) ->
-                out[index] = translated.getOrNull(i)?.trim()?.takeIf { it.isNotBlank() && !it.equals(original, ignoreCase = true) }
-            }
-            return Translation(out)
+    /** Gemini's translation of [lines] (one per line) and the language it says they were in. */
+    private fun request(model: String, apiKey: String, lines: List<String>): Answer? {
+        val prompt = buildString {
+            appendLine("Traduce al español de España la letra de esta canción, línea por línea.")
+            appendLine("- Una traducción natural que respete el sentido, el tono y las expresiones de cada línea, no palabra por palabra.")
+            appendLine("- Tutea, como hablan las canciones. Deja igual los nombres propios y las palabras que no se traducen (oh, yeah…).")
+            appendLine("- Devuelve exactamente ${lines.size} líneas, en el mismo orden: la línea n traducida en la posición n, sin juntar ni partir líneas.")
+            appendLine("- Si la letra ya está en español, devuelve las líneas tal cual.")
+            appendLine("Responde solo con JSON: {\"language\": código ISO 639-1 del idioma original, \"lines\": [las ${lines.size} líneas traducidas]}.")
+            appendLine()
+            lines.forEachIndexed { i, l -> appendLine("${i + 1}. $l") }
         }
-    }
-
-    /** DeepL's translations of [texts] and the language it detected. */
-    private fun request(host: String, apiKey: String, texts: List<String>): Pair<List<String>, String?> {
         val body = buildJsonObject {
-            putJsonArray("text") { texts.forEach { add(JsonPrimitive(it)) } }
-            put("target_lang", "ES")
-            // Songs speak with «tú».
-            put("formality", "prefer_less")
-            put("preserve_formatting", true)
+            putJsonArray("contents") {
+                add(buildJsonObject {
+                    put("role", "user")
+                    putJsonArray("parts") { add(buildJsonObject { put("text", prompt) }) }
+                })
+            }
+            put("generationConfig", buildJsonObject {
+                put("temperature", 0.3)
+                put("responseMimeType", "application/json")
+            })
+            // Songs talk about anything: the translation is never blocked for its words.
+            putJsonArray("safetySettings") {
+                listOf("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT").forEach { c ->
+                    add(buildJsonObject { put("category", c); put("threshold", "BLOCK_NONE") })
+                }
+            }
         }
         val request = Request.Builder()
-            .url("$host/v2/translate")
-            .header("Authorization", "DeepL-Auth-Key $apiKey")
+            .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+            .header("x-goog-api-key", apiKey)
             .post(json.encodeToString(JsonObject.serializer(), body).toRequestBody("application/json".toMediaType()))
             .build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw DeeplError(response.code)
-            val obj = json.parseToJsonElement(response.body!!.string()).jsonObject
-            val items = (obj["translations"] as? JsonArray).orEmpty().map { it.jsonObject }
-            return items.map { it["text"]?.jsonPrimitive?.contentOrNull.orEmpty() } to
-                items.firstOrNull()?.get("detected_source_language")?.jsonPrimitive?.contentOrNull
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                if (response.code == 404) return null
+                throw ApiError(response.code, badKey = response.code in 401..403 || "API_KEY_INVALID" in text || "API key not valid" in text)
+            }
+            val reply = json.parseToJsonElement(text).jsonObject["candidates"]?.let { it as? JsonArray }?.firstOrNull()?.jsonObject
+                ?.get("content")?.jsonObject?.get("parts")?.let { it as? JsonArray }
+                ?.joinToString("") { (it.jsonObject["text"] as? JsonPrimitive)?.contentOrNull.orEmpty() }
+                ?: return null
+            val obj = runCatching { json.parseToJsonElement(reply.trim().removePrefix("```json").removePrefix("```").removeSuffix("```")).jsonObject }.getOrNull() ?: return null
+            val out = (obj["lines"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull.orEmpty() } ?: return null
+            return Answer((obj["language"] as? JsonPrimitive)?.contentOrNull, out)
+        }
+    }
+
+    internal companion object Align {
+        /** The models tried, newest first (Google keeps these names pointing at its latest Flash). */
+        val MODELS = listOf("gemini-flash-latest", "gemini-flash-lite-latest")
+
+        /** The lines with words to translate (not empty ones nor «♪»), with their index. */
+        fun sungLines(texts: List<String>) = texts.withIndex().filter { (_, t) -> t.isNotBlank() && t.any { it.isLetter() } }
+
+        /** [translated] (one per sung line) put back by line; a line left as it was shows nothing. */
+        fun align(texts: List<String>, translated: List<String>, source: String?): Translation {
+            if (source?.lowercase()?.startsWith("es") == true) return Translation(texts.map { null }, alreadySpanish = true)
+            val out = MutableList<String?>(texts.size) { null }
+            sungLines(texts).forEachIndexed { i, (index, original) ->
+                out[index] = translated.getOrNull(i)?.trim()?.removePrefix("${i + 1}. ")
+                    ?.takeIf { it.isNotBlank() && !it.equals(original, ignoreCase = true) }
+            }
+            return Translation(out)
         }
     }
 
@@ -205,7 +241,7 @@ class LyricsTranslator(
 
     private fun prefsId(songId: String) = "kalena-tr-" + songId.replace("-", "")
 
-    private fun month(): String = java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.ROOT).format(java.util.Date())
+    private fun today(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())
 
     private val CLIENT = "kalena"
     private val PART_SIZE = 4_000

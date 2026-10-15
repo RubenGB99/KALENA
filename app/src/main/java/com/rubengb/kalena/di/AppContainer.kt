@@ -126,10 +126,10 @@ class AppContainer(private val app: Application) {
         session = sessionManager,
         scope = appScope,
     )
-    /** «Traducir letras»: the person's DeepL key, encrypted on this device only. */
-    val deeplKey by lazy { com.rubengb.kalena.data.lyrics.DeeplKeyStore(app, KeystoreCipher(alias = "kalena_deepl_key")) }
+    /** «Traducir letras»: the person's free Gemini key, encrypted on this device only. */
+    val geminiKey by lazy { com.rubengb.kalena.data.lyrics.GeminiKeyStore(app, KeystoreCipher(alias = "kalena_gemini_key")) }
     val translator by lazy {
-        com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, deeplKey, api, sessionManager, File(app.filesDir, "lyrics-translations"))
+        com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, geminiKey, api, sessionManager, File(app.filesDir, "lyrics-translations"))
     }
     /** Artist and album pages as Apple Music shows them (logo, header picture, colours). */
     val appleLooks = com.rubengb.kalena.data.artwork.AppleLooks(bareClient, json, JsonDiskCache(File(app.filesDir, "apple-looks"), json, maxEntries = LYRICS_CACHE_MAX))

@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, DEEPL_KEY }
+private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -320,17 +320,17 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 },
             )
         }
-        Dialog.DEEPL_KEY -> {
-            val configured by container.deeplKey.configured.collectAsStateWithLifecycle(false)
-            DeeplKeyDialog(
+        Dialog.GEMINI_KEY -> {
+            val configured by container.geminiKey.configured.collectAsStateWithLifecycle(false)
+            GeminiKeyDialog(
                 configured,
                 onSave = { k ->
                     dialog = Dialog.NONE
-                    scope.launch { container.deeplKey.save(k); messenger.show("Clave de DeepL guardada") }
+                    scope.launch { container.geminiKey.save(k); messenger.show("Clave de Gemini guardada") }
                 },
                 onRemove = {
                     dialog = Dialog.NONE
-                    scope.launch { container.deeplKey.clear(); messenger.show("Clave de DeepL quitada") }
+                    scope.launch { container.geminiKey.clear(); messenger.show("Clave de Gemini quitada") }
                 },
                 onDismiss = { dialog = Dialog.NONE },
             )
@@ -498,20 +498,20 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.LYRICS -> {
                     // «Traducir letras» (Rubén, 16-oct): the key for the button over the lyrics.
                     SettingsGroup("Traducción") {
-                        val configured by container.deeplKey.configured.collectAsStateWithLifecycle(false)
-                        val refused by container.deeplKey.invalid.collectAsStateWithLifecycle(false)
-                        val usedUp by container.deeplKey.exhaustedMonth.collectAsStateWithLifecycle(null)
-                        val thisMonth = remember { java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.ROOT).format(java.util.Date()) }
+                        val configured by container.geminiKey.configured.collectAsStateWithLifecycle(false)
+                        val refused by container.geminiKey.invalid.collectAsStateWithLifecycle(false)
+                        val usedUp by container.geminiKey.exhaustedDay.collectAsStateWithLifecycle(null)
+                        val today = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) }
                         SettingClick(
-                            "Clave de DeepL",
+                            "Clave de Gemini",
                             when {
                                 !configured -> "Sin clave"
-                                refused -> "DeepL no acepta la clave"
-                                usedUp == thisMonth -> "Caracteres de este mes agotados"
+                                refused -> "Google no acepta la clave"
+                                usedUp == today -> "Traducciones gratis de hoy agotadas (mañana se renuevan)"
                                 else -> "Guardada"
                             },
-                            onClick = { dialog = Dialog.DEEPL_KEY },
-                            subtitle = "Con la letra a pantalla completa, el botón de traducir pone el español bajo cada línea. Las líneas de la letra se envían a DeepL; la traducción se guarda en tu cuenta de Jellyfin.",
+                            onClick = { dialog = Dialog.GEMINI_KEY },
+                            subtitle = "Con la letra a pantalla completa, el botón de traducir pone el español bajo cada línea. Traduce Gemini, la IA de Google, gratis con tu clave: se envía solo la letra. Cada canción se traduce una vez y se guarda en tu cuenta de Jellyfin.",
                         )
                     }
                     SettingsGroup("Fuente") {

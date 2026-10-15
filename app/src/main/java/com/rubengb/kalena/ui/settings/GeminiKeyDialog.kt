@@ -20,27 +20,27 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 /**
- * The DeepL key for «Traducir letras» (Rubén, 16-oct): pasted once, kept encrypted on this device
- * only. The saved key is never shown again (only whether there is one).
+ * The free Gemini key for «Traducir letras» (Rubén, 16-oct): pasted once, kept encrypted on this
+ * device only. The saved key is never shown again (only whether there is one).
  */
 @Composable
-fun DeeplKeyDialog(configured: Boolean, onSave: (String) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
+fun GeminiKeyDialog(configured: Boolean, onSave: (String) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
     var key by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Clave de DeepL") },
+        title = { Text("Clave de Gemini") },
         text = {
             Column {
                 Text(
-                    "Para traducir las letras al español. Crea una cuenta gratuita en deepl.com → API (plan «DeepL API Free», con caracteres gratis cada mes) " +
-                        "y pega aquí tu clave. Se guarda cifrada solo en este dispositivo. " +
-                        "Cada canción se traduce una vez y la traducción se guarda en tu cuenta de Jellyfin.",
+                    "Para traducir las letras al español. Es gratis y no pide tarjeta: entra en aistudio.google.com con tu cuenta de Google, " +
+                        "pulsa «Get API key» → «Create API key» y pega aquí la clave. Se guarda cifrada solo en este dispositivo. " +
+                        "Las traducciones gratis se renuevan cada día, y cada canción se traduce una sola vez (se guarda en tu cuenta de Jellyfin).",
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it.trim() },
-                    label = { Text(if (configured) "Nueva clave (hay una guardada)" else "Clave de DeepL") },
+                    label = { Text(if (configured) "Nueva clave (hay una guardada)" else "Clave de Gemini") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
