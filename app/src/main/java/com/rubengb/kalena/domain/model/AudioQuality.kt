@@ -169,8 +169,27 @@ object AudioQualityFormatter {
                     else -> name
                 }
             }
-            false -> listOfNotNull(name, file.bitrate?.let(::formatBitrate)).joinToString(" · ")
+            // Just the format, as in Rubén's picture of 15-oct («MP3»); the bitrate is in the details.
+            false -> name
             null -> name
+        }
+    }
+
+    /**
+     * What goes in the small square at the start of the tag for a file that is neither Hi-Res nor
+     * Dolby Atmos: null for a lossless one (it shows a disc), or the format in a few letters.
+     */
+    fun tagChip(file: FileAudioInfo?, delivery: StreamDelivery?): String? {
+        if (delivery?.method == DeliveryMethod.TRANSCODED) return "AAC"
+        file ?: return null
+        if (isLossless(file.codec) == true) return null
+        return when (val c = file.codec?.lowercase(Locale.ROOT)) {
+            null -> null
+            "vorbis" -> "OGG"
+            "eac3" -> "DD+"
+            "ac3" -> "DD"
+            "wmav2" -> "WMA"
+            else -> c.uppercase(Locale.ROOT).take(4)
         }
     }
 

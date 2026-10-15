@@ -7,12 +7,13 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 2.30.0 — Etiqueta de calidad y barra de progreso nuevas (lo pedido por Rubén)
-- **Etiqueta de calidad del reproductor:** en vez de «FLAC • 24-bit/96 kHz • Hi-Res» con borde, una
-  píldora más fina y rellena, como la que mandó Rubén: el **logo oficial de Hi-Res Audio** y
-  «24 Bit / 96 kHz» cuando el archivo es Hi-Res; en calidad CD solo «16 Bit / 44.1 kHz» (sin el logo,
-  porque no es Hi-Res); en MP3/AAC el formato y los kbps; en Dolby Atmos su logo, como antes. Al
-  tocarla se abren los detalles, como siempre. Solo en el reproductor: la página del álbum y la de la
-  canción siguen con la etiqueta de antes.
+- **Etiqueta de calidad del reproductor:** en vez de «FLAC • 24-bit/96 kHz • Hi-Res» dorado con
+  borde, la de las imágenes de Rubén: una píldora fina, casi transparente por dentro y con el borde
+  más visible. A la izquierda un cuadradito: el **logo oficial de Hi-Res Audio** si el archivo es
+  Hi-Res, un **disco** para el resto sin pérdida (calidad CD) y el **formato en letras** (MP3, AAC…)
+  para los demás; después «24 Bit / 96 kHz», «16 Bit / 44.1 kHz» o «MP3». Dolby Atmos, su logo
+  oficial, como antes. Al tocarla se abren los detalles. Solo en el reproductor: la página del álbum
+  y la de la canción siguen con la etiqueta de antes.
 - **Barra de progreso «Clásica»** (la de siempre por defecto), como en su vídeo: fina, y al tocarla o
   arrastrarla se hace gruesa; sin el punto; la parte reproducida en blanco con un brillo suave
   alrededor; los tiempos se ponen en blanco mientras se arrastra. Los otros estilos de barra no cambian.

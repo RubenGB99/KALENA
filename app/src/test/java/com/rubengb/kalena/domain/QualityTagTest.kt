@@ -31,7 +31,10 @@ class QualityTagTest {
 
     @Test
     fun lossyAndTranscodedAreShort() {
-        assertEquals("AAC · 256 kbps", AudioQualityFormatter.tagText(file("aac", null, 44_100, 256_000), null))
+        assertEquals("AAC", AudioQualityFormatter.tagText(file("aac", null, 44_100, 256_000), null))
+        assertEquals("AAC", AudioQualityFormatter.tagChip(file("aac", null, 44_100, 256_000), null))
+        assertEquals("MP3", AudioQualityFormatter.tagChip(file("mp3", null, 44_100, 320_000), null))
+        assertEquals(null, AudioQualityFormatter.tagChip(file("flac", 16, 44_100), null))
         val hiRes = file("flac", 24, 96_000)
         val transcoded = StreamDelivery(DeliveryMethod.TRANSCODED, 320_000)
         assertEquals("AAC · 320 kbps", AudioQualityFormatter.tagText(hiRes, transcoded))

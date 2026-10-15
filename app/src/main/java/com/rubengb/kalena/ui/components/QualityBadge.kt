@@ -75,10 +75,11 @@ fun QualityBadge(
 }
 
 /**
- * The player's quality tag (Rubén, 15-oct, after another player's «Hi-Res AUDIO 24 Bit / 44.1 kHz»,
- * slimmer): a thin filled pill with the official Hi-Res Audio logo, when the file is Hi-Res, and
- * its resolution ("24 Bit / 96 kHz"); the codec and bitrate for the rest, the Dolby Atmos logo for
- * Atmos. Tapping it opens the details.
+ * The player's quality tag (Rubén's pictures of 15-oct): a thin pill, almost transparent inside
+ * with a more visible edge; at its start a small square (the official Hi-Res Audio logo for a
+ * Hi-Res file, a disc for any other lossless one, the format in letters for the rest) and then the
+ * resolution ("24 Bit / 96 kHz") or the format. Dolby Atmos is its logo alone. Tapping it opens the
+ * details.
  */
 @Composable
 fun QualityTag(
@@ -90,13 +91,16 @@ fun QualityTag(
     val text = AudioQualityFormatter.tagText(file, delivery) ?: return
     val hiRes = AudioQualityFormatter.tagIsHiRes(file, delivery)
     val atmos = text == AudioQualityFormatter.DOLBY_ATMOS
+    val chip = AudioQualityFormatter.tagChip(file, delivery)
+    val shape = RoundedCornerShape(50)
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
+            .clip(shape)
             .background(Color.White.copy(alpha = TAG_FILL))
+            .border(1.dp, Color.White.copy(alpha = TAG_EDGE), shape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver detalles de calidad", onClick = onClick) else Modifier)
             .height(TAG_HEIGHT)
-            .padding(start = if (hiRes) 4.dp else 9.dp, end = 9.dp),
+            .padding(start = if (atmos) 10.dp else 4.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (atmos) {
@@ -113,28 +117,48 @@ fun QualityTag(
             }
             return@Row
         }
+        val square = Modifier.size(CHIP).clip(RoundedCornerShape(3.dp))
         if (hiRes) {
             // The official logo, as it is (Jorge: always the official images).
-            androidx.compose.foundation.Image(
-                painterResource(R.drawable.ic_hires_audio),
-                contentDescription = "Hi-Res Audio",
-                modifier = Modifier.size(TAG_HEIGHT - 6.dp).clip(RoundedCornerShape(3.dp)),
-            )
-            Spacer(Modifier.width(6.dp))
+            androidx.compose.foundation.Image(painterResource(R.drawable.ic_hires_audio), contentDescription = "Hi-Res Audio", modifier = square)
+        } else {
+            Box(square.background(Color.White.copy(alpha = CHIP_FILL)), contentAlignment = Alignment.Center) {
+                if (chip == null) {
+                    // A disc: lossless, CD quality or so.
+                    androidx.compose.foundation.Canvas(Modifier.size(CHIP)) {
+                        val c = center
+                        drawCircle(Color.White, radius = size.minDimension * 0.31f, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension * 0.1f))
+                        drawCircle(Color.White, radius = size.minDimension * 0.09f, center = c)
+                    }
+                } else {
+                    Text(
+                        chip,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = androidx.compose.ui.unit.TextUnit(6.5f, androidx.compose.ui.unit.TextUnitType.Sp), letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
+        Spacer(Modifier.width(7.dp))
         Text(
             text,
             style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-            color = Color.White.copy(alpha = 0.9f),
+            color = Color.White.copy(alpha = 0.92f),
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
 }
 
-/** The tag: this tall, filled with white this faint (no border: slimmer than the old badge). */
-private val TAG_HEIGHT = 22.dp
-private const val TAG_FILL = 0.14f
+/** The tag: this tall, almost transparent inside, its edge more visible (Rubén's pictures). */
+private val TAG_HEIGHT = 24.dp
+private const val TAG_FILL = 0.07f
+private const val TAG_EDGE = 0.22f
+/** The square at the start of the tag, and how much white fills it. */
+private val CHIP = 16.dp
+private const val CHIP_FILL = 0.22f
 
 private val ATMOS_HEIGHT = 12.dp
 
