@@ -1,6 +1,26 @@
 {
   "versions": [
     {
+      "version": "2.31.5",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Tablet, panel lateral del reproductor: «Reproduciendo desde» se partía en dos líneas desde la 2.31.2 (el hueco para centrarlo le quitaba sitio). Ahora va en una línea, centrado, con todo el ancho de antes; un nombre largo acaba en «…» sin tocar los botones"
+        }
+      ]
+    },
+    {
+      "version": "2.31.4",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Tablet, cabecera del artista con foto cuadrada: a los lados ya no va el color (oscuro) de la página, sino el color del propio borde de la foto, liso y sin desenfocar, con la foto fundiéndose en él; más abajo todo pasa al color de la página como antes. Una foto con fondo blanco tiene ahora los lados blancos"
+        }
+      ]
+    },
+    {
       "version": "2.31.3",
       "date": "2026-10-15",
       "changes": [

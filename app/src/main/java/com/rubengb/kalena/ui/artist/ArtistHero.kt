@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import coil.imageLoader
 import com.rubengb.kalena.data.artwork.ArtistLook
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.domain.model.Artist
@@ -308,11 +309,21 @@ private fun HeroPhoto(
         picture(Modifier.fillMaxSize(), androidx.compose.ui.BiasAlignment(0f, WIDE_KEEP_TOP))
         return
     }
-    Box(Modifier.fillMaxSize().background(page)) {
-        // The whole picture, the band's full height, centred; either side, the page's own colour
-        // (the one the header already fades into at the bottom), the picture's left and right
-        // edges melting into it over a wide, gentle fade (Rubén, 15-oct: the sides made of its
-        // edge's colours, row by row, looked awful; and not black).
+    // Either side, the colour of the picture's own left and right edge, flat (nothing blurred),
+    // the picture melting into it; further down it all goes into the page's colour with the rest of
+    // the header (Rubén, 15-oct: a photo on white melted into grey looked cut). The page's colour
+    // until the picture is read.
+    val sides = rememberSideColours(apple, ref)
+    val left by androidx.compose.animation.animateColorAsState(sides?.first ?: page, androidx.compose.animation.core.tween(400), label = "leftSide")
+    val right by androidx.compose.animation.animateColorAsState(sides?.second ?: page, androidx.compose.animation.core.tween(400), label = "rightSide")
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            drawRect(left, size = androidx.compose.ui.geometry.Size(size.width / 2f + 1f, size.height))
+            drawRect(right, topLeft = androidx.compose.ui.geometry.Offset(size.width / 2f, 0f), size = androidx.compose.ui.geometry.Size(size.width / 2f, size.height))
+        },
+    ) {
+        // The whole picture, the band's full height, centred, its left and right edges melting
+        // into the sides over a wide, gentle fade.
         picture(
             Modifier
                 .align(Alignment.TopCenter)
@@ -330,6 +341,57 @@ private fun HeroPhoto(
         )
     }
 }
+
+/**
+ * The colours of the left and right edges of the header's picture (Apple Music's [apple], else
+ * Jellyfin's [ref]), read from a small copy; null until known or if it cannot be read.
+ */
+@Composable
+private fun rememberSideColours(
+    apple: com.rubengb.kalena.data.artwork.AppleArt?,
+    ref: com.rubengb.kalena.domain.model.ArtworkRef?,
+): Pair<Color, Color>? {
+    val context = LocalContext.current
+    val data: Any? = apple?.url(SIDE_SOURCE_PX) ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, SIDE_SOURCE_PX, it.type) }
+    return androidx.compose.runtime.produceState<Pair<Color, Color>?>(null, data) {
+        if (data == null) return@produceState
+        val request = ImageRequest.Builder(context).data(data).size(SIDE_SOURCE_PX).allowHardware(false).build()
+        val bitmap = ((context.imageLoader.execute(request) as? coil.request.SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+            ?: return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val w = bitmap.width
+            val h = bitmap.height
+            val pixels = IntArray(w * h)
+            bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+            sideColours(pixels, w, h)?.let { (l, r) -> Color(l) to Color(r) }
+        }
+    }.value
+}
+
+/**
+ * The average colour (ARGB) of a picture's left and right edges ([pixels], [w] × [h]): the outer
+ * [SIDE_BAND] of its width each side, over its upper [SIDE_ROWS] (where the background is; the
+ * person usually fills the bottom). Null for an empty picture.
+ */
+internal fun sideColours(pixels: IntArray, w: Int, h: Int): Pair<Int, Int>? {
+    if (w <= 0 || h <= 0 || pixels.size < w * h) return null
+    val band = (w * SIDE_BAND).toInt().coerceAtLeast(1)
+    val rows = (h * SIDE_ROWS).toInt().coerceAtLeast(1)
+    fun average(x0: Int, x1: Int): Int {
+        var r = 0L; var g = 0L; var b = 0L; var n = 0
+        for (y in 0 until rows) for (x in x0 until x1) {
+            val p = pixels[y * w + x]
+            r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF; n++
+        }
+        return (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
+    }
+    return average(0, band) to average(w - band, w)
+}
+
+/** The sides' colour: read from a copy this wide, the outer share of each side, over the upper share of it. */
+private const val SIDE_SOURCE_PX = 96
+private const val SIDE_BAND = 0.05f
+private const val SIDE_ROWS = 0.7f
 
 /** A whole picture's left and right borders fading in gently (ease-in-out) over [EDGE_FADE] of its width. */
 private fun edgeFadeStops(): Array<Pair<Float, Color>> {
