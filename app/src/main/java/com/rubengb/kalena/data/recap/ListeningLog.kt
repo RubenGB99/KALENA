@@ -67,6 +67,24 @@ class ListeningLog(
         mutex.withLock { (1..12).flatMap { read(YearMonth.of(year, it)) } }
     }
 
+    /**
+     * Forgets every listen of this device that started before [t] (epoch ms): «Reiniciar
+     * reproducciones». Months left empty are deleted; the rest written again only if they change.
+     */
+    suspend fun clearBefore(t: Long) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            dir.listFiles { f -> f.name.endsWith(".json") }.orEmpty().forEach { f ->
+                val month = runCatching { YearMonth.parse(f.name.removeSuffix(".json")) }.getOrNull() ?: return@forEach
+                val plays = read(month)
+                val kept = plays.filter { it.t >= t }
+                when {
+                    kept.isEmpty() -> f.delete()
+                    kept.size != plays.size -> write(month, kept)
+                }
+            }
+        }
+    }
+
     private fun file(month: YearMonth) = File(dir, "$month.json")
 
     private fun read(month: YearMonth): List<Play> = try {

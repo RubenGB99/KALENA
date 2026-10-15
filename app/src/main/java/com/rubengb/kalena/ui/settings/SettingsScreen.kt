@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS }
+private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -224,6 +224,24 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
     fun update(t: (AppSettings) -> AppSettings) = scope.launch { container.settings.update(t) }
 
     when (dialog) {
+        Dialog.PLAYS_RESET -> androidx.compose.material3.AlertDialog(
+            onDismissRequest = { dialog = Dialog.NONE },
+            title = { Text("¿Reiniciar todas las reproducciones?") },
+            text = {
+                Text(
+                    "Todas tus canciones volverán a 0 reproducciones en Jellyfin («Reproducciones», «Más escuchadas» y «Escuchado recientemente» quedan vacíos) " +
+                        "y se borrará el historial de Kalena con el que se hace el Kalena Recap, en todos tus dispositivos. " +
+                        "Tu música, playlists y favoritos no se tocan. No se puede deshacer, y este botón desaparecerá.",
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    dialog = Dialog.NONE
+                    container.playsReset.start()
+                }) { Text("Reiniciar") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { dialog = Dialog.NONE }) { Text("Cancelar") } },
+        )
         Dialog.ENDPOINTS -> EndpointsDialog(active?.lanUrl.orEmpty(), active?.wanUrl.orEmpty(), onDismiss = { dialog = Dialog.NONE }) { l, w ->
             scope.launch {
                 when (val r = container.sessionManager.updateEndpoints(l, w)) {
@@ -417,6 +435,34 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 messenger.show("Caché borrada")
                             }
                         }, subtitle = "Portadas, datos y letras guardados para cargar más rápido. No afecta a tus descargas, a tu música ni a Jellyfin.")
+                    }
+                    // «Reiniciar reproducciones» (Rubén, 15-oct): once; then the button is gone for
+                    // good, also on the other devices (Jellyfin keeps that it was done).
+                    val reset by container.playsReset.progress.collectAsStateWithLifecycle()
+                    LaunchedEffect(s.playsResetDone) {
+                        if (!s.playsResetDone && container.playsReset.done()) update { it.copy(playsResetDone = true) }
+                    }
+                    LaunchedEffect(reset?.ok) {
+                        if (reset?.ok == true && !s.playsResetDone) {
+                            update { it.copy(playsResetDone = true) }
+                            messenger.show("Reproducciones reiniciadas")
+                        }
+                    }
+                    if (!s.playsResetDone) {
+                        SettingsGroup("Reproducciones") {
+                            val r = reset
+                            SettingClick(
+                                "Reiniciar todas las reproducciones",
+                                if (r?.running == true && r.total > 0) "${r.done}/${r.total}" else null,
+                                onClick = { if (r?.running != true) dialog = Dialog.PLAYS_RESET },
+                                subtitle = when {
+                                    r?.running == true && r.total == 0 -> "Buscando las canciones escuchadas…"
+                                    r?.running == true -> "Reiniciando… No hace falta quedarse en esta pantalla."
+                                    r?.error != null -> r.error
+                                    else -> "Pone a cero las reproducciones de todas tus canciones en Jellyfin y borra el historial de Kalena (Kalena Recap) en todos tus dispositivos. Solo se puede hacer una vez."
+                                },
+                            )
+                        }
                     }
                 }
 

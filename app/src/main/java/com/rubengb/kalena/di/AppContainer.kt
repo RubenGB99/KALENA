@@ -193,6 +193,12 @@ class AppContainer(private val app: Application) {
     val listeningLogSync by lazy {
         com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
     }
+    /** «Reiniciar reproducciones»: Jellyfin's play counts and Kalena's history, once (Ajustes). */
+    val playsReset by lazy {
+        com.rubengb.kalena.data.recap.PlaysReset(api, sessionManager, listeningLogSync, appScope) {
+            appScope.launch { library.invalidate() }
+        }
+    }
     /** Same identified-songs history on all the user's devices (through their Jellyfin account). */
     /** The order of the playlists, shared between the user's devices through Jellyfin. */
     val playlistOrder by lazy {

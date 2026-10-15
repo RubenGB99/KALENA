@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.6 — Reiniciar todas las reproducciones (lo pedido por Rubén)
+- En Ajustes → Caché y descargas hay un botón «Reiniciar todas las reproducciones». Pide
+  confirmación y luego pone a cero las reproducciones de todas las canciones en Jellyfin
+  («Reproducciones», «Más escuchadas», «Escuchado recientemente») y borra el historial de Kalena con
+  el que se hace el Kalena Recap, en todos los dispositivos. La música, las playlists y los favoritos
+  no se tocan. Se hace una sola vez: después el botón desaparece para siempre, también en los otros
+  dispositivos. Si falla a medias (sin conexión), el botón se queda para volver a intentarlo.
+
 ### 2.31.5 — «Reproduciendo desde» en una línea en la tablet (lo pedido por Rubén)
 - En el panel lateral, desde la 2.31.2 «Reproduciendo desde» se partía en dos líneas: el hueco que
   puse a la derecha para centrarlo le quitaba sitio. Ahora tiene todo el ancho de antes y se mueve
