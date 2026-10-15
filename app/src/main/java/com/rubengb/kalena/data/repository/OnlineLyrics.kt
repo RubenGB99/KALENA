@@ -489,9 +489,12 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         }
 
         /** Some word of [line] is timed in more than one piece (syllables). */
-        private fun splitsWords(line: LyricLine): Boolean =
+        internal fun splitsWords(line: LyricLine): Boolean =
             line.cues.sortedBy { it.startChar }.zipWithNext().any { (a, b) ->
-                b.startChar >= a.endChar && line.text.substring(a.endChar, b.startChar).none { it.isWhitespace() }
+                // Nothing between them, not even a space at the end of the first piece.
+                b.startChar >= a.endChar && a.endChar > a.startChar && b.startChar < line.text.length &&
+                    line.text.substring(a.endChar, b.startChar).none { it.isWhitespace() } &&
+                    !line.text[a.endChar - 1].isWhitespace() && !line.text[b.startChar].isWhitespace()
             }
 
         /** A KuGou lyrics file (base64, scrambled and compressed) as text; null if it is not one. */

@@ -36,7 +36,11 @@ object LrcParser {
         if (lines.isEmpty()) return null
         val sorted = lines.sortedBy { it.startMs }
         val sync = if (sorted.any { it.cues.size >= 2 }) LyricsSync.WORD else LyricsSync.LINE
-        return Lyrics(sorted, sync, source)
+        // Timed by syllables (some word in more than one piece): held notes glow, as with the
+        // syllable lyrics found online (Rubén, 16-oct: his own syllable .lrc did not glow, nor did
+        // syllable lyrics once saved in Jellyfin).
+        val syllables = sync == LyricsSync.WORD && sorted.any { OnlineLyrics.splitsWords(it) }
+        return Lyrics(sorted, sync, source, syllables = syllables)
     }
 
     /**

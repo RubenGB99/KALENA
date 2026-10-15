@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.10 — Brillo en las letras por sílabas propias (lo avisó Rubén)
+- Las letras por sílabas que están en Jellyfin o que se meten desde un archivo no hacían brillar las
+  palabras sostenidas (solo las encontradas en internet). Ahora brillan y crecen igual.
+
 ### 2.31.9 — «Separar colaboraciones» ya no cierra la sesión (lo avisó Rubén)
 - Al pulsarlo, Kalena pedía las canciones de todas las bibliotecas de música, también de una que el
   usuario de Rubén no puede ver; Jellyfin contesta a eso como si la sesión hubiera caducado y
