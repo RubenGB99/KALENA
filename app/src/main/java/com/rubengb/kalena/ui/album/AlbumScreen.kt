@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -112,11 +113,15 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
     val favorites by container.favorites.overrides.collectAsStateWithLifecycle()
     val toggleFavorite = rememberFavoriteToggler()
     var sheetSong by remember { mutableStateOf<Song?>(null) }
+    var showMixed by remember { mutableStateOf(false) }
     var addAllToPlaylist by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val detail = state.data
+    if (showMixed && detail != null) {
+        com.rubengb.kalena.ui.components.MixedQualitySheet(detail.songs, detail.songFiles, onDismiss = { showMixed = false })
+    }
     if (addAllToPlaylist && detail != null) {
         AddToPlaylistSheet(detail.songs.map { it.id }, onDismiss = { addAllToPlaylist = false })
     }
@@ -193,12 +198,13 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 if (q.file != null) {
                                     com.rubengb.kalena.ui.components.QualityTag(q.file, null)
                                 } else {
-                                    val lead = when {
-                                        q.allHiRes -> com.rubengb.kalena.ui.components.TagLead.HiRes
-                                        q.allLossless -> com.rubengb.kalena.ui.components.TagLead.Disc
-                                        else -> com.rubengb.kalena.ui.components.TagLead.None
-                                    }
-                                    com.rubengb.kalena.ui.components.QualityPill(lead, q.label)
+                                    // Songs of different quality: «Calidad mixta»; tapping it shows each
+                                    // song's (Rubén, 15-oct).
+                                    com.rubengb.kalena.ui.components.QualityPill(
+                                        com.rubengb.kalena.ui.components.TagLead.Symbol(androidx.compose.material.icons.Icons.Rounded.Layers),
+                                        "Calidad mixta",
+                                        onClick = { showMixed = true },
+                                    )
                                 }
                             }
                             // Some songs in Atmos (not all, or the tag above is already its logo): its logo too.

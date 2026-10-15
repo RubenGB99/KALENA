@@ -12,6 +12,11 @@ versión y lo que cambia, sin detalles técnicos.
   hoja «Calidad de audio» y la etiqueta «Sin conexión». En un álbum con canciones distintas: el logo
   Hi-Res si todas lo son, el disco si todas son sin pérdida, y «Calidad mixta» si no.
 - En «Calidad de audio» se quita la parte «Reproducción» (Entrega, Dispositivo, Procesamiento).
+- Álbum con canciones de distinta calidad: la etiqueta dice «Calidad mixta»; al tocarla sale una
+  lista sencilla con cada canción: portada pequeña, título, artista y su etiqueta de calidad.
+- Tablet, cabecera del artista con foto cuadrada: los lados eran franjas con el color del borde de la
+  foto y quedaban mal. Ahora la foto se ve entera en el centro y se funde suavemente por los lados en
+  el color de la página (el mismo en el que ya se funde por abajo), sin negro.
 
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia

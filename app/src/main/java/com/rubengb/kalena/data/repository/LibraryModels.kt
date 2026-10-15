@@ -140,6 +140,8 @@ data class AlbumDetail(
     val discCount: Int,
     val quality: AlbumQuality?,
     val moreFromArtist: List<Album>,
+    /** The file of each song (by its id), for «Calidad mixta» (Rubén, 15-oct). */
+    val songFiles: Map<String, FileAudioInfo> = emptyMap(),
 )
 
 data class ArtistDetail(

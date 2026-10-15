@@ -142,7 +142,7 @@ fun ArtistHero(
  * (Rubén, 13-oct: natural). Móvil: the header has the photo's own shape, so it fills it. Tablet: a
  * wide picture (Apple's, or Jellyfin's backdrop) is cropped to the band keeping the top; one not
  * much wider than tall (most artists' photos are square) is shown whole at the band's height,
- * centred, with the colour of its own edge either side, so heads are neither huge nor cut.
+ * centred, melting at its sides into the page's colour, so heads are neither huge nor cut.
  */
 @Composable
 private fun HeroPhoto(
@@ -182,9 +182,6 @@ private fun HeroPhoto(
             )
         }
     }
-    val source: Any? = apple?.url(EDGE_SOURCE_PX)
-        ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { java.io.File(it) }
-        ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, EDGE_SOURCE_PX, it.type) }
     if (!wide) {
         // Móvil: the header has the picture's shape (see ArtistHero), so filling it shows it whole.
         picture(Modifier.fillMaxSize(), Alignment.Center)
@@ -195,12 +192,10 @@ private fun HeroPhoto(
         return
     }
     Box(Modifier.fillMaxSize().background(page)) {
-        // The sides: row by row, the colour of the picture's own outer edge, so its border melts
-        // into exactly its own colour and nothing shows where it ends (Rubén, 13-oct: a blurred
-        // copy, or the edge stretched, still showed the cut).
-        EdgeSides(source, shape.coerceAtLeast(0.5f), Modifier.fillMaxSize())
-        // The whole picture, the band's full height (its bottom falls into the page over the real
-        // photo, with the header's fade), its left and right edges melting into its edge colours.
+        // The whole picture, the band's full height, centred; either side, the page's own colour
+        // (the one the header already fades into at the bottom), the picture's left and right
+        // edges melting into it over a wide, gentle fade (Rubén, 15-oct: the sides made of its
+        // edge's colours, row by row, looked awful; and not black).
         picture(
             Modifier
                 .align(Alignment.TopCenter)
@@ -219,103 +214,13 @@ private fun HeroPhoto(
     }
 }
 
-/**
- * Tablet, a whole picture ([shape]: its width / height, drawn centred at the band's full height):
- * left and right of it, each row in the colour of that row of the picture's outer edge, out to the
- * screen's edges.
- */
-@Composable
-private fun EdgeSides(source: Any?, shape: Float, modifier: Modifier) {
-    val edges = rememberEdgePixels(source) { pixels, w, h -> edgeColours(pixels, w, h) } ?: return
-    androidx.compose.foundation.Canvas(modifier) {
-        val h = size.height
-        val w = h * shape
-        val x0 = (size.width - w) / 2f
-        val x1 = x0 + w
-        // Under the picture's own faded borders too, so nothing shows through there.
-        val overlap = w * EDGE_FADE
-        val rows = edges.left.size
-        val step = h / rows
-        for (i in 0 until rows) {
-            val top = i * step
-            // A hair taller than the row, so no line shows between rows.
-            drawRect(edges.left[i], topLeft = Offset(0f, top), size = Size(x0 + overlap, step + 1f))
-            drawRect(edges.right[i], topLeft = Offset(x1 - overlap, top), size = Size(size.width - x1 + overlap, step + 1f))
-        }
-    }
-}
-
-/** The picture at [source], read small, turned into [read] (off the main thread); null until then. */
-@Composable
-private fun <T> rememberEdgePixels(source: Any?, read: (IntArray, Int, Int) -> T): T? {
-    val context = LocalContext.current
-    val value by androidx.compose.runtime.produceState<T?>(null, source) {
-        if (source == null) return@produceState
-        val request = ImageRequest.Builder(context).data(source).size(EDGE_SOURCE_PX).allowHardware(false).build()
-        val result = coil.Coil.imageLoader(context).execute(request) as? coil.request.SuccessResult
-        val bitmap = (result?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return@produceState
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            read(pixels, bitmap.width, bitmap.height)
-        }
-    }
-    return value
-}
-
-/** Per row of a picture, the colour of its left and right outer edge. */
-internal class EdgeColours(val left: List<Color>, val right: List<Color>)
-
-/**
- * The colour of a picture's outermost [EDGE_COLUMN] on each side ([pixels]: ARGB, row after row),
- * row by row, each the average of the rows around it (up to [EDGE_SMOOTH] above and below) so
- * details at the edge do not streak.
- */
-internal fun edgeColours(pixels: IntArray, width: Int, height: Int): EdgeColours {
-    val band = (width * EDGE_COLUMN).toInt().coerceAtLeast(1)
-    fun side(from: Int) = smoothed(List(height) { y -> average(pixels, width, from until from + band, y..y) })
-    return EdgeColours(side(0), side(width - band))
-}
-
-/** Average red, green and blue (0–255) of [pixels] (ARGB, row after row) in [xs] × [ys]. */
-private fun average(pixels: IntArray, width: Int, xs: IntRange, ys: IntRange): FloatArray {
-    var r = 0f
-    var g = 0f
-    var b = 0f
-    var n = 0
-    for (y in ys) for (x in xs) {
-        val p = pixels[y * width + x]
-        r += (p shr 16) and 0xFF
-        g += (p shr 8) and 0xFF
-        b += p and 0xFF
-        n++
-    }
-    return floatArrayOf(r / n, g / n, b / n)
-}
-
-/** Each of [raw] averaged with up to [EDGE_SMOOTH] neighbours either side, as colours. */
-private fun smoothed(raw: List<FloatArray>): List<Color> = List(raw.size) { i ->
-    val from = (i - EDGE_SMOOTH).coerceAtLeast(0)
-    val to = (i + EDGE_SMOOTH).coerceAtMost(raw.size - 1)
-    val n = (to - from + 1).toFloat()
-    var r = 0f
-    var g = 0f
-    var b = 0f
-    for (k in from..to) {
-        r += raw[k][0]
-        g += raw[k][1]
-        b += raw[k][2]
-    }
-    Color(r / n / 255f, g / n / 255f, b / n / 255f)
-}
-
-/** A whole picture's left and right borders fading in quickly (ease-out) over [EDGE_FADE] of its width. */
+/** A whole picture's left and right borders fading in gently (ease-in-out) over [EDGE_FADE] of its width. */
 private fun edgeFadeStops(): Array<Pair<Float, Color>> {
-    val steps = 6
+    val steps = 10
     val inside = List(steps + 1) { i ->
         val t = i / steps.toFloat()
-        // 1 - (1 - t)²: most of the picture shows soon after the very edge.
-        t * EDGE_FADE to Color.Black.copy(alpha = 1f - (1f - t) * (1f - t))
+        // Smoothstep: no visible start or end of the fade.
+        t * EDGE_FADE to Color.Black.copy(alpha = t * t * (3f - 2f * t))
     }
     val end = inside.reversed().map { (x, c) -> 1f - x to c }
     return (inside + end).toTypedArray()
@@ -500,18 +405,9 @@ private const val WIDE_FIT_BELOW = 1.5f
 /** What a wide picture (Apple's, Jellyfin's backdrop) usually is, until it loads. */
 private const val WIDE_PICTURE = 16f / 9f
 
-/** A whole picture: the share of its size melting into its edge colours at each faded border. */
-private const val EDGE_FADE = 0.08f
+/** A whole picture: the share of its width fading into the page's colour at each side. */
+private const val EDGE_FADE = 0.22f
 
-
-/** A whole picture: the size it is read at for its edge colours. */
-private const val EDGE_SOURCE_PX = 200
-
-/** A whole picture: the share of it, at each faded border, whose colour carries on past it. */
-private const val EDGE_COLUMN = 0.03f
-
-/** A whole picture: neighbouring rows (or columns) averaged into each edge colour (of 200). */
-private const val EDGE_SMOOTH = 10
 
 /** Where the page's colour starts coming in over the picture, from the top (0) to the bottom (1), when it cannot blend by brightness. */
 private const val FADE_FROM = 0.5f

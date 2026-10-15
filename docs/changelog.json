@@ -11,6 +11,14 @@
         {
           "type": "cambio",
           "text": "«Calidad de audio»: quitada la parte «Reproducción» (Entrega, Dispositivo, Procesamiento)"
+        },
+        {
+          "type": "novedad",
+          "text": "Álbum con canciones de distinta calidad: etiqueta «Calidad mixta»; al tocarla, cada canción con su portada pequeña, título, artista y su etiqueta de calidad"
+        },
+        {
+          "type": "cambio",
+          "text": "Tablet, cabecera del artista con foto cuadrada: los lados ya no son franjas del color del borde de la foto; la foto se funde suavemente por los lados en el color de la página, el mismo en el que ya se fundía por abajo"
         }
       ]
     },

@@ -379,6 +379,7 @@ class LibraryRepository(
                 songs = songs,
                 discCount = songs.mapNotNull { it.discNumber }.distinct().size.coerceAtLeast(1),
                 quality = summarizeQuality(songDtos.map { FileAudioInfo.from(it) }),
+                songFiles = songDtos.mapNotNull { dto -> FileAudioInfo.from(dto)?.let { dto.id to it } }.toMap(),
                 moreFromArtist = more.map { it.toAlbum() },
             )
         },
