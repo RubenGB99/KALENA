@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.9 — «Separar colaboraciones» ya no cierra la sesión (lo avisó Rubén)
+- Al pulsarlo, Kalena pedía las canciones de todas las bibliotecas de música, también de una que el
+  usuario de Rubén no puede ver; Jellyfin contesta a eso como si la sesión hubiera caducado y
+  Kalena volvía a pedir la contraseña. Ahora solo mira las bibliotecas que el usuario puede abrir.
+
 ### 2.31.8 — Hi-Res en blanco o negro; colaboradores que no salían tras separar
 - El logo de Hi-Res Audio de la etiqueta de calidad ya no es dorado: va en su versión oficial de un
   solo color, igual que el de Dolby Atmos (blanco sobre la portada y el reproductor, negro sobre

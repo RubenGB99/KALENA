@@ -127,6 +127,10 @@ interface JellyfinApi {
     @DELETE("Items/{id}")
     suspend fun deleteItem(@Path("id") id: String): Response<Unit>
 
+    /** The libraries [userId] can open. */
+    @GET("UserViews")
+    suspend fun userViews(@Query("userId") userId: String): ItemsResult
+
     /** The server's libraries with their options. Requires administrator rights. */
     @GET("Library/VirtualFolders")
     suspend fun virtualFolders(): kotlinx.serialization.json.JsonArray
