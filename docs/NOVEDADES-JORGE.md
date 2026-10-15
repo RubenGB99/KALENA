@@ -17,7 +17,7 @@ versión y lo que cambia, sin detalles técnicos.
   nada o movían mal. Es un fallo de Jellyfin 10.10 (subir una canción al primer puesto no hace nada;
   bajarla un puesto la baja dos). Kalena ahora calcula el movimiento según la versión de Jellyfin del
   servidor, comprueba que la canción ha quedado en su sitio y, si hace falta, lo hace en dos pasos.
-- «Modo clásico» (lo pidió Rubén): Ajustes → Apariencia → Artistas y álbumes, apagado de serie.
+- «Modo inmersivo» (lo pidió Rubén): Ajustes → Apariencia → Artistas y álbumes, apagado de serie.
   Los últimos cambios de las páginas de artista y álbum van dentro de él: el color de la página
   sacado de la foto o la portada, el vídeo en bucle del artista (tablet, y la opción del móvil), en
   el móvil el logo al pie de la foto con los botones debajo y, en la tablet, los lados de la foto

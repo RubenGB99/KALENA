@@ -254,11 +254,11 @@ data class AppSettings(
      */
     val artistVideoPhone: Boolean = false,
     /**
-     * «Modo clásico» (Rubén, 15-oct): the latest looks of the artist and album pages (the colour
+     * «Modo inmersivo» (Rubén, 15-oct): the latest looks of the artist and album pages (the colour
      * of the page from the picture, the artist's moving picture, Móvil's logo at the foot of the
      * photo, the Tablet photo's sides in its edge's colours). Off, those pages look as before them.
      */
-    val classicMode: Boolean = false,
+    val immersiveMode: Boolean = false,
     /** «Estilo del reproductor»: Inmersivo by default, so nobody finds the screen changed. */
     val playerStyle: PlayerStyle = PlayerStyle.IMMERSIVE,
     /** «Reiniciar reproducciones» was done (here or on another device): its button is gone for good. */

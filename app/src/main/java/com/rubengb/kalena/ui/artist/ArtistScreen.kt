@@ -152,14 +152,14 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 }
             }
             val apple = settings.appleLooks
-            // «Modo clásico» (Rubén, 15-oct): the header's latest looks only when it is on.
-            val classic = settings.classicMode
-            val phoneVideo = classic && settings.artistVideoPhone
+            // «Modo inmersivo» (Rubén, 15-oct): the header's latest looks only when it is on.
+            val immersive = settings.immersiveMode
+            val phoneVideo = immersive && settings.artistVideoPhone
             // «Galaxia» (Jorge's note of 14-oct): the photo in a circle, glows behind, black below.
             val galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
             val page = if (galaxy) {
                 com.rubengb.kalena.ui.theme.GalaxyBlack
-            } else if (classic) {
+            } else if (immersive) {
                 // The page's colour comes from the photo shown at the top (Rubén, 15-oct): Apple
                 // Music's when it has one, else Jellyfin's; Apple's own colour only until it is read.
                 val wideHero = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
@@ -194,7 +194,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         onBack = if (showBack) navigator::back else null,
                         topActions = {},
                         phoneVideo = phoneVideo,
-                        classic = classic,
+                        immersive = immersive,
                         galaxy = galaxy,
                     ) {
                         // Shuffle, play and the heart, under the logo (Rubén, 13-oct).

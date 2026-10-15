@@ -534,13 +534,13 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         )
                         Divider()
                         SettingSwitch(
-                            "Modo clásico",
+                            "Modo inmersivo",
                             "Los últimos cambios de las páginas de artista y álbum: el color de la página sacado de la foto o la portada, el vídeo en bucle del artista de Apple Music, en el móvil el logo al pie de la foto con los botones debajo y, en la tablet, los lados de la foto con el color de su borde. Apagado, esas páginas se ven como antes.",
-                            s.classicMode && s.appleLooks,
-                            { v -> update { it.copy(classicMode = v) } },
+                            s.immersiveMode && s.appleLooks,
+                            { v -> update { it.copy(immersiveMode = v) } },
                             enabled = s.appleLooks,
                         )
-                        if (s.classicMode && s.appleLooks) {
+                        if (s.immersiveMode && s.appleLooks) {
                             Divider()
                             SettingSwitch(
                                 "Vídeo del artista en el móvil",

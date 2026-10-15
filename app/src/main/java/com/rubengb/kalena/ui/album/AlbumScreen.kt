@@ -135,19 +135,19 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             val ownColors = rememberArtworkColors(album.artwork?.still())
             // As Apple Music shows it (2.17.0): the cover fades into the album's colour, the page too.
             val settings by container.settings.settings.collectAsStateWithLifecycle()
-            // «Modo clásico» (Rubén, 15-oct): that colour from the cover itself; without it, Apple
+            // «Modo inmersivo» (Rubén, 15-oct): that colour from the cover itself; without it, Apple
             // Music's colour for the album, as before.
             var look by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumLook?>(null) }
             // «Galaxia» (Jorge's note of 14-oct): the cover in its card, glows behind, black below.
             val galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
-            if (settings.appleLooks && !settings.classicMode && !galaxy) {
+            if (settings.appleLooks && !settings.immersiveMode && !galaxy) {
                 androidx.compose.runtime.LaunchedEffect(album.id) {
                     look = container.appleLooks.album(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)
                 }
             }
             val page = when {
                 galaxy -> com.rubengb.kalena.ui.theme.GalaxyBlack
-                settings.classicMode -> com.rubengb.kalena.ui.artist.pageTone(ownColors.tone)
+                settings.immersiveMode -> com.rubengb.kalena.ui.artist.pageTone(ownColors.tone)
                 else -> com.rubengb.kalena.ui.artist.pageTone(look?.cover?.bgColor, ownColors.dominant)
             }
             val colors = if (settings.appleLooks) ownColors.copy(dominant = page, dark = page) else ownColors
