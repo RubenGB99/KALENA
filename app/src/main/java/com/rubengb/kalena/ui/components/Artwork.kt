@@ -3,6 +3,7 @@ package com.rubengb.kalena.ui.components
 import android.os.Build
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -131,6 +132,7 @@ fun Artwork(
         }
     }
     val colors = Sonora.colors
+    val kalenaMark = !transparentPlaceholder && monogram == null && placeholderIcon == Icons.Rounded.MusicNote
     var rejected by remember(data) { mutableStateOf(false) }
     var moving by remember(data) { mutableStateOf<android.graphics.drawable.Animatable?>(null) }
     androidx.compose.runtime.LaunchedEffect(moving, paused) {
@@ -140,7 +142,10 @@ fun Artwork(
         modifier = modifier
             .clip(shape)
             .then(
-                if (transparentPlaceholder || monogram != null) Modifier else Modifier.background(
+                if (transparentPlaceholder || monogram != null) Modifier
+                // No cover (Rubén chose «A», 15-oct): graphite with Kalena's logo in soft white.
+                else if (kalenaMark) Modifier.background(NO_COVER_GRAPHITE).border(1.dp, Color.White.copy(alpha = 0.06f), shape)
+                else Modifier.background(
                     Brush.linearGradient(
                         listOf(
                             colors.accent.copy(alpha = 0.35f),
@@ -154,6 +159,13 @@ fun Artwork(
     ) {
         if (monogram != null) {
             Monogram(monogram)
+        } else if (kalenaMark) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(0.42f),
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White.copy(alpha = 0.28f)),
+            )
         } else if (!transparentPlaceholder) Icon(
             imageVector = placeholderIcon,
             contentDescription = null,
@@ -312,3 +324,6 @@ private fun Monogram(name: String) {
 
 /** How long a cover that could not be loaded waits before one more try. */
 private const val ARTWORK_RETRY_MS = 4_000L
+
+/** The background of a song or album with no cover: graphite, lighter at the top left. */
+private val NO_COVER_GRAPHITE = Brush.linearGradient(listOf(Color(0xFF34353B), Color(0xFF1C1D21)))

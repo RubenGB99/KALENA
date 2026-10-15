@@ -7,6 +7,14 @@
         {
           "type": "arreglo",
           "text": "A veces, en el reproductor y en otros sitios, salía la nota musical en lugar de la portada. Si la imagen que tocaba no se podía cargar (la copia guardada en el dispositivo o la «Miniatura» del álbum), Kalena se quedaba ahí; ahora prueba la siguiente (la portada del álbum en Jellyfin) y, si falla la conexión, lo vuelve a intentar a los pocos segundos"
+        },
+        {
+          "type": "cambio",
+          "text": "Canciones y álbumes sin portada: en lugar de la nota musical sobre el degradado de colores, un fondo gris grafito con el logo de Kalena en blanco suave"
+        },
+        {
+          "type": "cambio",
+          "text": "«Estilo del reproductor»: «Modo soso» se llama ahora «Kalena Galaxy»"
         }
       ]
     },

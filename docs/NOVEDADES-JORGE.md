@@ -6,11 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.31.7 — La portada ya no se queda en la nota musical (lo avisó Rubén)
+### 2.31.7 — Portadas: nunca la nota musical si hay portada, y nueva imagen sin portada; «Kalena Galaxy»
 - A veces, en el reproductor, salía la nota musical en vez de la portada. Kalena intenta primero la
   copia guardada en el dispositivo o la «Miniatura» del álbum; si esa fallaba, se quedaba en la
   nota. Ahora prueba la siguiente (la portada del álbum en Jellyfin) y, si es la conexión, lo
   vuelve a intentar a los pocos segundos.
+- Canciones y álbumes sin portada (lo pidió Rubén, eligió la propuesta «A»): en vez de la nota
+  musical sobre el degradado de colores, un fondo gris grafito con el logo de Kalena en blanco suave.
+- «Modo soso» se llama ahora «Kalena Galaxy» (en Ajustes → Apariencia → Tema y estilo → «Estilo
+  del reproductor», junto a «Kalena inmersivo»).
 
 ### 2.31.6 — Reiniciar todas las reproducciones (lo pedido por Rubén)
 - En Ajustes → Caché y descargas hay un botón «Reiniciar todas las reproducciones». Pide
