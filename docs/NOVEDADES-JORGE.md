@@ -25,7 +25,8 @@ versión y lo que cambia, sin detalles técnicos.
   barra nuevas), sin el botón de la cola. Deslizar hacia abajo lo cierra; el botón de al lado de la
   flecha lo pasa a pantalla completa, como antes.
 - Tablet, reproductor a pantalla completa: también con el fondo animado con los colores de la
-  portada, como el móvil.
+  portada, como el móvil. La portada es la de siempre: fija, también la de los álbumes con portada
+  animada (las animadas se ven en el panel lateral, como en el móvil).
 
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia

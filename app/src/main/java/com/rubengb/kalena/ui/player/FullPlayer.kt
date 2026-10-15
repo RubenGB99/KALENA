@@ -306,7 +306,7 @@ fun FullPlayer(
                             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                                 // Fit the square cover inside the free space, leaving air around it.
                                 val side = minOf(maxWidth * 0.78f, maxHeight * 0.9f, 420.dp) * look.artworkSize.factor
-                                ArtworkView(song, state.isPlaying, Modifier.size(side))
+                                ArtworkView(song, state.isPlaying, Modifier.size(side), animate = !tabletFull)
                             }
                             NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                             Spacer(Modifier.height(8.dp))
@@ -438,7 +438,7 @@ fun FullPlayer(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Spacer(Modifier.weight(1f))
-                                    ArtworkView(song, state.isPlaying, Modifier.size(side), hidden = fullCover)
+                                    ArtworkView(song, state.isPlaying, Modifier.size(side), hidden = fullCover, animate = !tabletFull)
                                     Box(
                                         Modifier
                                             .fillMaxWidth()
@@ -736,6 +736,8 @@ private fun ArtworkView(
     modifier: Modifier,
     /** The cover fills the player behind (an animated one): this square stays only to tap and swipe. */
     hidden: Boolean = false,
+    /** Moving covers move; the tablet's full-screen player shows them still, as always (Rubén, 15-oct). */
+    animate: Boolean = true,
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
@@ -846,7 +848,7 @@ private fun ArtworkView(
     ) {
         // The new cover dissolves over the previous one instead of popping in.
         Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(KalenaMotion.LONG), label = "cover") { ref ->
-            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = true)
+            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
         }
     }
 }
