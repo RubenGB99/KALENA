@@ -100,10 +100,36 @@ fun Artwork(
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
     // Standing still, the album's «Miniatura» if it has one (else the first frame of the cover).
     val still = ref?.still()
-    val data: Any? = animatedUrl
-        ?: localPath?.let { File(it.substringBefore('?')) }
-        ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) }
-        ?: still?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) }
+    val localFile = localPath?.let { File(it.substringBefore('?')) }
+    // What to show, in order; if one cannot be loaded (a «Miniatura» Jellyfin no longer has, a
+    // copy on the device gone bad, no connection for a moment), the next one (Rubén, 15-oct: the
+    // player sometimes showed the empty note instead of the cover).
+    val candidates: List<Any> = remember(animatedUrl, localPath, ref, size) {
+        listOfNotNull(
+            animatedUrl,
+            localFile,
+            com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) },
+            still?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) },
+            ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) },
+        ).distinct()
+    }
+    var attempt by remember(candidates) { mutableStateOf(0) }
+    var failedAll by remember(candidates) { mutableStateOf(false) }
+    // All failed: once more a little later, from the server's (the connection may be back).
+    androidx.compose.runtime.LaunchedEffect(failedAll) {
+        if (!failedAll) return@LaunchedEffect
+        kotlinx.coroutines.delay(ARTWORK_RETRY_MS)
+        val firstUrl = candidates.indexOfFirst { it is String && it != animatedUrl }
+        if (firstUrl >= 0) attempt = firstUrl
+    }
+    val data: Any? = candidates.getOrNull(attempt)
+    val isAnimated = animatedUrl != null && data == animatedUrl
+    val onFailed: () -> Unit = {
+        when {
+            attempt < candidates.lastIndex -> attempt++
+            !failedAll -> failedAll = true
+        }
+    }
     val colors = Sonora.colors
     var rejected by remember(data) { mutableStateOf(false) }
     var moving by remember(data) { mutableStateOf<android.graphics.drawable.Animatable?>(null) }
@@ -138,21 +164,22 @@ fun Artwork(
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(data)
-                    .memoryCacheKey(localPath)
+                    .memoryCacheKey(localPath?.takeIf { data == localFile })
                     .crossfade(true)
                     // Pixels are read to spot a "no photo" picture, so not a hardware bitmap.
                     .apply { if (monogram != null) allowHardware(false) }
                     // Everywhere else a cover stands still, even if Jellyfin sends the animated
                     // file itself (it does when the picture is smaller than the size asked for).
-                    .apply { if (animatedUrl == null) decoderFactory(BitmapFactoryDecoder.Factory()) }
+                    .apply { if (!isAnimated) decoderFactory(BitmapFactoryDecoder.Factory()) }
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 alignment = alignment,
                 modifier = Modifier.fillMaxSize(),
-                onSuccess = if (monogram == null && animatedUrl == null && onPicture == null) null else { state ->
+                onError = { onFailed() },
+                onSuccess = if (monogram == null && !isAnimated && onPicture == null) null else { state ->
                     onPicture?.invoke(state.result.drawable)
-                    if (animatedUrl != null) {
+                    if (isAnimated) {
                         moving = state.result.drawable as? android.graphics.drawable.Animatable
                         onAnimated?.invoke(state.result.drawable)
                     }
@@ -282,3 +309,6 @@ private fun Monogram(name: String) {
         )
     }
 }
+
+/** How long a cover that could not be loaded waits before one more try. */
+private const val ARTWORK_RETRY_MS = 4_000L

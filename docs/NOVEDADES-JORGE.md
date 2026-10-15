@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.31.7 — La portada ya no se queda en la nota musical (lo avisó Rubén)
+- A veces, en el reproductor, salía la nota musical en vez de la portada. Kalena intenta primero la
+  copia guardada en el dispositivo o la «Miniatura» del álbum; si esa fallaba, se quedaba en la
+  nota. Ahora prueba la siguiente (la portada del álbum en Jellyfin) y, si es la conexión, lo
+  vuelve a intentar a los pocos segundos.
+
 ### 2.31.6 — Reiniciar todas las reproducciones (lo pedido por Rubén)
 - En Ajustes → Caché y descargas hay un botón «Reiniciar todas las reproducciones». Pide
   confirmación y luego pone a cero las reproducciones de todas las canciones en Jellyfin
