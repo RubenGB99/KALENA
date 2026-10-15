@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "cambio",
-          "text": "Minirreproductor: la barra de progreso va ahora pegada al borde de abajo de la píldora, siguiendo su curva de un extremo al otro (antes era una línea recta por dentro)"
+          "text": "Minirreproductor: la barra de progreso, igual de recta, va ahora más abajo, pegada al borde de abajo de la píldora"
         }
       ]
     },
