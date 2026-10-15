@@ -145,6 +145,39 @@ object AudioQualityFormatter {
         }
     }
 
+    /**
+     * What the player's quality tag says (Rubén, 15-oct, after another player's «Hi-Res AUDIO
+     * 24 Bit / 44.1 kHz»): for a lossless file its resolution ("24 Bit / 44.1 kHz"), with the Hi-Res
+     * Audio logo beside it when it is Hi-Res ([tagIsHiRes]); for the rest, as [compactLabel] but
+     * shorter (no "Lossless", "Transcodificado"…). Dolby Atmos is its logo ([DOLBY_ATMOS]).
+     */
+    fun tagText(file: FileAudioInfo?, delivery: StreamDelivery?): String? {
+        if (delivery?.method == DeliveryMethod.TRANSCODED) {
+            return listOfNotNull("AAC", delivery.transcodeBitrate?.let(::formatBitrate)).joinToString(" · ")
+        }
+        file ?: return null
+        if (file.spatial == SpatialFormat.DOLBY_ATMOS) return DOLBY_ATMOS
+        val name = codecName(file.codec, file.container) ?: return null
+        if (file.spatial == SpatialFormat.DTS_X) return "DTS:X"
+        return when (isLossless(file.codec)) {
+            true -> {
+                val depth = file.bitDepth
+                val rate = file.sampleRate?.let(::formatSampleRate)
+                when {
+                    depth != null && rate != null -> "$depth Bit / $rate"
+                    rate != null -> "$name · $rate"
+                    else -> name
+                }
+            }
+            false -> listOfNotNull(name, file.bitrate?.let(::formatBitrate)).joinToString(" · ")
+            null -> name
+        }
+    }
+
+    /** Whether the tag carries the Hi-Res Audio logo (only for what is really played, untouched). */
+    fun tagIsHiRes(file: FileAudioInfo?, delivery: StreamDelivery?): Boolean =
+        delivery?.method != DeliveryMethod.TRANSCODED && file != null && file.spatial == SpatialFormat.NONE && isHiRes(file)
+
     fun channelsLabel(channels: Int?, layout: String?): String? {
         channels ?: return null
         val base = when (channels) {

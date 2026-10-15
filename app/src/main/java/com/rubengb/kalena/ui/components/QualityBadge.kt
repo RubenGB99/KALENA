@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -72,6 +73,68 @@ fun QualityBadge(
         Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
+
+/**
+ * The player's quality tag (Rubén, 15-oct, after another player's «Hi-Res AUDIO 24 Bit / 44.1 kHz»,
+ * slimmer): a thin filled pill with the official Hi-Res Audio logo, when the file is Hi-Res, and
+ * its resolution ("24 Bit / 96 kHz"); the codec and bitrate for the rest, the Dolby Atmos logo for
+ * Atmos. Tapping it opens the details.
+ */
+@Composable
+fun QualityTag(
+    file: com.rubengb.kalena.domain.model.FileAudioInfo?,
+    delivery: com.rubengb.kalena.domain.model.StreamDelivery?,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val text = AudioQualityFormatter.tagText(file, delivery) ?: return
+    val hiRes = AudioQualityFormatter.tagIsHiRes(file, delivery)
+    val atmos = text == AudioQualityFormatter.DOLBY_ATMOS
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = TAG_FILL))
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver detalles de calidad", onClick = onClick) else Modifier)
+            .height(TAG_HEIGHT)
+            .padding(start = if (hiRes) 3.dp else 9.dp, end = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (atmos) {
+            Box(Modifier.height(TAG_HEIGHT), contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(R.drawable.ic_dolby_atmos),
+                    contentDescription = "Dolby Atmos",
+                    tint = Sonora.colors.hiRes,
+                    modifier = Modifier
+                        .offset(y = ATMOS_HEIGHT * ATMOS_DESCENDER / 2)
+                        .height(ATMOS_HEIGHT)
+                        .width(ATMOS_HEIGHT * ATMOS_ASPECT),
+                )
+            }
+            return@Row
+        }
+        if (hiRes) {
+            // The official logo, as it is (Jorge: always the official images).
+            androidx.compose.foundation.Image(
+                painterResource(R.drawable.ic_hires_audio),
+                contentDescription = "Hi-Res Audio",
+                modifier = Modifier.size(TAG_HEIGHT - 6.dp).clip(RoundedCornerShape(3.dp)),
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            color = Color.White.copy(alpha = 0.9f),
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The tag: this tall, filled with white this faint (no border: slimmer than the old badge). */
+private val TAG_HEIGHT = 22.dp
+private const val TAG_FILL = 0.14f
 
 private val ATMOS_HEIGHT = 12.dp
 

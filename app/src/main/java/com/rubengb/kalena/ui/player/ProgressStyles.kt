@@ -67,14 +67,37 @@ fun ProgressTrack(
 /** Waves per second travelling along the played part. */
 private const val WAVE_SPEED = 0.6f
 
-/** Thin track that thickens while dragging, with a dot under the finger (Kalena's original bar). */
+/**
+ * Thin track that thickens while dragging (Rubén's video of 15-oct): no dot, the played part white
+ * with a soft glow around it; [grow] goes from the thin bar (0) to the thick one (1).
+ */
 private fun DrawScope.drawClassic(f: Float, color: Color, grow: Float) {
-    val h = (2.5f + 2.5f * grow).dp.toPx()
+    val h = (CLASSIC_THIN + (CLASSIC_THICK - CLASSIC_THIN) * grow).dp.toPx()
     val y = (size.height - h) / 2
-    drawRoundRect(color.copy(alpha = 0.25f), Offset(0f, y), Size(size.width, h), CornerRadius(h, h))
-    drawRoundRect(color, Offset(0f, y), Size(size.width * f, h), CornerRadius(h, h))
-    if (grow > 0f) drawCircle(color.copy(alpha = grow), radius = h * 1.6f, center = Offset(size.width * f, size.height / 2))
+    drawRoundRect(color.copy(alpha = 0.25f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2, h / 2))
+    val w = size.width * f
+    if (w <= 0f) return
+    // The glow: a few faint, ever wider copies of the played part (cheap, the same on every Android).
+    val glow = CLASSIC_GLOW.dp.toPx()
+    for (i in GLOW_STEPS downTo 1) {
+        val g = glow * i / GLOW_STEPS
+        val gh = h + g * 2
+        drawRoundRect(
+            color.copy(alpha = GLOW_ALPHA / GLOW_STEPS),
+            Offset(-g, y - g),
+            Size(w + g * 2, gh),
+            CornerRadius(gh / 2, gh / 2),
+        )
+    }
+    drawRoundRect(color, Offset(0f, y), Size(maxOf(w, h), h), CornerRadius(h / 2, h / 2))
 }
+
+/** The classic bar: its thickness, thin and while dragging, and its glow (dp, from the video). */
+private const val CLASSIC_THIN = 5f
+private const val CLASSIC_THICK = 12f
+private const val CLASSIC_GLOW = 3f
+private const val GLOW_STEPS = 3
+private const val GLOW_ALPHA = 0.35f
 
 /** Thick rounded capsule (One UI media slider); the fill is itself a capsule that never vanishes. */
 private fun DrawScope.drawCapsule(f: Float, color: Color, grow: Float) {

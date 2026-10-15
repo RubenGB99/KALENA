@@ -125,7 +125,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rubengb.kalena.domain.model.AudioQualityFormatter
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.FileAudioInfo
 import com.rubengb.kalena.domain.model.Song
@@ -134,7 +133,6 @@ import com.rubengb.kalena.player.audio.OutputKind
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.ArtworkBackdrop
-import com.rubengb.kalena.ui.components.QualityBadge
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -956,9 +954,8 @@ private fun PlaybackBlock(
     val look by container.settings.settings.collectAsStateWithLifecycle()
     Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp))
-        val label = AudioQualityFormatter.compactLabel(file, state.delivery)
         val badge: @Composable () -> Unit = {
-            if (label != null) QualityBadge(label, onClick = onQuality, tint = if (label.contains("Hi-Res") || label.contains("Atmos")) Sonora.colors.hiRes else Color.White.copy(alpha = 0.75f))
+            com.rubengb.kalena.ui.components.QualityTag(file, state.delivery, onClick = onQuality)
         }
         if (look.showProgressBar) {
             SeekBar(

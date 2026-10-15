@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.30.0",
+      "date": "2026-10-15",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Reproductor: la etiqueta de calidad es ahora una píldora fina y rellena: el logo oficial de Hi-Res Audio y la resolución («24 Bit / 96 kHz») cuando el archivo es Hi-Res; la resolución sola en calidad CD; el formato y los kbps en los demás; el logo de Dolby Atmos en Atmos. Al tocarla, los detalles como antes"
+        },
+        {
+          "type": "cambio",
+          "text": "Barra de progreso «Clásica» como en el vídeo de Rubén: fina (5 dp) y al arrastrarla gruesa (12 dp), sin punto, la parte reproducida blanca con un brillo suave; los tiempos se iluminan mientras se arrastra"
+        }
+      ]
+    },
+    {
       "version": "2.29.1",
       "date": "2026-10-15",
       "changes": [
