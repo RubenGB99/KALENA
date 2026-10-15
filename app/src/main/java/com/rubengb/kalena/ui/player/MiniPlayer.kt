@@ -258,25 +258,49 @@ fun MiniPlayer(
                 )
             }
         }
-        // Thin progress line along the bottom edge of the capsule.
+        // The progress runs along the capsule's own bottom edge, following its curve from the left
+        // end to the right one (Rubén, 15-oct).
         val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
         val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-        Box(
+        val track = Sonora.colors.textPrimary.copy(alpha = 0.12f)
+        val played = colors.vibrant
+        androidx.compose.foundation.Canvas(
             Modifier
-                .align(Alignment.BottomCenter)
+                .matchParentSize()
                 // Goes away as the mini-player narrows (Móvil's folded bar), like «next».
-                .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
-                .padding(horizontal = 32.dp)
-                .padding(bottom = 3.dp)
-                .fillMaxWidth()
-                .height(2.dp)
-                .clip(RoundedCornerShape(1.dp))
-                .background(Sonora.colors.textPrimary.copy(alpha = 0.12f))
+                .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) },
         ) {
-            Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(colors.vibrant))
+            val stroke = EDGE_PROGRESS_WIDTH.toPx()
+            val edge = bottomEdge(size.width, size.height, stroke / 2f)
+            val style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawPath(edge, track, style = style)
+            if (fraction > 0f) {
+                val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(edge, false) }
+                val part = androidx.compose.ui.graphics.Path()
+                measure.getSegment(0f, measure.length * fraction, part, true)
+                drawPath(part, played, style = style)
+            }
         }
     }
 }
+
+/**
+ * The bottom half of a capsule [w] × [h] (ends fully round), [inset] inside its edge: from the
+ * middle of its left end, down and round, along the bottom, and up round to the middle of its
+ * right end.
+ */
+private fun bottomEdge(w: Float, h: Float, inset: Float): androidx.compose.ui.graphics.Path {
+    val r = minOf(h, w) / 2f
+    return androidx.compose.ui.graphics.Path().apply {
+        moveTo(inset, r)
+        arcTo(androidx.compose.ui.geometry.Rect(inset, inset, 2 * r - inset, 2 * r - inset), 180f, -90f, false)
+        lineTo(w - r, h - inset)
+        arcTo(androidx.compose.ui.geometry.Rect(w - 2 * r + inset, inset, w - inset, 2 * r - inset), 90f, -90f, false)
+    }
+}
+
+/** The progress along the mini-player's bottom edge: this thick. */
+private val EDGE_PROGRESS_WIDTH = 2.5.dp
 
 /** Height of the floating mini-player (the scaffold reserves this space). */
 val MINI_PLAYER_HEIGHT = 64.dp
