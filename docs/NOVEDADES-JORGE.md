@@ -12,7 +12,7 @@ versión y lo que cambia, sin detalles técnicos.
   más visible. A la izquierda un cuadradito: el **logo oficial de Hi-Res Audio** si el archivo es
   Hi-Res, un **disco** para el resto sin pérdida (calidad CD) y el **formato en letras** (MP3, AAC…)
   para los demás; después «24 Bit / 96 kHz», «16 Bit / 44.1 kHz» o «MP3». Dolby Atmos, su logo
-  oficial, como antes. Al tocarla se abren los detalles. Solo en el reproductor: la página del álbum
+  oficial, ahora en blanco (en negro si el fondo detrás es claro), ya no dorado. Al tocarla se abren los detalles. Solo en el reproductor: la página del álbum
   y la de la canción siguen con la etiqueta de antes.
 - **Barra de progreso «Clásica»** (la de siempre por defecto), como en su vídeo: fina, y al tocarla o
   arrastrarla se hace gruesa; sin el punto; la parte reproducida en blanco con un brillo suave

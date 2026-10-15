@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,7 @@ fun QualityBadge(
     onClick: (() -> Unit)? = null,
     icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Rounded.GraphicEq,
 ) {
-    val hiRes = label.contains("Hi-Res") || label.contains("Atmos")
+    val hiRes = label.contains("Hi-Res")
     val color = tint ?: if (hiRes) Sonora.colors.hiRes else Sonora.colors.textSecondary
     Row(
         modifier = modifier
@@ -59,7 +60,8 @@ fun QualityBadge(
                 Icon(
                     painterResource(R.drawable.ic_dolby_atmos),
                     contentDescription = "Dolby Atmos",
-                    tint = color,
+                    // White, or black on a light background (Rubén, 15-oct): never gold.
+                    tint = tint ?: atmosTint(Sonora.colors.background),
                     modifier = Modifier
                         .offset(y = ATMOS_HEIGHT * ATMOS_DESCENDER / 2)
                         .height(ATMOS_HEIGHT)
@@ -87,6 +89,8 @@ fun QualityTag(
     delivery: com.rubengb.kalena.domain.model.StreamDelivery?,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    /** What is behind the tag: the Dolby Atmos logo turns black on a light one. */
+    background: Color = Color.Black,
 ) {
     val text = AudioQualityFormatter.tagText(file, delivery) ?: return
     val hiRes = AudioQualityFormatter.tagIsHiRes(file, delivery)
@@ -109,7 +113,7 @@ fun QualityTag(
                 Icon(
                     painterResource(R.drawable.ic_dolby_atmos),
                     contentDescription = "Dolby Atmos",
-                    tint = Sonora.colors.hiRes,
+                    tint = atmosTint(background),
                     modifier = Modifier
                         .offset(y = ATMOS_HEIGHT * ATMOS_DESCENDER / 2)
                         .height(ATMOS_HEIGHT)
@@ -153,6 +157,10 @@ fun QualityTag(
         )
     }
 }
+
+/** The Dolby Atmos logo on [background]: white, or black when the background is light (Rubén, 15-oct). */
+fun atmosTint(background: Color): Color =
+    if (background.luminance() > 0.5f) Color.Black else Color.White
 
 /** The tag: this tall, almost transparent inside, its edge more visible (Rubén's pictures). */
 private val TAG_HEIGHT = 24.dp
