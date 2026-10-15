@@ -15,6 +15,8 @@ versión y lo que cambia, sin detalles técnicos.
   tenían página en Jellyfin, que las crea al escanear la biblioteca, y Kalena solo enseñaba los que
   la tenían. Ahora enseña también su nombre, y la separación espera a que Jellyfin termine de leer
   las canciones antes de escanear (y vuelve a escanear si aún faltan páginas).
+  Además busca las canciones con artistas juntos directamente en las bibliotecas de música (antes
+  solo a través de las fichas de artista, y se le escaparon siete).
 
 ### 2.31.7 — Separar colaboraciones; página de Lola Indigo; portadas que no se quedan en la nota; «Kalena Galaxy»
 - Arreglo (lo avisó Rubén): la página de Lola Indigo daba «No se ha podido cargar». Su ficha de

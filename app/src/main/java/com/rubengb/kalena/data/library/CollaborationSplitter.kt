@@ -83,7 +83,9 @@ class CollaborationSplitter(
                     val whitelist = libraries.flatMap { it.options.strings("DelimiterWhitelist").orEmpty() }.distinct()
                     val found = LinkedHashMap<String, Candidate>()
                     for (library in libraries) {
-                        artistsOf(userId, library.id).forEach { (id, name) ->
+                        // The names on the songs themselves too: a joined name may have no card.
+                        val onSongs = songsOf(userId, library.id).flatMap { it.names() }.distinct().map { "$SONG_ONLY$it" to it }
+                        (artistsOf(userId, library.id) + onSongs).forEach { (id, name) ->
                             if (Collaborations.hasDelimiter(name, delimiters) && name.lowercase() !in found) {
                                 val whole = Collaborations.knownSingle(name) || whitelist.any { it.equals(name.trim(), ignoreCase = true) } ||
                                     Collaborations.split(name, delimiters, whitelist).size < 2
@@ -135,7 +137,7 @@ class CollaborationSplitter(
             val split = ready.candidates.filter { it.name !in keepWhole && Collaborations.split(it.name, ready.delimiters, whitelist).size > 1 }
             val songs = LinkedHashSet<String>()
             val albums = LinkedHashSet<String>()
-            split.map { it.id }.chunked(IDS_PER_QUERY).forEach { ids ->
+            split.map { it.id }.filterNot { it.startsWith(SONG_ONLY) }.chunked(IDS_PER_QUERY).forEach { ids ->
                 for (query in listOf("artistIds", "albumArtistIds")) {
                     var start = 0
                     while (true) {
@@ -148,6 +150,17 @@ class CollaborationSplitter(
                         }
                         start += page.items.size
                         if (page.items.isEmpty() || start >= page.totalRecordCount) break
+                    }
+                }
+            }
+            // And every song of the music libraries with a name that will be cut, whatever card it
+            // leads to (Rubén, 15-oct: seven songs were left joined, their names on no card found).
+            val cutNames = split.map { it.name.lowercase() }.toSet()
+            for (library in musicLibraries()) {
+                songsOf(userId, library.id).forEach { song ->
+                    if (song.names().any { it.lowercase() in cutNames || Collaborations.split(it, ready.delimiters, whitelist).size > 1 }) {
+                        songs += song.id
+                        song.albumId?.let { albums += it }
                     }
                 }
             }
@@ -182,7 +195,7 @@ class CollaborationSplitter(
             // every artist of theirs to have a page (Rubén, 15-oct: scanning too early left songs
             // whose new artists had no page yet); one more scan if some are still missing.
             _state.value = State.Running(total, total, waiting = true)
-            val joined = split.map { it.name.lowercase() }.toSet()
+            val joined = cutNames
             waitFor(WAIT_MS) { pending(userId, songs, joined).first == 0 }
             runCatching { api.scanLibraries() }
             if (!waitFor(SCAN_WAIT_MS) { pending(userId, songs, joined).second == 0 }) runCatching { api.scanLibraries() }
@@ -215,8 +228,7 @@ class CollaborationSplitter(
         var noPage = 0
         songIds.chunked(IDS_PER_QUERY).forEach { ids ->
             api.items(ItemQuery(userId).ids(ids).build()).items.forEach { song ->
-                val names = song.artists.orEmpty() + song.albumArtists.orEmpty().mapNotNull { it.name }
-                if (names.any { it.lowercase() in joined }) notRead++
+                if (song.names().any { it.lowercase() in joined }) notRead++
                 if (song.artistItems.orEmpty().size < song.artists.orEmpty().size) noPage++
             }
         }
@@ -232,6 +244,22 @@ class CollaborationSplitter(
             if (type.equals("music", ignoreCase = true) && id != null && options != null) Library(id, options) else null
         }
 
+    /** Every song of the library [libraryId] (with its artists' names). */
+    private suspend fun songsOf(userId: String, libraryId: String): List<com.rubengb.kalena.data.jellyfin.dto.BaseItemDto> {
+        val all = mutableListOf<com.rubengb.kalena.data.jellyfin.dto.BaseItemDto>()
+        var start = 0
+        while (true) {
+            val page = api.items(ItemQuery(userId).types(ItemQuery.AUDIO).recursive().parent(libraryId).page(start, PAGE).build())
+            all += page.items
+            start += page.items.size
+            if (page.items.isEmpty() || start >= page.totalRecordCount) break
+        }
+        return all
+    }
+
+    private fun com.rubengb.kalena.data.jellyfin.dto.BaseItemDto.names(): List<String> =
+        artists.orEmpty() + albumArtists.orEmpty().mapNotNull { it.name }
+
     private suspend fun artistsOf(userId: String, libraryId: String): List<Pair<String, String>> {
         val all = mutableListOf<Pair<String, String>>()
         var start = 0
@@ -246,6 +274,8 @@ class CollaborationSplitter(
 
     private companion object {
         const val PAGE = 500
+        /** The «id» of a joined name found only on songs (no artist card has it). */
+        const val SONG_ONLY = "song:"
         const val PARALLEL = 4
         const val IDS_PER_QUERY = 20
         const val POLL_MS = 10_000L
