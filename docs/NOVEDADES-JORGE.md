@@ -17,8 +17,9 @@ versión y lo que cambia, sin detalles técnicos.
 - Tablet, cabecera del artista con foto cuadrada: los lados eran franjas con el color del borde de la
   foto y quedaban mal. Ahora la foto se ve entera en el centro y se funde suavemente por los lados en
   el color de la página (el mismo en el que ya se funde por abajo), sin negro.
-- Barra de progreso: el halo que brilla alrededor de la parte reproducida llega más lejos, como en el
-  vídeo de Apple Music (unos 7 dp, 10 al arrastrar); antes apenas se veía.
+- Barra de progreso, estilos «Clásica» y «Cápsula»: el halo que brilla alrededor de la parte
+  reproducida llega más lejos, como en el vídeo de Apple Music (unos 7 dp, 10 al arrastrar); antes
+  apenas se veía, y la «Cápsula» no lo tenía.
 
 ### 2.31.0 — Fondo animado con la portada fija (lo pedido por Rubén)
 - En Sonando (modo Móvil), cuando la portada es fija, el fondo ya no está quieto: es la propia

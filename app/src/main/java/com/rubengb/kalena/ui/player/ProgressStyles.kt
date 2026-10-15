@@ -77,8 +77,16 @@ private fun DrawScope.drawClassic(f: Float, color: Color, grow: Float) {
     drawRoundRect(color.copy(alpha = 0.25f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2, h / 2))
     val w = size.width * f
     if (w <= 0f) return
-    // The glow: a few faint, ever wider copies of the played part (cheap, the same on every Android).
-    // As far out as Apple's (measured on Rubén's video: about 7 dp thin, 10 dp while dragging).
+    drawGlow(w, y, h, color, grow)
+    drawRoundRect(color, Offset(0f, y), Size(maxOf(w, h), h), CornerRadius(h / 2, h / 2))
+}
+
+/**
+ * The halo around the played part ([w] wide, [h] tall, from [y]) of «Clásica» and «Cápsula»
+ * (Rubén, 15-oct): a few faint, ever wider copies of it (cheap, the same on every Android), as far
+ * out as Apple Music's (measured on Rubén's video: about 7 dp, 10 dp while dragging).
+ */
+private fun DrawScope.drawGlow(w: Float, y: Float, h: Float, color: Color, grow: Float) {
     val glow = (CLASSIC_GLOW + CLASSIC_GLOW_GROW * grow).dp.toPx()
     for (i in GLOW_STEPS downTo 1) {
         val g = glow * i / GLOW_STEPS
@@ -90,7 +98,6 @@ private fun DrawScope.drawClassic(f: Float, color: Color, grow: Float) {
             CornerRadius(gh / 2, gh / 2),
         )
     }
-    drawRoundRect(color, Offset(0f, y), Size(maxOf(w, h), h), CornerRadius(h / 2, h / 2))
 }
 
 /** The classic bar: its thickness, thin and while dragging, and how far its glow reaches (dp, from the video). */
@@ -102,13 +109,14 @@ private const val GLOW_STEPS = 14
 /** The glow right at the played part's edge (Apple's: about a quarter of white), fading out linearly. */
 private const val GLOW_ALPHA = 0.3f
 
-/** Thick rounded capsule (One UI media slider); the fill is itself a capsule that never vanishes. */
+/** Thick rounded capsule (One UI media slider); the fill is itself a capsule that never vanishes, with the halo. */
 private fun DrawScope.drawCapsule(f: Float, color: Color, grow: Float) {
     val h = (9f + 3f * grow).dp.toPx()
     val y = (size.height - h) / 2
     val r = CornerRadius(h / 2, h / 2)
     drawRoundRect(color.copy(alpha = 0.2f), Offset(0f, y), Size(size.width, h), r)
     val fill = h + (size.width - h) * f
+    drawGlow(fill, y, h, color, grow)
     drawRoundRect(color, Offset(0f, y), Size(fill, h), r)
 }
 
