@@ -12,11 +12,18 @@ class ItemsPagingSource<T : Any>(
     private val map: (BaseItemDto) -> T,
 ) : PagingSource<Int, T>() {
 
+    /**
+     * What this list already holds: a page never brings it again. With «Aleatorio» each page is
+     * a new random order, so later pages repeat earlier items, and a list that holds the same key
+     * twice closes the app (the same if the library changes while scrolling).
+     */
+    private val seen = java.util.Collections.synchronizedSet(HashSet<String>())
+
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
         val start = params.key ?: 0
         return try {
             val result = fetch(start, params.loadSize)
-            val items = result.items.map(map)
+            val items = result.items.filter { seen.add(it.id) }.map(map)
             val next = start + result.items.size
             LoadResult.Page(
                 data = items,

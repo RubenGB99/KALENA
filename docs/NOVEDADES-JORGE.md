@@ -10,6 +10,9 @@ versión y lo que cambia, sin detalles técnicos.
 - En el reproductor de la tablet (panel lateral y pantalla completa), «Reproduciendo desde» y el
   nombre de lo que suena se iban a la derecha: a la izquierda hay dos botones (cerrar y ampliar) y a
   la derecha uno («⋯»). Ahora quedan centrados. Los botones no se mueven. El móvil no cambia.
+- Revisión de fallos: en Biblioteca, con el orden «Aleatorio», la app podía cerrarse al bajar por la
+  lista. Cada tanda llega en un orden al azar nuevo y repetía cosas de las anteriores; ahora lo que
+  ya está en la lista no se añade otra vez.
 
 ### 2.31.1 — La etiqueta nueva en todas partes (lo pedido por Rubén)
 - La etiqueta de calidad del reproductor (burbuja transparente con borde y cuadradito: logo Hi-Res,

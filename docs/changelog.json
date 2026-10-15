@@ -7,6 +7,10 @@
         {
           "type": "arreglo",
           "text": "Tablet, reproductor (panel lateral y pantalla completa): «Reproduciendo desde» ahora queda centrado; antes se iba a la derecha porque a la izquierda hay dos botones y a la derecha uno. Los botones siguen en su sitio"
+        },
+        {
+          "type": "arreglo",
+          "text": "Biblioteca con el orden «Aleatorio»: al bajar, la app podía cerrarse. Cada tanda de la lista llega en un orden al azar nuevo, así que se repetían álbumes, artistas o canciones de tandas anteriores; ahora lo que ya está en la lista no se vuelve a añadir"
         }
       ]
     },
