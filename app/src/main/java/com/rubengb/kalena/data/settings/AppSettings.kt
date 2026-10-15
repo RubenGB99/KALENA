@@ -244,6 +244,12 @@ data class AppSettings(
      * (Rubén, 15-oct: for whoever wants it; off by default, it is video).
      */
     val artistVideoPhone: Boolean = false,
+    /**
+     * «Modo clásico» (Rubén, 15-oct): the latest looks of the artist and album pages (the colour
+     * of the page from the picture, the artist's moving picture, Móvil's logo at the foot of the
+     * photo, the Tablet photo's sides in its edge's colours). Off, those pages look as before them.
+     */
+    val classicMode: Boolean = false,
     /** «Reiniciar reproducciones» was done (here or on another device): its button is gone for good. */
     val playsResetDone: Boolean = false,
     /** Administrators: Apple Music's artist photos and logos kept up to date in Jellyfin (weekly and on each artist's page). */

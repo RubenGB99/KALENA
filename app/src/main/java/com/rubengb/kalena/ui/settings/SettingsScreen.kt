@@ -532,12 +532,21 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         )
                         Divider()
                         SettingSwitch(
-                            "Vídeo del artista en el móvil",
-                            "Si el artista tiene en Apple Music su vídeo en bucle, sale arriba de su página en lugar de la foto, sin sonido. En la tablet sale siempre. Usa datos mientras ves la página; quieto con «Reducir movimiento» o el ahorro de batería.",
-                            s.artistVideoPhone && s.appleLooks,
-                            { v -> update { it.copy(artistVideoPhone = v) } },
+                            "Modo clásico",
+                            "Los últimos cambios de las páginas de artista y álbum: el color de la página sacado de la foto o la portada, el vídeo en bucle del artista de Apple Music, en el móvil el logo al pie de la foto con los botones debajo y, en la tablet, los lados de la foto con el color de su borde. Apagado, esas páginas se ven como antes.",
+                            s.classicMode && s.appleLooks,
+                            { v -> update { it.copy(classicMode = v) } },
                             enabled = s.appleLooks,
                         )
+                        if (s.classicMode && s.appleLooks) {
+                            Divider()
+                            SettingSwitch(
+                                "Vídeo del artista en el móvil",
+                                "Si el artista tiene en Apple Music su vídeo en bucle, sale arriba de su página en lugar de la foto, sin sonido. En la tablet sale siempre. Usa datos mientras ves la página; quieto con «Reducir movimiento» o el ahorro de batería.",
+                                s.artistVideoPhone,
+                                { v -> update { it.copy(artistVideoPhone = v) } },
+                            )
+                        }
                         val profile by container.users.profile.collectAsStateWithLifecycle()
                         if (profile?.isAdministrator == true) {
                             val progress by container.artistPhotos.progress.collectAsStateWithLifecycle()

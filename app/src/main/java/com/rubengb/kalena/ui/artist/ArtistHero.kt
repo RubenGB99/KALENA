@@ -89,10 +89,18 @@ fun ArtistHero(
     topActions: @Composable RowScope.() -> Unit,
     /** Móvil: the artist's moving picture too («Vídeo del artista en el móvil»). */
     phoneVideo: Boolean = false,
+    /**
+     * «Modo clásico» (Rubén, 15-oct): the header's latest looks, only when it is on: the artist's
+     * moving picture, Móvil's logo at the foot of the photo with the buttons under it, and the
+     * Tablet photo's sides in its own edge's colours. Off, the header is as it was before them.
+     */
+    classic: Boolean = false,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
-    val apple = heroApplePicture(look, wide, phoneVideo)
+    // Móvil with «Modo clásico»: the logo at the foot of the photo and the buttons under it.
+    val footLogo = classic && !wide
+    val apple = heroApplePicture(look, wide, phoneVideo, videos = classic)
     val ref = heroJellyfinPicture(artist, wide)
     // Width / height of the picture; until it loads, what its kind usually is.
     val expected = if ((apple != null && apple == look?.wide) || (apple == null && ref == artist.backdrop)) WIDE_PICTURE else 1f
@@ -111,11 +119,11 @@ fun ArtistHero(
                         // Its own layer, so the fade's colour blending mixes with the picture only.
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
                 ) {
-                    HeroPhoto(artist, apple, ref, shape, { shape = it }, wide, page)
+                    HeroPhoto(artist, apple, ref, shape, { shape = it }, wide, page, edgeSides = classic)
                     // The artist's moving picture over its first frame, when they have one (Rubén,
                     // 15-oct): on a tablet, and on a phone if asked for. Still with «Reducir
                     // movimiento» or the battery saver.
-                    val video = heroVideo(look, wide, phoneVideo)
+                    val video = if (classic) heroVideo(look, wide, phoneVideo) else null
                     if (video != null && !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion && !com.rubengb.kalena.ui.components.rememberPowerSaveMode()) {
                         HeroVideo(video.url, aspect = if (wide) WIDE_VIDEO_ASPECT else 1f)
                     }
@@ -126,14 +134,14 @@ fun ArtistHero(
                 // Móvil: the logo at the very bottom of the photo, where it already melts into the
                 // page, and the buttons under the photo (Rubén, 15-oct: lower, so it does not cut
                 // the face; with a square photo it had come up to the chin).
-                if (!wide) {
+                if (footLogo) {
                     Box(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = PHONE_LOGO_BOTTOM),
                         contentAlignment = Alignment.Center,
                     ) { ArtistName(artist, look) }
                 }
             }
-            if (!wide) {
+            if (footLogo) {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -157,9 +165,9 @@ fun ArtistHero(
         // The logo and, right under it, shuffle, play and the heart (as Apple Music, 13-oct). Low in
         // the photo, just over the buttons and with nothing between them, so it sits under the
         // artist's face instead of over it (Rubén: the logo over faces looked ugly). The album
-        // count is no longer shown here (Apple Music has nothing there either). Tablet only now;
-        // Móvil has them above.
-        if (wide) Column(
+        // count is no longer shown here (Apple Music has nothing there either). Móvil with «Modo
+        // clásico» has them above instead.
+        if (!footLogo) Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -244,8 +252,8 @@ private fun HeroVideo(url: String, aspect: Float) {
  * picture shows its first frame (and then the loop over it, see [HeroVideo]): always on a tablet,
  * on a phone with «Vídeo del artista en el móvil» ([phoneVideo]).
  */
-fun heroApplePicture(look: ArtistLook?, wide: Boolean, phoneVideo: Boolean = false): com.rubengb.kalena.data.artwork.AppleArt? =
-    heroVideo(look, wide, phoneVideo)?.preview ?: if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide
+fun heroApplePicture(look: ArtistLook?, wide: Boolean, phoneVideo: Boolean = false, videos: Boolean = true): com.rubengb.kalena.data.artwork.AppleArt? =
+    heroVideo(look, wide, phoneVideo)?.preview?.takeIf { videos } ?: if (wide) look?.wide ?: look?.header else look?.header ?: look?.wide
 
 /** The moving picture of the header: the wide one on a tablet, the square one on a phone if asked for. */
 fun heroVideo(look: ArtistLook?, wide: Boolean, phoneVideo: Boolean): com.rubengb.kalena.data.artwork.AppleVideo? =
@@ -271,6 +279,8 @@ private fun HeroPhoto(
     onShape: (Float) -> Unit,
     wide: Boolean,
     page: Color,
+    /** Tablet, «Modo clásico»: the sides of a whole picture in its own edge's colours (else the page's). */
+    edgeSides: Boolean = false,
 ) {
     val context = LocalContext.current
     val read: (android.graphics.drawable.Drawable) -> Unit = { d ->
@@ -312,8 +322,8 @@ private fun HeroPhoto(
     // Either side, the colour of the picture's own left and right edge, flat (nothing blurred),
     // the picture melting into it; further down it all goes into the page's colour with the rest of
     // the header (Rubén, 15-oct: a photo on white melted into grey looked cut). The page's colour
-    // until the picture is read.
-    val sides = rememberSideColours(apple, ref)
+    // until the picture is read. Without «Modo clásico», the page's colour.
+    val sides = if (edgeSides) rememberSideColours(apple, ref) else null
     val left by androidx.compose.animation.animateColorAsState(sides?.first ?: page, androidx.compose.animation.core.tween(400), label = "leftSide")
     val right by androidx.compose.animation.animateColorAsState(sides?.second ?: page, androidx.compose.animation.core.tween(400), label = "rightSide")
     Box(
@@ -541,8 +551,17 @@ fun HeroPlayButton(color: Color = Color.White, onClick: () -> Unit) {
 }
 
 /**
- * [color] (the picture's own, see [com.rubengb.kalena.ui.theme.ArtworkColors.tone]) as a page
- * colour, kept dark so white text reads on it (Kalena is dark): same hue, softened, deep.
+ * The page's colour from Apple Music's colour for the artist or album ([hex], `rrggbb`), else
+ * [fallback] (without «Modo clásico»), as [pageTone].
+ */
+fun pageTone(hex: String?, fallback: Color): Color {
+    val rgb = hex?.toLongOrNull(16) ?: return pageTone(fallback)
+    return pageTone(Color((0xFF000000 or rgb).toInt()))
+}
+
+/**
+ * [color] (Apple's, or the picture's own, see [com.rubengb.kalena.ui.theme.ArtworkColors.tone]) as
+ * a page colour, kept dark so white text reads on it (Kalena is dark): same hue, softened, deep.
  */
 fun pageTone(color: Color): Color {
     val r = color.red

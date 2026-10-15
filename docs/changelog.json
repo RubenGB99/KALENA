@@ -11,6 +11,10 @@
         {
           "type": "arreglo",
           "text": "Playlists, «Editar orden y canciones»: las flechas para subir y bajar canciones no hacían nada o las movían mal. Jellyfin 10.10 tiene un fallo al mover canciones (subir una al primer puesto no hace nada y bajarla un puesto la baja dos); ahora Kalena calcula el movimiento según la versión de Jellyfin del servidor, comprueba en Jellyfin que ha quedado en su sitio y, si hace falta, lo hace en dos pasos"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Apariencia → Artistas y álbumes → «Modo clásico» (apagado de serie): los últimos cambios de las páginas de artista y álbum van ahora dentro de él (el color de la página sacado de la foto o la portada, el vídeo en bucle del artista, en el móvil el logo al pie de la foto con los botones debajo, en la tablet los lados de la foto con el color de su borde). Apagado, esas páginas se ven como antes de esos cambios. «Vídeo del artista en el móvil» solo aparece con el Modo clásico encendido"
         }
       ]
     },
