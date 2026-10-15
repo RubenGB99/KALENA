@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "arreglo",
+          "text": "La página de algún artista (Lola Indigo) daba «No se ha podido cargar · El elemento ya no existe en Jellyfin»: su ficha de Jellyfin estaba en una biblioteca que tu usuario no puede abrir y no había otra suya en la tuya. Ahora Kalena abre la página igual, con sus canciones y álbumes, usando la ficha tal como sale en las listas"
+        },
+        {
+          "type": "arreglo",
           "text": "A veces, en el reproductor y en otros sitios, salía la nota musical en lugar de la portada. Si la imagen que tocaba no se podía cargar (la copia guardada en el dispositivo o la «Miniatura» del álbum), Kalena se quedaba ahí; ahora prueba la siguiente (la portada del álbum en Jellyfin) y, si falla la conexión, lo vuelve a intentar a los pocos segundos"
         },
         {

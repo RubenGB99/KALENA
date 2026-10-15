@@ -463,12 +463,13 @@ class LibraryRepository(
      * per library with the same name, and each person can open only the card of their own library
      * (the other answers «not found»), although lists, searches and songs may lead to either
      * (Rubén, 2.18.1: Aitana, Lola Indigo, Ana Mena). Then the card with that name that this
-     * person can open is used; songs and albums are found with either card.
+     * person can open is used; without one, the card as lists show it. Songs and albums are
+     * found with either card.
      */
     private suspend fun artistItem(artistId: String): BaseItemDto = openableArtist(
         artistId,
         open = { api.item(it, uid()) },
-        nameOf = { api.items(query().ids(listOf(it)).build()).items.firstOrNull()?.name },
+        listed = { api.items(query().ids(listOf(it)).fields(ItemQuery.F_OVERVIEW).build()).items.firstOrNull() },
         named = { api.items(query().types(ItemQuery.MUSIC_ARTIST).recursive().search(it).limit(20).build()).items },
     )
 
@@ -758,13 +759,15 @@ class LibraryRepository(
 internal suspend fun openableArtist(
     artistId: String,
     open: suspend (String) -> BaseItemDto,
-    nameOf: suspend (String) -> String?,
+    /** The card as lists show it (they do even when it cannot be opened). */
+    listed: suspend (String) -> BaseItemDto?,
     named: suspend (String) -> List<BaseItemDto>,
 ): BaseItemDto = try {
     open(artistId)
 } catch (e: HttpException) {
     if (e.code() != 404) throw e
-    val name = nameOf(artistId) ?: throw e
+    val card = listed(artistId) ?: throw e
+    val name = card.name ?: throw e
     named(name)
         .filter { it.id != artistId && it.name.equals(name, ignoreCase = true) }
         .firstNotNullOfOrNull { other ->
@@ -774,7 +777,11 @@ internal suspend fun openableArtist(
                 if (again.code() != 404) throw again
                 null
             }
-        } ?: throw e
+        }
+        // No card of theirs this person can open (Rubén, 15-oct: Lola Indigo's only card was
+        // in a library his user cannot open, her songs and albums in his): the card as lists show
+        // it, so the page opens with them instead of «no longer exists».
+        ?: card
 }
 
 /** Songs in an artist's «Canciones»: five columns of four (as in Apple Music). */

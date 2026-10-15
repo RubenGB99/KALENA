@@ -6,7 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.31.7 — Separar colaboraciones; portadas que no se quedan en la nota; «Kalena Galaxy»
+### 2.31.7 — Separar colaboraciones; página de Lola Indigo; portadas que no se quedan en la nota; «Kalena Galaxy»
+- Arreglo (lo avisó Rubén): la página de Lola Indigo daba «No se ha podido cargar». Su ficha de
+  Jellyfin estaba en una biblioteca que el usuario de Rubén no puede abrir, y no había otra suya en
+  la de Rubén (sus canciones y álbumes sí). Ahora la página se abre igual, con lo que sale de ella
+  en las listas.
 - A veces, en el reproductor, salía la nota musical en vez de la portada. Kalena intenta primero la
   copia guardada en el dispositivo o la «Miniatura» del álbum; si esa fallaba, se quedaba en la
   nota. Ahora prueba la siguiente (la portada del álbum en Jellyfin) y, si es la conexión, lo
