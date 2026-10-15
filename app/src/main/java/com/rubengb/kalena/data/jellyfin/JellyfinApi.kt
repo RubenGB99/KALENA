@@ -127,6 +127,28 @@ interface JellyfinApi {
     @DELETE("Items/{id}")
     suspend fun deleteItem(@Path("id") id: String): Response<Unit>
 
+    /** The server's libraries with their options. Requires administrator rights. */
+    @GET("Library/VirtualFolders")
+    suspend fun virtualFolders(): kotlinx.serialization.json.JsonArray
+
+    /** Body: `{"Id": library id, "LibraryOptions": all of its options}`. Requires administrator rights. */
+    @POST("Library/VirtualFolders/LibraryOptions")
+    suspend fun updateLibraryOptions(@Body body: kotlinx.serialization.json.JsonObject): Response<Unit>
+
+    /** Queues [id] to be read again (from its file and online). Requires administrator rights. */
+    @POST("Items/{id}/Refresh")
+    suspend fun refreshItem(
+        @Path("id") id: String,
+        @Query("metadataRefreshMode") metadataRefreshMode: String = "FullRefresh",
+        @Query("imageRefreshMode") imageRefreshMode: String = "None",
+        @Query("replaceAllMetadata") replaceAllMetadata: Boolean = false,
+        @Query("replaceAllImages") replaceAllImages: Boolean = false,
+    ): Response<Unit>
+
+    /** «Escanear todas las bibliotecas». Requires administrator rights. */
+    @POST("Library/Refresh")
+    suspend fun scanLibraries(): Response<Unit>
+
     /** Requires administrator rights on the server. Body: base64 encoded image. */
     @POST("Items/{id}/Images/Primary")
     suspend fun uploadPrimaryImage(@Path("id") id: String, @Body base64Image: RequestBody): Response<Unit>

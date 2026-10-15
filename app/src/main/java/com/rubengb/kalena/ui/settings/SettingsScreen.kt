@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET }
+private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -306,6 +306,20 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             },
             dismissButton = { TextButton(onClick = { dialog = Dialog.NONE }) { Text("Cancelar") } },
         )
+        Dialog.COLLABORATIONS -> {
+            val state by container.collaborations.state.collectAsStateWithLifecycle()
+            CollaborationsDialog(
+                state,
+                onSplit = { ready, whole ->
+                    dialog = Dialog.NONE
+                    container.collaborations.start(ready, whole)
+                },
+                onDismiss = {
+                    dialog = Dialog.NONE
+                    container.collaborations.dismiss()
+                },
+            )
+        }
         Dialog.NONE -> Unit
     }
 
@@ -573,6 +587,31 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 "Una vez a la semana (con Wi-Fi) y al abrir cada artista, Kalena pone en Jellyfin las fotos, fondos y logos que falten o que Apple Music haya cambiado. Lo demás no se toca.",
                                 s.appleSync,
                                 { v -> update { it.copy(appleSync = v) } },
+                            )
+                            // «Separar colaboraciones» (Rubén, 15-oct): one artist per name, in Jellyfin.
+                            val split by container.collaborations.state.collectAsStateWithLifecycle()
+                            Divider()
+                            val c = split
+                            SettingClick(
+                                "Separar colaboraciones",
+                                if (c is com.rubengb.kalena.data.library.CollaborationSplitter.State.Running && c.total > 0 && !c.waiting) "${c.done}/${c.total}" else null,
+                                onClick = {
+                                    if (c !is com.rubengb.kalena.data.library.CollaborationSplitter.State.Running) {
+                                        container.collaborations.read()
+                                        dialog = Dialog.COLLABORATIONS
+                                    }
+                                },
+                                subtitle = when (c) {
+                                    is com.rubengb.kalena.data.library.CollaborationSplitter.State.Running -> when {
+                                        c.total == 0 -> "Buscando las canciones afectadas…"
+                                        c.waiting -> "Jellyfin está terminando de separar los artistas. No hace falta quedarse en esta pantalla."
+                                        else -> "Pidiendo a Jellyfin que vuelva a leer las canciones… No hace falta quedarse en esta pantalla."
+                                    }
+                                    is com.rubengb.kalena.data.library.CollaborationSplitter.State.Done -> c.error
+                                        ?: "Hecho: ${pluralEs(c.artists, "artista separado", "artistas separados")} en ${pluralEs(c.songs, "canción", "canciones")}. La música nueva se separa sola."
+                                    is com.rubengb.kalena.data.library.CollaborationSplitter.State.Failed -> c.error
+                                    else -> "Las canciones con varios artistas juntos («KAROL G, Judeline, rusowsky») pasan a tener un artista por nombre, cada uno con su página, en Jellyfin. Solo administradores."
+                                },
                             )
                         }
                     }

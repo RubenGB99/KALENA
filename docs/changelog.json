@@ -15,6 +15,10 @@
         {
           "type": "cambio",
           "text": "«Estilo del reproductor»: «Modo soso» se llama ahora «Kalena Galaxy»"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Apariencia → Artistas y álbumes → «Separar colaboraciones» (solo administradores): las canciones con varios artistas juntos («KAROL G, Judeline, rusowsky») hacían un único artista con los tres nombres. Kalena busca esos nombres, te deja marcar los que son un solo artista aunque lleven coma (como «Tyler, The Creator») y lo arregla en el propio Jellyfin: activa la separación de artistas de la biblioteca de música, vuelve a leer las canciones afectadas y cada artista pasa a tener su página, en Jellyfin y en todas tus apps. La música que añadas después se separa sola"
         }
       ]
     },

@@ -6,7 +6,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.31.7 — Portadas: nunca la nota musical si hay portada, y nueva imagen sin portada; «Kalena Galaxy»
+### 2.31.7 — Separar colaboraciones; portadas que no se quedan en la nota; «Kalena Galaxy»
 - A veces, en el reproductor, salía la nota musical en vez de la portada. Kalena intenta primero la
   copia guardada en el dispositivo o la «Miniatura» del álbum; si esa fallaba, se quedaba en la
   nota. Ahora prueba la siguiente (la portada del álbum en Jellyfin) y, si es la conexión, lo
@@ -15,6 +15,14 @@ versión y lo que cambia, sin detalles técnicos.
   musical sobre el degradado de colores, un fondo gris grafito con el logo de Kalena en blanco suave.
 - «Modo soso» se llama ahora «Kalena Galaxy» (en Ajustes → Apariencia → Tema y estilo → «Estilo
   del reproductor», junto a «Kalena inmersivo»).
+- «Separar colaboraciones» (lo pidió Rubén): en Ajustes → Apariencia → Artistas y álbumes, solo para
+  administradores. Las canciones con varios artistas escritos juntos («KAROL G, Judeline,
+  rusowsky») hacían en Jellyfin un único artista con los tres nombres y una sola página. Kalena
+  enseña la lista de esos nombres, con lo que saldrá de cada uno, y deja marcar los que son un solo
+  artista aunque lleven coma (como «Tyler, The Creator»). Al confirmar, lo cambia en el propio
+  Jellyfin (separación de artistas de la biblioteca de música), Jellyfin vuelve a leer solo las
+  canciones afectadas y cada artista tiene su página, también en la web de Jellyfin y en las demás
+  apps. La música que se añada después se separa sola.
 
 ### 2.31.6 — Reiniciar todas las reproducciones (lo pedido por Rubén)
 - En Ajustes → Caché y descargas hay un botón «Reiniciar todas las reproducciones». Pide
