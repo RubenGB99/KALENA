@@ -301,14 +301,14 @@ data class Lyrics(
             return words(a) == words(b)
         }
 
-        /** How much a version is wanted: Apple Music's with times above all, then by level. */
+        /**
+         * How much a version is wanted: by level first, so by syllables above all (Rubén, 16-oct:
+         * before, Apple Music's above all); Apple Music's only wins at the same level.
+         */
         fun preference(l: Lyrics?): Int = when {
             l == null -> -1
-            l.appleTimed -> APPLE_FIRST + l.level
-            else -> l.level
+            else -> l.level * 2 + if (l.appleTimed) 1 else 0
         }
-
-        private const val APPLE_FIRST = 10
 
         private fun Lyrics.wordSet(): Set<String> = lines.flatMap { line ->
             java.text.Normalizer.normalize(line.text.lowercase(), java.text.Normalizer.Form.NFD)

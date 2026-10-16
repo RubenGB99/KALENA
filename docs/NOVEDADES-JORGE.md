@@ -9,6 +9,9 @@ versión y lo que cambia, sin detalles técnicos.
 ### 2.32.3 — Brillo también en las letras palabra por palabra (lo avisó Rubén)
 - Las palabras sostenidas solo brillaban y crecían en las letras por sílabas. Ahora también en las
   sincronizadas palabra por palabra (por ejemplo «easy» en «Easy On Me»).
+- Cambio (lo pidió Rubén): al buscar letras en internet, primero las que van por sílabas, vengan de
+  donde vengan. Antes mandaba siempre Apple Music aunque solo fuera palabra por palabra; ahora
+  Apple Music solo gana a otra igual de sincronizada.
 
 ### 2.32.2 — Traducción de líneas mezcladas (lo avisó Rubén)
 - Las líneas que empiezan en español y siguen en otro idioma («Oye, don't go yet») se quedaban sin

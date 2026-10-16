@@ -206,13 +206,19 @@ class OnlineLyricsTest {
     }
 
     @Test
-    fun applesVersionIsAlwaysPreferred() {
+    fun syllablesFirstThenApple() {
         val apple = LrcParser.parse("[00:01.00]It's the midnight sun-kissed skin", "Apple Music · LyricsPlus")!!
         val kugou = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>midnight", "KuGou")!!
+        val appleWords = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>midnight", "Apple Music · LyricsPlus")!!
+        val syllables = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>mid<00:02.40>night", "AMLL TTML DB")!!
         assertTrue(apple.appleTimed)
         assertFalse(kugou.appleTimed)
-        // Apple's by line wins over another source's word by word.
-        assertTrue(Lyrics.preference(apple) > Lyrics.preference(kugou))
+        assertTrue(syllables.syllables)
+        // By syllables wins over Apple's word by word (Rubén, 16-oct).
+        assertTrue(Lyrics.preference(syllables) > Lyrics.preference(appleWords))
+        // At the same level, Apple's wins; a better level from another source beats Apple's.
+        assertTrue(Lyrics.preference(appleWords) > Lyrics.preference(kugou))
+        assertTrue(Lyrics.preference(kugou) > Lyrics.preference(apple))
         // Apple's without times does not beat a timed version.
         val appleText = LrcParser.plain("It's the midnight sun-kissed skin", "Apple Music · LyricsPlus")!!
         assertTrue(Lyrics.preference(kugou) > Lyrics.preference(appleText))

@@ -145,9 +145,9 @@ class LyricsRepository(
         val entry = onlineFor(song) ?: return null
         val found = entry.lyrics?.cleaned() ?: return null
         if (found.edited) return found
-        // Always Apple Music's (Rubén, 13-oct): it replaces another version of the same song even
-        // when that one is as good or better timed; otherwise only a better level replaces.
-        val apple = found.appleTimed && current?.fromApple != true && current?.let { !Lyrics.sameText(it, found) } != false
+        // By syllables first (Rubén, 16-oct): a better level replaces; Apple Music's replaces
+        // another version of the same song only when it is as well timed.
+        val apple = found.appleTimed && found.level >= base && current?.fromApple != true && current?.let { !Lyrics.sameText(it, found) } != false
         if (found.level <= base && !apple) return null
         if (current != null && !Lyrics.sameSong(current, found)) return null
         memory.put(song.id, Entry(LyricsResult.Found(found), System.currentTimeMillis()))

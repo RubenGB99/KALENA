@@ -73,12 +73,12 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             }
             if (id != null) {
                 consider(attempt { appleViaPaxSenix(id, song) })
-                if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.SYLLABLE_LEVEL) consider(attempt { amllTtmlDb(id) })
+                if ((best?.level ?: -1) < Lyrics.SYLLABLE_LEVEL) consider(attempt { amllTtmlDb(id) })
             }
         }
-        // Apple Music's with times is never replaced (Rubén: always Apple's).
-        if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.WORD_LEVEL) consider(attempt { kugou(song) })
-        if (best?.appleTimed != true && (best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
+        // By syllables first, wherever they come from (Rubén, 16-oct); Apple's only at the same level.
+        if ((best?.level ?: -1) < Lyrics.SYLLABLE_LEVEL) consider(attempt { kugou(song) })
+        if ((best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
         return best?.let { OnlineResult.Found(it.cleaned()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
     }
 
