@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.32.3",
+      "date": "2026-10-16",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Las palabras sostenidas solo brillaban y crecían en las letras por sílabas; en las sincronizadas palabra por palabra («easy» de «Easy On Me») no. Ahora brillan en las dos"
+        }
+      ]
+    },
+    {
       "version": "2.32.2",
       "date": "2026-10-16",
       "changes": [

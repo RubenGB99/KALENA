@@ -344,7 +344,7 @@ private fun SyncedLyrics(
                         karaokeWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.karaokeWords(index) } else null,
                         backgroundWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.backgroundWords(index) } else null,
                         wordSync = lyrics.sync == LyricsSync.WORD,
-                        glow = lyrics.syllables,
+                        glow = lyrics.sync == LyricsSync.WORD,
                         positionProvider = { position },
                         fontSize = baseSize,
                         reduceMotion = reduceMotion,
@@ -672,7 +672,7 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
                 words = words,
                 positionMs = { position },
                 motion = !Sonora.visual.reduceMotion,
-                glow = shown.syllables,
+                glow = shown.sync == LyricsSync.WORD,
             )
         } else {
             Text(

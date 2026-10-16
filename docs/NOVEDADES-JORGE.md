@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.32.3 — Brillo también en las letras palabra por palabra (lo avisó Rubén)
+- Las palabras sostenidas solo brillaban y crecían en las letras por sílabas. Ahora también en las
+  sincronizadas palabra por palabra (por ejemplo «easy» en «Easy On Me»).
+
 ### 2.32.2 — Traducción de líneas mezcladas (lo avisó Rubén)
 - Las líneas que empiezan en español y siguen en otro idioma («Oye, don't go yet») se quedaban sin
   traducir. Ahora se traducen enteras. Las canciones ya traducidas se vuelven a pedir.
