@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.32.0",
+      "date": "2026-10-16",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Traducir letras: con la letra a pantalla completa, el botón del corazón pasa a ser «Traducir». Al pulsarlo, bajo cada línea sale su traducción al español de España, más pequeña y en otro color, que se ilumina a la vez que la línea. Traduce Gemini, la IA de Google, gratis con tu clave (Ajustes → Letras → «Clave de Gemini», se saca en aistudio.google.com sin tarjeta; las traducciones gratis se renuevan cada día): toda la letra de una vez, respetando el sentido de cada línea y tuteando. Cada canción se traduce una sola vez: se guarda en el dispositivo y en tu cuenta de Jellyfin. Las letras que ya están en español no se traducen"
+        }
+      ]
+    },
+    {
       "version": "2.31.10",
       "date": "2026-10-16",
       "changes": [

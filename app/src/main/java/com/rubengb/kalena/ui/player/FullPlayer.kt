@@ -112,6 +112,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Translate
 import com.rubengb.kalena.data.settings.ArtworkMotion
 import com.rubengb.kalena.data.settings.ArtworkShape
 import com.rubengb.kalena.data.settings.LyricsPosition
@@ -907,25 +908,23 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
         }
         // Over the lyrics (as in Apple Music): favourite and the player's options, in round buttons.
         if (onMore != null) {
-            val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
-            val toggleFavorite = rememberFavoriteToggler()
-            val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton && Sonora.visual.favorites
-            if (showFavorite) {
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
-                        .clickable(role = Role.Button, onClickLabel = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos") { toggleFavorite(song.id, isFavorite) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    FavoriteIcon(
-                        isFavorite = isFavorite,
-                        contentDescription = if (isFavorite) "En favoritos" else "No está en favoritos",
-                        tint = Color.White,
-                        activeTint = Sonora.colors.accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
+            // «Traducir letras» in the place of the heart (Rubén, 16-oct): the Spanish under each line.
+            val translator = LocalAppContainer.current.translator
+            val translating by translator.enabled.collectAsStateWithLifecycle()
+            Box(
+                Modifier.size(36.dp).clip(CircleShape)
+                    .background(if (translating) Color.White else Color.White.copy(alpha = 0.18f))
+                    .clickable(role = Role.Button, onClickLabel = if (translating) "Quitar la traducción" else "Traducir la letra") { translator.toggle() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Translate,
+                    contentDescription = if (translating) "Traducción activada" else "Traducir",
+                    tint = if (translating) Color.Black else Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
             }
+            Spacer(Modifier.width(10.dp))
             Box(
                 Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
                     .clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore),

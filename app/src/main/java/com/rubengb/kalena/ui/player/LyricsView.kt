@@ -80,6 +80,24 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
         container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics)?.let { result = LyricsResult.Found(it) }
     }
     val settings by container.settings.settings.collectAsStateWithLifecycle()
+    // «Traducir letras» (Rubén, 16-oct): Spanish under each line, with the button over the lyrics.
+    val translate by container.translator.enabled.collectAsStateWithLifecycle()
+    val shown = (result as? LyricsResult.Found)?.lyrics
+    val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
+    val translation by androidx.compose.runtime.produceState<List<String?>?>(null, song.id, shown, translate) {
+        value = null
+        if (!translate || shown == null) return@produceState
+        value = when (val t = container.translator.translate(song.id, shown)) {
+            is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Done -> {
+                if (t.translation.alreadySpanish) messenger.show("La letra ya está en español")
+                t.translation.lines.takeUnless { t.translation.alreadySpanish }
+            }
+            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.NoKey -> { messenger.show("Para traducir, pon tu clave de Gemini en Ajustes → Letras"); null }
+            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.KeyRefused -> { messenger.show("Google no acepta la clave de Gemini: revísala en Ajustes → Letras"); null }
+            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.DayUsedUp -> { messenger.show("Se han acabado las traducciones gratis de hoy. Mañana se renuevan"); null }
+            is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Failed -> { messenger.show(t.message); null }
+        }
+    }
 
     when (val r = result) {
         null -> LyricsSkeleton(modifier.padding(horizontal = 8.dp))
@@ -108,6 +126,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             onSeek = { container.player.seekTo(it) },
             modifier = modifier,
             contentPadding = contentPadding,
+            translation = translation,
         )
     }
 }
@@ -171,6 +190,8 @@ private fun SyncedLyrics(
     onSeek: (Long) -> Unit,
     modifier: Modifier,
     contentPadding: PaddingValues,
+    /** «Traducir letras»: the Spanish of each line (by index), or null. */
+    translation: List<String?>? = null,
 ) {
     val listState = rememberLazyListState()
     // Frame-accurate position only while this panel is visible.
@@ -297,12 +318,14 @@ private fun SyncedLyrics(
                 val index = (entry as LyricEntry.Line).index
                 val line = lyrics.lines[index]
                 if (lyrics.sync == LyricsSync.NONE) {
-                    Text(
-                        line.text,
-                        style = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleLarge.copy(fontSize = (25 * textScale).sp, lineHeight = (33 * textScale).sp)),
-                        color = Color.White.copy(alpha = 0.9f),
-                        modifier = Modifier.padding(vertical = 2.dp),
-                    )
+                    Column(Modifier.padding(vertical = 2.dp)) {
+                        Text(
+                            line.text,
+                            style = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleLarge.copy(fontSize = (25 * textScale).sp, lineHeight = (33 * textScale).sp)),
+                            color = Color.White.copy(alpha = 0.9f),
+                        )
+                        translation?.getOrNull(index)?.let { TranslatedLine(it, (25 * textScale).sp, 1f) }
+                    }
                 } else {
                     // With highlighting off every line looks the same (the view still follows the song).
                     val inPause = activeGap != null
@@ -327,6 +350,7 @@ private fun SyncedLyrics(
                         reduceMotion = reduceMotion,
                         onClick = { line.startMs?.let(onSeek) },
                         uniform = !highlight,
+                        translation = translation?.getOrNull(index),
                     )
                 }
               }
@@ -420,6 +444,7 @@ private fun SyncedLine(
     reduceMotion: Boolean,
     onClick: () -> Unit,
     uniform: Boolean = false,
+    translation: String? = null,
 ) {
     val targetAlpha = when {
         uniform -> 0.85f
@@ -467,6 +492,8 @@ private fun SyncedLine(
                 modifier = grow,
             )
         }
+        // «Traducir letras»: the Spanish under the line, in Kalena's colour; it lights up with it.
+        if (translation != null) TranslatedLine(translation, fontSize, targetAlpha, reduceMotion)
         // Background vocals (2.17.0): smaller, under the line, while it is sung (as Apple Music).
         val back = line.background
         if (back != null && back.text.isNotBlank()) {
@@ -505,6 +532,30 @@ private fun SyncedLine(
     }
     Spacer(Modifier.height(2.dp))
 }
+
+/**
+ * A line's translation (Rubén, 16-oct): smaller than the line, under it, in Kalena's colour so it
+ * is not taken for the original; as lit as its line ([lineAlpha]) and lit with it.
+ */
+@Composable
+private fun TranslatedLine(text: String, lineSize: androidx.compose.ui.unit.TextUnit, lineAlpha: Float, reduceMotion: Boolean = false) {
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        (lineAlpha * 1.15f).coerceAtMost(1f), tween(if (reduceMotion) 0 else 350), label = "translationAlpha",
+    )
+    val tint = androidx.compose.ui.graphics.lerp(Sonora.colors.accent, Color.White, 0.35f)
+    Text(
+        text,
+        style = com.rubengb.kalena.ui.theme.lyricsStyle(
+            MaterialTheme.typography.titleMedium.copy(fontSize = lineSize * TRANSLATION_SIZE, lineHeight = lineSize * TRANSLATION_SIZE * 1.3f, fontWeight = FontWeight.SemiBold),
+            secondary = true,
+        ),
+        color = tint.copy(alpha = alpha),
+        modifier = Modifier.padding(top = 6.dp),
+    )
+}
+
+/** A translation's size against its line's. */
+private const val TRANSLATION_SIZE = 0.6f
 
 /** Words already sung are bright, the current word fills progressively, the rest are dimmed. */
 private fun wordHighlighted(line: LyricLine, position: Long): AnnotatedString = buildAnnotatedString {

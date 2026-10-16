@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.32.0 — Traducir letras (lo pidió Rubén)
+- Con la letra a pantalla completa, el botón del corazón pasa a ser «Traducir». Al pulsarlo, bajo
+  cada línea sale su traducción al español de España, más pequeña y en el color de Kalena, y se
+  ilumina a la vez que la línea original. Se vuelve a pulsar para quitarla.
+- Traduce Gemini, la IA de Google, gratis con la clave de cada uno (Ajustes → Letras → «Clave de
+  Gemini»; se saca en aistudio.google.com sin tarjeta y las traducciones gratis se renuevan cada
+  día; se guarda cifrada solo en el móvil). Envía la letra entera de una vez y le pide una
+  traducción natural, línea por línea, tuteando. Cada canción se traduce una sola vez y se guarda
+  en el móvil y en la cuenta de Jellyfin. Si la letra ya está en español, lo avisa y no traduce.
+
 ### 2.31.10 — Brillo en las letras por sílabas propias (lo avisó Rubén)
 - Las letras por sílabas que están en Jellyfin o que se meten desde un archivo no hacían brillar las
   palabras sostenidas (solo las encontradas en internet). Ahora brillan y crecen igual.

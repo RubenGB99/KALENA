@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS }
+private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -320,6 +320,21 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 },
             )
         }
+        Dialog.GEMINI_KEY -> {
+            val configured by container.geminiKey.configured.collectAsStateWithLifecycle(false)
+            GeminiKeyDialog(
+                configured,
+                onSave = { k ->
+                    dialog = Dialog.NONE
+                    scope.launch { container.geminiKey.save(k); messenger.show("Clave de Gemini guardada") }
+                },
+                onRemove = {
+                    dialog = Dialog.NONE
+                    scope.launch { container.geminiKey.clear(); messenger.show("Clave de Gemini quitada") }
+                },
+                onDismiss = { dialog = Dialog.NONE },
+            )
+        }
         Dialog.NONE -> Unit
     }
 
@@ -481,6 +496,24 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 }
 
                 SettingsCategory.LYRICS -> {
+                    // «Traducir letras» (Rubén, 16-oct): the key for the button over the lyrics.
+                    SettingsGroup("Traducción") {
+                        val configured by container.geminiKey.configured.collectAsStateWithLifecycle(false)
+                        val refused by container.geminiKey.invalid.collectAsStateWithLifecycle(false)
+                        val usedUp by container.geminiKey.exhaustedDay.collectAsStateWithLifecycle(null)
+                        val today = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) }
+                        SettingClick(
+                            "Clave de Gemini",
+                            when {
+                                !configured -> "Sin clave"
+                                refused -> "Google no acepta la clave"
+                                usedUp == today -> "Traducciones gratis de hoy agotadas (mañana se renuevan)"
+                                else -> "Guardada"
+                            },
+                            onClick = { dialog = Dialog.GEMINI_KEY },
+                            subtitle = "Con la letra a pantalla completa, el botón de traducir pone el español bajo cada línea. Traduce Gemini, la IA de Google, gratis con tu clave: se envía solo la letra. Cada canción se traduce una vez y se guarda en tu cuenta de Jellyfin.",
+                        )
+                    }
                     SettingsGroup("Fuente") {
                         SettingSwitch(
                             "Buscar letras mejores en internet",
