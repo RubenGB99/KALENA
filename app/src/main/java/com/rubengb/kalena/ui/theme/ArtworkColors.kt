@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
 import coil.imageLoader
 import coil.request.ImageRequest
@@ -81,14 +82,7 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
     var target by remember(key) { mutableStateOf(key?.let { paletteCache.get(it) } ?: fallback) }
     LaunchedEffect(key) {
         if (key == null || data == null || paletteCache.get(key) != null) return@LaunchedEffect
-        val request = ImageRequest.Builder(context)
-            .data(data)
-            .size(96)
-            .allowHardware(false)
-            .build()
-        val result = context.imageLoader.execute(request)
-        val bitmap = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return@LaunchedEffect
-        val colors = withContext(Dispatchers.Default) { extract(bitmap) }
+        val colors = loadColors(context, context.imageLoader, data) ?: return@LaunchedEffect
         paletteCache.put(key, colors)
         target = colors
     }
@@ -101,6 +95,26 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
     val glow1 by animateColorAsState(target.glows[1], tween(GLOW_FADE_MS), label = "glow1")
     val glow2 by animateColorAsState(target.glows[2], tween(GLOW_FADE_MS), label = "glow2")
     return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2))
+}
+
+/**
+ * The colours of [data] (a small copy of it), or null if it cannot be read. An animated cover too
+ * (Rubén, 16-oct: its page and Sonando got Kalena's own purple and grey, as the animation came
+ * back as a moving picture the colours were never read from): read as a still picture, its first
+ * frame; and whatever kind of picture comes back, its pixels are read.
+ */
+internal suspend fun loadColors(context: android.content.Context, loader: coil.ImageLoader, data: Any): ArtworkColors? {
+    val request = ImageRequest.Builder(context)
+        .data(data)
+        .size(96)
+        .allowHardware(false)
+        .decoderFactory(coil.decode.BitmapFactoryDecoder.Factory())
+        .build()
+    val drawable = (loader.execute(request) as? SuccessResult)?.drawable ?: return null
+    val bitmap = (drawable as? BitmapDrawable)?.bitmap
+        ?: runCatching { drawable.toBitmap(96, 96, Bitmap.Config.ARGB_8888) }.getOrNull()
+        ?: return null
+    return withContext(Dispatchers.Default) { extract(bitmap) }
 }
 
 private fun extract(bitmap: Bitmap): ArtworkColors {
