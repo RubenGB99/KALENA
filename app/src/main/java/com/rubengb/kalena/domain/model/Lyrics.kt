@@ -398,6 +398,14 @@ data class Lyrics(
          * i.e. at least one line has two or more cues. A single cue per line spans the whole
          * line and is equivalent to line sync.
          */
+        /** Some word of [line] is timed in more than one piece (syllables), nothing between them. */
+        fun splitsWords(line: LyricLine): Boolean =
+            line.cues.sortedBy { it.startChar }.zipWithNext().any { (a, b) ->
+                b.startChar >= a.endChar && a.endChar > a.startChar && b.startChar < line.text.length &&
+                    line.text.substring(a.endChar, b.startChar).none { it.isWhitespace() } &&
+                    !line.text[a.endChar - 1].isWhitespace() && !line.text[b.startChar].isWhitespace()
+            }
+
         fun fromJellyfin(dto: LyricDto): Lyrics? {
             if (dto.lyrics.isEmpty()) return null
             val lines = dto.lyrics.map { line ->
@@ -420,6 +428,8 @@ data class Lyrics(
                 if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList()) } else lines,
                 sync,
                 "Jellyfin",
+                // By syllables: held notes glow (Rubén, 16-oct: syllable lyrics kept in Jellyfin did not).
+                syllables = sync == LyricsSync.WORD && lines.any { splitsWords(it) },
                 edited = edited,
             ).cleaned()
         }
