@@ -85,6 +85,9 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
             .data(data)
             .size(96)
             .allowHardware(false)
+            // An animated cover too (Rubén, 16-oct: its page and Sonando got Kalena's purple and
+            // grey): read as a still picture, its first frame, never as an animation.
+            .decoderFactory(coil.decode.BitmapFactoryDecoder.Factory())
             .build()
         val result = context.imageLoader.execute(request)
         val bitmap = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return@LaunchedEffect

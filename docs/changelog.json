@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.32.4",
+      "date": "2026-10-16",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Con una portada animada, la página del álbum salía morada y Sonando gris: Kalena no sacaba los colores de una imagen que se mueve y ponía los suyos. Ahora los toma del primer fotograma de la portada"
+        }
+      ]
+    },
+    {
       "version": "2.32.3",
       "date": "2026-10-16",
       "changes": [
