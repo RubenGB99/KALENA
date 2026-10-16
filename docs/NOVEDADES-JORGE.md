@@ -9,9 +9,6 @@ versión y lo que cambia, sin detalles técnicos.
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de
   Kalena por defecto). Ahora los colores salen del primer fotograma de la portada.
-- Cambio (lo pidió Rubén): en Sonando, debajo de la portada alargada sigue el fondo de la portada
-  (lo que la rodea por arriba y por los lados), no la cara o el pelo que llegan a su borde de abajo.
-  Si la portada no tiene un fondo claro, sigue como antes.
 
 ### 2.32.3 — Brillo también en las letras palabra por palabra (lo avisó Rubén)
 - Las palabras sostenidas solo brillaban y crecían en las letras por sílabas. Ahora también en las
