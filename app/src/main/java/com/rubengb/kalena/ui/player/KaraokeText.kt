@@ -38,7 +38,7 @@ import kotlin.math.min
  *    leads the voice a little;
  *  - the words still to be sung sit slightly lower and each one rises into place, as a block,
  *    when the voice reaches it;
- *  - a held word (only with [glow]: lyrics timed by syllables, whose long notes are real) slowly
+ *  - a held word (only with [glow]: lyrics with their own times per word or syllable) slowly
  *    grows upwards from its baseline and its lit letters take a soft white halo, both more the
  *    longer the note; they stay while the note lasts and settle slowly after it ends.
  * [sungChars] and [positionMs] are read in the draw phase only, so everything animates every
@@ -57,7 +57,7 @@ fun KaraokeText(
     words: List<KaraokeWord> = emptyList(),
     positionMs: () -> Long = { 0L },
     motion: Boolean = true,
-    /** Held notes grow and glow: only for lyrics timed by syllables, whose long notes are real. */
+    /** Held notes grow and glow: lyrics timed by words or syllables (Rubén, 16-oct: «easy» did not). */
     glow: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
