@@ -126,7 +126,8 @@ class LyricsTranslator(
             appendLine("- Una traducción natural que respete el sentido, el tono y las expresiones de cada línea, no palabra por palabra.")
             appendLine("- Tutea, como hablan las canciones. Deja igual los nombres propios y las palabras que no se traducen (oh, yeah…).")
             appendLine("- Devuelve exactamente ${lines.size} líneas, en el mismo orden: la línea n traducida en la posición n, sin juntar ni partir líneas.")
-            appendLine("- Si la letra ya está en español, devuelve las líneas tal cual.")
+            appendLine("- Una línea que mezcla español con otro idioma (\"Oye, don't go yet\") se traduce entera: \"Oye, no te vayas aún\". Solo se deja tal cual una línea que ya está toda en español.")
+            appendLine("- Si toda la letra ya está en español, devuelve las líneas tal cual.")
             appendLine("Responde solo con JSON: {\"language\": código ISO 639-1 del idioma original, \"lines\": [las ${lines.size} líneas traducidas]}.")
             appendLine()
             lines.forEachIndexed { i, l -> appendLine("${i + 1}. $l") }
@@ -174,6 +175,9 @@ class LyricsTranslator(
         /** The models tried, newest first (Google keeps these names pointing at its latest Flash). */
         val MODELS = listOf("gemini-flash-latest", "gemini-flash-lite-latest")
 
+        /** Changes with the prompt, so translations kept from an older one are asked again. */
+        const val CACHE_VERSION = "v2\n"
+
         /** The lines with words to translate (not empty ones nor «♪»), with their index. */
         fun sungLines(texts: List<String>) = texts.withIndex().filter { (_, t) -> t.isNotBlank() && t.any { it.isLetter() } }
 
@@ -192,7 +196,7 @@ class LyricsTranslator(
     // ------------------------------------------------------------------ Kept translations
 
     private fun cacheKey(songId: String, texts: List<String>): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(texts.joinToString("\n").toByteArray())
+        val digest = MessageDigest.getInstance("SHA-256").digest((CACHE_VERSION + texts.joinToString("\n")).toByteArray())
         return songId.replace("-", "") + "-" + digest.take(6).joinToString("") { "%02x".format(it) }
     }
 

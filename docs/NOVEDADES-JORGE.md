@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.32.2 — Traducción de líneas mezcladas (lo avisó Rubén)
+- Las líneas que empiezan en español y siguen en otro idioma («Oye, don't go yet») se quedaban sin
+  traducir. Ahora se traducen enteras. Las canciones ya traducidas se vuelven a pedir.
+
 ### 2.32.1 — Brillo en las letras por sílabas de Jellyfin (lo avisó Rubén)
 - Las letras por sílabas guardadas en Jellyfin seguían sin brillar en las palabras sostenidas: la
   2.31.10 solo lo arregló para las letras leídas desde archivo. Ahora brillan también.
