@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.32.1 — Brillo en las letras por sílabas de Jellyfin (lo avisó Rubén)
+- Las letras por sílabas guardadas en Jellyfin seguían sin brillar en las palabras sostenidas: la
+  2.31.10 solo lo arregló para las letras leídas desde archivo. Ahora brillan también.
+
 ### 2.32.0 — Traducir letras (lo pidió Rubén)
 - Con la letra a pantalla completa, el botón del corazón pasa a ser «Traducir». Al pulsarlo, bajo
   cada línea sale su traducción al español de España, más pequeña y en el color de Kalena, y se

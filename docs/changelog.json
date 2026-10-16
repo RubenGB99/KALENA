@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.32.1",
+      "date": "2026-10-16",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Las letras por sílabas guardadas en Jellyfin seguían sin hacer brillar las palabras sostenidas: el arreglo de la 2.31.10 solo cubría las letras leídas desde archivo, no las que Kalena pide a Jellyfin. Ahora brillan también"
+        }
+      ]
+    },
+    {
       "version": "2.32.0",
       "date": "2026-10-16",
       "changes": [
