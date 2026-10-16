@@ -7,6 +7,10 @@
         {
           "type": "arreglo",
           "text": "Con una portada animada, la página del álbum salía morada y Sonando gris: Kalena no sacaba los colores de una imagen que se mueve y ponía los suyos. Ahora los toma del primer fotograma de la portada"
+        },
+        {
+          "type": "cambio",
+          "text": "En Sonando, debajo de la portada alargada sigue el fondo de la portada (por ejemplo, el azul verdoso de «30») en lugar de los colores de lo que toque su borde de abajo, como la cara o el pelo. Si la portada no tiene un fondo claro, sigue continuando su borde como antes"
         }
       ]
     },

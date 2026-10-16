@@ -119,23 +119,73 @@ private fun backdropOf(bitmap: Bitmap): CoverBackdrop {
     val band = (bitmap.height * EDGE_BAND).toInt().coerceAtLeast(1)
     val edgePixels = IntArray(bitmap.width * band)
     bitmap.getPixels(edgePixels, 0, bitmap.width, 0, bitmap.height - band, bitmap.width, band)
-    val strip = edgeStrip(edgePixels, bitmap.width, band)
+    val all = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(all, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    val background = backgroundColor(all, bitmap.width, bitmap.height)
+    val strip = edgeStrip(edgePixels, bitmap.width, band, background)
     return CoverBackdrop(
         ambient.asImageBitmap(),
         ambientDim(ambientPixels, AMBIENT_WIDTH, ambientH),
         bitmap.height.toFloat() / bitmap.width,
-        Color(edgeColor(edgePixels)),
+        Color(background ?: edgeColor(edgePixels)),
         Bitmap.createBitmap(strip, STRIP_COLUMNS, STRIP_ROWS, Bitmap.Config.ARGB_8888).asImageBitmap(),
     )
 }
 
 /**
+ * The colour of the cover's background ([pixels], [w] × [h]), darkened only if white text would
+ * not read on it, or null when it has none of its own. Rubén (16-oct, «30»): under a vertical cover
+ * the background goes on, not the face or the hair that reach its bottom edge. The background is
+ * what surrounds the picture: the colour most found along its top, left and right sides (the
+ * bottom is where the subject usually is), if it is at least [BACKGROUND_SHARE] of them.
+ */
+internal fun backgroundColor(pixels: IntArray, w: Int, h: Int): Int? {
+    if (w <= 0 || h <= 0) return null
+    val bandX = (w * FRAME_BAND).toInt().coerceAtLeast(1)
+    val bandY = (h * FRAME_BAND).toInt().coerceAtLeast(1)
+    val counts = IntArray(4096)
+    val sums = Array(4096) { LongArray(3) }
+    var total = 0
+    for (y in 0 until h) for (x in 0 until w) {
+        if (y >= bandY && x >= bandX && x < w - bandX) continue
+        val p = pixels[y * w + x]
+        val r = (p shr 16) and 0xFF; val g = (p shr 8) and 0xFF; val b = p and 0xFF
+        val bin = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+        counts[bin]++
+        sums[bin][0] += r.toLong(); sums[bin][1] += g.toLong(); sums[bin][2] += b.toLong()
+        total++
+    }
+    if (total == 0) return null
+    // Each colour with the ones right next to it (a blurred background shades a little).
+    fun near(bin: Int, block: (Int) -> Unit) {
+        val r = bin shr 8; val g = (bin shr 4) and 0xF; val b = bin and 0xF
+        for (dr in -1..1) for (dg in -1..1) for (db in -1..1) {
+            val nr = r + dr; val ng = g + dg; val nb = b + db
+            if (nr in 0..15 && ng in 0..15 && nb in 0..15) block((nr shl 8) or (ng shl 4) or nb)
+        }
+    }
+    var best = -1
+    var bestCount = 0
+    for (bin in 0 until 4096) {
+        if (counts[bin] == 0) continue
+        var n = 0
+        near(bin) { n += counts[it] }
+        if (n > bestCount) { bestCount = n; best = bin }
+    }
+    if (best < 0 || bestCount < total * BACKGROUND_SHARE) return null
+    var r = 0L; var g = 0L; var b = 0L
+    near(best) { r += sums[it][0]; g += sums[it][1]; b += sums[it][2] }
+    return readableOn(Color(r / bestCount / 255f, g / bestCount / 255f, b / bestCount / 255f)).toArgb()
+}
+
+/**
  * What goes under a vertical cover ([pixels]: its bottom edge, [w] × [h]): [STRIP_COLUMNS] parts
  * across, each the average of its part of the edge, blurred into its neighbours, darkened only if
- * white text would not read on it; down its [STRIP_ROWS] rows each part blends, gently, into the
- * edge's single colour ([edgeColor]), which is its last row.
+ * white text would not read on it; down its [STRIP_ROWS] rows each part blends, gently, into one
+ * colour, which is its last row: the cover's [background] if it has one (and then the parts of
+ * the edge that are not background, a face or hair, give way to it), else the edge's ([edgeColor]).
  */
-internal fun edgeStrip(pixels: IntArray, w: Int, h: Int): IntArray {
+internal fun edgeStrip(pixels: IntArray, w: Int, h: Int, background: Int? = null): IntArray {
     val out = IntArray(STRIP_COLUMNS * STRIP_ROWS)
     if (w <= 0 || h <= 0) return out.also { it.fill(0xFF000000.toInt()) }
     val columns = IntArray(STRIP_COLUMNS) { c ->
@@ -149,8 +199,15 @@ internal fun edgeStrip(pixels: IntArray, w: Int, h: Int): IntArray {
         (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
     }
     repeat(STRIP_BLUR_PASSES) { boxBlur(columns, STRIP_COLUMNS, 1, 1) }
-    val readable = IntArray(STRIP_COLUMNS) { readableOn(Color(columns[it])).toArgb() }
-    val flat = Color(edgeColor(pixels))
+    val flat = Color(background ?: edgeColor(pixels))
+    val readable = IntArray(STRIP_COLUMNS) {
+        val own = readableOn(Color(columns[it]))
+        if (background == null) return@IntArray own.toArgb()
+        // How unlike the background this part is: the more, the more it gives way to it.
+        val gap = maxOf(kotlin.math.abs(own.red - flat.red), kotlin.math.abs(own.green - flat.green), kotlin.math.abs(own.blue - flat.blue))
+        val t = ((gap - NOT_BACKGROUND_FROM) / (NOT_BACKGROUND_FULL - NOT_BACKGROUND_FROM)).coerceIn(0f, 1f)
+        androidx.compose.ui.graphics.lerp(own, flat, t * t * (3f - 2f * t)).toArgb()
+    }
     for (row in 0 until STRIP_ROWS) {
         val t = row.toFloat() / (STRIP_ROWS - 1)
         val k = t * t * (3f - 2f * t)
@@ -226,6 +283,13 @@ internal fun boxBlur(pixels: IntArray, w: Int, h: Int, radius: Int) {
     }
 }
 
+/** The cover's sides where its background is looked for ([backgroundColor]): this share of its width / height. */
+private const val FRAME_BAND = 0.1f
+/** The background's colour must be at least this share of those sides. */
+private const val BACKGROUND_SHARE = 0.3f
+/** Under a vertical cover, a part of its edge this unlike the background starts giving way to it, fully from this. */
+private const val NOT_BACKGROUND_FROM = 0.1f
+private const val NOT_BACKGROUND_FULL = 0.3f
 /** The cover's bottom edge, for [CoverBackdrop.edge]: this share of its height. */
 private const val EDGE_BAND = 0.08f
 /** Under a vertical cover: its bottom edge in this many parts across, blending down over these rows. */
