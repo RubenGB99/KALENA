@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.33.2",
+      "date": "2026-10-19",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Kalena se cerraba al abrirla con el reloj conectado: el reloj preguntaba al reproductor por dónde iba la canción desde un lugar desde el que el reproductor no contesta. Ahora se le pregunta como toca, y si una de esas comprobaciones falla, se espera a la siguiente en vez de cerrar la app"
+        }
+      ]
+    },
+    {
       "version": "2.33.1",
       "date": "2026-10-19",
       "changes": [

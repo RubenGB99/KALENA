@@ -59,9 +59,11 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
             var sentAt = 0L
             while (true) {
                 delay(CHECK_MS)
+                // Nothing here may close Kalena: a failed check waits for the next one.
+                try {
                 val s = container.player.state.value
                 val now = System.currentTimeMillis()
-                val pos = if (s.current != null) container.player.currentPositionNow() else -1L
+                val pos = if (s.current != null) container.player.positionOnMain() else -1L
                 val expected = if (lastPos >= 0 && s.isPlaying) lastPos + (now - lastAt) else lastPos
                 val jumped = lastPos >= 0 && pos >= 0 && kotlin.math.abs(pos - expected) > JUMP_MS
                 if (jumped || (s.isPlaying && now - sentAt >= RESEND_MS)) {
@@ -70,6 +72,10 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
                 }
                 lastPos = pos
                 lastAt = now
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
             }
         }
     }
