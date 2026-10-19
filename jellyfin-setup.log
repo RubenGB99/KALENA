@@ -1,0 +1,80 @@
+Unable to find image 'jellyfin/jellyfin:latest' locally
+latest: Pulling from jellyfin/jellyfin
+6b37362b3da7: Pulling fs layer
+5780ccea9d00: Pulling fs layer
+68a004eba7fb: Pulling fs layer
+2a19500c8122: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+33674fb143d1: Pulling fs layer
+0503190d4fc7: Pulling fs layer
+e570f89e9590: Pulling fs layer
+b493a05fe782: Pulling fs layer
+d4b4c6b81d25: Pulling fs layer
+33674fb143d1: Waiting
+0503190d4fc7: Waiting
+e570f89e9590: Waiting
+b493a05fe782: Waiting
+d4b4c6b81d25: Waiting
+2a19500c8122: Waiting
+4f4fb700ef54: Waiting
+6b37362b3da7: Verifying Checksum
+6b37362b3da7: Download complete
+5780ccea9d00: Verifying Checksum
+5780ccea9d00: Download complete
+4f4fb700ef54: Verifying Checksum
+4f4fb700ef54: Download complete
+68a004eba7fb: Verifying Checksum
+68a004eba7fb: Download complete
+0503190d4fc7: Verifying Checksum
+0503190d4fc7: Download complete
+e570f89e9590: Verifying Checksum
+e570f89e9590: Download complete
+33674fb143d1: Verifying Checksum
+33674fb143d1: Download complete
+b493a05fe782: Verifying Checksum
+b493a05fe782: Download complete
+2a19500c8122: Verifying Checksum
+2a19500c8122: Download complete
+d4b4c6b81d25: Verifying Checksum
+d4b4c6b81d25: Download complete
+6b37362b3da7: Pull complete
+5780ccea9d00: Pull complete
+68a004eba7fb: Pull complete
+2a19500c8122: Pull complete
+4f4fb700ef54: Pull complete
+33674fb143d1: Pull complete
+0503190d4fc7: Pull complete
+e570f89e9590: Pull complete
+b493a05fe782: Pull complete
+d4b4c6b81d25: Pull complete
+Digest: sha256:357724bf0ae27a672c7cbaa899db2d9abeb13dbd8657ccce750258a4c059d037
+Status: Downloaded newer image for jellyfin/jellyfin:latest
+7ce03c355601bf2b6e55578181f066b985688bff635b540cdf5560941bc9dcf9
+Waiting for Jellyfin…
+{"localAddress":"http://172.17.0.2:8096","serverName":"7ce03c355601","version":"12.2.0","productName":"Jellyfin Server","operatingSystem":"","id":"cf6137d597c84651a09839529d66b537","startupWizardCompleted":false}
+Jellyfin ready
+Libraries:
+[{"Name":"Music","Locations":["/media/music"],"CollectionType":"music","LibraryOptions":{"Enabled":true,"EnablePhotos":true,"EnableRealtimeMonitor":false,"EnableLUFSScan":false,"EnableChapterImageExtraction":false,"ExtractChapterImagesDuringLibraryScan":false,"EnableTrickplayImageExtraction":false,"ExtractTrickplayImagesDuringLibraryScan":false,"PathInfos":[{"Path":"/media/music"}],"SaveLocalMetadata":false,"EnableInternetProviders":false,"EnableAutomaticSeriesGrouping":true,"EnableEmbeddedTitles":false,"EnableEmbeddedExtrasTitles":false,"EnableEmbeddedEpisodeInfos":false,"AutomaticRefreshIntervalDays":0,"SeasonZeroDisplayName":"Specials","DisabledLocalMetadataReaders":[],"DisabledSubtitleFetchers":[],"SubtitleFetcherOrder":[],"DisabledMediaSegmentProviders":[],"MediaSegmentProviderOrder":[],"SkipSubtitlesIfEmbeddedSubtitlesPresent":false,"SkipSubtitlesIfAudioTrackMatches":true,"RequirePerfectSubtitleMatch":true,"SaveSubtitlesWithMedia":true,"SaveLyricsWithMedia":false,"SaveTrickplayWithMedia":false,"DisabledLyricFetchers":[],"LyricFetcherOrder":[],"PreferNonstandardArtistsTag":false,"UseCustomTagDelimiters":false,"CustomTagDelimiters":["/","|",";","\\"],"DelimiterWhitelist":[],"AutomaticallyAddToCollection":false,"AllowEmbeddedSubtitles":"AllowAll","TypeOptions":[]},"ItemId":"7e64e319657a9516ec78490da03edccb","RefreshStatus":"Idle"}]
+/home/runner/work/KALENA/KALENA/e2e/media/music:
+total 12
+drwxr-xr-x 3 runner runner 4096 Oct 19 15:51 .
+drwxr-xr-x 3 runner runner 4096 Oct 19 15:51 ..
+drwxr-xr-x 4 runner runner 4096 Oct 19 15:51 Test Artist
+
+/home/runner/work/KALENA/KALENA/e2e/media/music/Test Artist:
+total 16
+drwxr-xr-x 4 runner runner 4096 Oct 19 15:51 .
+drwxr-xr-x 3 runner runner 4096 Oct 19 15:51 ..
+drwxr-xr-x 2 runner runner 4096 Oct 19 15:51 HiRes Album
+drwxr-xr-x 2 runner runner 4096 Oct 19 15:51 Test Album
+
+/home/runner/work/KALENA/KALENA/e2e/media/music/Test Artist/HiRes Album:
+total 2880
+drwxr-xr-x 2 runner runner    4096 Oct 19 15:51 .
+drwxr-xr-x 4 runner runner    4096 Oct 19 15:51 ..
+-rw-r--r-- 1 runner runner 2939432 Oct 19 15:51 01 HiRes Tone.flac
+
+/home/runner/work/KALENA/KALENA/e2e/media/music/Test Artist/Test Album:
+Waiting for the library scan…
+Songs indexed: 4
+LAN proxy ready
