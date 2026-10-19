@@ -2,7 +2,6 @@ package com.rubengb.kalena.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,7 +40,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -59,7 +57,7 @@ import kotlin.math.roundToInt
 /** Size of the round Inicio / Buscar buttons of the collapsed bar. */
 private val PILL_SIZE = 56.dp
 
-/** Scroll distance over which the bar folds completely while following the finger. */
+/** A list scrolling a third of this one way folds (or unfolds) the bar. */
 internal val COLLAPSE_DISTANCE = 80.dp
 
 /** Space between the mini-player and the bar (and between the pieces of the collapsed row). */
@@ -67,12 +65,11 @@ private val GAP = 10.dp
 
 /**
  * Móvil: how folded the floating tab bar is. [progress] goes from 0 (whole bar) to 1 (only the
- * Inicio and Buscar buttons, with the mini-player between them). It follows the finger (Jorge's
- * note of 12-oct, evening): what a list actually scrolls folds or unfolds it in proportion, over
- * [distancePx], like Chrome's address bar, and stopping half-way leaves it half-way. On letting go
- * (when the list stops) it finishes by itself with a soft spring, the way it was going or to the
- * nearest end. The look of each step is still option F. With «Reducir movimiento» it switches
- * at once after a short scroll, without moving.
+ * Inicio and Buscar buttons, with the mini-player between them). The finger only decides when
+ * (Jorge's note of 16-oct, point 1, instead of following it as on 12-oct): once a list has
+ * scrolled a little one way ([distancePx] / 3) the bar folds or unfolds by itself, unhurried
+ * ([FOLD_MS], soft start and stop), whatever the speed of the scroll; never left half-way. With
+ * «Reducir movimiento» it switches at once.
  */
 @Stable
 internal class TabBarCollapse(private val scope: CoroutineScope) {
@@ -82,58 +79,36 @@ internal class TabBarCollapse(private val scope: CoroutineScope) {
     var enabled = true
     var reduceMotion = false
     private var settling: Job? = null
-    private var lastDirection = 0f
+    /** Where it is going (or is): 0 or 1. */
+    private var target = 0f
     private var accumulated = 0f
 
     val connection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             val dy = consumed.y
             if (!enabled || dy == 0f) return Offset.Zero
-            settling?.cancel()
-            lastDirection = if (dy < 0f) 1f else -1f
-            if (reduceMotion) {
-                accumulated = if ((accumulated < 0f) == (dy < 0f)) accumulated + dy else dy
-                when {
-                    accumulated < -distancePx / 3 -> progress.floatValue = 1f
-                    accumulated > distancePx / 3 -> progress.floatValue = 0f
-                }
-            } else {
-                // Down the list (content going up, dy < 0) folds; back up unfolds.
-                progress.floatValue = (progress.floatValue - dy / distancePx).coerceIn(0f, 1f)
+            // Down the list (content going up, dy < 0) folds; back up unfolds.
+            accumulated = if ((accumulated < 0f) == (dy < 0f)) accumulated + dy else dy
+            when {
+                accumulated < -distancePx / 3 && target != 1f -> animateTo(1f)
+                accumulated > distancePx / 3 && target != 0f -> animateTo(0f)
             }
             return Offset.Zero
         }
-
-        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            settle()
-            return Velocity.Zero
-        }
     }
 
-    /** The finger left and the list stopped: finish towards where it was going, or the nearest end. */
-    private fun settle() {
-        if (!enabled || reduceMotion) return
-        val p = progress.floatValue
-        if (p == 0f || p == 1f) return
-        val target = when {
-            lastDirection > 0f && p > 0.15f -> 1f
-            lastDirection < 0f && p < 0.85f -> 0f
-            else -> if (p >= 0.5f) 1f else 0f
-        }
-        animateTo(target)
-    }
-
-    private fun animateTo(target: Float) {
+    private fun animateTo(to: Float) {
+        target = to
         settling?.cancel()
         if (reduceMotion) {
-            progress.floatValue = target
+            progress.floatValue = to
             return
         }
         settling = scope.launch {
             androidx.compose.animation.core.animate(
                 progress.floatValue,
-                target,
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+                to,
+                animationSpec = androidx.compose.animation.core.tween(FOLD_MS, easing = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.2f, 1f)),
             ) { value, _ -> progress.floatValue = value.coerceIn(0f, 1f) }
         }
     }
@@ -141,7 +116,6 @@ internal class TabBarCollapse(private val scope: CoroutineScope) {
     /** Back to the whole bar (new screen, offline…). */
     fun expand() {
         accumulated = 0f
-        lastDirection = 0f
         animateTo(0f)
     }
 }
@@ -295,10 +269,14 @@ private fun RoundPill(
 }
 
 /** The three steps of the change, as parts of [progress] (they overlap a little, to flow). */
-private const val HIDE_END = 0.4f
-private const val NARROW_START = 0.3f
-private const val NARROW_END = 0.75f
-private const val REVEAL_START = 0.65f
+// All the pieces move at once and arrive together (point 1); the bar is gone a little before the
+// end and Inicio and Buscar start a little after the beginning, so nothing see-through overlaps.
+private const val HIDE_END = 0.7f
+private const val NARROW_START = 0f
+private const val NARROW_END = 1f
+private const val REVEAL_START = 0.3f
+/** How long the bar takes to fold or unfold: a bit more than half a second. */
+private const val FOLD_MS = 560
 
 private fun step(p: Float, from: Float, to: Float): Float = ((p - from) / (to - from)).coerceIn(0f, 1f)
 private fun lerp(a: Int, b: Int, t: Float): Int = (a + (b - a) * t).roundToInt()

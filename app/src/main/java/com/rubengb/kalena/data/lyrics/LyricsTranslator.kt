@@ -40,7 +40,7 @@ import java.security.MessageDigest
  * Spanish are not translated.
  */
 class LyricsTranslator(
-    private val client: OkHttpClient,
+    client: OkHttpClient,
     private val json: Json,
     private val keys: GeminiKeyStore,
     private val api: JellyfinApi,
@@ -68,15 +68,27 @@ class LyricsTranslator(
         data class Failed(val message: String) : Result
     }
 
+    /**
+     * Gemini often takes longer than other services answer (half a minute and more for long
+     * lyrics): its own, longer wait (with the app's 20 s many translations failed as «no se ha
+     * podido conectar», Rubén's note of 19-oct).
+     */
+    private val client = client.newBuilder()
+        .readTimeout(GEMINI_READ_S, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(GEMINI_CALL_S, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
+
     private val memory = HashMap<String, Translation>()
     private val mutex = Mutex()
 
     suspend fun translate(songId: String, lyrics: Lyrics): Result = mutex.withLock {
         val texts = lyrics.lines.map { it.text.trim() }
-        val key = cacheKey(songId, texts)
+        val key = cacheKey(songId, texts.map(::normalized))
+        // Kept before 2.33.0 by the exact text.
+        val oldKey = cacheKey(songId, texts)
         memory[key]?.let { return@withLock Result.Done(it) }
-        readLocal(key)?.let { memory[key] = it; return@withLock Result.Done(it) }
-        readJellyfin(songId, key)?.let { saveLocal(key, it); memory[key] = it; return@withLock Result.Done(it) }
+        (readLocal(key) ?: readLocal(oldKey))?.let { memory[key] = it; saveLocal(key, it); return@withLock Result.Done(it) }
+        readJellyfin(songId, setOf(key, oldKey))?.let { saveLocal(key, it); memory[key] = it; return@withLock Result.Done(it) }
         val apiKey = keys.key() ?: return@withLock Result.NoKey
         if (keys.invalid.first()) return@withLock Result.KeyRefused
         if (keys.exhaustedDay.first() == today()) return@withLock Result.DayUsedUp
@@ -89,33 +101,58 @@ class LyricsTranslator(
         result
     }
 
+    /**
+     * Gemini's translation, trying again when it fails for a moment (Rubén's note of 19-oct: it
+     * translated some times and not others). A dropped or slow connection, a busy model (500, 503)
+     * or a per-minute limit (429 without «per day») is tried again after a short wait, a few
+     * times, then with the lighter model; only a key Google refuses, or the day's free requests
+     * used up, stop at once.
+     */
     private suspend fun gemini(apiKey: String, texts: List<String>): Result = withContext(Dispatchers.IO) {
         val sung = sungLines(texts)
         if (sung.isEmpty()) return@withContext Result.Done(Translation(texts.map { null }))
         var lastError: Int? = null
+        var offline = false
         // The newest Flash model; its lighter sibling if that one is not available to the key.
         for (model in MODELS) {
-            try {
-                val answer = request(model, apiKey, sung.map { it.value }) ?: continue
-                if (answer.lines.size != sung.size) continue
-                return@withContext Result.Done(align(texts, answer.lines, answer.language))
-            } catch (e: ApiError) {
-                lastError = e.code
-                when (e.code) {
-                    400, 401, 403 -> if (e.badKey) { keys.markInvalid(); return@withContext Result.KeyRefused }
-                    429 -> continue
+            for (attempt in 0 until ATTEMPTS) {
+                if (attempt > 0) kotlinx.coroutines.delay(RETRY_WAIT_MS * attempt)
+                try {
+                    val answer = request(model, apiKey, sung.map { it.value }) ?: break
+                    // An answer with lines missing or joined: asked again.
+                    if (answer.lines.size != sung.size) continue
+                    return@withContext Result.Done(align(texts, answer.lines, answer.language))
+                } catch (e: ApiError) {
+                    lastError = e.code
+                    offline = false
+                    when {
+                        e.code in 400..403 && e.badKey -> { keys.markInvalid(); return@withContext Result.KeyRefused }
+                        e.code == 429 && e.perDay -> { keys.markExhausted(today()); return@withContext Result.DayUsedUp }
+                        e.code == 429 || e.code >= 500 -> {
+                            e.retryAfterMs?.takeIf { it <= MAX_RETRY_AFTER_MS }?.let { kotlinx.coroutines.delay(it) }
+                            continue
+                        }
+                        else -> break
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: java.io.IOException) {
+                    offline = true
+                    continue
+                } catch (_: Exception) {
+                    // An answer that could not be read: asked again.
+                    continue
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                return@withContext Result.Failed("No se ha podido conectar con Gemini. Comprueba la conexión.")
             }
         }
-        if (lastError == 429) { keys.markExhausted(today()); Result.DayUsedUp }
-        else Result.Failed("Gemini no ha podido traducir la letra. Inténtalo más tarde.")
+        when {
+            offline -> Result.Failed("No se ha podido conectar con Gemini. Comprueba la conexión.")
+            lastError == 429 || (lastError ?: 0) >= 500 -> Result.Failed("Gemini está saturado ahora mismo. Vuelve a probar en un momento.")
+            else -> Result.Failed("Gemini no ha podido traducir la letra. Inténtalo más tarde.")
+        }
     }
 
-    private class ApiError(val code: Int, val badKey: Boolean) : Exception()
+    private class ApiError(val code: Int, val badKey: Boolean, val perDay: Boolean = false, val retryAfterMs: Long? = null) : Exception()
 
     private data class Answer(val language: String?, val lines: List<String>)
 
@@ -159,7 +196,12 @@ class LyricsTranslator(
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 if (response.code == 404) return null
-                throw ApiError(response.code, badKey = response.code in 401..403 || "API_KEY_INVALID" in text || "API key not valid" in text)
+                throw ApiError(
+                    response.code,
+                    badKey = response.code in 401..403 || "API_KEY_INVALID" in text || "API key not valid" in text,
+                    perDay = response.code == 429 && "PerDay" in text,
+                    retryAfterMs = retryAfterMs(text),
+                )
             }
             val reply = json.parseToJsonElement(text).jsonObject["candidates"]?.let { it as? JsonArray }?.firstOrNull()?.jsonObject
                 ?.get("content")?.jsonObject?.get("parts")?.let { it as? JsonArray }
@@ -175,8 +217,27 @@ class LyricsTranslator(
         /** The models tried, newest first (Google keeps these names pointing at its latest Flash). */
         val MODELS = listOf("gemini-flash-latest", "gemini-flash-lite-latest")
 
+        /** Times each model is asked before giving up on it, and the wait between them (growing). */
+        const val ATTEMPTS = 3
+        const val RETRY_WAIT_MS = 1_500L
+        /** Google's «try again in» is waited for only when it is this short. */
+        const val MAX_RETRY_AFTER_MS = 20_000L
+        const val GEMINI_READ_S = 90L
+        const val GEMINI_CALL_S = 120L
+
+        /** Google's «retryDelay» («17s», «1.5s») from an error's body, in milliseconds. */
+        fun retryAfterMs(body: String): Long? =
+            Regex("\"retryDelay\"\\s*:\\s*\"([0-9.]+)s\"").find(body)?.groupValues?.get(1)?.toDoubleOrNull()?.let { (it * 1000).toLong() }
+
         /** Changes with the prompt, so translations kept from an older one are asked again. */
         const val CACHE_VERSION = "v2\n"
+
+        /**
+         * A line as the translation is kept by: only its letters and digits, in small letters, so the
+         * same lyrics with other capitals, commas or spaces (another version of them) keep their
+         * translation instead of asking Gemini again (Rubén's note of 19-oct, point 5).
+         */
+        fun normalized(line: String): String = line.lowercase().filter { it.isLetterOrDigit() }
 
         /** The lines with words to translate (not empty ones nor «♪»), with their index. */
         fun sungLines(texts: List<String>) = texts.withIndex().filter { (_, t) -> t.isNotBlank() && t.any { it.isLetter() } }
@@ -211,11 +272,11 @@ class LyricsTranslator(
         }
     }
 
-    private suspend fun readJellyfin(songId: String, key: String): Translation? = withContext(Dispatchers.IO) {
+    private suspend fun readJellyfin(songId: String, keys: Set<String>): Translation? = withContext(Dispatchers.IO) {
         try {
             val userId = session.activeSession()?.userId ?: return@withContext null
             val custom = api.displayPreferences(prefsId(songId), userId, CLIENT)["CustomPrefs"] as? JsonObject ?: return@withContext null
-            if ((custom["key"] as? JsonPrimitive)?.contentOrNull != key) return@withContext null
+            if ((custom["key"] as? JsonPrimitive)?.contentOrNull !in keys) return@withContext null
             val count = (custom["count"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: return@withContext null
             val text = (0 until count).joinToString("") { (custom["p$it"] as JsonPrimitive).content }
             json.decodeFromString(Translation.serializer(), text)

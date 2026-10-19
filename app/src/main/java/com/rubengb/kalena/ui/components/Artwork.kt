@@ -52,14 +52,6 @@ fun rememberAnimatedCoverUrl(ref: ArtworkRef?): String? {
     return androidx.compose.runtime.produceState(covers.knownAnimatedUrl(ref), ref) { value = covers.animatedUrl(ref) }.value
 }
 
-/** The vertical animated cover of [albumId] (a tall «Fondo» in Jellyfin), or null. */
-@Composable
-fun rememberTallCover(albumId: String?): ArtworkRef? {
-    if (albumId == null) return null
-    val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.tallCovers
-    return androidx.compose.runtime.produceState(covers.known(albumId), albumId) { value = covers.of(albumId) }.value
-}
-
 /** Requested sizes are bucketed so the same image is cached once per bucket. */
 enum class ArtSize(val px: Int) { SMALL(160), MEDIUM(400), LARGE(800), XL(1200) }
 
@@ -98,6 +90,15 @@ fun Artwork(
 ) {
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
+    // An artist with no photo on this card (or one that does not load): the photo of another card
+    // of theirs, if Jellyfin has one (Rubén's note of 19-oct).
+    var byName by remember(ref, monogram) { mutableStateOf(monogram != null && ref?.tag == null) }
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    val otherCard = if (byName && monogram != null) {
+        androidx.compose.runtime.produceState<ArtworkRef?>(null, monogram) { value = container.artistPhotoByName.photo(monogram) }.value
+    } else null
+    @Suppress("NAME_SHADOWING")
+    val ref = otherCard ?: ref
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
     // Standing still, the album's «Miniatura» if it has one (else the first frame of the cover).
     val still = ref?.still()
@@ -128,6 +129,7 @@ fun Artwork(
     val onFailed: () -> Unit = {
         when {
             attempt < candidates.lastIndex -> attempt++
+            monogram != null && !byName -> byName = true
             !failedAll -> failedAll = true
         }
     }
@@ -197,7 +199,10 @@ fun Artwork(
                     }
                     if (monogram != null) {
                         val bitmap = (state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
-                        if (bitmap != null && isNoPhotoPicture(bitmap)) rejected = true
+                        if (bitmap != null && isNoPhotoPicture(bitmap)) {
+                            rejected = true
+                            byName = true
+                        }
                     }
                 },
             )
@@ -271,15 +276,38 @@ fun ArtworkBackdrop(
 }
 
 /**
- * A server's "no photo" picture: a figure drawn on a transparent background (all four corners
- * see-through). Real photos are opaque.
+ * A server's "no photo" picture: a grey figure drawn on a transparent background (all four
+ * corners see-through, and what is drawn has almost no colour). A real photo cut out on a
+ * transparent background has its colours, and is shown (Rubén's note of 19-oct: some artists
+ * showed their initials although Jellyfin had their photo).
  */
 internal fun isNoPhotoPicture(bitmap: android.graphics.Bitmap): Boolean {
     if (!bitmap.hasAlpha() || bitmap.width < 4 || bitmap.height < 4) return false
     val w = bitmap.width - 2
     val h = bitmap.height - 2
-    return listOf(1 to 1, w to 1, 1 to h, w to h).all { (x, y) -> android.graphics.Color.alpha(bitmap.getPixel(x, y)) < 24 }
+    if (!listOf(1 to 1, w to 1, 1 to h, w to h).all { (x, y) -> android.graphics.Color.alpha(bitmap.getPixel(x, y)) < 24 }) return false
+    val pixels = (0 until NO_PHOTO_GRID).flatMap { i ->
+        (0 until NO_PHOTO_GRID).map { j -> bitmap.getPixel(1 + w * i / NO_PHOTO_GRID, 1 + h * j / NO_PHOTO_GRID) }
+    }
+    return isGreyFigure(pixels)
 }
+
+/** [pixels] (ARGB) of a picture: what is drawn in it is grey, or there is almost nothing drawn. */
+internal fun isGreyFigure(pixels: List<Int>): Boolean {
+    val drawn = pixels.filter { (it ushr 24) >= 128 }
+    if (drawn.size < pixels.size / 20) return true
+    val saturation = drawn.map { p ->
+        val r = (p shr 16) and 0xFF
+        val g = (p shr 8) and 0xFF
+        val b = p and 0xFF
+        val max = maxOf(r, g, b)
+        if (max == 0) 0f else (max - minOf(r, g, b)) / max.toFloat()
+    }.average()
+    return saturation < NO_PHOTO_SATURATION
+}
+
+private const val NO_PHOTO_GRID = 16
+private const val NO_PHOTO_SATURATION = 0.1
 
 /** Initials of an artist's name (up to two words), e.g. «Rosalía» → «R», «Lola Índigo» → «LÍ». */
 internal fun monogramOf(name: String): String =

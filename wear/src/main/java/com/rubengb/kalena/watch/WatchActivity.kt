@@ -69,6 +69,7 @@ class WatchActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
+        Thread { ArtCache.dropOld(applicationContext) }.start()
 
         // While Kalena is on the watch's screen: what is playing, every few seconds (in ambient
         // only with the minute's update, to save battery).
@@ -97,10 +98,12 @@ class WatchActivity : ComponentActivity() {
                 val nav = rememberSwipeDismissableNavController()
                 // The one continuous screen keeps its place while something opens on top of it.
                 val list = rememberLazyListState()
+                val steps = androidx.compose.runtime.remember { GalaxySteps() }
                 val scope = rememberCoroutineScope()
                 // Back to the top, on the cover, with nothing open over it.
                 fun toTop() {
                     nav.popBackStack(MAIN, inclusive = false)
+                    steps.reset()
                     scope.launch { list.scrollToItem(0) }
                 }
                 val opened by toTopRequests
@@ -121,17 +124,33 @@ class WatchActivity : ComponentActivity() {
                 androidx.compose.foundation.layout.Box {
                 SwipeDismissableNavHost(navController = nav, startDestination = MAIN) {
                     composable(MAIN) {
-                        MainScreen(
-                            ui = ui,
-                            list = list,
-                            onControl = { vm.control(it) },
-                            onSeek = { vm.control(com.rubengb.kalena.wearlink.WearAction.SEEK, positionMs = it) },
-                            onVolume = { nav.navigate(VOLUME) { launchSingleTop = true } },
-                            onQueue = { nav.navigate(QUEUE) },
-                            onSearch = { nav.navigate(SEARCH) },
-                            onOpen = ::open,
-                            onRetry = { vm.loadPlaylists() },
-                        )
+                        // The same look as the phone's player (1.6.0, Jorge's note of 16-oct, point 12).
+                        if (ui.galaxy) {
+                            GalaxyMainScreen(
+                                ui = ui,
+                                steps = steps,
+                                list = list,
+                                onControl = { vm.control(it) },
+                                onSeek = { vm.control(com.rubengb.kalena.wearlink.WearAction.SEEK, positionMs = it) },
+                                onVolume = { nav.navigate(VOLUME) { launchSingleTop = true } },
+                                onQueue = { nav.navigate(QUEUE) },
+                                onSearch = { nav.navigate(SEARCH) },
+                                onOpen = ::open,
+                                onRetry = { vm.loadPlaylists() },
+                            )
+                        } else {
+                            MainScreen(
+                                ui = ui,
+                                list = list,
+                                onControl = { vm.control(it) },
+                                onSeek = { vm.control(com.rubengb.kalena.wearlink.WearAction.SEEK, positionMs = it) },
+                                onVolume = { nav.navigate(VOLUME) { launchSingleTop = true } },
+                                onQueue = { nav.navigate(QUEUE) },
+                                onSearch = { nav.navigate(SEARCH) },
+                                onOpen = ::open,
+                                onRetry = { vm.loadPlaylists() },
+                            )
+                        }
                     }
                     composable(SEARCH) {
                         SearchScreen(
@@ -161,7 +180,7 @@ class WatchActivity : ComponentActivity() {
                         )
                     }
                     composable(VOLUME) {
-                        VolumeScreen(ui, onControl = { vm.control(it) }, onClose = { if (nav.currentDestination?.route == VOLUME) nav.popBackStack() })
+                        VolumeScreen(ui, onSet = { vm.control(com.rubengb.kalena.wearlink.WearAction.VOLUME_SET, volumeStep = it) }, onClose = { if (nav.currentDestination?.route == VOLUME) nav.popBackStack() })
                     }
                     composable(QUEUE) {
                         DisposableEffect(Unit) { onDispose { vm.closeQueue() } }

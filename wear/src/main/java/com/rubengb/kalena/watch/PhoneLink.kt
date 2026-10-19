@@ -101,7 +101,8 @@ class PhoneLink(context: Context) {
     suspend fun state(): WearResponse = ask(WearPaths.STATE)
 
     /** The cover of what is playing (JPEG), or nothing. */
-    suspend fun art(): ByteArray = request(WearPaths.ART)
+    /** The cover [key] (from the state), never «whatever plays now» (point 13). */
+    suspend fun art(key: String): ByteArray = request(WearPaths.ART, key.encodeToByteArray())
 
     companion object {
         private const val TIMEOUT_MS = 15_000L

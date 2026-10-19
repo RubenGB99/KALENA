@@ -63,12 +63,14 @@ object WearStates {
             artKey = song?.artwork?.let(::artKey),
             artColor = colourOf(song?.artwork?.let(::artKey) ?: lastKey(container)),
             positionMs = if (song != null) container.player.currentPositionNow().coerceAtLeast(0) else 0,
+            positionAt = System.currentTimeMillis(),
             durationMs = s.durationMs.takeIf { it > 0 } ?: song?.durationMs ?: 0,
             volume = step.toFloat() / max,
             volumeStep = step,
             volumeMax = max,
             output = outputName(audio),
             last = if (song == null) last(container) else null,
+            style = container.settings.settings.value.playerStyle.name,
         )
     }
 
@@ -95,6 +97,14 @@ object WearStates {
             ?: container.queuePersistence.load()?.takeIf { it.songs.isNotEmpty() }?.let { it.songs[it.index.coerceIn(0, it.songs.size - 1)].artwork }
 
     fun artKey(ref: ArtworkRef): String = "${ref.itemId}:${ref.tag}" + (ref.stillTag?.let { ":$it" } ?: "")
+
+    /** The cover [key] stands for ([artKey] backwards), or null for an empty or strange key. */
+    fun refForKey(key: String): ArtworkRef? {
+        val parts = key.trim().split(':')
+        val id = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return null
+        val tag = parts.getOrNull(1)?.takeIf { it.isNotBlank() && it != "null" }
+        return ArtworkRef(id, tag, stillTag = parts.getOrNull(2)?.takeIf { it.isNotBlank() })
+    }
 
     /**
      * The Bluetooth speaker or headphones the music comes out of («JBL Flip»), or null when it

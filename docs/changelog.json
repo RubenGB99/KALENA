@@ -1,6 +1,100 @@
 {
   "versions": [
     {
+      "version": "2.33.0",
+      "date": "2026-10-19",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Playlists: en «Editar orden y canciones» no se podía cambiar el orden (las flechas no se veían). Ahora cada canción tiene un asa ☰: se mantiene pulsada y se arrastra a su sitio; la lista se desplaza sola cerca de los bordes y se guarda en Jellyfin al soltar. Si falla, la canción vuelve a su sitio"
+        },
+        {
+          "type": "arreglo",
+          "text": "Playlists: ya no se puede añadir la misma canción dos veces. Si ya está, sale «Ya está en…»; en «Añadir a una playlist» las que ya la tienen salen con ✓ y al tocarlas se puede quitar de ahí; al añadir varias, solo entran las que faltan («Se añadieron 8, 2 ya estaban»)"
+        },
+        {
+          "type": "cambio",
+          "text": "Ajustes más limpios ahora que hay dos estilos: «Kalena inmersivo» y «Kalena Galaxy» pasan a llamarse «Inmersivo» y «Galaxy». Desaparecen «Páginas como Apple Music» y «Modo inmersivo» (con Inmersivo las páginas de artista y álbum van siempre así; con Galaxy, nunca), «Fondo del reproductor», «Intensidad del desenfoque» y «Fondos a partir de la portada» (siempre a partir de la portada). «Estilo de la barra de progreso» solo sale con Inmersivo"
+        },
+        {
+          "type": "novedad",
+          "text": "Barra de navegación: cada posición puede quedarse en «Nada» para tener una barra con menos botones. Al menos una tiene que tener una sección"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: sin la línea de letra bajo la carátula; más aire entre carátula, título, barra y controles (proporcional al alto de la pantalla); barra de progreso nueva con ondas del color de la carátula, como la pantalla de bloqueo de One UI (se aplanan en pausa); foto del artista más grande en el móvil; brillos del fondo como Samsung Music (negro arriba, color desde la mitad, más vivos y con movimiento más visible); en la tablet, el brillo de Álbum, Artista y Playlist sale detrás de la portada y se funde a negro sin corte; y animaciones de los botones como el widget de One UI (se iluminan al pulsar, la flecha de siguiente atraviesa la barra, repetir cambia con un fundido)"
+        },
+        {
+          "type": "mejora",
+          "text": "Móvil: las barras de abajo se juntan y se separan con una animación más pausada, siempre entera y a su ritmo; el dedo solo decide cuándo (ya no se quedan a medias)"
+        },
+        {
+          "type": "mejora",
+          "text": "Identificar canción: en reposo, el botón es más grande y sin ondas; las ondas aparecen suavemente al escuchar y se van con un fundido al terminar"
+        },
+        {
+          "type": "novedad",
+          "text": "Gestos de deslizamiento (Ajustes › Reproducción): elige qué hace deslizar una canción a la derecha y a la izquierda (a la cola, reproducir a continuación, favorito, añadir a playlist, ir al álbum, ir al artista o nada)"
+        },
+        {
+          "type": "mejora",
+          "text": "«Fotos y logos de Apple Music» (administradores): ahora se elige qué cambiar (foto, imagen ancha de fondo, logo) y a quién (solo los artistas sin foto, todos o los que elijas de una lista con buscador). «Mantener al día» respeta las mismas casillas"
+        },
+        {
+          "type": "novedad",
+          "text": "Widget de Kalena para la pantalla de inicio: una tarjeta del color de la carátula con lo que suena, play/pausa y siguiente, y tus últimas playlists. Se adapta al tamaño: pequeño, alto, ancho, mediano y grande (con dos filas de playlists). Tocar la carátula abre el reproductor; una playlist, la reproduce; el logo, Kalena. Se actualiza al cambiar de canción o pausar, también desde el reloj o la notificación"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj (1.6.0): al pasar canciones rápido podía quedarse la carátula de otra canción, y para siempre. El reloj pedía «la carátula de lo que suena ahora» y, si la canción cambiaba mientras llegaba, la guardaba con la canción equivocada. Ahora pide la carátula de cada canción por su nombre y no enseña nunca la de otra; las guardadas antes se borran. Además, el tiempo cuenta desde el momento exacto en que lo leyó el móvil, se vuelve a mandar al adelantar o retroceder y cada 20 segundos mientras suena, y si se pierde la conexión se queda quieto en vez de seguir contando a ciegas"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (1.6.0): el reloj se viste igual que el reproductor del móvil. Con Galaxy, tres pasos que siguen al dedo: la carátula a toda pantalla con la hora, el título y el artista; al subir, la misma carátula oscurecida con los controles encima (anillo del tiempo con los tonos de la carátula); y al subir otra vez, «Buscar» y tus playlists sobre negro. Hacia abajo se vuelve un paso; la corona también pasa de paso en paso. Con Inmersivo, el reloj sigue como siempre"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj (1.6.0): pantalla de volumen nueva, en los dos estilos: la carátula desenfocada detrás, un arco que se llena con el nivel y el porcentaje en el centro. Se cambia girando la corona o arrastrando el dedo por el arco, y el móvil lo recibe unas pocas veces por segundo"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: al tocar la carátula pequeña de encima de la letra o de la cola se vuelve a la portada, y la carátula crece desde ahí hasta su sitio (y al revés al abrir la letra), como en Apple Music"
+        },
+        {
+          "type": "cambio",
+          "text": "Inmersivo: ya no hay portada animada a pantalla completa; la portada animada se ve cuadrada y moviéndose, como todas las demás, con el fondo de sus colores detrás"
+        },
+        {
+          "type": "mejora",
+          "text": "Cola renovada: arriba, aleatorio, repetir y reproducción automática en tres botones; encima, «Historial» con lo que ya sonó y «Borrar»; «A continuación» dice de dónde suena. Cada canción se mueve arrastrando su asa ☰, ahora también con el aleatorio activo, y se quita deslizándola a la izquierda"
+        },
+        {
+          "type": "cambio",
+          "text": "El menú «…» del reproductor ya no tiene «Mezcla instantánea» ni «Añadir a favoritos» (el corazón ya está en el reproductor)"
+        },
+        {
+          "type": "mejora",
+          "text": "Los nombres de los álbumes salen con la fuente de Kalena (Biblioteca, tarjetas y página del álbum)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Letras editadas que volvían a salir sin editar: las letras sin tiempos no podían llevar la marca de «editada» y Kalena las cambiaba por otras de internet (y las subía a Jellyfin). Ahora se recuerdan como editadas en tu cuenta de Jellyfin y nunca se sustituyen; y justo después de editar, se ve la editada aunque Jellyfin tarde en actualizarse"
+        },
+        {
+          "type": "arreglo",
+          "text": "Traducir letras: Gemini a veces fallaba con «No se ha podido conectar». Ahora espera más (las letras largas tardan) y lo vuelve a intentar solo cuando está saturado o falla la conexión; el límite por minuto ya no se confunde con el diario. Una traducción ya hecha sirve aunque la letra cambie solo en mayúsculas, comas o espacios"
+        },
+        {
+          "type": "arreglo",
+          "text": "Fotos de artistas que no salían aunque Jellyfin las tiene (como Lola Indigo): si su ficha no tiene foto, Kalena usa la de otra ficha suya, como hace Jellyfin; y una foto recortada sobre fondo transparente ya no se confunde con la silueta de «sin foto»"
+        },
+        {
+          "type": "mejora",
+          "text": "Todo carga antes: las portadas, los datos, la canción que suena y la conexión en directo con Jellyfin ya no comparten una cola de 5 peticiones a la vez (las portadas hacían esperar a las páginas). Kalena recuerda qué portadas son animadas y no lo vuelve a preguntar en cada arranque"
+        }
+      ]
+    },
+    {
       "version": "2.32.4",
       "date": "2026-10-16",
       "changes": [

@@ -16,20 +16,64 @@ import java.util.concurrent.ConcurrentHashMap
  * moves, and only then loads the original. The answer is remembered per picture (its tag changes
  * when the picture does).
  */
-class AnimatedCovers(private val client: OkHttpClient) {
+class AnimatedCovers(
+    private val client: OkHttpClient,
+    /**
+     * Where the answers are kept between launches (before, every cover was asked again each time
+     * Kalena opened: many small requests to Jellyfin while pages loaded).
+     */
+    private val file: java.io.File? = null,
+) {
 
     private val known = ConcurrentHashMap<String, Boolean>()
+    @Volatile private var loaded = file == null
+
+    /** The answers kept from before, read once (lines «key=0», or «key=1» with «:width:height»). */
+    private fun load() {
+        if (loaded) return
+        synchronized(this) {
+            if (loaded) return
+            runCatching {
+                file?.takeIf { it.exists() }?.forEachLine { line ->
+                    val at = line.lastIndexOf('=')
+                    if (at <= 0) return@forEachLine
+                    val key = line.substring(0, at)
+                    val parts = line.substring(at + 1).split(':')
+                    known.putIfAbsent(key, parts[0] == "1")
+                    if (parts.size == 3) {
+                        val w = parts[1].toIntOrNull()
+                        val h = parts[2].toIntOrNull()
+                        if (w != null && h != null) sizes.putIfAbsent(key, w to h)
+                    }
+                }
+            }
+            loaded = true
+        }
+    }
+
+    private fun keep(key: String, animated: Boolean) {
+        val f = file ?: return
+        runCatching {
+            synchronized(this) {
+                // Too many kept: started again (they are asked again as they show).
+                if (f.length() > MAX_FILE_BYTES) f.delete()
+                val size = sizes[key]?.let { ":${it.first}:${it.second}" }.orEmpty()
+                f.appendText("$key=${if (animated) "1$size" else "0"}\n")
+            }
+        }
+    }
     /** Width and height of the animated ones, read from the same first bytes. */
     private val sizes = ConcurrentHashMap<String, Pair<Int, Int>>()
 
     /** What is already known about [ref], without asking Jellyfin: its file if animated, else null. */
     fun knownAnimatedUrl(ref: ArtworkRef): String? =
-        if (known["${ref.itemId}:${ref.tag}:${ref.type}"] == true) JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type) else null
+        if (loaded && known["${ref.itemId}:${ref.tag}:${ref.type}"] == true) JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type) else null
 
     /** The original file of [ref] if it is animated, null otherwise (or if it cannot be read). */
     suspend fun animatedUrl(ref: ArtworkRef): String? {
         val key = "${ref.itemId}:${ref.tag}:${ref.type}"
         val url = JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type)
+        if (!loaded) withContext(Dispatchers.IO) { load() }
         known[key]?.let { return if (it) url else null }
         val animated = withContext(Dispatchers.IO) {
             try {
@@ -49,6 +93,7 @@ class AnimatedCovers(private val client: OkHttpClient) {
             }
         } ?: return null
         known[key] = animated
+        withContext(Dispatchers.IO) { keep(key, animated) }
         return if (animated) url else null
     }
 
@@ -60,6 +105,7 @@ class AnimatedCovers(private val client: OkHttpClient) {
 
     companion object {
         private const val HEADER_BYTES = 32
+        private const val MAX_FILE_BYTES = 2L * 1024 * 1024
 
         /**
          * An animated WebP (RIFF…WEBP with a VP8X chunk whose animation flag is set) or a GIF

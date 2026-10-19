@@ -179,6 +179,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         colors = colors,
                         fadeTo = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
                         title = album.title,
+                        titleFont = true,
                         subtitle = album.artistLine,
                         meta = listOfNotNull(
                             // The same rule as the artist's «Álbumes» / «Singles y EPs».
@@ -380,7 +381,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         }
                         Text(
                             album.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleMedium, album.title),
                             color = Color.White,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

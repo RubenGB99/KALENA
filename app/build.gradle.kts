@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.32.4"
+        versionName = "2.33.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -214,6 +214,8 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
+    // Home-screen widget (Jorge's note of 16-oct, point 14).
+    implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation(libs.haze)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)

@@ -30,7 +30,9 @@ class PlayerFactory(
     wrap: (DataSource.Factory) -> DataSource.Factory = { it },
 ) {
 
+    /** Its own queue: a song being read never takes the place of the app's other requests. */
     private val streamingClient = httpClient.newBuilder()
+        .dispatcher(okhttp3.Dispatcher())
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 

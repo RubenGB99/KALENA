@@ -52,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -85,6 +87,8 @@ fun SeekBar(
     style: com.rubengb.kalena.data.settings.ProgressStyle = com.rubengb.kalena.data.settings.ProgressStyle.CLASSIC,
     /** Whether the song is playing (the "Onda" style only undulates while it plays). */
     playing: Boolean = false,
+    /** Galaxy: its bar with waves (G3), in this colour of the cover. */
+    galaxy: Color? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -146,7 +150,7 @@ fun SeekBar(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp))
+            ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp), galaxy = galaxy)
         }
         // The badge stays in the middle of the bar, whatever the width of the times beside it
         // (centred between them, it moved a little every second); digits all of the same width.
@@ -196,6 +200,16 @@ fun TransportControls(
     val nextSource = remember { MutableInteractionSource() }
     val playSource = remember { MutableInteractionSource() }
     val shuffleSource = remember { MutableInteractionSource() }
+    // Galaxy (Jorge's note of 16-oct, G7, as One UI's music widget): each button's see-through
+    // circle lights up when pressed and goes back in about 200 ms; the arrows go through the bar.
+    val galaxy = LocalGalaxyPlayer.current
+    val calm = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val prevFlash = rememberPressFlash(prevSource)
+    val nextFlash = rememberPressFlash(nextSource)
+    val playFlash = rememberPressFlash(playSource)
+    val shuffleFlash = rememberPressFlash(shuffleSource)
+    val repeatSource = remember { MutableInteractionSource() }
+    val repeatFlash = rememberPressFlash(repeatSource)
     val shuffleTint by animateColorAsState(if (state.shuffle) Color.White else Color.White.copy(alpha = 0.5f), label = "shuffleTint")
     val repeatTint by animateColorAsState(if (state.repeatMode != Player.REPEAT_MODE_OFF) Color.White else Color.White.copy(alpha = 0.5f), label = "repeatTint")
     Row(
@@ -205,7 +219,8 @@ fun TransportControls(
     ) {
         if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(
             onClick = onShuffle,
-            modifier = Modifier.pressScale(shuffleSource),
+            // Galaxy: no circle, only while it is pressed.
+            modifier = Modifier.pressScale(shuffleSource).then(if (galaxy) Modifier.flashCircle { 0.22f * shuffleFlash() } else Modifier),
             interactionSource = shuffleSource,
         ) {
             ShuffleIcon(
@@ -219,7 +234,7 @@ fun TransportControls(
         }
         androidx.compose.material3.IconButton(
             onClick = { prevTaps++; onPrevious() },
-            modifier = Modifier.size(skip).pressScale(prevSource),
+            modifier = Modifier.size(skip).pressScale(prevSource).then(if (galaxy) Modifier.flashCircle { 0.1f + 0.16f * prevFlash() } else Modifier),
             interactionSource = prevSource,
         ) {
             SkipIcon(
@@ -227,15 +242,29 @@ fun TransportControls(
                 trigger = prevTaps,
                 tint = Color.White,
                 modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" },
+                through = galaxy,
+                durationMs = if (galaxy) 300 else 340,
             )
         }
         // While it is held, the whole circle turns grey (as in Spotify) instead of showing a ripple.
         val playPressed by playSource.collectIsPressedAsState()
-        val playColor by animateColorAsState(if (playPressed) PressedPlayColor else Color.White, tween(90), label = "playPressed")
+        val playColor by animateColorAsState(if (playPressed && !galaxy) PressedPlayColor else Color.White, tween(90), label = "playPressed")
         Box(
             Modifier
                 .size(main)
                 .pressScale(playSource, pressedScale = 0.92f)
+                // Galaxy: the white circle lights up with a soft halo instead of turning grey.
+                .then(if (galaxy) Modifier.drawBehind {
+                    val f = playFlash()
+                    if (f > 0f) drawCircle(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            0.6f to Color.White.copy(alpha = 0.45f * f),
+                            1f to Color.White.copy(alpha = 0f),
+                            radius = size.minDimension * 0.75f,
+                        ),
+                        radius = size.minDimension * 0.75f,
+                    )
+                } else Modifier)
                 .clip(CircleShape)
                 .background(playColor)
                 .clickable(interactionSource = playSource, indication = null, role = Role.Button, onClick = onPlayPause),
@@ -247,6 +276,7 @@ fun TransportControls(
                 modifier = Modifier
                     .size((if (large) 42.dp else 34.dp) * scale)
                     .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
+                durationMs = if (galaxy) 250 else 360,
             )
             if (state.isBuffering && state.playWhenReady) {
                 CircularProgressIndicator(color = Color.Black.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
@@ -254,7 +284,7 @@ fun TransportControls(
         }
         androidx.compose.material3.IconButton(
             onClick = { nextTaps++; onNext() },
-            modifier = Modifier.size(skip).pressScale(nextSource),
+            modifier = Modifier.size(skip).pressScale(nextSource).then(if (galaxy) Modifier.flashCircle { 0.1f + 0.16f * nextFlash() } else Modifier),
             enabled = state.hasNext,
             interactionSource = nextSource,
         ) {
@@ -263,15 +293,54 @@ fun TransportControls(
                 trigger = nextTaps,
                 tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f),
                 modifier = Modifier.size(skipIcon).semantics { contentDescription = "Siguiente" },
+                through = galaxy,
+                durationMs = if (galaxy) 300 else 340,
             )
         }
-        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else IconButton(onClick = onRepeat) {
+        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(
+            onClick = onRepeat,
+            modifier = if (galaxy) Modifier.flashCircle { 0.22f * repeatFlash() } else Modifier,
+            interactionSource = repeatSource,
+        ) {
             val (icon, label) = when (state.repeatMode) {
                 Player.REPEAT_MODE_ONE -> Icons.Rounded.RepeatOne to "Repetir una (pulsa para desactivar)"
                 Player.REPEAT_MODE_ALL -> Icons.Rounded.Repeat to "Repetir todo (pulsa para repetir una)"
                 else -> Icons.Rounded.Repeat to "Repetir desactivado (pulsa para repetir todo)"
             }
-            Icon(icon, contentDescription = label, tint = repeatTint, modifier = Modifier.popOnChange(state.repeatMode, turn = true))
+            if (galaxy && !calm) {
+                // Galaxy: each mode fades into the next, no jump.
+                androidx.compose.animation.Crossfade(state.repeatMode, animationSpec = tween(220), label = "repeatMode") { mode ->
+                    val i = if (mode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
+                    Icon(i, contentDescription = label, tint = repeatTint)
+                }
+            } else {
+                Icon(icon, contentDescription = label, tint = repeatTint, modifier = if (galaxy) Modifier else Modifier.popOnChange(state.repeatMode, turn = true))
+            }
         }
     }
+}
+
+/**
+ * 0..1: how lit a button is (Galaxy, G7): 1 while it is held, then back to 0 in about 200 ms (a
+ * quick tap shows a whole flash; every tap starts it again, never stacking up).
+ */
+@Composable
+private fun rememberPressFlash(source: MutableInteractionSource): () -> Float {
+    val flash = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(source) {
+        source.interactions.collect { i ->
+            when (i) {
+                is androidx.compose.foundation.interaction.PressInteraction.Press -> flash.snapTo(1f)
+                is androidx.compose.foundation.interaction.PressInteraction.Release,
+                is androidx.compose.foundation.interaction.PressInteraction.Cancel -> launch { flash.animateTo(0f, tween(200)) }
+            }
+        }
+    }
+    return { flash.value }
+}
+
+/** A see-through white circle behind a button, as lit as [alpha] says (read when drawing). */
+private fun Modifier.flashCircle(alpha: () -> Float): Modifier = drawBehind {
+    val a = alpha()
+    if (a > 0f) drawCircle(Color.White.copy(alpha = a), radius = size.minDimension / 2f)
 }

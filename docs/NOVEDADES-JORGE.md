@@ -6,6 +6,106 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.33.0 — Nota de Rubén del 19-oct
+- 1 (Inmersivo): tocar la carátula pequeña de la letra o de la cola vuelve a la portada; la carátula
+  viaja entre las dos posiciones (420 ms) mientras el resto se funde, también al abrir la letra.
+  Nada viaja con «Reducir movimiento». Galaxy no cambia.
+- 2: fuera la portada animada a pantalla completa (y su fondo de borde y la portada vertical): la
+  animada se ve cuadrada y moviéndose, con el fondo de la carátula detrás como las demás.
+- Gemini: espera hasta 90 s, reintenta (3 veces por modelo) con saturación, conexión cortada o límite
+  por minuto; el límite diario solo cuando Google dice «por día».
+- 3 y 8: fotos de artistas por su nombre cuando su ficha no tiene (otra ficha suya en otra
+  biblioteca, como Lola Indigo); las fotos recortadas en color ya no cuentan como «sin foto». Colas
+  de peticiones separadas (antes 5 a la vez para todo, y el streaming y el WebSocket ocupaban dos);
+  medido desde fuera: ~0,85 s por lista y ~0,55 s por portada.
+- 4: nombres de álbum con ZunekiKalena (Biblioteca, tarjetas, cabecera del álbum).
+- 5: letras sin tiempos editadas marcadas en Jellyfin (por su texto); traducciones por texto
+  normalizado.
+- 6: cola nueva (guía: vídeo de Apple Music, en el estilo de Kalena). Es la misma en Inmersivo y
+  Galaxy (Galaxy: a consultar con Jorge si quiere otra).
+- 7: menú del reproductor sin «Mezcla instantánea» ni «Añadir a favoritos».
+- Sin probar en un móvil de verdad.
+
+### 2.33.0 — Nota del 16-oct, puntos 7 y 10 (playlists)
+- 7: en «Editar orden y canciones», las flechas existían pero se pintaban del color del fondo. Ahora
+  hay un asa ☰ a la derecha de cada canción: mantener pulsada y arrastrar (vibra al coger y al
+  soltar, la lista se desplaza sola cerca de los bordes, se guarda en Jellyfin al soltar y, si falla,
+  aviso y la canción vuelve a su sitio). Texto: «Arrastra ☰ para reordenar o pulsa ⊖ para quitar».
+  Con lector de pantalla, acciones «Subir» y «Bajar».
+- 10: no se añade una canción que ya está (por su identificador de Jellyfin). Aviso «Ya está en…»,
+  ✓ en el selector (tocarla ofrece quitarla) y, con varias, «Se añadieron 8, 2 ya estaban». Las
+  repetidas que ya existían no se borran solas.
+- 2: «Inmersivo» y «Galaxy» (sin «Kalena»). La descripción de Inmersivo avisa de que usa fotos y
+  vídeos de Apple Music (solo se envían nombres).
+- 3, 4 y 6: fuera «Páginas como Apple Music», «Modo inmersivo», «Fondo del reproductor»,
+  «Intensidad del desenfoque» y «Fondos a partir de la portada». Inmersivo = páginas de Apple Music
+  siempre; Galaxy = nunca; fondo del reproductor siempre la portada difuminada (al 50 %, el valor de
+  siempre); colores de la portada siempre. Los valores guardados se borran al actualizar. El apartado
+  «Artistas y álbumes» solo sale si le queda algo («Vídeo del artista en el móvil» con Inmersivo, o
+  las opciones de administrador).
+- 5: «Estilo de la barra de progreso» solo con Inmersivo; con Galaxy desaparece sin hueco y la
+  elección se conserva.
+- 15: «Nada» al final de cada posición de la barra de navegación. Varias pueden ir en «Nada», todas
+  no (aviso). La app se abre en la primera con sección.
+- G1: en Galaxy ya no sale la línea de letra entre la carátula y el título.
+- G2: huecos extra del 3 % del alto de la pantalla entre carátula y título, título y barra, tiempos
+  y controles, y controles y la fila de abajo (en móviles bajitos cede primero la carátula).
+- G3: barra de Galaxy propia: línea gruesa del color de la carátula con tres capas de «colinas»
+  semitransparentes que se mueven, botón del mismo color con aro blanco y brillo, y el resto en gris
+  fino. En pausa se aplanan; con «Reducir movimiento», quietas. No va al ritmo real (sin micrófono).
+- G4: foto del artista al 78 % del ancho en el móvil (como mucho el 42 % del alto). Tablet igual.
+- G5: reproductor: negro hasta el 38 % del alto, color pleno desde el 62 %; un color principal de
+  la carátula y dos tonos cercanos, más saturados; ciclos de 4,6 / 5,9 / 7,3 s.
+- G6: tablet, Álbum, Artista y Playlist: un brillo grande detrás de la portada (o la foto) y otro
+  más suave hacia la derecha, colocados según dónde esté la portada; se mueven 30-40 px en ciclos
+  de 16 y 21 s, quietos al hacer scroll y con «Reducir movimiento»; fundido a negro antes de la lista.
+- G7: botones de Galaxy como el widget de One UI: el círculo se ilumina al pulsar y vuelve en
+  200 ms (aleatorio y repetir, solo mientras se pulsan); Play/Pausa en 250 ms; la flecha de
+  siguiente/anterior atraviesa la barra y entra otra pequeña (300 ms); repetir con fundido.
+- 1: barras inferiores: al desplazar un tercio de 80 dp en un sentido, se juntan o separan solas en
+  560 ms (arranque y frenada suaves), sin seguir al dedo ni quedarse a medias; todas las piezas se
+  mueven a la vez (la barra termina de irse un poco antes y Inicio/Buscar salen un poco después,
+  para no solaparse). «Reducir movimiento»: cambio directo.
+- 8: Identificar en reposo: botón un 18 % más grande, sin ondas; las ondas entran con un fundido al
+  escuchar y se van al acabar o cancelar (quietas con «Reducir movimiento»). No empuja la lista.
+- 9: «Gestos de deslizamiento» en Ajustes › Reproducción (por defecto A la cola / Favorito). Cada
+  gesto con su icono, texto y color. En álbumes, artistas, playlists, Biblioteca y Buscar (la lista
+  de Identificar no son canciones de la biblioteca, así que no lleva gestos). La cola mantiene los
+  suyos y editando una playlist no hay gestos. Misma acción en los dos lados → el otro a «Ninguna».
+- 11: «Fotos y logos de Apple Music»: casillas Foto / Imagen ancha / Logo (las tres por defecto) y
+  A quién: sin foto (por defecto), todos o elegir de una lista con buscador. «Cambiar» solo con
+  alguna casilla. «Mantener al día» usa las mismas casillas.
+- 14: widget nuevo (Glance), el mismo en los dos estilos. Tarjeta redondeada del color principal de
+  la carátula (oscurecido para el texto blanco) y logo arriba a la derecha. Tamaños: pequeño
+  (carátula, título, artista y play/pausa), alto (más dos playlists), ancho bajo (carátula a la
+  izquierda, play/pausa y siguiente, y una fila de cuatro playlists), ancho mediano (anterior,
+  play/pausa y siguiente, cinco playlists) y grande (dos filas de cinco con su nombre). Las playlists
+  son las últimas usadas y luego el resto en tu orden. Sin nada sonando, la última canción, para
+  seguir con un toque. Fondo oscuro con el logo mientras carga. Sin animaciones ni barra de tiempo:
+  solo se actualiza cuando cambia algo y solo si hay un widget puesto.
+- 13 (reloj 1.6.0): causa encontrada leyendo el código (sin registros del aparato): el reloj pedía
+  «la carátula de lo que suena ahora» sin decir de qué canción; si la canción cambiaba mientras
+  llegaba, guardaba la carátula de otra bajo la clave de la anterior, y desde entonces la sacaba de su
+  caché. Ahora la pide por su clave (la de la canción), descarta la respuesta si ya suena otra y
+  empieza con la caché vacía. Tiempo: el móvil manda la posición y el instante en que la leyó; el
+  reloj cuenta desde ahí (si los relojes difieren más de 10 s, desde que llegó); el móvil la reenvía
+  al adelantar o retroceder (salto de más de 1,5 s) y cada 20 s mientras suena; sin noticias en 45 s,
+  el tiempo se para. Al abrir Kalena en el reloj ya pedía el estado.
+- 12 (reloj 1.6.0): el reloj sigue el estilo del móvil (el móvil lo manda con el estado; el reloj
+  recuerda el último). Con Inmersivo, todo como estaba. Con Galaxy, como en el lienzo: paso 1, la
+  carátula a toda pantalla con la hora (22), título (18) y artista (13) abajo y una marquita al pie;
+  paso 2, la carátula oscurecida al 62 % con la hora y la canción arriba, pequeñas, y anterior,
+  anillo de 76 con play (degradado del tono oscuro al claro de la carátula y un punto en cada
+  extremo) y siguiente; debajo volumen, cola y corazón sin círculo; paso 3, negro con «Buscar»
+  (píldora #1E1F23) y las playlists con carátula de 44. Todo sigue al dedo; al soltar va al paso más
+  cercano o al siguiente con un golpe rápido; hacia abajo vuelve un paso y nunca vuelve solo a la
+  carátula. La corona pasa de paso en paso y en las playlists las recorre. Los botones solo se
+  encogen un poco al pulsarlos (nada se mueve sin tocar, por la batería); «En reposo», igual que
+  siempre. Volumen (los dos estilos): carátula desenfocada con un 72 % de negro, arco abierto
+  abajo (blanco sobre blanco al 28 %), nota y porcentaje en el centro y «Volumen · Móvil» (o el
+  altavoz Bluetooth). Corona o dedo por el arco; al móvil va el nivel exacto cada 250 ms como mucho.
+  Sin probar en un reloj de verdad.
+
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de
   Kalena por defecto). Ahora los colores salen del primer fotograma de la portada.

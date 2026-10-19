@@ -449,9 +449,29 @@ class PlayerConnection(
         if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
     }
 
-    /** Moves an item in the underlying list (only offered when shuffle is off). */
+    /**
+     * Moves the song at [from] (its index in the list) to where the song at [to] is, in the order
+     * the queue plays: shuffled too, then only the shuffled order changes (Rubén's note of 19-oct).
+     */
     fun move(from: Int, to: Int) = if (isRemote) Unit else withController { c ->
-        if (from in 0 until c.mediaItemCount && to in 0 until c.mediaItemCount && from != to) c.moveMediaItem(from, to)
+        if (from !in 0 until c.mediaItemCount || to !in 0 until c.mediaItemCount || from == to) return@withController
+        if (!c.shuffleModeEnabled) {
+            c.moveMediaItem(from, to)
+            return@withController
+        }
+        val args = Bundle().apply {
+            putInt(PlaybackService.ARG_FROM, from)
+            putInt(PlaybackService.ARG_TO, to)
+        }
+        c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_MOVE, Bundle.EMPTY), args)
+    }
+
+    /** Removes everything that already played (the queue's «Historial»). */
+    fun clearPlayed() = if (isRemote) Unit else withController { c ->
+        val current = c.currentMediaItemIndex
+        if (current == C.INDEX_UNSET) return@withController
+        val played = _state.value.queue.takeWhile { it.index != current }.map { it.index }.sortedDescending()
+        played.forEach { if (it < c.mediaItemCount) c.removeMediaItem(it) }
     }
 
     /** Clears everything except the song that is playing. */

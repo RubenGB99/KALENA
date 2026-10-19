@@ -86,6 +86,14 @@ object WearAction {
     const val RESUME = "resume"
     /** To the song at [WearControl.queueIndex] of the queue (the watch's queue, 1.5.0). */
     const val SKIP_TO = "skipTo"
+    /** The phone's music volume to [WearControl.volumeStep] at once (the volume's arc, watch 1.6.0). */
+    const val VOLUME_SET = "volumeSet"
+}
+
+/** How the watch looks, the same as the phone's player ([WearState.style], watch 1.6.0). */
+object WearStyle {
+    const val IMMERSIVE = "IMMERSIVE"
+    const val GALAXY = "GALAXY"
 }
 
 @Serializable
@@ -144,7 +152,13 @@ data class WearSongPage(
 data class WearCoverRequest(val kind: String, val id: String, val size: Int = 120)
 
 @Serializable
-data class WearControl(val action: String, val minutes: Int? = null, val positionMs: Long? = null, val queueIndex: Int? = null)
+data class WearControl(
+    val action: String,
+    val minutes: Int? = null,
+    val positionMs: Long? = null,
+    val queueIndex: Int? = null,
+    val volumeStep: Int? = null,
+)
 
 /** The last song that played, kept by the phone (and the watch) for when nothing is loaded (1.3.0). */
 @Serializable
@@ -178,6 +192,11 @@ data class WearState(
     val artKey: String? = null,
     /** Where the song is and how long it is, when the phone answered (the watch moves on from it). */
     val positionMs: Long = 0,
+    /**
+     * When the phone read [positionMs] (its clock, ms since 1970): the watch counts on from that
+     * moment, not from when the message arrived (Jorge's note of 16-oct, point 13; watch 1.6.0).
+     */
+    val positionAt: Long = 0,
     val durationMs: Long = 0,
     /** The phone's music volume, 0 to 1. */
     val volume: Float? = null,
@@ -190,6 +209,11 @@ data class WearState(
     val last: WearLast? = null,
     /** The cover's colour (ARGB), once the phone knows it: shown while the cover arrives (1.5.0). */
     val artColor: Int? = null,
+    /**
+     * The phone's player style ([WearStyle]): the watch looks the same (Jorge's note of 16-oct,
+     * point 12; watch 1.6.0). Older phones send none: the watch keeps the last it knew.
+     */
+    val style: String? = null,
 )
 
 /** Whether music plays on the phone now, and what (for the watch face's icon). */

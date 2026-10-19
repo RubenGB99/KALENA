@@ -99,11 +99,26 @@ class AppContainer(private val app: Application) {
         },
     )
 
-    /** Main client: every request to the virtual host gets the auth header and the active endpoint. */
+    /**
+     * Main client: every request to the virtual host gets the auth header and the active endpoint.
+     * Its own queue, with room for many requests to Jellyfin at once: all Kalena's requests go to
+     * one host, and OkHttp's default (5 at a time, shared with every other client) had the covers,
+     * the song playing and the live connection to Jellyfin queue up the pages' data behind them
+     * (Rubén's note of 19-oct: everything took longer to load than it should).
+     */
     val httpClient: OkHttpClient = bareClient.newBuilder()
+        .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
         .addInterceptor(AuthInterceptor({ sessionManager.authorizationHeader() }, { sessionManager.onUnauthorized() }))
         .addInterceptor(EndpointInterceptor(endpoints))
         .pingInterval(30, TimeUnit.SECONDS)
+        .build()
+
+    /**
+     * Pictures from Jellyfin, in their own queue: a page full of covers never holds up its data,
+     * nor the song that plays.
+     */
+    private val imageClient: OkHttpClient = httpClient.newBuilder()
+        .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 32; maxRequestsPerHost = 10 })
         .build()
 
     val api: JellyfinApi = Retrofit.Builder()
@@ -138,18 +153,20 @@ class AppContainer(private val app: Application) {
         api, library, appleLooks, bareClient, sessionManager,
         JsonDiskCache(File(app.filesDir, "apple-uploads"), json),
         appScope,
+        pictures = { settings.current.applePictures },
     )
     val users = UserRepository(app, api, sessionManager, settings, cache)
     /** «Editar» in a song's menu: the details, saved in Jellyfin. */
     val songEditor = com.rubengb.kalena.data.edit.SongEditor(api, sessionManager, json)
 
-    val sync = SyncManager(appScope, httpClient, json, sessionManager, endpoints, favorites) {
+    // The live connection holds its place in a queue for as long as it is open: a queue of its own.
+    val sync = SyncManager(appScope, httpClient.newBuilder().dispatcher(okhttp3.Dispatcher()).build(), json, sessionManager, endpoints, favorites) {
         library.invalidate()
         lyrics.invalidate()
     }
 
     val imageLoader: ImageLoader = ImageLoader.Builder(app)
-        .okHttpClient(httpClient)
+        .okHttpClient(imageClient)
         .memoryCache { MemoryCache.Builder(app).maxSizePercent(0.20).build() }
         .diskCache {
             DiskCache.Builder()
@@ -167,11 +184,11 @@ class AppContainer(private val app: Application) {
         }
         .build()
 
-    /** Which big covers move (animated WebP / GIF uploaded to Jellyfin). */
-    val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(httpClient)
+    /** Photos of artists whose card has none, from another card of theirs. */
+    val artistPhotoByName = com.rubengb.kalena.data.artwork.ArtistPhotoByName(api, sessionManager)
 
-    /** Albums' vertical animated covers (a tall «Fondo»), for Sonando in Móvil. */
-    val tallCovers = com.rubengb.kalena.data.artwork.TallCovers(api, sessionManager, animatedCovers)
+    /** Which big covers move (animated WebP / GIF uploaded to Jellyfin). */
+    val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(imageClient, File(app.cacheDir, "animated-covers.txt"))
 
     // ---- Playback
     val playerState = PlayerSharedState()
@@ -274,6 +291,9 @@ class AppContainer(private val app: Application) {
         app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), api, sessionManager, identity, library, player, sync, users, settings,
     )
 
+    /** The home-screen widget, kept up to date with what plays (point 14 of Jorge's note of 16-oct). */
+    val widgetUpdater by lazy { com.rubengb.kalena.widget.WidgetUpdater(app, appScope, player, library) }
+
     init {
         sessionManager.addLogoutListener {
             cache.clear()
@@ -287,6 +307,7 @@ class AppContainer(private val app: Application) {
         }
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
+        widgetUpdater.start()
         appScope.launch { pruneArtworkCache() }
         // Lyrics used to be kept in the purgeable cache dir (up to 1.5.0).
         appScope.launch(Dispatchers.IO) { File(app.cacheDir, "lyrics").deleteRecursively() }

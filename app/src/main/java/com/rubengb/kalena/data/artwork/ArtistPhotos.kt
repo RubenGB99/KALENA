@@ -44,7 +44,17 @@ class ArtistPhotos(
     private val session: SessionManager,
     private val store: JsonDiskCache?,
     private val scope: CoroutineScope,
+    /** Which of Apple's pictures to put in Jellyfin (Ajustes, Jorge's note of 16-oct, point 11). */
+    private val pictures: () -> Set<com.rubengb.kalena.data.settings.ApplePicture> = { com.rubengb.kalena.data.settings.ApplePicture.entries.toSet() },
 ) {
+    /** Who «Cambiar» goes through (point 11). */
+    sealed interface Who {
+        /** Only the artists with no photo in Jellyfin (the default). */
+        data object WithoutPhoto : Who
+        data object All : Who
+        data class Chosen(val ids: Set<String>) : Who
+    }
+
     data class Progress(
         val running: Boolean,
         val done: Int,
@@ -64,10 +74,13 @@ class ArtistPhotos(
     /** One artist at a time (the page and the whole run may meet on the same one). */
     private val lock = Mutex()
 
-    fun start() {
+    fun start(who: Who = Who.All, kinds: Set<com.rubengb.kalena.data.settings.ApplePicture> = pictures()) {
         if (job?.isActive == true) return
-        job = scope.launch { runAll(AppleLooks.FOUND_KEEP_MS) }
+        job = scope.launch { runAll(AppleLooks.FOUND_KEEP_MS, who, kinds) }
     }
+
+    /** The artists to choose from in «Elegir artistas» (name and id, by name). */
+    suspend fun artists(): List<Artist> = library.artistsWithMusic().map { it.artist }
 
     fun stop() {
         job?.cancel()
@@ -77,14 +90,14 @@ class ArtistPhotos(
     /** The whole library, as the weekly check does it (Apple looked at again after a week). */
     suspend fun runWeekly() {
         if (job?.isActive == true) return
-        runAll(AppleLooks.WEEK_MS)
+        runAll(AppleLooks.WEEK_MS, Who.All, pictures())
     }
 
     /** One artist, when its page opens with Apple's [look] at hand: only what is missing or changed. */
     fun syncOne(artist: Artist, look: ArtistLook) {
         scope.launch {
             try {
-                val sent = sync(artist, look)
+                val sent = sync(artist, look, pictures())
                 if (sent.photos + sent.logos + sent.others > 0) library.invalidate()
             } catch (e: CancellationException) {
                 throw e
@@ -94,10 +107,17 @@ class ArtistPhotos(
         }
     }
 
-    private suspend fun runAll(maxAgeMs: Long) {
+    private suspend fun runAll(maxAgeMs: Long, who: Who, kinds: Set<com.rubengb.kalena.data.settings.ApplePicture>) {
+        if (kinds.isEmpty()) return
         _progress.value = Progress(running = true, done = 0, total = 0)
         val artists = try {
-            library.artistsWithMusic()
+            library.artistsWithMusic().filter { m ->
+                when (who) {
+                    Who.All -> true
+                    Who.WithoutPhoto -> m.artist.artwork == null
+                    is Who.Chosen -> m.artist.id in who.ids
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -111,7 +131,7 @@ class ArtistPhotos(
             try {
                 val look = looks.artist(artist.id, artist.name, albums, maxAgeMs, songs)
                 if (look != null) {
-                    val sent = sync(artist, look)
+                    val sent = sync(artist, look, kinds)
                     photos += sent.photos
                     logos += sent.logos
                     if (sent.photos + sent.logos + sent.others > 0) changed = true
@@ -132,11 +152,11 @@ class ArtistPhotos(
     private data class Sent(val photos: Int, val logos: Int, val others: Int)
 
     /** Saves in Jellyfin each of Apple's pictures of [artist] that is missing there or changed. */
-    private suspend fun sync(artist: Artist, look: ArtistLook): Sent = lock.withLock {
+    private suspend fun sync(artist: Artist, look: ArtistLook, kinds: Set<com.rubengb.kalena.data.settings.ApplePicture>): Sent = lock.withLock {
         val wanted = listOfNotNull(
-            look.photo?.let { Triple(PRIMARY, it.url(1500), artist.artwork?.tag) },
-            look.wide?.let { Triple(BACKDROP, it.url(1920), artist.backdrop?.tag) },
-            look.logo?.let { Triple(LOGO, it.url(1600, png = true), artist.logo?.tag) },
+            look.photo?.takeIf { com.rubengb.kalena.data.settings.ApplePicture.PHOTO in kinds }?.let { Triple(PRIMARY, it.url(1500), artist.artwork?.tag) },
+            look.wide?.takeIf { com.rubengb.kalena.data.settings.ApplePicture.WIDE in kinds }?.let { Triple(BACKDROP, it.url(1920), artist.backdrop?.tag) },
+            look.logo?.takeIf { com.rubengb.kalena.data.settings.ApplePicture.LOGO in kinds }?.let { Triple(LOGO, it.url(1600, png = true), artist.logo?.tag) },
         )
         var photos = 0
         var logos = 0

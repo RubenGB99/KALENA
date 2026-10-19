@@ -99,7 +99,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -153,10 +153,10 @@ private fun SettingsHome(contentPadding: PaddingValues) {
         SettingsGroup("Personalización") {
             val modeLabel = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600).label
             CategoryRow(SettingsCategory.APPEARANCE, "$modeLabel · ${s.theme.label} · ${s.palette.label} · ${s.font.label}", open); Divider()
-            CategoryRow(SettingsCategory.PLAYER, "${s.artworkMotion.label} · ${s.playerBackground.label}", open); Divider()
+            CategoryRow(SettingsCategory.PLAYER, "${s.artworkMotion.label} · ${s.controlsSize.label}", open); Divider()
             CategoryRow(
                 SettingsCategory.NAV_BAR,
-                (NavSection.sanitize(s.navSlots).map { it.label } + "Identificar" + "Perfil").joinToString(" · "),
+                (NavSection.shown(s.navSlots).map { it.label } + "Identificar" + "Perfil").joinToString(" · "),
                 open,
             ); Divider()
             CategoryRow(
@@ -286,25 +286,38 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             "Encabezado de Inicio", com.rubengb.kalena.data.settings.HomeHeaderStyle.entries, s.homeHeader, { it.label },
             onSelect = { h -> update { it.copy(homeHeader = h) } }, onDismiss = { dialog = Dialog.NONE },
         )
+        Dialog.SWIPE_RIGHT, Dialog.SWIPE_LEFT -> {
+            val right = dialog == Dialog.SWIPE_RIGHT
+            val none = com.rubengb.kalena.data.settings.SwipeAction.NONE
+            ChoiceDialog(
+                if (right) "Deslizar a la derecha" else "Deslizar a la izquierda",
+                com.rubengb.kalena.data.settings.SwipeAction.entries,
+                if (right) s.swipeRight else s.swipeLeft,
+                { it.label },
+                // The same action on both sides: the other side goes to «Ninguna».
+                onSelect = { v ->
+                    update {
+                        if (right) it.copy(swipeRight = v, swipeLeft = if (v != none && it.swipeLeft == v) none else it.swipeLeft)
+                        else it.copy(swipeLeft = v, swipeRight = if (v != none && it.swipeRight == v) none else it.swipeRight)
+                    }
+                },
+                onDismiss = { dialog = Dialog.NONE },
+            )
+        }
         Dialog.PLAYLIST_NAMES -> ChoiceDialog(
             "Nombre de las playlists", com.rubengb.kalena.data.settings.PlaylistNameStyle.entries, s.playlistNames, { it.label }, { it.description },
             onSelect = { v -> update { it.copy(playlistNames = v) } }, onDismiss = { dialog = Dialog.NONE },
         )
-        Dialog.APPLE_PHOTOS -> AlertDialog(
-            onDismissRequest = { dialog = Dialog.NONE },
-            title = { Text("Fotos y logos de Apple Music") },
-            text = {
-                Text(
-                    "Kalena pondrá en Jellyfin la foto de cada artista que esté en Apple Music (la de Apple Music), " +
-                        "pondrá su imagen ancha de fondo y su logo si lo tiene. Solo los artistas con el mismo nombre y alguno " +
-                        "de sus álbumes allí; los demás se quedan igual.\n\nLas fotos que se cambien no se pueden recuperar desde Kalena. " +
-                        "Tarda un rato con muchos artistas; puedes seguir usando Kalena mientras.",
-                )
+        Dialog.APPLE_PHOTOS -> ApplePhotosDialog(
+            initial = s.applePictures,
+            loadArtists = { container.artistPhotos.artists() },
+            onStart = { kinds, who ->
+                dialog = Dialog.NONE
+                // The ticks are kept: «Mantener al día» puts in only these kinds too.
+                update { it.copy(applePictures = kinds) }
+                container.artistPhotos.start(who, kinds)
             },
-            confirmButton = {
-                TextButton(onClick = { dialog = Dialog.NONE; container.artistPhotos.start() }) { Text("Cambiar") }
-            },
-            dismissButton = { TextButton(onClick = { dialog = Dialog.NONE }) { Text("Cancelar") } },
+            onDismiss = { dialog = Dialog.NONE },
         )
         Dialog.COLLABORATIONS -> {
             val state by container.collaborations.state.collectAsStateWithLifecycle()
@@ -400,6 +413,13 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             enabled = s.crossfadeEnabled,
                         )
                         SettingNote("La reproducción gapless está siempre activa cuando se usa la calidad «Original».")
+                    }
+                    // Jorge's note of 16-oct, point 9.
+                    SettingsGroup("Gestos de deslizamiento") {
+                        SettingClick("Deslizar a la derecha", s.swipeRight.label, onClick = { dialog = Dialog.SWIPE_RIGHT })
+                        Divider()
+                        SettingClick("Deslizar a la izquierda", s.swipeLeft.label, onClick = { dialog = Dialog.SWIPE_LEFT })
+                        SettingNote("En las listas de canciones (álbumes, artistas, playlists, Biblioteca y Buscar). La cola tiene sus propios gestos y, editando una playlist, se usa el arrastre. Una acción no puede estar en los dos lados.")
                     }
                     SettingsGroup("Comportamiento") {
                         SettingSwitch(
@@ -557,8 +577,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     FontSetting(s) { t -> update(t) }
                     Divider()
-                    SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
-                    Divider()
                     SettingSwitch(
                         "Favoritos",
                         "El corazón, la sección de favoritos de Inicio, «Tus favoritas al azar» y el filtro de la Biblioteca. Apagado se ocultan; tus favoritos siguen guardados en Jellyfin y vuelven al encenderlo.",
@@ -572,23 +590,14 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
                     }
-                    SettingsGroup("Artistas y álbumes") {
-                        SettingSwitch(
-                            "Páginas como Apple Music",
-                            "La foto del artista a todo lo ancho fundiéndose con su color, su logo en vez del nombre y la página teñida; en los álbumes, la portada se funde con su color. Con los datos de Apple Music (solo se envían nombres).",
-                            s.appleLooks,
-                            { v -> update { it.copy(appleLooks = v) } },
-                        )
-                        Divider()
-                        SettingSwitch(
-                            "Modo inmersivo",
-                            "Los últimos cambios de las páginas de artista y álbum: el color de la página sacado de la foto o la portada, el vídeo en bucle del artista de Apple Music, en el móvil el logo al pie de la foto con los botones debajo y, en la tablet, los lados de la foto con el color de su borde. Apagado, esas páginas se ven como antes.",
-                            s.immersiveMode && s.appleLooks,
-                            { v -> update { it.copy(immersiveMode = v) } },
-                            enabled = s.appleLooks,
-                        )
-                        if (s.immersiveMode && s.appleLooks) {
-                            Divider()
+                    // «Páginas como Apple Music» and «Modo inmersivo» are gone (Jorge's note of 16-oct,
+                    // point 3): Inmersivo always has them, Galaxy never. The group only shows with
+                    // something in it.
+                    val profile by container.users.profile.collectAsStateWithLifecycle()
+                    val admin = profile?.isAdministrator == true
+                    val immersiveStyle = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+                    if (immersiveStyle || admin) SettingsGroup("Artistas y álbumes") {
+                        if (immersiveStyle) {
                             SettingSwitch(
                                 "Vídeo del artista en el móvil",
                                 "Si el artista tiene en Apple Music su vídeo en bucle, sale arriba de su página en lugar de la foto, sin sonido. En la tablet sale siempre. Usa datos mientras ves la página; quieto con «Reducir movimiento» o el ahorro de batería.",
@@ -596,10 +605,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 { v -> update { it.copy(artistVideoPhone = v) } },
                             )
                         }
-                        val profile by container.users.profile.collectAsStateWithLifecycle()
-                        if (profile?.isAdministrator == true) {
+                        if (admin) {
                             val progress by container.artistPhotos.progress.collectAsStateWithLifecycle()
-                            Divider()
+                            if (immersiveStyle) Divider()
                             val p = progress
                             SettingClick(
                                 "Fotos y logos de Apple Music",
@@ -617,7 +625,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             Divider()
                             SettingSwitch(
                                 "Mantener al día con Apple Music",
-                                "Una vez a la semana (con Wi-Fi) y al abrir cada artista, Kalena pone en Jellyfin las fotos, fondos y logos que falten o que Apple Music haya cambiado. Lo demás no se toca.",
+                                "Una vez a la semana (con Wi-Fi) y al abrir cada artista, Kalena pone en Jellyfin lo marcado en «Fotos y logos de Apple Music» (fotos, fondos y logos) que falte o que Apple Music haya cambiado. Lo demás no se toca.",
                                 s.appleSync,
                                 { v -> update { it.copy(appleSync = v) } },
                             )

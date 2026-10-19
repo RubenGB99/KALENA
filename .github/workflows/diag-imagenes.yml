@@ -1,0 +1,23 @@
+name: Diagnóstico de fotos de artistas y velocidad (solo lectura)
+
+# Lee el Jellyfin real y escribe solo cifras; no cambia nada ni escribe nombres.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ccr-54c251dd-vq3bpw ]
+    paths: [ e2e/diag_imagenes.py, .github/workflows/diag-imagenes.yml ]
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fotos y velocidad
+        env:
+          JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
+          JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
+        run: python3 -u e2e/diag_imagenes.py | tee -a "$GITHUB_STEP_SUMMARY"

@@ -13,6 +13,7 @@ import com.rubengb.kalena.wearlink.WearPlaylist
 import com.rubengb.kalena.wearlink.WearResponse
 import com.rubengb.kalena.wearlink.WearSearchResults
 import com.rubengb.kalena.wearlink.WearState
+import com.rubengb.kalena.wearlink.WearStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -51,6 +52,11 @@ data class WatchUi(
     val savedLast: WearLast? = null,
     /** Recent searches, newest first (kept only on the watch, 1.3.0). */
     val recentSearches: List<String> = emptyList(),
+    /**
+     * The phone's player is in the Galaxy style: the watch looks like it (Jorge's note of 16-oct,
+     * point 12; watch 1.6.0). The last style the phone said is kept on the watch.
+     */
+    val galaxy: Boolean = false,
 )
 
 /** What the cover shows paused when nothing is loaded: the phone's last song, or the one kept here. */
@@ -96,7 +102,8 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
 
     private val app = app
     private val link = PhoneLink(app)
-    private val _ui = MutableStateFlow(WatchUi())
+    private val prefs = app.getSharedPreferences("kalena", android.content.Context.MODE_PRIVATE)
+    private val _ui = MutableStateFlow(WatchUi(galaxy = prefs.getString(STYLE, null) == WearStyle.GALAXY))
     val ui: StateFlow<WatchUi> = _ui.asStateFlow()
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Short notices (shown for a moment). */
@@ -162,9 +169,9 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun control(action: String, minutes: Int? = null, positionMs: Long? = null, queueIndex: Int? = null) {
+    fun control(action: String, minutes: Int? = null, positionMs: Long? = null, queueIndex: Int? = null, volumeStep: Int? = null) {
         viewModelScope.launch {
-            call { link.control(WearControl(action, minutes, positionMs, queueIndex)) }?.let { r ->
+            call { link.control(WearControl(action, minutes, positionMs, queueIndex, volumeStep)) }?.let { r ->
                 r.error?.let { _messages.tryEmit(it) }
                 apply(r)
             }
@@ -274,7 +281,9 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun apply(r: WearResponse) {
         val state = r.state ?: return
-        _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null) }
+        val galaxy = state.style?.let { it == WearStyle.GALAXY }
+        if (state.style != null && state.style != prefs.getString(STYLE, null)) prefs.edit().putString(STYLE, state.style).apply()
+        _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null, galaxy = galaxy ?: it.galaxy) }
         // The watch face's icon follows what plays (also if a message from the phone got lost).
         NowPlayingIcon.sync(app, state.isPlaying && state.songId != null, state.title, state.artist)
         when {
@@ -314,7 +323,12 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Not the previous song's cover meanwhile: this one's colour.
         _ui.update { it.copy(art = null, clock = null, artLoading = true) }
-        val bytes = call(quiet = true) { link.art() }
+        val bytes = call(quiet = true) { link.art(key) }
+        // Another song came meanwhile: this cover is not shown (it is still kept, under its own key).
+        if (artKey != key) {
+            if (bytes != null && bytes.isNotEmpty()) withContext(Dispatchers.IO) { ArtCache.write(app, key, bytes) }
+            return
+        }
         when {
             bytes == null -> _ui.update { it.copy(artLoading = false) }
             bytes.isEmpty() -> _ui.update { it.copy(art = null, clock = null, artLoading = false) }
@@ -367,6 +381,8 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** Songs per page of a playlist: a long one (ClassicFest, 74) loads bit by bit. */
         const val PAGE_SIZE = 25
+        /** The phone's style, kept for when it cannot be reached. */
+        private const val STYLE = "style"
         /** Covers in lists: small (they are shown at about 48 dp). */
         private const val COVER_SIZE = 120
         private const val TONE_SIZE = 32
