@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
@@ -130,10 +131,30 @@ fun Modifier.draggedRow(reorder: ListReorder, key: Any): Modifier {
         }
 }
 
-/** The handle that picks the row [key] up: held, it is dragged; a soft tap when picked up and dropped. */
+/**
+ * The handle that picks the row [key] up: held, it is dragged; a soft tap when picked up and
+ * dropped. [immediate]: it moves at once, without holding first (the queue's ☰, as Apple Music).
+ */
 @Composable
-fun Modifier.reorderHandle(reorder: ListReorder, key: Any): Modifier {
+fun Modifier.reorderHandle(reorder: ListReorder, key: Any, immediate: Boolean = false): Modifier {
     val haptics = LocalHapticFeedback.current
+    if (immediate) return pointerInput(key) {
+        detectDragGestures(
+            onDragStart = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                reorder.start(key)
+            },
+            onDrag = { change, amount ->
+                change.consume()
+                reorder.drag(amount.y)
+            },
+            onDragEnd = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                reorder.end()
+            },
+            onDragCancel = { reorder.end() },
+        )
+    }
     return pointerInput(key) {
         detectDragGesturesAfterLongPress(
             onDragStart = {

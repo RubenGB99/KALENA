@@ -52,14 +52,6 @@ fun rememberAnimatedCoverUrl(ref: ArtworkRef?): String? {
     return androidx.compose.runtime.produceState(covers.knownAnimatedUrl(ref), ref) { value = covers.animatedUrl(ref) }.value
 }
 
-/** The vertical animated cover of [albumId] (a tall «Fondo» in Jellyfin), or null. */
-@Composable
-fun rememberTallCover(albumId: String?): ArtworkRef? {
-    if (albumId == null) return null
-    val covers = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.tallCovers
-    return androidx.compose.runtime.produceState(covers.known(albumId), albumId) { value = covers.of(albumId) }.value
-}
-
 /** Requested sizes are bucketed so the same image is cached once per bucket. */
 enum class ArtSize(val px: Int) { SMALL(160), MEDIUM(400), LARGE(800), XL(1200) }
 

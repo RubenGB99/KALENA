@@ -99,11 +99,26 @@ class AppContainer(private val app: Application) {
         },
     )
 
-    /** Main client: every request to the virtual host gets the auth header and the active endpoint. */
+    /**
+     * Main client: every request to the virtual host gets the auth header and the active endpoint.
+     * Its own queue, with room for many requests to Jellyfin at once: all Kalena's requests go to
+     * one host, and OkHttp's default (5 at a time, shared with every other client) had the covers,
+     * the song playing and the live connection to Jellyfin queue up the pages' data behind them
+     * (Rubén's note of 19-oct: everything took longer to load than it should).
+     */
     val httpClient: OkHttpClient = bareClient.newBuilder()
+        .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
         .addInterceptor(AuthInterceptor({ sessionManager.authorizationHeader() }, { sessionManager.onUnauthorized() }))
         .addInterceptor(EndpointInterceptor(endpoints))
         .pingInterval(30, TimeUnit.SECONDS)
+        .build()
+
+    /**
+     * Pictures from Jellyfin, in their own queue: a page full of covers never holds up its data,
+     * nor the song that plays.
+     */
+    private val imageClient: OkHttpClient = httpClient.newBuilder()
+        .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 32; maxRequestsPerHost = 10 })
         .build()
 
     val api: JellyfinApi = Retrofit.Builder()
@@ -144,13 +159,14 @@ class AppContainer(private val app: Application) {
     /** «Editar» in a song's menu: the details, saved in Jellyfin. */
     val songEditor = com.rubengb.kalena.data.edit.SongEditor(api, sessionManager, json)
 
-    val sync = SyncManager(appScope, httpClient, json, sessionManager, endpoints, favorites) {
+    // The live connection holds its place in a queue for as long as it is open: a queue of its own.
+    val sync = SyncManager(appScope, httpClient.newBuilder().dispatcher(okhttp3.Dispatcher()).build(), json, sessionManager, endpoints, favorites) {
         library.invalidate()
         lyrics.invalidate()
     }
 
     val imageLoader: ImageLoader = ImageLoader.Builder(app)
-        .okHttpClient(httpClient)
+        .okHttpClient(imageClient)
         .memoryCache { MemoryCache.Builder(app).maxSizePercent(0.20).build() }
         .diskCache {
             DiskCache.Builder()
@@ -169,10 +185,7 @@ class AppContainer(private val app: Application) {
         .build()
 
     /** Which big covers move (animated WebP / GIF uploaded to Jellyfin). */
-    val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(httpClient)
-
-    /** Albums' vertical animated covers (a tall «Fondo»), for Sonando in Móvil. */
-    val tallCovers = com.rubengb.kalena.data.artwork.TallCovers(api, sessionManager, animatedCovers)
+    val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(imageClient, File(app.cacheDir, "animated-covers.txt"))
 
     // ---- Playback
     val playerState = PlayerSharedState()

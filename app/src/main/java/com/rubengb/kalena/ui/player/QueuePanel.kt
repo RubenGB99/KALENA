@@ -1,48 +1,62 @@
 package com.rubengb.kalena.ui.player
 
 import androidx.compose.foundation.background
-import com.rubengb.kalena.ui.theme.KalenaShapes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ClearAll
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
-import com.rubengb.kalena.ui.components.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.player.PlayerUiState
 import com.rubengb.kalena.player.QueueEntry
@@ -51,159 +65,306 @@ import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.ConfirmDialog
 import com.rubengb.kalena.ui.components.PlayingIndicator
 import com.rubengb.kalena.ui.components.SongActionsSheet
+import com.rubengb.kalena.ui.components.draggedRow
+import com.rubengb.kalena.ui.components.rememberListReorder
+import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.theme.KalenaShapes
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
- * The play queue. Shows items in playback order (respecting shuffle). Reordering changes the
- * underlying order, so it is offered only when shuffle is off (with shuffle on, the order is the
- * shuffle sequence and reordering would be ambiguous).
+ * The play queue, in the order it plays (shuffled too). Rubén's note of 19-oct, point 6 (Apple
+ * Music as a guide, in Kalena's look): on top, shuffle, repeat and «Reproducción automática» as
+ * three round buttons; then what already played («Historial», above, with «Borrar»), and «A
+ * continuación» with where it plays from. Each song moves by its handle ☰ (also while shuffling:
+ * then only the shuffled order changes) and goes away swiped to the left. A tap plays it; a long
+ * press opens its options. [showCurrent]: the song playing as a row too (the tablet's side panel,
+ * with no header above the queue).
  */
 @Composable
-fun QueuePanel(state: PlayerUiState, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
+fun QueuePanel(
+    state: PlayerUiState,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    showCurrent: Boolean = false,
+) {
     val container = LocalAppContainer.current
     val player = container.player
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     var sheetSong by remember { mutableStateOf<Song?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     if (confirmClear) {
         ConfirmDialog(
             title = "Vaciar la cola",
-            message = "Se quitarán todas las canciones de la cola excepto la que está sonando.",
+            message = "Se quitarán todas las canciones que quedan por sonar.",
             confirmLabel = "Vaciar",
             onConfirm = { player.clearUpcoming() },
             onDismiss = { confirmClear = false },
         )
     }
 
+    // While a song is dragged the list is moved here; the player gets one move on letting go.
+    var dragged by remember { mutableStateOf<List<QueueEntry>?>(null) }
+    var draggedKey by remember { mutableStateOf<Any?>(null) }
+    LaunchedEffect(state.queue) { dragged = null }
+    val queue = dragged ?: state.queue
+    val currentPos = queue.indexOfFirst { it.index == state.currentIndex }
+    val history = if (currentPos > 0) queue.subList(0, currentPos) else emptyList()
+    val current = queue.getOrNull(currentPos)
+    val upcoming = if (currentPos >= 0) queue.drop(currentPos + 1) else queue
+    val next = upcoming.filter { it.context?.isAutoplay != true }
+    val auto = upcoming.filter { it.context?.isAutoplay == true }
+
     val listState = rememberLazyListState()
-    val currentPos = state.queue.indexOfFirst { it.index == state.currentIndex }
+    // Opens at «A continuación»; «Historial» is just above, scrolling up.
     LaunchedEffect(state.currentIndex) {
-        if (currentPos > 0) listState.scrollToItem((currentPos).coerceAtLeast(0))
+        if (history.isNotEmpty()) listState.scrollToItem(history.size + 1)
     }
+    val reorder = rememberListReorder(
+        listState,
+        onMove = { from, to ->
+            draggedKey = from
+            val list = (dragged ?: state.queue).toMutableList()
+            val f = list.indexOfFirst { rowKey(it) == from }
+            val t = list.indexOfFirst { rowKey(it) == to }
+            if (f >= 0 && t >= 0) {
+                list.add(t, list.removeAt(f))
+                dragged = list
+            }
+        },
+        onEnd = {
+            val moved = dragged
+            val key = draggedKey
+            draggedKey = null
+            // The song dragged goes where the one in its new place was before the drag.
+            val song = moved?.firstOrNull { rowKey(it) == key }
+            val place = song?.let { state.queue.getOrNull(moved.indexOf(it)) }
+            if (song == null || place == null || place.index == song.index) dragged = null
+            else player.move(song.index, place.index)
+        },
+        canMoveOver = { key -> upcoming.any { rowKey(it) == key } },
+    )
 
     Column(modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text("Cola", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleLarge, "Cola"), color = Color.White)
-                state.currentContext?.title?.let {
-                    Text("Reproduciendo desde: $it", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            FilterChip(
-                selected = state.shuffle,
-                onClick = { player.setShuffle(!state.shuffle) },
-                label = { Text("Aleatorio") },
-                leadingIcon = { Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                colors = FilterChipDefaults.filterChipColors(
-                    labelColor = Color.White.copy(alpha = 0.8f),
-                    iconColor = Color.White.copy(alpha = 0.8f),
-                    selectedContainerColor = Color.White.copy(alpha = 0.22f),
-                    selectedLabelColor = Color.White,
-                    selectedLeadingIconColor = Color.White,
-                ),
-            )
-            IconButton(onClick = { confirmClear = true }, enabled = state.queue.size > 1) {
-                Icon(Icons.Rounded.ClearAll, contentDescription = "Vaciar la cola", tint = Color.White)
-            }
-        }
-        if (state.shuffle) {
-            Text(
-                "Con el modo aleatorio activo la cola muestra el orden aleatorio; desactívalo para reordenar.",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
+            ModeButton(
+                Icons.Rounded.Shuffle,
+                "Aleatorio",
+                on = state.shuffle,
+            ) { player.setShuffle(!state.shuffle) }
+            ModeButton(
+                if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                when (state.repeatMode) {
+                    Player.REPEAT_MODE_ONE -> "Repetir la canción"
+                    Player.REPEAT_MODE_ALL -> "Repetir todo"
+                    else -> "Repetir"
+                },
+                on = state.repeatMode != Player.REPEAT_MODE_OFF,
+            ) { player.cycleRepeat() }
+            ModeButton(
+                Icons.Rounded.AllInclusive,
+                "Reproducción automática",
+                on = settings.continueWithInstantMix,
+            ) { scope.launch { container.settings.update { it.copy(continueWithInstantMix = !it.continueWithInstantMix) } } }
         }
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         ) {
-            itemsIndexed(state.queue, key = { _, e -> e.index.toString() + "_" + e.song.id }) { pos, entry ->
-                val autoplayStart = entry.context?.isAutoplay == true && pos > currentPos &&
-                    state.queue.getOrNull(pos - 1)?.context?.isAutoplay != true
-                if (autoplayStart || (pos == currentPos + 1 && currentPos >= 0)) {
+            if (history.isNotEmpty()) {
+                item(key = "h:title") {
+                    SectionTitle("Historial", action = "Borrar", onAction = { player.clearPlayed() })
+                }
+                items(history, key = ::rowKey) { entry ->
+                    QueueRow(entry, past = true, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
+                }
+            }
+            if (showCurrent && current != null) {
+                item(key = "c:title") { SectionTitle("Sonando") }
+                item(key = rowKey(current)) {
+                    QueueRow(current, playing = true, isPlaying = state.isPlaying, onClick = {}, onMore = { sheetSong = current.song }, onRemove = null)
+                }
+            }
+            item(key = "n:title") {
+                SectionTitle(
+                    "A continuación",
+                    subtitle = state.currentContext?.title?.takeUnless { state.currentContext.isAutoplay }?.let { "De $it" },
+                    action = if (next.isNotEmpty() || auto.isNotEmpty()) "Vaciar" else null,
+                    onAction = { confirmClear = true },
+                )
+            }
+            if (next.isEmpty() && auto.isEmpty()) {
+                item(key = "n:empty") {
                     Text(
-                        if (autoplayStart) "Reproducción automática" else "A continuación",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp),
+                        "No hay más canciones en la cola.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.55f),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                     )
                 }
-                QueueRow(
-                    entry = entry,
-                    isCurrent = entry.index == state.currentIndex,
-                    isPlaying = state.isPlaying,
-                    isPast = currentPos >= 0 && pos < currentPos,
-                    canReorder = !state.shuffle,
-                    canMoveUp = pos > 0,
-                    canMoveDown = pos < state.queue.lastIndex,
-                    onClick = { player.skipTo(entry.index) },
-                    onMore = { sheetSong = entry.song },
-                    onRemove = { player.removeAt(entry.index) },
-                    onUp = { state.queue.getOrNull(pos - 1)?.let { player.move(entry.index, it.index) } },
-                    onDown = { state.queue.getOrNull(pos + 1)?.let { player.move(entry.index, it.index) } },
-                )
+            }
+            items(next, key = ::rowKey) { entry ->
+                MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
+            }
+            if (auto.isNotEmpty()) {
+                item(key = "a:title") { SectionTitle("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca") }
+                items(auto, key = ::rowKey) { entry ->
+                    MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
+                }
             }
         }
     }
 }
 
+private fun rowKey(entry: QueueEntry): String = "q:${entry.index}_${entry.song.id}"
+
+/** One of the three round buttons over the queue: light when on, as the lyrics' translate button. */
 @Composable
-private fun QueueRow(
+private fun RowScope.ModeButton(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .weight(1f)
+            .height(36.dp)
+            .clip(CircleShape)
+            .background(if (on) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.14f))
+            .clickable(role = Role.Switch, onClickLabel = label, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                stateDescription = if (on) "Activado" else "Desactivado"
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = if (on) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, subtitle: String? = null, action: String? = null, onAction: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (action != null) {
+            Text(
+                action,
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/** A song still to play: its handle ☰ moves it; «Subir» and «Bajar» for a screen reader. */
+@Composable
+private fun MovableRow(
     entry: QueueEntry,
-    isCurrent: Boolean,
-    isPlaying: Boolean,
-    isPast: Boolean,
-    canReorder: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
+    reorder: com.rubengb.kalena.ui.components.ListReorder,
+    /** The songs still to play, in order (a song moves only among them). */
+    upcoming: List<QueueEntry>,
+    move: (Int, Int) -> Unit,
     onClick: () -> Unit,
     onMore: () -> Unit,
     onRemove: () -> Unit,
-    onUp: () -> Unit,
-    onDown: () -> Unit,
 ) {
-    val alpha = if (isPast) 0.45f else 1f
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(if (isCurrent) Color.White.copy(alpha = 0.10f) else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
-            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
-            .semantics(mergeDescendants = true) {
-                customActions = listOfNotNull(
-                    CustomAccessibilityAction("Quitar de la cola") { onRemove(); true },
-                    if (canReorder && canMoveUp) CustomAccessibilityAction("Subir") { onUp(); true } else null,
-                    if (canReorder && canMoveDown) CustomAccessibilityAction("Bajar") { onDown(); true } else null,
-                )
-            },
-        verticalAlignment = Alignment.CenterVertically,
+    val key = rowKey(entry)
+    val pos = upcoming.indexOf(entry)
+    val above = upcoming.getOrNull(pos - 1)
+    val below = upcoming.getOrNull(pos + 1)
+    QueueRow(
+        entry,
+        modifier = Modifier.draggedRow(reorder, key),
+        onClick = onClick,
+        onMore = onMore,
+        onRemove = onRemove,
+        actions = listOfNotNull(
+            above?.let { a -> CustomAccessibilityAction("Subir") { move(entry.index, a.index); true } },
+            below?.let { b -> CustomAccessibilityAction("Bajar") { move(entry.index, b.index); true } },
+        ),
+        handle = {
+            Icon(
+                Icons.Rounded.DragHandle,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.5f),
+                modifier = Modifier.size(48.dp).reorderHandle(reorder, key, immediate = true).padding(12.dp),
+            )
+        },
+    )
+}
+
+/**
+ * A song of the queue: cover, title and artist; swiped to the left it leaves the queue (a red
+ * band with a bin says so). [past]: already played, fainter. [playing]: the one playing, with its
+ * bars, which cannot be removed.
+ */
+@Composable
+private fun QueueRow(
+    entry: QueueEntry,
+    modifier: Modifier = Modifier,
+    past: Boolean = false,
+    playing: Boolean = false,
+    isPlaying: Boolean = false,
+    onClick: () -> Unit,
+    onMore: () -> Unit,
+    onRemove: (() -> Unit)?,
+    actions: List<CustomAccessibilityAction> = emptyList(),
+    handle: @Composable () -> Unit = {},
+) {
+    var width by remember { mutableIntStateOf(0) }
+    val dismiss = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) onRemove?.invoke()
+            false
+        },
+        positionalThreshold = { it * 0.4f },
+    )
+    SwipeToDismissBox(
+        state = dismiss,
+        modifier = modifier.onSizeChanged { width = it.width },
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = onRemove != null,
+        backgroundContent = {
+            val shown = runCatching { abs(dismiss.requireOffset()) }.getOrDefault(0f) > 1f
+            if (shown) {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFE5394B)).padding(horizontal = 24.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) { Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = Color.White) }
+            }
+        },
     ) {
-        Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(entry.song.title, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(entry.song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f * alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (isCurrent) {
-            PlayingIndicator(isPlaying, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp))
-        } else {
-            if (canReorder) {
-                IconButton(onClick = onUp, enabled = canMoveUp) {
-                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir ${entry.song.title}", tint = Color.White.copy(alpha = 0.7f))
-                }
-                IconButton(onClick = onDown, enabled = canMoveDown) {
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar ${entry.song.title}", tint = Color.White.copy(alpha = 0.7f))
-                }
+        val alpha = if (past) 0.5f else 1f
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(if (playing) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
+                .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+                .semantics(mergeDescendants = true) {
+                    customActions = listOfNotNull(
+                        onRemove?.let { r -> CustomAccessibilityAction("Quitar de la cola") { r(); true } },
+                    ) + actions
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(entry.song.title, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f * alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = onRemove) {
-                Icon(Icons.Rounded.Close, contentDescription = "Quitar ${entry.song.title} de la cola", tint = Color.White.copy(alpha = 0.7f))
-            }
+            if (playing) PlayingIndicator(isPlaying, color = Color.White, modifier = Modifier.padding(horizontal = 16.dp))
+            else handle()
         }
     }
 }

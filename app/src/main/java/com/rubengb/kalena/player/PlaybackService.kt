@@ -435,6 +435,21 @@ class PlaybackService : MediaLibraryService() {
         applyShuffleOrder(order)
     }
 
+    /**
+     * Moves the song at [from] (its place in the list) to where the song at [to] is, in the order
+     * it plays: with shuffle on, in the shuffled order, the list itself unchanged (Rubén's note of
+     * 19-oct, point 6: songs could not be moved while shuffling).
+     */
+    private fun moveInQueue(from: Int, to: Int) {
+        val count = player.mediaItemCount
+        if (from !in 0 until count || to !in 0 until count || from == to) return
+        if (!player.shuffleModeEnabled) {
+            player.moveMediaItem(from, to)
+            return
+        }
+        applyShuffleOrder(moveInOrder(shuffleSequence(), from, to) ?: return)
+    }
+
     /** When shuffle is switched on (or a new shuffled queue starts) the current song goes first. */
     private fun shuffleWithCurrentFirst() {
         val count = player.mediaItemCount
@@ -708,6 +723,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_ENQUEUE, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_SET_OUTPUT, Bundle.EMPTY))
+                .add(SessionCommand(ACTION_MOVE, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands)
@@ -726,6 +742,10 @@ class PlaybackService : MediaLibraryService() {
             }
             if (customCommand.customAction == ACTION_SET_OUTPUT) {
                 setOutputDevice(args.getInt(EXTRA_DEVICE_ID, -1))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == ACTION_MOVE) {
+                moveInQueue(args.getInt(ARG_FROM, -1), args.getInt(ARG_TO, -1))
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             if (customCommand.customAction == ACTION_ENQUEUE) {
@@ -871,6 +891,10 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_TOGGLE_FAVORITE = "sonora.TOGGLE_FAVORITE"
         const val ACTION_ENQUEUE = "sonora.ENQUEUE"
         const val ACTION_SET_OUTPUT = "sonora.SET_OUTPUT"
+        /** Moves a song of the queue in the order it plays ([ARG_FROM] to [ARG_TO]), also shuffled. */
+        const val ACTION_MOVE = "sonora.MOVE"
+        const val ARG_FROM = "from"
+        const val ARG_TO = "to"
         const val EXTRA_DEVICE_ID = "device_id"
         const val ARG_SONGS = "songs"
         const val ARG_CONTEXT = "context"

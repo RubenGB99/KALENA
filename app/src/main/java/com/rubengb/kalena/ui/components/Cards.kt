@@ -119,7 +119,8 @@ fun AlbumCard(
             shape = KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
-        Text(album.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+        // Album names in Kalena's own font (Rubén's note of 19-oct, point 4).
+        Text(album.title, style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleSmall, album.title), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
         Text(
             listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,

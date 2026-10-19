@@ -99,6 +99,8 @@ fun DetailHero(
      * it still glows of its colours that fade out just before the buttons (the page black below).
      */
     galaxy: Boolean = false,
+    /** Albums: the name in Kalena's own font, also under the cover (Rubén's note of 19-oct, point 4). */
+    titleFont: Boolean = false,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
@@ -186,7 +188,7 @@ fun DetailHero(
                     art(Modifier.size(260.dp).then(measureCover))
                     Spacer(Modifier.width(28.dp))
                     Column(Modifier.weight(1f)) {
-                        HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges, nameOnCover)
+                        HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges, nameOnCover, titleFont)
                         Spacer(Modifier.height(16.dp))
                         Row(measureButtons, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
                     }
@@ -195,7 +197,7 @@ fun DetailHero(
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     art(Modifier.size(248.dp))
                     Spacer(Modifier.height(20.dp))
-                    HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges, nameOnCover)
+                    HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Center, badges, nameOnCover, titleFont)
                     Spacer(Modifier.height(16.dp))
                     Row(
                         Modifier.fillMaxWidth().then(measureButtons),
@@ -350,6 +352,7 @@ private fun ColumnScope.HeroTexts(
     align: TextAlign,
     badges: @Composable RowScope.() -> Unit,
     titleOnCover: Boolean,
+    titleFont: Boolean = false,
 ) {
     val horizontal = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start
     if (titleOnCover) {
@@ -358,7 +361,7 @@ private fun ColumnScope.HeroTexts(
     } else {
         Text(
             title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = if (titleFont) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineMedium, title) else MaterialTheme.typography.headlineMedium,
             color = Color.White,
             textAlign = align,
             maxLines = 3,

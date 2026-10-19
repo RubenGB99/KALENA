@@ -6,6 +6,7 @@ import com.rubengb.kalena.data.cache.JsonDiskCache
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
 import com.rubengb.kalena.data.settings.SettingsRepository
 import com.rubengb.kalena.domain.model.Lyrics
+import com.rubengb.kalena.domain.model.LyricsSync
 import com.rubengb.kalena.domain.model.Song
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -107,8 +108,10 @@ class LyricsRepository(
         checked += song.id
         val server = fromJellyfin(song)
         if (server !is LyricsResult.Error) serverLevels[song.id] = (server as? LyricsResult.Found)?.lyrics?.level ?: -1
+        // Just edited here and Jellyfin still has the old ones (it can take a moment): the edited.
+        val mine = onlineStored(song.id)?.takeIf { it.lyrics?.edited == true && System.currentTimeMillis() - it.at < EDIT_SETTLE_MS }?.lyrics
         val result = when (server) {
-            is LyricsResult.Found -> server
+            is LyricsResult.Found -> if (mine != null && !server.lyrics.edited) LyricsResult.Found(mine.cleaned()) else server
             // No connection (or the server failed): what is on the device.
             is LyricsResult.Error -> stored?.let { LyricsResult.Found(it.cleaned()) } ?: server
             LyricsResult.NotFound -> when {
@@ -213,6 +216,7 @@ class LyricsRepository(
         return try {
             if (!mayManageLyrics(userId)) return "Tu usuario de Jellyfin no puede cambiar letras. Hace falta el permiso para gestionar letras."
             if (!upload(song, userId, edited)) return "Jellyfin no ha aceptado la letra. Inténtalo otra vez."
+            writeEditedMark(song.id, userId, edited)
             val level = minOf(edited.level, Lyrics.WORD_LEVEL)
             serverLevels[song.id] = level
             remember(song.id, OnlineEntry(edited, System.currentTimeMillis(), level, ONLINE_FORMAT))
@@ -281,7 +285,10 @@ class LyricsRepository(
             val server = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics
             if (userId != null && server?.edited == true && mayManageLyrics(userId)) {
                 val auto = (online.find(song) as? OnlineResult.Found)?.lyrics?.cleaned()
-                if (auto != null && upload(song, userId, auto)) serverLevels[song.id] = minOf(auto.level, Lyrics.WORD_LEVEL)
+                if (auto != null && upload(song, userId, auto)) {
+                    serverLevels[song.id] = minOf(auto.level, Lyrics.WORD_LEVEL)
+                    writeEditedMark(song.id, userId, null)
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -291,6 +298,60 @@ class LyricsRepository(
         memory.remove(song.id)
         _revision.value++
     }
+
+    /**
+     * Lyrics without times cannot carry the «edited» mark in their file (it would show as a
+     * line): edited ones are remembered in the user's Jellyfin storage instead, by their text, so
+     * they are never replaced by lyrics from the internet, on any device (Rubén's note of 19-oct,
+     * point 5: edited lyrics came back unedited).
+     */
+    private suspend fun withEditedMark(songId: String, lyrics: Lyrics): Lyrics {
+        if (lyrics.edited || lyrics.sync != LyricsSync.NONE) return lyrics
+        val text = textMark(lyrics)
+        val mine = onlineStored(songId)?.lyrics?.takeIf { it.edited }
+        if (mine != null && textMark(mine) == text) return lyrics.copy(edited = true)
+        val marked = editedMarks.getOrPut(songId) { readEditedMark(songId) }
+        return if (marked == text) lyrics.copy(edited = true) else lyrics
+    }
+
+    /** Edited lyrics without times, by song: the text's mark kept in Jellyfin ("" none), as last read. */
+    private val editedMarks = ConcurrentHashMap<String, String>()
+
+    private fun textMark(lyrics: Lyrics): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(lyrics.lines.joinToString("\n") { it.text.trim() }.toByteArray())
+        return digest.take(8).joinToString("") { "%02x".format(it) }
+    }
+
+    private suspend fun readEditedMark(songId: String): String = try {
+        val userId = session?.activeSession()?.userId
+        if (userId == null) "" else {
+            val custom = api.displayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT)["CustomPrefs"] as? kotlinx.serialization.json.JsonObject
+            (custom?.get("text") as? JsonPrimitive)?.content.orEmpty()
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        ""
+    }
+
+    /** Remembers (or with null forgets) that the lyrics without times of [songId] were edited. */
+    private suspend fun writeEditedMark(songId: String, userId: String, lyrics: Lyrics?) {
+        val text = lyrics?.takeIf { it.sync == LyricsSync.NONE }?.let(::textMark).orEmpty()
+        if (editedMarks[songId] == text) return
+        try {
+            val prefs = api.displayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT)
+            val custom = kotlinx.serialization.json.JsonObject(mapOf("text" to JsonPrimitive(text)))
+            api.updateDisplayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT, kotlinx.serialization.json.JsonObject(prefs + ("CustomPrefs" to custom)))
+            editedMarks[songId] = text
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // This device still knows it (its own copy is marked as edited).
+        }
+    }
+
+    private fun editedPrefsId(songId: String) = "kalena-ed-" + songId.replace("-", "")
 
     /** Uploads [lyrics] as the song's lyrics file (named like the audio file, as Jellyfin does). */
     private suspend fun upload(song: Song, userId: String, lyrics: Lyrics): Boolean {
@@ -416,6 +477,10 @@ class LyricsRepository(
 
     companion object {
         private const val JELLYFIN = "Jellyfin"
+        /** Where Kalena keeps its own things in the user's Jellyfin storage. */
+        private const val PREFS_CLIENT = "kalena"
+        /** Lyrics edited on this device are shown over Jellyfin's unedited ones for this long after (Jellyfin may take a while). */
+        private const val EDIT_SETTLE_MS = 60 * 60_000L
 
         /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1); 3: without credits (2.16.2). */
         // 4 (2.21.1): LyricsPlus is also asked without the duration; what was found before is looked for again.
@@ -445,9 +510,10 @@ class LyricsRepository(
     }
 
     private suspend fun fromJellyfin(song: Song): LyricsResult {
-        if (song.hasLyrics == false) return LyricsResult.NotFound
+        // Edited here: Jellyfin is asked even if the song said it had none.
+        if (song.hasLyrics == false && onlineStored(song.id)?.lyrics?.edited != true) return LyricsResult.NotFound
         return try {
-            Lyrics.fromJellyfin(api.lyrics(song.id))?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
+            Lyrics.fromJellyfin(api.lyrics(song.id))?.let { LyricsResult.Found(withEditedMark(song.id, it)) } ?: LyricsResult.NotFound
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {

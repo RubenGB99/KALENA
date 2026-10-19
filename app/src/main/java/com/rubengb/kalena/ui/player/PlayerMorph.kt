@@ -44,11 +44,6 @@ class PlayerMorph {
     var miniArt by mutableStateOf<Rect?>(null)
     var fullArt by mutableStateOf<FullArtTarget?>(null)
 
-    /**
-     * The big cover is hidden because an animated one fills the player (2.24.1): the travelling
-     * cover fades out on its way instead of handing over to it, while the full-screen one fades in.
-     */
-    var fullArtFades by mutableStateOf(false)
 
     /**
      * Tablet: the full player opens from the integrated view (side panel), never straight from

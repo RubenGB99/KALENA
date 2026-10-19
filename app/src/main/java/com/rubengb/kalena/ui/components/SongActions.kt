@@ -83,6 +83,11 @@ fun SongActionsSheet(
     song: Song,
     onDismiss: () -> Unit,
     extraActions: List<ExtraSongAction> = emptyList(),
+    /**
+     * Opened from the player: no «Mezcla instantánea» nor the heart (the player has its own),
+     * Rubén's note of 19-oct, point 7.
+     */
+    fromPlayer: Boolean = false,
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
@@ -151,7 +156,7 @@ fun SongActionsSheet(
                 container.player.addToQueue(listOf(song))
                 onDismiss()
             }
-            SheetAction(Icons.Rounded.Radio, "Mezcla instantánea (Jellyfin)") {
+            if (!fromPlayer) SheetAction(Icons.Rounded.Radio, "Mezcla instantánea (Jellyfin)") {
                 scope.launch {
                     when (val r = outcome { container.library.instantMix(song.id) }) {
                         is Outcome.Success -> if (r.value.isEmpty()) messenger.show("Jellyfin no ha generado ninguna mezcla para esta canción")
@@ -184,7 +189,7 @@ fun SongActionsSheet(
                     onDismiss()
                 }
             }
-            if (Sonora.visual.favorites) SheetAction(
+            if (Sonora.visual.favorites && !fromPlayer) SheetAction(
                 if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
             ) {
