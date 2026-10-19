@@ -61,6 +61,8 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
                 delay(CHECK_MS)
                 // Nothing here may close Kalena: a failed check waits for the next one.
                 try {
+                // No watch with Kalena connected: nothing to keep in step (asked twice a minute).
+                if (!hasWatch()) continue
                 val s = container.player.state.value
                 val now = System.currentTimeMillis()
                 val pos = if (s.current != null) container.player.positionOnMain() else -1L
@@ -151,6 +153,17 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
      * never kept: before, a moment without the watch kept it out for a whole minute and it only
      * learnt of the changes when it next asked, seconds later (Jorge's note of 13-oct, night).
      */
+    /** When the watches were last looked for, and whether there was one. */
+    private var watchCheck: Pair<Long, Boolean>? = null
+
+    private suspend fun hasWatch(): Boolean {
+        val now = System.currentTimeMillis()
+        watchCheck?.takeIf { now - it.first < WATCH_CHECK_MS }?.let { return it.second }
+        val found = runCatching { watches().isNotEmpty() }.getOrDefault(false)
+        watchCheck = now to found
+        return found
+    }
+
     private suspend fun watches(): List<String> {
         val now = System.currentTimeMillis()
         nodes?.takeIf { now - it.first < NODES_FOR_MS }?.let { return it.second }
@@ -167,6 +180,7 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
         const val JUMP_MS = 1_500L
         const val RESEND_MS = 20_000L
         const val NODES_FOR_MS = 60_000L
+        const val WATCH_CHECK_MS = 30_000L
     }
 }
 

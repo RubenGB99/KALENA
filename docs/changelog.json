@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "arreglo",
-          "text": "Kalena se cerraba al abrirla con el reloj conectado: el reloj preguntaba al reproductor por dónde iba la canción desde un lugar desde el que el reproductor no contesta. Ahora se le pregunta como toca, y si una de esas comprobaciones falla, se espera a la siguiente en vez de cerrar la app"
+          "text": "Kalena 2.33.0 se cerraba al abrirla: lo que mantiene al reloj al día preguntaba al reproductor por dónde iba la canción desde un lugar desde el que el reproductor no contesta (pasaba con reloj o sin él). Ahora se le pregunta como toca, solo si hay un reloj con Kalena conectado, y si una comprobación falla se espera a la siguiente en vez de cerrar la app"
         }
       ]
     },
