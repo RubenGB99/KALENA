@@ -36,10 +36,13 @@ object CrashLog {
     fun recent(context: Context): String? = runCatching {
         val f = File(context.filesDir, FILE)
         if (!f.exists()) return null
-        if (System.currentTimeMillis() - f.lastModified() > RECENT_MS) {
+        val text = f.readText()
+        // Old, or from another version (one already fixed by an update): forgotten.
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        if (System.currentTimeMillis() - f.lastModified() > RECENT_MS || !text.startsWith("Kalena $version ")) {
             f.delete()
             null
-        } else f.readText()
+        } else text
     }.getOrNull()
 
     fun forget(context: Context) {

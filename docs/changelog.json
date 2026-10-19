@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.34.0",
+      "date": "2026-10-19",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Widget como el de Spotify: arriba a la izquierda la carátula de lo que suena (la playlist o el álbum, o la canción), que abre su página (o el reproductor); arriba a la derecha el logo de Kalena en un círculo, que abre Kalena; debajo el nombre y si es una playlist o un álbum; y abajo a la derecha el play, que retoma lo último que sonaba aunque Kalena estuviera cerrada"
+        },
+        {
+          "type": "arreglo",
+          "text": "La pantalla de error ya no enseña cierres de versiones anteriores"
+        }
+      ]
+    },
+    {
       "version": "2.33.2",
       "date": "2026-10-19",
       "changes": [

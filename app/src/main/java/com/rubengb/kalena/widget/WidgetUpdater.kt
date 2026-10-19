@@ -41,18 +41,7 @@ class WidgetUpdater(
                 .collect { (song, playing, context) ->
                     if (!hasWidget()) return@collect
                     try {
-                        if (context?.type == ContextType.PLAYLIST && context.id != null) WidgetStore.usedPlaylist(app, context.id)
-                        if (song != null) {
-                            val old = WidgetStore.song(app)
-                            val colour = if (old?.id == song.id) old.colour else coverColour(song.artwork)
-                            if (old?.id != song.id) saveCover(song.artwork)
-                            WidgetStore.saveSong(app, WidgetStore.Song(song.id, song.title, song.artistLine, playing, colour))
-                        } else {
-                            // Nothing playing: the last song stays, to go on with one touch.
-                            WidgetStore.song(app)?.let { WidgetStore.saveSong(app, it.copy(playing = false)) }
-                        }
-                        refreshPlaylists()
-                        KalenaWidget().updateAll(app)
+                        refresh(song, playing, context)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -62,18 +51,52 @@ class WidgetUpdater(
         }
     }
 
+    /** Saves what the widget shows for [song] playing from [context] and redraws it. */
+    private suspend fun refresh(song: com.rubengb.kalena.domain.model.Song?, playing: Boolean, context: com.rubengb.kalena.domain.model.PlaybackContext?) {
+        if (context?.type == ContextType.PLAYLIST && context.id != null) WidgetStore.usedPlaylist(app, context.id)
+        if (song != null) {
+            val old = WidgetStore.song(app)
+            val kind = when (context?.type) {
+                ContextType.PLAYLIST -> KIND_PLAYLIST
+                ContextType.ALBUM -> KIND_ALBUM
+                else -> null
+            }
+            val contextId = context?.id?.takeIf { kind != null }
+            val sameContext = old != null && old.contextId == contextId && old.contextKind == kind
+            // A new playlist or album: its cover and colour (asked once, not on every song).
+            val newContext = kind != null && (!sameContext || !WidgetStore.contextCoverFile(app).exists())
+            val contextArt = if (!newContext) null else when (kind) {
+                KIND_PLAYLIST -> library.playlists().firstOrNull { it.id == contextId }?.artwork
+                else -> song.artwork
+            }
+            // The colour of what the widget shows big: the playlist's or album's cover, or the song's.
+            val colour = when {
+                kind != null && !newContext -> old!!.colour
+                kind != null -> coverColour(contextArt ?: song.artwork)
+                old?.id == song.id && old.contextKind == null -> old.colour
+                else -> coverColour(song.artwork)
+            }
+            if (old?.id != song.id) saveCover(song.artwork)
+            if (newContext) saveCover(contextArt, WidgetStore.contextCoverFile(app))
+            WidgetStore.saveSong(
+                app,
+                WidgetStore.Song(song.id, song.title, song.artistLine, playing, colour, kind, contextId, context?.title?.takeIf { kind != null }),
+            )
+        } else {
+            // Nothing playing: the last song stays, to go on with one touch.
+            WidgetStore.song(app)?.let { WidgetStore.saveSong(app, it.copy(playing = false)) }
+        }
+        refreshPlaylists()
+        KalenaWidget().updateAll(app)
+    }
+
     /** A widget was just put on the screen: fill it at once. */
     fun refreshNow() {
         scope.launch {
             runCatching {
                 playlistsAt = 0L
                 val s = player.state.value
-                s.current?.let { song ->
-                    saveCover(song.artwork)
-                    WidgetStore.saveSong(app, WidgetStore.Song(song.id, song.title, song.artistLine, s.isPlaying, coverColour(song.artwork)))
-                }
-                refreshPlaylists()
-                KalenaWidget().updateAll(app)
+                refresh(s.current, s.isPlaying, s.currentContext)
             }
         }
     }
@@ -98,8 +121,7 @@ class WidgetUpdater(
         WidgetStore.savePlaylists(app, ordered.map { WidgetStore.Playlist(it.id, it.name) })
     }
 
-    private suspend fun saveCover(ref: ArtworkRef?) {
-        val file = WidgetStore.coverFile(app)
+    private suspend fun saveCover(ref: ArtworkRef?, file: java.io.File = WidgetStore.coverFile(app)) {
         val bmp = bitmapOf(ref?.still(), COVER_PX)
         if (bmp != null) WidgetStore.saveBitmap(file, bmp) else file.delete()
     }
@@ -122,9 +144,11 @@ class WidgetUpdater(
         return ((app.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
     }
 
-    private companion object {
-        const val COVER_PX = 256
-        const val PLAYLIST_PX = 160
-        const val PLAYLISTS_EVERY_MS = 10 * 60_000L
+    companion object {
+        const val KIND_PLAYLIST = "playlist"
+        const val KIND_ALBUM = "album"
+        private const val COVER_PX = 256
+        private const val PLAYLIST_PX = 160
+        private const val PLAYLISTS_EVERY_MS = 10 * 60_000L
     }
 }

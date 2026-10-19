@@ -193,6 +193,9 @@ class AppContainer(private val app: Application) {
     // ---- Playback
     val playerState = PlayerSharedState()
 
+    /** A page to open, asked from outside the app (the widget): kind and id, taken once by the screens. */
+    val openRequests = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
+
     /** In-app updates from the GitHub releases of Kalena. */
     val updates = com.rubengb.kalena.data.update.UpdateManager(app, settings, appScope, json)
 
