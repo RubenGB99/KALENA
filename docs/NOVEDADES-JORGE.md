@@ -8,12 +8,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ### 2.34.0 — Widget al estilo del de Spotify (lo pidió Rubén)
 - Tamaño cuadrado (y alto): carátula de la playlist o el álbum que suena (o de la canción) arriba a
-  la izquierda, al 42 % del ancho; logo oficial de Kalena en un círculo blanco arriba a la derecha
+  la izquierda, al 42 % del ancho; logo blanco de Kalena (el de antes, más grande) arriba a la derecha
   (24 % del ancho, como el de Spotify); nombre en negrita y «Playlist» / «Álbum» (o el artista)
   debajo; play blanco abajo a la derecha. La carátula y el nombre abren la playlist o el álbum (o
   el reproductor); el logo abre Kalena como siempre; el play retoma la última cola aunque Kalena
   estuviera cerrada. El color de la tarjeta sale de la carátula que se ve. Ancho: igual que antes,
-  con el logo en el mismo círculo. Sin probar en un móvil.
+  con el logo blanco algo más grande. Sin probar en un móvil.
 
 ### 2.33.2 — Causa del cierre encontrada (gracias a la pantalla de error de la 2.33.1)
 - El seguimiento del tiempo para el reloj (nota del 16-oct, punto 13) pedía la posición al

@@ -127,7 +127,7 @@ class KalenaWidget : GlanceAppWidget() {
                     }
                 } else {
                     // As Spotify's (Rubén, 19-oct): the cover of what plays from top left, Kalena's
-                    // logo in a round badge top right, the name and what it is under them and play
+                    // white logo big top right, the name and what it is under them and play
                     // at the bottom right.
                     val coverDp = (size.width.value * 0.42f).toInt().coerceIn(56, 128)
                     val badgeDp = (size.width.value * 0.24f).toInt().coerceIn(36, 56)
@@ -169,19 +169,14 @@ class KalenaWidget : GlanceAppWidget() {
         }
     }
 
-    /** Kalena's official logo on a white round badge (as Spotify's), the size of the badge [dp]. */
+    /** Kalena's white logo, as before but bigger (the size of Spotify's badge, Rubén, 19-oct). */
     @Composable
     private fun LogoBadge(dp: Int, open: androidx.glance.action.Action) {
-        Box(
-            GlanceModifier.size(dp.dp).cornerRadius((dp / 2).dp).background(Color.White).clickable(open),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                ImageProvider(R.drawable.kalena_logo),
-                contentDescription = "Abrir Kalena",
-                modifier = GlanceModifier.size((dp * 0.62f).toInt().dp),
-            )
-        }
+        Image(
+            ImageProvider(R.drawable.kalena_logo_white),
+            contentDescription = "Abrir Kalena",
+            modifier = GlanceModifier.size(dp.dp).clickable(open),
+        )
     }
 
     @Composable

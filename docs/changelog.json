@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "mejora",
-          "text": "Widget como el de Spotify: arriba a la izquierda la carátula de lo que suena (la playlist o el álbum, o la canción), que abre su página (o el reproductor); arriba a la derecha el logo de Kalena en un círculo, que abre Kalena; debajo el nombre y si es una playlist o un álbum; y abajo a la derecha el play, que retoma lo último que sonaba aunque Kalena estuviera cerrada"
+          "text": "Widget como el de Spotify: arriba a la izquierda la carátula de lo que suena (la playlist o el álbum, o la canción), que abre su página (o el reproductor); arriba a la derecha el logo blanco de Kalena, más grande, que abre Kalena; debajo el nombre y si es una playlist o un álbum; y abajo a la derecha el play, que retoma lo último que sonaba aunque Kalena estuviera cerrada"
         },
         {
           "type": "arreglo",
