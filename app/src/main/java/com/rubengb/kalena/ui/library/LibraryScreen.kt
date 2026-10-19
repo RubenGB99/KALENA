@@ -497,6 +497,7 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
     val paged = vm.albums.collectAsLazyPagingItems()
     val offline = LocalDownloadedCollections.current
     if (PagedState(paged, "No hay álbumes", "Prueba a cambiar la búsqueda o los filtros.")) return
+    val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     ModeGrid(paged, config, contentPadding, key = { "a_" + it.id }, animatedCovers = true) { album ->
         LibItem(
             title = album.title,
@@ -505,7 +506,7 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
             placeholder = Icons.Rounded.Album,
             onClick = { onOpen(LibraryTarget.Album(album.id)) },
             offline = album.id in offline,
-            titleFont = true,
+            titleFont = galaxy,
         )
     }
 }

@@ -28,7 +28,7 @@ enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Enc
  * Kalena's own look as it is. Móvil and Tablet; Coche and the watch keep theirs.
  */
 enum class PlayerStyle(val label: String, val description: String) {
-    IMMERSIVE("Inmersivo", "El estilo de siempre, inspirado en Apple Music: la portada a pantalla completa. Usa fotos y vídeos de Apple Music (solo se envían nombres)."),
+    IMMERSIVE("Inmersivo", "Inspirado en Apple Music: la portada (también animada) sobre sus propios colores en movimiento, y las páginas de artistas y álbumes con fotos y vídeos de Apple Music (solo se envían nombres)."),
     GALAXY("Galaxy", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
 }
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
