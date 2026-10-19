@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.33.2 — Causa del cierre encontrada (gracias a la pantalla de error de la 2.33.1)
+- El seguimiento del tiempo para el reloj (nota del 16-oct, punto 13) pedía la posición al
+  reproductor desde un hilo secundario; Media3 solo contesta en el principal y lanzaba un error
+  que cerraba Kalena, con reloj o sin él (arranca con el servicio de música, que las pruebas de aquí no ponen en marcha). Ahora además solo mira el tiempo si hay un reloj con Kalena conectado (se comprueba cada 30 s). Ahora se lee
+  en el principal, y fuera de él se usa la última leída; el bucle ya no puede cerrar la app.
+
 ### 2.33.1 — La 2.33.0 se cerraba tras el logo (lo avisó Rubén)
 - En el móvil de Rubén se cerraba después del logo, también tras borrar la caché. En las pruebas
   de aquí (versión de depuración, con y sin canción cargada, Inmersivo y Galaxy) arranca bien, así

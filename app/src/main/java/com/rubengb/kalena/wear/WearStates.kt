@@ -62,7 +62,7 @@ object WearStates {
             sleepEndOfSong = timer?.endOfSong == true,
             artKey = song?.artwork?.let(::artKey),
             artColor = colourOf(song?.artwork?.let(::artKey) ?: lastKey(container)),
-            positionMs = if (song != null) container.player.currentPositionNow().coerceAtLeast(0) else 0,
+            positionMs = if (song != null) container.player.positionOnMain().coerceAtLeast(0) else 0,
             positionAt = System.currentTimeMillis(),
             durationMs = s.durationMs.takeIf { it > 0 } ?: song?.durationMs ?: 0,
             volume = step.toFloat() / max,

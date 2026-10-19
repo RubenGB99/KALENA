@@ -230,10 +230,20 @@ class PlayerConnection(
 
     /** Live position for smooth UI (lyrics); MediaController extrapolates it locally. */
     fun currentPositionNow(): Long =
-        remoteOrNull()?.positionNow() ?: controller?.currentPosition ?: _position.value
+        remoteOrNull()?.positionNow() ?: localPositionNow()
 
-    /** This device's own position, whatever is being controlled. */
-    fun localPositionNow(): Long = controller?.currentPosition ?: _position.value
+    /**
+     * This device's own position, whatever is being controlled. The player answers only on the
+     * main thread (asked from another one it throws, and Kalena closed: 2.33.1, the watch's
+     * clock); from elsewhere, the last position read on it.
+     */
+    fun localPositionNow(): Long =
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) controller?.currentPosition ?: _position.value
+        else _position.value
+
+    /** The position read on the main thread, from anywhere (exact, for the watch). */
+    suspend fun positionOnMain(): Long =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { currentPositionNow() }
 
     private fun startPositionUpdates() {
         positionJob?.cancel()
