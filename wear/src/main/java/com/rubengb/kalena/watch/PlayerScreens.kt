@@ -195,7 +195,7 @@ fun VolumeScreen(ui: WatchUi, onSet: (Int) -> Unit, onClose: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         val u = maxWidth / 240f
-        val art = ui.art
+        val art = ui.shownArt
         if (art != null) {
             Image(
                 art, contentDescription = null, contentScale = ContentScale.Crop,

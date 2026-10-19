@@ -37,6 +37,7 @@ object LiveState {
 object LastSong {
     private const val FILE = "last_song.json"
     private const val ART = "last_song.jpg"
+    private const val ART_KEY = "last_song_art.key"
 
     fun remember(context: Context, state: WearState) {
         val id = state.songId ?: return
@@ -44,12 +45,27 @@ object LastSong {
         runCatching { File(context.filesDir, FILE).writeText(WearJson.encodeToString(WearLast.serializer(), last)) }
     }
 
-    fun rememberArt(context: Context, bytes: ByteArray?) {
+    /**
+     * The cover [bytes] of the song whose cover key is [key], kept with it: before 1.6.1 the cover
+     * was kept alone, and when a song changed before its cover arrived the watch later filed the
+     * previous song's cover under the new song (Jorge's note of 19-oct, point 2).
+     */
+    fun rememberArt(context: Context, bytes: ByteArray?, key: String?) {
         runCatching {
             val file = File(context.filesDir, ART)
-            if (bytes == null || bytes.isEmpty()) file.delete() else file.writeBytes(bytes)
+            val keyFile = File(context.filesDir, ART_KEY)
+            if (bytes == null || bytes.isEmpty() || key == null) {
+                file.delete()
+                keyFile.delete()
+            } else {
+                file.writeBytes(bytes)
+                keyFile.writeText(key)
+            }
         }
     }
+
+    /** The key of the song [art] belongs to (null: unknown, kept by an older watch app). */
+    fun artKey(context: Context): String? = runCatching { File(context.filesDir, ART_KEY).takeIf { it.exists() }?.readText() }.getOrNull()
 
     fun read(context: Context): WearLast? = runCatching {
         File(context.filesDir, FILE).takeIf { it.exists() }?.readText()?.let { WearJson.decodeFromString(WearLast.serializer(), it) }
@@ -72,12 +88,13 @@ object LastSong {
  */
 object ArtCache {
     /** A new folder (1.6.0): the old one may hold covers kept under the wrong song (point 13). */
-    private const val DIR = "art2"
+    private const val DIR = "art3"
     private const val MAX = 40
 
     /** The covers kept by 1.5.0 and before, some under the wrong song: gone. */
     fun dropOld(context: Context) {
-        runCatching { File(context.filesDir, "art").takeIf { it.exists() }?.deleteRecursively() }
+        // 1.6.1: art2 too, which could hold a cover under another song (Jorge's note of 19-oct, point 2).
+        listOf("art", "art2").forEach { runCatching { File(context.filesDir, it).takeIf { f -> f.exists() }?.deleteRecursively() } }
     }
 
     fun read(context: Context, key: String): ByteArray? =

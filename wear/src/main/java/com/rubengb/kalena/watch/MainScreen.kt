@@ -259,7 +259,7 @@ private fun Cover(ui: WatchUi, state: WearState, screen: Dp, modifier: Modifier)
         val context = androidx.compose.ui.platform.LocalContext.current
         val still = remember { reduceMotion(context) }
         val tint by animateColorAsState(state.artColor?.let { Color(it) } ?: WatchColors.Surface, tween(if (still) 0 else 450), label = "artColor")
-        androidx.compose.animation.Crossfade(ui.art, animationSpec = tween(if (still) 0 else 350), label = "cover") { art ->
+        androidx.compose.animation.Crossfade(ui.shownArt, animationSpec = tween(if (still) 0 else 350), label = "cover") { art ->
             when {
                 art != null -> Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 ui.artLoading -> Box(Modifier.fillMaxSize().background(tint))
