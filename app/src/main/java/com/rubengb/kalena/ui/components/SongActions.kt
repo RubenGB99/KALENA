@@ -65,6 +65,7 @@ import com.rubengb.kalena.ui.navigation.LocalNavigator
 import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
 import com.rubengb.kalena.ui.navigation.rememberIsFavorite
 import com.rubengb.kalena.ui.theme.Sonora
+import androidx.compose.material.icons.rounded.Check
 import kotlinx.coroutines.launch
 
 fun downloadStartedMessage(wifiOnly: Boolean): String =
@@ -253,12 +254,47 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
     var playlists by remember { mutableStateOf<List<Playlist>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
+    /** The playlists that already have all of [songIds] (marked ✓). */
+    var holding by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var offerRemove by remember { mutableStateOf<Playlist?>(null) }
 
     LaunchedEffect(Unit) {
         when (val r = outcome { container.library.playlists() }) {
-            is Outcome.Success -> playlists = r.value
+            is Outcome.Success -> {
+                playlists = r.value
+                // Which ones have the songs already, a few at a time.
+                val gate = kotlinx.coroutines.sync.Semaphore(6)
+                kotlinx.coroutines.coroutineScope {
+                    r.value.forEach { playlist ->
+                        launch {
+                            gate.acquire()
+                            try {
+                                val there = runCatching { container.playlists.contents(playlist.id).keys }.getOrNull() ?: return@launch
+                                if (songIds.isNotEmpty() && songIds.all { it in there }) holding = holding + playlist.id
+                            } finally { gate.release() }
+                        }
+                    }
+                }
+            }
             is Outcome.Failure -> error = r.error.message
         }
+    }
+
+    offerRemove?.let { playlist ->
+        ConfirmDialog(
+            title = "Ya está en «${playlist.name}»",
+            message = if (songIds.size == 1) "¿Quieres quitarla de esta playlist?" else "¿Quieres quitarlas de esta playlist?",
+            confirmLabel = "Quitar",
+            onConfirm = {
+                scope.launch {
+                    val failed = songIds.mapNotNull { (container.playlists.removeSong(playlist.id, it) as? Outcome.Failure)?.error?.message }.firstOrNull()
+                    messenger.show(failed ?: "Quitada de «${playlist.name}»")
+                    offerRemove = null
+                    onDismiss()
+                }
+            },
+            onDismiss = { offerRemove = null },
+        )
     }
 
     if (creating) {
@@ -302,9 +338,13 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(role = Role.Button) {
+                                    if (playlist.id in holding) {
+                                        offerRemove = playlist
+                                        return@clickable
+                                    }
                                     scope.launch {
                                         when (val r = container.playlists.addSongs(playlist.id, songIds)) {
-                                            is Outcome.Success -> messenger.show("Añadido a «${playlist.name}»")
+                                            is Outcome.Success -> messenger.show(addedMessage(r.value, playlist.name))
                                             is Outcome.Failure -> messenger.show(r.error.message)
                                         }
                                         onDismiss()
@@ -329,6 +369,9 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                                 playlist.songCount?.let {
                                     Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
                                 }
+                            }
+                            if (playlist.id in holding) {
+                                Icon(Icons.Rounded.Check, contentDescription = "Ya está", tint = Sonora.colors.accent)
                             }
                         }
                     }
@@ -371,4 +414,11 @@ fun ConfirmDialog(title: String, message: String, confirmLabel: String, onConfir
         confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirmLabel, color = Sonora.colors.danger) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
+}
+
+/** «Añadido a…», «Ya está en…» or «Se añadieron 8, 2 ya estaban» (Jorge's note of 16-oct, point 10). */
+internal fun addedMessage(r: com.rubengb.kalena.data.repository.PlaylistRepository.Added, name: String): String = when {
+    r.added == 0 -> "Ya está en «$name»"
+    r.already == 0 -> if (r.added == 1) "Añadida a «$name»" else "Se añadieron ${r.added} a «$name»"
+    else -> "Se añadieron ${r.added}, ${r.already} ya estaban"
 }

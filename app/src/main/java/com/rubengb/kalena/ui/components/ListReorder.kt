@@ -1,0 +1,154 @@
+package com.rubengb.kalena.ui.components
+
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Moving the rows of a list by hand (Jorge's note of 16-oct, point 7): hold a row's handle, drag
+ * it, and the others make room as it passes over them ([onMove] with the keys of the dragged row
+ * and the one it is over). [onEnd] when it is let go. Near the top or bottom edge the list scrolls
+ * on its own, for as long as the finger stays there.
+ */
+class ListReorder internal constructor(
+    private val state: LazyListState,
+    private val scope: CoroutineScope,
+    private val onMove: (from: Any, to: Any) -> Unit,
+    private val onEnd: () -> Unit,
+    private val canMoveOver: (Any) -> Boolean,
+) {
+    var dragging by mutableStateOf<Any?>(null)
+        private set
+    var offset by mutableFloatStateOf(0f)
+        private set
+    private var scrolling: Job? = null
+    private var speed = 0f
+
+    internal fun start(key: Any) {
+        dragging = key
+        offset = 0f
+    }
+
+    internal fun drag(amount: Float) {
+        if (dragging == null) return
+        offset += amount
+        follow()
+        val me = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == dragging } ?: return
+        val centre = me.offset + me.size / 2f + offset
+        val top = state.layoutInfo.viewportStartOffset + EDGE
+        val bottom = state.layoutInfo.viewportEndOffset - EDGE
+        speed = when {
+            centre < top -> -SCROLL_STEP
+            centre > bottom -> SCROLL_STEP
+            else -> 0f
+        }
+        if (speed != 0f && scrolling?.isActive != true) {
+            scrolling = scope.launch {
+                while (isActive && speed != 0f && dragging != null) {
+                    val moved = state.scrollBy(speed)
+                    if (moved == 0f) break
+                    offset += moved
+                    follow()
+                    delay(16)
+                }
+            }
+        }
+    }
+
+    /** Takes the place of the row under the dragged one's centre, if it is another. */
+    private fun follow() {
+        val key = dragging ?: return
+        val items = state.layoutInfo.visibleItemsInfo
+        val me = items.firstOrNull { it.key == key } ?: return
+        val centre = me.offset + me.size / 2f + offset
+        val target = items.firstOrNull {
+            it.key != key && canMoveOver(it.key) && centre >= it.offset && centre <= it.offset + it.size
+        } ?: return
+        // What is left of the finger's movement stays the same.
+        offset += (me.offset - target.offset).toFloat()
+        onMove(key, target.key)
+    }
+
+    internal fun end() {
+        if (dragging == null) return
+        speed = 0f
+        scrolling?.cancel()
+        dragging = null
+        offset = 0f
+        onEnd()
+    }
+
+    private companion object {
+        const val EDGE = 160f
+        const val SCROLL_STEP = 18f
+    }
+}
+
+@Composable
+fun rememberListReorder(
+    state: LazyListState,
+    onMove: (from: Any, to: Any) -> Unit,
+    onEnd: () -> Unit,
+    canMoveOver: (Any) -> Boolean = { true },
+): ListReorder {
+    val scope = rememberCoroutineScope()
+    val move by rememberUpdatedState(onMove)
+    val end by rememberUpdatedState(onEnd)
+    val over by rememberUpdatedState(canMoveOver)
+    return remember(state) { ListReorder(state, scope, { a, b -> move(a, b) }, { end() }, { over(it) }) }
+}
+
+/** The row [key]: while dragged it follows the finger, above the others. */
+fun Modifier.draggedRow(reorder: ListReorder, key: Any): Modifier {
+    val dragged = reorder.dragging == key
+    return this
+        .zIndex(if (dragged) 1f else 0f)
+        .graphicsLayer {
+            if (dragged) {
+                translationY = reorder.offset
+                shadowElevation = 16f
+            }
+        }
+}
+
+/** The handle that picks the row [key] up: held, it is dragged; a soft tap when picked up and dropped. */
+@Composable
+fun Modifier.reorderHandle(reorder: ListReorder, key: Any): Modifier {
+    val haptics = LocalHapticFeedback.current
+    return pointerInput(key) {
+        detectDragGesturesAfterLongPress(
+            onDragStart = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                reorder.start(key)
+            },
+            onDrag = { change, amount ->
+                change.consume()
+                reorder.drag(amount.y)
+            },
+            onDragEnd = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                reorder.end()
+            },
+            onDragCancel = { reorder.end() },
+        )
+    }
+}

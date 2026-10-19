@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.33.0",
+      "date": "2026-10-19",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Playlists: en «Editar orden y canciones» no se podía cambiar el orden (las flechas no se veían). Ahora cada canción tiene un asa ☰: se mantiene pulsada y se arrastra a su sitio; la lista se desplaza sola cerca de los bordes y se guarda en Jellyfin al soltar. Si falla, la canción vuelve a su sitio"
+        },
+        {
+          "type": "arreglo",
+          "text": "Playlists: ya no se puede añadir la misma canción dos veces. Si ya está, sale «Ya está en…»; en «Añadir a una playlist» las que ya la tienen salen con ✓ y al tocarlas se puede quitar de ahí; al añadir varias, solo entran las que faltan («Se añadieron 8, 2 ya estaban»)"
+        }
+      ]
+    },
+    {
       "version": "2.32.4",
       "date": "2026-10-16",
       "changes": [

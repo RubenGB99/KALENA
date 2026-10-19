@@ -46,11 +46,47 @@ class PlaylistRepository(
         result.id
     }
 
-    suspend fun addSongs(playlistId: String, songIds: List<String>): Outcome<Unit> = outcome {
-        songIds.chunked(100).forEach { chunk ->
+    /** What [addSongs] did: how many songs went in, and how many were there already. */
+    data class Added(val added: Int, val already: Int)
+
+    /**
+     * Adds [songIds] to the playlist, each only if it is not there yet (Jorge's note of 16-oct,
+     * point 10: «Maniac» three times in «ClassicFest»). Checked by Jellyfin's id, not the title,
+     * so two versions of a song can both be there.
+     */
+    suspend fun addSongs(playlistId: String, songIds: List<String>): Outcome<Added> = outcome {
+        val there = contents(playlistId).keys
+        val wanted = songIds.distinct().filterNot { it in there }
+        wanted.chunked(100).forEach { chunk ->
             api.addToPlaylist(playlistId, chunk.joinToString(","), uid()).orThrow()
         }
-        changed(playlistId)
+        if (wanted.isNotEmpty()) changed(playlistId)
+        Added(wanted.size, songIds.distinct().size - wanted.size)
+    }
+
+    /** The songs in the playlist (Jellyfin's id) and their entries in it. */
+    suspend fun contents(playlistId: String): Map<String, List<String>> {
+        val out = LinkedHashMap<String, MutableList<String>>()
+        var start = 0
+        while (true) {
+            val page = api.playlistItems(
+                playlistId,
+                mapOf("userId" to uid(), "startIndex" to start.toString(), "limit" to "500", "enableImages" to "false", "enableUserData" to "false"),
+            )
+            page.items.forEach { out.getOrPut(it.id) { mutableListOf() } += (it.playlistItemId ?: it.id) }
+            start += page.items.size
+            if (page.items.isEmpty() || start >= page.totalRecordCount || start >= 5_000) break
+        }
+        return out
+    }
+
+    /** Takes [songId] out of the playlist (every time it is there). */
+    suspend fun removeSong(playlistId: String, songId: String): Outcome<Unit> = outcome {
+        val entries = contents(playlistId)[songId].orEmpty()
+        if (entries.isNotEmpty()) {
+            api.removeFromPlaylist(playlistId, entries.joinToString(",")).orThrow()
+            changed(playlistId)
+        }
     }
 
     suspend fun removeEntries(playlistId: String, entryIds: List<String>): Outcome<Unit> = outcome {

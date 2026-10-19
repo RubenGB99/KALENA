@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.33.0 — Nota del 16-oct, puntos 7 y 10 (playlists)
+- 7: en «Editar orden y canciones», las flechas existían pero se pintaban del color del fondo. Ahora
+  hay un asa ☰ a la derecha de cada canción: mantener pulsada y arrastrar (vibra al coger y al
+  soltar, la lista se desplaza sola cerca de los bordes, se guarda en Jellyfin al soltar y, si falla,
+  aviso y la canción vuelve a su sitio). Texto: «Arrastra ☰ para reordenar o pulsa ⊖ para quitar».
+  Con lector de pantalla, acciones «Subir» y «Bajar».
+- 10: no se añade una canción que ya está (por su identificador de Jellyfin). Aviso «Ya está en…»,
+  ✓ en el selector (tocarla ofrece quitarla) y, con varias, «Se añadieron 8, 2 ya estaban». Las
+  repetidas que ya existían no se borran solas.
+
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de
   Kalena por defecto). Ahora los colores salen del primer fotograma de la portada.

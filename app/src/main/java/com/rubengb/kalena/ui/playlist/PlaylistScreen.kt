@@ -25,8 +25,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.DropdownMenu
@@ -43,6 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,7 +73,9 @@ import com.rubengb.kalena.ui.components.PlayButton
 import com.rubengb.kalena.ui.components.ShuffleButton
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
+import com.rubengb.kalena.ui.components.draggedRow
 import com.rubengb.kalena.ui.components.loadInto
+import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.navigation.LocalNavigator
@@ -126,16 +130,49 @@ class PlaylistViewModel(
         }
     }
 
+    /** The order saved in Jellyfin before a drag started (to go back to it if saving fails). */
+    private var beforeDrag: List<Song>? = null
+
+    /** While a row is dragged: [from] (a row key, [rowKey]) takes [to]'s place, on screen only. */
+    fun arrange(from: Any, to: Any) {
+        val songs = _state.value.data?.songs ?: return
+        val a = songs.indexOfFirst { rowKey(it) == from }
+        val b = songs.indexOfFirst { rowKey(it) == to }
+        if (a < 0 || b < 0 || a == b) return
+        if (beforeDrag == null) beforeDrag = songs
+        _state.update { s -> s.copy(data = s.data?.copy(songs = songs.toMutableList().apply { add(b, removeAt(a)) })) }
+    }
+
+    /** The row is let go: the new order is saved in Jellyfin; if that fails, the songs go back. */
+    fun saveOrder(onMessage: (String) -> Unit) {
+        val before = beforeDrag ?: return
+        beforeDrag = null
+        val songs = _state.value.data?.songs ?: return
+        if (songs == before) return
+        save(songs, before, onMessage)
+    }
+
+    /** Moves the song at [from] to [to] (the screen reader's «Subir» and «Bajar»). */
     fun move(from: Int, to: Int, onMessage: (String) -> Unit) {
         val songs = _state.value.data?.songs ?: return
         if (from !in songs.indices || to !in songs.indices) return
         val reordered = songs.toMutableList().apply { add(to, removeAt(from)) }
-        val wanted = reordered.map { it.playlistItemId ?: return onMessage("No se puede mover esta canción") }
         _state.update { s -> s.copy(data = s.data?.copy(songs = reordered)) }
+        save(reordered, songs, onMessage)
+    }
+
+    private fun save(reordered: List<Song>, before: List<Song>, onMessage: (String) -> Unit) {
+        val wanted = reordered.map { song ->
+            song.playlistItemId ?: run {
+                _state.update { s -> s.copy(data = s.data?.copy(songs = before)) }
+                return onMessage("No se puede mover esta canción")
+            }
+        }
         viewModelScope.launch {
             val r = playlists.reorder(playlistId, wanted)
             if (r is Outcome.Failure) {
                 onMessage(r.error.message)
+                _state.update { s -> s.copy(data = s.data?.copy(songs = before)) }
                 load()
             }
         }
@@ -239,8 +276,16 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             val songs = remember(detail.songs, currentSort, editing) { if (editing) detail.songs else currentSort.apply(detail.songs) }
             // «Galaxia» (Jorge's note of 14-oct): only the background changes, the cover stays as it is.
             val galaxy = container.settings.settings.collectAsStateWithLifecycle().value.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val reorder = com.rubengb.kalena.ui.components.rememberListReorder(
+                listState,
+                onMove = { from, to -> vm.arrange(from, to) },
+                onEnd = { vm.saveOrder(messenger::show) },
+                canMoveOver = { it is String && it.startsWith(ROW_PREFIX) },
+            )
             LazyColumn(
                 Modifier.fillMaxSize().then(if (galaxy) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
+                state = listState,
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
             ) {
                 item(key = "hero") {
@@ -348,22 +393,26 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                 if (editing) {
                     item(key = "edit_hint") {
                         Text(
-                            "Modo edición: se muestra el orden personalizado. Usa las flechas para reordenar o el botón para quitar. Los cambios se guardan en Jellyfin.",
+                            "Arrastra ☰ para reordenar o pulsa ⊖ para quitar. Los cambios se guardan en Jellyfin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Sonora.colors.textTertiary,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         )
                     }
                 }
-                itemsIndexed(songs, key = { i, s -> "${s.playlistItemId ?: s.id}_$i" }) { index, song ->
+                itemsIndexed(songs, key = { i, s -> if (editing) rowKey(s) else "${s.playlistItemId ?: s.id}_$i" }) { index, song ->
                     if (editing) {
+                        val key = rowKey(song)
                         EditableRow(
                             song = song,
+                            reorder = reorder,
+                            rowKey = key,
                             canMoveUp = index > 0,
                             canMoveDown = index < detail.songs.lastIndex,
                             onUp = { vm.move(index, index - 1, messenger::show) },
                             onDown = { vm.move(index, index + 1, messenger::show) },
                             onRemove = { vm.remove(song, messenger::show) },
+                            modifier = Modifier.draggedRow(reorder, key),
                         )
                     } else {
                         val fav = favorites[song.id] ?: song.isFavorite
@@ -384,20 +433,39 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
     }
 }
 
+/** A song's row in «Editar orden y canciones»: always the same key while it moves. */
+private const val ROW_PREFIX = "row:"
+private fun rowKey(song: Song): String = ROW_PREFIX + (song.playlistItemId ?: song.id)
+
+/**
+ * A song in «Editar orden y canciones» (Jorge's note of 16-oct, point 7): ⊖ removes it; its handle
+ * (☰), held, drags it to its place. The arrows of before were drawn in the background's colour and
+ * never showed. With a screen reader, «Subir» and «Bajar» move it one place.
+ */
 @Composable
 private fun EditableRow(
     song: Song,
+    reorder: com.rubengb.kalena.ui.components.ListReorder,
+    rowKey: String,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onUp: () -> Unit,
     onDown: () -> Unit,
     onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val dragged = reorder.dragging == rowKey
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .background(Sonora.colors.background)
-            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+            .background(if (dragged) Sonora.colors.backgroundElevated else Sonora.colors.background)
+            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
+            .semantics {
+                customActions = listOfNotNull(
+                    CustomAccessibilityAction("Subir") { onUp(); true }.takeIf { canMoveUp },
+                    CustomAccessibilityAction("Bajar") { onDown(); true }.takeIf { canMoveDown },
+                )
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onRemove) {
@@ -407,11 +475,11 @@ private fun EditableRow(
             Text(song.title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1)
             Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1)
         }
-        IconButton(onClick = onUp, enabled = canMoveUp) {
-            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir ${song.title}")
-        }
-        IconButton(onClick = onDown, enabled = canMoveDown) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar ${song.title}")
+        Box(
+            Modifier.size(48.dp).reorderHandle(reorder, rowKey),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.DragHandle, contentDescription = null, tint = Sonora.colors.textSecondary)
         }
     }
 }
