@@ -175,58 +175,55 @@ private fun DrawScope.drawWave(f: Float, color: Color, grow: Float, amp: Float, 
 }
 
 /**
- * Galaxy's bar (Jorge's note of 16-oct, G3, after One UI 9's lock screen): the played part a thick
- * line of the cover's [color] with soft hills of several see-through tones moving over it ([amp]
- * 0 = flat, [phase] 0..1), the dot of the same colour with a white ring and a soft glow, and the
- * rest a thin grey line. It is not the music's real rhythm: an animation that looks like it.
+ * Galaxy's bar, as One UI's media notification (Jorge's notes of 16-oct, G3, and 19-oct, G1): the
+ * played part a thick line of the cover's [color] with two or three marked crests of different
+ * heights in lighter tones of that same colour, travelling and changing shape all the time ([amp]
+ * 0 = flat, [phase] 0..1); a solid dot of the colour with a soft glow (no ring); and the rest a
+ * see-through grey line as thick as the played one. Not the music's real rhythm: an animation
+ * that looks like it.
  */
 private fun DrawScope.drawGalaxyWaves(f: Float, color: Color, grow: Float, amp: Float, phase: Float) {
-    val bar = (6f + grow).dp.toPx()
-    val dot = (9f + 2f * grow).dp.toPx()
+    val bar = (5f + grow).dp.toPx()
+    val dot = (8f + 2f * grow).dp.toPx()
     val inset = dot
     val w = size.width - inset * 2
     val x = inset + w * f
     val mid = size.height / 2 + 3.dp.toPx()
-    // The rest: thin and grey.
+    // The rest: grey, see-through, as thick as the played part.
     if (x < size.width - inset) {
-        drawLine(Color.White.copy(alpha = 0.45f), Offset(x, mid), Offset(size.width - inset, mid), 4.dp.toPx(), StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = 0.28f), Offset(x, mid), Offset(size.width - inset, mid), bar, StrokeCap.Round)
     }
-    // The hills over the played part: three layers, each its own length, speed and tone.
     val top = mid - bar / 2
-    val height = 12.dp.toPx() * amp
+    val height = 16.dp.toPx() * amp
     val span = x - inset
     if (height > 0.5f && span > dot) {
-        val tones = listOf(
-            androidx.compose.ui.graphics.lerp(color, Color.White, 0.5f).copy(alpha = 0.7f),
-            shiftHue(color, 22f, 1.15f).copy(alpha = 0.75f),
-            color.copy(alpha = 0.85f),
-        )
-        val lengths = floatArrayOf(0.62f, 0.45f, 0.8f)
-        val speeds = floatArrayOf(1f, -1.4f, 0.7f)
-        val shifts = floatArrayOf(0f, 0.33f, 0.6f)
-        val step = 2.dp.toPx()
-        for (i in tones.indices) {
+        val step = 1.5f.dp.toPx()
+        for (layer in GALAXY_LAYERS) {
+            // Each layer breathes: its crests grow and shrink as they travel.
+            val breath = 0.7f + 0.3f * sin(2 * PI * (phase * layer.breaths + layer.shift)).toFloat()
             val path = Path()
             path.moveTo(inset, top)
             var px = inset
             while (px < x) {
                 px = (px + step).coerceAtMost(x)
                 val t = (px - inset) / span
-                // Rises from the start, falls into the dot.
-                val envelope = sin(PI * t).toFloat().coerceAtLeast(0f)
-                val wave = 0.5f + 0.5f * sin(2 * PI * ((px - inset) / (size.width * lengths[i]) - phase * speeds[i] + shifts[i])).toFloat()
-                path.lineTo(px, top - height * envelope * (0.35f + 0.65f * wave))
+                // Soft at both ends: from the start, and into the dot.
+                val envelope = (t / 0.08f).coerceAtMost(1f) * ((1f - t) / 0.14f).coerceIn(0f, 1f)
+                val wave = sin(2 * PI * (t * layer.crests - phase * layer.speed + layer.shift)).toFloat()
+                // Peaks, not hills: only the top of each swing, sharpened.
+                val crest = Math.pow(wave.coerceAtLeast(0f).toDouble(), 2.2).toFloat()
+                path.lineTo(px, top - height * layer.height * breath * envelope * crest)
             }
             path.lineTo(x, top)
             path.close()
-            drawPath(path, tones[i])
+            drawPath(path, androidx.compose.ui.graphics.lerp(color, Color.White, layer.light).copy(alpha = layer.alpha))
         }
     }
     drawLine(color, Offset(inset, mid), Offset(x, mid), bar, StrokeCap.Round)
-    // The dot: a soft glow, the colour and a white ring.
+    // The dot: a soft glow and the colour, solid.
     drawCircle(
         androidx.compose.ui.graphics.Brush.radialGradient(
-            0f to color.copy(alpha = 0.55f),
+            0f to color.copy(alpha = 0.5f),
             1f to color.copy(alpha = 0f),
             center = Offset(x, mid),
             radius = dot * 2.2f,
@@ -234,13 +231,19 @@ private fun DrawScope.drawGalaxyWaves(f: Float, color: Color, grow: Float, amp: 
         radius = dot * 2.2f,
         center = Offset(x, mid),
     )
-    drawCircle(Color.White, radius = dot, center = Offset(x, mid))
-    drawCircle(color, radius = dot - 2.5f.dp.toPx(), center = Offset(x, mid))
+    drawCircle(color, radius = dot, center = Offset(x, mid))
 }
 
-/** [color] turned [degrees] round the colour wheel and its brightness times [value]. */
-private fun shiftHue(color: Color, degrees: Float, value: Float): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(android.graphics.Color.argb(255, (color.red * 255).toInt(), (color.green * 255).toInt(), (color.blue * 255).toInt()), hsv)
-    return Color(android.graphics.Color.HSVToColor(floatArrayOf((hsv[0] + degrees + 360f) % 360f, hsv[1], (hsv[2] * value).coerceAtMost(1f))))
-}
+/**
+ * One layer of Galaxy's crests: how many across the played part, how fast they travel and how
+ * often they breathe (whole turns per [phase] round, so the loop never jumps), how high, and how
+ * much lighter than the bar.
+ */
+private class WaveLayer(val crests: Float, val speed: Int, val breaths: Int, val shift: Float, val height: Float, val light: Float, val alpha: Float)
+
+private val GALAXY_LAYERS = listOf(
+    WaveLayer(crests = 1.4f, speed = 1, breaths = 1, shift = 0f, height = 1f, light = 0.45f, alpha = 0.75f),
+    WaveLayer(crests = 1.9f, speed = -2, breaths = 2, shift = 0.37f, height = 0.72f, light = 0.3f, alpha = 0.85f),
+    WaveLayer(crests = 1.6f, speed = 2, breaths = 1, shift = 0.71f, height = 0.5f, light = 0.15f, alpha = 0.95f),
+)
+
