@@ -65,6 +65,7 @@ import com.rubengb.kalena.ui.components.ShuffleButton
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
 import com.rubengb.kalena.ui.components.loadInto
+import com.rubengb.kalena.ui.components.PullToRefresh
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
@@ -166,191 +167,194 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             val appleHero = !galaxy && settings.appleLooks && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-            LazyColumn(
-                Modifier.fillMaxSize().then(
-                    if (galaxy || settings.appleLooks) Modifier.background(page) else Modifier,
-                ),
-                state = listState,
-                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
-            ) {
-                item(key = "hero") {
-                    DetailHero(
-                        artwork = album.artwork,
-                        colors = colors,
-                        fadeTo = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
-                        title = album.title,
-                        titleFont = galaxy,
-                        subtitle = album.artistLine,
-                        meta = listOfNotNull(
-                            // The same rule as the artist's «Álbumes» / «Singles y EPs».
-                            when (album.releaseKind()) {
-                                com.rubengb.kalena.domain.model.ReleaseKind.SINGLE -> "Single"
-                                com.rubengb.kalena.domain.model.ReleaseKind.EP -> "EP"
-                                com.rubengb.kalena.domain.model.ReleaseKind.ALBUM -> "Álbum"
+            // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
+            PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
+                LazyColumn(
+                    Modifier.fillMaxSize().then(
+                        if (galaxy || settings.appleLooks) Modifier.background(page) else Modifier,
+                    ),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                ) {
+                    item(key = "hero") {
+                        DetailHero(
+                            artwork = album.artwork,
+                            colors = colors,
+                            fadeTo = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
+                            title = album.title,
+                            titleFont = galaxy,
+                            subtitle = album.artistLine,
+                            meta = listOfNotNull(
+                                // The same rule as the artist's «Álbumes» / «Singles y EPs».
+                                when (album.releaseKind()) {
+                                    com.rubengb.kalena.domain.model.ReleaseKind.SINGLE -> "Single"
+                                    com.rubengb.kalena.domain.model.ReleaseKind.EP -> "EP"
+                                    com.rubengb.kalena.domain.model.ReleaseKind.ALBUM -> "Álbum"
+                                },
+                                album.year?.toString(),
+                                com.rubengb.kalena.core.pluralEs(detail.songs.size, "canción", "canciones"),
+                                album.durationMs?.let { formatLongDuration(it) },
+                            ).joinToString(" · "),
+                            onBack = if (showBack) navigator::back else null,
+                            // Several artists: choose which one (as in Spotify).
+                            onSubtitleClick = when {
+                                withPages.size > 1 -> { { pickArtists = true } }
+                                withPages.size == 1 -> { { navigator.openArtist(withPages.first().id!!) } }
+                                else -> null
                             },
-                            album.year?.toString(),
-                            com.rubengb.kalena.core.pluralEs(detail.songs.size, "canción", "canciones"),
-                            album.durationMs?.let { formatLongDuration(it) },
-                        ).joinToString(" · "),
-                        onBack = if (showBack) navigator::back else null,
-                        // Several artists: choose which one (as in Spotify).
-                        onSubtitleClick = when {
-                            withPages.size > 1 -> { { pickArtists = true } }
-                            withPages.size == 1 -> { { navigator.openArtist(withPages.first().id!!) } }
-                            else -> null
-                        },
-                        placeholderIcon = Icons.Rounded.Album,
-                        animateCover = true,
-                        fullBleed = appleHero,
-                        galaxy = galaxy,
-                        description = album.overview.takeIf { appleHero },
-                        badges = {
-                            // The same quality tag as in the player (Rubén, 15-oct): one song stands for
-                            // an album whose songs are all alike; otherwise what they have in common.
-                            detail.quality?.let { q ->
-                                if (q.file != null) {
-                                    com.rubengb.kalena.ui.components.QualityTag(q.file, null)
-                                } else {
-                                    // Songs of different quality: «Calidad mixta»; tapping it shows each
-                                    // song's (Rubén, 15-oct).
-                                    com.rubengb.kalena.ui.components.QualityPill(
-                                        com.rubengb.kalena.ui.components.TagLead.Symbol(androidx.compose.material.icons.Icons.Rounded.Layers),
-                                        "Calidad mixta",
-                                        onClick = { showMixed = true },
+                            placeholderIcon = Icons.Rounded.Album,
+                            animateCover = true,
+                            fullBleed = appleHero,
+                            galaxy = galaxy,
+                            description = album.overview.takeIf { appleHero },
+                            badges = {
+                                // The same quality tag as in the player (Rubén, 15-oct): one song stands for
+                                // an album whose songs are all alike; otherwise what they have in common.
+                                detail.quality?.let { q ->
+                                    if (q.file != null) {
+                                        com.rubengb.kalena.ui.components.QualityTag(q.file, null)
+                                    } else {
+                                        // Songs of different quality: «Calidad mixta»; tapping it shows each
+                                        // song's (Rubén, 15-oct).
+                                        com.rubengb.kalena.ui.components.QualityPill(
+                                            com.rubengb.kalena.ui.components.TagLead.Symbol(androidx.compose.material.icons.Icons.Rounded.Layers),
+                                            "Calidad mixta",
+                                            onClick = { showMixed = true },
+                                        )
+                                    }
+                                }
+                                // Some songs in Atmos (not all, or the tag above is already its logo): its logo too.
+                                if (detail.quality?.atmos == true && detail.quality.label != com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS) {
+                                    com.rubengb.kalena.ui.components.AtmosTag()
+                                }
+                                com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, album.id)
+                            },
+                            topActions = {
+                                // Apple Music's page: the heart goes beside «Reproducir».
+                                if (!appleHero) {
+                                    FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) })
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                androidx.compose.foundation.layout.Box {
+                                IconButton(onClick = { menu = true }, modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f)) {
+                                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del álbum", tint = Color.White)
+                                }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Añadir a la cola") },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
+                                        onClick = { container.player.addToQueue(detail.songs, context); menu = false },
                                     )
+                                    DropdownMenuItem(
+                                        text = { Text("Reproducir a continuación") },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
+                                        onClick = { container.player.playNext(detail.songs, context); menu = false },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Añadir a una playlist") },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
+                                        onClick = { addAllToPlaylist = true; menu = false },
+                                    )
+                                    com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
+                                        com.rubengb.kalena.offline.OfflineCollection(
+                                            id = album.id,
+                                            type = com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM,
+                                            title = album.title,
+                                            subtitle = album.artistLine,
+                                            artwork = album.artwork,
+                                        ),
+                                        detail.songs,
+                                    ) { menu = false }
                                 }
                             }
-                            // Some songs in Atmos (not all, or the tag above is already its logo): its logo too.
-                            if (detail.quality?.atmos == true && detail.quality.label != com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS) {
-                                com.rubengb.kalena.ui.components.AtmosTag()
-                            }
-                            com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, album.id)
-                        },
-                        topActions = {
-                            // Apple Music's page: the heart goes beside «Reproducir».
-                            if (!appleHero) {
-                                FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) })
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            androidx.compose.foundation.layout.Box {
-                            IconButton(onClick = { menu = true }, modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f)) {
-                                Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del álbum", tint = Color.White)
-                            }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("Añadir a la cola") },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
-                                    onClick = { container.player.addToQueue(detail.songs, context); menu = false },
+                            },
+                        ) {
+                            if (appleHero) {
+                                // As Apple Music: shuffle round on the left, «Reproducir» in the middle, the heart on the right.
+                                com.rubengb.kalena.ui.components.RoundAction(
+                                    Icons.Rounded.Shuffle,
+                                    "Aleatorio",
+                                    onClick = { container.player.play(detail.songs, 0, context, shuffle = true) },
+                                    enabled = detail.songs.isNotEmpty(),
                                 )
-                                DropdownMenuItem(
-                                    text = { Text("Reproducir a continuación") },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
-                                    onClick = { container.player.playNext(detail.songs, context); menu = false },
+                                PlayButton(
+                                    onClick = { container.player.play(detail.songs, 0, context) },
+                                    enabled = detail.songs.isNotEmpty(),
+                                    modifier = Modifier.widthIn(min = 168.dp),
                                 )
-                                DropdownMenuItem(
-                                    text = { Text("Añadir a una playlist") },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
-                                    onClick = { addAllToPlaylist = true; menu = false },
-                                )
-                                com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
-                                    com.rubengb.kalena.offline.OfflineCollection(
-                                        id = album.id,
-                                        type = com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM,
-                                        title = album.title,
-                                        subtitle = album.artistLine,
-                                        artwork = album.artwork,
-                                    ),
-                                    detail.songs,
-                                ) { menu = false }
-                            }
-                        }
-                        },
-                    ) {
-                        if (appleHero) {
-                            // As Apple Music: shuffle round on the left, «Reproducir» in the middle, the heart on the right.
-                            com.rubengb.kalena.ui.components.RoundAction(
-                                Icons.Rounded.Shuffle,
-                                "Aleatorio",
-                                onClick = { container.player.play(detail.songs, 0, context, shuffle = true) },
-                                enabled = detail.songs.isNotEmpty(),
-                            )
-                            PlayButton(
-                                onClick = { container.player.play(detail.songs, 0, context) },
-                                enabled = detail.songs.isNotEmpty(),
-                                modifier = Modifier.widthIn(min = 168.dp),
-                            )
-                            if (Sonora.visual.favorites) {
-                                FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) }, modifier = Modifier.size(52.dp))
+                                if (Sonora.visual.favorites) {
+                                    FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) }, modifier = Modifier.size(52.dp))
+                                } else {
+                                    Spacer(Modifier.size(52.dp))
+                                }
                             } else {
-                                Spacer(Modifier.size(52.dp))
+                                PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
+                                ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
                             }
-                        } else {
-                            PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())
-                            ShuffleButton(onClick = { container.player.play(detail.songs, 0, context, shuffle = true) }, enabled = detail.songs.isNotEmpty())
                         }
                     }
-                }
-                state.error?.let { err ->
-                    item(key = "stale") {
-                        Text(
-                            "Mostrando datos guardados: ${err.message}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Sonora.colors.textTertiary,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-                val multiDisc = detail.discCount > 1
-                var lastDisc: Int? = null
-                detail.songs.forEachIndexed { index, song ->
-                    if (multiDisc && song.discNumber != lastDisc) {
-                        lastDisc = song.discNumber
-                        item(key = "disc_${song.discNumber}_$index") {
+                    state.error?.let { err ->
+                        item(key = "stale") {
                             Text(
-                                "Disco ${song.discNumber ?: 1}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = Sonora.colors.textSecondary,
-                                modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
+                                "Mostrando datos guardados: ${err.message}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Sonora.colors.textTertiary,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                             )
                         }
                     }
-                    item(key = "song_${song.id}") {
-                        val fav = favorites[song.id] ?: song.isFavorite
-                        SongRow(
-                            song = song,
-                            onClick = { container.player.play(detail.songs, index, context) },
-                            onMore = { sheetSong = song },
-                            isCurrent = player.current?.id == song.id,
-                            isPlaying = player.isPlaying,
-                            isFavorite = fav,
-                            showArtwork = false,
-                            leadingNumber = song.trackNumber ?: (index + 1),
-                            subtitle = if (song.artistLine != album.artistLine) song.artistLine else album.artistLine,
-                            onQueue = { container.player.addToQueue(listOf(song)) },
-                            onToggleFavorite = { toggleFavorite(song.id, fav) },
-                            background = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
-                        )
-                    }
-                }
-                detail.quality?.detail?.let { note ->
-                    item(key = "quality_note") {
-                        Text(note, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(20.dp))
-                    }
-                }
-                if (!album.overview.isNullOrBlank() && !appleHero) {
-                    item(key = "overview") {
-                        Column(Modifier.padding(20.dp)) {
-                            Text("Información", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
-                            Spacer(Modifier.height(6.dp))
-                            Text(album.overview, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
+                    val multiDisc = detail.discCount > 1
+                    var lastDisc: Int? = null
+                    detail.songs.forEachIndexed { index, song ->
+                        if (multiDisc && song.discNumber != lastDisc) {
+                            lastDisc = song.discNumber
+                            item(key = "disc_${song.discNumber}_$index") {
+                                Text(
+                                    "Disco ${song.discNumber ?: 1}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Sonora.colors.textSecondary,
+                                    modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
+                                )
+                            }
+                        }
+                        item(key = "song_${song.id}") {
+                            val fav = favorites[song.id] ?: song.isFavorite
+                            SongRow(
+                                song = song,
+                                onClick = { container.player.play(detail.songs, index, context) },
+                                onMore = { sheetSong = song },
+                                isCurrent = player.current?.id == song.id,
+                                isPlaying = player.isPlaying,
+                                isFavorite = fav,
+                                showArtwork = false,
+                                leadingNumber = song.trackNumber ?: (index + 1),
+                                subtitle = if (song.artistLine != album.artistLine) song.artistLine else album.artistLine,
+                                onQueue = { container.player.addToQueue(listOf(song)) },
+                                onToggleFavorite = { toggleFavorite(song.id, fav) },
+                                background = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
+                            )
                         }
                     }
-                }
-                if (detail.moreFromArtist.isNotEmpty()) {
-                    item(key = "more") {
-                        Column {
-                            SectionHeader("Más de ${album.artistLine}")
-                            Carousel(detail.moreFromArtist, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
+                    detail.quality?.detail?.let { note ->
+                        item(key = "quality_note") {
+                            Text(note, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(20.dp))
+                        }
+                    }
+                    if (!album.overview.isNullOrBlank() && !appleHero) {
+                        item(key = "overview") {
+                            Column(Modifier.padding(20.dp)) {
+                                Text("Información", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
+                                Spacer(Modifier.height(6.dp))
+                                Text(album.overview, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
+                            }
+                        }
+                    }
+                    if (detail.moreFromArtist.isNotEmpty()) {
+                        item(key = "more") {
+                            Column {
+                                SectionHeader("Más de ${album.artistLine}")
+                                Carousel(detail.moreFromArtist, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
+                            }
                         }
                     }
                 }

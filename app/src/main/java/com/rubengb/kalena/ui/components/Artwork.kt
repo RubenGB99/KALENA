@@ -179,6 +179,9 @@ fun Artwork(
                 model = ImageRequest.Builder(context)
                     .data(data)
                     .memoryCacheKey(localPath?.takeIf { data == localFile })
+                    // A picture asked without its tag (an artist by id) could change in Jellyfin
+                    // without its address changing: not kept on disk, so a new one shows (point 1).
+                    .apply { if (data is String && !data.contains("tag=")) diskCachePolicy(coil.request.CachePolicy.DISABLED) }
                     .crossfade(true)
                     // Pixels are read to spot a "no photo" picture, so not a hardware bitmap.
                     .apply { if (monogram != null) allowHardware(false) }

@@ -147,6 +147,13 @@ object WearStates {
         }
     }
 
+    /** The watch's still covers forgotten («Borrar caché»): made again from Jellyfin. */
+    fun forget(context: Context) {
+        stills.evictAll()
+        colours.clear()
+        runCatching { File(context.cacheDir, STILLS_DIR).deleteRecursively() }
+    }
+
     /** The colour of the cover with [artKey] (ARGB), once its still picture is known. */
     fun colourOf(artKey: String?): Int? = artKey?.let { colours[it] }
 

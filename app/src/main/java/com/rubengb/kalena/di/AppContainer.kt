@@ -193,6 +193,19 @@ class AppContainer(private val app: Application) {
     // ---- Playback
     val playerState = PlayerSharedState()
 
+    /**
+     * «Borrar caché» (Jorge's note of 19-oct, point 1): pictures and data kept to show at once are
+     * forgotten and asked again from Jellyfin. Downloads and the songs' cache stay.
+     */
+    suspend fun clearShownCache() {
+        imageLoader.memoryCache?.clear()
+        @OptIn(coil.annotation.ExperimentalCoilApi::class)
+        imageLoader.diskCache?.clear()
+        library.invalidate()
+        animatedCovers.forget()
+        com.rubengb.kalena.wear.WearStates.forget(app)
+    }
+
     /** A page to open, asked from outside the app (the widget): kind and id, taken once by the screens. */
     val openRequests = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
 

@@ -97,6 +97,13 @@ class AnimatedCovers(
         return if (animated) url else null
     }
 
+    /** Everything known forgotten (asked again as covers show). */
+    fun forget() {
+        known.clear()
+        sizes.clear()
+        runCatching { file?.delete() }
+    }
+
     /** Width and height of [ref] if it is an animated file, null otherwise (or if unknown). */
     suspend fun animatedSize(ref: ArtworkRef): Pair<Int, Int>? {
         animatedUrl(ref) ?: return null
