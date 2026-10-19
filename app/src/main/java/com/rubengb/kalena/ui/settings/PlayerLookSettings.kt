@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.theme.Sonora
 
-private enum class PlayerDialog { NONE, SIZE, SHAPE, MOTION, BACKGROUND, CONTROLS, PROGRESS_STYLE, LYRICS_SIZE, LYRICS_POSITION }
+private enum class PlayerDialog { NONE, SIZE, SHAPE, MOTION, CONTROLS, PROGRESS_STYLE, LYRICS_SIZE, LYRICS_POSITION }
 
 /** "Reproductor": cover, background and controls of the full player. */
 @Composable
@@ -34,30 +34,22 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     SettingClick("Bordes de la portada", s.artworkShape.label, onClick = { dialog = PlayerDialog.SHAPE }); div()
     SettingSwitch("Sombra de la portada", null, s.artworkShadow, { v -> update { it.copy(artworkShadow = v) } }); div()
     SettingClick("Animación de la portada", s.artworkMotion.label, onClick = { dialog = PlayerDialog.MOTION }); div()
-    SettingClick("Fondo del reproductor", s.playerBackground.label, onClick = { dialog = PlayerDialog.BACKGROUND }); div()
-    if (s.playerBackground == PlayerBackground.BLURRED) {
-        SettingSlider(
-            title = "Intensidad del desenfoque",
-            valueLabel = "${(s.backgroundBlur * 100).toInt()} %",
-            value = s.backgroundBlur,
-            range = 0f..1f,
-            steps = 9,
-            onChange = { v -> update { it.copy(backgroundBlur = v) } },
-        )
-        div()
-    }
     SettingClick("Tamaño de los controles", s.controlsSize.label, onClick = { dialog = PlayerDialog.CONTROLS }); div()
     SettingSwitch("Botones aleatorio y repetir", null, s.showShuffleRepeat, { v -> update { it.copy(showShuffleRepeat = v) } }); div()
     SettingSwitch("Botón de favorito", null, s.showFavoriteButton, { v -> update { it.copy(showFavoriteButton = v) } }); div()
     SettingSwitch("Salida de audio (Bluetooth, USB…)", null, s.showOutputChip, { v -> update { it.copy(showOutputChip = v) } }); div()
     SettingSwitch("Información técnica", "Formato, bits y frecuencia verificados (p. ej. FLAC • 24-bit/96 kHz).", s.showTechInfo, { v -> update { it.copy(showTechInfo = v) } }); div()
-    SettingSwitch("Barra de progreso", null, s.showProgressBar, { v -> update { it.copy(showProgressBar = v) } }); div()
-    SettingClick(
-        "Estilo de la barra de progreso",
-        s.progressStyle.label,
-        onClick = { dialog = PlayerDialog.PROGRESS_STYLE },
-        enabled = s.showProgressBar,
-    )
+    SettingSwitch("Barra de progreso", null, s.showProgressBar, { v -> update { it.copy(showProgressBar = v) } })
+    // Galaxy always has its own bar (Jorge's note of 16-oct, point 5); the choice is kept for Inmersivo.
+    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+        div()
+        SettingClick(
+            "Estilo de la barra de progreso",
+            s.progressStyle.label,
+            onClick = { dialog = PlayerDialog.PROGRESS_STYLE },
+            enabled = s.showProgressBar,
+        )
+    }
 
     when (dialog) {
         PlayerDialog.SIZE -> ChoiceDialog("Tamaño de la portada", ArtworkSize.entries, s.artworkSize, { it.label },
@@ -67,8 +59,6 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         PlayerDialog.MOTION -> ChoiceDialog("Animación de la portada", ArtworkMotion.entries, s.artworkMotion, { it.label },
             description = { if (it == ArtworkMotion.SPIN) "La portada se convierte en la etiqueta de un vinilo que gira mientras suena." else null },
             onSelect = { v -> update { it.copy(artworkMotion = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
-        PlayerDialog.BACKGROUND -> ChoiceDialog("Fondo del reproductor", PlayerBackground.entries, s.playerBackground, { it.label },
-            onSelect = { v -> update { it.copy(playerBackground = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.CONTROLS -> ChoiceDialog("Tamaño de los controles", ControlsSize.entries, s.controlsSize, { it.label },
             onSelect = { v -> update { it.copy(controlsSize = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.PROGRESS_STYLE -> ChoiceDialog("Estilo de la barra de progreso", ProgressStyle.entries, s.progressStyle, { it.label },

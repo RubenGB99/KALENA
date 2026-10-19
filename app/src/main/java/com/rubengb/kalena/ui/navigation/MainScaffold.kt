@@ -183,7 +183,7 @@ private fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.ARTISTS -> TopLevel(ArtistsRoute, section.label, Icons.Rounded.Mic) { it.hasRoute(ArtistsRoute::class) }
     NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, NavIcons.Playlists, NavIcons.PlaylistsFilled) { it.hasRoute(PlaylistsRoute::class) }
     NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
-    NavSection.OFFLINE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
+    NavSection.OFFLINE, NavSection.NONE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
 }
 
 private fun startRouteFor(section: NavSection): Any = tabFor(section).route
@@ -204,7 +204,7 @@ internal fun rememberTopLevels(): List<TopLevel> {
     return remember(settings.navSlots, offline, settings.favorites) {
         // «Favoritos» off: its tab leaves the bar (the others close up).
         if (offline) listOf(OfflineTab, ProfileTab)
-        else NavSection.sanitize(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor) + IdentifyTab + ProfileTab
+        else NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor) + IdentifyTab + ProfileTab
     }
 }
 
@@ -355,7 +355,7 @@ fun MainScaffold(
     val startRoute = remember {
         if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) CarHomeRoute
         else startRouteFor(
-            NavSection.sanitize(container.settings.current.navSlots)
+            NavSection.shown(container.settings.current.navSlots)
                 .firstOrNull { container.settings.current.favorites || it != NavSection.FAVORITES } ?: NavSection.HOME,
         )
     }

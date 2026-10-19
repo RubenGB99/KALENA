@@ -311,9 +311,11 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         if (i > 0) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
         SettingClick("Posición ${i + 1}", section.label, onClick = { editing = i })
     }
-    SettingNote("Los cambios se ven al momento en la barra. La app se abre en la sección de la posición 1. Identificar y el perfil, con tu foto, van siempre al final de la barra y no se pueden mover. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión» y «Perfil» hasta que vuelva.")
+    SettingNote("Los cambios se ven al momento en la barra. Con «Nada», esa posición queda vacía y los demás botones se reparten sin dejar hueco; al menos una posición tiene que tener una sección. La app se abre en la primera posición con sección. Identificar y el perfil, con tu foto, van siempre al final de la barra y no se pueden mover. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión» y «Perfil» hasta que vuelva.")
+    val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
     if (editing >= 0) {
-        val others = slots.filterIndexed { i, _ -> i != editing }.toSet()
+        val none = com.rubengb.kalena.data.settings.NavSection.NONE
+        val others = slots.filterIndexed { i, _ -> i != editing }.toSet() - none
         ChoiceDialog(
             title = "Posición ${editing + 1}",
             options = com.rubengb.kalena.data.settings.NavSection.selectable.filter { it !in others && (s.favorites || it != com.rubengb.kalena.data.settings.NavSection.FAVORITES) },
@@ -321,6 +323,10 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
             label = { it.label },
             onSelect = { chosen ->
                 val index = editing
+                if (chosen == none && slots.filterIndexed { i, _ -> i != index }.all { it == none }) {
+                    messenger.show("Al menos una posición tiene que tener una sección")
+                    return@ChoiceDialog
+                }
                 update { st ->
                     val list = com.rubengb.kalena.data.settings.NavSection.sanitize(st.navSlots).toMutableList()
                     list[index] = chosen

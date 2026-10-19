@@ -28,8 +28,8 @@ enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Enc
  * Kalena's own look as it is. Móvil and Tablet; Coche and the watch keep theirs.
  */
 enum class PlayerStyle(val label: String, val description: String) {
-    IMMERSIVE("Kalena inmersivo", "El estilo de siempre, inspirado en Apple Music: la portada a pantalla completa."),
-    GALAXY("Kalena Galaxy", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
+    IMMERSIVE("Inmersivo", "El estilo de siempre, inspirado en Apple Music: la portada a pantalla completa. Usa fotos y vídeos de Apple Music (solo se envían nombres)."),
+    GALAXY("Galaxy", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
 }
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
 enum class ControlsSize(val label: String, val factor: Float) { SMALL("Pequeños", 0.82f), NORMAL("Normales", 1f), LARGE("Grandes", 1.16f) }
@@ -151,6 +151,8 @@ enum class NavSection(val label: String) {
     ARTISTS("Artistas"),
     PLAYLISTS("Playlists"),
     FAVORITES("Favoritos"),
+    /** «Nada» (Jorge's note of 16-oct, point 15): the position stays empty, the bar has fewer buttons. */
+    NONE("Nada"),
     /**
      * Not selectable: "Sin conexión" is contextual and replaces the tabs only while Jellyfin is
      * unreachable. Kept so older saved settings still load (it is dropped by [sanitize]).
@@ -163,12 +165,24 @@ enum class NavSection(val label: String) {
         /** Sections the user can place in the tab bar. */
         val selectable: List<NavSection> get() = entries.filter { it != OFFLINE }
 
-        /** Always three different selectable sections; invalid or missing values fall back to the defaults. */
+        /**
+         * Always three positions: different sections, or «Nada» (any number of them), but never all
+         * «Nada». Invalid or missing values fall back to the defaults.
+         */
         fun sanitize(slots: List<NavSection>): List<NavSection> {
-            val distinct = slots.filter { it != OFFLINE }.distinct().take(3).toMutableList()
-            for (d in DEFAULT + selectable) if (distinct.size < 3 && d !in distinct) distinct += d
-            return distinct
+            val out = mutableListOf<NavSection>()
+            for (s in slots) {
+                if (out.size == 3) break
+                if (s == OFFLINE || (s != NONE && s in out)) continue
+                out += s
+            }
+            for (d in DEFAULT + selectable) if (out.size < 3 && d != NONE && d !in out) out += d
+            if (out.all { it == NONE }) out[0] = HOME
+            return out
         }
+
+        /** The sections in the bar, in order (the «Nada» positions left out). */
+        fun shown(slots: List<NavSection>): List<NavSection> = sanitize(slots).filter { it != NONE }
     }
 }
 
@@ -185,7 +199,6 @@ data class AppSettings(
     val eqBandLevels: List<Int> = emptyList(),
     val bitPerfect: Boolean = false,
     val theme: ThemeMode = ThemeMode.DARK,
-    val dynamicBackground: Boolean = true,
     /** Animated covers (animated WebP / GIF in Jellyfin) move on the big covers. */
     val animatedCovers: Boolean = true,
     /** Favourites shown (hearts, Home's section and mix, Library's filter…); off hides them, keeping them in Jellyfin. */
@@ -229,9 +242,6 @@ data class AppSettings(
     val artworkShape: ArtworkShape = ArtworkShape.ROUNDED,
     val artworkShadow: Boolean = true,
     val artworkMotion: ArtworkMotion = ArtworkMotion.PULSE,
-    val playerBackground: PlayerBackground = PlayerBackground.BLURRED,
-    /** 0 = soft, 1 = very blurred. */
-    val backgroundBlur: Float = 0.5f,
     val controlsSize: ControlsSize = ControlsSize.NORMAL,
     val showShuffleRepeat: Boolean = true,
     val showFavoriteButton: Boolean = true,
@@ -246,19 +256,11 @@ data class AppSettings(
     val lyricsSmoothScroll: Boolean = true,
     /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
     val lyricsKaraoke: Boolean = true,
-    /** Artist and album pages as Apple Music shows them: logo, header picture fading into the page, colours. */
-    val appleLooks: Boolean = true,
     /**
      * Móvil: the artist's moving picture from Apple Music at the top of their page, as on tablets
      * (Rubén, 15-oct: for whoever wants it; off by default, it is video).
      */
     val artistVideoPhone: Boolean = false,
-    /**
-     * «Modo inmersivo» (Rubén, 15-oct): the latest looks of the artist and album pages (the colour
-     * of the page from the picture, the artist's moving picture, Móvil's logo at the foot of the
-     * photo, the Tablet photo's sides in its edge's colours). Off, those pages look as before them.
-     */
-    val immersiveMode: Boolean = false,
     /** «Estilo del reproductor»: Inmersivo by default, so nobody finds the screen changed. */
     val playerStyle: PlayerStyle = PlayerStyle.IMMERSIVE,
     /** «Reiniciar reproducciones» was done (here or on another device): its button is gone for good. */
@@ -285,6 +287,17 @@ data class AppSettings(
     val equalizerCapabilitiesJson: String? = null,
 ) {
     val crossfadeEnabled: Boolean get() = crossfadeSeconds > 0
+
+    // Jorge's note of 16-oct, points 3, 4 and 6: these were switches, now each style decides.
+    /** Artist and album pages as Apple Music shows them (logo, picture fading into the page, colours): Inmersivo. */
+    val appleLooks: Boolean get() = playerStyle == PlayerStyle.IMMERSIVE
+    /** Their latest looks (page colour from the picture, the artist's moving picture…): Inmersivo. */
+    val immersiveMode: Boolean get() = playerStyle == PlayerStyle.IMMERSIVE
+    /** Colours and blurred backgrounds from the cover: always. */
+    val dynamicBackground: Boolean get() = true
+    /** The player's background: the blurred cover, as blurred as it looked best. */
+    val playerBackground: PlayerBackground get() = PlayerBackground.BLURRED
+    val backgroundBlur: Float get() = 0.5f
 
     fun effectiveScreenMode(largeScreen: Boolean): ScreenMode = screenMode ?: if (largeScreen) ScreenMode.TABLET else ScreenMode.MOBILE
 

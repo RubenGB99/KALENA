@@ -46,6 +46,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
                 }
                 // «ZunekiKalena en toda la app» is gone (Jorge's note of 13-oct): the saved choice too.
                 prefs.remove(LEGACY_KALENA_FONT_EVERYWHERE)
+                // Switches gone with the two styles (Jorge's note of 16-oct, points 3, 4 and 6).
+                listOf(DYNAMIC_BG, PLAYER_BG, BG_BLUR, APPLE_LOOKS, IMMERSIVE_MODE).forEach { prefs.remove(it) }
             }
         }
     }
@@ -74,7 +76,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             eqBandLevels = this[EQ_BANDS]?.split(',')?.mapNotNull { it.trim().toIntOrNull() } ?: d.eqBandLevels,
             bitPerfect = this[BIT_PERFECT] ?: d.bitPerfect,
             theme = enumOr(this[THEME], d.theme),
-            dynamicBackground = this[DYNAMIC_BG] ?: d.dynamicBackground,
             animatedCovers = this[ANIMATED_COVERS] ?: d.animatedCovers,
             favorites = this[FAVORITES_ON] ?: d.favorites,
             recapSeen = this[RECAP_SEEN]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: d.recapSeen,
@@ -115,8 +116,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             artworkShape = enumOr(this[ART_SHAPE], d.artworkShape),
             artworkShadow = this[ART_SHADOW] ?: d.artworkShadow,
             artworkMotion = enumOr(this[ART_MOTION], d.artworkMotion),
-            playerBackground = enumOr(this[PLAYER_BG], d.playerBackground),
-            backgroundBlur = this[BG_BLUR] ?: d.backgroundBlur,
             controlsSize = enumOr(this[CONTROLS_SIZE], d.controlsSize),
             showShuffleRepeat = this[SHOW_SHUFFLE_REPEAT] ?: d.showShuffleRepeat,
             showFavoriteButton = this[SHOW_FAVORITE] ?: d.showFavoriteButton,
@@ -130,9 +129,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             lyricsSmoothScroll = this[LYRICS_SMOOTH] ?: d.lyricsSmoothScroll,
             lyricsKaraoke = this[LYRICS_KARAOKE] ?: d.lyricsKaraoke,
             onlineLyrics = this[ONLINE_LYRICS] ?: d.onlineLyrics,
-            appleLooks = this[APPLE_LOOKS] ?: d.appleLooks,
             artistVideoPhone = this[ARTIST_VIDEO_PHONE] ?: d.artistVideoPhone,
-            immersiveMode = this[IMMERSIVE_MODE] ?: d.immersiveMode,
             playerStyle = enumOr(this[PLAYER_STYLE], d.playerStyle),
             playsResetDone = this[PLAYS_RESET_DONE] ?: d.playsResetDone,
             appleSync = this[APPLE_SYNC] ?: d.appleSync,
@@ -164,7 +161,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[EQ_BANDS] = s.eqBandLevels.joinToString(",")
         this[BIT_PERFECT] = s.bitPerfect
         this[THEME] = s.theme.name
-        this[DYNAMIC_BG] = s.dynamicBackground
+        remove(DYNAMIC_BG)
         this[ANIMATED_COVERS] = s.animatedCovers
         this[FAVORITES_ON] = s.favorites
         this[RECAP_SEEN] = s.recapSeen.map { it.toString() }.toSet()
@@ -197,8 +194,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[ART_SHAPE] = s.artworkShape.name
         this[ART_SHADOW] = s.artworkShadow
         this[ART_MOTION] = s.artworkMotion.name
-        this[PLAYER_BG] = s.playerBackground.name
-        this[BG_BLUR] = s.backgroundBlur
+        remove(PLAYER_BG)
+        remove(BG_BLUR)
         this[CONTROLS_SIZE] = s.controlsSize.name
         this[SHOW_SHUFFLE_REPEAT] = s.showShuffleRepeat
         this[SHOW_FAVORITE] = s.showFavoriteButton
@@ -212,9 +209,9 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[LYRICS_SMOOTH] = s.lyricsSmoothScroll
         this[LYRICS_KARAOKE] = s.lyricsKaraoke
         this[ONLINE_LYRICS] = s.onlineLyrics
-        this[APPLE_LOOKS] = s.appleLooks
+        remove(APPLE_LOOKS)
         this[ARTIST_VIDEO_PHONE] = s.artistVideoPhone
-        this[IMMERSIVE_MODE] = s.immersiveMode
+        remove(IMMERSIVE_MODE)
         this[PLAYER_STYLE] = s.playerStyle.name
         this[PLAYS_RESET_DONE] = s.playsResetDone
         this[APPLE_SYNC] = s.appleSync

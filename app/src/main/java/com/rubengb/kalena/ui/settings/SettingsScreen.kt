@@ -153,10 +153,10 @@ private fun SettingsHome(contentPadding: PaddingValues) {
         SettingsGroup("Personalización") {
             val modeLabel = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600).label
             CategoryRow(SettingsCategory.APPEARANCE, "$modeLabel · ${s.theme.label} · ${s.palette.label} · ${s.font.label}", open); Divider()
-            CategoryRow(SettingsCategory.PLAYER, "${s.artworkMotion.label} · ${s.playerBackground.label}", open); Divider()
+            CategoryRow(SettingsCategory.PLAYER, "${s.artworkMotion.label} · ${s.controlsSize.label}", open); Divider()
             CategoryRow(
                 SettingsCategory.NAV_BAR,
-                (NavSection.sanitize(s.navSlots).map { it.label } + "Identificar" + "Perfil").joinToString(" · "),
+                (NavSection.shown(s.navSlots).map { it.label } + "Identificar" + "Perfil").joinToString(" · "),
                 open,
             ); Divider()
             CategoryRow(
@@ -557,8 +557,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     FontSetting(s) { t -> update(t) }
                     Divider()
-                    SettingSwitch("Fondos a partir de la portada", "Colores y fondos difuminados generados con la carátula.", s.dynamicBackground, { v -> update { it.copy(dynamicBackground = v) } })
-                    Divider()
                     SettingSwitch(
                         "Favoritos",
                         "El corazón, la sección de favoritos de Inicio, «Tus favoritas al azar» y el filtro de la Biblioteca. Apagado se ocultan; tus favoritos siguen guardados en Jellyfin y vuelven al encenderlo.",
@@ -572,23 +570,14 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     Divider()
                     SettingSwitch("Reducir movimiento", "Menos animaciones (también respeta las opciones de accesibilidad).", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
                     }
-                    SettingsGroup("Artistas y álbumes") {
-                        SettingSwitch(
-                            "Páginas como Apple Music",
-                            "La foto del artista a todo lo ancho fundiéndose con su color, su logo en vez del nombre y la página teñida; en los álbumes, la portada se funde con su color. Con los datos de Apple Music (solo se envían nombres).",
-                            s.appleLooks,
-                            { v -> update { it.copy(appleLooks = v) } },
-                        )
-                        Divider()
-                        SettingSwitch(
-                            "Modo inmersivo",
-                            "Los últimos cambios de las páginas de artista y álbum: el color de la página sacado de la foto o la portada, el vídeo en bucle del artista de Apple Music, en el móvil el logo al pie de la foto con los botones debajo y, en la tablet, los lados de la foto con el color de su borde. Apagado, esas páginas se ven como antes.",
-                            s.immersiveMode && s.appleLooks,
-                            { v -> update { it.copy(immersiveMode = v) } },
-                            enabled = s.appleLooks,
-                        )
-                        if (s.immersiveMode && s.appleLooks) {
-                            Divider()
+                    // «Páginas como Apple Music» and «Modo inmersivo» are gone (Jorge's note of 16-oct,
+                    // point 3): Inmersivo always has them, Galaxy never. The group only shows with
+                    // something in it.
+                    val profile by container.users.profile.collectAsStateWithLifecycle()
+                    val admin = profile?.isAdministrator == true
+                    val immersiveStyle = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+                    if (immersiveStyle || admin) SettingsGroup("Artistas y álbumes") {
+                        if (immersiveStyle) {
                             SettingSwitch(
                                 "Vídeo del artista en el móvil",
                                 "Si el artista tiene en Apple Music su vídeo en bucle, sale arriba de su página en lugar de la foto, sin sonido. En la tablet sale siempre. Usa datos mientras ves la página; quieto con «Reducir movimiento» o el ahorro de batería.",
@@ -596,10 +585,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 { v -> update { it.copy(artistVideoPhone = v) } },
                             )
                         }
-                        val profile by container.users.profile.collectAsStateWithLifecycle()
-                        if (profile?.isAdministrator == true) {
+                        if (admin) {
                             val progress by container.artistPhotos.progress.collectAsStateWithLifecycle()
-                            Divider()
+                            if (immersiveStyle) Divider()
                             val p = progress
                             SettingClick(
                                 "Fotos y logos de Apple Music",

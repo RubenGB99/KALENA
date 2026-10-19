@@ -68,6 +68,13 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   HTTPS y almacenamiento seguro.
 - Comunicación en español.
 
+## Norma de Jorge (16-oct): Galaxy no se toca sin consultarle
+- Los cambios estéticos y de interfaz por iniciativa propia van al estilo **Inmersivo**. Si también
+  quedarían bien en **Galaxy**, se consulta antes a Jorge y solo se añaden si dice que sí. Incluye las
+  partes comunes (Inicio, Biblioteca, Ajustes, reloj…) si el cambio altera cómo se ve Galaxy.
+- Los arreglos de fallos que no cambian el aspecto se hacen en los dos sin preguntar.
+- Nota del 16-oct (lista de cambios G1-G7 y 1-15) en curso; «Kalena para Windows» va aparte, después.
+
 ## Plan en curso (tanda de octubre, 20 puntos de Rubén)
 Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al publicarlo.
 - [x] Bloque A (1.1.0; 11, 13 y 14 ya estaban hechos) — Ajustes rápidos: quitar «Transparencia del cristal» (Apariencia) (9); quitar

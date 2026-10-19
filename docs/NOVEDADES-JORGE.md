@@ -15,6 +15,18 @@ versión y lo que cambia, sin detalles técnicos.
 - 10: no se añade una canción que ya está (por su identificador de Jellyfin). Aviso «Ya está en…»,
   ✓ en el selector (tocarla ofrece quitarla) y, con varias, «Se añadieron 8, 2 ya estaban». Las
   repetidas que ya existían no se borran solas.
+- 2: «Inmersivo» y «Galaxy» (sin «Kalena»). La descripción de Inmersivo avisa de que usa fotos y
+  vídeos de Apple Music (solo se envían nombres).
+- 3, 4 y 6: fuera «Páginas como Apple Music», «Modo inmersivo», «Fondo del reproductor»,
+  «Intensidad del desenfoque» y «Fondos a partir de la portada». Inmersivo = páginas de Apple Music
+  siempre; Galaxy = nunca; fondo del reproductor siempre la portada difuminada (al 50 %, el valor de
+  siempre); colores de la portada siempre. Los valores guardados se borran al actualizar. El apartado
+  «Artistas y álbumes» solo sale si le queda algo («Vídeo del artista en el móvil» con Inmersivo, o
+  las opciones de administrador).
+- 5: «Estilo de la barra de progreso» solo con Inmersivo; con Galaxy desaparece sin hueco y la
+  elección se conserva.
+- 15: «Nada» al final de cada posición de la barra de navegación. Varias pueden ir en «Nada», todas
+  no (aviso). La app se abre en la primera con sección.
 
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de

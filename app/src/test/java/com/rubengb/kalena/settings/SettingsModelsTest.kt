@@ -27,6 +27,17 @@ class SettingsModelsTest {
     }
 
     @Test
+    fun aPositionCanBeLeftEmptyButNotAllOfThem() {
+        // Jorge's note of 16-oct, point 15.
+        val two = NavSection.sanitize(listOf(NavSection.HOME, NavSection.NONE, NavSection.NONE))
+        assertEquals(listOf(NavSection.HOME, NavSection.NONE, NavSection.NONE), two)
+        assertEquals(listOf(NavSection.HOME), NavSection.shown(two))
+        val all = NavSection.sanitize(listOf(NavSection.NONE, NavSection.NONE, NavSection.NONE))
+        assertTrue(NavSection.shown(all).isNotEmpty())
+        assertEquals(listOf(NavSection.SEARCH, NavSection.LIBRARY), NavSection.shown(listOf(NavSection.NONE, NavSection.SEARCH, NavSection.LIBRARY)))
+    }
+
+    @Test
     fun offlineIsNeverAConfigurableTab() {
         val slots = NavSection.sanitize(listOf(NavSection.OFFLINE, NavSection.ALBUMS, NavSection.HOME))
         assertFalse(NavSection.OFFLINE in slots)

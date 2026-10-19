@@ -11,6 +11,14 @@
         {
           "type": "arreglo",
           "text": "Playlists: ya no se puede añadir la misma canción dos veces. Si ya está, sale «Ya está en…»; en «Añadir a una playlist» las que ya la tienen salen con ✓ y al tocarlas se puede quitar de ahí; al añadir varias, solo entran las que faltan («Se añadieron 8, 2 ya estaban»)"
+        },
+        {
+          "type": "cambio",
+          "text": "Ajustes más limpios ahora que hay dos estilos: «Kalena inmersivo» y «Kalena Galaxy» pasan a llamarse «Inmersivo» y «Galaxy». Desaparecen «Páginas como Apple Music» y «Modo inmersivo» (con Inmersivo las páginas de artista y álbum van siempre así; con Galaxy, nunca), «Fondo del reproductor», «Intensidad del desenfoque» y «Fondos a partir de la portada» (siempre a partir de la portada). «Estilo de la barra de progreso» solo sale con Inmersivo"
+        },
+        {
+          "type": "novedad",
+          "text": "Barra de navegación: cada posición puede quedarse en «Nada» para tener una barra con menos botones. Al menos una tiene que tener una sección"
         }
       ]
     },
