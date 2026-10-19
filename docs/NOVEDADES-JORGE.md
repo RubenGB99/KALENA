@@ -63,6 +63,14 @@ versión y lo que cambia, sin detalles técnicos.
   son las últimas usadas y luego el resto en tu orden. Sin nada sonando, la última canción, para
   seguir con un toque. Fondo oscuro con el logo mientras carga. Sin animaciones ni barra de tiempo:
   solo se actualiza cuando cambia algo y solo si hay un widget puesto.
+- 13 (reloj 1.6.0): causa encontrada leyendo el código (sin registros del aparato): el reloj pedía
+  «la carátula de lo que suena ahora» sin decir de qué canción; si la canción cambiaba mientras
+  llegaba, guardaba la carátula de otra bajo la clave de la anterior, y desde entonces la sacaba de su
+  caché. Ahora la pide por su clave (la de la canción), descarta la respuesta si ya suena otra y
+  empieza con la caché vacía. Tiempo: el móvil manda la posición y el instante en que la leyó; el
+  reloj cuenta desde ahí (si los relojes difieren más de 10 s, desde que llegó); el móvil la reenvía
+  al adelantar o retroceder (salto de más de 1,5 s) y cada 20 s mientras suena; sin noticias en 45 s,
+  el tiempo se para. Al abrir Kalena en el reloj ya pedía el estado.
 
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de

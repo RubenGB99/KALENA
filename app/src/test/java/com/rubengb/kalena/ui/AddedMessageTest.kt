@@ -15,3 +15,18 @@ class AddedMessageTest {
         assertEquals("Se añadieron 8, 2 ya estaban", addedMessage(Added(8, 2), "ClassicFest"))
     }
 }
+
+/** Point 13: the watch asks for a cover by its key; the phone reads the key back. */
+class WatchArtKeyTest {
+    @Test
+    fun theKeyGoesBackToItsCover() {
+        val ref = com.rubengb.kalena.domain.model.ArtworkRef("abc", "t1", stillTag = "s2")
+        val key = com.rubengb.kalena.wear.WearStates.artKey(ref)
+        val back = com.rubengb.kalena.wear.WearStates.refForKey(key)!!
+        assertEquals("abc", back.itemId)
+        assertEquals("t1", back.tag)
+        assertEquals("s2", back.stillTag)
+        assertEquals(null, com.rubengb.kalena.wear.WearStates.refForKey(""))
+        assertEquals(null, com.rubengb.kalena.wear.WearStates.refForKey("abc:null")?.tag)
+    }
+}

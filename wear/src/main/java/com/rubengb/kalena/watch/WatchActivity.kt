@@ -69,6 +69,7 @@ class WatchActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
+        Thread { ArtCache.dropOld(applicationContext) }.start()
 
         // While Kalena is on the watch's screen: what is playing, every few seconds (in ambient
         // only with the minute's update, to save battery).

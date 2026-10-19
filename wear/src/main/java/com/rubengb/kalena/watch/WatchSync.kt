@@ -71,8 +71,14 @@ object LastSong {
  * night): a song that plays again shows its cover at once, also with the phone away.
  */
 object ArtCache {
-    private const val DIR = "art"
+    /** A new folder (1.6.0): the old one may hold covers kept under the wrong song (point 13). */
+    private const val DIR = "art2"
     private const val MAX = 40
+
+    /** The covers kept by 1.5.0 and before, some under the wrong song: gone. */
+    fun dropOld(context: Context) {
+        runCatching { File(context.filesDir, "art").takeIf { it.exists() }?.deleteRecursively() }
+    }
 
     fun read(context: Context, key: String): ByteArray? =
         runCatching { File(File(context.filesDir, DIR), name(key)).takeIf { it.exists() }?.readBytes() }.getOrNull()?.takeIf { it.isNotEmpty() }

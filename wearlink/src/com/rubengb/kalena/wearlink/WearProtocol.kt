@@ -178,6 +178,11 @@ data class WearState(
     val artKey: String? = null,
     /** Where the song is and how long it is, when the phone answered (the watch moves on from it). */
     val positionMs: Long = 0,
+    /**
+     * When the phone read [positionMs] (its clock, ms since 1970): the watch counts on from that
+     * moment, not from when the message arrived (Jorge's note of 16-oct, point 13; watch 1.6.0).
+     */
+    val positionAt: Long = 0,
     val durationMs: Long = 0,
     /** The phone's music volume, 0 to 1. */
     val volume: Float? = null,

@@ -48,16 +48,42 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
                 )
             }.distinctUntilChanged().collect { push() }
         }
+        // The time (Jorge's note of 16-oct, point 13): the watch counts on by itself from where and
+        // when the phone read it; it is sent again when it jumps (moved forward or back) and, while
+        // it plays, every [RESEND_MS] to put right small drifts.
+        clock = scope.launch {
+            var lastPos = -1L
+            var lastAt = 0L
+            var sentAt = 0L
+            while (true) {
+                delay(CHECK_MS)
+                val s = container.player.state.value
+                val now = System.currentTimeMillis()
+                val pos = if (s.current != null) container.player.currentPositionNow() else -1L
+                val expected = if (lastPos >= 0 && s.isPlaying) lastPos + (now - lastAt) else lastPos
+                val jumped = lastPos >= 0 && pos >= 0 && kotlin.math.abs(pos - expected) > JUMP_MS
+                if (jumped || (s.isPlaying && now - sentAt >= RESEND_MS)) {
+                    push(0, force = true)
+                    sentAt = now
+                }
+                lastPos = pos
+                lastAt = now
+            }
+        }
     }
+
+    private var clock: Job? = null
 
     fun stop() {
         watcher?.cancel()
         watcher = null
+        clock?.cancel()
+        clock = null
         push()
     }
 
     /** Pushes the state after a breath (several changes at once go as one), if it changed. */
-    fun push(delayMs: Long = SETTLE_MS) {
+    fun push(delayMs: Long = SETTLE_MS, force: Boolean = false) {
         pending?.cancel()
         pending = scope.launch {
             delay(delayMs)
@@ -69,7 +95,7 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
                 return@launch
             }
             // Only what the watch shows; the position moves by itself there.
-            if (sent?.copy(positionMs = 0) == now.copy(positionMs = 0)) return@launch
+            if (!force && sent?.copy(positionMs = 0, positionAt = 0) == now.copy(positionMs = 0, positionAt = 0)) return@launch
             val newSong = sent?.artKey != now.artKey
             if (send(now)) sent = now
             // The watch will ask for the new cover at once: have it ready (a moving one takes a moment).
@@ -128,6 +154,10 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
     private companion object {
         /** Several changes at once (a new song: title, cover, duration…) go as one message. */
         const val SETTLE_MS = 120L
+        /** How often the time is looked at, how far off counts as a jump, and the resend while playing. */
+        const val CHECK_MS = 1_000L
+        const val JUMP_MS = 1_500L
+        const val RESEND_MS = 20_000L
         const val NODES_FOR_MS = 60_000L
     }
 }

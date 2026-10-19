@@ -465,7 +465,7 @@ private fun SeekRing(
         }
     }
     val duration = state.durationMs
-    val position = (state.positionMs + if (state.isPlaying) (now - stateAt).coerceAtLeast(0) else 0).coerceIn(0, duration.coerceAtLeast(0))
+    val position = shownPosition(state.positionMs, state.positionAt, stateAt, state.isPlaying, now).coerceIn(0, duration.coerceAtLeast(0))
     var dragging by remember { mutableStateOf<Long?>(null) }
     val seekable = canSeek && duration > 0
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -567,3 +567,21 @@ fun RoundButton(icon: ImageVector, label: String, size: Dp, background: Color, t
 
 /** The artist under the title: light enough to read over any cover. */
 val ArtistGrey = Color(0xFFD5D8DD)
+
+/**
+ * Where the song is at [now] (Jorge's note of 16-oct, point 13): from the [positionMs] the phone
+ * read at [positionAt] (its clock; when the two clocks disagree by much, from when it arrived,
+ * [receivedAt]), counting on only while it plays, and standing still if nothing has come from the
+ * phone for a while (the connection was lost: it does not go on counting blind).
+ */
+internal fun shownPosition(positionMs: Long, positionAt: Long, receivedAt: Long, playing: Boolean, now: Long): Long {
+    if (!playing) return positionMs
+    val from = if (positionAt > 0 && kotlin.math.abs(receivedAt - positionAt) < CLOCKS_APART_MS) positionAt else receivedAt
+    val until = minOf(now, receivedAt + LOST_AFTER_MS)
+    return positionMs + (until - from).coerceAtLeast(0)
+}
+
+/** The phone and the watch clocks this far apart: the arrival time is used instead. */
+private const val CLOCKS_APART_MS = 10_000L
+/** Nothing from the phone in this long (it resends every 20 s while playing): the time stops. */
+private const val LOST_AFTER_MS = 45_000L

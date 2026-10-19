@@ -90,7 +90,7 @@ class WearBridgeService : WearableListenerService() {
                 reply(WearResponse(error = error, state = settledState()))
             }
             WearPaths.STATE -> reply(WearResponse(state = state()))
-            WearPaths.ART -> art()
+            WearPaths.ART -> art(request.decodeToString())
             WearPaths.PLAYLIST -> reply(WearResponse(page = page(decode(request, WearPageRequest.serializer()))))
             WearPaths.ARTIST -> reply(WearResponse(page = artistPage(decode(request, WearPageRequest.serializer()))))
             WearPaths.ALBUM -> reply(WearResponse(page = albumPage(decode(request, WearPageRequest.serializer()))))
@@ -293,9 +293,14 @@ class WearBridgeService : WearableListenerService() {
 
     private fun audio(): AudioManager = getSystemService(AudioManager::class.java)
 
-    /** The cover of what is playing (or of the last song), small and still; empty without one. */
-    private suspend fun art(): ByteArray {
-        val ref = WearStates.currentArt(container) ?: return ByteArray(0)
+    /**
+     * The cover the watch asks for by its [key] (watch 1.6.0, Jorge's note of 16-oct, point 13:
+     * asking for «what plays now» could bring the next song's cover when they changed quickly, and
+     * the watch kept it under the wrong song). Small and still; empty without one. An older watch
+     * sends no key: what plays now.
+     */
+    private suspend fun art(key: String): ByteArray {
+        val ref = WearStates.refForKey(key) ?: WearStates.currentArt(container) ?: return ByteArray(0)
         return WearStates.stillJpeg(this, container, ref, null, WearStates.ART_SIZE)
     }
 

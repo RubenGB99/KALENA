@@ -43,6 +43,10 @@
         {
           "type": "novedad",
           "text": "Widget de Kalena para la pantalla de inicio: una tarjeta del color de la carátula con lo que suena, play/pausa y siguiente, y tus últimas playlists. Se adapta al tamaño: pequeño, alto, ancho, mediano y grande (con dos filas de playlists). Tocar la carátula abre el reproductor; una playlist, la reproduce; el logo, Kalena. Se actualiza al cambiar de canción o pausar, también desde el reloj o la notificación"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj (1.6.0): al pasar canciones rápido podía quedarse la carátula de otra canción, y para siempre. El reloj pedía «la carátula de lo que suena ahora» y, si la canción cambiaba mientras llegaba, la guardaba con la canción equivocada. Ahora pide la carátula de cada canción por su nombre y no enseña nunca la de otra; las guardadas antes se borran. Además, el tiempo cuenta desde el momento exacto en que lo leyó el móvil, se vuelve a mandar al adelantar o retroceder y cada 20 segundos mientras suena, y si se pierde la conexión se queda quieto en vez de seguir contando a ciegas"
         }
       ]
     },

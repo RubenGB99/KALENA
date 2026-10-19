@@ -314,7 +314,12 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Not the previous song's cover meanwhile: this one's colour.
         _ui.update { it.copy(art = null, clock = null, artLoading = true) }
-        val bytes = call(quiet = true) { link.art() }
+        val bytes = call(quiet = true) { link.art(key) }
+        // Another song came meanwhile: this cover is not shown (it is still kept, under its own key).
+        if (artKey != key) {
+            if (bytes != null && bytes.isNotEmpty()) withContext(Dispatchers.IO) { ArtCache.write(app, key, bytes) }
+            return
+        }
         when {
             bytes == null -> _ui.update { it.copy(artLoading = false) }
             bytes.isEmpty() -> _ui.update { it.copy(art = null, clock = null, artLoading = false) }
