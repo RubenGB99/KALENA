@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.33.1 — La 2.33.0 se cerraba tras el logo (lo avisó Rubén)
+- En el móvil de Rubén se cerraba después del logo, también tras borrar la caché. En las pruebas
+  de aquí (versión de depuración, con y sin canción cargada, Inmersivo y Galaxy) arranca bien, así
+  que el fallo está en el APK optimizado o en algo del móvil. La prueba en emulador de GitHub ya no
+  arranca (no encuentra la imagen de Android).
+- Ahora: si Kalena se cierra por un error, lo guarda en el móvil y al abrirla lo enseña en una
+  pantalla sencilla (copiar / abrir Kalena), sin arrancar nada más. El APK conserva los nombres
+  internos (`-dontobfuscate`) para que ese texto se pueda leer, y el mapa de R8 se guarda en
+  `ci-logs`.
+
 ### 2.33.0 — Nota de Rubén del 19-oct
 - 1 (Inmersivo): tocar la carátula pequeña de la letra o de la cola vuelve a la portada; la carátula
   viaja entre las dos posiciones (420 ms) mientras el resto se funde, también al abrir la letra.

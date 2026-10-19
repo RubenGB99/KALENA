@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.33.1",
+      "date": "2026-10-19",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "La 2.33.0 se cerraba en algunos móviles nada más enseñar el logo. Esta versión arranca de otra forma (con los nombres internos de la app sin acortar) y, si aun así Kalena se cerrara por un error, la siguiente vez que la abras te enseña qué ha fallado, con un botón para copiarlo y otro para seguir. Ese texto solo dice qué parte de Kalena falló; no lleva direcciones, nombres ni nada de tu biblioteca"
+        }
+      ]
+    },
+    {
       "version": "2.33.0",
       "date": "2026-10-19",
       "changes": [

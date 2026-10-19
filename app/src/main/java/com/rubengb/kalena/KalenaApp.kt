@@ -12,6 +12,9 @@ class KalenaApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        com.rubengb.kalena.core.CrashLog.install(this)
+        // Closed by an error a moment ago: nothing starts until its screen is seen (MainActivity).
+        if (com.rubengb.kalena.core.CrashLog.recent(this) != null) return
         container // eager init: starts network monitoring, session restore and sync
         com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
         com.rubengb.kalena.data.artwork.ArtistPhotosWorker.schedule(this)
