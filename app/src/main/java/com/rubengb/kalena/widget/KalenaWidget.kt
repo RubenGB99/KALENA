@@ -60,7 +60,9 @@ import com.rubengb.kalena.domain.model.PlaybackContext
  * phone every second): it changes only when something does.
  */
 class KalenaWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, SQUARE_M, SQUARE_L, TALL, TALL_M, TALL_L, WIDE_SHORT, WIDE_MEDIUM, LARGE))
+    // Drawn at its real size (2.34.1): the cover is a share of the widget's own width, as
+    // Spotify's, whatever the launcher's grid (with size buckets it came out small).
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent { GlanceTheme { Content() } }
@@ -126,11 +128,10 @@ class KalenaWidget : GlanceAppWidget() {
                         PlaylistRows(playlists.take(count), perRow = if (count == 4) 4 else 5, names = size.height >= LARGE.height)
                     }
                 } else {
-                    // As Spotify's (Rubén, 19-oct): the cover of what plays from top left, Kalena's
-                    // white logo big top right, the name and what it is under them and play
-                    // at the bottom right.
-                    // About 45 % of the width, as Spotify's (bigger, Rubén 20-oct); the logo as it was.
-                    val coverDp = (size.width.value * 0.45f).toInt().coerceIn(56, 96)
+                    // As Spotify's (Rubén, 19-oct and 20-oct): the cover of what plays top left, at
+                    // the share of the width Spotify's has; Kalena's white logo top right; the name
+                    // and what it is right under the cover; play alone at the bottom right.
+                    val coverDp = (size.width.value * 0.43f).toInt().coerceIn(56, 110)
                     val badgeDp = 36
                     Row(GlanceModifier.fillMaxWidth()) {
                         CoverImage(WidgetStore.bitmap(WidgetStore.contextCoverFile(context)).takeIf { song?.contextKind != null } ?: cover, coverDp, openTarget)
@@ -138,25 +139,26 @@ class KalenaWidget : GlanceAppWidget() {
                         LogoBadge(badgeDp, openApp)
                     }
                     val tall = size.height >= TALL.height
-                    Spacer(if (tall) GlanceModifier.height(10.dp) else GlanceModifier.defaultWeight())
-                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        Column(GlanceModifier.defaultWeight().clickable(openTarget)) {
-                            Text(
-                                song?.contextName ?: song?.title ?: "Kalena",
-                                maxLines = 1,
-                                style = TextStyle(color = ColorProvider(Color.White), fontSize = 17.sp, fontWeight = FontWeight.Bold),
-                            )
-                            Text(
-                                when (song?.contextKind) {
-                                    WidgetUpdater.KIND_PLAYLIST -> "Playlist"
-                                    WidgetUpdater.KIND_ALBUM -> "Álbum"
-                                    else -> song?.artist ?: "Toca para empezar"
-                                },
-                                maxLines = 1,
-                                style = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.75f)), fontSize = 13.sp),
-                            )
-                        }
-                        Spacer(GlanceModifier.width(8.dp))
+                    Spacer(GlanceModifier.height(10.dp))
+                    Column(GlanceModifier.fillMaxWidth().clickable(openTarget)) {
+                        Text(
+                            song?.contextName ?: song?.title ?: "Kalena",
+                            maxLines = 1,
+                            style = TextStyle(color = ColorProvider(Color.White), fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                        )
+                        Text(
+                            when (song?.contextKind) {
+                                WidgetUpdater.KIND_PLAYLIST -> "Playlist"
+                                WidgetUpdater.KIND_ALBUM -> "Álbum"
+                                else -> song?.artist ?: "Toca para empezar"
+                            },
+                            maxLines = 1,
+                            style = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.75f)), fontSize = 13.sp),
+                        )
+                    }
+                    Spacer(if (tall) GlanceModifier.height(8.dp) else GlanceModifier.defaultWeight())
+                    Row(GlanceModifier.fillMaxWidth()) {
+                        Spacer(GlanceModifier.defaultWeight())
                         PlayButton(song?.playing == true, 44)
                     }
                     if (tall && playlists.isNotEmpty()) {
@@ -268,14 +270,7 @@ class KalenaWidget : GlanceAppWidget() {
     }
 
     companion object {
-        val SMALL = DpSize(110.dp, 110.dp)
-        // Wider squares (2.34.1): the cover is sized on the width Glance gives, the bucket's, so
-        // with only 110 dp a 2×2 widget's cover came out small (Rubén, 20-oct).
-        val SQUARE_M = DpSize(140.dp, 140.dp)
-        val SQUARE_L = DpSize(170.dp, 170.dp)
         val TALL = DpSize(110.dp, 240.dp)
-        val TALL_M = DpSize(140.dp, 240.dp)
-        val TALL_L = DpSize(170.dp, 240.dp)
         val WIDE_SHORT = DpSize(250.dp, 110.dp)
         val WIDE_MEDIUM = DpSize(250.dp, 180.dp)
         val LARGE = DpSize(250.dp, 290.dp)

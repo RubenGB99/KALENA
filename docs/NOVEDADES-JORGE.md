@@ -10,7 +10,9 @@ versión y lo que cambia, sin detalles técnicos.
 - Al pausar con Kalena en segundo plano el widget se quedaba en «pausa»: solo se enteraba por la
   conexión de la app con el reproductor, que se suelta al salir de Kalena. Ahora le avisa el
   servicio de música, que siempre está (play/pausa y cambio de canción).
-- Portada más grande (≈45 % del ancho, hasta 96 dp); el logo se queda como estaba.
+- Como el de Spotify: portada al 43 % del ancho real del widget (antes se medía con un tamaño fijo
+  de 110 dp y salía pequeña), título y artista justo debajo de la portada, play solo abajo a la
+  derecha; el logo se queda como estaba.
 
 ### 2.34.0 / reloj 1.6.1 — Lista de Jorge del 19-oct
 - 3 (con la aclaración de Rubén): en Inmersivo ZunekiKalena queda en los títulos de pantalla
