@@ -90,8 +90,9 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         "Portadas, fotos y datos guardados se vuelven a pedir a Jellyfin. No toca tus descargas ni las canciones guardadas.",
         onClick = {
             scope.launch {
-                withContext(Dispatchers.IO) { container.clearShownCache() }
-                messenger.show("Caché borrada: todo se vuelve a pedir a Jellyfin")
+                // A file that can't be deleted never closes Kalena.
+                val done = withContext(Dispatchers.IO) { runCatching { container.clearShownCache() }.isSuccess }
+                messenger.show(if (done) "Caché borrada: todo se vuelve a pedir a Jellyfin" else "No se ha podido borrar toda la caché")
             }
         },
     )

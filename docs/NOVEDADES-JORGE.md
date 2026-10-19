@@ -29,6 +29,11 @@ versión y lo que cambia, sin detalles técnicos.
   portada sigue tintada.
 - Sin probar en un móvil ni en un reloj de verdad.
 
+### 2.34.0 — Revisión antes de publicar
+- Los botones del widget llamaban al reproductor desde un hilo que no es el principal (Glance los
+  ejecuta así) y eso puede cerrar Kalena; ahora pasan al hilo principal. «Borrar caché» no cierra
+  la app si un archivo falla, y el widget no abre nada mientras se ve la pantalla de error.
+
 ### 2.34.0 — Vuelven los artistas secundarios (lo pidió Rubén)
 - Biblioteca → Artistas pedía a Jellyfin solo los «artistas de álbum», así que los que solo cantan
   en canciones de otros (colaboraciones) no salían; tras «Separar colaboraciones» ya no aparecían ni

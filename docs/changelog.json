@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "arreglo",
+          "text": "Los botones del widget (play, siguiente, anterior y sus playlists) ya no pueden cerrar Kalena; «Borrar caché» tampoco si algún archivo no se deja borrar"
+        },
+        {
+          "type": "arreglo",
           "text": "Biblioteca → Artistas vuelve a enseñar a todos los artistas, también los que solo cantan en canciones de otros (colaboraciones), no solo los que tienen álbum propio"
         },
         {

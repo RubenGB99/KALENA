@@ -294,7 +294,11 @@ class KalenaWidgetReceiver : GlanceAppWidgetReceiver() {
 
 /** Play/pause, next and previous from the widget, through Kalena's own player. */
 class ControlAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    // Glance runs this off the main thread; Kalena's player only takes calls on it.
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { run(context, parameters) }
+
+    private suspend fun run(context: Context, parameters: ActionParameters) {
         val player = (context.applicationContext as KalenaApp).container.player
         if (!player.ensureConnected()) return
         when (parameters[KalenaWidget.CMD]) {
@@ -313,7 +317,11 @@ class ControlAction : ActionCallback {
 
 /** Touching a playlist starts it. */
 class PlayPlaylistAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    // On the main thread, as ControlAction.
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { run(context, parameters) }
+
+    private suspend fun run(context: Context, parameters: ActionParameters) {
         val id = parameters[KalenaWidget.PLAYLIST_ID] ?: return
         val container = (context.applicationContext as KalenaApp).container
         if (!container.player.ensureConnected()) return

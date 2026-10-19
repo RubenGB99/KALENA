@@ -115,6 +115,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // The last error's screen is shown: Kalena isn't started yet (the widget opening a page).
+        if (showingCrash) return
         handleIntent(intent)
     }
 
