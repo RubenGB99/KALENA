@@ -47,6 +47,14 @@
         {
           "type": "arreglo",
           "text": "Reloj (1.6.0): al pasar canciones rápido podía quedarse la carátula de otra canción, y para siempre. El reloj pedía «la carátula de lo que suena ahora» y, si la canción cambiaba mientras llegaba, la guardaba con la canción equivocada. Ahora pide la carátula de cada canción por su nombre y no enseña nunca la de otra; las guardadas antes se borran. Además, el tiempo cuenta desde el momento exacto en que lo leyó el móvil, se vuelve a mandar al adelantar o retroceder y cada 20 segundos mientras suena, y si se pierde la conexión se queda quieto en vez de seguir contando a ciegas"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (1.6.0): el reloj se viste igual que el reproductor del móvil. Con Galaxy, tres pasos que siguen al dedo: la carátula a toda pantalla con la hora, el título y el artista; al subir, la misma carátula oscurecida con los controles encima (anillo del tiempo con los tonos de la carátula); y al subir otra vez, «Buscar» y tus playlists sobre negro. Hacia abajo se vuelve un paso; la corona también pasa de paso en paso. Con Inmersivo, el reloj sigue como siempre"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj (1.6.0): pantalla de volumen nueva, en los dos estilos: la carátula desenfocada detrás, un arco que se llena con el nivel y el porcentaje en el centro. Se cambia girando la corona o arrastrando el dedo por el arco, y el móvil lo recibe unas pocas veces por segundo"
         }
       ]
     },

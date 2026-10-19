@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -39,12 +40,13 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
                 container.player.state,
                 container.favorites.overrides,
                 container.sleepTimer.state,
-            ) { s, favourites, timer ->
+                container.settings.settings.map { it.playerStyle },
+            ) { s, favourites, timer, style ->
                 val song = s.current
                 listOf(
                     song?.id, song?.title, song?.artistLine, s.isPlaying || (s.playWhenReady && s.isBuffering),
                     s.shuffle, s.repeatMode, song?.let { favourites[it.id] ?: it.isFavorite },
-                    s.currentContext?.id, s.durationMs, timer?.endOfSong, timer != null,
+                    s.currentContext?.id, s.durationMs, timer?.endOfSong, timer != null, style,
                 )
             }.distinctUntilChanged().collect { push() }
         }

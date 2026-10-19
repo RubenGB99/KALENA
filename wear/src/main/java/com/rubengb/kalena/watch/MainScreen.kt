@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -107,23 +108,7 @@ fun MainScreen(
 ) {
     val state = ui.state
     val playing = state?.songId != null
-    val last = ui.last
-    // What the cover and the controls show: what plays, or the last song paused (1.3.0).
-    val shown: WearState? = when {
-        playing -> state
-        last != null -> WearState(
-            songId = last.songId,
-            title = last.title,
-            artist = last.artist,
-            isPlaying = false,
-            contextTitle = last.contextTitle,
-            positionMs = last.positionMs,
-            durationMs = last.durationMs,
-            volume = state?.volume,
-            artColor = state?.artColor,
-        )
-        else -> null
-    }
+    val shown = shownState(ui)
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -185,6 +170,27 @@ fun MainScreen(
                 }
             }
         }
+    }
+}
+
+/** What the cover and the controls show: what plays, or the last song paused (1.3.0). */
+internal fun shownState(ui: WatchUi): WearState? {
+    val state = ui.state
+    val last = ui.last
+    return when {
+        state?.songId != null -> state
+        last != null -> WearState(
+            songId = last.songId,
+            title = last.title,
+            artist = last.artist,
+            isPlaying = false,
+            contextTitle = last.contextTitle,
+            positionMs = last.positionMs,
+            durationMs = last.durationMs,
+            volume = state?.volume,
+            artColor = state?.artColor,
+        )
+        else -> null
     }
 }
 
@@ -306,7 +312,7 @@ internal fun sideInset(screen: Dp, fromBottom: Dp): Dp {
  * with the soft two-layer shadow of the logo on the playlists' covers.
  */
 @Composable
-private fun CoverClock(tone: ClockTone?, modifier: Modifier) {
+internal fun CoverClock(tone: ClockTone?, modifier: Modifier, size: androidx.compose.ui.unit.TextUnit = 20.sp) {
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             value = System.currentTimeMillis()
@@ -315,7 +321,6 @@ private fun CoverClock(tone: ClockTone?, modifier: Modifier) {
     }
     val color by animateColorAsState(tone?.let { Color(it.color) } ?: Color.White, tween(450), label = "clockColor")
     val shade = if (tone?.lighter == false) Color.White else Color.Black
-    val size = 20.sp
     val px = with(LocalDensity.current) { size.toPx() }
     val time = remember(now) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now)) }
     Box(modifier) {
@@ -397,7 +402,7 @@ private fun Controls(
 }
 
 /** How dim a button is when it does nothing. */
-private const val DIMMED = 0.35f
+internal const val DIMMED = 0.35f
 
 /** «1:23» from milliseconds. */
 internal fun clock(ms: Long): String {
@@ -407,13 +412,13 @@ internal fun clock(ms: Long): String {
 
 /** While the phone first answers: the logo where the cover goes. */
 @Composable
-private fun Waiting(modifier: Modifier) {
+internal fun Waiting(modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) { KalenaLogo(height = 34.dp) }
 }
 
 /** Nothing plays on the phone (or it cannot be reached): says so; the playlists follow below. */
 @Composable
-private fun NothingPlaying(problem: String?) {
+internal fun NothingPlaying(problem: String?) {
     Column(
         Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 30.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -434,10 +439,10 @@ private fun NothingPlaying(problem: String?) {
 }
 
 /** The ring's drawn size (around the 60 dp play button). */
-private val RING = 72.dp
+internal val RING = 72.dp
 
 /** The space that catches a drag on the ring: a little inside and outside it, not over play. */
-private val RING_TOUCH = 88.dp
+internal val RING_TOUCH = 88.dp
 
 /**
  * The song's progress around the play button (it moves on by itself between the phone's
@@ -449,12 +454,15 @@ private val RING_TOUCH = 88.dp
  * (a radio) it cannot be dragged. With a screen reader: «Adelantar 10 s» and «Atrasar 10 s».
  */
 @Composable
-private fun SeekRing(
+internal fun SeekRing(
     state: WearState,
     stateAt: Long,
     canSeek: Boolean,
     onSeek: (Long) -> Unit,
     modifier: Modifier,
+    ring: Dp = RING,
+    touch: Dp = RING_TOUCH,
+    tone: Color? = null,
     content: @Composable (dragging: Long?) -> Unit,
 ) {
     val now by produceState(System.currentTimeMillis(), state.isPlaying, stateAt) {
@@ -487,7 +495,7 @@ private fun SeekRing(
                     }
                     .pointerInput(Unit) {
                         val inner = with(density) { (60.dp / 2 + 1.dp).toPx() }
-                        val outer = with(density) { (RING_TOUCH / 2).toPx() }
+                        val outer = with(density) { (touch / 2).toPx() }
                         val centre = Offset(size.width / 2f, size.height / 2f)
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
@@ -533,15 +541,48 @@ private fun SeekRing(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(RING)) {
-            val stroke = (if (dragging != null) 5.dp else 3.dp).toPx()
+        Canvas(Modifier.size(ring)) {
+            val stroke = (if (dragging != null) 5.dp else if (tone != null) 4.dp else 3.dp).toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-            drawArc(WatchColors.Accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (tone == null) {
+                drawArc(WatchColors.Accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            } else {
+                drawGalaxyProgress(tone, progress, stroke)
+            }
         }
         content(dragging)
     }
+}
+
+/**
+ * The Galaxy look of the progress (watch 1.6.0, Jorge's note of 16-oct, point 12): from a dark to a
+ * light tone of the cover's colour [tone], round the ring from the top, with a dot at each end
+ * (the one where the song is, white).
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGalaxyProgress(tone: Color, progress: Float, stroke: Float) {
+    val dark = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
+    val light = androidx.compose.ui.graphics.lerp(tone, Color.White, 0.5f)
+    val inset = stroke / 2
+    val arcSize = Size(size.width - stroke, size.height - stroke)
+    val radius = arcSize.width / 2
+    val c = center
+    fun at(fraction: Float): Offset {
+        val a = Math.toRadians((fraction * 360f - 90f).toDouble())
+        return Offset(c.x + radius * kotlin.math.cos(a).toFloat(), c.y + radius * kotlin.math.sin(a).toFloat())
+    }
+    if (progress > 0.002f) {
+        // The sweep starts at 3 o'clock: turned so it starts at the top, with the ring.
+        rotate(-90f, c) {
+            drawArc(
+                Brush.sweepGradient(0f to dark, progress.coerceAtLeast(0.01f) to light, 1f to light, center = c),
+                0f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round),
+            )
+        }
+    }
+    drawCircle(dark, stroke * 0.75f, at(0f))
+    drawCircle(Color.White, stroke * 0.9f, at(progress))
 }
 
 /** Every this much of the song dragged, a soft buzz. */

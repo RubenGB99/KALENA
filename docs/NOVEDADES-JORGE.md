@@ -71,6 +71,20 @@ versión y lo que cambia, sin detalles técnicos.
   reloj cuenta desde ahí (si los relojes difieren más de 10 s, desde que llegó); el móvil la reenvía
   al adelantar o retroceder (salto de más de 1,5 s) y cada 20 s mientras suena; sin noticias en 45 s,
   el tiempo se para. Al abrir Kalena en el reloj ya pedía el estado.
+- 12 (reloj 1.6.0): el reloj sigue el estilo del móvil (el móvil lo manda con el estado; el reloj
+  recuerda el último). Con Inmersivo, todo como estaba. Con Galaxy, como en el lienzo: paso 1, la
+  carátula a toda pantalla con la hora (22), título (18) y artista (13) abajo y una marquita al pie;
+  paso 2, la carátula oscurecida al 62 % con la hora y la canción arriba, pequeñas, y anterior,
+  anillo de 76 con play (degradado del tono oscuro al claro de la carátula y un punto en cada
+  extremo) y siguiente; debajo volumen, cola y corazón sin círculo; paso 3, negro con «Buscar»
+  (píldora #1E1F23) y las playlists con carátula de 44. Todo sigue al dedo; al soltar va al paso más
+  cercano o al siguiente con un golpe rápido; hacia abajo vuelve un paso y nunca vuelve solo a la
+  carátula. La corona pasa de paso en paso y en las playlists las recorre. Los botones solo se
+  encogen un poco al pulsarlos (nada se mueve sin tocar, por la batería); «En reposo», igual que
+  siempre. Volumen (los dos estilos): carátula desenfocada con un 72 % de negro, arco abierto
+  abajo (blanco sobre blanco al 28 %), nota y porcentaje en el centro y «Volumen · Móvil» (o el
+  altavoz Bluetooth). Corona o dedo por el arco; al móvil va el nivel exacto cada 250 ms como mucho.
+  Sin probar en un reloj de verdad.
 
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de

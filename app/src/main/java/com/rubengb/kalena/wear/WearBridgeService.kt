@@ -257,6 +257,10 @@ class WearBridgeService : WearableListenerService() {
             WearAction.SLEEP_OFF -> timer.cancel()
             WearAction.VOLUME_UP -> audio().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
             WearAction.VOLUME_DOWN -> audio().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+            WearAction.VOLUME_SET -> control.volumeStep?.let {
+                val max = audio().getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                audio().setStreamVolume(AudioManager.STREAM_MUSIC, it.coerceIn(0, max), 0)
+            }
             WearAction.SEEK -> control.positionMs?.let { player.seekTo(it.coerceAtLeast(0)) }
             WearAction.RESUME -> return resume()
             WearAction.SKIP_TO -> control.queueIndex?.let { player.skipTo(it) }

@@ -39,6 +39,11 @@ import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.material.icons.rounded.MusicNote
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -107,78 +112,169 @@ fun MovingText(text: String, style: TextStyle, color: Color, modifier: Modifier 
 }
 
 /**
- * The phone's volume on the screen (1.2.0): big − and + buttons and an arc around the edge that
- * shows the level. The watch's bezel scrolls Kalena, so the volume always goes by buttons. It
- * closes by itself a few seconds after the last touch, or with the back gesture.
- *
- * 1.3.0 (Jorge's note): no number (phones with more volume steps than Android tells apps, like
- * Samsung's, made it jump); the arc moves smoothly and the icon says the level (silence at 0, one
- * wave low, two waves high). At 0 the − is off and does nothing; at the top the + is. The name
- * of the Bluetooth speaker or headphones it plays on, when it does. A screen reader still says
- * the level («Volumen al 50 %»).
+ * The phone's volume (watch 1.6.0, Jorge's note of 16-oct, point 12; both styles): the cover
+ * blurred and darkened behind, an arc open at the bottom that fills with the level, a note in the
+ * middle with the percentage, and «Volumen · Móvil» (or the Bluetooth speaker or headphones it
+ * plays on). Turn the bezel, or drag a finger along the arc; what is chosen goes to the phone a
+ * few times a second, never once per step. It stops at 0 and at the top. It closes by itself a
+ * few seconds after the last touch, or with the back gesture. A screen reader says the level and
+ * has «Subir» and «Bajar».
  */
 @Composable
-fun VolumeScreen(ui: WatchUi, onControl: (String) -> Unit, onClose: () -> Unit) {
+fun VolumeScreen(ui: WatchUi, onSet: (Int) -> Unit, onClose: () -> Unit) {
     val max = ui.state?.volumeMax?.takeIf { it > 0 } ?: 15
     var step by remember { mutableIntStateOf(ui.state?.volumeStep ?: ((ui.state?.volume ?: 0.5f) * max).toInt()) }
+    var sent by remember { mutableIntStateOf(step) }
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    // The phone's answer, once the presses stop.
+    // The phone's answer, once the touches stop.
     LaunchedEffect(ui.state?.volumeStep, ui.state?.volume) {
         val s = ui.state ?: return@LaunchedEffect
         val now = s.volumeStep ?: s.volume?.let { (it * max).toInt() } ?: return@LaunchedEffect
-        if (System.currentTimeMillis() - lastTouch > 700) step = now
+        if (System.currentTimeMillis() - lastTouch > 700) {
+            step = now
+            sent = now
+        }
+    }
+    // A few sends a second at most, the last one always.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(VOLUME_SEND_MS)
+            if (step != sent) {
+                sent = step
+                onSet(step)
+            }
+        }
+    }
+    val latest by androidx.compose.runtime.rememberUpdatedState(step)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { if (latest != sent) onSet(latest) }
     }
     LaunchedEffect(lastTouch) {
         delay(VOLUME_OPEN_MS)
         onClose()
     }
-    fun change(up: Boolean) {
-        val next = (step + if (up) 1 else -1).coerceIn(0, max)
-        if (next == step) return
-        onControl(if (up) WearAction.VOLUME_UP else WearAction.VOLUME_DOWN)
-        step = next
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun set(next: Int) {
+        val clamped = next.coerceIn(0, max)
         lastTouch = System.currentTimeMillis()
+        if (clamped == step) return
+        step = clamped
+        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
     }
     val level = step.toFloat() / max
     val context = androidx.compose.ui.platform.LocalContext.current
     val still = remember { reduceMotion(context) }
     val arc by androidx.compose.animation.core.animateFloatAsState(
         level,
-        if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(220),
+        if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(160),
         label = "volumeArc",
     )
     val percent = (level * 100).toInt()
-    Box(
-        Modifier.fillMaxSize().background(Color.Black).semantics { stateDescription = "Volumen al $percent %" },
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    var turned by remember { mutableFloatStateOf(0f) }
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color.Black)
+            .semantics {
+                stateDescription = "Volumen al $percent %"
+                customActions = listOf(
+                    androidx.compose.ui.semantics.CustomAccessibilityAction("Subir") { set(step + 1); true },
+                    androidx.compose.ui.semantics.CustomAccessibilityAction("Bajar") { set(step - 1); true },
+                )
+            }
+            .onRotaryScrollEvent {
+                turned += it.verticalScrollPixels
+                if (kotlin.math.abs(turned) >= VOLUME_ROTARY_PX) {
+                    set(step + if (turned > 0) 1 else -1)
+                    turned = 0f
+                }
+                true
+            }
+            .focusRequester(focus)
+            .focusable(),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.fillMaxSize().padding(6.dp)) {
-            val stroke = 6.dp.toPx()
-            val inset = stroke / 2
-            val size2 = Size(size.width - stroke, size.height - stroke)
-            drawArc(Color.White.copy(alpha = 0.16f), 135f, 270f, false, Offset(inset, inset), size2, style = Stroke(stroke, cap = StrokeCap.Round))
-            if (arc > 0.001f) drawArc(WatchColors.Accent, 135f, 270f * arc, false, Offset(inset, inset), size2, style = Stroke(stroke, cap = StrokeCap.Round))
+        val u = maxWidth / 240f
+        val art = ui.art
+        if (art != null) {
+            Image(
+                art, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(24.dp),
+            )
+        } else {
+            Box(Modifier.fillMaxSize().background(ui.state?.artColor?.let { Color(it) } ?: WatchColors.Surface))
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)))
+        val ring = u * 156f
+        val stroke = u * 9f
+        Canvas(
+            Modifier.size(ring + stroke * 3).pointerInput(max) {
+                // Along the arc: where the finger is says the level (only near the arc, not in the middle).
+                val centre = Offset(size.width / 2f, size.height / 2f)
+                val radius = (ring / 2).toPx()
+                val reach = 22.dp.toPx()
+                fun levelAt(p: Offset): Int? {
+                    val v = p - centre
+                    if (kotlin.math.abs(v.getDistance() - radius) > reach) return null
+                    return (arcFraction(v) * max).let { kotlin.math.round(it).toInt() }
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val first = levelAt(down.position) ?: return@awaitEachGesture
+                    down.consume()
+                    set(first)
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        change.consume()
+                        set((arcFraction(change.position - centre) * max).let { kotlin.math.round(it).toInt() })
+                    }
+                }
+            },
+        ) {
+            val s = stroke.toPx()
+            val d = ring.toPx()
+            val topLeft = Offset((size.width - d) / 2, (size.height - d) / 2)
+            drawArc(Color.White.copy(alpha = 0.28f), 135f, 270f, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
+            if (arc > 0.001f) drawArc(Color.White, 135f, 270f * arc, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // A bigger icon, closer to the buttons: no gap where the number was (Jorge's note of 13-oct).
-            Icon(volumeIconFor(step, max), contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                RoundButton(Icons.Rounded.Remove, "Bajar el volumen", 60.dp, WatchColors.Surface, Color.White, enabled = step > 0) { change(up = false) }
-                RoundButton(Icons.Rounded.Add, "Subir el volumen", 60.dp, WatchColors.Surface, Color.White, enabled = step < max) { change(up = true) }
-            }
-            Text(
-                ui.state?.output?.let { "Volumen de $it" } ?: "Volumen del móvil",
-                fontSize = 12.sp,
-                color = WatchColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp, start = 28.dp, end = 28.dp),
-            )
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+            Text("$percent %", style = kalenaStyle(22.sp), color = Color.White)
         }
+        Text(
+            "Volumen · " + (ui.state?.output ?: "Móvil"),
+            fontSize = 12.sp,
+            color = Color.White.copy(alpha = 0.7f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = u * 22f, start = u * 60f, end = u * 60f),
+        )
     }
 }
+
+/**
+ * How far along the volume's arc (open at the bottom, from bottom-left round to bottom-right) the
+ * point [v] from its centre is, 0 to 1; in the opening, the nearer end.
+ */
+internal fun arcFraction(v: Offset): Float {
+    // From the top, clockwise; the arc starts at 225° (bottom-left) and runs 270°.
+    var a = Math.toDegrees(kotlin.math.atan2(v.x.toDouble(), -v.y.toDouble())).toFloat()
+    if (a < 0f) a += 360f
+    val along = (a - 225f + 360f) % 360f
+    return when {
+        along <= 270f -> along / 270f
+        along < 315f -> 1f
+        else -> 0f
+    }
+}
+
+/** Sends of the volume to the phone: at most one this often. */
+private const val VOLUME_SEND_MS = 250L
+/** Bezel turned this much: one step of volume. */
+private const val VOLUME_ROTARY_PX = 40f
 
 /** The volume's icon for its level: silence at 0, one wave low, two waves high. */
 fun volumeIconFor(step: Int, max: Int): ImageVector = when {

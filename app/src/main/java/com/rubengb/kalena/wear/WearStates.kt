@@ -70,6 +70,7 @@ object WearStates {
             volumeMax = max,
             output = outputName(audio),
             last = if (song == null) last(container) else null,
+            style = container.settings.settings.value.playerStyle.name,
         )
     }
 
