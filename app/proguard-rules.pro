@@ -20,3 +20,7 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
+
+# 2.33.1: names kept as they are (only unused code is removed), so an error Kalena shows after
+# closing can be read and fixed (the shortened names needed a map to be read).
+-dontobfuscate

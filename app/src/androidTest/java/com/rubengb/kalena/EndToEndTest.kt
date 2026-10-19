@@ -809,9 +809,7 @@ class EndToEndTest {
                                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp, androidx.compose.ui.Alignment.CenterVertically),
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                             ) {
-                                com.rubengb.kalena.ui.components.QualityBadge("Dolby Atmos", tint = com.rubengb.kalena.ui.theme.Sonora.colors.hiRes)
-                                com.rubengb.kalena.ui.components.QualityBadge("FLAC • 24-bit/96 kHz • Hi-Res", tint = com.rubengb.kalena.ui.theme.Sonora.colors.hiRes)
-                                com.rubengb.kalena.ui.components.QualityBadge("Dolby Atmos")
+                                com.rubengb.kalena.ui.components.AtmosTag()
                             }
                         }
                     }

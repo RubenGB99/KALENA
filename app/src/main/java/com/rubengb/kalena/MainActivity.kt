@@ -40,6 +40,16 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // Kalena closed by an error a moment ago: it is shown first, to send it (2.33.1).
+        com.rubengb.kalena.core.CrashLog.recent(this)?.let { error ->
+            showingCrash = true
+            com.rubengb.kalena.core.CrashLog.show(this, error) {
+                // Everything starts as usual (it was held back in KalenaApp).
+                startActivity(intent)
+                finish()
+            }
+            return
+        }
         // Cold start: the opening animation takes over from Android's launch screen.
         com.rubengb.kalena.ui.components.StartIntroState.onActivityCreated(this, restored = savedInstanceState != null)
         handleIntent(intent)
@@ -65,14 +75,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The last error's screen is shown: nothing of Kalena runs. */
+    private var showingCrash = false
+
     override fun onStart() {
         super.onStart()
+        if (showingCrash) return
         container.player.connect()
         container.offline.resumeIfPending()
     }
 
     override fun onStop() {
         super.onStop()
+        if (showingCrash) return
         container.player.release()
     }
 
