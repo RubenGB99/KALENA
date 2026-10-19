@@ -1,6 +1,52 @@
 {
   "versions": [
     {
+      "version": "2.34.0",
+      "date": "2026-10-19",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Los botones del widget (play, siguiente, anterior y sus playlists) ya no pueden cerrar Kalena; «Borrar caché» tampoco si algún archivo no se deja borrar"
+        },
+        {
+          "type": "arreglo",
+          "text": "Biblioteca → Artistas vuelve a enseñar a todos los artistas, también los que solo cantan en canciones de otros (colaboraciones), no solo los que tienen álbum propio"
+        },
+        {
+          "type": "mejora",
+          "text": "Widget como el de Spotify: arriba a la izquierda la carátula de lo que suena (la playlist o el álbum, o la canción), que abre su página (o el reproductor); arriba a la derecha el logo blanco de Kalena, más grande, que abre Kalena; debajo el nombre y si es una playlist o un álbum; y abajo a la derecha el play, que retoma lo último que sonaba aunque Kalena estuviera cerrada"
+        },
+        {
+          "type": "arreglo",
+          "text": "La pantalla de error ya no enseña cierres de versiones anteriores"
+        },
+        {
+          "type": "cambio",
+          "text": "Inmersivo: la fuente de Kalena (ZunekiKalena) queda solo en los títulos de las pantallas (Buscar, Biblioteca, Identificar canción, Ajustes…). Los nombres de álbumes, canciones y artistas usan la fuente de la app. Galaxy no cambia"
+        },
+        {
+          "type": "cambio",
+          "text": "Ajustes: la descripción y el dibujo del estilo Inmersivo ya muestran cómo es ahora (portada cuadrada sobre sus colores)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Los cambios hechos en Jellyfin (portada nueva, nombre del álbum o del artista) ya llegan: la canción que suena y la siguiente se ponen al día con Jellyfin al cambiar de canción (reproductor, notificación, widget y reloj, sin cortar la música), las fotos que no traen huella ya no se guardan para siempre, las páginas de álbum, artista y playlist se refrescan deslizando hacia abajo y hay un botón «Borrar caché» en Ajustes → Caché y descargas"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: barra de progreso más parecida a la de One UI: dos o tres crestas de alturas distintas en tonos más claros del color de la barra, que se mueven y cambian de forma sin parar; botón macizo sin aro blanco; la parte que falta, gris translúcida y del mismo grosor"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj (1.6.1): a veces enseñaba la carátula de la canción anterior y se quedaba con ella. Cada carátula va ya unida a su canción: el reloj no enseña nunca una que no sea de lo que suena, la vuelve a pedir si no llega y borra las que tenía guardadas que podían estar mal"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj Galaxy (1.6.1): en la pantalla de controles la hora va en blanco"
+        }
+      ]
+    },
+    {
       "version": "2.33.2",
       "date": "2026-10-19",
       "changes": [

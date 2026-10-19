@@ -328,6 +328,17 @@ fun MainScaffold(
     val player by container.player.state.collectAsStateWithLifecycle()
     val requests by openPlayerRequests.collectAsStateWithLifecycle()
     LaunchedEffect(requests) { if (requests > 0 && player.hasMedia) playerExpanded = true }
+    // The widget's playlist or album (Rubén, 19-oct).
+    val openRequest by container.openRequests.collectAsStateWithLifecycle()
+    LaunchedEffect(openRequest) {
+        val (kind, id) = openRequest ?: return@LaunchedEffect
+        container.openRequests.value = null
+        playerExpanded = false
+        when (kind) {
+            com.rubengb.kalena.widget.WidgetUpdater.KIND_PLAYLIST -> navigator.openPlaylist(id)
+            com.rubengb.kalena.widget.WidgetUpdater.KIND_ALBUM -> navigator.openAlbum(id)
+        }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     // Profile and settings are "about you / the app" screens: no mini-player there.

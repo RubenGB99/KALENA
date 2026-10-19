@@ -311,7 +311,8 @@ class LibraryRepository(
                 val q = query().sort(*sort.sortBy, descending = sort.descending).images().page(start, limit)
                 if (filter.search.isNotBlank()) q.search(filter.search.trim())
                 if (filter.favoritesOnly) q.favoritesOnly()
-                api.albumArtists(q.build())
+                // Every artist, also the ones who only sing on others' songs (Rubén, 19-oct).
+                api.artists(q.build())
             },
             map = { it.toArtist() },
         )

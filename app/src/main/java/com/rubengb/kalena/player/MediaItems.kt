@@ -80,6 +80,23 @@ object MediaItems {
         )
     }
 
+    /**
+     * [item] with [fresh] (the same song as Jellyfin has it now: name, album, artists, cover) in
+     * place of the copy it was queued with; its stream stays the same, so it plays on untouched.
+     */
+    fun withSong(item: MediaItem, fresh: Song): MediaItem {
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle()).apply {
+            putString(EXTRA_SONG, json.encodeToString(Song.serializer(), fresh))
+        }
+        return item.buildUpon().setMediaMetadata(metadataFor(fresh, extras)).build()
+    }
+
+    /** Whether Jellyfin's [fresh] copy of [old] shows anything different (what the screens show of it). */
+    fun changed(old: Song, fresh: Song): Boolean =
+        old.title != fresh.title || old.album != fresh.album || old.albumId != fresh.albumId ||
+            old.artists != fresh.artists || old.albumArtist != fresh.albumArtist || old.artwork != fresh.artwork ||
+            old.year != fresh.year
+
     /** Returns a copy of [item]'s metadata with the favourite flag of the embedded song updated. */
     fun withFavorite(item: MediaItem, favorite: Boolean): MediaItem {
         val song = song(item) ?: return item

@@ -6,6 +6,49 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.34.0 / reloj 1.6.1 — Lista de Jorge del 19-oct
+- 3 (con la aclaración de Rubén): en Inmersivo ZunekiKalena queda en los títulos de pantalla
+  (nombre de la app, Buscar, Biblioteca, Identificar canción, Ajustes…); fuera de nombres de
+  álbumes, canciones y artistas (cabecera de álbum, tarjetas, Biblioteca), que llevan la fuente de
+  la app. Galaxy igual que antes. Descripción y dibujo de Inmersivo puestos al día.
+- 2 (reloj 1.6.1): causa encontrada: el reloj guardaba «última canción» y «su carátula» por
+  separado; si la canción cambiaba antes de llegar la carátula, al reabrir guardaba la carátula
+  vieja bajo la canción nueva para siempre. Ahora la carátula va con su clave, la pantalla solo
+  enseña la de la canción que suena (si no, su color), se vuelve a pedir 3 veces cada 3 s y se
+  borran las guardadas antes (carpeta nueva).
+- 1: la cola guardaba su propia copia de cada canción. Al cambiar de canción, la que suena y la
+  siguiente se piden a Jellyfin y se ponen al día si cambió algo (sin cortar el sonido). Fotos sin
+  huella (artistas por id) no se guardan en disco. Deslizar para refrescar en álbum, artista y
+  playlist (Inicio ya lo tenía). «Borrar caché» en Ajustes → Caché y descargas. No se ha cambiado
+  la portada de la canción por delante de la del álbum: casi todas las canciones traen su propia
+  copia incrustada y se perderían las portadas animadas del álbum en el reproductor.
+- G1: crestas marcadas (2-3 visibles, picos) en tres capas de tonos más claros del color, que
+  viajan y respiran; sin el tono que se colaba (cambio de matiz); botón macizo con brillo, sin
+  aro; parte pendiente gris translúcida del mismo grosor.
+- G2 (reloj 1.6.1): hora blanca con sombra suave en la pantalla de controles de Galaxy; en la
+  portada sigue tintada.
+- Sin probar en un móvil ni en un reloj de verdad.
+
+### 2.34.0 — Revisión antes de publicar
+- Los botones del widget llamaban al reproductor desde un hilo que no es el principal (Glance los
+  ejecuta así) y eso puede cerrar Kalena; ahora pasan al hilo principal. «Borrar caché» no cierra
+  la app si un archivo falla, y el widget no abre nada mientras se ve la pantalla de error.
+
+### 2.34.0 — Vuelven los artistas secundarios (lo pidió Rubén)
+- Biblioteca → Artistas pedía a Jellyfin solo los «artistas de álbum», así que los que solo cantan
+  en canciones de otros (colaboraciones) no salían; tras «Separar colaboraciones» ya no aparecían ni
+  dentro de nombres juntos. Ahora la lista pide todos los artistas (`/Artists`), con la misma
+  búsqueda, favoritos y orden.
+
+### 2.34.0 — Widget al estilo del de Spotify (lo pidió Rubén)
+- Tamaño cuadrado (y alto): carátula de la playlist o el álbum que suena (o de la canción) arriba a
+  la izquierda, al 42 % del ancho; logo blanco de Kalena (el de antes, más grande) arriba a la derecha
+  (24 % del ancho, como el de Spotify); nombre en negrita y «Playlist» / «Álbum» (o el artista)
+  debajo; play blanco abajo a la derecha. La carátula y el nombre abren la playlist o el álbum (o
+  el reproductor); el logo abre Kalena como siempre; el play retoma la última cola aunque Kalena
+  estuviera cerrada. El color de la tarjeta sale de la carátula que se ve. Ancho: igual que antes,
+  con el logo blanco algo más grande. Sin probar en un móvil.
+
 ### 2.33.2 — Causa del cierre encontrada (gracias a la pantalla de error de la 2.33.1)
 - El seguimiento del tiempo para el reloj (nota del 16-oct, punto 13) pedía la posición al
   reproductor desde un hilo secundario; Media3 solo contesta en el principal y lanzaba un error

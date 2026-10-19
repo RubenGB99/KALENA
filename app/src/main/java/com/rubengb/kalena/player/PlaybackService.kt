@@ -663,6 +663,38 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /**
+     * The song playing and the next one as Jellyfin has them now (Jorge's note of 19-oct, point 1:
+     * a cover or a name changed in Jellyfin stayed old in the player, the notification, the widget
+     * and the watch, since the queue keeps its own copy of each song). Only what changed is put in
+     * place, keeping the stream, so the music never stops.
+     */
+    private fun refreshFromJellyfin() {
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET) return
+        val indices = listOf(current, player.nextMediaItemIndex).filter { it != C.INDEX_UNSET && it < player.mediaItemCount }.distinct()
+        val songs = indices.mapNotNull { i -> MediaItems.song(player.getMediaItemAt(i))?.let { i to it } }
+        if (songs.isEmpty()) return
+        scope.launch {
+            val fresh = try {
+                container.library.songsByIds(songs.map { it.second.id }).associateBy { it.id }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch
+            }
+            songs.forEach { (index, old) ->
+                val now = fresh[old.id] ?: return@forEach
+                // Still there (the queue may have changed meanwhile)?
+                if (index >= player.mediaItemCount) return@forEach
+                val item = player.getMediaItemAt(index)
+                if (item.mediaId != old.id || !MediaItems.changed(old, now)) return@forEach
+                val favourite = container.favorites.isFavorite(now.id, now.isFavorite)
+                player.replaceMediaItem(index, MediaItems.withSong(item, now.copy(playlistItemId = old.playlistItemId, isFavorite = favourite)))
+            }
+        }
+    }
+
     /** Kalena on the watch shows its icon on the watch face while music plays here (watch 1.2.0). */
     private fun tellWatch() {
         val meta = player.mediaMetadata
@@ -672,6 +704,7 @@ class PlaybackService : MediaLibraryService() {
     private inner class PlayerEvents : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             onCurrentItemChanged(mediaItem)
+            refreshFromJellyfin()
             schedulePersist()
             preloader.update()
             saveLyricsForOffline(mediaItem)

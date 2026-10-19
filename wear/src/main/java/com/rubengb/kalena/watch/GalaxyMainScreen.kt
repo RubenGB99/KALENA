@@ -251,7 +251,7 @@ private fun GalaxyCover(ui: WatchUi, state: WearState, c: Float, u: Dp, onTap: (
     val still = remember { reduceMotion(context) }
     val tint by animateColorAsState(state.artColor?.let { Color(it) } ?: WatchColors.Surface, tween(if (still) 0 else 450), label = "artColor")
     Box(Modifier.fillMaxSize().clickable(enabled = c < 0.5f, role = Role.Button, onClickLabel = "Mostrar los controles", onClick = onTap)) {
-        val art = ui.art
+        val art = ui.shownArt
         when {
             art != null -> Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             ui.artLoading -> Box(Modifier.fillMaxSize().background(tint))
@@ -265,8 +265,10 @@ private fun GalaxyCover(ui: WatchUi, state: WearState, c: Float, u: Dp, onTap: (
             ),
         )
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f * c)))
+        // On the controls the time is white, as the title (Jorge's note of 19-oct, G2: tinted with
+        // the cover it hardly read); on the cover it keeps the cover's tone. The shadow stays soft.
         CoverClock(
-            ui.clock,
+            if (c >= 0.5f) null else ui.clock,
             Modifier.align(Alignment.TopCenter)
                 .padding(top = u * lerp(12f, 10f, c))
                 .graphicsLayer {

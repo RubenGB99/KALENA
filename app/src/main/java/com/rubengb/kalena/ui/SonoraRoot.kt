@@ -92,6 +92,7 @@ fun SonoraRoot(
             favorites = settings.favorites,
             reduceMotion = settings.reduceMotion || systemReduceMotion,
             playlistNames = settings.playlistNames,
+            galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY,
         ),
         accents = accents,
         fontFamily = fontFamily,

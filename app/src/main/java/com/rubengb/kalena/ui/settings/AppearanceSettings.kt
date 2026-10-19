@@ -402,14 +402,23 @@ private fun PlayerStyleMiniature(style: com.rubengb.kalena.data.settings.PlayerS
                 )
             }
             com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE -> {
-                Box(Modifier.fillMaxSize().background(Color(0xFF1A1220)))
+                // The square cover over its own colours, blurred and darkened (as the player since
+                // 2.33.0: no cover across the whole screen any more).
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.linearGradient(listOf(Color(0xFF6A2E46), Color(0xFF3C2560), Color(0xFF1E3552))),
+                    ),
+                )
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)))
                 Box(
                     Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
+                        .align(Alignment.TopCenter)
+                        .padding(top = 14.dp)
+                        .size(w * 0.56f)
+                        .androidxShadow()
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
                         .background(cover),
                 )
-                Box(Modifier.fillMaxWidth().height(96.dp).background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xFF1A1220))))
             }
         }
         // Title, artist and the play button.

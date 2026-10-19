@@ -15,7 +15,17 @@ import java.io.File
  */
 internal object WidgetStore {
     @Serializable
-    data class Song(val id: String, val title: String, val artist: String, val playing: Boolean, val colour: Int)
+    data class Song(
+        val id: String,
+        val title: String,
+        val artist: String,
+        val playing: Boolean,
+        val colour: Int,
+        /** What it plays from (a playlist or an album): shown and opened by the widget (Rubén, 19-oct). */
+        val contextKind: String? = null,
+        val contextId: String? = null,
+        val contextName: String? = null,
+    )
 
     @Serializable
     data class Playlist(val id: String, val name: String)
@@ -50,6 +60,8 @@ internal object WidgetStore {
     }
 
     fun coverFile(context: Context) = File(dir(context), "cover.png")
+    /** The cover of the playlist or album it plays from. */
+    fun contextCoverFile(context: Context) = File(dir(context), "context.png")
     fun playlistCoverFile(context: Context, id: String) = File(dir(context), "pl-${id.take(40)}.png")
 
     fun bitmap(file: File): Bitmap? = if (file.exists()) runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() else null

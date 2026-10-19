@@ -89,6 +89,8 @@ data class VisualPrefs(
     val favorites: Boolean = true,
     /** Where playlists show their name (on the cover, under it or both). */
     val playlistNames: com.rubengb.kalena.data.settings.PlaylistNameStyle = com.rubengb.kalena.data.settings.PlaylistNameStyle.COVER_AND_BELOW,
+    /** The Galaxy style: names of albums keep ZunekiKalena; in Inmersivo only the screens' titles have it (Rubén, 19-oct). */
+    val galaxy: Boolean = false,
 )
 
 val LocalSonoraColors = staticCompositionLocalOf { DarkSonoraColors }

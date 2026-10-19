@@ -38,6 +38,8 @@ data class WatchUi(
     val art: ImageBitmap? = null,
     /** The cover is on its way: its colour shows meanwhile, not the placeholder (1.5.0). */
     val artLoading: Boolean = false,
+    /** The cover key [art] belongs to: it is shown only for that song, never for another. */
+    val artKey: String? = null,
     /** The colour of the time over [art]. */
     val clock: ClockTone? = null,
     /** The phone could not be reached, or could not do it: a sentence to show. */
@@ -58,6 +60,16 @@ data class WatchUi(
      */
     val galaxy: Boolean = false,
 )
+
+/**
+ * The cover to show: only if it is the one of what plays (or of the last song, paused); never the
+ * previous song's (Jorge's note of 19-oct, point 2). Null meanwhile: its colour shows.
+ */
+val WatchUi.shownArt: ImageBitmap?
+    get() {
+        val wanted = state?.artKey ?: last?.artKey
+        return art?.takeIf { artKey != null && artKey == wanted }
+    }
 
 /** What the cover shows paused when nothing is loaded: the phone's last song, or the one kept here. */
 val WatchUi.last: WearLast?
@@ -121,8 +133,8 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val saved = withContext(Dispatchers.IO) {
                 val last = LastSong.read(app)
-                val art = LastSong.art(app)
-                // Its cover with the others kept, so it is found by its key too.
+                // Its cover, only if it really is that song's (kept with its key since 1.6.1).
+                val art = LastSong.art(app)?.takeIf { last?.artKey != null && LastSong.artKey(app) == last.artKey }
                 if (last?.artKey != null && art != null && ArtCache.read(app, last.artKey) == null) ArtCache.write(app, last.artKey, art)
                 last to art
             }
@@ -132,8 +144,10 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { ui ->
                 ui.copy(
                     savedLast = saved.first,
-                    art = ui.art ?: image,
-                    clock = ui.clock ?: tone,
+                    // Only while the phone has not said what plays (then its own cover is loaded).
+                    art = if (ui.artKey == null && image != null) image else ui.art,
+                    artKey = if (ui.artKey == null && image != null) saved.first?.artKey else ui.artKey,
+                    clock = if (ui.artKey == null && image != null) tone else ui.clock,
                     recentSearches = recents,
                 )
             }
@@ -313,17 +327,24 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun loadArt(key: String?) {
         if (key == null) {
-            _ui.update { it.copy(art = null, clock = null, artLoading = false) }
+            _ui.update { it.copy(art = null, artKey = null, clock = null, artLoading = false) }
             return
         }
         val kept = withContext(Dispatchers.IO) { ArtCache.read(app, key) }
         if (kept != null) {
-            show(kept)
+            show(kept, key)
             return
         }
         // Not the previous song's cover meanwhile: this one's colour.
-        _ui.update { it.copy(art = null, clock = null, artLoading = true) }
-        val bytes = call(quiet = true) { link.art(key) }
+        _ui.update { it.copy(art = null, artKey = null, clock = null, artLoading = true) }
+        // Not there in a few seconds (the phone busy, a message lost): asked again, a few times.
+        var bytes: ByteArray? = null
+        for (attempt in 0 until ART_ATTEMPTS) {
+            if (attempt > 0) kotlinx.coroutines.delay(ART_RETRY_MS)
+            if (artKey != key) return
+            bytes = call(quiet = true) { link.art(key) }
+            if (bytes != null) break
+        }
         // Another song came meanwhile: this cover is not shown (it is still kept, under its own key).
         if (artKey != key) {
             if (bytes != null && bytes.isNotEmpty()) withContext(Dispatchers.IO) { ArtCache.write(app, key, bytes) }
@@ -331,19 +352,21 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
         when {
             bytes == null -> _ui.update { it.copy(artLoading = false) }
-            bytes.isEmpty() -> _ui.update { it.copy(art = null, clock = null, artLoading = false) }
+            bytes.isEmpty() -> _ui.update { it.copy(art = null, artKey = null, clock = null, artLoading = false) }
             else -> {
                 withContext(Dispatchers.IO) { ArtCache.write(app, key, bytes) }
-                show(bytes)
+                show(bytes, key)
             }
         }
     }
 
-    private suspend fun show(bytes: ByteArray) {
+    private suspend fun show(bytes: ByteArray, key: String) {
         val image = decode(bytes)
         val tone = clockTone(bytes)
-        withContext(Dispatchers.IO) { LastSong.rememberArt(app, bytes) }
-        _ui.update { it.copy(art = image, clock = tone, artLoading = false) }
+        // Another song came while it was being read: not shown.
+        if (artKey != key) return
+        withContext(Dispatchers.IO) { LastSong.rememberArt(app, bytes, key) }
+        _ui.update { it.copy(art = image, artKey = key, clock = tone, artLoading = false) }
     }
 
     /** The time's colour for the cover in [bytes] (worked out on a small copy of it). */
@@ -381,6 +404,9 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** Songs per page of a playlist: a long one (ClassicFest, 74) loads bit by bit. */
         const val PAGE_SIZE = 25
+        /** A cover that does not come: asked again this many times, this far apart. */
+        private const val ART_ATTEMPTS = 3
+        private const val ART_RETRY_MS = 3_000L
         /** The phone's style, kept for when it cannot be reached. */
         private const val STYLE = "style"
         /** Covers in lists: small (they are shown at about 48 dp). */

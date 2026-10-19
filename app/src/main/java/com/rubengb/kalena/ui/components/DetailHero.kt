@@ -272,9 +272,10 @@ private fun FullBleedHero(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // Inmersivo's album page: the app's font (ZunekiKalena only in the screens' titles, Rubén, 19-oct).
                 Text(
                     title,
-                    style = com.rubengb.kalena.ui.theme.overCoverStyle(MaterialTheme.typography.titleLarge),
+                    style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 2,

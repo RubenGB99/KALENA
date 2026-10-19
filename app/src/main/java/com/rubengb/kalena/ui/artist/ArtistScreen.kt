@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.size
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
 import com.rubengb.kalena.ui.components.loadInto
+import com.rubengb.kalena.ui.components.PullToRefresh
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.navigation.LocalNavigator
@@ -179,179 +180,182 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 detail.albums.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "álbum", "álbumes") },
                 detail.singlesAndEps.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "single o EP", "singles y EPs") },
             ).joinToString(" · ")
-            LazyColumn(
-                Modifier.fillMaxSize().then(
-                    if (galaxy || apple) Modifier.background(page) else Modifier,
-                ),
-                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
-            ) {
-                if (apple) item(key = "hero") {
-                    ArtistHero(
-                        artist = artist,
-                        look = look,
-                        page = page,
-                        meta = meta,
-                        onBack = if (showBack) navigator::back else null,
-                        topActions = {},
-                        phoneVideo = phoneVideo,
-                        immersive = immersive,
-                        galaxy = galaxy,
-                    ) {
-                        // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
-                        HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                        }
-                        // White with a black triangle, as Apple Music's (Rubén, 13-oct).
-                        HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
-                        if (Sonora.visual.favorites) {
-                            HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
-                                com.rubengb.kalena.ui.components.FavoriteIcon(
-                                    isFavorite = isFav,
-                                    contentDescription = if (isFav) "En favoritos" else "No está en favoritos",
-                                    tint = Color.White,
-                                    activeTint = Sonora.colors.accent,
-                                )
+            // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
+            PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
+                LazyColumn(
+                    Modifier.fillMaxSize().then(
+                        if (galaxy || apple) Modifier.background(page) else Modifier,
+                    ),
+                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                ) {
+                    if (apple) item(key = "hero") {
+                        ArtistHero(
+                            artist = artist,
+                            look = look,
+                            page = page,
+                            meta = meta,
+                            onBack = if (showBack) navigator::back else null,
+                            topActions = {},
+                            phoneVideo = phoneVideo,
+                            immersive = immersive,
+                            galaxy = galaxy,
+                        ) {
+                            // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
+                            HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
+                                Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                            }
+                            // White with a black triangle, as Apple Music's (Rubén, 13-oct).
+                            HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                            if (Sonora.visual.favorites) {
+                                HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
+                                    com.rubengb.kalena.ui.components.FavoriteIcon(
+                                        isFavorite = isFav,
+                                        contentDescription = if (isFav) "En favoritos" else "No está en favoritos",
+                                        tint = Color.White,
+                                        activeTint = Sonora.colors.accent,
+                                    )
+                                }
                             }
                         }
+                    } else item(key = "hero") {
+                        DetailHero(
+                            artwork = artist.artwork,
+                            colors = colors,
+                            title = artist.name,
+                            subtitle = null,
+                            meta = meta,
+                            onBack = if (showBack) navigator::back else null,
+                            circular = true,
+                            placeholderIcon = Icons.Rounded.Person,
+                            monogram = artist.name,
+                            galaxy = galaxy,
+                            topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
+                        ) {
+                            PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                            ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                        }
                     }
-                } else item(key = "hero") {
-                    DetailHero(
-                        artwork = artist.artwork,
-                        colors = colors,
-                        title = artist.name,
-                        subtitle = null,
-                        meta = meta,
-                        onBack = if (showBack) navigator::back else null,
-                        circular = true,
-                        placeholderIcon = Icons.Rounded.Person,
-                        monogram = artist.name,
-                        galaxy = galaxy,
-                        topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
-                    ) {
-                        PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
-                        ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                    // The artist's song and album added last, in cards like Apple Music's latest
+                    // release (Rubén, 13-oct): tapping one opens its album, its small play plays it.
+                    if (detail.latest != null || detail.latestAlbum != null) {
+                        item(key = "latest") {
+                            val latest = detail.latest
+                            val album = detail.latestAlbum
+                            LatestCards(
+                                song = latest,
+                                album = album,
+                                onOpenSong = { latest?.let { s -> s.albumId?.let(navigator::openAlbum) ?: navigator.openSong(s.id) } },
+                                onPlaySong = { latest?.let { s -> container.player.play(listOf(s), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) } },
+                                onOpenAlbum = { album?.let { navigator.openAlbum(it.id) } },
+                                onPlayAlbum = { album?.let { vm.playAlbum(it, messenger::show) } },
+                            )
+                        }
                     }
-                }
-                // The artist's song and album added last, in cards like Apple Music's latest
-                // release (Rubén, 13-oct): tapping one opens its album, its small play plays it.
-                if (detail.latest != null || detail.latestAlbum != null) {
-                    item(key = "latest") {
-                        val latest = detail.latest
-                        val album = detail.latestAlbum
-                        LatestCards(
-                            song = latest,
-                            album = album,
-                            onOpenSong = { latest?.let { s -> s.albumId?.let(navigator::openAlbum) ?: navigator.openSong(s.id) } },
-                            onPlaySong = { latest?.let { s -> container.player.play(listOf(s), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) } },
-                            onOpenAlbum = { album?.let { navigator.openAlbum(it.id) } },
-                            onPlayAlbum = { album?.let { vm.playAlbum(it, messenger::show) } },
-                        )
-                    }
-                }
-                if (detail.topSongs.isNotEmpty()) {
-                    // Always «Canciones», with no line under it (Rubén, 13-oct).
-                    item(key = "top_header") { SectionHeader("Canciones") }
-                    // Columns of four, side by side: swipe right to left for the next four (as in
-                    // Apple Music, Rubén 13-oct). The next column peeks in at the edge.
-                    item(key = "top_songs") {
-                        val pages = detail.topSongs.chunked(SONGS_PER_COLUMN)
-                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            // Tablet (and Móvil in landscape): columns no wider than a phone's, so
-                            // two or three show side by side instead of one stretched across.
-                            val columnWidth = minOf(if (pages.size > 1) maxWidth - NEXT_COLUMN_PEEK else maxWidth, MAX_COLUMN_WIDTH)
-                            // One column per swipe, however hard (a pager), as in Apple Music; the last
-                            // one stops at the right edge, with the one before it peeking in.
-                            val pagerState = androidx.compose.foundation.pager.rememberPagerState { pages.size }
-                            androidx.compose.foundation.pager.HorizontalPager(
-                                state = pagerState,
-                                pageSize = androidx.compose.foundation.pager.PageSize.Fixed(columnWidth),
-                                beyondViewportPageCount = 1,
-                                verticalAlignment = androidx.compose.ui.Alignment.Top,
-                                key = { "top_page_$it" },
-                            ) { p ->
-                                val column = pages[p]
-                                Column(Modifier.width(columnWidth)) {
-                                    column.forEachIndexed { i, song ->
-                                        val index = p * SONGS_PER_COLUMN + i
-                                        // No swipe actions here: a sideways swipe moves the columns
-                                        // (queue and favourite stay in «⋮» and the long press).
-                                        SongRow(
-                                            song = song,
-                                            onClick = {
-                                                container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
-                                            },
-                                            onMore = { sheetSong = song },
-                                            isCurrent = player.current?.id == song.id,
-                                            isPlaying = player.isPlaying,
-                                            isFavorite = favorites[song.id] ?: song.isFavorite,
-                                            // «Artist · year» under each title, rows a little denser, no
-                                            // duration or marks (Apple Music).
-                                            subtitle = listOfNotNull(song.artistLine.ifBlank { null }, song.year?.toString()).joinToString(" · "),
-                                            compact = true,
-                                            bare = true,
-                                            background = if (galaxy || apple) page else Sonora.colors.background,
-                                        )
-                                        // A thin line between songs, from where the text starts.
-                                        if (i < column.lastIndex) {
-                                            androidx.compose.material3.HorizontalDivider(
-                                                Modifier.padding(start = 74.dp, end = 20.dp),
-                                                thickness = 0.5.dp,
-                                                color = Sonora.colors.divider,
+                    if (detail.topSongs.isNotEmpty()) {
+                        // Always «Canciones», with no line under it (Rubén, 13-oct).
+                        item(key = "top_header") { SectionHeader("Canciones") }
+                        // Columns of four, side by side: swipe right to left for the next four (as in
+                        // Apple Music, Rubén 13-oct). The next column peeks in at the edge.
+                        item(key = "top_songs") {
+                            val pages = detail.topSongs.chunked(SONGS_PER_COLUMN)
+                            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                // Tablet (and Móvil in landscape): columns no wider than a phone's, so
+                                // two or three show side by side instead of one stretched across.
+                                val columnWidth = minOf(if (pages.size > 1) maxWidth - NEXT_COLUMN_PEEK else maxWidth, MAX_COLUMN_WIDTH)
+                                // One column per swipe, however hard (a pager), as in Apple Music; the last
+                                // one stops at the right edge, with the one before it peeking in.
+                                val pagerState = androidx.compose.foundation.pager.rememberPagerState { pages.size }
+                                androidx.compose.foundation.pager.HorizontalPager(
+                                    state = pagerState,
+                                    pageSize = androidx.compose.foundation.pager.PageSize.Fixed(columnWidth),
+                                    beyondViewportPageCount = 1,
+                                    verticalAlignment = androidx.compose.ui.Alignment.Top,
+                                    key = { "top_page_$it" },
+                                ) { p ->
+                                    val column = pages[p]
+                                    Column(Modifier.width(columnWidth)) {
+                                        column.forEachIndexed { i, song ->
+                                            val index = p * SONGS_PER_COLUMN + i
+                                            // No swipe actions here: a sideways swipe moves the columns
+                                            // (queue and favourite stay in «⋮» and the long press).
+                                            SongRow(
+                                                song = song,
+                                                onClick = {
+                                                    container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
+                                                },
+                                                onMore = { sheetSong = song },
+                                                isCurrent = player.current?.id == song.id,
+                                                isPlaying = player.isPlaying,
+                                                isFavorite = favorites[song.id] ?: song.isFavorite,
+                                                // «Artist · year» under each title, rows a little denser, no
+                                                // duration or marks (Apple Music).
+                                                subtitle = listOfNotNull(song.artistLine.ifBlank { null }, song.year?.toString()).joinToString(" · "),
+                                                compact = true,
+                                                bare = true,
+                                                background = if (galaxy || apple) page else Sonora.colors.background,
                                             )
+                                            // A thin line between songs, from where the text starts.
+                                            if (i < column.lastIndex) {
+                                                androidx.compose.material3.HorizontalDivider(
+                                                    Modifier.padding(start = 74.dp, end = 20.dp),
+                                                    thickness = 0.5.dp,
+                                                    color = Sonora.colors.divider,
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                if (detail.albums.isNotEmpty()) {
-                    item(key = "albums") {
-                        Column {
-                            SectionHeader("Álbumes")
-                            Carousel(detail.albums, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
-                            Spacer(Modifier.height(12.dp))
+                    if (detail.albums.isNotEmpty()) {
+                        item(key = "albums") {
+                            Column {
+                                SectionHeader("Álbumes")
+                                Carousel(detail.albums, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
+                                Spacer(Modifier.height(12.dp))
+                            }
                         }
                     }
-                }
-                if (detail.singlesAndEps.isNotEmpty()) {
-                    item(key = "singles") {
-                        Column {
-                            SectionHeader("Singles y EPs")
-                            Carousel(detail.singlesAndEps, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }, width = 140.dp) }
-                            Spacer(Modifier.height(12.dp))
+                    if (detail.singlesAndEps.isNotEmpty()) {
+                        item(key = "singles") {
+                            Column {
+                                SectionHeader("Singles y EPs")
+                                Carousel(detail.singlesAndEps, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }, width = 140.dp) }
+                                Spacer(Modifier.height(12.dp))
+                            }
                         }
                     }
-                }
-                if (detail.appearsOn.isNotEmpty()) {
-                    item(key = "appears") {
-                        Column {
-                            SectionHeader("Aparece en")
-                            Carousel(detail.appearsOn, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }, width = 140.dp) }
-                            Spacer(Modifier.height(12.dp))
+                    if (detail.appearsOn.isNotEmpty()) {
+                        item(key = "appears") {
+                            Column {
+                                SectionHeader("Aparece en")
+                                Carousel(detail.appearsOn, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }, width = 140.dp) }
+                                Spacer(Modifier.height(12.dp))
+                            }
                         }
                     }
-                }
-                if (!artist.overview.isNullOrBlank()) {
-                    item(key = "bio") {
-                        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                            Text("Biografía", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                artist.overview,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Sonora.colors.textSecondary,
-                                maxLines = if (showFullBio) Int.MAX_VALUE else 5,
-                            )
-                            TextButton(onClick = { showFullBio = !showFullBio }) { Text(if (showFullBio) "Ver menos" else "Ver más") }
+                    if (!artist.overview.isNullOrBlank()) {
+                        item(key = "bio") {
+                            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                                Text("Biografía", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    artist.overview,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Sonora.colors.textSecondary,
+                                    maxLines = if (showFullBio) Int.MAX_VALUE else 5,
+                                )
+                                TextButton(onClick = { showFullBio = !showFullBio }) { Text(if (showFullBio) "Ver menos" else "Ver más") }
+                            }
                         }
                     }
-                }
-                if (detail.similar.isNotEmpty()) {
-                    item(key = "similar") {
-                        Column {
-                            SectionHeader("Artistas similares")
-                            Carousel(detail.similar, key = { it.id }) { ArtistCard(it, onClick = { navigator.openArtist(it.id) }) }
+                    if (detail.similar.isNotEmpty()) {
+                        item(key = "similar") {
+                            Column {
+                                SectionHeader("Artistas similares")
+                                Carousel(detail.similar, key = { it.id }) { ArtistCard(it, onClick = { navigator.openArtist(it.id) }) }
+                            }
                         }
                     }
                 }

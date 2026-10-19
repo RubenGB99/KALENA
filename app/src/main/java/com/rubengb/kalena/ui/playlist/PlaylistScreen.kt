@@ -75,6 +75,7 @@ import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
 import com.rubengb.kalena.ui.components.draggedRow
 import com.rubengb.kalena.ui.components.loadInto
+import com.rubengb.kalena.ui.components.PullToRefresh
 import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
@@ -283,149 +284,152 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                 onEnd = { vm.saveOrder(messenger::show) },
                 canMoveOver = { it is String && it.startsWith(ROW_PREFIX) },
             )
-            LazyColumn(
-                Modifier.fillMaxSize().then(if (galaxy) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
-                state = listState,
-                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
-            ) {
-                item(key = "hero") {
-                    DetailHero(
-                        galaxy = galaxy,
-                        titleOnCover = true,
-                        artwork = playlist.artwork,
-                        localCover = playlist.localCoverPath,
-                        colors = colors,
-                        title = playlist.name,
-                        subtitle = "Playlist",
-                        meta = listOfNotNull(
-                            com.rubengb.kalena.core.pluralEs(detail.songs.size, "canción", "canciones"),
-                            playlist.durationMs?.takeIf { it > 0 }?.let { formatLongDuration(it) },
-                        ).joinToString(" · "),
-                        onBack = if (showBack) navigator::back else null,
-                        placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-                        badges = { com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, playlist.id) },
-                        topActions = {
-                        Box {
-                            IconButton(onClick = { menu = true }, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
-                                Icon(Icons.Rounded.MoreHoriz, contentDescription = "Opciones de la playlist", tint = Color.White)
-                            }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(if (editing) "Terminar edición" else "Editar orden y canciones") },
-                                    leadingIcon = { Icon(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, null) },
-                                    onClick = { editing = !editing; menu = false },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Renombrar") },
-                                    leadingIcon = { Icon(Icons.Rounded.Edit, null) },
-                                    onClick = { renaming = true; menu = false },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Cambiar portada") },
-                                    leadingIcon = { Icon(Icons.Rounded.Image, null) },
-                                    onClick = {
-                                        menu = false
-                                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                    },
-                                )
-                                if (playlist.localCoverPath != null) {
+            // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
+            PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
+                LazyColumn(
+                    Modifier.fillMaxSize().then(if (galaxy) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                ) {
+                    item(key = "hero") {
+                        DetailHero(
+                            galaxy = galaxy,
+                            titleOnCover = true,
+                            artwork = playlist.artwork,
+                            localCover = playlist.localCoverPath,
+                            colors = colors,
+                            title = playlist.name,
+                            subtitle = "Playlist",
+                            meta = listOfNotNull(
+                                com.rubengb.kalena.core.pluralEs(detail.songs.size, "canción", "canciones"),
+                                playlist.durationMs?.takeIf { it > 0 }?.let { formatLongDuration(it) },
+                            ).joinToString(" · "),
+                            onBack = if (showBack) navigator::back else null,
+                            placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+                            badges = { com.rubengb.kalena.ui.components.OfflineBadge(detail.songs.map { it.id }, playlist.id) },
+                            topActions = {
+                            Box {
+                                IconButton(onClick = { menu = true }, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
+                                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "Opciones de la playlist", tint = Color.White)
+                                }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                     DropdownMenuItem(
-                                        text = { Text("Quitar portada local") },
+                                        text = { Text(if (editing) "Terminar edición" else "Editar orden y canciones") },
+                                        leadingIcon = { Icon(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, null) },
+                                        onClick = { editing = !editing; menu = false },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Renombrar") },
+                                        leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                                        onClick = { renaming = true; menu = false },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Cambiar portada") },
                                         leadingIcon = { Icon(Icons.Rounded.Image, null) },
                                         onClick = {
                                             menu = false
-                                            container.appScope.launch { container.playlists.clearLocalCover(playlist.id) }
+                                            pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                         },
                                     )
-                                }
-                                com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
-                                    com.rubengb.kalena.offline.OfflineCollection(
-                                        id = playlist.id,
-                                        type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
-                                        title = playlist.name,
-                                        subtitle = "Playlist",
-                                        artwork = playlist.artwork,
-                                        localCover = playlist.localCoverPath,
-                                    ),
-                                    detail.songs,
-                                ) { menu = false }
-                                DropdownMenuItem(
-                                    text = { Text("Eliminar playlist", color = Sonora.colors.danger) },
-                                    leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Sonora.colors.danger) },
-                                    onClick = { confirmDelete = true; menu = false },
-                                )
-                            }
-                        }
-                        },
-                    ) {
-                        PlayButton(onClick = { container.player.play(songs, 0, context) }, enabled = songs.isNotEmpty())
-                        ShuffleButton(onClick = { container.player.play(songs, 0, context, shuffle = true) }, enabled = songs.isNotEmpty())
-                    }
-                }
-                if (detail.songs.isEmpty()) {
-                    item(key = "empty") {
-                        EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».")
-                    }
-                }
-                if (!editing && detail.songs.size > 1) {
-                    item(key = "sort") {
-                        Box(Modifier.padding(horizontal = 12.dp)) {
-                            TextButton(onClick = { sortMenu = true }) {
-                                Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(currentSort.label, color = Sonora.colors.textSecondary, style = MaterialTheme.typography.labelLarge)
-                            }
-                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                                PlaylistSort.entries.forEach { option ->
+                                    if (playlist.localCoverPath != null) {
+                                        DropdownMenuItem(
+                                            text = { Text("Quitar portada local") },
+                                            leadingIcon = { Icon(Icons.Rounded.Image, null) },
+                                            onClick = {
+                                                menu = false
+                                                container.appScope.launch { container.playlists.clearLocalCover(playlist.id) }
+                                            },
+                                        )
+                                    }
+                                    com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
+                                        com.rubengb.kalena.offline.OfflineCollection(
+                                            id = playlist.id,
+                                            type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
+                                            title = playlist.name,
+                                            subtitle = "Playlist",
+                                            artwork = playlist.artwork,
+                                            localCover = playlist.localCoverPath,
+                                        ),
+                                        detail.songs,
+                                    ) { menu = false }
                                     DropdownMenuItem(
-                                        text = { Text(option.label) },
-                                        trailingIcon = { if (option == currentSort) Icon(Icons.Rounded.Check, contentDescription = "Seleccionado", tint = Sonora.colors.accent) },
-                                        onClick = {
-                                            sortMenu = false
-                                            container.appScope.launch { container.playlistSort.set(playlist.id, option) }
-                                        },
+                                        text = { Text("Eliminar playlist", color = Sonora.colors.danger) },
+                                        leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Sonora.colors.danger) },
+                                        onClick = { confirmDelete = true; menu = false },
                                     )
+                                }
+                            }
+                            },
+                        ) {
+                            PlayButton(onClick = { container.player.play(songs, 0, context) }, enabled = songs.isNotEmpty())
+                            ShuffleButton(onClick = { container.player.play(songs, 0, context, shuffle = true) }, enabled = songs.isNotEmpty())
+                        }
+                    }
+                    if (detail.songs.isEmpty()) {
+                        item(key = "empty") {
+                            EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».")
+                        }
+                    }
+                    if (!editing && detail.songs.size > 1) {
+                        item(key = "sort") {
+                            Box(Modifier.padding(horizontal = 12.dp)) {
+                                TextButton(onClick = { sortMenu = true }) {
+                                    Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(currentSort.label, color = Sonora.colors.textSecondary, style = MaterialTheme.typography.labelLarge)
+                                }
+                                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                    PlaylistSort.entries.forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text(option.label) },
+                                            trailingIcon = { if (option == currentSort) Icon(Icons.Rounded.Check, contentDescription = "Seleccionado", tint = Sonora.colors.accent) },
+                                            onClick = {
+                                                sortMenu = false
+                                                container.appScope.launch { container.playlistSort.set(playlist.id, option) }
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                if (editing) {
-                    item(key = "edit_hint") {
-                        Text(
-                            "Arrastra ☰ para reordenar o pulsa ⊖ para quitar. Los cambios se guardan en Jellyfin.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Sonora.colors.textTertiary,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-                itemsIndexed(songs, key = { i, s -> if (editing) rowKey(s) else "${s.playlistItemId ?: s.id}_$i" }) { index, song ->
                     if (editing) {
-                        val key = rowKey(song)
-                        EditableRow(
-                            song = song,
-                            reorder = reorder,
-                            rowKey = key,
-                            canMoveUp = index > 0,
-                            canMoveDown = index < detail.songs.lastIndex,
-                            onUp = { vm.move(index, index - 1, messenger::show) },
-                            onDown = { vm.move(index, index + 1, messenger::show) },
-                            onRemove = { vm.remove(song, messenger::show) },
-                            modifier = Modifier.draggedRow(reorder, key),
-                        )
-                    } else {
-                        val fav = favorites[song.id] ?: song.isFavorite
-                        SongRow(
-                            song = song,
-                            onClick = { container.player.play(songs, index, context) },
-                            onMore = { sheetSong = song },
-                            isCurrent = player.current?.id == song.id,
-                            isPlaying = player.isPlaying,
-                            isFavorite = fav,
-                            onQueue = { container.player.addToQueue(listOf(song)) },
-                            onToggleFavorite = { toggleFavorite(song.id, fav) },
-                        )
+                        item(key = "edit_hint") {
+                            Text(
+                                "Arrastra ☰ para reordenar o pulsa ⊖ para quitar. Los cambios se guardan en Jellyfin.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Sonora.colors.textTertiary,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                    itemsIndexed(songs, key = { i, s -> if (editing) rowKey(s) else "${s.playlistItemId ?: s.id}_$i" }) { index, song ->
+                        if (editing) {
+                            val key = rowKey(song)
+                            EditableRow(
+                                song = song,
+                                reorder = reorder,
+                                rowKey = key,
+                                canMoveUp = index > 0,
+                                canMoveDown = index < detail.songs.lastIndex,
+                                onUp = { vm.move(index, index - 1, messenger::show) },
+                                onDown = { vm.move(index, index + 1, messenger::show) },
+                                onRemove = { vm.remove(song, messenger::show) },
+                                modifier = Modifier.draggedRow(reorder, key),
+                            )
+                        } else {
+                            val fav = favorites[song.id] ?: song.isFavorite
+                            SongRow(
+                                song = song,
+                                onClick = { container.player.play(songs, index, context) },
+                                onMore = { sheetSong = song },
+                                isCurrent = player.current?.id == song.id,
+                                isPlaying = player.isPlaying,
+                                isFavorite = fav,
+                                onQueue = { container.player.addToQueue(listOf(song)) },
+                                onToggleFavorite = { toggleFavorite(song.id, fav) },
+                            )
+                        }
                     }
                 }
             }

@@ -43,6 +43,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import kotlinx.coroutines.flow.first
 import com.rubengb.kalena.KalenaApp
 import com.rubengb.kalena.MainActivity
 import com.rubengb.kalena.R
@@ -74,7 +75,25 @@ class KalenaWidget : GlanceAppWidget() {
         val colour = Color(song?.colour ?: DEFAULT_COLOUR)
         val cover = WidgetStore.bitmap(WidgetStore.coverFile(context))
         val wide = size.width >= WIDE_SHORT.width
-        val openPlayer = actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_PLAYER, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // Each launch with its own address, so Android never mixes them up (same screen, other extras).
+        val openPlayer = actionStartActivity(
+            Intent(context, MainActivity::class.java).setData(android.net.Uri.parse("kalena://widget/player"))
+                .putExtra(MainActivity.EXTRA_OPEN_PLAYER, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        // What plays from: its page (the playlist or the album); a lone song, the player.
+        val openTarget = when {
+            song?.contextKind != null && song.contextId != null -> actionStartActivity(
+                Intent(context, MainActivity::class.java)
+                    .setData(android.net.Uri.parse("kalena://widget/${song.contextKind}/${song.contextId}"))
+                    .putExtra(MainActivity.EXTRA_OPEN_KIND, song.contextKind)
+                    .putExtra(MainActivity.EXTRA_OPEN_ID, song.contextId)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            else -> openPlayer
+        }
+        val openApp = actionStartActivity(
+            Intent(context, MainActivity::class.java).setData(android.net.Uri.parse("kalena://widget/app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
         Box(
             GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(colour).padding(14.dp),
         ) {
@@ -107,28 +126,57 @@ class KalenaWidget : GlanceAppWidget() {
                         PlaylistRows(playlists.take(count), perRow = if (count == 4) 4 else 5, names = size.height >= LARGE.height)
                     }
                 } else {
-                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        CoverImage(cover, 64, openPlayer)
+                    // As Spotify's (Rubén, 19-oct): the cover of what plays from top left, Kalena's
+                    // white logo big top right, the name and what it is under them and play
+                    // at the bottom right.
+                    val coverDp = (size.width.value * 0.42f).toInt().coerceIn(56, 128)
+                    val badgeDp = (size.width.value * 0.24f).toInt().coerceIn(36, 56)
+                    Row(GlanceModifier.fillMaxWidth()) {
+                        CoverImage(WidgetStore.bitmap(WidgetStore.contextCoverFile(context)).takeIf { song?.contextKind != null } ?: cover, coverDp, openTarget)
                         Spacer(GlanceModifier.defaultWeight())
-                        PlayButton(song?.playing == true)
+                        LogoBadge(badgeDp, openApp)
                     }
-                    Spacer(GlanceModifier.height(8.dp))
-                    Texts(song, openPlayer)
-                    if (size.height >= TALL.height && playlists.isNotEmpty()) {
-                        Spacer(GlanceModifier.height(10.dp))
+                    val tall = size.height >= TALL.height
+                    Spacer(if (tall) GlanceModifier.height(10.dp) else GlanceModifier.defaultWeight())
+                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                        Column(GlanceModifier.defaultWeight().clickable(openTarget)) {
+                            Text(
+                                song?.contextName ?: song?.title ?: "Kalena",
+                                maxLines = 1,
+                                style = TextStyle(color = ColorProvider(Color.White), fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                            )
+                            Text(
+                                when (song?.contextKind) {
+                                    WidgetUpdater.KIND_PLAYLIST -> "Playlist"
+                                    WidgetUpdater.KIND_ALBUM -> "Álbum"
+                                    else -> song?.artist ?: "Toca para empezar"
+                                },
+                                maxLines = 1,
+                                style = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.75f)), fontSize = 13.sp),
+                            )
+                        }
+                        Spacer(GlanceModifier.width(8.dp))
+                        PlayButton(song?.playing == true, 44)
+                    }
+                    if (tall && playlists.isNotEmpty()) {
+                        Spacer(GlanceModifier.height(12.dp))
                         PlaylistRows(playlists.take(2), perRow = 2, names = false)
                     }
                 }
             }
-            // Kalena's logo, top right: opens Kalena on Inicio.
-            Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-                Image(
-                    ImageProvider(R.drawable.kalena_logo_white),
-                    contentDescription = "Abrir Kalena",
-                    modifier = GlanceModifier.size(22.dp).clickable(actionStartActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))),
-                )
-            }
+            // Wide: Kalena's logo, top right, opens Kalena as usual (the square one has it in its row).
+            if (wide) Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) { LogoBadge(36, openApp) }
         }
+    }
+
+    /** Kalena's white logo, as before but bigger (the size of Spotify's badge, Rubén, 19-oct). */
+    @Composable
+    private fun LogoBadge(dp: Int, open: androidx.glance.action.Action) {
+        Image(
+            ImageProvider(R.drawable.kalena_logo_white),
+            contentDescription = "Abrir Kalena",
+            modifier = GlanceModifier.size(dp.dp).clickable(open),
+        )
     }
 
     @Composable
@@ -159,9 +207,9 @@ class KalenaWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun PlayButton(playing: Boolean) {
+    private fun PlayButton(playing: Boolean, dp: Int = 40) {
         Box(
-            GlanceModifier.size(40.dp).cornerRadius(20.dp).background(Color.White)
+            GlanceModifier.size(dp.dp).cornerRadius((dp / 2).dp).background(Color.White)
                 .clickable(actionRunCallback<ControlAction>(actionParametersOf(CMD to CMD_TOGGLE))),
             contentAlignment = Alignment.Center,
         ) {
@@ -169,7 +217,7 @@ class KalenaWidget : GlanceAppWidget() {
                 ImageProvider(if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play),
                 contentDescription = if (playing) "Pausar" else "Reproducir",
                 colorFilter = ColorFilter.tint(ColorProvider(Color.Black)),
-                modifier = GlanceModifier.size(22.dp),
+                modifier = GlanceModifier.size((dp * 0.55f).toInt().dp),
             )
         }
     }
@@ -246,11 +294,21 @@ class KalenaWidgetReceiver : GlanceAppWidgetReceiver() {
 
 /** Play/pause, next and previous from the widget, through Kalena's own player. */
 class ControlAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    // Glance runs this off the main thread; Kalena's player only takes calls on it.
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { run(context, parameters) }
+
+    private suspend fun run(context: Context, parameters: ActionParameters) {
         val player = (context.applicationContext as KalenaApp).container.player
         if (!player.ensureConnected()) return
         when (parameters[KalenaWidget.CMD]) {
-            KalenaWidget.CMD_TOGGLE -> player.togglePlayPause()
+            KalenaWidget.CMD_TOGGLE -> {
+                // Kalena closed: what played last (the queue it keeps), from where it was.
+                if (player.state.value.current == null) {
+                    kotlinx.coroutines.withTimeoutOrNull(4_000) { player.state.first { it.current != null } } ?: return
+                    player.togglePlayPause()
+                } else player.togglePlayPause()
+            }
             KalenaWidget.CMD_NEXT -> player.next()
             KalenaWidget.CMD_PREVIOUS -> player.previous()
         }
@@ -259,7 +317,11 @@ class ControlAction : ActionCallback {
 
 /** Touching a playlist starts it. */
 class PlayPlaylistAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    // On the main thread, as ControlAction.
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { run(context, parameters) }
+
+    private suspend fun run(context: Context, parameters: ActionParameters) {
         val id = parameters[KalenaWidget.PLAYLIST_ID] ?: return
         val container = (context.applicationContext as KalenaApp).container
         if (!container.player.ensureConnected()) return

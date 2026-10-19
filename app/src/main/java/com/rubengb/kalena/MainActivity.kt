@@ -115,10 +115,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // The last error's screen is shown: Kalena isn't started yet (the widget opening a page).
+        if (showingCrash) return
         handleIntent(intent)
     }
 
     private fun handleIntent(intent: Intent?) {
+        // The widget: the playlist or album it shows (Rubén, 19-oct).
+        val kind = intent?.getStringExtra(EXTRA_OPEN_KIND)
+        val id = intent?.getStringExtra(EXTRA_OPEN_ID)
+        if (kind != null && id != null) {
+            intent.removeExtra(EXTRA_OPEN_KIND)
+            container.openRequests.value = kind to id
+        }
         if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) {
             openPlayerRequests.value = openPlayerRequests.value + 1
         }
@@ -140,5 +149,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN_PLAYER = "sonora.open_player"
         const val EXTRA_SHOW_UPDATE = "kalena.show_update"
+        /** Opens a page: the kind ("playlist", "album") and its id (the widget). */
+        const val EXTRA_OPEN_KIND = "kalena.open_kind"
+        const val EXTRA_OPEN_ID = "kalena.open_id"
     }
 }
