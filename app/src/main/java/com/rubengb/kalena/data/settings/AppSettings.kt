@@ -186,6 +186,24 @@ enum class NavSection(val label: String) {
     }
 }
 
+/** Apple Music's pictures «Fotos y logos de Apple Music» puts in Jellyfin (Jorge's note of 16-oct, point 11). */
+enum class ApplePicture(val label: String) {
+    PHOTO("Foto del artista"),
+    WIDE("Imagen ancha de fondo"),
+    LOGO("Logo"),
+}
+
+/** What swiping a song does (Jorge's note of 16-oct, point 9), on each side. */
+enum class SwipeAction(val label: String) {
+    QUEUE("A la cola"),
+    PLAY_NEXT("Reproducir a continuación"),
+    FAVORITE("Favorito o quitar de favoritos"),
+    ADD_TO_PLAYLIST("Añadir a playlist"),
+    GO_TO_ALBUM("Ir al álbum"),
+    GO_TO_ARTIST("Ir al artista"),
+    NONE("Ninguna"),
+}
+
 data class AppSettings(
     val networkMode: NetworkMode = NetworkMode.AUTO,
     val wifiQuality: StreamQuality = StreamQuality.ORIGINAL,
@@ -203,6 +221,9 @@ data class AppSettings(
     val animatedCovers: Boolean = true,
     /** Favourites shown (hearts, Home's section and mix, Library's filter…); off hides them, keeping them in Jellyfin. */
     val favorites: Boolean = true,
+    /** «Gestos de deslizamiento»: swiping a song to the right and to the left. */
+    val swipeRight: SwipeAction = SwipeAction.QUEUE,
+    val swipeLeft: SwipeAction = SwipeAction.FAVORITE,
     /** Years whose Kalena Recap was seen to the end (the Home icon's cover is no longer blurred). */
     val recapSeen: Set<Int> = emptySet(),
     /** The year's playlist already created from the Recap (year → playlist id), so it is made once. */
@@ -267,6 +288,8 @@ data class AppSettings(
     val playsResetDone: Boolean = false,
     /** Administrators: Apple Music's artist photos and logos kept up to date in Jellyfin (weekly and on each artist's page). */
     val appleSync: Boolean = true,
+    /** Which of Apple's pictures are put in Jellyfin, by hand and by «Mantener al día» (point 11). */
+    val applePictures: Set<ApplePicture> = ApplePicture.entries.toSet(),
     /** Look for better lyrics on the internet (LyricsPlus, KuGou, LRCLIB): by syllables, word by word, by line. */
     val onlineLyrics: Boolean = true,
     /** Save in Jellyfin the better lyrics found (when this user may manage lyrics there). */

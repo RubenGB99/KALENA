@@ -42,6 +42,19 @@ versión y lo que cambia, sin detalles técnicos.
 - G7: botones de Galaxy como el widget de One UI: el círculo se ilumina al pulsar y vuelve en
   200 ms (aleatorio y repetir, solo mientras se pulsan); Play/Pausa en 250 ms; la flecha de
   siguiente/anterior atraviesa la barra y entra otra pequeña (300 ms); repetir con fundido.
+- 1: barras inferiores: al desplazar un tercio de 80 dp en un sentido, se juntan o separan solas en
+  560 ms (arranque y frenada suaves), sin seguir al dedo ni quedarse a medias; todas las piezas se
+  mueven a la vez (la barra termina de irse un poco antes y Inicio/Buscar salen un poco después,
+  para no solaparse). «Reducir movimiento»: cambio directo.
+- 8: Identificar en reposo: botón un 18 % más grande, sin ondas; las ondas entran con un fundido al
+  escuchar y se van al acabar o cancelar (quietas con «Reducir movimiento»). No empuja la lista.
+- 9: «Gestos de deslizamiento» en Ajustes › Reproducción (por defecto A la cola / Favorito). Cada
+  gesto con su icono, texto y color. En álbumes, artistas, playlists, Biblioteca y Buscar (la lista
+  de Identificar no son canciones de la biblioteca, así que no lleva gestos). La cola mantiene los
+  suyos y editando una playlist no hay gestos. Misma acción en los dos lados → el otro a «Ninguna».
+- 11: «Fotos y logos de Apple Music»: casillas Foto / Imagen ancha / Logo (las tres por defecto) y
+  A quién: sin foto (por defecto), todos o elegir de una lista con buscador. «Cambiar» solo con
+  alguna casilla. «Mantener al día» usa las mismas casillas.
 
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de

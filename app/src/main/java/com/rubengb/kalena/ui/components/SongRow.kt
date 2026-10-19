@@ -60,6 +60,14 @@ import com.rubengb.kalena.ui.theme.KalenaShapes
 import com.rubengb.kalena.ui.theme.Sonora
 import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
+import com.rubengb.kalena.data.settings.SwipeAction
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Person
 
 /**
  * Song row used in every list. Swipe right → add to queue, swipe left → favourite (with haptic
@@ -166,6 +174,37 @@ fun SongRow(
         Box(modifier) { content() }
         return
     }
+    // What each side does is chosen in Ajustes (Jorge's note of 16-oct, point 9).
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    val navigator = com.rubengb.kalena.ui.navigation.LocalNavigator.current
+    val look by container.settings.settings.collectAsStateWithLifecycle()
+    var addingToPlaylist by remember { mutableStateOf(false) }
+    if (addingToPlaylist) AddToPlaylistSheet(listOf(song.id), onDismiss = { addingToPlaylist = false })
+    val artistId = song.artists.firstOrNull { it.id != null }?.id
+    fun usable(a: SwipeAction): Boolean = when (a) {
+        SwipeAction.QUEUE, SwipeAction.PLAY_NEXT, SwipeAction.ADD_TO_PLAYLIST -> true
+        SwipeAction.FAVORITE -> onToggleFavorite != null
+        SwipeAction.GO_TO_ALBUM -> song.albumId != null
+        SwipeAction.GO_TO_ARTIST -> artistId != null
+        SwipeAction.NONE -> false
+    }
+    val right = look.swipeRight.takeIf(::usable)
+    val left = look.swipeLeft.takeIf(::usable)
+    fun perform(a: SwipeAction?) {
+        when (a) {
+            SwipeAction.QUEUE -> onQueue?.invoke() ?: container.player.addToQueue(listOf(song))
+            SwipeAction.PLAY_NEXT -> container.player.playNext(listOf(song))
+            SwipeAction.FAVORITE -> onToggleFavorite?.invoke()
+            SwipeAction.ADD_TO_PLAYLIST -> addingToPlaylist = true
+            SwipeAction.GO_TO_ALBUM -> song.albumId?.let(navigator::openAlbum)
+            SwipeAction.GO_TO_ARTIST -> artistId?.let(navigator::openArtist)
+            SwipeAction.NONE, null -> Unit
+        }
+    }
+    if (right == null && left == null) {
+        Box(modifier) { content() }
+        return
+    }
 
     var rowWidth by remember { mutableIntStateOf(0) }
     lateinit var state: SwipeToDismissBoxState
@@ -177,8 +216,8 @@ fun SongRow(
             val dragged = runCatching { abs(state.requireOffset()) }.getOrDefault(0f)
             if (rowWidth > 0 && dragged >= rowWidth * SWIPE_FRACTION) {
                 when (value) {
-                    SwipeToDismissBoxValue.StartToEnd -> onQueue?.invoke()
-                    SwipeToDismissBoxValue.EndToStart -> onToggleFavorite?.invoke()
+                    SwipeToDismissBoxValue.StartToEnd -> perform(right)
+                    SwipeToDismissBoxValue.EndToStart -> perform(left)
                     SwipeToDismissBoxValue.Settled -> Unit
                 }
             }
@@ -195,18 +234,27 @@ fun SongRow(
     SwipeToDismissBox(
         state = state,
         modifier = modifier.onSizeChanged { rowWidth = it.width },
-        enableDismissFromStartToEnd = onQueue != null,
-        enableDismissFromEndToStart = onToggleFavorite != null,
+        enableDismissFromStartToEnd = right != null,
+        enableDismissFromEndToStart = left != null,
         backgroundContent = {
             val direction = state.dismissDirection
-            val (bg, icon, label, alignment) = when (direction) {
-                SwipeToDismissBoxValue.StartToEnd -> Quad(colors.accentSecondary, Icons.AutoMirrored.Rounded.PlaylistAdd, "A la cola", Alignment.CenterStart)
-                SwipeToDismissBoxValue.EndToStart -> Quad(
+            fun look(a: SwipeAction?, alignment: Alignment): Quad = when (a) {
+                SwipeAction.QUEUE -> Quad(colors.accentSecondary, Icons.AutoMirrored.Rounded.PlaylistAdd, "A la cola", alignment)
+                SwipeAction.PLAY_NEXT -> Quad(colors.accentTertiary, Icons.AutoMirrored.Rounded.PlaylistPlay, "A continuación", alignment)
+                SwipeAction.FAVORITE -> Quad(
                     colors.accent,
                     if (isFavorite) Icons.Rounded.FavoriteBorder else Icons.Rounded.Favorite,
                     if (isFavorite) "Quitar" else "Favorito",
-                    Alignment.CenterEnd,
+                    alignment,
                 )
+                SwipeAction.ADD_TO_PLAYLIST -> Quad(Color(0xFF3B7BDB), Icons.AutoMirrored.Rounded.QueueMusic, "A una playlist", alignment)
+                SwipeAction.GO_TO_ALBUM -> Quad(Color(0xFF4A505C), Icons.Rounded.Album, "Ir al álbum", alignment)
+                SwipeAction.GO_TO_ARTIST -> Quad(Color(0xFF4A505C), Icons.Rounded.Person, "Ir al artista", alignment)
+                SwipeAction.NONE, null -> Quad(Color.Transparent, null, "", Alignment.Center)
+            }
+            val (bg, icon, label, alignment) = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> look(right, Alignment.CenterStart)
+                SwipeToDismissBoxValue.EndToStart -> look(left, Alignment.CenterEnd)
                 else -> Quad(Color.Transparent, null, "", Alignment.Center)
             }
             Box(

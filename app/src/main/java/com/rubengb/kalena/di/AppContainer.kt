@@ -138,6 +138,7 @@ class AppContainer(private val app: Application) {
         api, library, appleLooks, bareClient, sessionManager,
         JsonDiskCache(File(app.filesDir, "apple-uploads"), json),
         appScope,
+        pictures = { settings.current.applePictures },
     )
     val users = UserRepository(app, api, sessionManager, settings, cache)
     /** «Editar» in a song's menu: the details, saved in Jellyfin. */

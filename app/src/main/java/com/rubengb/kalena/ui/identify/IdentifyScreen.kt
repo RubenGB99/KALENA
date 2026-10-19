@@ -373,6 +373,14 @@ private fun IdentifyOrb(state: IdentifyUiState, orbSize: Dp, onTap: () -> Unit) 
         pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(OrbWaves.BREATH_MS / 2, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "identifyBreathValue").value
     } else 0f
     val accent = colors.accent
+    // At rest (Jorge's note of 16-oct, point 8): the button bigger, using the waves' room, and no
+    // waves; they come in softly when it starts listening and fade out when it ends.
+    val waves by androidx.compose.animation.core.animateFloatAsState(
+        if (active) 1f else 0f,
+        tween(if (active) 420 else 360, easing = FastOutSlowInEasing),
+        label = "identifyWaves",
+    )
+    val restSize = 1f + (OrbWaves.REST_GROWTH - 1f) * (1f - waves)
     Box(Modifier.size(orbSize * 1.7f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = orbSize.toPx() / 2f
@@ -393,7 +401,7 @@ private fun IdentifyOrb(state: IdentifyUiState, orbSize: Dp, onTap: () -> Unit) 
                 val cx = center.x + side * (start + travel * progress - radius)
                 val topLeft = Offset(cx - radius, center.y - radius)
                 val startAngle = (if (side > 0) 0f else 180f) - sweep / 2
-                drawArc(accent.copy(alpha = alpha), startAngle, sweep, false, topLeft, Size(radius * 2, radius * 2), style = stroke)
+                drawArc(accent.copy(alpha = alpha * waves), startAngle, sweep, false, topLeft, Size(radius * 2, radius * 2), style = stroke)
             }
             if (animate) {
                 for ((side, waves) in listOf(-1 to left, 1 to right)) {
@@ -401,9 +409,9 @@ private fun IdentifyOrb(state: IdentifyUiState, orbSize: Dp, onTap: () -> Unit) 
                         wave(side, progress, length, OrbWaves.alpha(progress))
                     }
                 }
-            } else {
-                // Still: a few arcs where moving ones would be, dimmer at rest.
-                val strength = if (active) 0.9f else 0.4f
+            } else if (waves > 0f) {
+                // Still («Reducir movimiento», or getting ready): a few arcs where moving ones would be.
+                val strength = 0.9f
                 OrbWaves.STILL.forEachIndexed { i, (progress, length) ->
                     wave(-1, progress, length, strength * OrbWaves.alpha(progress))
                     wave(1, progress, OrbWaves.STILL[(i + 1) % OrbWaves.STILL.size].second, strength * OrbWaves.alpha(progress))
@@ -414,7 +422,7 @@ private fun IdentifyOrb(state: IdentifyUiState, orbSize: Dp, onTap: () -> Unit) 
             Modifier
                 .size(orbSize)
                 .graphicsLayer {
-                    val scale = 1f + OrbWaves.BREATH_SCALE * breath
+                    val scale = (1f + OrbWaves.BREATH_SCALE * breath) * restSize
                     scaleX = scale
                     scaleY = scale
                 }
@@ -454,6 +462,8 @@ private object OrbWaves {
     const val RADIUS = 1.15f
     const val BREATH_MS = 900
     const val BREATH_SCALE = 0.06f
+    /** At rest, without waves, the button is this much bigger (point 8: 15-20 %). */
+    const val REST_GROWTH = 1.18f
     /** Quick fade in, slow fade out until the end of the way. */
     fun alpha(progress: Float): Float = (progress / 0.08f).coerceAtMost(1f) * (1f - progress).coerceIn(0f, 1f)
     /** Arcs standing still (position on the way, length). */

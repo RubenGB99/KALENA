@@ -23,6 +23,22 @@
         {
           "type": "mejora",
           "text": "Galaxy: sin la línea de letra bajo la carátula; más aire entre carátula, título, barra y controles (proporcional al alto de la pantalla); barra de progreso nueva con ondas del color de la carátula, como la pantalla de bloqueo de One UI (se aplanan en pausa); foto del artista más grande en el móvil; brillos del fondo como Samsung Music (negro arriba, color desde la mitad, más vivos y con movimiento más visible); en la tablet, el brillo de Álbum, Artista y Playlist sale detrás de la portada y se funde a negro sin corte; y animaciones de los botones como el widget de One UI (se iluminan al pulsar, la flecha de siguiente atraviesa la barra, repetir cambia con un fundido)"
+        },
+        {
+          "type": "mejora",
+          "text": "Móvil: las barras de abajo se juntan y se separan con una animación más pausada, siempre entera y a su ritmo; el dedo solo decide cuándo (ya no se quedan a medias)"
+        },
+        {
+          "type": "mejora",
+          "text": "Identificar canción: en reposo, el botón es más grande y sin ondas; las ondas aparecen suavemente al escuchar y se van con un fundido al terminar"
+        },
+        {
+          "type": "novedad",
+          "text": "Gestos de deslizamiento (Ajustes › Reproducción): elige qué hace deslizar una canción a la derecha y a la izquierda (a la cola, reproducir a continuación, favorito, añadir a playlist, ir al álbum, ir al artista o nada)"
+        },
+        {
+          "type": "mejora",
+          "text": "«Fotos y logos de Apple Music» (administradores): ahora se elige qué cambiar (foto, imagen ancha de fondo, logo) y a quién (solo los artistas sin foto, todos o los que elijas de una lista con buscador). «Mantener al día» respeta las mismas casillas"
         }
       ]
     },
