@@ -90,6 +90,19 @@
             android:name=".data.update.UpdateInstallReceiver"
             android:exported="false" />
 
+        <!-- Home-screen widget (Jorge's note of 16-oct, point 14). -->
+        <receiver
+            android:name=".widget.KalenaWidgetReceiver"
+            android:exported="true"
+            android:label="Kalena">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/kalena_widget_info" />
+        </receiver>
+
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
             android:exported="true">

@@ -275,6 +275,9 @@ class AppContainer(private val app: Application) {
         app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), api, sessionManager, identity, library, player, sync, users, settings,
     )
 
+    /** The home-screen widget, kept up to date with what plays (point 14 of Jorge's note of 16-oct). */
+    val widgetUpdater by lazy { com.rubengb.kalena.widget.WidgetUpdater(app, appScope, player, library) }
+
     init {
         sessionManager.addLogoutListener {
             cache.clear()
@@ -288,6 +291,7 @@ class AppContainer(private val app: Application) {
         }
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
+        widgetUpdater.start()
         appScope.launch { pruneArtworkCache() }
         // Lyrics used to be kept in the purgeable cache dir (up to 1.5.0).
         appScope.launch(Dispatchers.IO) { File(app.cacheDir, "lyrics").deleteRecursively() }

@@ -39,6 +39,10 @@
         {
           "type": "mejora",
           "text": "«Fotos y logos de Apple Music» (administradores): ahora se elige qué cambiar (foto, imagen ancha de fondo, logo) y a quién (solo los artistas sin foto, todos o los que elijas de una lista con buscador). «Mantener al día» respeta las mismas casillas"
+        },
+        {
+          "type": "novedad",
+          "text": "Widget de Kalena para la pantalla de inicio: una tarjeta del color de la carátula con lo que suena, play/pausa y siguiente, y tus últimas playlists. Se adapta al tamaño: pequeño, alto, ancho, mediano y grande (con dos filas de playlists). Tocar la carátula abre el reproductor; una playlist, la reproduce; el logo, Kalena. Se actualiza al cambiar de canción o pausar, también desde el reloj o la notificación"
         }
       ]
     },

@@ -55,6 +55,14 @@ versión y lo que cambia, sin detalles técnicos.
 - 11: «Fotos y logos de Apple Music»: casillas Foto / Imagen ancha / Logo (las tres por defecto) y
   A quién: sin foto (por defecto), todos o elegir de una lista con buscador. «Cambiar» solo con
   alguna casilla. «Mantener al día» usa las mismas casillas.
+- 14: widget nuevo (Glance), el mismo en los dos estilos. Tarjeta redondeada del color principal de
+  la carátula (oscurecido para el texto blanco) y logo arriba a la derecha. Tamaños: pequeño
+  (carátula, título, artista y play/pausa), alto (más dos playlists), ancho bajo (carátula a la
+  izquierda, play/pausa y siguiente, y una fila de cuatro playlists), ancho mediano (anterior,
+  play/pausa y siguiente, cinco playlists) y grande (dos filas de cinco con su nombre). Las playlists
+  son las últimas usadas y luego el resto en tu orden. Sin nada sonando, la última canción, para
+  seguir con un toque. Fondo oscuro con el logo mientras carga. Sin animaciones ni barra de tiempo:
+  solo se actualiza cuando cambia algo y solo si hay un widget puesto.
 
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de
