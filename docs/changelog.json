@@ -5,6 +5,10 @@
       "date": "2026-10-19",
       "changes": [
         {
+          "type": "arreglo",
+          "text": "Biblioteca → Artistas vuelve a enseñar a todos los artistas, también los que solo cantan en canciones de otros (colaboraciones), no solo los que tienen álbum propio"
+        },
+        {
           "type": "mejora",
           "text": "Widget como el de Spotify: arriba a la izquierda la carátula de lo que suena (la playlist o el álbum, o la canción), que abre su página (o el reproductor); arriba a la derecha el logo blanco de Kalena, más grande, que abre Kalena; debajo el nombre y si es una playlist o un álbum; y abajo a la derecha el play, que retoma lo último que sonaba aunque Kalena estuviera cerrada"
         },

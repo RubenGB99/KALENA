@@ -29,6 +29,12 @@ versión y lo que cambia, sin detalles técnicos.
   portada sigue tintada.
 - Sin probar en un móvil ni en un reloj de verdad.
 
+### 2.34.0 — Vuelven los artistas secundarios (lo pidió Rubén)
+- Biblioteca → Artistas pedía a Jellyfin solo los «artistas de álbum», así que los que solo cantan
+  en canciones de otros (colaboraciones) no salían; tras «Separar colaboraciones» ya no aparecían ni
+  dentro de nombres juntos. Ahora la lista pide todos los artistas (`/Artists`), con la misma
+  búsqueda, favoritos y orden.
+
 ### 2.34.0 — Widget al estilo del de Spotify (lo pidió Rubén)
 - Tamaño cuadrado (y alto): carátula de la playlist o el álbum que suena (o de la canción) arriba a
   la izquierda, al 42 % del ancho; logo blanco de Kalena (el de antes, más grande) arriba a la derecha
