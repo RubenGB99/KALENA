@@ -241,6 +241,7 @@ fun FullPlayer(
     // background of slowly moving glows of its colours (Móvil and Tablet; Coche keeps its own).
     val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY &&
         look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPlayer provides galaxy) {
     Box(modifier.fillMaxSize()) {
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
     val wide = docked == null && LocalLayoutClass.current == LayoutClass.EXPANDED
@@ -399,6 +400,11 @@ fun FullPlayer(
                     val fullHeight = constraints.maxHeight + statusTop + WindowInsets.navigationBars.getBottom(density)
                     (fullHeight * TITLE_AT - statusTop - topBarPx - lift).coerceAtLeast(0f).toDp()
                 }
+                // Galaxy (Jorge's note of 16-oct, G2): more air between the cover, the title, the bar,
+                // the controls and the bottom row, in proportion to the screen's height (on a short
+                // phone the cover gives way first, so everything still fits).
+                val gap = if (galaxy && !spread) maxHeight * GALAXY_GAP else 0.dp
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlayerGap provides gap) {
                 Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
                     // With the lyrics open, no top bar: the header above the lyrics has what it needs
                     // (as in Apple Music); swiping down still closes the player.
@@ -428,8 +434,10 @@ fun FullPlayer(
                                 // the top of its area and the preview uses the free space that was
                                 // left between the cover and the title; without lyrics the cover
                                 // stays centred as always. The change is animated.
+                                // Galaxy: no lyrics line under the cover (Jorge's note of 16-oct, G1);
+                                // the lyrics stay in their button.
                                 val withPreview by animateFloatAsState(
-                                    if (previewLyrics != null) 1f else 0f,
+                                    if (previewLyrics != null && !galaxy) 1f else 0f,
                                     com.rubengb.kalena.ui.theme.KalenaMotion.change(com.rubengb.kalena.ui.theme.KalenaMotion.LONG),
                                     label = "previewSlot",
                                 )
@@ -467,7 +475,7 @@ fun FullPlayer(
                                         val p = previewLyrics
                                         // Nothing from the previous song while the new lyrics load. The
                                         // two lines may use the area's margins if the gap is tight.
-                                        if (p != null && p.first == song.id && !fullCover) {
+                                        if (p != null && p.first == song.id && !fullCover && !galaxy) {
                                             LyricsPreview(
                                                 p.second,
                                                 onOpen = { panel = PlayerPanel.LYRICS },
@@ -519,10 +527,21 @@ fun FullPlayer(
                         }
                     }
                 }
+                }
             }
         }
     }
+    }
 }
+
+/** Galaxy: the extra room between the player's parts (G2), 0 elsewhere. */
+internal val LocalPlayerGap = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
+
+/** Galaxy: each extra gap, as a share of the player's height (about 25 dp on a 844 dp phone). */
+private const val GALAXY_GAP = 0.03f
+
+/** Galaxy's player (Jorge's note of 16-oct): what only it has (the bar with waves…) reads this. */
+internal val LocalGalaxyPlayer = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
  * The cover over the whole player, Móvil (Jorge's note of 13-oct, evening, after Samsung Music):
@@ -956,7 +975,7 @@ private fun NowPlayingInfo(
     // The title opens «Ir al artista» / «Ir al álbum» (as in Apple Music).
     var showGoTo by remember { mutableStateOf(false) }
     if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
-    Column(modifier.fillMaxWidth().padding(top = if (spread) 0.dp else 16.dp)) {
+    Column(modifier.fillMaxWidth().padding(top = if (spread) 0.dp else 16.dp + LocalPlayerGap.current)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Only title and artists; the change of song slides the new text in softly.
             AnimatedContent(
@@ -1021,8 +1040,9 @@ private fun PlaybackBlock(
     var above by remember { mutableIntStateOf(0) }
     val position by container.player.position.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
+    val gap = LocalPlayerGap.current
     Column(modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp + gap * 0.7f))
         val badge: @Composable () -> Unit = {
             com.rubengb.kalena.ui.components.QualityTag(file, state.delivery, onClick = onQuality)
         }
@@ -1034,13 +1054,14 @@ private fun PlaybackBlock(
                 center = if (look.showTechInfo) badge else null,
                 style = look.progressStyle,
                 playing = state.isPlaying,
+                galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).vibrant else null,
             )
         } else if (look.showTechInfo) {
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
         }
         // Spread: the controls centred in the room left down to the bottom row (it grows and
         // shrinks with the screen's height).
-        if (spread) Spacer(Modifier.weight(1f).onGloballyPositioned { above = it.size.height }) else Spacer(Modifier.height(14.dp))
+        if (spread) Spacer(Modifier.weight(1f).onGloballyPositioned { above = it.size.height }) else Spacer(Modifier.height(14.dp + gap))
         TransportControls(
             scale = look.controlsSize.factor,
             showShuffleRepeat = look.showShuffleRepeat,
@@ -1068,7 +1089,7 @@ private fun BottomActions(
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
+        Modifier.fillMaxWidth().padding(top = 12.dp + LocalPlayerGap.current),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

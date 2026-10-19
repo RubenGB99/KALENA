@@ -213,20 +213,41 @@ private fun GalaxyArtistHero(
     var heroCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     var buttonsTop by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    Box(Modifier.fillMaxWidth().onGloballyPositioned { heroCoords = it }) {
-        com.rubengb.kalena.ui.theme.GalaxyBackdrop(
-            colors.glows,
-            if (wide) com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE_WIDE else com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE,
-            motion = false,
-            modifier = Modifier.matchParentSize(),
-            fadeEnd = buttonsTop ?: GALAXY_PHOTO_TOP + GALAXY_PHOTO + 74.dp,
-        )
+    // Móvil: the photo about 78 % of the width (Jorge's note of 16-oct, G4), never so tall that
+    // the name and buttons leave a short screen. Tablet: as it was.
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current
+    val photoSize = if (wide) GALAXY_PHOTO else minOf(screen.screenWidthDp.dp * GALAXY_PHOTO_SHARE, screen.screenHeightDp.dp * 0.42f)
+    // Tablet (G6): the glow behind the round photo, wherever it is.
+    var photoRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var heroHeight by remember { mutableStateOf(0f) }
+    Box(Modifier.fillMaxWidth().onGloballyPositioned { heroCoords = it; heroHeight = it.size.height.toFloat() }) {
+        if (wide) {
+            val buttons = buttonsTop?.let { with(density) { it.toPx() } }
+            val fadeTo = buttons?.let { minOf(it + with(density) { 100.dp.toPx() }, heroHeight) } ?: heroHeight
+            com.rubengb.kalena.ui.theme.GalaxyCoverGlow(
+                main = colors.tone,
+                cover = photoRect,
+                fadeFrom = fadeTo - with(density) { 140.dp.toPx() },
+                fadeTo = fadeTo,
+                motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
+                modifier = Modifier.matchParentSize(),
+            )
+        } else {
+            com.rubengb.kalena.ui.theme.GalaxyBackdrop(
+                colors.glows,
+                com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE,
+                motion = false,
+                modifier = Modifier.matchParentSize(),
+                fadeEnd = buttonsTop ?: GALAXY_PHOTO_TOP + photoSize + 74.dp,
+            )
+        }
         Column(
             Modifier.fillMaxWidth().statusBarsPadding().padding(top = GALAXY_PHOTO_TOP, start = 20.dp, end = 20.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val photo = Modifier
-                .size(GALAXY_PHOTO)
+                .size(photoSize)
+                .onGloballyPositioned { c -> heroCoords?.takeIf { it.isAttached }?.let { hero -> photoRect = hero.localBoundingBoxOf(c) } }
                 .shadow(24.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(CircleShape)
             if (apple != null) {
@@ -278,6 +299,8 @@ private fun GalaxyArtistHero(
 
 /** Galaxia: the photo's circle and how far it is under the status bar (under the back button). */
 private val GALAXY_PHOTO = 220.dp
+/** Galaxy, Móvil: the photo's share of the screen's width (G4). */
+private const val GALAXY_PHOTO_SHARE = 0.78f
 private val GALAXY_PHOTO_TOP = 48.dp
 
 /**

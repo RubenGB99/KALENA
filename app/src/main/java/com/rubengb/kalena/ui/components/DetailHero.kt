@@ -118,8 +118,25 @@ fun DetailHero(
             buttonsTop = with(density) { hero.localPositionOf(row, androidx.compose.ui.geometry.Offset.Zero).y.toDp() }
         }
     }
-    Box(modifier.fillMaxWidth().then(if (galaxy) Modifier.onGloballyPositioned { heroCoords = it } else Modifier)) {
-        if (galaxy) {
+    // Galaxy on a tablet (G6): where the cover is in the header, for its glow to sit behind it.
+    var coverRect by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var heroHeight by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val measureCover = if (!galaxy || !wide) Modifier else Modifier.onGloballyPositioned { c ->
+        heroCoords?.takeIf { it.isAttached }?.let { hero -> coverRect = hero.localBoundingBoxOf(c) }
+    }
+    Box(modifier.fillMaxWidth().then(if (galaxy) Modifier.onGloballyPositioned { heroCoords = it; heroHeight = it.size.height.toFloat() } else Modifier)) {
+        if (galaxy && wide) {
+            val c = coverRect
+            val fadeTo = c?.let { minOf(it.bottom + it.width * 0.3f, heroHeight) } ?: heroHeight
+            com.rubengb.kalena.ui.theme.GalaxyCoverGlow(
+                main = colors.tone,
+                cover = c,
+                fadeFrom = fadeTo - (c?.width ?: 0f) * 0.4f,
+                fadeTo = fadeTo,
+                motion = !Sonora.visual.reduceMotion,
+                modifier = Modifier.matchParentSize(),
+            )
+        } else if (galaxy) {
             com.rubengb.kalena.ui.theme.GalaxyBackdrop(
                 colors.glows,
                 if (wide) com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE_WIDE else com.rubengb.kalena.ui.theme.GalaxyLayout.PAGE,
@@ -166,7 +183,7 @@ fun DetailHero(
                     Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    art(Modifier.size(260.dp))
+                    art(Modifier.size(260.dp).then(measureCover))
                     Spacer(Modifier.width(28.dp))
                     Column(Modifier.weight(1f)) {
                         HeroTexts(title, subtitle, meta, onSubtitleClick, colors, TextAlign.Start, badges, nameOnCover)

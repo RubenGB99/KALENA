@@ -74,7 +74,18 @@ fun Modifier.pressScale(interactionSource: InteractionSource, pressedScale: Floa
  * changes, the arrow slides into the bar and disappears while a new one grows in from behind.
  */
 @Composable
-fun SkipIcon(next: Boolean, trigger: Int, tint: Color, modifier: Modifier = Modifier) {
+fun SkipIcon(
+    next: Boolean,
+    trigger: Int,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    /**
+     * Galaxy (Jorge's note of 16-oct, G7, as One UI's widget): the arrow goes through the bar and
+     * out on the other side while the new one grows in, in [durationMs].
+     */
+    through: Boolean = false,
+    durationMs: Int = 340,
+) {
     val progress = remember { Animatable(1f) }
     val reduceMotion = Sonora.visual.reduceMotion
     var first by remember { mutableStateOf(true) }
@@ -85,7 +96,7 @@ fun SkipIcon(next: Boolean, trigger: Int, tint: Color, modifier: Modifier = Modi
         }
         if (reduceMotion) return@LaunchedEffect
         progress.snapTo(0f)
-        progress.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+        progress.animateTo(1f, tween(durationMs, easing = FastOutSlowInEasing))
     }
     // Drawn opaque and faded as a whole (one offscreen layer): where shapes overlap, a
     // translucent tint would add up into brighter spots.
@@ -97,6 +108,17 @@ fun SkipIcon(next: Boolean, trigger: Int, tint: Color, modifier: Modifier = Modi
             val a = progress.value
             // Bar (fixed).
             drawRoundRect(solid, topLeft = Offset(16f * u, 6f * u), size = Size(2f * u, 12f * u), cornerRadius = CornerRadius(u, u))
+            if (through) {
+                if (a >= 1f) {
+                    drawArrow(solid, u, 0f, 1f, 1f)
+                } else {
+                    // Leaving: straight through the bar and out on the other side.
+                    drawArrow(solid, u, dx = 13f * a, scale = 1f, alpha = (1f - a * 1.2f).coerceIn(0f, 1f))
+                    // Arriving: small from the left, growing into place.
+                    drawArrow(solid, u, dx = -6f * (1f - a), scale = 0.35f + 0.65f * a, alpha = a)
+                }
+                return@withTransform
+            }
             // Arrows never cross the bar: whatever passes it is clipped away.
             clipRect(right = 15.4f * u) {
                 if (a >= 1f) {
@@ -145,7 +167,7 @@ private fun DrawScope.drawArrow(
  * symbol grows in from the left while the previous one slides out to the right and fades.
  */
 @Composable
-fun PlayPauseIcon(isPlaying: Boolean, tint: Color, modifier: Modifier = Modifier) {
+fun PlayPauseIcon(isPlaying: Boolean, tint: Color, modifier: Modifier = Modifier, durationMs: Int = 360) {
     var from by remember { mutableStateOf(isPlaying) }
     var to by remember { mutableStateOf(isPlaying) }
     val progress = remember { Animatable(1f) }
@@ -156,7 +178,7 @@ fun PlayPauseIcon(isPlaying: Boolean, tint: Color, modifier: Modifier = Modifier
         to = isPlaying
         if (reduceMotion) return@LaunchedEffect
         progress.snapTo(0f)
-        progress.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
+        progress.animateTo(1f, tween(durationMs, easing = FastOutSlowInEasing))
     }
     fun iconFor(playing: Boolean) = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
     Box(modifier) {

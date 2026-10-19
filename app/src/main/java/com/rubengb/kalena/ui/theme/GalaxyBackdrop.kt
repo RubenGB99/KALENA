@@ -18,7 +18,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -46,7 +50,7 @@ fun GalaxyBackdrop(
         var last = 0L
         while (true) {
             withFrameMillis { now ->
-                if (now - last >= GALAXY_FRAME_MS) {
+                if (now - last >= (if (layout.player) PLAYER_FRAME_MS else GALAXY_FRAME_MS)) {
                     time = now
                     last = now
                 }
@@ -59,8 +63,20 @@ fun GalaxyBackdrop(
             .then(if (fadeEnd != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
             .drawWithContent {
                 if (fadeEnd == null) drawRect(GalaxyBlack)
+                val colours = if (layout.player) playerTones(glows.firstOrNull() ?: GalaxyNeutral[0]) else glows
                 layout.glows.forEachIndexed { i, glow ->
-                    drawGlow(glow, glows.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
+                    drawGlow(glow, colours.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
+                }
+                if (layout.player) {
+                    // Black at the top, behind the cover; the colour comes in from the middle down.
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to GalaxyBlack,
+                            PLAYER_BLACK_TO to GalaxyBlack,
+                            PLAYER_COLOUR_FROM to GalaxyBlack.copy(alpha = 0f),
+                            1f to GalaxyBlack.copy(alpha = 0f),
+                        ),
+                    )
                 }
                 if (fadeEnd != null) {
                     // Black (the page) from the buttons down, after a short fade.
@@ -75,23 +91,30 @@ fun GalaxyBackdrop(
     )
 }
 
-/** Where the glows go, as in Jorge's canvas: the player on a phone (and the side panel), on a tablet, and the pages (phone, tablet). */
-enum class GalaxyLayout(val width: Float, val height: Float, val scaleHeight: Boolean, val glows: List<GlowSpec>) {
+/**
+ * Where the glows go, as in Jorge's canvas: the player on a phone (and the side panel), on a
+ * tablet, and the pages (phone, tablet). The player's ([player]) are Samsung Music's (Jorge's note
+ * of 16-oct, G5): black at the top, then one big continuous patch of the cover's main colour and
+ * two close tones, growing stronger downwards and moving visibly but calmly (cycles of seconds).
+ */
+enum class GalaxyLayout(val width: Float, val height: Float, val scaleHeight: Boolean, val glows: List<GlowSpec>, val player: Boolean = false) {
     PHONE(
         390f, 844f, scaleHeight = true,
         listOf(
-            GlowSpec(-110f, 400f, 380f, 0.6f, GlowPath.A),
-            GlowSpec(120f, 540f, 400f, 0.55f, GlowPath.B),
-            GlowSpec(40f, 690f, 340f, 0.45f, GlowPath.C),
+            GlowSpec(-150f, 470f, 560f, 0.85f, GlowPath.D),
+            GlowSpec(60f, 560f, 600f, 0.8f, GlowPath.E),
+            GlowSpec(-40f, 680f, 520f, 0.7f, GlowPath.F),
         ),
+        player = true,
     ),
     TABLET(
         1194f, 746f, scaleHeight = true,
         listOf(
-            GlowSpec(-140f, 380f, 560f, 0.55f, GlowPath.A),
-            GlowSpec(714f, 300f, 640f, 0.5f, GlowPath.B),
-            GlowSpec(480f, -160f, 520f, 0.35f, GlowPath.C),
+            GlowSpec(-200f, 330f, 820f, 0.85f, GlowPath.D),
+            GlowSpec(380f, 360f, 900f, 0.8f, GlowPath.E),
+            GlowSpec(700f, 420f, 720f, 0.7f, GlowPath.F),
         ),
+        player = true,
     ),
     PAGE(
         390f, 844f, scaleHeight = false,
@@ -120,6 +143,27 @@ enum class GlowPath(val periodMs: Int, val start: Triple<Float, Float, Float>, v
     A(13_000, Triple(0f, 0f, 1f), Triple(60f, -50f, 1.15f), Triple(-30f, 30f, 0.95f)),
     B(17_000, Triple(0f, 0f, 1f), Triple(-70f, 40f, 0.9f), Triple(40f, -60f, 1.1f)),
     C(21_000, Triple(0f, 0f, 1.05f), Triple(50f, 50f, 0.92f), Triple(-50f, -20f, 1.12f)),
+    // The player's (G5): a few seconds each, and never in step.
+    D(4_600, Triple(0f, 0f, 1f), Triple(70f, -40f, 1.12f), Triple(-40f, 30f, 0.94f)),
+    E(5_900, Triple(0f, 0f, 1f), Triple(-80f, 30f, 0.9f), Triple(50f, -50f, 1.1f)),
+    F(7_300, Triple(0f, 0f, 1.04f), Triple(60f, 40f, 0.93f), Triple(-60f, -30f, 1.12f)),
+}
+
+/**
+ * The player's three tones (G5): the cover's main glow colour, more saturated than the pages'
+ * (never shouting, and dark enough for white text), and two close to it.
+ */
+internal fun playerTones(main: Color): List<Color> {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(main.toArgb(), hsv)
+    val neutral = hsv[1] < 0.12f
+    fun tone(hueShift: Float, value: Float): Color {
+        val h = (hsv[0] + hueShift + 360f) % 360f
+        val sat = if (neutral) hsv[1] else (hsv[1] * 1.35f).coerceIn(0.45f, 0.82f)
+        val v = (maxOf(hsv[2], 0.45f) * value).coerceIn(0.3f, 0.72f)
+        return Color(android.graphics.Color.HSVToColor(floatArrayOf(h, sat, v)))
+    }
+    return listOf(tone(0f, 1f), tone(14f, 0.9f), tone(-12f, 1.08f))
 }
 
 private fun DrawScope.drawGlow(spec: GlowSpec, colour: Color, layout: GalaxyLayout, timeMs: Long) {
@@ -154,6 +198,10 @@ internal fun glowAt(path: GlowPath, timeMs: Long): Triple<Float, Float, Float> {
     return Triple(mix(from.first, to.first), mix(from.second, to.second), mix(from.third, to.third))
 }
 
+/** The player: black down to this share of the height, colour fully in from this one (G5). */
+private const val PLAYER_BLACK_TO = 0.38f
+private const val PLAYER_COLOUR_FROM = 0.62f
+
 /** Galaxia's background: almost black. */
 val GalaxyBlack = Color(0xFF0B0C0F)
 
@@ -162,4 +210,98 @@ private val EASE = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 private const val GLOW_REACH = 1.15f
 /** A few redraws a second are enough for movements this slow. */
 private const val GALAXY_FRAME_MS = 66L
+/** The player's glows move faster (G5): redrawn more often so they glide. */
+private const val PLAYER_FRAME_MS = 33L
 private val GALAXY_FADE = 60.dp
+
+/**
+ * Galaxy on a tablet's album, artist and playlist pages (Jorge's note of 16-oct, G6, from his
+ * canvas «Tablet · brillo pegado a la portada, sin corte»): one big glow of the cover's [main]
+ * colour right behind the cover ([cover], in this backdrop's pixels) and a softer one opening to
+ * its right so the empty side is not dull, both placed from where the cover is (so they follow it
+ * when the tablet turns), moving 30-40 px and growing a little in slow cycles (16 and 21 s), held
+ * still while the page scrolls and with «Reducir movimiento». The colour melts into black from
+ * [fadeFrom] to [fadeTo] (pixels from the top): no straight edge over the songs.
+ */
+@Composable
+fun GalaxyCoverGlow(
+    main: Color,
+    cover: androidx.compose.ui.geometry.Rect?,
+    fadeFrom: Float,
+    fadeTo: Float,
+    motion: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var time by remember { mutableLongStateOf(0L) }
+    // Held still while the page scrolls: seen as the glow itself moving on the screen.
+    var lastY by remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
+    var movedAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(motion) {
+        if (!motion) return@LaunchedEffect
+        var last = 0L
+        while (true) {
+            withFrameMillis { now ->
+                val scrolling = System.currentTimeMillis() - movedAt < SCROLL_STILL_MS
+                if (!scrolling && now - last >= GALAXY_FRAME_MS) {
+                    time = now
+                    last = now
+                }
+            }
+        }
+    }
+    val tones = playerTones(main)
+    Spacer(
+        modifier
+            .fillMaxSize()
+            .onGloballyPositioned {
+                val y = it.positionInWindow().y
+                if (!lastY.isNaN() && y != lastY) movedAt = System.currentTimeMillis()
+                lastY = y
+            }
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                val c = cover ?: return@drawWithContent
+                val side = c.width
+                fun swing(periodMs: Int, from: Triple<Float, Float, Float>, to: Triple<Float, Float, Float>): Triple<Float, Float, Float> {
+                    if (time == 0L) return Triple((from.first + to.first) / 2, (from.second + to.second) / 2, (from.third + to.third) / 2)
+                    val cycle = (time % (periodMs * 2L)).toFloat() / periodMs
+                    val e = EASE.transform(if (cycle <= 1f) cycle else 2f - cycle)
+                    return Triple(from.first + (to.first - from.first) * e, from.second + (to.second - from.second) * e, from.third + (to.third - from.third) * e)
+                }
+                val px = size.width / 984f
+                val a = swing(16_000, Triple(-28f, -18f, 0.96f), Triple(30f, 22f, 1.07f))
+                val b = swing(21_000, Triple(36f, -14f, 1.04f), Triple(-40f, 20f, 0.94f))
+                // Behind the cover: about three covers wide (780 × 720 for a 260 cover).
+                drawOvalGlow(
+                    tones[0].copy(alpha = 0.58f),
+                    Offset(c.center.x + a.first * px, c.center.y + a.second * px),
+                    side * 3f * a.third, side * 2.77f * a.third,
+                )
+                // Opening to the right, softer and wider.
+                drawOvalGlow(
+                    tones[1].copy(alpha = 0.22f),
+                    Offset(c.center.x + side * 1.55f + b.first * px, c.center.y - side * 0.1f + b.second * px),
+                    side * 3.85f * b.third, side * 1.77f * b.third,
+                )
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = fadeFrom, endY = fadeTo),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    )
+}
+
+/** After the page stops scrolling, the glows wait this long before moving again. */
+private const val SCROLL_STILL_MS = 300L
+
+/** A soft oval glow ([w] × [h]) of [colour] fading to nothing at its edge. */
+private fun DrawScope.drawOvalGlow(colour: Color, centre: Offset, w: Float, h: Float) {
+    val r = w / 2f
+    scale(scaleX = 1f, scaleY = h / w, pivot = centre) {
+        drawCircle(
+            Brush.radialGradient(0f to colour, 0.5f to colour.copy(alpha = colour.alpha * 0.45f), 1f to colour.copy(alpha = 0f), center = centre, radius = r),
+            radius = r,
+            center = centre,
+        )
+    }
+}

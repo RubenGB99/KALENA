@@ -19,6 +19,10 @@
         {
           "type": "novedad",
           "text": "Barra de navegación: cada posición puede quedarse en «Nada» para tener una barra con menos botones. Al menos una tiene que tener una sección"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: sin la línea de letra bajo la carátula; más aire entre carátula, título, barra y controles (proporcional al alto de la pantalla); barra de progreso nueva con ondas del color de la carátula, como la pantalla de bloqueo de One UI (se aplanan en pausa); foto del artista más grande en el móvil; brillos del fondo como Samsung Music (negro arriba, color desde la mitad, más vivos y con movimiento más visible); en la tablet, el brillo de Álbum, Artista y Playlist sale detrás de la portada y se funde a negro sin corte; y animaciones de los botones como el widget de One UI (se iluminan al pulsar, la flecha de siguiente atraviesa la barra, repetir cambia con un fundido)"
         }
       ]
     },

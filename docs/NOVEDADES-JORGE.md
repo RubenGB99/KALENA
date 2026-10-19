@@ -27,6 +27,21 @@ versión y lo que cambia, sin detalles técnicos.
   elección se conserva.
 - 15: «Nada» al final de cada posición de la barra de navegación. Varias pueden ir en «Nada», todas
   no (aviso). La app se abre en la primera con sección.
+- G1: en Galaxy ya no sale la línea de letra entre la carátula y el título.
+- G2: huecos extra del 3 % del alto de la pantalla entre carátula y título, título y barra, tiempos
+  y controles, y controles y la fila de abajo (en móviles bajitos cede primero la carátula).
+- G3: barra de Galaxy propia: línea gruesa del color de la carátula con tres capas de «colinas»
+  semitransparentes que se mueven, botón del mismo color con aro blanco y brillo, y el resto en gris
+  fino. En pausa se aplanan; con «Reducir movimiento», quietas. No va al ritmo real (sin micrófono).
+- G4: foto del artista al 78 % del ancho en el móvil (como mucho el 42 % del alto). Tablet igual.
+- G5: reproductor: negro hasta el 38 % del alto, color pleno desde el 62 %; un color principal de
+  la carátula y dos tonos cercanos, más saturados; ciclos de 4,6 / 5,9 / 7,3 s.
+- G6: tablet, Álbum, Artista y Playlist: un brillo grande detrás de la portada (o la foto) y otro
+  más suave hacia la derecha, colocados según dónde esté la portada; se mueven 30-40 px en ciclos
+  de 16 y 21 s, quietos al hacer scroll y con «Reducir movimiento»; fundido a negro antes de la lista.
+- G7: botones de Galaxy como el widget de One UI: el círculo se ilumina al pulsar y vuelve en
+  200 ms (aleatorio y repetir, solo mientras se pulsan); Play/Pausa en 250 ms; la flecha de
+  siguiente/anterior atraviesa la barra y entra otra pequeña (300 ms); repetir con fundido.
 
 ### 2.32.4 — Colores de las portadas animadas (lo avisó Rubén)
 - Con una portada animada, la página del álbum salía morada y Sonando gris (los colores de
