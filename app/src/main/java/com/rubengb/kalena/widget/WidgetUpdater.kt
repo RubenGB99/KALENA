@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Keeps the home-screen widget up to date (Jorge's note of 16-oct, point 14): when the song changes
@@ -51,8 +52,34 @@ class WidgetUpdater(
         }
     }
 
+    /**
+     * From the playback service itself (2.34.1): with Kalena in the background its connection to
+     * the player is let go, so [start] no longer hears a pause or a new song from the notification
+     * or the headphones and the widget stayed on «pause» (Rubén, 20-oct). The service always does.
+     */
+    fun fromService(item: androidx.media3.common.MediaItem?, playing: Boolean) {
+        val song = com.rubengb.kalena.player.MediaItems.song(item)
+        val context = com.rubengb.kalena.player.MediaItems.context(item)
+        scope.launch {
+            if (!hasWidget()) return@launch
+            try {
+                refresh(song, playing, context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Next change.
+            }
+        }
+    }
+
+    /** One at a time: the app and the service may both ask at once. */
+    private val refreshing = kotlinx.coroutines.sync.Mutex()
+
     /** Saves what the widget shows for [song] playing from [context] and redraws it. */
-    private suspend fun refresh(song: com.rubengb.kalena.domain.model.Song?, playing: Boolean, context: com.rubengb.kalena.domain.model.PlaybackContext?) {
+    private suspend fun refresh(song: com.rubengb.kalena.domain.model.Song?, playing: Boolean, context: com.rubengb.kalena.domain.model.PlaybackContext?) =
+        refreshing.withLock { refreshLocked(song, playing, context) }
+
+    private suspend fun refreshLocked(song: com.rubengb.kalena.domain.model.Song?, playing: Boolean, context: com.rubengb.kalena.domain.model.PlaybackContext?) {
         if (context?.type == ContextType.PLAYLIST && context.id != null) WidgetStore.usedPlaylist(app, context.id)
         if (song != null) {
             val old = WidgetStore.song(app)
@@ -86,7 +113,13 @@ class WidgetUpdater(
             // Nothing playing: the last song stays, to go on with one touch.
             WidgetStore.song(app)?.let { WidgetStore.saveSong(app, it.copy(playing = false)) }
         }
-        refreshPlaylists()
+        // Its playlists unreachable (no network) never leaves the widget showing the old state.
+        try {
+            refreshPlaylists()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
         KalenaWidget().updateAll(app)
     }
 

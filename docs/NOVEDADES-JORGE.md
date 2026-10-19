@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.34.1 — Widget: botón de play y portada (lo pidió Rubén)
+- Al pausar con Kalena en segundo plano el widget se quedaba en «pausa»: solo se enteraba por la
+  conexión de la app con el reproductor, que se suelta al salir de Kalena. Ahora le avisa el
+  servicio de música, que siempre está (play/pausa y cambio de canción).
+- Portada más grande (≈45 % del ancho, hasta 96 dp); el logo se queda como estaba.
+
 ### 2.34.0 / reloj 1.6.1 — Lista de Jorge del 19-oct
 - 3 (con la aclaración de Rubén): en Inmersivo ZunekiKalena queda en los títulos de pantalla
   (nombre de la app, Buscar, Biblioteca, Identificar canción, Ajustes…); fuera de nombres de

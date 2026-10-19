@@ -60,7 +60,7 @@ import com.rubengb.kalena.domain.model.PlaybackContext
  * phone every second): it changes only when something does.
  */
 class KalenaWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, TALL, WIDE_SHORT, WIDE_MEDIUM, LARGE))
+    override val sizeMode = SizeMode.Responsive(setOf(SMALL, SQUARE_M, SQUARE_L, TALL, TALL_M, TALL_L, WIDE_SHORT, WIDE_MEDIUM, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent { GlanceTheme { Content() } }
@@ -129,8 +129,9 @@ class KalenaWidget : GlanceAppWidget() {
                     // As Spotify's (Rubén, 19-oct): the cover of what plays from top left, Kalena's
                     // white logo big top right, the name and what it is under them and play
                     // at the bottom right.
-                    val coverDp = (size.width.value * 0.42f).toInt().coerceIn(56, 128)
-                    val badgeDp = (size.width.value * 0.24f).toInt().coerceIn(36, 56)
+                    // About 45 % of the width, as Spotify's (bigger, Rubén 20-oct); the logo as it was.
+                    val coverDp = (size.width.value * 0.45f).toInt().coerceIn(56, 96)
+                    val badgeDp = 36
                     Row(GlanceModifier.fillMaxWidth()) {
                         CoverImage(WidgetStore.bitmap(WidgetStore.contextCoverFile(context)).takeIf { song?.contextKind != null } ?: cover, coverDp, openTarget)
                         Spacer(GlanceModifier.defaultWeight())
@@ -268,7 +269,13 @@ class KalenaWidget : GlanceAppWidget() {
 
     companion object {
         val SMALL = DpSize(110.dp, 110.dp)
+        // Wider squares (2.34.1): the cover is sized on the width Glance gives, the bucket's, so
+        // with only 110 dp a 2×2 widget's cover came out small (Rubén, 20-oct).
+        val SQUARE_M = DpSize(140.dp, 140.dp)
+        val SQUARE_L = DpSize(170.dp, 170.dp)
         val TALL = DpSize(110.dp, 240.dp)
+        val TALL_M = DpSize(140.dp, 240.dp)
+        val TALL_L = DpSize(170.dp, 240.dp)
         val WIDE_SHORT = DpSize(250.dp, 110.dp)
         val WIDE_MEDIUM = DpSize(250.dp, 180.dp)
         val LARGE = DpSize(250.dp, 290.dp)

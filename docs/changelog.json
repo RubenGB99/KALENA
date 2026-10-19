@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.34.1",
+      "date": "2026-10-20",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Widget: el botón pasa a play al pausar aunque Kalena esté en segundo plano (desde la notificación, los auriculares o el reloj), y la canción cambia en él igual"
+        },
+        {
+          "type": "mejora",
+          "text": "Widget: la portada de la canción, el álbum o la playlist, más grande"
+        }
+      ]
+    },
+    {
       "version": "2.34.0",
       "date": "2026-10-19",
       "changes": [

@@ -709,6 +709,7 @@ class PlaybackService : MediaLibraryService() {
             preloader.update()
             saveLyricsForOffline(mediaItem)
             tellWatch()
+            container.widgetUpdater.fromService(mediaItem, player.isPlaying)
         }
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
@@ -728,6 +729,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             schedulePersist()
             tellWatch()
+            container.widgetUpdater.fromService(player.currentMediaItem, isPlaying)
             if (isPlaying) {
                 recoveryAttempts = 0
                 preloader.update()
