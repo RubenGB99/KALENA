@@ -55,6 +55,42 @@
         {
           "type": "mejora",
           "text": "Reloj (1.6.0): pantalla de volumen nueva, en los dos estilos: la carátula desenfocada detrás, un arco que se llena con el nivel y el porcentaje en el centro. Se cambia girando la corona o arrastrando el dedo por el arco, y el móvil lo recibe unas pocas veces por segundo"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: al tocar la carátula pequeña de encima de la letra o de la cola se vuelve a la portada, y la carátula crece desde ahí hasta su sitio (y al revés al abrir la letra), como en Apple Music"
+        },
+        {
+          "type": "cambio",
+          "text": "Inmersivo: ya no hay portada animada a pantalla completa; la portada animada se ve cuadrada y moviéndose, como todas las demás, con el fondo de sus colores detrás"
+        },
+        {
+          "type": "mejora",
+          "text": "Cola renovada: arriba, aleatorio, repetir y reproducción automática en tres botones; encima, «Historial» con lo que ya sonó y «Borrar»; «A continuación» dice de dónde suena. Cada canción se mueve arrastrando su asa ☰, ahora también con el aleatorio activo, y se quita deslizándola a la izquierda"
+        },
+        {
+          "type": "cambio",
+          "text": "El menú «…» del reproductor ya no tiene «Mezcla instantánea» ni «Añadir a favoritos» (el corazón ya está en el reproductor)"
+        },
+        {
+          "type": "mejora",
+          "text": "Los nombres de los álbumes salen con la fuente de Kalena (Biblioteca, tarjetas y página del álbum)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Letras editadas que volvían a salir sin editar: las letras sin tiempos no podían llevar la marca de «editada» y Kalena las cambiaba por otras de internet (y las subía a Jellyfin). Ahora se recuerdan como editadas en tu cuenta de Jellyfin y nunca se sustituyen; y justo después de editar, se ve la editada aunque Jellyfin tarde en actualizarse"
+        },
+        {
+          "type": "arreglo",
+          "text": "Traducir letras: Gemini a veces fallaba con «No se ha podido conectar». Ahora espera más (las letras largas tardan) y lo vuelve a intentar solo cuando está saturado o falla la conexión; el límite por minuto ya no se confunde con el diario. Una traducción ya hecha sirve aunque la letra cambie solo en mayúsculas, comas o espacios"
+        },
+        {
+          "type": "arreglo",
+          "text": "Fotos de artistas que no salían aunque Jellyfin las tiene (como Lola Indigo): si su ficha no tiene foto, Kalena usa la de otra ficha suya, como hace Jellyfin; y una foto recortada sobre fondo transparente ya no se confunde con la silueta de «sin foto»"
+        },
+        {
+          "type": "mejora",
+          "text": "Todo carga antes: las portadas, los datos, la canción que suena y la conexión en directo con Jellyfin ya no comparten una cola de 5 peticiones a la vez (las portadas hacían esperar a las páginas). Kalena recuerda qué portadas son animadas y no lo vuelve a preguntar en cada arranque"
         }
       ]
     },

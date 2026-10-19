@@ -65,6 +65,10 @@ interface JellyfinApi {
     @GET("Artists")
     suspend fun artists(@QueryMap query: Map<String, String>): ItemsResult
 
+    /** The artist Jellyfin finds by [name] (the card with a photo if any of theirs has one). */
+    @GET("Artists/{name}")
+    suspend fun artistByName(@Path("name") name: String, @Query("userId") userId: String): BaseItemDto
+
     @GET("MusicGenres")
     suspend fun musicGenres(@QueryMap query: Map<String, String>): ItemsResult
 

@@ -6,6 +6,26 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.33.0 — Nota de Rubén del 19-oct
+- 1 (Inmersivo): tocar la carátula pequeña de la letra o de la cola vuelve a la portada; la carátula
+  viaja entre las dos posiciones (420 ms) mientras el resto se funde, también al abrir la letra.
+  Nada viaja con «Reducir movimiento». Galaxy no cambia.
+- 2: fuera la portada animada a pantalla completa (y su fondo de borde y la portada vertical): la
+  animada se ve cuadrada y moviéndose, con el fondo de la carátula detrás como las demás.
+- Gemini: espera hasta 90 s, reintenta (3 veces por modelo) con saturación, conexión cortada o límite
+  por minuto; el límite diario solo cuando Google dice «por día».
+- 3 y 8: fotos de artistas por su nombre cuando su ficha no tiene (otra ficha suya en otra
+  biblioteca, como Lola Indigo); las fotos recortadas en color ya no cuentan como «sin foto». Colas
+  de peticiones separadas (antes 5 a la vez para todo, y el streaming y el WebSocket ocupaban dos);
+  medido desde fuera: ~0,85 s por lista y ~0,55 s por portada.
+- 4: nombres de álbum con ZunekiKalena (Biblioteca, tarjetas, cabecera del álbum).
+- 5: letras sin tiempos editadas marcadas en Jellyfin (por su texto); traducciones por texto
+  normalizado.
+- 6: cola nueva (guía: vídeo de Apple Music, en el estilo de Kalena). Es la misma en Inmersivo y
+  Galaxy (Galaxy: a consultar con Jorge si quiere otra).
+- 7: menú del reproductor sin «Mezcla instantánea» ni «Añadir a favoritos».
+- Sin probar en un móvil de verdad.
+
 ### 2.33.0 — Nota del 16-oct, puntos 7 y 10 (playlists)
 - 7: en «Editar orden y canciones», las flechas existían pero se pintaban del color del fondo. Ahora
   hay un asa ☰ a la derecha de cada canción: mantener pulsada y arrastrar (vibra al coger y al

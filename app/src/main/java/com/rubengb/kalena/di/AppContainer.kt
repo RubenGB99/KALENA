@@ -184,6 +184,9 @@ class AppContainer(private val app: Application) {
         }
         .build()
 
+    /** Photos of artists whose card has none, from another card of theirs. */
+    val artistPhotoByName = com.rubengb.kalena.data.artwork.ArtistPhotoByName(api, sessionManager)
+
     /** Which big covers move (animated WebP / GIF uploaded to Jellyfin). */
     val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(imageClient, File(app.cacheDir, "animated-covers.txt"))
 
