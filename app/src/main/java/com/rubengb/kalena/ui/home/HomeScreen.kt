@@ -336,7 +336,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
     }
 }
 
-/** Kalena header of Home, in the style chosen in Settings → Pantalla de inicio (fixed height). */
+/** Kalena header of Home, in the style chosen in Settings → Inicio y barra (fixed height). */
 @Composable
 private fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) {
     val centered = style == com.rubengb.kalena.data.settings.HomeHeaderStyle.LOGO_CENTERED ||

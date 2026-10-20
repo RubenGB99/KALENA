@@ -1,9 +1,17 @@
 {
   "versions": [
     {
-      "version": "2.34.1",
+      "version": "2.35.0",
       "date": "2026-10-20",
       "changes": [
+        {
+          "type": "cambio",
+          "text": "Ajustes reordenados: Música (Sonido, Reproducción, Letras, Descargas y espacio), Aspecto (Estilo y tema, Reproductor, Inicio y barra) y Cuenta (Servidor y biblioteca, Acerca de Kalena). Cada ajuste tiene ahora una explicación corta y clara"
+        },
+        {
+          "type": "arreglo",
+          "text": "Ajustes: un solo «Borrar caché» (había dos) y fuera «Kalena Recap (pruebas)» de Acerca de"
+        },
         {
           "type": "arreglo",
           "text": "Widget: el botón pasa a play al pausar aunque Kalena esté en segundo plano (desde la notificación, los auriculares o el reloj), y la canción cambia en él igual"

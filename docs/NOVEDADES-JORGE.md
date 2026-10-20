@@ -6,7 +6,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.34.1 — Widget: botón de play y portada (lo pidió Rubén)
+### 2.35.0 — Ajustes reordenados (Rubén y Jorge, 20-oct)
+- Pantalla principal en tres grupos: Música (Sonido, Reproducción, Letras, Descargas y espacio),
+  Aspecto (Estilo y tema, Reproductor, Inicio y barra) y Cuenta (Servidor y biblioteca, Acerca
+  de Kalena). Audio avanzado se junta con la calidad y el crossfade en «Sonido»; la barra de
+  abajo, con Inicio; Favoritos pasa a Reproducción; «Nombre de las playlists», a Inicio y barra;
+  Apple Music, separar colaboraciones y reiniciar reproducciones, a Servidor y biblioteca; las
+  letras sin conexión, a Descargas y espacio.
+- Cada ajuste con una línea corta que dice qué hace (unos 12 no tenían ninguna y otros tenían
+  párrafos). Renombrados: «Igualar volumen», «Bit-perfect USB», «Salida de audio».
+- Un solo «Borrar caché» (había dos) y «Kalena Recap (pruebas)» solo en las versiones de prueba.
+- No se quita ningún ajuste; Galaxy y Coche no cambian de aspecto.
+
+### 2.35.0 — Widget: botón de play y portada (lo pidió Rubén)
 - Al pausar con Kalena en segundo plano el widget se quedaba en «pausa»: solo se enteraba por la
   conexión de la app con el reproductor, que se suelta al salir de Kalena. Ahora le avisa el
   servicio de música, que siempre está (play/pausa y cambio de canción).
@@ -37,7 +49,7 @@ versión y lo que cambia, sin detalles técnicos.
   portada sigue tintada.
 - Sin probar en un móvil ni en un reloj de verdad.
 
-### 2.34.1 — Cola: «Sonando» sin recuadro y arrastre sin cortes (lo pidió Rubén)
+### 2.35.0 — Cola: «Sonando» sin recuadro y arrastre sin cortes (lo pidió Rubén)
 - Solo en Inmersivo (Galaxy no se toca): la canción que suena en la cola ya no va en la franja de
   color plano heredada de Sonora: portada de 58 dp con un resplandor de su color `vibrant` y título
   en titleMedium (opción B de las cinco que vio).
@@ -46,7 +58,7 @@ versión y lo que cambia, sin detalles técnicos.
   de 18 dp, teñida en degradado con el color de su portada, borde de luz y resplandor de ese color,
   un 4 % más grande; las demás bajan al 55 % mientras. Al momento con «Reducir movimiento».
 
-### 2.34.1 — Fuera «Mezcla instantánea» y «Añadir a favoritos» de todos los menús (lo pidió Rubén)
+### 2.35.0 — Fuera «Mezcla instantánea» y «Añadir a favoritos» de todos los menús (lo pidió Rubén)
 - El punto 7 del 19-oct solo los quitó del menú del reproductor abierto; seguían en la barra pequeña
   del reproductor (el habitual en la tablet) y en el «…» de cada canción. Ahora no salen en ningún
   menú de canción. Favoritos sigue con el corazón del reproductor y de las filas.
