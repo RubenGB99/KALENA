@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
@@ -121,6 +122,8 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
     // «Editar álbum» (Rubén, 20-oct): administrators only, as songs.
     val profile by container.users.profile.collectAsStateWithLifecycle()
     var editAlbum by remember { mutableStateOf(false) }
+    // «Cambiar carátula» (Jorge's note of 20-oct, point 2): the page reads it again once changed.
+    val changeAlbumCover = com.rubengb.kalena.ui.edit.rememberChangeCover(albumId, song = false, onDone = { vm.load() })
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val detail = state.data
@@ -261,6 +264,11 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                         text = { Text("Añadir a una playlist") },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
                                         onClick = { addAllToPlaylist = true; menu = false },
+                                    )
+                                    if (profile?.isAdministrator == true) DropdownMenuItem(
+                                        text = { Text("Cambiar carátula") },
+                                        leadingIcon = { Icon(Icons.Rounded.Image, null) },
+                                        onClick = { changeAlbumCover(); menu = false },
                                     )
                                     if (profile?.isAdministrator == true) DropdownMenuItem(
                                         text = { Text("Editar álbum") },
