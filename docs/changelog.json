@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.35.1",
+      "date": "2026-10-20",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Las letras editadas ya no vuelven a como estaban: Kalena guarda en tu Jellyfin una marca y una copia completa de cada letra editada. Así ninguna letra de internet la sustituye, en ningún dispositivo ni después de «Borrar caché», y si Jellyfin la cambia por su cuenta (por ejemplo, al escanear la biblioteca), Kalena enseña la tuya y la vuelve a guardar"
+        }
+      ]
+    },
+    {
       "version": "2.35.0",
       "date": "2026-10-20",
       "changes": [

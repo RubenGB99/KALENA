@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.35.1 — Letras editadas que volvían a como estaban (lo vio Rubén)
+- Kalena solo marcaba como «editada» la letra con tiempos dentro de su propio archivo, y esa marca
+  no siempre volvía de Jellyfin. En otro dispositivo o después de «Borrar caché», Kalena la creía
+  sin editar, encontraba en internet una «mejor» y la subía encima.
+- Ahora guarda en Jellyfin, aparte, una marca de las palabras y una copia completa de cada letra
+  editada (con tiempos o sin ellos). Ninguna letra de internet la sustituye en ningún dispositivo y,
+  si Jellyfin la cambia por su cuenta (al escanear la biblioteca, por un complemento de letras),
+  Kalena enseña la tuya y la vuelve a guardar. Si no puede comprobar la marca (sin conexión), no
+  toca la letra.
+
 ### 2.35.0 / reloj 1.7.0 — Lista de cambios del 20 de octubre (Jorge)
 - **G1 · Galaxy, anterior y siguiente:** la barra se traga la flecha: avanza hasta la barra y se
   recorta al llegar, nunca se ve al otro lado; a la vez entra por el otro lado una flecha nueva,
