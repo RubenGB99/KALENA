@@ -14,6 +14,14 @@
         },
         {
           "type": "mejora",
+          "text": "Cola: la canción que suena ya no va dentro de un recuadro; su portada, algo más grande, se ilumina con su propio color y el título va un poco más grande"
+        },
+        {
+          "type": "arreglo",
+          "text": "Cola: al mover una canción ya no se ve una ventana cortada de lado a lado; la canción se levanta como una tarjeta redondeada de cristal con una sombra suave"
+        },
+        {
+          "type": "mejora",
           "text": "Widget como el de Spotify: la portada al mismo tamaño que la suya (se mide con el tamaño real del widget), el título y el artista justo debajo de la portada y el play solo abajo a la derecha"
         }
       ]

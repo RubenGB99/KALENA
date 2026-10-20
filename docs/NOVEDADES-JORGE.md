@@ -37,6 +37,14 @@ versión y lo que cambia, sin detalles técnicos.
   portada sigue tintada.
 - Sin probar en un móvil ni en un reloj de verdad.
 
+### 2.34.1 — Cola: «Sonando» sin recuadro y arrastre sin cortes (lo pidió Rubén)
+- La canción que suena (en la cola de la tablet) ya no va en la franja de color plano heredada
+  de Sonora: portada de 58 dp con un resplandor de su color `vibrant` y título en titleMedium
+  (opción B de las cinco que vio).
+- Al arrastrar una canción, la fila llevaba la sombra rectangular de todo el ancho sin fondo y
+  parecía una ventana cortada; ahora se levanta como tarjeta redondeada de cristal (16 dp, 8 dp
+  de margen, sombra suave, 2 % más grande), animada en 160 ms o al momento con «Reducir movimiento».
+
 ### 2.34.1 — Fuera «Mezcla instantánea» y «Añadir a favoritos» de todos los menús (lo pidió Rubén)
 - El punto 7 del 19-oct solo los quitó del menú del reproductor abierto; seguían en la barra pequeña
   del reproductor (el habitual en la tablet) y en el «…» de cada canción. Ahora no salen en ningún

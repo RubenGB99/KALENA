@@ -44,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -65,7 +68,6 @@ import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.ConfirmDialog
 import com.rubengb.kalena.ui.components.PlayingIndicator
 import com.rubengb.kalena.ui.components.SongActionsSheet
-import com.rubengb.kalena.ui.components.draggedRow
 import com.rubengb.kalena.ui.components.rememberListReorder
 import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -281,9 +283,26 @@ private fun MovableRow(
     val pos = upcoming.indexOf(entry)
     val above = upcoming.getOrNull(pos - 1)
     val below = upcoming.getOrNull(pos + 1)
+    // Picked up: a rounded card lifted over the others (Rubén, 20-oct: the bare shadow of the
+    // whole-width row looked like a window cut off at its edges).
+    val lifted = reorder.dragging == key
+    val lift by androidx.compose.animation.core.animateFloatAsState(
+        if (lifted) 1f else 0f,
+        animationSpec = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.tween(160),
+        label = "lift",
+    )
     QueueRow(
         entry,
-        modifier = Modifier.draggedRow(reorder, key),
+        lift = lift,
+        modifier = Modifier
+            .zIndex(if (lifted || lift > 0f) 1f else 0f)
+            .graphicsLayer {
+                if (lifted) translationY = reorder.offset
+                val scale = 1f + 0.02f * lift
+                scaleX = scale
+                scaleY = scale
+            },
         onClick = onClick,
         onMore = onMore,
         onRemove = onRemove,
@@ -319,6 +338,8 @@ private fun QueueRow(
     onRemove: (() -> Unit)?,
     actions: List<CustomAccessibilityAction> = emptyList(),
     handle: @Composable () -> Unit = {},
+    /** 0–1 while it is picked up to be moved: a rounded glass card with a soft shadow. */
+    lift: Float = 0f,
 ) {
     var width by remember { mutableIntStateOf(0) }
     val dismiss = rememberSwipeToDismissBoxState(
@@ -344,12 +365,20 @@ private fun QueueRow(
         },
     ) {
         val alpha = if (past) 0.5f else 1f
+        val card = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(if (playing) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                .then(
+                    if (lift > 0f) Modifier
+                        .padding(horizontal = 8.dp * lift)
+                        .shadow(12.dp * lift, card, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+                        .clip(card)
+                        .background(Color.White.copy(alpha = 0.18f * lift))
+                    else Modifier,
+                )
                 .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
-                .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+                .padding(start = 20.dp, end = 4.dp, top = if (playing) 10.dp else 6.dp, bottom = if (playing) 10.dp else 6.dp)
                 .semantics(mergeDescendants = true) {
                     customActions = listOfNotNull(
                         onRemove?.let { r -> CustomAccessibilityAction("Quitar de la cola") { r(); true } },
@@ -357,10 +386,25 @@ private fun QueueRow(
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
-            Spacer(Modifier.width(12.dp))
+            if (playing) {
+                // The song playing (option B, Rubén 20-oct): no box; its cover a little bigger,
+                // lifted by a soft glow of its own colour, and its title a little bigger.
+                val glow = com.rubengb.kalena.ui.theme.rememberArtworkColors(entry.song.artwork).vibrant
+                Artwork(
+                    entry.song.artwork,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(58.dp)
+                        .shadow(14.dp, KalenaShapes.art, clip = false, ambientColor = glow, spotColor = glow),
+                    size = ArtSize.SMALL,
+                    shape = KalenaShapes.art,
+                )
+            } else {
+                Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
+            }
+            Spacer(Modifier.width(if (playing) 14.dp else 12.dp))
             Column(Modifier.weight(1f)) {
-                Text(entry.song.title, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.song.title, style = if (playing) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(entry.song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f * alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (playing) PlayingIndicator(isPlaying, color = Color.White, modifier = Modifier.padding(horizontal = 16.dp))
