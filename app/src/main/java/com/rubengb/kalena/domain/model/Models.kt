@@ -9,13 +9,29 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class ArtworkRef(val itemId: String, val tag: String?, val type: String = "Primary", val stillTag: String? = null) {
-    /** The picture to show standing still: the album's «Miniatura» if it has one, else this one. */
-    fun still(): ArtworkRef = if (stillTag != null && type == "Primary") ArtworkRef(itemId, stillTag, THUMB) else this
+    /**
+     * The picture to show standing still: the album's «Miniatura» when its cover is an animated
+     * one (it stands for it), else the cover itself. Jorge's note of 20-oct, point 1: many albums
+     * have a «Miniatura» Jellyfin downloaded on its own; a new cover put in Jellyfin never showed,
+     * since the old «Miniatura» was shown in its place everywhere (lists, widget, watch…).
+     */
+    fun still(): ArtworkRef =
+        if (stillTag != null && type == "Primary" && AnimatedPrimaries.isAnimated(this)) ArtworkRef(itemId, stillTag, THUMB) else this
 
     companion object {
         /** Jellyfin's «Miniatura» picture type. */
         const val THUMB = "Thumb"
     }
+}
+
+/**
+ * Which covers are animated, as far as Kalena already knows (filled by
+ * [com.rubengb.kalena.data.artwork.AnimatedCovers] when it starts): only theirs stand still as
+ * their «Miniatura».
+ */
+object AnimatedPrimaries {
+    @Volatile
+    var isAnimated: (ArtworkRef) -> Boolean = { false }
 }
 
 @Serializable

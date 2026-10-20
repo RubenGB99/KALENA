@@ -38,6 +38,8 @@ data class ArtworkColors(
     val tone: Color = dominant,
     /** «Galaxia»: the three glows of the background, from the picture (see [glowColours]). */
     val glows: List<Color> = GalaxyNeutral,
+    /** Galaxy's progress bar (Jorge's note of 20-oct, G2): its colour first, then three tones for the waves (see [barTones]). */
+    val bars: List<Color> = barTones(emptyList(), vibrant.toArgbInt()).map { Color(it) },
 ) {
     companion object {
         val Default = ArtworkColors(Color(0xFF2A1B3D), Color(0xFFFF4F7B), Color(0xFF0B0B10))
@@ -94,7 +96,11 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
     val glow0 by animateColorAsState(target.glows[0], tween(GLOW_FADE_MS), label = "glow0")
     val glow1 by animateColorAsState(target.glows[1], tween(GLOW_FADE_MS), label = "glow1")
     val glow2 by animateColorAsState(target.glows[2], tween(GLOW_FADE_MS), label = "glow2")
-    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2))
+    val bar0 by animateColorAsState(target.bars[0], tween(GLOW_FADE_MS), label = "bar0")
+    val bar1 by animateColorAsState(target.bars[1], tween(GLOW_FADE_MS), label = "bar1")
+    val bar2 by animateColorAsState(target.bars[2], tween(GLOW_FADE_MS), label = "bar2")
+    val bar3 by animateColorAsState(target.bars[3], tween(GLOW_FADE_MS), label = "bar3")
+    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2), listOf(bar0, bar1, bar2, bar3))
 }
 
 /**
@@ -129,7 +135,8 @@ private fun extract(bitmap: Bitmap): ArtworkColors {
     val swatches = palette.swatches.map { it.rgb to it.population }
     val tone = pickTone(swatches)?.let { Color(it) } ?: dominant
     val glows = glowColours(swatches).map { Color(it) }
-    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone, glows = glows)
+    val bars = barTones(swatches, vibrant.toArgbInt()).map { Color(it) }
+    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone, glows = glows, bars = bars)
 }
 
 /**
@@ -152,6 +159,40 @@ internal fun glowColours(swatches: List<Pair<Int, Int>>): List<Int> {
     while (picked.size < 3) picked += withValue(picked[0], if (picked.size == 1) 1.15f else 0.8f)
     return picked.map(::toneDown)
 }
+
+/**
+ * Galaxy's progress bar (Jorge's note of 20-oct, G2, as One UI's lock screen): four vivid,
+ * saturated colours from the picture ([swatches]: ARGB and pixel count). The first, the bar's,
+ * is its [vibrant] colour or, if that one is washed out, the picture's most colourful one; the
+ * other three, the waves', are other colours of the picture that look different enough or, if it
+ * has few, neighbouring tones of the first. A picture with no colour at all gives soft whites.
+ */
+internal fun barTones(swatches: List<Pair<Int, Int>>, vibrant: Int): List<Int> {
+    fun chroma(rgb: Int) = hsvOf(rgb).let { it[1] * it[2] }
+    val colourful = swatches.filter { chroma(it.first) > BAR_MIN_CHROMA }
+    val base = if (chroma(vibrant) > BAR_MIN_CHROMA) vibrant else colourful.maxByOrNull { chroma(it.first) }?.first
+        ?: return listOf(0xFFF2F2F2, 0xFFFFFFFF, 0xFFD8D8D8, 0xFFE6E6E6).map { it.toInt() }
+    val picked = mutableListOf(vivid(base))
+    for ((rgb, _) in colourful.sortedByDescending { it.second * (0.1f + chroma(it.first)) }) {
+        val h = hsvOf(rgb)[0]
+        if (picked.none { hueGap(hsvOf(it)[0], h) < BAR_MIN_HUE_GAP }) picked += vivid(rgb)
+        if (picked.size == 4) break
+    }
+    // Few colours: tones next to the bar's, either side and a lighter one.
+    val (h, sat, v) = hsvOf(picked[0]).let { Triple(it[0], it[1], it[2]) }
+    val near = listOf(rgbOf((h + 24f) % 360f, sat, v), rgbOf((h + 336f) % 360f, sat, v), rgbOf(h, sat * 0.6f, 1f))
+    var i = 0
+    while (picked.size < 4) picked += near[i++]
+    return picked
+}
+
+/** Saturated and bright, never a washed-out grey (for colours that do have some colour). */
+private fun vivid(rgb: Int): Int = hsvOf(rgb).let { rgbOf(it[0], it[1].coerceAtLeast(BAR_MIN_SATURATION), it[2].coerceAtLeast(BAR_MIN_VALUE)) }
+
+private const val BAR_MIN_CHROMA = 0.1f
+private const val BAR_MIN_HUE_GAP = 22f
+private const val BAR_MIN_SATURATION = 0.62f
+private const val BAR_MIN_VALUE = 0.88f
 
 private fun hueGap(a: Float, b: Float): Float = kotlin.math.abs(a - b).let { minOf(it, 360f - it) }
 

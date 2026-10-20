@@ -213,7 +213,7 @@ class LibraryRepository(
                 key = "mood_${mood.name}",
                 title = mood.title,
                 subtitle = "",
-                source = MixSource.Genres(matched.map { it.id }.take(40)),
+                source = MixSource.Genres(matched.map { it.id }.take(40), mood),
                 mood = mood,
             )
         }
@@ -273,7 +273,17 @@ class LibraryRepository(
     suspend fun mixSongs(source: MixSource): List<Song> = when (source) {
         MixSource.Daily -> api.items(songQuery().sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
         MixSource.Favorites -> favoriteSongs(shuffle = true)
-        is MixSource.Genres -> api.items(songQuery().genreIds(*source.ids.toTypedArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
+        is MixSource.Genres -> {
+            // More than needed, with their genres: the ones that also have an opposite mood's
+            // genre stay out (2.35.0, Rubén: a pop song in «Relax»).
+            val mood = source.mood
+            val picked = api.items(
+                songQuery().genreIds(*source.ids.toTypedArray()).fields(*ItemQuery.SONG_FIELDS, ItemQuery.F_GENRES)
+                    .sort(ItemQuery.RANDOM).limit(if (mood == null) MIX_SIZE else MIX_SIZE * 3).build(),
+            ).items
+            (if (mood == null) picked else picked.filter { mood.fits(it.genres.orEmpty()) })
+                .take(MIX_SIZE).map { it.toSong() }
+        }
         is MixSource.Decade -> api.items(
             songQuery().years(*(source.startYear until source.startYear + 10).toList().toIntArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()
         ).items.map { it.toSong() }
@@ -324,9 +334,26 @@ class LibraryRepository(
         filter.year?.let { years(it) }
     }
 
+    /**
+     * The playlists from Jellyfin, kept on the phone; when Jellyfin cannot be reached, the ones
+     * kept (Jorge's note of 20-oct, point 4), and only without them the error.
+     */
     suspend fun playlists(): List<Playlist> {
         val covers = settings.current.localPlaylistCovers
-        return playlistDtos(limit = 500).map { it.toPlaylist(covers) }
+        val dtos = try {
+            playlistDtos(limit = 500).also { cache.put(PLAYLISTS_KEY, itemListSerializer, it) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            cache.get(PLAYLISTS_KEY, itemListSerializer) ?: throw e
+        }
+        return dtos.map { it.toPlaylist(covers) }
+    }
+
+    /** The playlists kept on the phone, to show at once while Jellyfin answers (null: none yet). */
+    suspend fun keptPlaylists(): List<Playlist>? {
+        val covers = settings.current.localPlaylistCovers
+        return cache.get(PLAYLISTS_KEY, itemListSerializer)?.map { it.toPlaylist(covers) }
     }
 
     private suspend fun playlistDtos(limit: Int): List<BaseItemDto> = api.items(
@@ -732,6 +759,7 @@ class LibraryRepository(
         const val MAX_QUEUE = 500
         const val MIX_SIZE = 100
         private const val HOME_KEY = "home"
+        private const val PLAYLISTS_KEY = "playlists"
         private const val MORE_MARKER = "__more__"
 
         fun summarizeQuality(files: List<FileAudioInfo?>): AlbumQuality? {

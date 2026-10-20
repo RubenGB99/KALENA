@@ -78,6 +78,11 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    // The cover (2.35.0): a picture picked for this song, or back to its album's.
+    var pickedCover by remember { mutableStateOf<android.net.Uri?>(null) }
+    val ownCover = song.id in com.rubengb.kalena.data.edit.CustomSongCovers.ids
+    var backToAlbumCover by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     LaunchedEffect(song.id) {
         if (!editor.permissions().info) {
@@ -91,7 +96,9 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
         savedOriginalInfo = runCatching { editor.originalInfo(song.id) }.getOrNull()
     }
 
-    val changed = info != null && info != originalInfo
+    val infoChanged = info != null && info != originalInfo
+    val coverChanged = pickedCover != null || backToAlbumCover
+    val changed = infoChanged || coverChanged
     val close = { if (changed && !saving) leaving = true else onDismiss() }
 
     // Edge to edge, with the bars' room kept by the content: as a plain dialog, some phones put
@@ -137,6 +144,29 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                         Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                             InfoTab(
                                 info!!,
+                                cover = {
+                                    CoverPicker(
+                                        current = song.artwork,
+                                        picked = pickedCover,
+                                        onPick = { pickedCover = it; backToAlbumCover = false },
+                                    ) {
+                                        Text(
+                                            when {
+                                                pickedCover != null -> "Solo para esta canción"
+                                                ownCover && !backToAlbumCover -> "Propia de esta canción"
+                                                else -> "La del álbum"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Sonora.colors.textSecondary,
+                                            modifier = Modifier.padding(start = 12.dp),
+                                        )
+                                        if ((ownCover && !backToAlbumCover) || pickedCover != null) {
+                                            TextButton(onClick = { pickedCover = null; backToAlbumCover = ownCover }) {
+                                                Text("Usar la del álbum", color = Sonora.colors.accent)
+                                            }
+                                        }
+                                    }
+                                },
                                 onChange = { info = it },
                                 canRestore = savedOriginalInfo != null,
                                 onRestore = {
@@ -161,15 +191,36 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
 
             if (confirming) {
                 ConfirmChanges(
-                    infoChanges = describeChanges(originalInfo!!, info!!),
+                    infoChanges = describeChanges(originalInfo!!, info!!) + listOfNotNull(
+                        "Portada: una nueva, solo para esta canción".takeIf { pickedCover != null },
+                        "Portada: la del álbum".takeIf { backToAlbumCover },
+                    ),
                     onDismiss = { confirming = false },
                     onConfirm = {
                         confirming = false
                         saving = true
                         scope.launch {
-                            when (val r = editor.saveInfo(song.id, originalInfo!!, info!!)) {
+                            val picked = pickedCover
+                            val r = when {
+                                infoChanged -> editor.saveInfo(song.id, originalInfo!!, info!!)
+                                else -> Outcome.Success(Unit)
+                            }.let { first ->
+                                if (first !is Outcome.Success) first
+                                else if (picked != null) {
+                                    val jpeg = runCatching {
+                                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            com.rubengb.kalena.data.repository.PlaylistRepository.encodeJpeg(context, picked, 1200)
+                                        }
+                                    }.getOrNull()
+                                    if (jpeg == null) Outcome.Failure(com.rubengb.kalena.core.AppError.Unknown)
+                                    else editor.setCover(song.id, jpeg, song = true)
+                                } else if (backToAlbumCover) editor.useAlbumCover(song.id)
+                                else first
+                            }
+                            when (r) {
                                 is Outcome.Success -> {
                                     originalInfo = info
+                                    if (coverChanged) container.saveCustomCovers()
                                     container.library.invalidate()
                                     messenger.show("Cambios guardados en Jellyfin")
                                     onDismiss()
@@ -204,8 +255,9 @@ internal fun Message(text: String) {
 // ---------------------------------------------------------------------------------- Details
 
 @Composable
-private fun InfoTab(info: SongInfo, onChange: (SongInfo) -> Unit, canRestore: Boolean, onRestore: () -> Unit) {
+private fun InfoTab(info: SongInfo, cover: @Composable () -> Unit, onChange: (SongInfo) -> Unit, canRestore: Boolean, onRestore: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
+        cover()
         Field("Título", info.title, "edit_title") { onChange(info.copy(title = it)) }
         Field("Artistas", info.artists.joinToString("; "), "edit_artists", hint = "Si son varios, sepáralos con «;»") {
             onChange(info.copy(artists = it.split(';').map(String::trim)))
@@ -233,7 +285,7 @@ private fun InfoTab(info: SongInfo, onChange: (SongInfo) -> Unit, canRestore: Bo
 }
 
 @Composable
-private fun Field(label: String, value: String, tag: String, hint: String? = null, onChange: (String) -> Unit) {
+internal fun Field(label: String, value: String, tag: String, hint: String? = null, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -246,7 +298,7 @@ private fun Field(label: String, value: String, tag: String, hint: String? = nul
 }
 
 @Composable
-private fun NumberField(label: String, value: Int?, modifier: Modifier, onChange: (Int?) -> Unit) {
+internal fun NumberField(label: String, value: Int?, modifier: Modifier, onChange: (Int?) -> Unit) {
     OutlinedTextField(
         value = value?.toString().orEmpty(),
         onValueChange = { t -> val digits = t.filter(Char::isDigit).take(4); onChange(digits.toIntOrNull()) },
@@ -268,7 +320,7 @@ internal fun fieldColors() = androidx.compose.material3.OutlinedTextFieldDefault
 )
 
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
 }
 
@@ -287,7 +339,7 @@ private fun describeChanges(before: SongInfo, after: SongInfo): List<String> = b
 }
 
 @Composable
-private fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Guardar en Jellyfin?") },

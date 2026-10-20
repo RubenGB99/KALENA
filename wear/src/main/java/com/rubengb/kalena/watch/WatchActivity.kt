@@ -180,7 +180,13 @@ class WatchActivity : ComponentActivity() {
                         )
                     }
                     composable(VOLUME) {
-                        VolumeScreen(ui, onSet = { vm.control(com.rubengb.kalena.wearlink.WearAction.VOLUME_SET, volumeStep = it) }, onClose = { if (nav.currentDestination?.route == VOLUME) nav.popBackStack() })
+                        VolumeScreen(
+                            ui,
+                            onSet = { vm.control(com.rubengb.kalena.wearlink.WearAction.VOLUME_SET, volumeStep = it) },
+                            onClose = { if (nav.currentDestination?.route == VOLUME) nav.popBackStack() },
+                            // The watch's speaker as an output, in Inmersivo (1.7.0).
+                            onOutput = if (ui.galaxy && !vm.onWatch) null else vm::switchOutput,
+                        )
                     }
                     composable(QUEUE) {
                         DisposableEffect(Unit) { onDispose { vm.closeQueue() } }

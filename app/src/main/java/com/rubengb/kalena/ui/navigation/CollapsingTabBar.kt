@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -18,8 +20,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -41,8 +41,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.rubengb.kalena.ui.player.MiniPlayer
 import com.rubengb.kalena.ui.theme.KalenaMotion
@@ -160,8 +160,8 @@ internal fun CollapsingTabBar(
                 }
             },
             { HidingBar(hide, collapsed, destination, navigator) },
-            { HomePill(reveal, collapsed, destination, navigator) },
-            { SearchPill(reveal, collapsed, destination, navigator) },
+            { SectionPill(reveal, collapsed, destination, navigator, collapse) },
+            { PlayPausePill(reveal, collapsed) },
         ),
         modifier = Modifier.fillMaxWidth(),
     ) { (miniMeasurables, barMeasurables, homeMeasurables, searchMeasurables), constraints ->
@@ -218,21 +218,80 @@ private fun HidingBar(hide: () -> Float, collapsed: Boolean, destination: NavDes
     }
 }
 
-/** Round Inicio button on the left of the collapsed bar. */
+/**
+ * Left of the collapsed bar: the section you are in (Inicio, Playlists, Biblioteca…), with its
+ * icon (Jorge's note of 20-oct, point 5). A touch goes back to its start, up to its top, and
+ * unfolds the bar.
+ */
 @Composable
-private fun HomePill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator) {
-    val selected = destination?.hierarchy?.any { it.hasRoute(HomeRoute::class) } == true
-    RoundPill(reveal, collapsed, selected, "Inicio", onClick = { navigator.openTab(HomeRoute) }) { tint ->
-        Icon(if (selected) NavIcons.HomeFilled else NavIcons.Home, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+private fun SectionPill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator, collapse: TabBarCollapse) {
+    val topLevels = rememberTopLevels()
+    val tabRoute = navigator.currentTabRoute()
+    val section = topLevels.firstOrNull { item -> item.openPage == null && destination?.hierarchy?.any { item.matches(it) } == true }
+        ?: topLevels.firstOrNull { item -> item.openPage == null && tabRoute != null && item.route::class == tabRoute::class }
+        ?: topLevels.firstOrNull { it.openPage == null }
+        ?: return
+    RoundPill(reveal, collapsed, selected = true, section.label, onClick = {
+        navigator.openTab(section.route)
+        ScrollToTop.request()
+        collapse.expand()
+    }) { tint ->
+        Icon(section.selectedIcon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
     }
 }
 
-/** Round Buscar button on the right of the collapsed bar. */
+/**
+ * Right of the collapsed bar: play / pause, round and white as the mini-player's was (it has
+ * none folded, so there is only one); grey and still with nothing loaded (point 5).
+ */
 @Composable
-private fun SearchPill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator) {
-    val selected = destination?.hierarchy?.any { it.hasRoute(SearchRoute::class) } == true
-    RoundPill(reveal, collapsed, selected, "Buscar", onClick = { navigator.openTab(SearchRoute) }) { tint ->
-        Icon(Icons.Rounded.Search, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+private fun PlayPausePill(reveal: () -> Float, collapsed: Boolean) {
+    val container = LocalAppContainer.current
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val enabled = state.current != null
+    val colors = Sonora.colors
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = (reveal() / 0.35f).coerceIn(0f, 1f) }
+            .clip(CircleShape)
+            .background(if (enabled) colors.textPrimary else colors.textSecondary.copy(alpha = 0.35f))
+            .then(
+                if (collapsed) {
+                    Modifier.clickable(
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClickLabel = if (state.isPlaying) "Pausar" else "Reproducir",
+                        onClick = container.player::togglePlayPause,
+                    )
+                } else Modifier.clearAndSetSemantics {}
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        com.rubengb.kalena.ui.components.PlayPauseIcon(
+            isPlaying = state.isPlaying,
+            tint = colors.background.copy(alpha = if (enabled) 1f else 0.6f),
+            modifier = Modifier.size(30.dp).semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
+        )
+    }
+}
+
+/** Screens with a list go up to its top when asked (the section's button of the collapsed bar). */
+object ScrollToTop {
+    private val _requests = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val requests: kotlinx.coroutines.flow.SharedFlow<Unit> = _requests
+
+    fun request() {
+        _requests.tryEmit(Unit)
+    }
+}
+
+/** Takes [scrollToTop] up to the top on every [ScrollToTop.request] while this screen shows. */
+@Composable
+fun ScrollToTopOnRequest(scrollToTop: suspend () -> Unit) {
+    val latest by androidx.compose.runtime.rememberUpdatedState(scrollToTop)
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        ScrollToTop.requests.collect { runCatching { latest() } }
     }
 }
 

@@ -80,10 +80,11 @@ fun SkipIcon(
     tint: Color,
     modifier: Modifier = Modifier,
     /**
-     * Galaxy (Jorge's note of 16-oct, G7, as One UI's widget): the arrow goes through the bar and
-     * out on the other side while the new one grows in, in [durationMs].
+     * Galaxy (Jorge's notes of 16-oct, G7, and 20-oct, G1, as One UI's widget): the bar swallows
+     * the arrow (cut off where it meets it, never seen beyond) while a new small one grows in
+     * from the other side, in [durationMs].
      */
-    through: Boolean = false,
+    swallow: Boolean = false,
     durationMs: Int = 340,
 ) {
     val progress = remember { Animatable(1f) }
@@ -108,14 +109,16 @@ fun SkipIcon(
             val a = progress.value
             // Bar (fixed).
             drawRoundRect(solid, topLeft = Offset(16f * u, 6f * u), size = Size(2f * u, 12f * u), cornerRadius = CornerRadius(u, u))
-            if (through) {
+            if (swallow) {
                 if (a >= 1f) {
                     drawArrow(solid, u, 0f, 1f, 1f)
                 } else {
-                    // Leaving: straight through the bar and out on the other side.
-                    drawArrow(solid, u, dx = 13f * a, scale = 1f, alpha = (1f - a * 1.2f).coerceIn(0f, 1f))
-                    // Arriving: small from the left, growing into place.
-                    drawArrow(solid, u, dx = -6f * (1f - a), scale = 0.35f + 0.65f * a, alpha = a)
+                    // Leaving: whole and solid into the bar, cut off at its edge; gone by 70 %.
+                    val out = (a / 0.7f).coerceAtMost(1f)
+                    clipRect(right = 16f * u) { drawArrow(solid, u, dx = 10f * out, scale = 1f, alpha = 1f) }
+                    // Arriving: small and solid from the left, growing into place.
+                    val inn = ((a - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                    drawArrow(solid, u, dx = -6f * (1f - inn), scale = 0.3f + 0.7f * inn, alpha = (inn * 3f).coerceAtMost(1f))
                 }
                 return@withTransform
             }

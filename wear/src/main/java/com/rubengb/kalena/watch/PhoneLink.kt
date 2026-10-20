@@ -100,6 +100,9 @@ class PhoneLink(context: Context) {
 
     suspend fun state(): WearResponse = ask(WearPaths.STATE)
 
+    /** The music to the watch's speaker (1.7.0): the phone pauses and says what to play here. */
+    suspend fun handoff(): WearResponse = ask(WearPaths.HANDOFF)
+
     /** The cover of what is playing (JPEG), or nothing. */
     /** The cover [key] (from the state), never «whatever plays now» (point 13). */
     suspend fun art(key: String): ByteArray = request(WearPaths.ART, key.encodeToByteArray())

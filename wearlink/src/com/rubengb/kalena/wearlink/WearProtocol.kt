@@ -7,7 +7,10 @@ import kotlinx.serialization.json.Json
  * What the watch and the phone say to each other (Kalena for Galaxy Watch, phase 1, 2.18.0).
  * One file for both apps, so they always speak the same language. The watch asks; the phone
  * answers with a [WearResponse] (JSON), or the cover's bytes for [WearPaths.ART]. Only names and
- * Jellyfin ids travel; nothing secret (no addresses, no tokens).
+ * Jellyfin ids travel; nothing secret (no addresses, no tokens), except in [WearPaths.HANDOFF]
+ * (watch 1.7.0): the music passes to the watch's speaker, so the watch gets the server's address
+ * and the session's header to ask Jellyfin itself. Wear OS's channel between the two is encrypted;
+ * the watch keeps them only in memory while it plays and never writes them anywhere.
  */
 object WearPaths {
     const val PREFIX = "/kalena"
@@ -51,6 +54,12 @@ object WearPaths {
      */
     const val STATE_NOW = "/kalena/statenow"
 
+    /**
+     * The music passes to the watch's own speaker (watch 1.7.0): the phone pauses and answers with
+     * a [WearHandoff] (what plays and what comes next, where it was, and how to ask Jellyfin).
+     */
+    const val HANDOFF = "/kalena/handoff"
+
     /** Declared by the phone app (res/values/wear.xml): where the watch finds Kalena. */
     const val PHONE_CAPABILITY = "kalena_phone"
 
@@ -88,6 +97,11 @@ object WearAction {
     const val SKIP_TO = "skipTo"
     /** The phone's music volume to [WearControl.volumeStep] at once (the volume's arc, watch 1.6.0). */
     const val VOLUME_SET = "volumeSet"
+    /**
+     * Back to the phone from the watch's speaker (watch 1.7.0): the song at
+     * [WearControl.queueIndex] of the phone's queue, from [WearControl.positionMs], playing.
+     */
+    const val PLAY_AT = "playAt"
 }
 
 /** How the watch looks, the same as the phone's player ([WearState.style], watch 1.6.0). */
@@ -216,6 +230,35 @@ data class WearState(
     val style: String? = null,
 )
 
+/** A song of a [WearHandoff]: [queueIndex] is its place in the phone's queue (to come back). */
+@Serializable
+data class WearHandoffSong(
+    val id: String,
+    val title: String,
+    val artist: String? = null,
+    val artKey: String? = null,
+    val durationMs: Long = 0,
+    val queueIndex: Int = 0,
+)
+
+/**
+ * What the watch needs to go on with the music on its own speaker (watch 1.7.0): the song playing
+ * and the next ones ([songs], the first one playing, from [positionMs]), the server's [server]
+ * address and the [authorization] header of the phone's session, and the [deviceId] it uses. Kept
+ * by the watch only in memory.
+ */
+@Serializable
+data class WearHandoff(
+    val server: String,
+    val authorization: String,
+    val deviceId: String,
+    val songs: List<WearHandoffSong>,
+    val positionMs: Long = 0,
+    val contextTitle: String? = null,
+    val shuffle: Boolean = false,
+    val repeat: Int = 0,
+)
+
 /** Whether music plays on the phone now, and what (for the watch face's icon). */
 @Serializable
 data class WearNowPlaying(val playing: Boolean, val title: String? = null, val artist: String? = null)
@@ -228,6 +271,8 @@ data class WearResponse(
     val results: WearSearchResults? = null,
     val state: WearState? = null,
     val page: WearSongPage? = null,
+    /** [WearPaths.HANDOFF]'s answer (watch 1.7.0). */
+    val handoff: WearHandoff? = null,
 )
 
 /** The JSON both sides use. */

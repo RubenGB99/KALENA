@@ -462,16 +462,16 @@ class EndToEndTest {
         }
         ui("settings") {
             compose.onAllNodesWithText("Ajustes")[0].performClick()
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("Personalización", ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Aspecto", ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
             screenshot("12_settings")
             compose.onAllNodesWithText("Letras")[0].performClick()
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("Guardar letras en el dispositivo").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Buscar letras mejores en internet").fetchSemanticsNodes().isNotEmpty() }
             screenshot("13_settings_lyrics")
         }
         ui("about") {
             compose.onAllNodesWithContentDescription("Atrás")[0].performClick()
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("Acerca de").fetchSemanticsNodes().isNotEmpty() }
-            compose.onAllNodesWithText("Acerca de")[0].performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Acerca de Kalena").fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodesWithText("Acerca de Kalena")[0].performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Licencias").fetchSemanticsNodes().isNotEmpty() }
             screenshot("13b_settings_about")
             compose.onAllNodesWithText("Licencias")[0].performClick()

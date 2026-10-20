@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -53,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -319,6 +322,33 @@ private fun GalaxyControls(
 ) {
     val on = c > 0.6f
     val tone = state.artColor?.let { Color(it) } ?: WatchColors.Accent
+    // G3 (20-oct): the movements start on touch, before the phone answers.
+    val context = LocalContext.current
+    val still = remember { reduceMotion(context) }
+    val prevPress = remember { MutableInteractionSource() }
+    val nextPress = remember { MutableInteractionSource() }
+    val playPress = remember { MutableInteractionSource() }
+    var prevTaps by remember { mutableIntStateOf(0) }
+    var nextTaps by remember { mutableIntStateOf(0) }
+    val optimistic = remember { OptimisticPlaying() }
+    val playingNow by androidx.compose.runtime.rememberUpdatedState(state.isPlaying)
+    LaunchedEffect(prevPress) { prevPress.interactions.collect { if (it is PressInteraction.Press) prevTaps++ } }
+    LaunchedEffect(nextPress) { nextPress.interactions.collect { if (it is PressInteraction.Press) nextTaps++ } }
+    LaunchedEffect(playPress) {
+        playPress.interactions.collect {
+            when (it) {
+                is PressInteraction.Press -> optimistic.touch(playingNow)
+                is PressInteraction.Cancel -> optimistic.settle()
+            }
+        }
+    }
+    LaunchedEffect(state.isPlaying) { optimistic.settle() }
+    LaunchedEffect(optimistic.touched) {
+        if (optimistic.touched == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(OptimisticPlaying.TIMEOUT_MS)
+        optimistic.settle()
+    }
+    val playing = optimistic.shown(state.isPlaying)
     Box(
         Modifier.fillMaxSize().graphicsLayer {
             alpha = c
@@ -330,7 +360,10 @@ private fun GalaxyControls(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            GalaxyButton(Icons.Rounded.SkipPrevious, "Anterior", 46.dp, Color.White.copy(alpha = 0.14f), enabled = on && !resume) { onControl(WearAction.PREVIOUS) }
+            GalaxyButton(
+                label = "Anterior", size = 46.dp, background = Color.White.copy(alpha = 0.14f), enabled = on && !resume, press = prevPress,
+                content = { m -> SkipIcon(next = false, trigger = prevTaps, tint = Color.White, still = still, modifier = m) },
+            ) { onControl(WearAction.PREVIOUS) }
             SeekRing(
                 state = state,
                 stateAt = ui.stateAt,
@@ -343,9 +376,9 @@ private fun GalaxyControls(
             ) { dragging ->
                 if (dragging == null) {
                     GalaxyButton(
-                        if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
-                        60.dp, Color.White.copy(alpha = 0.16f), enabled = on,
+                        label = if (playing) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
+                        size = 60.dp, background = Color.White.copy(alpha = 0.16f), enabled = on, press = playPress,
+                        content = { m -> PlayPauseIcon(isPlaying = playing, tint = Color.White, still = still, modifier = m) },
                     ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
                 } else {
                     Column(
@@ -358,7 +391,10 @@ private fun GalaxyControls(
                     }
                 }
             }
-            GalaxyButton(Icons.Rounded.SkipNext, "Siguiente", 46.dp, Color.White.copy(alpha = 0.14f), enabled = on && !resume) { onControl(WearAction.NEXT) }
+            GalaxyButton(
+                label = "Siguiente", size = 46.dp, background = Color.White.copy(alpha = 0.14f), enabled = on && !resume, press = nextPress,
+                content = { m -> SkipIcon(next = true, trigger = nextTaps, tint = Color.White, still = still, modifier = m) },
+            ) { onControl(WearAction.NEXT) }
         }
         Row(
             Modifier.align(Alignment.TopCenter).padding(top = u * 170f),
@@ -386,8 +422,10 @@ private val GALAXY_TOUCH = 90.dp
 private fun Color.lighten(): Color = androidx.compose.ui.graphics.lerp(this, Color.White, 0.35f)
 
 /**
- * A round button of the Galaxy watch: it gets a little smaller while pressed (the only movement,
- * and only on touch; none with «Reducir movimiento»).
+ * A round button of the Galaxy watch: while pressed it gets a little smaller and its circle lights
+ * up, fading back in about 200 ms (Jorge's note of 20-oct, G3); only on touch, none with «Reducir
+ * movimiento». [press] lets the caller start its own animation on touch; [content] draws the
+ * symbol instead of [icon] / [painter].
  */
 @Composable
 private fun GalaxyButton(
@@ -398,13 +436,24 @@ private fun GalaxyButton(
     enabled: Boolean = true,
     painter: Int? = null,
     tint: Color = Color.White,
+    press: MutableInteractionSource = remember { MutableInteractionSource() },
+    content: (@Composable (Modifier) -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val still = remember { reduceMotion(context) }
-    val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && !still) 0.88f else 1f, tween(if (still) 0 else 140), label = "press")
+    val flash = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(press, still) {
+        if (still) return@LaunchedEffect
+        press.interactions.collect { i ->
+            when (i) {
+                is PressInteraction.Press -> flash.snapTo(1f)
+                is PressInteraction.Release, is PressInteraction.Cancel -> launch { flash.animateTo(0f, tween(200)) }
+            }
+        }
+    }
     Box(
         Modifier.size(size)
             .graphicsLayer {
@@ -412,11 +461,13 @@ private fun GalaxyButton(
                 scaleY = scale
             }
             .clip(CircleShape).background(background)
+            .drawBehind { if (flash.value > 0f) drawCircle(Color.White.copy(alpha = 0.22f * flash.value)) }
             .clickable(interactionSource = press, indication = null, enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         val modifier = Modifier.size(if (background == Color.Transparent) size * 0.6f else size * 0.5f)
-        if (painter != null) Icon(painterResource(painter), contentDescription = label, tint = tint, modifier = modifier)
+        if (content != null) content(modifier.semantics { contentDescription = label })
+        else if (painter != null) Icon(painterResource(painter), contentDescription = label, tint = tint, modifier = modifier)
         else if (icon != null) Icon(icon, contentDescription = label, tint = tint, modifier = modifier)
     }
 }

@@ -23,15 +23,13 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -55,15 +53,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.core.Outcome
 import com.rubengb.kalena.core.outcome
-import com.rubengb.kalena.domain.model.ContextType
-import com.rubengb.kalena.domain.model.PlaybackContext
 import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.navigation.LocalNavigator
-import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
-import com.rubengb.kalena.ui.navigation.rememberIsFavorite
 import com.rubengb.kalena.ui.theme.Sonora
 import androidx.compose.material.icons.rounded.Check
 import kotlinx.coroutines.launch
@@ -83,17 +77,12 @@ fun SongActionsSheet(
     song: Song,
     onDismiss: () -> Unit,
     extraActions: List<ExtraSongAction> = emptyList(),
-    /**
-     * Opened from the player: no «Mezcla instantánea» nor the heart (the player has its own),
-     * Rubén's note of 19-oct, point 7.
-     */
-    fromPlayer: Boolean = false,
 ) {
+    // No «Mezcla instantánea (Jellyfin)» nor «Añadir a favoritos» anywhere (Rubén, 20-oct; first
+    // only the player's, his note of 19-oct, point 7).
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
-    val toggleFavorite = rememberFavoriteToggler()
-    val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
     var showPlaylistPicker by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
     var showLyricsEditor by remember { mutableStateOf(false) }
@@ -108,6 +97,8 @@ fun SongActionsSheet(
     val canEdit = profile?.isAdministrator == true && notInCar
     // «Editar letra» for users who may manage lyrics in Jellyfin.
     val canEditLyrics = profile?.canManageLyrics == true && notInCar
+    // «Cambiar carátula» (Jorge's note of 20-oct, point 2): administrators, as «Editar información».
+    val changeCover = com.rubengb.kalena.ui.edit.rememberChangeCover(song.id, song = true, onDone = onDismiss)
 
     if (showPlaylistPicker) {
         AddToPlaylistSheet(songIds = listOf(song.id), onDismiss = { showPlaylistPicker = false; onDismiss() })
@@ -156,16 +147,6 @@ fun SongActionsSheet(
                 container.player.addToQueue(listOf(song))
                 onDismiss()
             }
-            if (!fromPlayer) SheetAction(Icons.Rounded.Radio, "Mezcla instantánea (Jellyfin)") {
-                scope.launch {
-                    when (val r = outcome { container.library.instantMix(song.id) }) {
-                        is Outcome.Success -> if (r.value.isEmpty()) messenger.show("Jellyfin no ha generado ninguna mezcla para esta canción")
-                        else container.player.play(r.value, 0, PlaybackContext(ContextType.MIX, song.id, "Mezcla: ${song.title}"))
-                        is Outcome.Failure -> messenger.show(r.error.message)
-                    }
-                    onDismiss()
-                }
-            }
             SheetAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Añadir a una playlist") { showPlaylistPicker = true }
             val offlineSongs by container.offline.songs.collectAsStateWithLifecycle()
             val offlineState = offlineSongs[song.id]
@@ -189,13 +170,6 @@ fun SongActionsSheet(
                     onDismiss()
                 }
             }
-            if (Sonora.visual.favorites && !fromPlayer) SheetAction(
-                if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-            ) {
-                toggleFavorite(song.id, isFavorite)
-                onDismiss()
-            }
             song.albumId?.let { albumId ->
                 SheetAction(Icons.Rounded.Album, "Ir al álbum") {
                     onDismiss()
@@ -211,6 +185,7 @@ fun SongActionsSheet(
                 }
             }
             if (canEdit) {
+                SheetAction(Icons.Rounded.Image, "Cambiar carátula") { changeCover() }
                 SheetAction(Icons.Rounded.Edit, "Editar información") { showEditor = true }
             }
             // Another version of the lyrics, for everyone (Rubén, 13-oct); not in the car.

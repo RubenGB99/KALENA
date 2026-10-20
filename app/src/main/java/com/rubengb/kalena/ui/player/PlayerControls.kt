@@ -87,8 +87,8 @@ fun SeekBar(
     style: com.rubengb.kalena.data.settings.ProgressStyle = com.rubengb.kalena.data.settings.ProgressStyle.CLASSIC,
     /** Whether the song is playing (the "Onda" style only undulates while it plays). */
     playing: Boolean = false,
-    /** Galaxy: its bar with waves (G3), in this colour of the cover. */
-    galaxy: Color? = null,
+    /** Galaxy: its bar with waves (G3 of 16-oct, G2 of 20-oct), in these colours of the cover. */
+    galaxy: List<Color>? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -201,9 +201,14 @@ fun TransportControls(
     val playSource = remember { MutableInteractionSource() }
     val shuffleSource = remember { MutableInteractionSource() }
     // Galaxy (Jorge's note of 16-oct, G7, as One UI's music widget): each button's see-through
-    // circle lights up when pressed and goes back in about 200 ms; the arrows go through the bar.
+    // circle lights up when pressed and goes back in about 200 ms; the bar swallows the arrows.
     val galaxy = LocalGalaxyPlayer.current
     val calm = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    // Galaxy (20-oct, G1): the arrow starts moving as soon as it is touched, with the light.
+    if (galaxy) {
+        LaunchedEffect(prevSource) { prevSource.interactions.collect { if (it is androidx.compose.foundation.interaction.PressInteraction.Press) prevTaps++ } }
+        LaunchedEffect(nextSource) { nextSource.interactions.collect { if (it is androidx.compose.foundation.interaction.PressInteraction.Press) nextTaps++ } }
+    }
     val prevFlash = rememberPressFlash(prevSource)
     val nextFlash = rememberPressFlash(nextSource)
     val playFlash = rememberPressFlash(playSource)
@@ -233,7 +238,7 @@ fun TransportControls(
             )
         }
         androidx.compose.material3.IconButton(
-            onClick = { prevTaps++; onPrevious() },
+            onClick = { if (!galaxy) prevTaps++; onPrevious() },
             modifier = Modifier.size(skip).pressScale(prevSource).then(if (galaxy) Modifier.flashCircle { 0.1f + 0.16f * prevFlash() } else Modifier),
             interactionSource = prevSource,
         ) {
@@ -242,7 +247,7 @@ fun TransportControls(
                 trigger = prevTaps,
                 tint = Color.White,
                 modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" },
-                through = galaxy,
+                swallow = galaxy,
                 durationMs = if (galaxy) 300 else 340,
             )
         }
@@ -283,7 +288,7 @@ fun TransportControls(
             }
         }
         androidx.compose.material3.IconButton(
-            onClick = { nextTaps++; onNext() },
+            onClick = { if (!galaxy) nextTaps++; onNext() },
             modifier = Modifier.size(skip).pressScale(nextSource).then(if (galaxy) Modifier.flashCircle { 0.1f + 0.16f * nextFlash() } else Modifier),
             enabled = state.hasNext,
             interactionSource = nextSource,
@@ -293,7 +298,7 @@ fun TransportControls(
                 trigger = nextTaps,
                 tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f),
                 modifier = Modifier.size(skipIcon).semantics { contentDescription = "Siguiente" },
-                through = galaxy,
+                swallow = galaxy,
                 durationMs = if (galaxy) 300 else 340,
             )
         }

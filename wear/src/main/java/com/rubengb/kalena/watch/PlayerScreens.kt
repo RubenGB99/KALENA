@@ -1,6 +1,10 @@
 package com.rubengb.kalena.watch
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
@@ -121,7 +125,16 @@ fun MovingText(text: String, style: TextStyle, color: Color, modifier: Modifier 
  * has «Subir» and «Bajar».
  */
 @Composable
-fun VolumeScreen(ui: WatchUi, onSet: (Int) -> Unit, onClose: () -> Unit) {
+fun VolumeScreen(
+    ui: WatchUi,
+    onSet: (Int) -> Unit,
+    onClose: () -> Unit,
+    /**
+     * Inmersivo (1.7.0, Rubén, 20-oct): the music passes from the phone to the watch's speaker
+     * or back; null where there is no choice (Galaxy).
+     */
+    onOutput: (() -> Unit)? = null,
+) {
     val max = ui.state?.volumeMax?.takeIf { it > 0 } ?: 15
     var step by remember { mutableIntStateOf(ui.state?.volumeStep ?: ((ui.state?.volume ?: 0.5f) * max).toInt()) }
     var sent by remember { mutableIntStateOf(step) }
@@ -243,15 +256,51 @@ fun VolumeScreen(ui: WatchUi, onSet: (Int) -> Unit, onClose: () -> Unit) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
             Text("$percent %", style = kalenaStyle(22.sp), color = Color.White)
         }
-        Text(
-            "Volumen · " + (ui.state?.output ?: "Móvil"),
-            fontSize = 12.sp,
-            color = Color.White.copy(alpha = 0.7f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = u * 22f, start = u * 60f, end = u * 60f),
-        )
+        if (onOutput == null) {
+            Text(
+                "Volumen · " + (ui.state?.output ?: "Móvil"),
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.7f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = u * 22f, start = u * 60f, end = u * 60f),
+            )
+        } else {
+            // Where it sounds, and a touch to take it to the other one: «Reloj» / «Móvil».
+            val onWatch = ui.state?.output == WatchSpeaker.ON_WATCH
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = u * 16f)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .clickable(onClickLabel = if (onWatch) "Pasar la música al móvil" else "Pasar la música al reloj") {
+                        lastTouch = System.currentTimeMillis()
+                        onOutput()
+                    }
+                    .padding(horizontal = u * 12f, vertical = u * 6f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (onWatch) Icons.Rounded.Watch else Icons.Rounded.PhoneAndroid,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(u * 16f),
+                )
+                Spacer(Modifier.width(u * 5f))
+                Text(
+                    if (onWatch) "Reloj" else (ui.state?.output ?: "Móvil"),
+                    fontSize = 12.sp,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = u * 80f),
+                )
+                Spacer(Modifier.width(u * 5f))
+                Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(u * 14f))
+            }
+        }
     }
 }
 

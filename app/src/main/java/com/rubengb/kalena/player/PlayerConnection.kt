@@ -476,6 +476,11 @@ class PlayerConnection(
         c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_MOVE, Bundle.EMPTY), args)
     }
 
+    /** The song playing and the next one read again from Jellyfin, at once (a cover changed from Kalena). */
+    fun refreshNowPlaying() = if (isRemote) Unit else withController { c ->
+        c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_REFRESH, Bundle.EMPTY), Bundle.EMPTY)
+    }
+
     /** Removes everything that already played (the queue's «Historial»). */
     fun clearPlayed() = if (isRemote) Unit else withController { c ->
         val current = c.currentMediaItemIndex

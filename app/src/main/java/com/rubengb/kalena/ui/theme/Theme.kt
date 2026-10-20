@@ -82,10 +82,10 @@ val LightSonoraColors = SonoraColors(
 data class VisualPrefs(
     val glassIntensity: Float = 0.6f,
     val dynamicBackground: Boolean = true,
-    /** Animated covers move (Ajustes → Apariencia → Portadas animadas). */
+    /** Animated covers move (Ajustes → Estilo y tema → Portadas animadas). */
     val animatedCovers: Boolean = true,
     val reduceMotion: Boolean = false,
-    /** Favourites shown (Ajustes → Apariencia → Favoritos); off, every heart and section is hidden. */
+    /** Favourites shown (Ajustes → Reproducción → Favoritos); off, every heart and section is hidden. */
     val favorites: Boolean = true,
     /** Where playlists show their name (on the cover, under it or both). */
     val playlistNames: com.rubengb.kalena.data.settings.PlaylistNameStyle = com.rubengb.kalena.data.settings.PlaylistNameStyle.COVER_AND_BELOW,

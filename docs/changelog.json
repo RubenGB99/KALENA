@@ -1,6 +1,92 @@
 {
   "versions": [
     {
+      "version": "2.35.0",
+      "date": "2026-10-20",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Las portadas cambiadas en Jellyfin ya llegan a Kalena: antes, si un álbum tenía imagen «Miniatura», Kalena seguía enseñando esa en vez de la portada nueva. Ahora la «Miniatura» solo se usa como portada fija de los álbumes con portada animada; el widget también cambia la portada al momento"
+        },
+        {
+          "type": "novedad",
+          "text": "«Cambiar carátula» en el menú de canción y de álbum (administradores): eliges una foto de la galería, Kalena avisa de que la actual se perderá y la sube a Jellyfin; se ve al momento en todos los sitios, también en lo que suena, la notificación, el widget y el reloj"
+        },
+        {
+          "type": "mejora",
+          "text": "Animación de entrada: la K crece desde el icono de Android hasta un tamaño mayor en el centro y, mientras carga, late con unos anillos en vez de quedarse quieta; ya no se queda parada esperando en Playlists o Biblioteca"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al abrir Kalena ya no sale «No se ha podido cargar» en Playlists: espera un momento a que la conexión esté lista, enseña las playlists guardadas mientras tanto, lo reintenta solo y vuelve a cargar al recuperar la conexión"
+        },
+        {
+          "type": "cambio",
+          "text": "Barra compacta (al bajar por una lista): a la izquierda, la sección en la que estás (al tocarla vuelve a su inicio, sube arriba del todo y despliega la barra) y a la derecha play/pausa; la barra pequeña del reproductor ya no lleva su propio play mientras tanto"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: en anterior y siguiente la barra se traga la flecha (nunca se ve al otro lado) y por el otro lado entra una nueva pequeña que crece; dura unos 0,3 s y arranca al tocar, con el círculo iluminado"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: barra de progreso como la de la pantalla de bloqueo de One UI: cuatro ondas translúcidas de colores vivos de la carátula que se mezclan, bajas y suaves, y el botón macizo de su color con un aro blanco fino y un brillo"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj (Galaxy): play/pausa, anterior y siguiente con las mismas animaciones que en el móvil, solo al pulsar y sin esperar al móvil; el círculo se ilumina al tocarlo"
+        },
+        {
+          "type": "arreglo",
+          "text": "Estados de ánimo más acertados: una canción que también tiene un género contrario ya no entra (una canción pop, aunque también esté marcada como acústica, ya no sale en Relax) y los géneros tienen que coincidir con palabras enteras"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al volver de la letra a la portada, la línea de letra bajo la portada ya no da un pequeño tic: aparece cuando todo está en su sitio (antes se veía mientras la barra de arriba la empujaba hacia abajo), y la barra se recoge y vuelve al mismo ritmo que viaja la portada"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (1.7.0): la música puede sonar en el altavoz del reloj. En el volumen del reloj (estilo Inmersivo), toca «Móvil ⇄» para pasarla al reloj: el móvil se pausa y sigue en el reloj desde el mismo punto, con la misma cola. Vuelve a tocar «Reloj ⇄» para devolverla al móvil"
+        },
+        {
+          "type": "novedad",
+          "text": "Editar álbum (menú «…» del álbum, administradores): título, artista, año y portada, guardados en Jellyfin y llevados a todas sus canciones; siempre se puede recuperar lo original"
+        },
+        {
+          "type": "novedad",
+          "text": "Editar canción: también su portada, solo para esa canción (o volver a la del álbum)"
+        },
+        {
+          "type": "cambio",
+          "text": "Ajustes reordenados: Música (Sonido, Reproducción, Letras, Descargas y espacio), Aspecto (Estilo y tema, Reproductor, Inicio y barra) y Cuenta (Servidor y biblioteca, Acerca de Kalena). Cada ajuste tiene ahora una explicación corta y clara"
+        },
+        {
+          "type": "arreglo",
+          "text": "Ajustes: un solo «Borrar caché» (había dos) y fuera «Kalena Recap (pruebas)» de Acerca de"
+        },
+        {
+          "type": "arreglo",
+          "text": "Widget: el botón pasa a play al pausar aunque Kalena esté en segundo plano (desde la notificación, los auriculares o el reloj), y la canción cambia en él igual"
+        },
+        {
+          "type": "arreglo",
+          "text": "«Mezcla instantánea (Jellyfin)» y «Añadir a favoritos» ya no salen en ningún menú de canción (reproductor, barra pequeña del reproductor, álbumes, playlists, Biblioteca, búsqueda, cola…), en Móvil y Tablet. Favoritos sigue con el corazón del reproductor y de cada canción"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: en la cola, la canción que suena ya no va dentro de un recuadro; su portada, algo más grande, se ilumina con su propio color y el título va un poco más grande (Galaxy no cambia)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Cola: al mover una canción ya no se ve una ventana cortada de lado a lado; la canción se levanta con un pequeño rebote como una tarjeta de cristal redondeada, teñida y con un resplandor del color de su portada, un borde de luz, y las demás se atenúan mientras tanto"
+        },
+        {
+          "type": "mejora",
+          "text": "Widget como el de Spotify: la portada al mismo tamaño que la suya (se mide con el tamaño real del widget), el título y el artista justo debajo de la portada y el play solo abajo a la derecha"
+        }
+      ]
+    },
+    {
       "version": "2.34.0",
       "date": "2026-10-19",
       "changes": [

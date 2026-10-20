@@ -207,13 +207,22 @@ fun MiniPlayer(
                     }
                 }
             }
-            Spacer(Modifier.width(4.dp))
-            // Play / pause as a solid round control; "next" stays a plain icon.
+            // Play / pause as a solid round control; "next" stays a plain icon. In Móvil's folded bar
+            // both go: play has its own round button there (Jorge's note of 20-oct, point 5).
             val playSource = remember { MutableInteractionSource() }
             val nextSource = remember { MutableInteractionSource() }
             var nextTaps by remember { mutableIntStateOf(0) }
-            Box(
+            val playFolded by remember(compact) { androidx.compose.runtime.derivedStateOf { compact() >= 1f } }
+            if (!playFolded) Spacer(Modifier.width(4.dp))
+            if (!playFolded) Box(
                 Modifier
+                    .clipToBounds()
+                    .layout { measurable, constraints ->
+                        val p = measurable.measure(constraints)
+                        val w = (p.width * (1f - compact().coerceIn(0f, 1f))).toInt()
+                        layout(w, p.height) { p.place(0, 0) }
+                    }
+                    .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
                     .size(42.dp)
                     .pressScale(playSource, pressedScale = 0.9f)
                     .clip(CircleShape)

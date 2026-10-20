@@ -212,12 +212,18 @@ class EndpointManager(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun awaitEndpointBlocking(timeoutMs: Long): HttpUrl? {
         currentEndpoint()?.let { return it }
-        if (state.value == ConnectionState.NotConfigured) return null
         return runBlocking {
             withTimeoutOrNull(timeoutMs) {
                 state.transformLatest<ConnectionState, HttpUrl?> { st ->
                     when (st) {
                         is ConnectionState.Connected -> emit(st.endpoint.url)
+                        // Just opened, the session is still being read from the phone: a moment for
+                        // it (Jorge's note of 20-oct, point 4: the first request of a screen gave up
+                        // at once and showed «No se puede contactar con tu servidor»).
+                        ConnectionState.NotConfigured -> {
+                            delay(NOT_CONFIGURED_GRACE_MS)
+                            emit(null)
+                        }
                         ConnectionState.Offline -> {
                             delay(OFFLINE_GIVE_UP_MS)
                             emit(null)
@@ -253,6 +259,8 @@ class EndpointManager(
         const val OFFLINE_GIVE_UP_MS = 1_500L
         /** Server not answering any address for this long → same. */
         const val UNREACHABLE_GIVE_UP_MS = 3_000L
+        /** No session known yet (Kalena just opened) for this long → the request gives up. */
+        const val NOT_CONFIGURED_GRACE_MS = 3_000L
         /** Pause before the second, more patient, probe round. */
         const val RETRY_PAUSE_MS = 1_500L
 

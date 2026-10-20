@@ -27,7 +27,7 @@ private val CacheLimits = listOf(512, 1024, 2048, 4096, 8192, 16384)
 
 private fun mbLabel(mb: Int) = if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"
 
-/** "Caché y descargas": automatic cache, preload and manual downloads. */
+/** "Descargas y espacio": downloads, the automatic cache of songs and the cache of covers and data. */
 @Composable
 fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
     val container = LocalAppContainer.current
@@ -45,79 +45,91 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         }
     }
 
-    SettingSwitch(
-        "Caché automática",
-        "Guarda en el móvil lo que escuchas para volver a ponerlo sin gastar datos. Ocupa ahora ${formatBytes(autoUsage)}.",
-        s.autoCacheEnabled,
-        { v -> update { it.copy(autoCacheEnabled = v) } },
-    )
-    HorizontalDivider(color = Sonora.colors.divider)
-    SettingClick(
-        "Límite de la caché",
-        mbLabel(s.autoCacheLimitMb),
-        onClick = { dialog = "limit" },
-        subtitle = "Al llenarse se borra lo escuchado hace más tiempo. Nunca borra tus descargas.",
-        enabled = s.autoCacheEnabled,
-    )
-    HorizontalDivider(color = Sonora.colors.divider)
-    SettingSwitch(
-        "Precargar la siguiente canción",
-        "Mientras suena una canción se descarga la siguiente de la cola, para que empiece al instante.",
-        s.preloadNext,
-        { v -> update { it.copy(preloadNext = v) } },
-        enabled = s.autoCacheEnabled,
-    )
-    HorizontalDivider(color = Sonora.colors.divider)
-    SettingSwitch(
-        "Precargar también con datos móviles",
-        "Si lo desactivas, la precarga solo se hace con Wi-Fi.",
-        s.preloadOnMobile,
-        { v -> update { it.copy(preloadOnMobile = v) } },
-        enabled = s.autoCacheEnabled && s.preloadNext,
-    )
-    HorizontalDivider(color = Sonora.colors.divider)
-    SettingClick("Vaciar caché automática", formatBytes(autoUsage), onClick = {
-        scope.launch {
-            container.mediaCaches.clearAuto()
-            refreshTick++
-            messenger.show("Caché de canciones vaciada")
-        }
-    })
-    HorizontalDivider(color = Sonora.colors.divider)
-    // Jorge's note of 19-oct, point 1: by hand, everything shown read again from Jellyfin.
-    SettingClick(
-        "Borrar caché",
-        "Portadas, fotos y datos guardados se vuelven a pedir a Jellyfin. No toca tus descargas ni las canciones guardadas.",
-        onClick = {
-            scope.launch {
-                // A file that can't be deleted never closes Kalena.
-                val done = withContext(Dispatchers.IO) { runCatching { container.clearShownCache() }.isSuccess }
-                messenger.show(if (done) "Caché borrada: todo se vuelve a pedir a Jellyfin" else "No se ha podido borrar toda la caché")
-            }
-        },
-    )
-    HorizontalDivider(color = Sonora.colors.divider)
-    SettingClick(
-        "Calidad de descarga",
-        s.downloadQuality.label,
-        onClick = { dialog = "quality" },
-        subtitle = "Por debajo de «Original» la conversión la hace Jellyfin (MP3). Se aplica a las descargas nuevas.",
-    )
-    HorizontalDivider(color = Sonora.colors.divider)
-    SettingSwitch(
-        "Descargar solo mediante Wi-Fi",
-        "Las descargas esperan a una red Wi-Fi y no usan datos móviles.",
-        s.downloadWifiOnly,
-        { v -> update { it.copy(downloadWifiOnly = v) } },
-    )
-    HorizontalDivider(color = Sonora.colors.divider)
     val downloaded = offlineSongs.values.count { it.completed }
-    SettingClick(
-        "Eliminar todas las descargas",
-        "${com.rubengb.kalena.core.pluralEs(downloaded, "canción", "canciones")} · ${formatBytes(offlineUsage)}",
-        onClick = { dialog = "remove_all" },
-        enabled = offlineSongs.isNotEmpty(),
-    )
+    SettingsGroup("Descargas") {
+        SettingClick(
+            "Calidad de descarga",
+            s.downloadQuality.label,
+            onClick = { dialog = "quality" },
+            subtitle = "Para las canciones que descargues a partir de ahora.",
+        )
+        HorizontalDivider(color = Sonora.colors.divider)
+        SettingSwitch(
+            "Descargar solo con Wi-Fi",
+            "Las descargas esperan al Wi-Fi para no gastar datos.",
+            s.downloadWifiOnly,
+            { v -> update { it.copy(downloadWifiOnly = v) } },
+        )
+        HorizontalDivider(color = Sonora.colors.divider)
+        SettingClick(
+            "Eliminar todas las descargas",
+            "${com.rubengb.kalena.core.pluralEs(downloaded, "canción", "canciones")} · ${formatBytes(offlineUsage)}",
+            onClick = { dialog = "remove_all" },
+            subtitle = "Las borra del móvil; siguen en Jellyfin.",
+            enabled = offlineSongs.isNotEmpty(),
+        )
+    }
+    SettingsGroup("Caché de canciones") {
+        SettingSwitch(
+            "Caché automática",
+            "Guarda lo que escuchas para no volver a gastar datos. Ocupa ${formatBytes(autoUsage)}.",
+            s.autoCacheEnabled,
+            { v -> update { it.copy(autoCacheEnabled = v) } },
+        )
+        HorizontalDivider(color = Sonora.colors.divider)
+        SettingClick(
+            "Límite de la caché",
+            mbLabel(s.autoCacheLimitMb),
+            onClick = { dialog = "limit" },
+            subtitle = "Al llenarse borra lo más antiguo; nunca tus descargas.",
+            enabled = s.autoCacheEnabled,
+        )
+        HorizontalDivider(color = Sonora.colors.divider)
+        SettingSwitch(
+            "Precargar la siguiente canción",
+            "Descarga la siguiente de la cola para que empiece al instante.",
+            s.preloadNext,
+            { v -> update { it.copy(preloadNext = v) } },
+            enabled = s.autoCacheEnabled,
+        )
+        HorizontalDivider(color = Sonora.colors.divider)
+        SettingSwitch(
+            "Precargar también con datos",
+            "Apagado, la precarga solo se hace con Wi-Fi.",
+            s.preloadOnMobile,
+            { v -> update { it.copy(preloadOnMobile = v) } },
+            enabled = s.autoCacheEnabled && s.preloadNext,
+        )
+        HorizontalDivider(color = Sonora.colors.divider)
+        SettingClick("Vaciar caché de canciones", formatBytes(autoUsage), onClick = {
+            scope.launch {
+                container.mediaCaches.clearAuto()
+                refreshTick++
+                messenger.show("Caché de canciones vaciada")
+            }
+        }, subtitle = "Borra las canciones guardadas solas; no tus descargas.")
+    }
+    // One «Borrar caché» (2.35.0): there were two, «Borrar caché de portadas y datos» and the one
+    // of Jorge's note of 19-oct, point 1. Everything shown is read again from Jellyfin.
+    SettingsGroup("Portadas y datos") {
+        SettingClick(
+            "Borrar caché",
+            null,
+            onClick = {
+                scope.launch {
+                    // A file that can't be deleted never closes Kalena.
+                    val done = withContext(Dispatchers.IO) {
+                        runCatching {
+                            container.clearShownCache()
+                            java.io.File(container.cacheDir, "artwork").deleteRecursively()
+                        }.isSuccess
+                    }
+                    messenger.show(if (done) "Caché borrada: todo se vuelve a pedir a Jellyfin" else "No se ha podido borrar toda la caché")
+                }
+            },
+            subtitle = "Portadas, fotos y datos se vuelven a pedir a Jellyfin. No toca descargas ni letras.",
+        )
+    }
 
     when (dialog) {
         "limit" -> ChoiceDialog(

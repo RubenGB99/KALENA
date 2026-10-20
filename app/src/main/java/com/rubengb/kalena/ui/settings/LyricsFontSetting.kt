@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
  * «Tipografía de las letras» (2.20.0, Rubén): a font file from the device for the big lyrics and
  * another for the small ones (the preview under the cover and the background vocals). Without
  * them, the fonts that come with Kalena (Inter Display and Inter). Apart from the app's own
- * «Tipografía» (Apariencia): its own files and folder, and neither changes the other.
+ * «Tipografía» (Estilo y tema): its own files and folder, and neither changes the other.
  */
 @Composable
 fun LyricsFontSetting(enabled: Boolean) {
@@ -63,7 +63,7 @@ fun LyricsFontSetting(enabled: Boolean) {
     }
     val value = if (fonts.big == null && fonts.small == null) "Inter (incluida)"
     else "Grande: ${fonts.big?.name ?: "Inter Display"} · Pequeña: ${fonts.small?.name ?: "Inter"}"
-    SettingClick("Tipografía de las letras", value, onClick = { open = true }, subtitle = "Solo las letras; el resto de Kalena sigue con la de Apariencia.", enabled = enabled)
+    SettingClick("Tipografía de las letras", value, onClick = { open = true }, subtitle = "Solo para las letras; el resto de Kalena usa la de Estilo y tema.", enabled = enabled)
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },
@@ -128,7 +128,7 @@ fun LyricsFontSetting(enabled: Boolean) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Un archivo .ttf u .otf para cada una, mejor en negrita. Se guardan solo en este dispositivo. " +
-                        "Solo cambia las letras: la tipografía del resto de Kalena (Apariencia → Tipografía) y sus fuentes importadas no se tocan, ni al revés. " +
+                        "Solo cambia las letras: la tipografía del resto de Kalena (Estilo y tema → Tipografía) y sus fuentes importadas no se tocan, ni al revés. " +
                         "Sin archivos, Kalena usa Inter, una fuente libre (SIL Open Font License) muy parecida a la de Apple Music.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textTertiary,

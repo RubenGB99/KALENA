@@ -65,6 +65,12 @@ class AnimatedCovers(
     /** Width and height of the animated ones, read from the same first bytes. */
     private val sizes = ConcurrentHashMap<String, Pair<Int, Int>>()
 
+    /** Whether [ref] is known to be animated (never asks Jellyfin; false while not read yet). */
+    fun isKnownAnimated(ref: ArtworkRef): Boolean = loaded && known["${ref.itemId}:${ref.tag}:${ref.type}"] == true
+
+    /** Reads the answers kept from before (once, off the main thread, as Kalena starts). */
+    fun warmUp() = load()
+
     /** What is already known about [ref], without asking Jellyfin: its file if animated, else null. */
     fun knownAnimatedUrl(ref: ArtworkRef): String? =
         if (loaded && known["${ref.itemId}:${ref.tag}:${ref.type}"] == true) JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type) else null

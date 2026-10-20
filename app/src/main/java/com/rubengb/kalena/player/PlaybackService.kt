@@ -709,6 +709,7 @@ class PlaybackService : MediaLibraryService() {
             preloader.update()
             saveLyricsForOffline(mediaItem)
             tellWatch()
+            container.widgetUpdater.fromService(mediaItem, player.isPlaying)
         }
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
@@ -728,6 +729,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             schedulePersist()
             tellWatch()
+            container.widgetUpdater.fromService(player.currentMediaItem, isPlaying)
             if (isPlaying) {
                 recoveryAttempts = 0
                 preloader.update()
@@ -757,6 +759,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(SessionCommand(ACTION_ENQUEUE, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_SET_OUTPUT, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_MOVE, Bundle.EMPTY))
+                .add(SessionCommand(ACTION_REFRESH, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands)
@@ -779,6 +782,11 @@ class PlaybackService : MediaLibraryService() {
             }
             if (customCommand.customAction == ACTION_MOVE) {
                 moveInQueue(args.getInt(ARG_FROM, -1), args.getInt(ARG_TO, -1))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == ACTION_REFRESH) {
+                // A cover or a name just changed from Kalena: what plays shows it at once.
+                refreshFromJellyfin()
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             if (customCommand.customAction == ACTION_ENQUEUE) {
@@ -926,6 +934,8 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_SET_OUTPUT = "sonora.SET_OUTPUT"
         /** Moves a song of the queue in the order it plays ([ARG_FROM] to [ARG_TO]), also shuffled. */
         const val ACTION_MOVE = "sonora.MOVE"
+        /** The song playing and the next one read again from Jellyfin (a cover changed from Kalena). */
+        const val ACTION_REFRESH = "sonora.REFRESH"
         const val ARG_FROM = "from"
         const val ARG_TO = "to"
         const val EXTRA_DEVICE_ID = "device_id"

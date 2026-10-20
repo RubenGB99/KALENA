@@ -65,6 +65,8 @@ class LibraryViewModel(
     initialTab: LibraryTab? = null,
     /** Favourites section: the "favourites only" filter is always on. */
     private val lockFavorites: Boolean = false,
+    /** Whether Jellyfin can be reached: the playlists' error goes by itself when it can again. */
+    private val connected: Flow<Boolean>? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -106,6 +108,11 @@ class LibraryViewModel(
         viewModelScope.launch {
             playlistRepo.changes.collect { loadPlaylists() }
         }
+        connected?.let { flow ->
+            viewModelScope.launch {
+                flow.distinctUntilChanged().collect { up -> if (up && _state.value.playlistsError != null) loadPlaylists() }
+            }
+        }
     }
 
     fun selectTab(tab: LibraryTab) = _state.update { it.copy(tab = tab) }
@@ -120,14 +127,32 @@ class LibraryViewModel(
     fun setYear(y: Int?) = _state.update { it.copy(filter = it.filter.copy(year = y)) }
     fun clearFilters() = _state.update { it.copy(filter = LibraryFilter(search = it.filter.search, favoritesOnly = lockFavorites)) }
 
+    /**
+     * The playlists: the ones kept on the phone at once, then Jellyfin's. Jorge's note of 20-oct,
+     * point 4: not giving up at the first failure (Kalena just opened, the network still waking
+     * up): a couple more tries a moment apart, and the error only with nothing to show.
+     */
     fun loadPlaylists() {
-        viewModelScope.launch {
-            when (val r = outcome { library.playlists() }) {
+        playlistsJob?.cancel()
+        playlistsJob = viewModelScope.launch {
+            if (_state.value.playlists.isNullOrEmpty()) {
+                library.keptPlaylists()?.let { kept -> _state.update { if (it.playlists.isNullOrEmpty()) it.copy(playlists = kept) else it } }
+            }
+            var last: Outcome<List<com.rubengb.kalena.domain.model.Playlist>> = outcome { library.playlists() }
+            var attempt = 1
+            while (last is Outcome.Failure && attempt < PLAYLIST_ATTEMPTS) {
+                kotlinx.coroutines.delay(PLAYLIST_RETRY_MS * attempt)
+                last = outcome { library.playlists() }
+                attempt++
+            }
+            when (val r = last) {
                 is Outcome.Success -> _state.update { it.copy(playlists = r.value, playlistsError = null) }
-                is Outcome.Failure -> _state.update { it.copy(playlistsError = r.error) }
+                is Outcome.Failure -> _state.update { it.copy(playlistsError = r.error.takeIf { _ -> it.playlists.isNullOrEmpty() }) }
             }
         }
     }
+
+    private var playlistsJob: kotlinx.coroutines.Job? = null
 
     /** Plays the library list from [index] in the current order (up to 500 songs ahead). */
     fun playSongsFrom(index: Int, visible: List<Song>, onError: (String) -> Unit) {
@@ -168,5 +193,11 @@ class LibraryViewModel(
             }
             loadPlaylists()
         }
+    }
+
+    private companion object {
+        /** Tries before saying Jellyfin cannot be reached, the next one a little later each time. */
+        const val PLAYLIST_ATTEMPTS = 3
+        const val PLAYLIST_RETRY_MS = 1_200L
     }
 }

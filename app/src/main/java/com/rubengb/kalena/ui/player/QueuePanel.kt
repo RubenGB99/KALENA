@@ -1,6 +1,7 @@
 package com.rubengb.kalena.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -65,7 +69,6 @@ import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.ConfirmDialog
 import com.rubengb.kalena.ui.components.PlayingIndicator
 import com.rubengb.kalena.ui.components.SongActionsSheet
-import com.rubengb.kalena.ui.components.draggedRow
 import com.rubengb.kalena.ui.components.rememberListReorder
 import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -189,7 +192,7 @@ fun QueuePanel(
             if (showCurrent && current != null) {
                 item(key = "c:title") { SectionTitle("Sonando") }
                 item(key = rowKey(current)) {
-                    QueueRow(current, playing = true, isPlaying = state.isPlaying, onClick = {}, onMore = { sheetSong = current.song }, onRemove = null)
+                    QueueRow(current, playing = true, isPlaying = state.isPlaying, immersive = settings.immersiveMode, onClick = {}, onMore = { sheetSong = current.song }, onRemove = null)
                 }
             }
             item(key = "n:title") {
@@ -281,9 +284,35 @@ private fun MovableRow(
     val pos = upcoming.indexOf(entry)
     val above = upcoming.getOrNull(pos - 1)
     val below = upcoming.getOrNull(pos + 1)
+    // Picked up: a rounded card lifted over the others (Rubén, 20-oct: the bare shadow of the
+    // whole-width row looked like a window cut off at its edges).
+    val lifted = reorder.dragging == key
+    // Lifted with a little bounce, set down softly (at once with «Reducir movimiento»).
+    val lift by androidx.compose.animation.core.animateFloatAsState(
+        if (lifted) 1f else 0f,
+        animationSpec = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f),
+        label = "lift",
+    )
+    // The others step back a little while one is moved, so it stands out.
+    val others by androidx.compose.animation.core.animateFloatAsState(
+        if (reorder.dragging != null && !lifted) 0.55f else 1f,
+        animationSpec = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.tween(220),
+        label = "others",
+    )
     QueueRow(
         entry,
-        modifier = Modifier.draggedRow(reorder, key),
+        lift = lift,
+        modifier = Modifier
+            .zIndex(if (lifted || lift > 0f) 1f else 0f)
+            .graphicsLayer {
+                if (lifted) translationY = reorder.offset
+                val scale = 1f + 0.04f * lift
+                scaleX = scale
+                scaleY = scale
+                alpha = others
+            },
         onClick = onClick,
         onMore = onMore,
         onRemove = onRemove,
@@ -319,6 +348,10 @@ private fun QueueRow(
     onRemove: (() -> Unit)?,
     actions: List<CustomAccessibilityAction> = emptyList(),
     handle: @Composable () -> Unit = {},
+    /** 0–1 while it is picked up to be moved: a rounded glass card glowing with its cover's colour. */
+    lift: Float = 0f,
+    /** Inmersivo: the song playing without a box, its cover glowing (other styles keep theirs). */
+    immersive: Boolean = false,
 ) {
     var width by remember { mutableIntStateOf(0) }
     val dismiss = rememberSwipeToDismissBoxState(
@@ -344,12 +377,35 @@ private fun QueueRow(
         },
     ) {
         val alpha = if (past) 0.5f else 1f
+        val card = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+        // The colour of its cover: the lifted card glows with it.
+        val tint = if (lift > 0f) com.rubengb.kalena.ui.theme.rememberArtworkColors(entry.song.artwork).vibrant else Color.Transparent
+        val boxed = playing && !immersive
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(if (playing) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                .then(
+                    if (lift > 0f) Modifier
+                        .padding(horizontal = 10.dp * lift.coerceIn(0f, 1f))
+                        .shadow(22.dp * lift.coerceIn(0f, 1f), card, clip = false, ambientColor = tint, spotColor = tint)
+                        .clip(card)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(tint.copy(alpha = 0.55f * lift.coerceIn(0f, 1f)), Color.White.copy(alpha = 0.16f * lift.coerceIn(0f, 1f))),
+                            ),
+                        )
+                        .border(
+                            1.dp,
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(Color.White.copy(alpha = 0.6f * lift.coerceIn(0f, 1f)), Color.White.copy(alpha = 0.08f * lift.coerceIn(0f, 1f))),
+                            ),
+                            card,
+                        )
+                    else Modifier,
+                )
+                .background(if (boxed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                 .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
-                .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+                .padding(start = 20.dp, end = 4.dp, top = if (playing && immersive) 10.dp else 6.dp, bottom = if (playing && immersive) 10.dp else 6.dp)
                 .semantics(mergeDescendants = true) {
                     customActions = listOfNotNull(
                         onRemove?.let { r -> CustomAccessibilityAction("Quitar de la cola") { r(); true } },
@@ -357,10 +413,25 @@ private fun QueueRow(
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
-            Spacer(Modifier.width(12.dp))
+            if (playing && immersive) {
+                // The song playing (option B, Rubén 20-oct): no box; its cover a little bigger,
+                // lifted by a soft glow of its own colour, and its title a little bigger.
+                val glow = com.rubengb.kalena.ui.theme.rememberArtworkColors(entry.song.artwork).vibrant
+                Artwork(
+                    entry.song.artwork,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(58.dp)
+                        .shadow(14.dp, KalenaShapes.art, clip = false, ambientColor = glow, spotColor = glow),
+                    size = ArtSize.SMALL,
+                    shape = KalenaShapes.art,
+                )
+            } else {
+                Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
+            }
+            Spacer(Modifier.width(if (playing && immersive) 14.dp else 12.dp))
             Column(Modifier.weight(1f)) {
-                Text(entry.song.title, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.song.title, style = if (playing && immersive) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(entry.song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f * alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (playing) PlayingIndicator(isPlaying, color = Color.White, modifier = Modifier.padding(horizontal = 16.dp))

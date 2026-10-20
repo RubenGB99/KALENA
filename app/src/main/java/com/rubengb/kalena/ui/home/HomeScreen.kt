@@ -114,6 +114,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
         }
     }
 
+    com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         val favoritesOn = Sonora.visual.favorites
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
@@ -336,7 +337,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
     }
 }
 
-/** Kalena header of Home, in the style chosen in Settings → Pantalla de inicio (fixed height). */
+/** Kalena header of Home, in the style chosen in Settings → Inicio y barra (fixed height). */
 @Composable
 private fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) {
     val centered = style == com.rubengb.kalena.data.settings.HomeHeaderStyle.LOGO_CENTERED ||

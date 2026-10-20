@@ -6,6 +6,102 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.35.0 / reloj 1.7.0 — Lista de cambios del 20 de octubre (Jorge)
+- **G1 · Galaxy, anterior y siguiente:** la barra se traga la flecha: avanza hasta la barra y se
+  recorta al llegar, nunca se ve al otro lado; a la vez entra por el otro lado una flecha nueva,
+  pequeña y maciza, que crece hasta su sitio. Unos 300 ms, arranca al tocar (sin esperar a
+  levantar el dedo) con el círculo iluminado, y como mucho hay dos flechas a la vez.
+- **G2 · Galaxy, barra de progreso:** cuatro ondas translúcidas, cada una de un tono vivo distinto
+  de la carátula, que se mezclan donde se cruzan; crestas de como mucho 2,5 veces el grosor de la
+  barra, curvas suaves sin esquinas. Si la carátula es apagada se coge su color más vivo (y si no
+  tiene color, blanco). El botón vuelve a llevar el aro blanco fino, macizo de su color y con
+  brillo alrededor (como la pantalla de bloqueo).
+- **G3 · Reloj Galaxy:** play/pausa (el triángulo sale a la derecha y las barras entran pequeñas
+  desde la izquierda), anterior y siguiente como G1 y el círculo que se ilumina al pulsar. Arranca
+  al tocar, sin esperar al móvil (si el móvil no contesta, vuelve a lo que diga). Solo al pulsar,
+  nada con la pantalla siempre activa ni con «Reducir movimiento»; Inmersivo no cambia.
+- **1 · Imágenes cambiadas en Jellyfin:** era la «Miniatura» del álbum: Kalena la enseñaba en vez
+  de la portada siempre que existía. Ahora solo se usa como portada fija de los álbumes con portada
+  animada; en el resto manda la portada de Jellyfin, y el widget también la cambia al momento.
+- **2 · Cambiar carátula:** en el menú de la canción y del álbum (solo administradores). Se elige
+  una foto de la galería, sale el aviso «¿Cambiar la carátula? La carátula actual se perderá» y se
+  sube a Jellyfin; se ve al momento en todas partes (también lo que suena, la notificación, el
+  widget y el reloj).
+- **3 · Animación de entrada:** la K crece desde el icono de Android hasta un tercio del ancho y
+  se coloca en el centro; mientras carga, late con unos anillos. El parón venía de que Playlists y
+  Biblioteca no avisaban de que ya estaban listas y la animación esperaba a su tope.
+- **4 · «No se ha podido cargar» al abrir:** Kalena pedía las playlists antes de tener lista la
+  conexión. Ahora espera un momento, enseña las playlists guardadas mientras tanto, reintenta
+  solo (3 veces) y, si se recupera la conexión, vuelve a cargar. El error solo sale si no hay
+  ninguna playlist que enseñar.
+- **5 · Barra compacta:** a la izquierda, la sección en la que estás (Inicio, Playlists,
+  Biblioteca…) con su icono; al tocarla vuelve a su inicio, sube arriba del todo y despliega la
+  barra. A la derecha, play/pausa (blanco; gris si no hay nada cargado). La barra pequeña del
+  reproductor pliega su play mientras tanto, así solo hay uno.
+
+### 2.35.0 — Estados de ánimo más acertados (lo vio Rubén: «No Control» en Relax)
+- Cada estado de ánimo sale de los géneros de las canciones. Antes bastaba con que un género
+  contuviera una palabra (también dentro de otra) y una canción con un género tranquilo y otro
+  movido entraba igual. Ahora las palabras tienen que ser enteras y una canción con un género del
+  estado contrario se queda fuera: en Relax, Concentración y De noche, nada de energía ni fiesta;
+  en Romántico y Melancolía, nada de energía ni de baile (una balada pop sí); en Con energía, nada
+  tranquilo; en Fiesta, nada tranquilo ni triste.
+- Retoques de palabras: fuera «indie» de Melancolía (demasiado amplio) y «hard» suelto de Con
+  energía (ahora «hard rock», «hardstyle»); «love» pasa a «love songs».
+
+### 2.35.0 — Tic de la vista previa de la letra al volver a la portada (lo vio Rubén)
+- Al volver de la letra, la barra de arriba («Reproduciendo desde») vuelve a aparecer y empuja
+  hacia abajo lo que hay debajo; la línea de letra bajo la portada ya se veía y bajaba unos 25 dp
+  antes de quedarse quieta. Ahora aparece con un fundido cuando todo está en su sitio
+  (`animateEnterExit`, tras 420 ms) y al abrir la letra se va al momento.
+- La barra de arriba se recoge y vuelve con los mismos 420 ms y la misma curva que la portada
+  (antes 180/280 ms con otra curva).
+
+### 2.35.0 / reloj 1.7.0 — La música en el altavoz del reloj (lo pidió Rubén)
+- En el volumen del reloj, con el estilo Inmersivo, abajo sale «Móvil ⇄»: al tocarlo el móvil se
+  pausa y entrega al reloj lo que suena (la canción, su punto y hasta 100 siguientes de la cola).
+  El reloj pide la música a Jellyfin él mismo (AAC 160 kbps por HLS), por su Wi-Fi o LTE o, si
+  no tiene, a través del móvil (Wear OS lo hace solo). «Reloj ⇄» la devuelve al móvil en la misma
+  canción y el mismo punto.
+- Para pedir la música, el reloj recibe del móvil la dirección del servidor en uso y la cabecera
+  de la sesión por el canal cifrado entre los dos; solo la guarda en memoria mientras suena y no
+  la escribe en ningún sitio ni en registros.
+- Mientras suena en el reloj, los controles, la cola, el volumen (el del reloj), aleatorio y
+  repetir son los del reloj. El corazón y el temporizador siguen siendo del móvil. Poner algo nuevo
+  desde las listas del reloj lo pone en el móvil, como siempre, y el altavoz del reloj se para.
+- Sin probar en un reloj de verdad: puede que algún modelo no deje usar el altavoz para música.
+
+### 2.35.0 — Editar álbumes y portadas (lo pidió Rubén)
+- «Editar álbum» en el menú «…» de la página del álbum (solo administradores): título, artista
+  del álbum, año y portada. Se guarda en Jellyfin (bloqueado para que los escaneos no lo deshagan)
+  y se lleva a cada canción del álbum. Copia de lo original en «kalena-edits», con «Recuperar los
+  datos originales».
+- «Editar canción» tiene ahora portada: se sube a la canción y Kalena la enseña en lugar de la del
+  álbum (lista `CustomSongCovers`, guardada en Jellyfin para todos los dispositivos). «Usar la del
+  álbum» vuelve a la del álbum en Kalena (la imagen sigue en Jellyfin).
+- Las imágenes se reducen a 1200 px en JPEG antes de subirlas; una portada animada elegida desde
+  el móvil se queda quieta.
+
+### 2.35.0 — Ajustes reordenados (Rubén y Jorge, 20-oct)
+- Pantalla principal en tres grupos: Música (Sonido, Reproducción, Letras, Descargas y espacio),
+  Aspecto (Estilo y tema, Reproductor, Inicio y barra) y Cuenta (Servidor y biblioteca, Acerca
+  de Kalena). Audio avanzado se junta con la calidad y el crossfade en «Sonido»; la barra de
+  abajo, con Inicio; Favoritos pasa a Reproducción; «Nombre de las playlists», a Inicio y barra;
+  Apple Music, separar colaboraciones y reiniciar reproducciones, a Servidor y biblioteca; las
+  letras sin conexión, a Descargas y espacio.
+- Cada ajuste con una línea corta que dice qué hace (unos 12 no tenían ninguna y otros tenían
+  párrafos). Renombrados: «Igualar volumen», «Bit-perfect USB», «Salida de audio».
+- Un solo «Borrar caché» (había dos) y «Kalena Recap (pruebas)» solo en las versiones de prueba.
+- No se quita ningún ajuste; Galaxy y Coche no cambian de aspecto.
+
+### 2.35.0 — Widget: botón de play y portada (lo pidió Rubén)
+- Al pausar con Kalena en segundo plano el widget se quedaba en «pausa»: solo se enteraba por la
+  conexión de la app con el reproductor, que se suelta al salir de Kalena. Ahora le avisa el
+  servicio de música, que siempre está (play/pausa y cambio de canción).
+- Como el de Spotify: portada al 43 % del ancho real del widget (antes se medía con un tamaño fijo
+  de 110 dp y salía pequeña), título y artista justo debajo de la portada, play solo abajo a la
+  derecha; el logo se queda como estaba.
+
 ### 2.34.0 / reloj 1.6.1 — Lista de Jorge del 19-oct
 - 3 (con la aclaración de Rubén): en Inmersivo ZunekiKalena queda en los títulos de pantalla
   (nombre de la app, Buscar, Biblioteca, Identificar canción, Ajustes…); fuera de nombres de
@@ -28,6 +124,20 @@ versión y lo que cambia, sin detalles técnicos.
 - G2 (reloj 1.6.1): hora blanca con sombra suave en la pantalla de controles de Galaxy; en la
   portada sigue tintada.
 - Sin probar en un móvil ni en un reloj de verdad.
+
+### 2.35.0 — Cola: «Sonando» sin recuadro y arrastre sin cortes (lo pidió Rubén)
+- Solo en Inmersivo (Galaxy no se toca): la canción que suena en la cola ya no va en la franja de
+  color plano heredada de Sonora: portada de 58 dp con un resplandor de su color `vibrant` y título
+  en titleMedium (opción B de las cinco que vio).
+- Al arrastrar una canción, la fila llevaba la sombra rectangular de todo el ancho sin fondo y
+  parecía una ventana cortada; ahora se levanta con un rebote (spring 0,55) como tarjeta de cristal
+  de 18 dp, teñida en degradado con el color de su portada, borde de luz y resplandor de ese color,
+  un 4 % más grande; las demás bajan al 55 % mientras. Al momento con «Reducir movimiento».
+
+### 2.35.0 — Fuera «Mezcla instantánea» y «Añadir a favoritos» de todos los menús (lo pidió Rubén)
+- El punto 7 del 19-oct solo los quitó del menú del reproductor abierto; seguían en la barra pequeña
+  del reproductor (el habitual en la tablet) y en el «…» de cada canción. Ahora no salen en ningún
+  menú de canción. Favoritos sigue con el corazón del reproductor y de las filas.
 
 ### 2.34.0 — Revisión antes de publicar
 - Los botones del widget llamaban al reproductor desde un hilo que no es el principal (Glance los

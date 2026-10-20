@@ -25,6 +25,8 @@ internal object WidgetStore {
         val contextKind: String? = null,
         val contextId: String? = null,
         val contextName: String? = null,
+        /** The cover saved for it ([coverFile]): saved again when it changes in Jellyfin. */
+        val art: String? = null,
     )
 
     @Serializable
@@ -64,9 +66,26 @@ internal object WidgetStore {
     fun contextCoverFile(context: Context) = File(dir(context), "context.png")
     fun playlistCoverFile(context: Context, id: String) = File(dir(context), "pl-${id.take(40)}.png")
 
-    fun bitmap(file: File): Bitmap? = if (file.exists()) runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() else null
+    /**
+     * The picture in [file], decoded once while unchanged: the same Bitmap for every size the
+     * widget is drawn at, so Android sends it once and not once per size (it has a memory limit).
+     */
+    fun bitmap(file: File): Bitmap? {
+        if (!file.exists()) {
+            decoded.remove(file.path)
+            return null
+        }
+        val stamp = file.lastModified() to file.length()
+        decoded[file.path]?.let { (at, bmp) -> if (at == stamp) return bmp }
+        val bmp = runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() ?: return null
+        decoded[file.path] = stamp to bmp
+        return bmp
+    }
+
+    private val decoded = java.util.concurrent.ConcurrentHashMap<String, Pair<Pair<Long, Long>, Bitmap>>()
 
     fun saveBitmap(file: File, bitmap: Bitmap) {
+        decoded.remove(file.path)
         runCatching { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
 
