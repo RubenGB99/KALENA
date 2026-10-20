@@ -49,16 +49,24 @@ class MappersAndAudioTest {
             BaseItemDto.serializer(),
             """{"Id":"s1","Name":"Song","AlbumId":"a1","AlbumPrimaryImageTag":"anim"$extra}""",
         ).toSong()
-        // The album's «Miniatura» is its still cover; the animated «Primaria» stays the cover.
+        // The album's «Miniatura» is its still cover when the «Primaria» is animated; it stays the cover.
         val withThumb = song(""","ParentThumbItemId":"a1","ParentThumbImageTag":"fija"""").artwork!!
         assertEquals("anim", withThumb.tag)
-        assertEquals(ArtworkRef("a1", "fija", ArtworkRef.THUMB), withThumb.still())
+        com.rubengb.kalena.domain.model.AnimatedPrimaries.isAnimated = { it.tag == "anim" }
+        try {
+            assertEquals(ArtworkRef("a1", "fija", ArtworkRef.THUMB), withThumb.still())
+            val album = BaseItemDto(id = "a1", imageTags = mapOf("Primary" to "anim", "Thumb" to "fija")).toAlbum()
+            assertEquals(ArtworkRef("a1", "fija", ArtworkRef.THUMB), album.artwork!!.still())
+            // A still cover (a new one put in Jellyfin) is shown itself, never the old «Miniatura» (20-oct).
+            val changed = BaseItemDto(id = "a1", imageTags = mapOf("Primary" to "nueva", "Thumb" to "fija")).toAlbum()
+            assertEquals(changed.artwork, changed.artwork!!.still())
+        } finally {
+            com.rubengb.kalena.domain.model.AnimatedPrimaries.isAnimated = { false }
+        }
         // Without one, Jellyfin hands down the artist's: never taken for the cover.
         val artistThumb = song(""","ParentThumbItemId":"ar1","ParentThumbImageTag":"artista"""").artwork!!
         assertNull(artistThumb.stillTag)
         assertEquals(artistThumb, artistThumb.still())
-        val album = BaseItemDto(id = "a1", imageTags = mapOf("Primary" to "anim", "Thumb" to "fija")).toAlbum()
-        assertEquals(ArtworkRef("a1", "fija", ArtworkRef.THUMB), album.artwork!!.still())
         assertNull(BaseItemDto(id = "a1", imageTags = mapOf("Primary" to "p")).toAlbum().artwork!!.stillTag)
     }
 

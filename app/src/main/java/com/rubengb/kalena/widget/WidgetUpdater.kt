@@ -38,7 +38,7 @@ class WidgetUpdater(
         scope.launch {
             player.state
                 .map { Triple(it.current, it.isPlaying, it.currentContext) }
-                .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.second == b.second && a.third == b.third }
+                .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.first?.artwork == b.first?.artwork && a.second == b.second && a.third == b.third }
                 .collect { (song, playing, context) ->
                     if (!hasWidget()) return@collect
                     try {
@@ -89,7 +89,11 @@ class WidgetUpdater(
                 else -> null
             }
             val contextId = context?.id?.takeIf { kind != null }
-            val sameContext = old != null && old.contextId == contextId && old.contextKind == kind
+            // The cover the song has now (its tag changes when it is changed in Jellyfin: Jorge's
+            // note of 20-oct, point 1, the widget kept the old one while the song was the same).
+            val art = song.artwork?.still()?.let { "${it.itemId}:${it.type}:${it.tag}" }
+            val newArt = old?.id != song.id || old.art != art
+            val sameContext = old != null && old.contextId == contextId && old.contextKind == kind && !(kind == KIND_ALBUM && newArt)
             // A new playlist or album: its cover and colour (asked once, not on every song).
             val newContext = kind != null && (!sameContext || !WidgetStore.contextCoverFile(app).exists())
             val contextArt = if (!newContext) null else when (kind) {
@@ -100,14 +104,14 @@ class WidgetUpdater(
             val colour = when {
                 kind != null && !newContext -> old!!.colour
                 kind != null -> coverColour(contextArt ?: song.artwork)
-                old?.id == song.id && old.contextKind == null -> old.colour
+                !newArt && old?.contextKind == null -> old!!.colour
                 else -> coverColour(song.artwork)
             }
-            if (old?.id != song.id) saveCover(song.artwork)
+            if (newArt) saveCover(song.artwork)
             if (newContext) saveCover(contextArt, WidgetStore.contextCoverFile(app))
             WidgetStore.saveSong(
                 app,
-                WidgetStore.Song(song.id, song.title, song.artistLine, playing, colour, kind, contextId, context?.title?.takeIf { kind != null }),
+                WidgetStore.Song(song.id, song.title, song.artistLine, playing, colour, kind, contextId, context?.title?.takeIf { kind != null }, art),
             )
         } else {
             // Nothing playing: the last song stays, to go on with one touch.

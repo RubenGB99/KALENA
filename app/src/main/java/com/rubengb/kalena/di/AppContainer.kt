@@ -188,7 +188,11 @@ class AppContainer(private val app: Application) {
     val artistPhotoByName = com.rubengb.kalena.data.artwork.ArtistPhotoByName(api, sessionManager)
 
     /** Which big covers move (animated WebP / GIF uploaded to Jellyfin). */
-    val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(imageClient, File(app.cacheDir, "animated-covers.txt"))
+    val animatedCovers = com.rubengb.kalena.data.artwork.AnimatedCovers(imageClient, File(app.cacheDir, "animated-covers.txt")).also { covers ->
+        // Only an animated cover stands still as its album's «Miniatura» (Jorge's note of 20-oct, point 1).
+        com.rubengb.kalena.domain.model.AnimatedPrimaries.isAnimated = covers::isKnownAnimated
+        appScope.launch(Dispatchers.IO) { runCatching { covers.warmUp() } }
+    }
 
     // ---- Playback
     val playerState = PlayerSharedState()

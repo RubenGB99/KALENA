@@ -25,6 +25,8 @@ internal object WidgetStore {
         val contextKind: String? = null,
         val contextId: String? = null,
         val contextName: String? = null,
+        /** The cover saved for it ([coverFile]): saved again when it changes in Jellyfin. */
+        val art: String? = null,
     )
 
     @Serializable
