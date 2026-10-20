@@ -37,9 +37,10 @@ versión y lo que cambia, sin detalles técnicos.
   portada sigue tintada.
 - Sin probar en un móvil ni en un reloj de verdad.
 
-### 2.34.1 — Menú de la barra pequeña del reproductor (lo pidió Rubén)
-- El punto 7 del 19-oct solo se quitó del menú del reproductor abierto; el de la barra pequeña
-  (dejándola pulsada, el habitual en la tablet) seguía con «Mezcla instantánea» y favoritos. Ya no.
+### 2.34.1 — Fuera «Mezcla instantánea» y «Añadir a favoritos» de todos los menús (lo pidió Rubén)
+- El punto 7 del 19-oct solo los quitó del menú del reproductor abierto; seguían en la barra pequeña
+  del reproductor (el habitual en la tablet) y en el «…» de cada canción. Ahora no salen en ningún
+  menú de canción. Favoritos sigue con el corazón del reproductor y de las filas.
 
 ### 2.34.0 — Revisión antes de publicar
 - Los botones del widget llamaban al reproductor desde un hilo que no es el principal (Glance los

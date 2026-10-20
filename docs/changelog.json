@@ -10,7 +10,7 @@
         },
         {
           "type": "arreglo",
-          "text": "El menú de la barra pequeña del reproductor (al dejarla pulsada, el que más se usa en la tablet) tampoco tiene «Mezcla instantánea (Jellyfin)» ni «Añadir a favoritos», como el del reproductor"
+          "text": "«Mezcla instantánea (Jellyfin)» y «Añadir a favoritos» ya no salen en ningún menú de canción (reproductor, barra pequeña del reproductor, álbumes, playlists, Biblioteca, búsqueda, cola…), en Móvil y Tablet. Favoritos sigue con el corazón del reproductor y de cada canción"
         },
         {
           "type": "mejora",

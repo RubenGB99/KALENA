@@ -196,7 +196,7 @@ fun FullPlayer(
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     var showTimer by remember { mutableStateOf(false) }
-    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true }, fromPlayer = true)
+    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true })
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
 
     // Swipe down: the player shrinks back into the mini-player while the finger moves
