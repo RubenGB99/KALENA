@@ -5,6 +5,10 @@
       "date": "2026-10-20",
       "changes": [
         {
+          "type": "arreglo",
+          "text": "Al abrir o cerrar la letra, la portada pequeña ya no da un pequeño tic: la barra de arriba se recoge al mismo ritmo que viaja la portada"
+        },
+        {
           "type": "novedad",
           "text": "Reloj (1.7.0): la música puede sonar en el altavoz del reloj. En el volumen del reloj (estilo Inmersivo), toca «Móvil ⇄» para pasarla al reloj: el móvil se pausa y sigue en el reloj desde el mismo punto, con la misma cola. Vuelve a tocar «Reloj ⇄» para devolverla al móvil"
         },

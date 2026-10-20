@@ -368,11 +368,13 @@ fun FullPlayer(
                 androidx.compose.runtime.CompositionLocalProvider(LocalPlayerGap provides gap) {
                 Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
                     // With the lyrics open, no top bar: the header above the lyrics has what it needs
-                    // (as in Apple Music); swiping down still closes the player.
+                    // (as in Apple Music); swiping down still closes the player. It folds with the
+                    // cover's own time and curve: on its own timing the small cover's row kept
+                    // moving after the cover had landed, a little «tic» (Rubén, 20-oct).
                     androidx.compose.animation.AnimatedVisibility(
                         visible = panel != PlayerPanel.LYRICS,
-                        enter = expandVertically(KalenaMotion.enter(), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter()),
-                        exit = shrinkVertically(KalenaMotion.exit(), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit()),
+                        enter = expandVertically(tween(PANEL_MS, easing = PANEL_EASING), expandFrom = Alignment.Top) + fadeIn(tween(PANEL_MS / 2, delayMillis = PANEL_MS / 2)),
+                        exit = shrinkVertically(tween(PANEL_MS, easing = PANEL_EASING), shrinkTowards = Alignment.Top) + fadeOut(tween(PANEL_MS / 3)),
                         label = "topBar",
                     ) {
                         if (docked != null) {
@@ -507,6 +509,9 @@ private const val GALAXY_GAP = 0.03f
 /** The cover's way between its place and the small one over the lyrics or the queue, in ms. */
 private const val PANEL_MS = 420
 
+/** …and its curve (the top bar folds with the same one, so they move as one). */
+private val PANEL_EASING = androidx.compose.animation.core.CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+
 /** The panel switch going on, for the cover to travel in it (Rubén's note of 19-oct, point 1). */
 @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 private class PanelShared(val layout: androidx.compose.animation.SharedTransitionScope, val panel: androidx.compose.animation.AnimatedVisibilityScope)
@@ -528,7 +533,7 @@ private fun Modifier.sharedCover(shape: androidx.compose.ui.graphics.Shape): Mod
         this@sharedCover.sharedElement(
             rememberSharedContentState("playerCover"),
             shared.panel,
-            boundsTransform = { _, _ -> tween(PANEL_MS, easing = androidx.compose.animation.core.CubicBezierEasing(0.32f, 0.72f, 0f, 1f)) },
+            boundsTransform = { _, _ -> tween(PANEL_MS, easing = PANEL_EASING) },
             clipInOverlayDuringTransition = OverlayClip(shape),
         )
     }
