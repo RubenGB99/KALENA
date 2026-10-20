@@ -9,6 +9,10 @@
           "text": "Widget: el botón pasa a play al pausar aunque Kalena esté en segundo plano (desde la notificación, los auriculares o el reloj), y la canción cambia en él igual"
         },
         {
+          "type": "arreglo",
+          "text": "El menú de la barra pequeña del reproductor (al dejarla pulsada, el que más se usa en la tablet) tampoco tiene «Mezcla instantánea (Jellyfin)» ni «Añadir a favoritos», como el del reproductor"
+        },
+        {
           "type": "mejora",
           "text": "Widget como el de Spotify: la portada al mismo tamaño que la suya (se mide con el tamaño real del widget), el título y el artista justo debajo de la portada y el play solo abajo a la derecha"
         }

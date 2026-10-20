@@ -101,7 +101,9 @@ fun MiniPlayer(
     val colors = rememberArtworkColors(song.artwork)
     var showActions by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf(Offset.Zero) }
-    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
+    // The player's own menu, as the full player's (Rubén's note of 19-oct, point 7; on the tablet
+    // it is the one usually reached): no «Mezcla instantánea» nor «Añadir a favoritos».
+    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, fromPlayer = true)
 
     val shape = KalenaShapes.pill
     val scope = rememberCoroutineScope()
