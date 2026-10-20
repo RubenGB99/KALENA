@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.35.1 — Microparón en la animación de entrada (lo vio Rubén)
+- La K crecía hasta los 450 ms y no empezaba a encogerse hasta los 600: un momento quieta. Ahora
+  crece hasta que empieza a encogerse.
+- Si Inicio estaba listo entre los 600 y los 900 ms, el zoom esperaba a que acabara la vibración:
+  hasta 0,3 s con el logo parado. Ahora arranca en cuanto Inicio está listo (dos fotogramas después,
+  para que Inicio ya esté dibujado y el zoom vaya suelto).
+- Mientras Inicio se monta por debajo, algún fotograma puede tardar más: antes la animación se
+  quedaba parada y luego daba un salto; ahora va un instante más lenta y sigue seguida.
+
 ### 2.35.1 — Letras editadas que volvían a como estaban (lo vio Rubén)
 - Kalena solo marcaba como «editada» la letra con tiempos dentro de su propio archivo, y esa marca
   no siempre volvía de Jellyfin. En otro dispositivo o después de «Borrar caché», Kalena la creía

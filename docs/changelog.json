@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "arreglo",
+          "text": "Animación de entrada sin microparones: la K crece hasta justo cuando empieza a encogerse (antes se quedaba quieta un momento), el zoom arranca en cuanto Inicio está listo (antes podía esperar hasta 0,3 s con el logo parado) y, si el móvil va justo mientras Inicio se prepara, la animación va un instante más lenta en vez de pararse y dar un salto"
+        },
+        {
+          "type": "arreglo",
           "text": "Las letras editadas ya no vuelven a como estaban: Kalena guarda en tu Jellyfin una marca y una copia completa de cada letra editada. Así ninguna letra de internet la sustituye, en ningún dispositivo ni después de «Borrar caché», y si Jellyfin la cambia por su cuenta (por ejemplo, al escanear la biblioteca), Kalena enseña la tuya y la vuelve a guardar"
         }
       ]

@@ -159,6 +159,11 @@ fun StartIntro() {
         withFrameMillis { }
         StartIntroState.handOver()
         val start = withFrameMillis { it }
+        // The animation's own clock: it never jumps more than [MAX_STEP_MS] in a frame, so a frame
+        // Android is slow to draw (Inicio composing its first screen under the logo) slows it for an
+        // instant instead of making it skip ahead after standing still (Rubén, 20-oct: a micro-stop).
+        var clock = 0f
+        var last = start
         if (reduceMotion) {
             calm = true
             withTimeoutOrNull(READY_CAP_MS.toLong()) { snapshotFlow { StartIntroState.ready }.first { it } }
@@ -171,10 +176,19 @@ fun StartIntro() {
         } else {
             StartIntroState.contentScale = INICIO_FROM_SCALE
             var shift = -1f
+            var readyFrames = 0
             while (true) {
-                val now = (withFrameMillis { it } - start).toFloat()
-                val ready = StartIntroState.ready || now > READY_CAP_MS
-                if (shift < 0f && ready) shift = if (now <= ZOOM_FROM) 0f else max(now, VIBRATION_END) - ZOOM_FROM
+                val frame = withFrameMillis { it }
+                clock += min((frame - last).toFloat(), MAX_STEP_MS)
+                last = frame
+                val now = clock
+                // Ready a couple of frames after the first screen says so: its first, heavy layout is
+                // drawn by then, so the zoom starts on a free hand.
+                if (StartIntroState.ready || now > READY_CAP_MS) readyFrames++
+                val ready = readyFrames > SETTLE_FRAMES
+                // The zoom starts as soon as it is ready (it used to wait for the vibration to end: a
+                // stop of up to 300 ms with the logo still when Inicio was ready between 600 and 900).
+                if (shift < 0f && ready) shift = max(0f, now - ZOOM_FROM)
                 t = now
                 z = if (shift < 0f) min(now, ZOOM_FROM) else max(min(now, ZOOM_FROM), now - shift)
                 StartIntroState.contentScale = 1f + (INICIO_FROM_SCALE - 1f) * (1f - decel(span(z, 950f, 1700f)))
@@ -357,7 +371,6 @@ private val FALLBACK_ICON = 192.dp
 private val RING_WIDTH = 2.dp
 
 private const val ZOOM_FROM = 600f
-private const val VIBRATION_END = 900f
 private const val ANTICIPATION = 0.88f
 private const val END_LOGO = 1500f
 private const val END = 1700f
@@ -367,10 +380,17 @@ private const val INICIO_FROM_SCALE = 1.14f
 private const val CALM_FADE_MS = 200
 /** Longest wait for Android's launch screen to hand over before starting anyway. */
 private const val HANDOVER_WAIT_MS = 400L
+/** Longest step of the animation's clock in one frame (about two frames at 60 Hz). */
+private const val MAX_STEP_MS = 34f
+/** Frames drawn after the first screen is ready before the zoom starts. */
+private const val SETTLE_FRAMES = 2
 /** If the first screen never says it is ready (no connection…), the zoom goes anyway. */
 private const val READY_CAP_MS = 2_500f
-/** The K grows from Android's logo to [FRAME_OF_SCREEN] of the screen's width in this time. */
-private const val GROW_MS = 450f
+/**
+ * The K grows from Android's logo to [FRAME_OF_SCREEN] of the screen's width in this time: until
+ * the anticipation starts, so the logo never stands still between the two.
+ */
+private const val GROW_MS = ZOOM_FROM
 private const val FRAME_OF_SCREEN = 0.34f
 /** The heartbeat while waiting: a pair of soft rings this often, from the end of the first ones. */
 private const val BEATS_FROM = 1_100f
