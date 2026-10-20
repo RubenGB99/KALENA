@@ -334,9 +334,26 @@ class LibraryRepository(
         filter.year?.let { years(it) }
     }
 
+    /**
+     * The playlists from Jellyfin, kept on the phone; when Jellyfin cannot be reached, the ones
+     * kept (Jorge's note of 20-oct, point 4), and only without them the error.
+     */
     suspend fun playlists(): List<Playlist> {
         val covers = settings.current.localPlaylistCovers
-        return playlistDtos(limit = 500).map { it.toPlaylist(covers) }
+        val dtos = try {
+            playlistDtos(limit = 500).also { cache.put(PLAYLISTS_KEY, itemListSerializer, it) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            cache.get(PLAYLISTS_KEY, itemListSerializer) ?: throw e
+        }
+        return dtos.map { it.toPlaylist(covers) }
+    }
+
+    /** The playlists kept on the phone, to show at once while Jellyfin answers (null: none yet). */
+    suspend fun keptPlaylists(): List<Playlist>? {
+        val covers = settings.current.localPlaylistCovers
+        return cache.get(PLAYLISTS_KEY, itemListSerializer)?.map { it.toPlaylist(covers) }
     }
 
     private suspend fun playlistDtos(limit: Int): List<BaseItemDto> = api.items(
@@ -742,6 +759,7 @@ class LibraryRepository(
         const val MAX_QUEUE = 500
         const val MIX_SIZE = 100
         private const val HOME_KEY = "home"
+        private const val PLAYLISTS_KEY = "playlists"
         private const val MORE_MARKER = "__more__"
 
         fun summarizeQuality(files: List<FileAudioInfo?>): AlbumQuality? {

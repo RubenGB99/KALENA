@@ -74,6 +74,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -125,11 +126,22 @@ fun LibraryScreen(
     val scope = rememberCoroutineScope()
     val vmKey = "library_" + title + "_" + initialSearch.orEmpty()
     val vm: LibraryViewModel = viewModel(key = vmKey) {
-        LibraryViewModel(container.library, container.playlists, container.sync, container.player, initialSearch, initialTab ?: tabs.first().takeIf { tabs.size == 1 }, lockFavorites)
+        LibraryViewModel(
+            container.library, container.playlists, container.sync, container.player, initialSearch,
+            initialTab ?: tabs.first().takeIf { tabs.size == 1 }, lockFavorites,
+            connected = container.endpoints.state.map { it is com.rubengb.kalena.data.network.ConnectionState.Connected },
+        )
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val tab = if (state.tab in tabs) state.tab else tabs.first()
+    // Opened on this screen (Playlists, Biblioteca…): the opening animation goes in once it has
+    // something to show (Jorge's note of 20-oct, point 3: it waited still for its 4 s cap).
+    androidx.compose.runtime.LaunchedEffect(tab, state.playlists, state.playlistsError) {
+        if (tab != LibraryTab.PLAYLISTS || state.playlists != null || state.playlistsError != null) {
+            com.rubengb.kalena.ui.components.StartIntroState.markReady()
+        }
+    }
     val section = tab.viewSection
     val config = settings.viewConfig(section)
     var viewSheet by remember { mutableStateOf(false) }
