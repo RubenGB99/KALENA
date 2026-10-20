@@ -114,6 +114,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
         }
     }
 
+    com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         val favoritesOn = Sonora.visual.favorites
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {

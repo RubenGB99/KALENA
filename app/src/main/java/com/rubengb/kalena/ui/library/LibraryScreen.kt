@@ -484,6 +484,7 @@ private fun <T : Any> ModeGrid(
 ) {
     val m = gridMetrics(config)
     val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { state.animateScrollToItem(0) }
     val animate = animatedCovers && !com.rubengb.kalena.ui.components.rememberPowerSaveMode()
     val scrolling = state.isScrollInProgress
     LazyVerticalGrid(
@@ -561,6 +562,7 @@ private fun PlaylistsTab(
     val dragging = order.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM && !searching
     LaunchedEffect(ordered, searching) { if (!searching) ordered?.let { list -> store.shown(list.map { it.id }) } }
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { gridState.animateScrollToItem(0) }
     val reorder = com.rubengb.kalena.ui.components.rememberGridReorder(
         gridState,
         onMove = { from, to ->
