@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "arreglo",
-          "text": "Al abrir o cerrar la letra, la portada pequeña ya no da un pequeño tic: la barra de arriba se recoge al mismo ritmo que viaja la portada"
+          "text": "Al volver de la letra a la portada, la línea de letra bajo la portada ya no da un pequeño tic: aparece cuando todo está en su sitio (antes se veía mientras la barra de arriba la empujaba hacia abajo), y la barra se recoge y vuelve al mismo ritmo que viaja la portada"
         },
         {
           "type": "novedad",

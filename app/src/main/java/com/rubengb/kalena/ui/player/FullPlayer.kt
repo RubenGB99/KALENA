@@ -433,6 +433,14 @@ fun FullPlayer(
                                     ArtworkView(song, state.isPlaying, Modifier.size(side), animate = !tabletFull)
                                     Box(
                                         Modifier
+                                            // Back from the lyrics or the queue: it shows once everything
+                                            // is in its place (before, it showed while the top bar came
+                                            // back and pushed it down, a little «tic»: Rubén, 20-oct); on
+                                            // opening them it goes at once.
+                                            .animateEnterExit(
+                                                enter = fadeIn(tween(220, delayMillis = PANEL_MS - 60)),
+                                                exit = fadeOut(tween(90)),
+                                            )
                                             .fillMaxWidth()
                                             .padding(top = 14.dp * withPreview)
                                             .height(previewSlot * withPreview)

@@ -6,10 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.35.0 — Tic de la portada pequeña al abrir la letra (lo vio Rubén)
-- La portada viajaba en 420 ms con su curva, pero la barra de arriba («Reproduciendo desde») se
-  recogía en 180 ms con otra: la fila de la portada pequeña seguía moviéndose cuando la portada ya
-  había llegado. Ahora la barra se recoge y vuelve con los mismos 420 ms y la misma curva.
+### 2.35.0 — Tic de la vista previa de la letra al volver a la portada (lo vio Rubén)
+- Al volver de la letra, la barra de arriba («Reproduciendo desde») vuelve a aparecer y empuja
+  hacia abajo lo que hay debajo; la línea de letra bajo la portada ya se veía y bajaba unos 25 dp
+  antes de quedarse quieta. Ahora aparece con un fundido cuando todo está en su sitio
+  (`animateEnterExit`, tras 420 ms) y al abrir la letra se va al momento.
+- La barra de arriba se recoge y vuelve con los mismos 420 ms y la misma curva que la portada
+  (antes 180/280 ms con otra curva).
 
 ### 2.35.0 / reloj 1.7.0 — La música en el altavoz del reloj (lo pidió Rubén)
 - En el volumen del reloj, con el estilo Inmersivo, abajo sale «Móvil ⇄»: al tocarlo el móvil se
