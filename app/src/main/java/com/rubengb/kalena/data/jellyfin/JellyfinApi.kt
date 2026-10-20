@@ -161,6 +161,10 @@ interface JellyfinApi {
     @POST("Items/{id}/Images/Primary")
     suspend fun uploadPrimaryImage(@Path("id") id: String, @Body base64Image: RequestBody): Response<Unit>
 
+    /** Removes an item's own cover (administrators). */
+    @DELETE("Items/{id}/Images/Primary")
+    suspend fun deletePrimaryImage(@Path("id") id: String): Response<Unit>
+
     /** An item's picture (administrators). Body: the image, base64 encoded, with its type. */
     @POST("Items/{id}/Images/{type}/{index}")
     suspend fun uploadItemImage(

@@ -22,8 +22,28 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import retrofit2.Response
+
+/**
+ * The songs whose own cover Kalena put (2.35.0): they show it instead of their album's, which is
+ * what every other song shows (one picture per album, loaded once). Read from the copy in
+ * Jellyfin when Kalena starts, so it is the same on every device.
+ */
+object CustomSongCovers {
+    @Volatile
+    var ids: Set<String> = emptySet()
+}
+
+/** An album's details that can be edited from Kalena. */
+@Serializable
+data class AlbumInfo(
+    val title: String,
+    val albumArtist: String,
+    val year: Int?,
+)
 
 /** What this user may change in Jellyfin (the details need an administrator). */
 data class EditPermissions(val info: Boolean)
@@ -94,6 +114,92 @@ class SongEditor(
         forget(INFO + songId, INFO_ORIGINAL + songId)
     }
 
+    // ------------------------------------------------------------------------------ Covers
+
+    /** Reads which songs have a cover of their own ([CustomSongCovers]); once when Kalena starts. */
+    suspend fun loadCustomCovers() {
+        try {
+            CustomSongCovers.ids = backup().keys.filter { it.startsWith(COVER) }.map { it.removePrefix(COVER) }.toSet()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Without the list the songs show their album's cover, as before.
+        }
+    }
+
+    /**
+     * Puts [jpeg] as the cover of [itemId] in Jellyfin and locks the item, so a scan does not put
+     * the old one back. A song ([song]) shows it from now on instead of its album's.
+     */
+    suspend fun setCover(itemId: String, jpeg: ByteArray, song: Boolean): Outcome<Unit> = outcome {
+        val userId = session.activeSession()?.userId ?: throw IllegalStateException()
+        val body = android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP)
+            .toRequestBody("image/jpeg".toMediaType())
+        api.uploadPrimaryImage(itemId, body).orThrow()
+        api.updateItem(itemId, JsonObject(api.itemJson(itemId, userId) + ("LockData" to JsonPrimitive(true)))).orThrow()
+        if (song) {
+            remember(mapOf(COVER + itemId to "1"))
+            CustomSongCovers.ids = CustomSongCovers.ids + itemId
+        }
+    }
+
+    /** The song shows its album's cover again in Kalena (the picture stays in Jellyfin). */
+    suspend fun useAlbumCover(songId: String): Outcome<Unit> = outcome {
+        forget(COVER + songId)
+        CustomSongCovers.ids = CustomSongCovers.ids - songId
+    }
+
+    // ------------------------------------------------------------------------------ Albums
+
+    suspend fun albumInfo(albumId: String): Outcome<AlbumInfo> = outcome {
+        val userId = session.activeSession()?.userId ?: throw IllegalStateException()
+        api.itemJson(albumId, userId).toAlbumInfo()
+    }
+
+    /**
+     * Saves [edited] in the album (locked) and what changed of it in each of its songs [songIds]
+     * (their «Álbum», «Artista del álbum» and «Año»), keeping what each had before so it can be
+     * restored.
+     */
+    suspend fun saveAlbum(albumId: String, original: AlbumInfo, edited: AlbumInfo, songIds: List<String>): Outcome<Unit> = outcome {
+        val userId = session.activeSession()?.userId ?: throw IllegalStateException()
+        api.updateItem(albumId, api.itemJson(albumId, userId).withAlbum(edited, lock = true)).orThrow()
+        val values = mutableMapOf(ALBUM + albumId to json.encodeToString(AlbumInfo.serializer(), edited))
+        val first = mutableMapOf(ALBUM_ORIGINAL + albumId to json.encodeToString(AlbumInfo.serializer(), original))
+        for (id in songIds) {
+            val item = api.itemJson(id, userId)
+            val before = item.toInfo()
+            val after = before.copy(
+                album = if (edited.title.trim() != original.title.trim()) edited.title.trim() else before.album,
+                albumArtist = if (edited.albumArtist.trim() != original.albumArtist.trim()) edited.albumArtist.trim() else before.albumArtist,
+                year = if (edited.year != original.year) edited.year else before.year,
+            )
+            if (after == before) continue
+            api.updateItem(id, item.with(after, lock = true)).orThrow()
+            values[INFO + id] = json.encodeToString(SongInfo.serializer(), after)
+            first[INFO_ORIGINAL + id] = json.encodeToString(SongInfo.serializer(), before)
+        }
+        remember(values, keepFirst = first)
+    }
+
+    /** The details the album had before Kalena first edited it, if it was. */
+    suspend fun originalAlbum(albumId: String): AlbumInfo? =
+        backup()[ALBUM_ORIGINAL + albumId]?.let { runCatching { json.decodeFromString(AlbumInfo.serializer(), it) }.getOrNull() }
+
+    /** Puts the album and its songs [songIds] back as they were before Kalena edited them. */
+    suspend fun restoreAlbum(albumId: String, songIds: List<String>): Outcome<Unit> = outcome {
+        val original = originalAlbum(albumId) ?: throw IllegalStateException()
+        val userId = session.activeSession()?.userId ?: throw IllegalStateException()
+        api.updateItem(albumId, api.itemJson(albumId, userId).withAlbum(original, lock = false)).orThrow()
+        forget(ALBUM + albumId, ALBUM_ORIGINAL + albumId)
+        for (id in songIds) if (originalInfo(id) != null) {
+            when (val r = restoreInfo(id)) {
+                is Outcome.Failure -> throw com.rubengb.kalena.core.AppException(r.error)
+                is Outcome.Success -> Unit
+            }
+        }
+    }
+
     // ------------------------------------------------------------------------------ Jellyfin
 
     /**
@@ -151,6 +257,29 @@ class SongEditor(
         private const val CLIENT = "kalena"
         private const val INFO = "info:"
         private const val INFO_ORIGINAL = "info-original:"
+        private const val COVER = "cover:"
+        private const val ALBUM = "album:"
+        private const val ALBUM_ORIGINAL = "album-original:"
+
+        internal fun JsonObject.toAlbumInfo(): AlbumInfo = AlbumInfo(
+            title = string("Name").orEmpty(),
+            albumArtist = string("AlbumArtist") ?: names("AlbumArtists").firstOrNull().orEmpty(),
+            year = int("ProductionYear"),
+        )
+
+        /** The album with [info] written in. */
+        internal fun JsonObject.withAlbum(info: AlbumInfo, lock: Boolean): JsonObject {
+            val albumArtist = info.albumArtist.trim()
+            return JsonObject(
+                this + mapOf(
+                    "Name" to JsonPrimitive(info.title.trim()),
+                    "AlbumArtist" to JsonPrimitive(albumArtist),
+                    "AlbumArtists" to buildJsonArray { if (albumArtist.isNotEmpty()) add(buildJsonObject { put("Name", JsonPrimitive(albumArtist)) }) },
+                    "ProductionYear" to (info.year?.let { JsonPrimitive(it) } ?: JsonNull),
+                    "LockData" to JsonPrimitive(lock),
+                ),
+            )
+        }
 
         /** The editable details of an item as Jellyfin sends it. */
         internal fun JsonObject.toInfo(): SongInfo = SongInfo(

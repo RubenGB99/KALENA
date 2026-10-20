@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
@@ -117,9 +118,15 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
     var showMixed by remember { mutableStateOf(false) }
     var addAllToPlaylist by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    // «Editar álbum» (Rubén, 20-oct): administrators only, as songs.
+    val profile by container.users.profile.collectAsStateWithLifecycle()
+    var editAlbum by remember { mutableStateOf(false) }
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val detail = state.data
+    if (editAlbum && detail != null) {
+        com.rubengb.kalena.ui.edit.AlbumEditDialog(detail.album, detail.songs, onDismiss = { editAlbum = false; vm.load() })
+    }
     if (showMixed && detail != null) {
         com.rubengb.kalena.ui.components.MixedQualitySheet(detail.songs, detail.songFiles, onDismiss = { showMixed = false })
     }
@@ -254,6 +261,11 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                         text = { Text("Añadir a una playlist") },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
                                         onClick = { addAllToPlaylist = true; menu = false },
+                                    )
+                                    if (profile?.isAdministrator == true) DropdownMenuItem(
+                                        text = { Text("Editar álbum") },
+                                        leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                                        onClick = { editAlbum = true; menu = false },
                                     )
                                     com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
                                         com.rubengb.kalena.offline.OfflineCollection(

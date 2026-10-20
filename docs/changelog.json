@@ -5,6 +5,14 @@
       "date": "2026-10-20",
       "changes": [
         {
+          "type": "novedad",
+          "text": "Editar álbum (menú «…» del álbum, administradores): título, artista, año y portada, guardados en Jellyfin y llevados a todas sus canciones; siempre se puede recuperar lo original"
+        },
+        {
+          "type": "novedad",
+          "text": "Editar canción: también su portada, solo para esa canción (o volver a la del álbum)"
+        },
+        {
           "type": "cambio",
           "text": "Ajustes reordenados: Música (Sonido, Reproducción, Letras, Descargas y espacio), Aspecto (Estilo y tema, Reproductor, Inicio y barra) y Cuenta (Servidor y biblioteca, Acerca de Kalena). Cada ajuste tiene ahora una explicación corta y clara"
         },

@@ -2,6 +2,11 @@ package com.rubengb.kalena.data
 
 import com.rubengb.kalena.data.edit.SongEditor.Companion.toInfo
 import com.rubengb.kalena.data.edit.SongEditor.Companion.with
+import com.rubengb.kalena.data.edit.SongEditor.Companion.toAlbumInfo
+import com.rubengb.kalena.data.edit.SongEditor.Companion.withAlbum
+import com.rubengb.kalena.data.edit.CustomSongCovers
+import com.rubengb.kalena.data.jellyfin.dto.BaseItemDto
+import com.rubengb.kalena.domain.mapper.toSong
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,5 +36,32 @@ class SongEditTest {
         assertEquals(JsonPrimitive("/m/02.flac"), edited["Path"])
         assertEquals(item["Genres"], edited["Genres"])
         assertEquals("Nueva", edited.toInfo().title)
+    }
+
+    @Test
+    fun albumDetailsGoBackIntoTheAlbumAndLockIt() {
+        val item = Json.parseToJsonElement(
+            """{"Id":"a","Name":"Play","AlbumArtist":"Ed Sheeran","AlbumArtists":[{"Name":"Ed Sheeran","Id":"x"}],"ProductionYear":2025,"Path":"/m/Play","LockData":false}""",
+        ).jsonObject
+        val info = item.toAlbumInfo()
+        assertEquals("Play", info.title)
+        assertEquals("Ed Sheeran", info.albumArtist)
+        val edited = item.withAlbum(info.copy(title = " Play (Deluxe) ", year = 2026), lock = true)
+        assertEquals(JsonPrimitive("Play (Deluxe)"), edited["Name"])
+        assertEquals(JsonPrimitive(2026), edited["ProductionYear"])
+        assertEquals(JsonPrimitive(true), edited["LockData"])
+        assertEquals(JsonPrimitive("/m/Play"), edited["Path"])
+    }
+
+    @Test
+    fun aSongWithItsOwnCoverShowsItInsteadOfTheAlbums() {
+        val dto = BaseItemDto(id = "s1", albumId = "a1", albumPrimaryImageTag = "album", imageTags = mapOf("Primary" to "own"))
+        assertEquals("a1", dto.toSong().artwork!!.itemId)
+        CustomSongCovers.ids = setOf("s1")
+        try {
+            assertEquals("s1", dto.toSong().artwork!!.itemId)
+        } finally {
+            CustomSongCovers.ids = emptySet()
+        }
     }
 }

@@ -206,6 +206,12 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.wear.WearStates.forget(app)
     }
 
+    /** Keeps on disk which songs have a cover of their own (read at once on the next start). */
+    suspend fun saveCustomCovers() {
+        val ids = com.rubengb.kalena.data.edit.CustomSongCovers.ids
+        kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { File(app.filesDir, "custom_covers.txt").writeText(ids.joinToString("\n")) } }
+    }
+
     /** A page to open, asked from outside the app (the widget): kind and id, taken once by the screens. */
     val openRequests = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
 
@@ -319,8 +325,14 @@ class AppContainer(private val app: Application) {
             queuePersistence.clear()
             File(app.filesDir, "covers").deleteRecursively()
             File(app.filesDir, "avatar.jpg").delete()
+            File(app.filesDir, "custom_covers.txt").delete()
+            com.rubengb.kalena.data.edit.CustomSongCovers.ids = emptySet()
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
         }
+        // The songs with a cover of their own (2.35.0): the last known list at once, from disk.
+        val customCovers = File(app.filesDir, "custom_covers.txt")
+        com.rubengb.kalena.data.edit.CustomSongCovers.ids =
+            runCatching { customCovers.takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }?.toSet() }.getOrNull().orEmpty()
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
         widgetUpdater.start()
@@ -339,6 +351,17 @@ class AppContainer(private val app: Application) {
                 .collect { (active, connected) ->
                     if (!active) return@collect
                     if (connected) launch { listeningLogSync.flush() }
+                    // Then from Jellyfin (another device may have put one): kept on disk, and the
+                    // lists read again if it changed.
+                    if (connected) launch {
+                        val before = com.rubengb.kalena.data.edit.CustomSongCovers.ids
+                        songEditor.loadCustomCovers()
+                        val now = com.rubengb.kalena.data.edit.CustomSongCovers.ids
+                        if (now != before) {
+                            saveCustomCovers()
+                            library.invalidate()
+                        }
+                    }
                     users.restore()
                     if (connected) {
                         users.refresh()

@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.35.0 — Editar álbumes y portadas (lo pidió Rubén)
+- «Editar álbum» en el menú «…» de la página del álbum (solo administradores): título, artista
+  del álbum, año y portada. Se guarda en Jellyfin (bloqueado para que los escaneos no lo deshagan)
+  y se lleva a cada canción del álbum. Copia de lo original en «kalena-edits», con «Recuperar los
+  datos originales».
+- «Editar canción» tiene ahora portada: se sube a la canción y Kalena la enseña en lugar de la del
+  álbum (lista `CustomSongCovers`, guardada en Jellyfin para todos los dispositivos). «Usar la del
+  álbum» vuelve a la del álbum en Kalena (la imagen sigue en Jellyfin).
+- Las imágenes se reducen a 1200 px en JPEG antes de subirlas; una portada animada elegida desde
+  el móvil se queda quieta.
+
 ### 2.35.0 — Ajustes reordenados (Rubén y Jorge, 20-oct)
 - Pantalla principal en tres grupos: Música (Sonido, Reproducción, Letras, Descargas y espacio),
   Aspecto (Estilo y tema, Reproductor, Inicio y barra) y Cuenta (Servidor y biblioteca, Acerca

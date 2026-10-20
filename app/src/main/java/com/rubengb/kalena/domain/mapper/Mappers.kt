@@ -43,8 +43,9 @@ fun BaseItemDto.toSong(): Song {
         trackNumber = indexNumber,
         discNumber = parentIndexNumber,
         year = productionYear,
-        // Album artwork first: it is shared by all tracks, so it is cached once.
-        artwork = albumArt ?: own,
+        // Album artwork first: it is shared by all tracks, so it is cached once. A cover put in
+        // Kalena for this song alone (2.35.0) goes before it.
+        artwork = own?.takeIf { id in com.rubengb.kalena.data.edit.CustomSongCovers.ids } ?: albumArt ?: own,
         isFavorite = userData?.isFavorite ?: false,
         playCount = userData?.playCount ?: 0,
         container = container ?: mediaSources?.firstOrNull()?.container,
