@@ -213,7 +213,7 @@ class LibraryRepository(
                 key = "mood_${mood.name}",
                 title = mood.title,
                 subtitle = "",
-                source = MixSource.Genres(matched.map { it.id }.take(40)),
+                source = MixSource.Genres(matched.map { it.id }.take(40), mood),
                 mood = mood,
             )
         }
@@ -273,7 +273,17 @@ class LibraryRepository(
     suspend fun mixSongs(source: MixSource): List<Song> = when (source) {
         MixSource.Daily -> api.items(songQuery().sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
         MixSource.Favorites -> favoriteSongs(shuffle = true)
-        is MixSource.Genres -> api.items(songQuery().genreIds(*source.ids.toTypedArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
+        is MixSource.Genres -> {
+            // More than needed, with their genres: the ones that also have an opposite mood's
+            // genre stay out (2.35.0, Rubén: a pop song in «Relax»).
+            val mood = source.mood
+            val picked = api.items(
+                songQuery().genreIds(*source.ids.toTypedArray()).fields(*ItemQuery.SONG_FIELDS, ItemQuery.F_GENRES)
+                    .sort(ItemQuery.RANDOM).limit(if (mood == null) MIX_SIZE else MIX_SIZE * 3).build(),
+            ).items
+            (if (mood == null) picked else picked.filter { mood.fits(it.genres.orEmpty()) })
+                .take(MIX_SIZE).map { it.toSong() }
+        }
         is MixSource.Decade -> api.items(
             songQuery().years(*(source.startYear until source.startYear + 10).toList().toIntArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()
         ).items.map { it.toSong() }

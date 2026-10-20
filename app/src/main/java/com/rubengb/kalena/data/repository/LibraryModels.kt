@@ -60,7 +60,7 @@ sealed interface MixSource {
     /** Random songs among the user's favourites. */
     data object Favorites : MixSource
     /** Random songs from one or more genres (OR). */
-    data class Genres(val ids: List<String>) : MixSource
+    data class Genres(val ids: List<String>, val mood: Mood? = null) : MixSource
     /** Random songs released in a decade. */
     data class Decade(val startYear: Int) : MixSource
 }
@@ -77,21 +77,53 @@ data class SmartMix(
 
 /**
  * Moods are a transparent mapping of the genre tags found in the library; a mood only appears
- * when the library has matching genres, and it plays random songs from exactly those genres.
+ * when the library has matching genres, and it plays random songs from those genres. Since 2.35.0
+ * (Rubén, 20-oct: «No Control» of One Direction in «Relax») a word of a genre has to be a whole
+ * word («pop» is not in «k-pop»'s mood by chance), and a song that also has a genre of an
+ * [opposites] mood stays out (a «Pop» song tagged «Acoustic» too is not for «Relax»).
  */
 enum class Mood(val title: String, val keywords: List<String>) {
-    ENERGY("Con energía", listOf("rock", "metal", "punk", "hardcore", "grunge", "drum and bass", "drum & bass", "dnb", "techno", "trance", "edm", "electro", "dubstep", "hip hop", "hip-hop", "rap", "trap", "hard")),
-    PARTY("Fiesta", listOf("dance", "pop", "house", "disco", "reggaeton", "reggaetón", "latin", "latino", "urbano", "funk", "salsa", "cumbia", "bachata", "merengue", "dembow", "k-pop")),
-    CHILL("Relax", listOf("ambient", "chill", "lo-fi", "lofi", "downtempo", "acoustic", "acústic", "new age", "bossa", "easy listening", "trip hop", "trip-hop")),
+    ENERGY("Con energía", listOf("rock", "metal", "punk", "hardcore", "grunge", "drum and bass", "drum & bass", "dnb", "techno", "trance", "edm", "electro", "dubstep", "hip hop", "rap", "trap", "hard rock", "hardstyle")),
+    PARTY("Fiesta", listOf("dance", "pop", "house", "disco", "reggaeton", "reggaetón", "latin", "latino", "urbano", "funk", "salsa", "cumbia", "bachata", "merengue", "dembow", "k-pop", "eurodance", "electropop")),
+    CHILL("Relax", listOf("ambient", "chill", "chillout", "chill out", "lo-fi", "lofi", "downtempo", "acoustic", "acústico", "acústica", "new age", "bossa nova", "bossa", "easy listening", "trip hop", "meditation", "relaxing")),
     FOCUS("Concentración", listOf("classical", "clásica", "clasica", "instrumental", "soundtrack", "banda sonora", "score", "piano", "post-rock", "post rock", "minimal", "neoclassical", "neoclásica")),
     NOSTALGIA("Nostalgia", listOf("oldies", "60s", "70s", "80s", "90s", "classic rock", "rock clásico", "motown", "doo wop", "rock and roll", "rock & roll", "retro", "synthpop", "synth-pop", "new wave")),
-    MELANCHOLY("Melancolía", listOf("blues", "indie", "folk", "singer-songwriter", "singer/songwriter", "cantautor", "emo", "slowcore", "shoegaze", "dream pop", "sadcore")),
-    ROMANTIC("Romántico", listOf("r&b", "rnb", "soul", "romantic", "romántic", "balada", "ballad", "bolero", "love")),
-    NIGHT("De noche", listOf("jazz", "lounge", "neo soul", "neo-soul", "synthwave", "darkwave", "deep house", "nu jazz", "trip hop"));
+    MELANCHOLY("Melancolía", listOf("blues", "folk", "singer-songwriter", "singer/songwriter", "cantautor", "emo", "slowcore", "shoegaze", "dream pop", "sadcore", "sad")),
+    ROMANTIC("Romántico", listOf("r&b", "rnb", "soul", "romantic", "romántica", "romántico", "balada", "ballad", "baladas", "ballads", "bolero", "love songs")),
+    NIGHT("De noche", listOf("jazz", "lounge", "neo soul", "synthwave", "darkwave", "deep house", "nu jazz", "trip hop"));
 
+    /** Whether [genre] names this mood: one of its words or phrases, whole. */
     fun matches(genre: String): Boolean {
-        val g = genre.lowercase()
-        return keywords.any { g.contains(it) }
+        val g = " ${words(genre)} "
+        return keywords.any { g.contains(" ${words(it)} ") }
+    }
+
+    /**
+     * Genres that never fit this mood: a song that also has one of them stays out of its mix. A
+     * pop ballad is still romantic or sad, so for those only the loud and dancing genres count.
+     */
+    private val opposites: List<String>
+        get() = when (this) {
+            CHILL, FOCUS, NIGHT -> ENERGY.keywords + PARTY.keywords
+            ROMANTIC, MELANCHOLY -> ENERGY.keywords + DANCING
+            ENERGY -> CHILL.keywords + FOCUS.keywords
+            PARTY -> CHILL.keywords + FOCUS.keywords + MELANCHOLY.keywords
+            NOSTALGIA -> emptyList()
+        }
+
+    /** Whether a song with these [genres] belongs in this mood's mix. */
+    fun fits(genres: List<String>): Boolean {
+        val all = genres.map { " ${words(it)} " }
+        return genres.any(::matches) && all.none { g -> opposites.any { g.contains(" ${words(it)} ") } }
+    }
+
+    private companion object {
+        /** The party genres that are only for dancing (not pop or latin, which also have ballads). */
+        val DANCING = listOf("dance", "house", "disco", "reggaeton", "reggaetón", "dembow", "eurodance", "edm", "techno", "trance")
+
+        /** «Hip-Hop / R&B» → «hip hop r b»: words only, for whole-word matching. */
+        fun words(text: String): String =
+            text.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
     }
 }
 

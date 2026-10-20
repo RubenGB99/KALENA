@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "arreglo",
+          "text": "Estados de ánimo más acertados: una canción que también tiene un género contrario ya no entra (una canción pop, aunque también esté marcada como acústica, ya no sale en Relax) y los géneros tienen que coincidir con palabras enteras"
+        },
+        {
+          "type": "arreglo",
           "text": "Al volver de la letra a la portada, la línea de letra bajo la portada ya no da un pequeño tic: aparece cuando todo está en su sitio (antes se veía mientras la barra de arriba la empujaba hacia abajo), y la barra se recoge y vuelve al mismo ritmo que viaja la portada"
         },
         {

@@ -111,6 +111,8 @@ data class BaseItemDto(
     @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
     @SerialName("CumulativeRunTimeTicks") val cumulativeRunTimeTicks: Long? = null,
     @SerialName("ProductionYear") val productionYear: Int? = null,
+    /** Only asked for the moods' mixes (2.35.0): to leave out songs that also have an opposite genre. */
+    @SerialName("Genres") val genres: List<String>? = null,
     @SerialName("PremiereDate") val premiereDate: String? = null,
     @SerialName("DateCreated") val dateCreated: String? = null,
     @SerialName("IndexNumber") val indexNumber: Int? = null,

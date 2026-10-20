@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.35.0 — Estados de ánimo más acertados (lo vio Rubén: «No Control» en Relax)
+- Cada estado de ánimo sale de los géneros de las canciones. Antes bastaba con que un género
+  contuviera una palabra (también dentro de otra) y una canción con un género tranquilo y otro
+  movido entraba igual. Ahora las palabras tienen que ser enteras y una canción con un género del
+  estado contrario se queda fuera: en Relax, Concentración y De noche, nada de energía ni fiesta;
+  en Romántico y Melancolía, nada de energía ni de baile (una balada pop sí); en Con energía, nada
+  tranquilo; en Fiesta, nada tranquilo ni triste.
+- Retoques de palabras: fuera «indie» de Melancolía (demasiado amplio) y «hard» suelto de Con
+  energía (ahora «hard rock», «hardstyle»); «love» pasa a «love songs».
+
 ### 2.35.0 — Tic de la vista previa de la letra al volver a la portada (lo vio Rubén)
 - Al volver de la letra, la barra de arriba («Reproduciendo desde») vuelve a aparecer y empuja
   hacia abajo lo que hay debajo; la línea de letra bajo la portada ya se veía y bajaba unos 25 dp

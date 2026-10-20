@@ -81,6 +81,7 @@ class ItemQuery(userId: String) {
         const val F_CUMULATIVE_RUNTIME = "CumulativeRunTimeTicks"
         const val F_SORT_NAME = "SortName"
         const val F_CAN_DELETE = "CanDelete"
+        const val F_GENRES = "Genres"
 
         /** Fields every song list needs (lightweight; media sources are fetched on demand). */
         val SONG_FIELDS = arrayOf(F_DATE_CREATED)
