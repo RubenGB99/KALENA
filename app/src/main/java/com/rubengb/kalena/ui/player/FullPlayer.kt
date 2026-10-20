@@ -901,7 +901,7 @@ private fun PlaybackBlock(
                 center = if (look.showTechInfo) badge else null,
                 style = look.progressStyle,
                 playing = state.isPlaying,
-                galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).vibrant else null,
+                galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).bars else null,
             )
         } else if (look.showTechInfo) {
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
