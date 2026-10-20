@@ -96,6 +96,7 @@ class WearBridgeService : WearableListenerService() {
             WearPaths.ALBUM -> reply(WearResponse(page = albumPage(decode(request, WearPageRequest.serializer()))))
             WearPaths.QUEUE -> reply(WearResponse(page = queuePage(decode(request, WearPageRequest.serializer()))))
             WearPaths.COVER -> cover(decode(request, WearCoverRequest.serializer()))
+            WearPaths.HANDOFF -> reply(handoff())
             else -> reply(WearResponse(error = "Actualiza Kalena en el móvil."))
         }
     }
@@ -264,6 +265,7 @@ class WearBridgeService : WearableListenerService() {
             WearAction.SEEK -> control.positionMs?.let { player.seekTo(it.coerceAtLeast(0)) }
             WearAction.RESUME -> return resume()
             WearAction.SKIP_TO -> control.queueIndex?.let { player.skipTo(it) }
+            WearAction.PLAY_AT -> return playAt(control.queueIndex, control.positionMs ?: 0)
         }
         return null
     }
@@ -285,6 +287,60 @@ class WearBridgeService : WearableListenerService() {
         // It really started? (Android can stop a closed app from playing from the background.)
         val started = withTimeoutOrNull(START_WAIT_MS) { player.state.first { it.isPlaying || (it.playWhenReady && it.isBuffering) } }
         return if (started == null) "Abre Kalena en el móvil." else null
+    }
+
+    /**
+     * The music passes to the watch's speaker (watch 1.7.0): what plays and what comes next (in
+     * the order it plays), from where it was; the phone pauses. With the server's address in use
+     * now and the session's header, so the watch asks Jellyfin itself (only for this; see
+     * [WearHandoff]). Nothing of it is written to any log.
+     */
+    private suspend fun handoff(): WearResponse {
+        val player = container.player
+        if (!player.ensureConnected()) return WearResponse(error = "Abre Kalena en el móvil.")
+        val s = player.state.value
+        if (s.current == null) return WearResponse(error = "No suena nada en el móvil.")
+        val connected = container.endpoints.awaitConnected(SERVER_WAIT_MS) ?: return WearResponse(error = "El servidor no está disponible ahora.")
+        val server = connected.endpoint.url.toString().let { if (it.endsWith("/")) it else "$it/" }
+        val from = s.queue.indexOfFirst { it.index == s.currentIndex }.coerceAtLeast(0)
+        val songs = s.queue.drop(from).take(HANDOFF_SONGS).map { e ->
+            com.rubengb.kalena.wearlink.WearHandoffSong(
+                id = e.song.id,
+                title = e.song.title,
+                artist = e.song.artistLine,
+                artKey = e.song.artwork?.let(WearStates::artKey),
+                durationMs = e.song.durationMs,
+                queueIndex = e.index,
+            )
+        }
+        val position = player.positionOnMain().coerceAtLeast(0)
+        if (s.isPlaying) player.pauseLocal()
+        return WearResponse(
+            handoff = com.rubengb.kalena.wearlink.WearHandoff(
+                server = server,
+                authorization = container.sessionManager.authorizationHeader(),
+                deviceId = container.identity.deviceId,
+                songs = songs,
+                positionMs = position,
+                contextTitle = s.currentContext?.title,
+                shuffle = s.shuffle,
+                repeat = when (s.repeatMode) {
+                    androidx.media3.common.Player.REPEAT_MODE_ONE -> 1
+                    androidx.media3.common.Player.REPEAT_MODE_ALL -> 2
+                    else -> 0
+                },
+            ),
+        )
+    }
+
+    /** Back from the watch's speaker (watch 1.7.0): that song of the queue, from there, playing. */
+    private suspend fun playAt(queueIndex: Int?, positionMs: Long): String? {
+        val player = container.player
+        if (!player.ensureConnected()) return "Abre Kalena en el móvil."
+        if (queueIndex != null && queueIndex != player.state.value.currentIndex) player.skipTo(queueIndex)
+        player.seekTo(positionMs.coerceAtLeast(0))
+        if (!player.state.value.isPlaying) player.togglePlayPause()
+        return null
     }
 
     /** The state once the player has had a moment to do what was asked. */
@@ -331,5 +387,7 @@ class WearBridgeService : WearableListenerService() {
         private const val RESUME_WAIT_MS = 6_000L
         private const val SERVER_WAIT_MS = 4_000L
         private const val START_WAIT_MS = 5_000L
+        /** Songs the watch takes with it (the one playing and the next ones). */
+        private const val HANDOFF_SONGS = 100
     }
 }

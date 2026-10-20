@@ -6,6 +6,20 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.35.0 / reloj 1.7.0 — La música en el altavoz del reloj (lo pidió Rubén)
+- En el volumen del reloj, con el estilo Inmersivo, abajo sale «Móvil ⇄»: al tocarlo el móvil se
+  pausa y entrega al reloj lo que suena (la canción, su punto y hasta 100 siguientes de la cola).
+  El reloj pide la música a Jellyfin él mismo (AAC 160 kbps por HLS), por su Wi-Fi o LTE o, si
+  no tiene, a través del móvil (Wear OS lo hace solo). «Reloj ⇄» la devuelve al móvil en la misma
+  canción y el mismo punto.
+- Para pedir la música, el reloj recibe del móvil la dirección del servidor en uso y la cabecera
+  de la sesión por el canal cifrado entre los dos; solo la guarda en memoria mientras suena y no
+  la escribe en ningún sitio ni en registros.
+- Mientras suena en el reloj, los controles, la cola, el volumen (el del reloj), aleatorio y
+  repetir son los del reloj. El corazón y el temporizador siguen siendo del móvil. Poner algo nuevo
+  desde las listas del reloj lo pone en el móvil, como siempre, y el altavoz del reloj se para.
+- Sin probar en un reloj de verdad: puede que algún modelo no deje usar el altavoz para música.
+
 ### 2.35.0 — Editar álbumes y portadas (lo pidió Rubén)
 - «Editar álbum» en el menú «…» de la página del álbum (solo administradores): título, artista
   del álbum, año y portada. Se guarda en Jellyfin (bloqueado para que los escaneos no lo deshagan)

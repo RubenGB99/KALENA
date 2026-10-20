@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "novedad",
+          "text": "Reloj (1.7.0): la música puede sonar en el altavoz del reloj. En el volumen del reloj (estilo Inmersivo), toca «Móvil ⇄» para pasarla al reloj: el móvil se pausa y sigue en el reloj desde el mismo punto, con la misma cola. Vuelve a tocar «Reloj ⇄» para devolverla al móvil"
+        },
+        {
+          "type": "novedad",
           "text": "Editar álbum (menú «…» del álbum, administradores): título, artista, año y portada, guardados en Jellyfin y llevados a todas sus canciones; siempre se puede recuperar lo original"
         },
         {

@@ -158,6 +158,42 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
                 if (System.currentTimeMillis() - pushed.at <= LiveState.FRESH_MS) apply(WearResponse(state = pushed.state))
             }
         }
+        // The music on the watch's own speaker (1.7.0): its player is what every screen shows.
+        viewModelScope.launch {
+            WatchSpeaker.state.collect { local -> if (local != null) apply(WearResponse(state = local), local = true) }
+        }
+    }
+
+    /** Whether the music plays on the watch's own speaker now (1.7.0). */
+    val onWatch: Boolean get() = WatchSpeaker.active
+
+    /**
+     * «Reloj» / «Móvil» in the volume screen (1.7.0, Rubén, 20-oct): the music passes to the
+     * watch's speaker (the phone pauses and hands over what plays), or back to the phone, from
+     * the same song and moment.
+     */
+    fun switchOutput() {
+        viewModelScope.launch {
+            if (WatchSpeaker.active) {
+                val (queueIndex, position) = WatchSpeaker.handBack() ?: (null to 0L)
+                WatchSpeaker.stop()
+                call { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.PLAY_AT, positionMs = position, queueIndex = queueIndex)) }?.let { r ->
+                    r.error?.let { _messages.tryEmit(it) }
+                    apply(r)
+                }
+            } else {
+                val r = call { link.handoff() } ?: return@launch
+                val handoff = r.handoff
+                when {
+                    r.error != null -> _messages.tryEmit(r.error!!)
+                    handoff == null || handoff.songs.isEmpty() -> _messages.tryEmit("Actualiza Kalena en el móvil.")
+                    else -> {
+                        WatchSpeaker.start(app, handoff)
+                        _messages.tryEmit("Sonando en el reloj")
+                    }
+                }
+            }
+        }
     }
 
     fun loadPlaylists() {
@@ -171,10 +207,13 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
 
     /** What is playing now (asked every few seconds while the watch shows Kalena). */
     suspend fun refreshState() {
+        if (WatchSpeaker.active) return
         call(quiet = true) { link.state() }?.let { apply(it) }
     }
 
     fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false, newestFirst: Boolean = false) {
+        // Something new from the lists plays on the phone, as always: the watch's speaker stops.
+        if (WatchSpeaker.active) WatchSpeaker.stop()
         viewModelScope.launch {
             call { link.play(item, startIndex, shuffle, newestFirst) }?.let { r ->
                 r.error?.let { _messages.tryEmit(it) }
@@ -184,11 +223,33 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun control(action: String, minutes: Int? = null, positionMs: Long? = null, queueIndex: Int? = null, volumeStep: Int? = null) {
+        if (WatchSpeaker.active) {
+            localControl(action, positionMs, queueIndex, volumeStep)
+            return
+        }
         viewModelScope.launch {
             call { link.control(WearControl(action, minutes, positionMs, queueIndex, volumeStep)) }?.let { r ->
                 r.error?.let { _messages.tryEmit(it) }
                 apply(r)
             }
+        }
+    }
+
+    /** The controls while the music plays on the watch (1.7.0): its own player. */
+    private fun localControl(action: String, positionMs: Long?, queueIndex: Int?, volumeStep: Int?) {
+        val a = com.rubengb.kalena.wearlink.WearAction
+        when (action) {
+            a.TOGGLE -> WatchSpeaker.toggle()
+            a.NEXT -> WatchSpeaker.next()
+            a.PREVIOUS -> WatchSpeaker.previous()
+            a.SEEK -> positionMs?.let(WatchSpeaker::seek)
+            a.SKIP_TO -> queueIndex?.let(WatchSpeaker::skipTo)
+            a.SHUFFLE -> WatchSpeaker.shuffle()
+            a.REPEAT -> WatchSpeaker.cycleRepeat()
+            a.VOLUME_SET -> volumeStep?.let(WatchSpeaker::setVolume)
+            a.VOLUME_UP -> WatchSpeaker.volumeBy(1)
+            a.VOLUME_DOWN -> WatchSpeaker.volumeBy(-1)
+            else -> _messages.tryEmit("Con la música en el móvil")
         }
     }
 
@@ -222,12 +283,21 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     /** «Cola» opens, or the song changes while it is open: the queue from the start. */
     fun openQueue() {
         queueJob?.cancel()
+        // On the watch's speaker: its own queue (its songs, by their place here).
+        if (WatchSpeaker.active) {
+            val songs = WatchSpeaker.queue().map { (i, song) ->
+                WearItem(com.rubengb.kalena.wearlink.WearKind.SONG, song.id, song.title, song.artist, queueIndex = i)
+            }
+            _ui.update { it.copy(queue = QueueList(songs, songs.size, loading = false)) }
+            return
+        }
         _ui.update { it.copy(queue = QueueList(songs = it.queue?.songs.orEmpty())) }
         loadMoreQueue(fromStart = true)
     }
 
     /** The next songs of the queue (as the list nears its end). */
     fun loadMoreQueue(fromStart: Boolean = false) {
+        if (WatchSpeaker.active) return
         val queue = _ui.value.queue ?: return
         if (queueJob?.isActive == true) return
         val start = if (fromStart) 0 else queue.songs.size
@@ -293,8 +363,10 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun apply(r: WearResponse) {
+    private suspend fun apply(r: WearResponse, local: Boolean = false) {
         val state = r.state ?: return
+        // While the music is on the watch's speaker, the phone's (paused) state is not shown.
+        if (!local && WatchSpeaker.active) return
         val galaxy = state.style?.let { it == WearStyle.GALAXY }
         if (state.style != null && state.style != prefs.getString(STYLE, null)) prefs.edit().putString(STYLE, state.style).apply()
         _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null, galaxy = galaxy ?: it.galaxy) }
