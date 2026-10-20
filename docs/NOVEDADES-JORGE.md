@@ -6,6 +6,39 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.35.0 / reloj 1.7.0 — Lista de cambios del 20 de octubre (Jorge)
+- **G1 · Galaxy, anterior y siguiente:** la barra se traga la flecha: avanza hasta la barra y se
+  recorta al llegar, nunca se ve al otro lado; a la vez entra por el otro lado una flecha nueva,
+  pequeña y maciza, que crece hasta su sitio. Unos 300 ms, arranca al tocar (sin esperar a
+  levantar el dedo) con el círculo iluminado, y como mucho hay dos flechas a la vez.
+- **G2 · Galaxy, barra de progreso:** cuatro ondas translúcidas, cada una de un tono vivo distinto
+  de la carátula, que se mezclan donde se cruzan; crestas de como mucho 2,5 veces el grosor de la
+  barra, curvas suaves sin esquinas. Si la carátula es apagada se coge su color más vivo (y si no
+  tiene color, blanco). El botón vuelve a llevar el aro blanco fino, macizo de su color y con
+  brillo alrededor (como la pantalla de bloqueo).
+- **G3 · Reloj Galaxy:** play/pausa (el triángulo sale a la derecha y las barras entran pequeñas
+  desde la izquierda), anterior y siguiente como G1 y el círculo que se ilumina al pulsar. Arranca
+  al tocar, sin esperar al móvil (si el móvil no contesta, vuelve a lo que diga). Solo al pulsar,
+  nada con la pantalla siempre activa ni con «Reducir movimiento»; Inmersivo no cambia.
+- **1 · Imágenes cambiadas en Jellyfin:** era la «Miniatura» del álbum: Kalena la enseñaba en vez
+  de la portada siempre que existía. Ahora solo se usa como portada fija de los álbumes con portada
+  animada; en el resto manda la portada de Jellyfin, y el widget también la cambia al momento.
+- **2 · Cambiar carátula:** en el menú de la canción y del álbum (solo administradores). Se elige
+  una foto de la galería, sale el aviso «¿Cambiar la carátula? La carátula actual se perderá» y se
+  sube a Jellyfin; se ve al momento en todas partes (también lo que suena, la notificación, el
+  widget y el reloj).
+- **3 · Animación de entrada:** la K crece desde el icono de Android hasta un tercio del ancho y
+  se coloca en el centro; mientras carga, late con unos anillos. El parón venía de que Playlists y
+  Biblioteca no avisaban de que ya estaban listas y la animación esperaba a su tope.
+- **4 · «No se ha podido cargar» al abrir:** Kalena pedía las playlists antes de tener lista la
+  conexión. Ahora espera un momento, enseña las playlists guardadas mientras tanto, reintenta
+  solo (3 veces) y, si se recupera la conexión, vuelve a cargar. El error solo sale si no hay
+  ninguna playlist que enseñar.
+- **5 · Barra compacta:** a la izquierda, la sección en la que estás (Inicio, Playlists,
+  Biblioteca…) con su icono; al tocarla vuelve a su inicio, sube arriba del todo y despliega la
+  barra. A la derecha, play/pausa (blanco; gris si no hay nada cargado). La barra pequeña del
+  reproductor pliega su play mientras tanto, así solo hay uno.
+
 ### 2.35.0 — Estados de ánimo más acertados (lo vio Rubén: «No Control» en Relax)
 - Cada estado de ánimo sale de los géneros de las canciones. Antes bastaba con que un género
   contuviera una palabra (también dentro de otra) y una canción con un género tranquilo y otro
