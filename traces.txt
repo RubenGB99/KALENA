@@ -1,0 +1,8 @@
+#=#=#                                                                          ##O#-#                                                                                                                                                    0.0%#####                                                                      7.0%###########################################                               59.9%######################################################################## 100.0%
+== trace-1.pftrace
+Downloading https://commondatastorage.googleapis.com/perfetto-luci-artifacts/v57.2/linux-amd64/trace_processor_shell
+  frames=77 span=1888 ms
+== trace-2.pftrace
+  frames=77 span=1959 ms
+== trace-3.pftrace
+  frames=77 span=1899 ms

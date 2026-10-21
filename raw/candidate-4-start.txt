@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.rubengb.sonora.debug/com.rubengb.kalena.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.rubengb.sonora.debug/com.rubengb.kalena.MainActivity
+TotalTime: 2730
+WaitTime: 2734
+Complete

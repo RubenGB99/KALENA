@@ -1,0 +1,1 @@
+moving=1883 frames=77 longest=83 over50=3 gaps=[ 216:83(z167) 433:83(z335) ] notes=[ ]
