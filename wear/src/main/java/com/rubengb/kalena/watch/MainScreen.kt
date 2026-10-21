@@ -380,6 +380,8 @@ internal fun SeekRing(
     // Where the ring is on the screen, for the screen's centre in its own terms (the big ring).
     val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val reportDrag by androidx.compose.runtime.rememberUpdatedState(onDragging)
+    // The ring leaving the screen mid-drag: the big ring goes too.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { reportDrag?.invoke(null) } }
     val now by produceState(System.currentTimeMillis(), state.isPlaying, stateAt) {
         value = System.currentTimeMillis()
         while (state.isPlaying) {
@@ -429,6 +431,9 @@ internal fun SeekRing(
                             var lastAngle = angleOf(down.position - pivot)
                             var moved = false
                             var lastTick = target / TICK_MS
+                            // However the touch ends (also if the ring stops being draggable midway, a
+                            // song ending), the big ring always goes away.
+                            try {
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -457,8 +462,10 @@ internal fun SeekRing(
                                 }
                             }
                             if (moved) onSeek(target)
-                            dragging = null
-                            reportDrag?.invoke(null)
+                            } finally {
+                                dragging = null
+                                reportDrag?.invoke(null)
+                            }
                         }
                     },
             ),

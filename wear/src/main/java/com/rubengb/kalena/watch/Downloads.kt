@@ -218,6 +218,19 @@ object Downloads {
 
     /** One pass: every kept list brought up to date and its missing songs downloaded, one at a time. */
     internal suspend fun run(context: Context): Boolean {
+        // One pass at a time (the one-off and the periodic one can be due together): the other
+        // simply ends, as this one already does everything.
+        if (!running.tryLock()) return true
+        try {
+            return runAlone(context)
+        } finally {
+            running.unlock()
+        }
+    }
+
+    private val running = Mutex()
+
+    private suspend fun runAlone(context: Context): Boolean {
         val session = WatchAccount.load(context) ?: return true
         if (load(context).lists.isEmpty()) return true
         // Only by Wi-Fi (Jorge's note): Wear OS keeps it off while the phone is near, so it is asked for.
@@ -246,7 +259,9 @@ object Downloads {
                 lock.withLock { save(context, load(context).let { i -> i.copy(lists = i.lists.map { if (it.kind == list.kind && it.id == list.id) it.copy(problem = "No cabe: hacen falta ${megabytes(need)} y quedan ${megabytes(freeBytes(context))}") else it }) }) }
                 continue
             }
-            missing.forEachIndexed { i, song ->
+            for ((i, song) in missing.withIndex()) {
+                // Taken off the watch meanwhile (✕, «Borrar todas»): its songs no longer come.
+                if (load(context).list(list.kind, list.id) == null) break
                 _progress.value = DownloadProgress(list.name, songs.size - missing.size + i, songs.size)
                 val bytes = try {
                     fetch(WatchLibrary.downloadUrl(session, song.id, index.kbps), WatchAccount.header(context, session.token), file(context, song.id))
@@ -259,7 +274,12 @@ object Downloads {
                 runCatching { saveArt(context, session, song) }
                 lock.withLock {
                     val now = load(context)
-                    save(context, now.copy(songs = now.songs + (song.id to song.copy(bytes = bytes, kbps = index.kbps))))
+                    // Kept only if some kept list still has it (it may have been removed while it came).
+                    if (now.lists.any { song.id in it.songIds }) {
+                        save(context, now.copy(songs = now.songs + (song.id to song.copy(bytes = bytes, kbps = index.kbps))))
+                    } else {
+                        file(context, song.id).delete()
+                    }
                 }
             }
         }

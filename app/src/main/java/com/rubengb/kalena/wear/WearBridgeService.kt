@@ -205,11 +205,21 @@ class WearBridgeService : WearableListenerService() {
 
     /** Inicio as the phone last had it (its mixes are played and drawn from it). */
     @Volatile private var feed: com.rubengb.kalena.data.repository.HomeFeed? = null
+    @Volatile private var feedAt = 0L
 
-    /** Inicio, fresh if it comes in a few seconds; if not, the one kept on the phone. */
+    /**
+     * Inicio: the one read in the last few minutes at once; if not, fresh if it comes in a few
+     * seconds, and otherwise the one kept on the phone (never a full read every time the watch opens).
+     */
     private suspend fun homeFeed(): com.rubengb.kalena.data.repository.HomeFeed? {
+        feed?.takeIf { System.currentTimeMillis() - feedAt < HOME_FRESH_MS }?.let { return it }
         withTimeoutOrNull(HOME_WAIT_MS) {
-            container.library.homeFeed().collect { r -> if (r is com.rubengb.kalena.core.Outcome.Success) feed = r.value }
+            container.library.homeFeed().collect { r ->
+                if (r is com.rubengb.kalena.core.Outcome.Success) {
+                    feed = r.value
+                    feedAt = System.currentTimeMillis()
+                }
+            }
         }
         return feed
     }
@@ -583,6 +593,8 @@ class WearBridgeService : WearableListenerService() {
         private const val KEEP_SONGS_MS = 60_000L
         /** Inicio for the watch: fresh if it comes in this long. */
         private const val HOME_WAIT_MS = 4_000L
+        /** Inicio read this recently is used as it is. */
+        private const val HOME_FRESH_MS = 10 * 60_000L
         /** Playlists and other things per section of the watch's start. */
         private const val HOME_PLAYLISTS = 8
         private const val HOME_ITEMS = 8

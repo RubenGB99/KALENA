@@ -56,7 +56,8 @@ fun rememberChangeCover(itemId: String, song: Boolean, onDone: () -> Unit = {}):
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                // Not before the picture has been looked at (its size is asked about first).
+                TextButton(enabled = info != null, onClick = {
                     picked = null
                     scope.launch {
                         val image = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.read(context, uri, 1200) } }.getOrNull()

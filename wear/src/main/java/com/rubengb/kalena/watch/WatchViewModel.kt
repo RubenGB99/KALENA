@@ -235,12 +235,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     fun switchOutput() {
         viewModelScope.launch {
             if (WatchSpeaker.active) {
-                val (queueIndex, position) = WatchSpeaker.handBack() ?: (null to 0L)
-                WatchSpeaker.stop()
-                call { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.PLAY_AT, positionMs = position, queueIndex = queueIndex)) }?.let { r ->
-                    r.error?.let { _messages.tryEmit(it) }
-                    apply(r)
-                }
+                handBackToPhone()
             } else {
                 val r = call { link.handoff() } ?: return@launch
                 val handoff = r.handoff
@@ -253,6 +248,31 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * The music from the watch's speaker back to the phone, from the same song and moment: what
+     * the phone handed over goes back to its place in the phone's queue; a list kept on the watch
+     * plays on the phone from that song, at that second.
+     */
+    private suspend fun handBackToPhone() {
+        val back = WatchSpeaker.handBack()
+        val place = if (back == null) WatchSpeaker.downloadedPlace() else null
+        WatchSpeaker.stop()
+        val r = when {
+            back != null -> call { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.PLAY_AT, positionMs = back.second, queueIndex = back.first)) }
+            place != null -> {
+                val index = Downloads.load(app).list(place.kind, place.id)?.songIds?.indexOf(place.songId)?.coerceAtLeast(0) ?: 0
+                call { link.play(WearItem(place.kind, place.id, place.name), index) }?.also { played ->
+                    if (played.error == null && place.positionMs > 0) call(quiet = true) { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.SEEK, positionMs = place.positionMs)) }
+                }
+            }
+            else -> null
+        }
+        r?.let {
+            it.error?.let { e -> _messages.tryEmit(e) }
+            apply(it)
         }
     }
 
@@ -347,7 +367,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A list kept on the watch plays on the watch itself, from [startIndex] (with or without the phone). */
-    fun playDownloaded(kind: String, id: String, startIndex: Int = 0, shuffle: Boolean = false) {
+    fun playDownloaded(kind: String, id: String, startSongId: String? = null, shuffle: Boolean = false) {
         val index = Downloads.load(app)
         val list = index.list(kind, id) ?: return
         val songs = list.songIds.mapNotNull { index.songs[it] }
@@ -355,13 +375,15 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
             _messages.tryEmit("Todavía no se ha descargado ninguna canción")
             return
         }
-        val start = list.songIds.getOrNull(startIndex)?.let { wanted -> songs.indexOfFirst { it.id == wanted } }?.takeIf { it >= 0 } ?: 0
-        WatchSpeaker.startDownloaded(app, list.name, songs, start, shuffle)
+        // By the song itself (the screen may list only the downloaded ones, not the whole list).
+        val start = startSongId?.let { wanted -> songs.indexOfFirst { it.id == wanted } }?.takeIf { it >= 0 } ?: 0
+        WatchSpeaker.startDownloaded(app, kind, id, list.name, songs, start, shuffle)
     }
 
     /** «Tu biblioteca» → «Artistas» or «Álbumes» ([which]): from the start. */
     fun openLibrary(which: String) {
-        if (_ui.value.libraryList?.which == which) return
+        // The same list already there or on its way: kept; empty after a failure: asked again.
+        _ui.value.libraryList?.takeIf { it.which == which && (it.loading || it.items.isNotEmpty()) }?.let { return }
         libraryJob?.cancel()
         _ui.update { it.copy(libraryList = LibraryList(which)) }
         loadMoreLibrary()
@@ -376,7 +398,8 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
             val r = call(quiet = true) { link.libraryPage(list.which, list.items.size, PAGE_SIZE) }
             _ui.update { ui ->
                 val now = ui.libraryList?.takeIf { it.which == list.which } ?: return@update ui
-                val got = r?.page ?: return@update ui.copy(libraryList = now.copy(loading = false, total = if (now.total < 0) now.items.size else now.total))
+                // Not reached: it stays open to be asked again (never «No hay…» for a failure).
+                val got = r?.page ?: return@update ui.copy(libraryList = now.copy(loading = false))
                 ui.copy(libraryList = now.copy(items = mergePage(now.items, got.start, got.songs), total = got.total, loading = false))
             }
         }
@@ -400,9 +423,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     fun playOn(id: String) {
         viewModelScope.launch {
             if (WatchSpeaker.active) {
-                val (queueIndex, position) = WatchSpeaker.handBack() ?: (null to 0L)
-                WatchSpeaker.stop()
-                call { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.PLAY_AT, positionMs = position, queueIndex = queueIndex)) }?.let { apply(it) }
+                handBackToPhone()
                 if (id == com.rubengb.kalena.wearlink.WearDevice.PHONE) {
                     loadDevices()
                     return@launch

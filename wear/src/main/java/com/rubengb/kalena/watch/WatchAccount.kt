@@ -91,9 +91,11 @@ object WatchAccount {
 
     /** The session kept on the watch, read once. */
     fun load(context: Context): WatchSession? {
-        if (!loaded) {
-            loaded = true
-            _session.value = SecureStore.get(context, "session")?.let { runCatching { json.decodeFromString(WatchSession.serializer(), it) }.getOrNull() }
+        if (!loaded) synchronized(this) {
+            if (!loaded) {
+                _session.value = SecureStore.get(context, "session")?.let { runCatching { json.decodeFromString(WatchSession.serializer(), it) }.getOrNull() }
+                loaded = true
+            }
         }
         return _session.value
     }

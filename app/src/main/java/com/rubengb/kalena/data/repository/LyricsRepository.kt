@@ -322,14 +322,22 @@ class LyricsRepository(
         val text = lyrics?.let(::textMark)
         val mine = onlineStored(songId)?.lyrics?.takeIf { it.edited }
         if (lyrics != null && mine != null && textMark(mine) == text) return lyrics.copy(edited = true)
-        val mark = editedMarks[songId] ?: readEditedMark(songId)?.also { editedMarks[songId] = it }
+        var mark = freshMark(songId)
         if (mark == null) {
             unknownMarks += songId
             return lyrics
         }
+        fun matches(m: EditMark) = lyrics != null && (m.text == text || m.text == legacyTextMark(lyrics))
+        // The mark kept here may be old (another device edited since): read it again before acting on it.
+        if (mark.text.isNotEmpty() && !matches(mark)) {
+            mark = readEditedMark(songId)?.also { editedMarks[songId] = it; markReadAt[songId] = System.currentTimeMillis() } ?: run {
+                unknownMarks += songId
+                return lyrics
+            }
+        }
         unknownMarks -= songId
         if (mark.text.isEmpty()) return lyrics
-        if (lyrics != null && (mark.text == text || mark.text == legacyTextMark(lyrics))) return lyrics.copy(edited = true)
+        if (matches(mark)) return lyrics?.copy(edited = true)
         // Edited, but Jellyfin has others (or none) now: the copy, and saved there again.
         val copy = mark.lrc?.let(LrcParser::fromFile)?.copy(edited = true, source = JELLYFIN)?.cleaned() ?: return lyrics
         scope?.launch { restore(song, copy) }
@@ -354,8 +362,22 @@ class LyricsRepository(
     /** What Jellyfin keeps of a song's edited lyrics: the mark of their words ("" none) and a whole copy (LRC). */
     private data class EditMark(val text: String, val lrc: String?)
 
-    /** Edited lyrics, by song, as last read from Jellyfin. */
+    /** Edited lyrics, by song, as last read from Jellyfin, and when. */
     private val editedMarks = ConcurrentHashMap<String, EditMark>()
+    private val markReadAt = ConcurrentHashMap<String, Long>()
+
+    /**
+     * The mark of [songId], read again from Jellyfin when the one kept here is a few minutes old
+     * (another device may have edited the lyrics since); null when it cannot be read.
+     */
+    private suspend fun freshMark(songId: String): EditMark? {
+        val kept = editedMarks[songId]
+        if (kept != null && System.currentTimeMillis() - (markReadAt[songId] ?: 0L) < MARK_FRESH_MS) return kept
+        return readEditedMark(songId)?.also {
+            editedMarks[songId] = it
+            markReadAt[songId] = System.currentTimeMillis()
+        } ?: kept
+    }
 
     /** Songs whose mark could not be read (no connection, server error): their lyrics are left alone. */
     private val unknownMarks: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -391,6 +413,7 @@ class LyricsRepository(
             )
             api.updateDisplayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT, kotlinx.serialization.json.JsonObject(prefs + ("CustomPrefs" to custom)))
             editedMarks[songId] = mark
+            markReadAt[songId] = System.currentTimeMillis()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -418,6 +441,12 @@ class LyricsRepository(
     /** Saves [lyrics] found on the internet as the song's lyrics in Jellyfin. */
     private suspend fun saveInJellyfin(song: Song, lyrics: Lyrics, previous: Int) {
         try {
+            // Never over lyrics edited by hand: the mark read again from Jellyfin just before.
+            val mark = readEditedMark(song.id)
+            if (mark == null || mark.text.isNotEmpty()) {
+                serverLevels[song.id] = previous
+                return
+            }
             val userId = session?.activeSession()?.userId
             if (userId == null || !mayManageLyrics(userId)) {
                 serverLevels[song.id] = previous
@@ -550,6 +579,8 @@ class LyricsRepository(
         private const val PREFS_CLIENT = "kalena"
         /** Lyrics edited on this device are shown over Jellyfin's unedited ones for this long after (Jellyfin may take a while). */
         private const val EDIT_SETTLE_MS = 60 * 60_000L
+        /** A song's edited mark is read again from Jellyfin after this long. */
+        private const val MARK_FRESH_MS = 5 * 60_000L
 
         /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1); 3: without credits (2.16.2). */
         // 4 (2.21.1): LyricsPlus is also asked without the duration; what was found before is looked for again.

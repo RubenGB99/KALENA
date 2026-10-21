@@ -54,12 +54,29 @@ object WatchSpeaker {
     private class Track(val id: String, val title: String, val artist: String?, val artKey: String?, val durationMs: Long, val queueIndex: Int?)
 
     /** The music on the watch from a list kept here (watch 1.8.0): [songs] from [startIndex], with or without the phone. */
-    fun startDownloaded(context: Context, title: String, songs: List<DownloadedSong>, startIndex: Int, shuffle: Boolean = false) {
+    fun startDownloaded(context: Context, kind: String, id: String, title: String, songs: List<DownloadedSong>, startIndex: Int, shuffle: Boolean = false) {
         val app = context.applicationContext
         val list = songs.map { Track(it.id, it.title, it.artist, Downloads.artKey(it), it.durationMs, null) }
         val session = WatchAccount.load(app)
         play(app, list, startIndex, 0, title, 0, session?.server, session?.let { WatchAccount.header(app, it.token) }, WatchAccount.deviceId(app))
         player?.shuffleModeEnabled = shuffle
+        source = DownloadedSource(kind, id, title)
+    }
+
+    /** The list kept on the watch that plays (null: what the phone handed over). */
+    private var source: DownloadedSource? = null
+
+    private class DownloadedSource(val kind: String, val id: String, val name: String)
+
+    /**
+     * Where a list kept on the watch is, to take it to the phone (its own queue does not know it):
+     * the list, the song playing and the position.
+     */
+    fun downloadedPlace(): DownloadedPlace? {
+        val p = player ?: return null
+        val s = source ?: return null
+        val song = tracks.getOrNull(p.currentMediaItemIndex) ?: return null
+        return DownloadedPlace(s.kind, s.id, s.name, song.id, p.currentPosition.coerceAtLeast(0))
     }
 
     /** Starts the music on the watch from [handoff] (the phone has already paused). */
@@ -121,6 +138,7 @@ object WatchSpeaker {
         }
         player = null
         handoff = null
+        source = null
         tracks = emptyList()
         _state.value = null
         appContext?.let { runCatching { it.stopService(Intent(it, WatchPlaybackService::class.java)) } }
@@ -280,3 +298,6 @@ class WatchPlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 }
+
+/** A list kept on the watch as it plays: which one, the song and where (see [WatchSpeaker.downloadedPlace]). */
+data class DownloadedPlace(val kind: String, val id: String, val name: String, val songId: String, val positionMs: Long)

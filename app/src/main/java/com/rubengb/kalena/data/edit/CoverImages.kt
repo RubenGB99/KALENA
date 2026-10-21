@@ -38,7 +38,20 @@ object CoverImages {
                 if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
             }
         }.getOrNull()
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: throw AppException(AppError.Unknown)
+        // Only the header for a WebP (or anything else); a GIF is read whole to count its frames.
+        val head = resolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(HEADER_BYTES)
+            var got = 0
+            while (got < HEADER_BYTES) {
+                val n = input.read(buffer, got, HEADER_BYTES - got)
+                if (n < 0) break
+                got += n
+            }
+            buffer.copyOf(got)
+        } ?: throw AppException(AppError.Unknown)
+        val bytes = if (head.size >= 4 && String(head, 0, 4, Charsets.US_ASCII) == "GIF8") {
+            resolver.openInputStream(uri)?.use { it.readBytes() } ?: head
+        } else head
         return CoverInfo(animatedMime(bytes), size ?: bytes.size.toLong())
     }
 
@@ -70,6 +83,7 @@ object CoverImages {
     }
 
     private const val WEBP_ANIMATION = 0x02
+    private const val HEADER_BYTES = 64
 
     private fun ByteArray.ascii(from: Int, length: Int): String = String(this, from, length, Charsets.US_ASCII)
 

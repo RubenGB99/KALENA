@@ -186,7 +186,7 @@ class WatchActivity : ComponentActivity() {
                                     // Kept on the watch and without the phone, or the music already on the
                                     // watch: it plays here (1.8.0); otherwise on the phone, as always.
                                     if (ui.downloads.isDownloaded(p.kind, p.id) && (ui.problem != null || vm.onWatch)) {
-                                        vm.playDownloaded(p.kind, p.id, index, shuffle)
+                                        vm.playDownloaded(p.kind, p.id, p.songs.getOrNull(index)?.id, shuffle)
                                     } else {
                                         vm.play(WearItem(p.kind, p.id, p.name), index, shuffle, newestFirst = fromSong && p.kind == WearKind.ARTIST)
                                     }
