@@ -5,6 +5,26 @@
       "date": "2026-10-21",
       "changes": [
         {
+          "type": "arreglo",
+          "text": "«Cambiar carátula»: una portada animada (WebP o GIF) se sube tal cual, sin convertirla, y sigue animada en Kalena y en la web de Jellyfin. Si pesa más de 8 MB, Kalena pregunta antes de subirla"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: las ondas de la barra de progreso nacen al principio y avanzan siempre hacia el botón, como en la pantalla de bloqueo de One UI, en tonos más claros del color de la barra"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj (Galaxy): mantener pulsado anterior o siguiente atrasa o adelanta la canción (unos 5 segundos por segundo, algo más rápido si se mantiene), con el tiempo en grande en el centro; al soltar sigue desde ahí. El toque corto sigue cambiando de canción"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj: «Reproducir en…». Desde el reloj, la música pasa al reloj, al móvil o a otro aparato con Kalena o Jellyfin (tablet, tele, PC…), desde el mismo punto, y el reloj hace de mando. En Galaxy, una pastilla bajo los botones dice dónde suena"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj: su propia conexión a Jellyfin, sin contraseñas (el móvil la aprueba), para escuchar sin depender del móvil. Descargas de playlists y álbumes en el reloj (96, 128 o 160 kbps; 128 por defecto), una a una, solo con wifi y cargando, comprobando antes el espacio; se ponen al día solas. En los Ajustes del reloj, la calidad, cuánto ocupan y cuánto queda, y borrar una o todas. Sin conexión, el reloj enseña solo lo descargado"
+        },
+        {
           "type": "novedad",
           "text": "Reloj (1.8.0, Inmersivo): al arrastrar el anillo del play sale un anillo grande que ocupa todo el reloj, solo con el minuto en grande en el centro y la carátula difuminada detrás; al soltar, la canción salta ahí"
         },

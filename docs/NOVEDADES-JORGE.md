@@ -6,6 +6,41 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.36.0 / reloj 1.8.0 — Lista de cambios del 21 de octubre (Jorge)
+- **G1 · Barra de progreso (Galaxy):** las ondas ya no van y vienen ni suben y bajan en su sitio:
+  nacen al principio de la barra y avanzan siempre hacia el botón, a ritmo constante (dos a un
+  ritmo y dos al doble, para que se crucen), y se desvanecen al llegar. Todas en tonos del color de
+  la barra, cada una más clara, hasta casi blanco, y más luminosas que la barra. En pausa se
+  aplanan y se paran; con «Reducir movimiento», quietas.
+- **G2 · Reloj (Galaxy), adelantar y atrasar:** toque corto en anterior o siguiente cambia de
+  canción; mantenido (0,4 s) atrasa o adelanta unos 5 s de canción por segundo (8 s tras 3 s
+  pulsado). Mientras tanto el anillo crece o se encoge, en el centro sale el tiempo más grande que
+  antes con la duración debajo, y el botón pulsado se ilumina. Al soltar se manda el salto y, un
+  segundo después, vuelve el play/pausa con un fundido. El anillo ya no se arrastra. Ojo: en
+  Galaxy la corona mueve entre portada, controles y listas (no es el volumen); no lo he cambiado.
+- **1 · Portadas animadas:** Kalena convertía toda imagen a JPEG antes de subirla. Ahora un WebP
+  o GIF animado se sube tal cual, con su tipo, y Jellyfin lo deja animado. Si pesa más de 8 MB,
+  pregunta «La imagen es muy grande… ¿Subirla igualmente?» en vez de comprimirla.
+- **2B · «Reproducir en…»:** en Inmersivo, en la pantalla de «Dónde suena»; en Galaxy, una
+  pastilla bajo los botones con el aparato que suena. Lista: Este móvil, los aparatos de Kalena
+  Connect (tablet, tele o PC con Jellyfin, Chromecast…) y Este reloj. La música pasa desde el
+  mismo punto y el reloj hace de mando (play, anterior, siguiente, G2 y volumen del aparato).
+- **2A · Música en el reloj y descargas:**
+  - El reloj se conecta a Jellyfin con su propia sesión: en Ajustes del reloj, «Conectar el reloj»;
+    el reloj pide un código de «Conexión rápida», el móvil lo aprueba solo y el reloj guarda su
+    acceso cifrado. Ninguna contraseña en el reloj. Hace falta tener activada «Conexión rápida» en
+    Jellyfin (Panel → General).
+  - Con la música en el reloj, el reloj la pide a Jellyfin con su sesión (por wifi) y, si la
+    canción está descargada, usa el archivo.
+  - Descargas: «Descargar» en una playlist o un álbum; antes se calcula lo que ocupará y lo que
+    queda (si no cabe, se dice en ese momento). MP3 convertido por Jellyfin a 96, 128 o 160 kbps
+    (128 por defecto), de una en una, solo con wifi (el reloj la enciende para descargar, porque
+    con el móvil cerca va por Bluetooth) y con el reloj cargando. Se ponen al día solas cada 12 h.
+  - Ajustes del reloj: la cuenta, la calidad, «Ocupan X · Quedan Y libres», cómo va la descarga,
+    cada lista con ✕ para quitarla y «Borrar todas». Indicador en lo descargado; sin conexión con el
+    móvil, el inicio enseña solo «Descargas» y suenan en el reloj.
+  - Batería: desde descargas gasta mucho menos que por wifi; en pantalla siempre activa, lo mínimo.
+
 ### 2.36.0 / reloj 1.8.0 — Reloj en Inmersivo, como el de Spotify a lo Kalena (lo pidió Rubén)
 - **Anillo grande al avanzar:** al arrastrar el anillo del play, sale un anillo que ocupa todo el
   reloj, en el verde de Kalena con un punto blanco brillante y solo el minuto grande en el centro
