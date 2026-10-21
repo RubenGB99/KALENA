@@ -101,6 +101,8 @@ class WearBridgeService : WearableListenerService() {
             WearPaths.HANDOFF -> reply(handoff())
             WearPaths.HOME -> reply(WearResponse(home = home()))
             WearPaths.DEVICES -> reply(WearResponse(devices = devices()))
+            WearPaths.SERVERS -> reply(WearResponse(servers = servers()))
+            WearPaths.AUTHORIZE -> reply(WearResponse(error = authorize(decode(request, com.rubengb.kalena.wearlink.WearAuthorize.serializer()).code)))
             WearPaths.PLAY_ON -> {
                 val error = playOn(decode(request, com.rubengb.kalena.wearlink.WearPlayOn.serializer()).id)
                 reply(WearResponse(error = error, state = settledState()))
@@ -117,6 +119,40 @@ class WearBridgeService : WearableListenerService() {
     private suspend fun playlists(): List<WearPlaylist> {
         val all = container.library.playlists()
         return container.playlistOrder.order.value.apply(all).map { WearPlaylist(it.id, it.name, it.songCount) }
+    }
+
+    // ------------------------------------------------------------------------------ The watch's own session
+
+    /**
+     * The server's addresses for the watch (watch 1.8.0, 21-oct, 2A): at home first, then the
+     * one from outside; the one in use now if neither is known. Nothing secret.
+     */
+    private fun servers(): com.rubengb.kalena.wearlink.WearServers {
+        val config = container.endpoints.lastKnownConfig()
+        val now = (container.endpoints.state.value as? com.rubengb.kalena.data.network.ConnectionState.Connected)?.endpoint?.url
+        val urls = listOfNotNull(config?.lan, config?.wan, now).map { it.toString().let { u -> if (u.endsWith("/")) u else "$u/" } }.distinct()
+        return com.rubengb.kalena.wearlink.WearServers(urls, container.sessionManager.activeSession()?.userName)
+    }
+
+    /**
+     * The phone approves the watch's «Quick Connect» [code] with its own session, so the watch gets
+     * its own access (never a password). A sentence when Jellyfin refuses.
+     */
+    private suspend fun authorize(code: String): String? {
+        val userId = container.sessionManager.activeSession()?.userId ?: return "Inicia sesión en Kalena en el móvil."
+        if (code.isBlank() || code.length > 12 || !code.all { it.isLetterOrDigit() }) return "El código no es válido."
+        return try {
+            val r = container.api.quickConnectAuthorize(code, userId)
+            when {
+                r.isSuccessful -> null
+                r.code() == 401 || r.code() == 403 -> "Activa «Conexión rápida» en Jellyfin (Panel → General)."
+                else -> "Jellyfin no ha aceptado el código."
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            "No se ha podido hablar con Jellyfin."
+        }
     }
 
     // ------------------------------------------------------------------------------ Devices

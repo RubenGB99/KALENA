@@ -567,7 +567,7 @@ fun LibraryScreen(ui: WatchUi, onOpen: (WearItem) -> Unit, onRetry: () -> Unit) 
                 else -> items(playlists, key = { "l:${it.id}" }) { p ->
                     val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
                     val here = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
-                    ItemRow(item = item, playing = here, onClick = { onOpen(item) })
+                    ItemRow(item = item, playing = here, downloaded = ui.downloads.isDownloaded(item.kind, item.id), onClick = { onOpen(item) })
                 }
             }
         }

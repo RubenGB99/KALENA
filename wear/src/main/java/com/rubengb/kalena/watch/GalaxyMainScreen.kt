@@ -166,6 +166,7 @@ fun GalaxyMainScreen(
     onRetry: () -> Unit,
     /** «Reproducir en…» (21-oct, 2B). */
     onOutput: () -> Unit = {},
+    onSettings: () -> Unit = {},
 ) {
     val shown = shownState(ui)
     val resume = ui.state?.songId == null
@@ -243,7 +244,7 @@ fun GalaxyMainScreen(
                         .background(Color.Black)
                         .nestedScroll(menu),
                 ) {
-                    GalaxyMenu(ui, shown, list, u, onSearch, onOpen, onRetry)
+                    GalaxyMenu(ui, shown, list, u, onSearch, onOpen, onRetry, onSettings)
                 }
             }
         }
@@ -605,8 +606,10 @@ private fun GalaxyMenu(
     onSearch: () -> Unit,
     onOpen: (WearItem) -> Unit,
     onRetry: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val state = ui.state
+    val kept = ui.downloads.asItems()
     LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize(),
@@ -628,7 +631,15 @@ private fun GalaxyMenu(
                 Text("Buscar", fontSize = 14.sp, color = Color.White)
             }
         }
+        // What is kept on the watch (1.8.0): first; without the phone, all there is.
+        if (kept.isNotEmpty()) {
+            item(key = "dlt") { Text("Descargas", fontSize = 13.sp, color = WatchColors.TextSecondary, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) }
+            items(kept, key = { "dl:${it.kind}:${it.id}" }) { item ->
+                Box(Modifier.padding(horizontal = 22.dp)) { GalaxyRow(item, false) { onOpen(item) } }
+            }
+        }
         when {
+            ui.problem != null && kept.isNotEmpty() -> Unit
             ui.problem != null && ui.playlists == null -> item(key = "problem") { Problem(ui.problem, onRetry) }
             ui.playlists == null -> items(4) { Box(Modifier.padding(horizontal = 22.dp)) { SkeletonRow() } }
             ui.playlists.isEmpty() -> item(key = "empty") { Hint("No tienes playlists todavía.") }
@@ -638,6 +649,7 @@ private fun GalaxyMenu(
                 Box(Modifier.padding(horizontal = 22.dp)) { GalaxyRow(item, here) { onOpen(item) } }
             }
         }
+        item(key = "settings") { SettingsShortcut(onSettings) }
     }
 }
 

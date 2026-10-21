@@ -46,28 +46,58 @@ object WatchSpeaker {
         private set
     private var handoff: WearHandoff? = null
     private var appContext: Context? = null
+    /** What plays, in order: from the phone's queue ([handoff]) or a list kept on the watch. */
+    private var tracks: List<Track> = emptyList()
+    private var contextTitle: String? = null
+
+    /** A song on the watch's player: [queueIndex] is its place in the phone's queue (null: a list of the watch's own). */
+    private class Track(val id: String, val title: String, val artist: String?, val artKey: String?, val durationMs: Long, val queueIndex: Int?)
+
+    /** The music on the watch from a list kept here (watch 1.8.0): [songs] from [startIndex], with or without the phone. */
+    fun startDownloaded(context: Context, title: String, songs: List<DownloadedSong>, startIndex: Int, shuffle: Boolean = false) {
+        val app = context.applicationContext
+        val list = songs.map { Track(it.id, it.title, it.artist, Downloads.artKey(it), it.durationMs, null) }
+        val session = WatchAccount.load(app)
+        play(app, list, startIndex, 0, title, 0, session?.server, session?.let { WatchAccount.header(app, it.token) }, WatchAccount.deviceId(app))
+        player?.shuffleModeEnabled = shuffle
+    }
 
     /** Starts the music on the watch from [handoff] (the phone has already paused). */
-    @OptIn(UnstableApi::class)
     fun start(context: Context, handoff: WearHandoff) {
-        stop()
         val app = context.applicationContext
-        appContext = app
+        val list = handoff.songs.map { Track(it.id, it.title, it.artist, it.artKey, it.durationMs, it.queueIndex) }
+        // The watch's own session when it has one (21-oct, 2A); the phone's, kept in memory, if not.
+        val own = WatchAccount.load(app)?.takeIf { it.server == handoff.server }
+        val authorization = own?.let { WatchAccount.header(app, it.token) } ?: handoff.authorization
+        play(app, list, 0, handoff.positionMs, handoff.contextTitle, handoff.repeat, handoff.server, authorization, if (own != null) WatchAccount.deviceId(app) else handoff.deviceId)
         this.handoff = handoff
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun play(app: Context, list: List<Track>, startIndex: Int, positionMs: Long, title: String?, repeat: Int, server: String?, authorization: String?, deviceId: String) {
+        stop()
+        appContext = app
+        tracks = list
+        contextTitle = title
         val http = DefaultHttpDataSource.Factory()
-            .setDefaultRequestProperties(mapOf("Authorization" to handoff.authorization))
+            .setDefaultRequestProperties(authorization?.let { mapOf("Authorization" to it) } ?: emptyMap())
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(20_000)
         val exo = ExoPlayer.Builder(app)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(http))
+            // Downloaded songs from the watch's own storage; the rest from Jellyfin.
+            .setMediaSourceFactory(DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(app, http)))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         val session = UUID.randomUUID().toString().replace("-", "")
-        exo.setMediaItems(handoff.songs.map { item(handoff, it, session) }, 0, handoff.positionMs)
-        exo.repeatMode = when (handoff.repeat) {
+        // Only what can play (without a server, only what is downloaded), in step with [tracks].
+        val usable = list.mapNotNull { t -> item(app, t, server, deviceId, session)?.let { t to it } }
+        val start = list.getOrNull(startIndex)?.let { wanted -> usable.indexOfFirst { it.first === wanted } }?.takeIf { it >= 0 } ?: 0
+        tracks = usable.map { it.first }
+        exo.setMediaItems(usable.map { it.second }, start, positionMs)
+        exo.repeatMode = when (repeat) {
             1 -> Player.REPEAT_MODE_ONE
             2 -> Player.REPEAT_MODE_ALL
             else -> Player.REPEAT_MODE_OFF
@@ -91,6 +121,7 @@ object WatchSpeaker {
         }
         player = null
         handoff = null
+        tracks = emptyList()
         _state.value = null
         appContext?.let { runCatching { it.stopService(Intent(it, WatchPlaybackService::class.java)) } }
     }
@@ -98,15 +129,17 @@ object WatchSpeaker {
     /** Where the music is now, to hand it back to the phone: its place in the phone's queue and the position. */
     fun handBack(): Pair<Int, Long>? {
         val p = player ?: return null
-        val song = handoff?.songs?.getOrNull(p.currentMediaItemIndex) ?: return null
-        return song.queueIndex to p.currentPosition.coerceAtLeast(0)
+        val song = tracks.getOrNull(p.currentMediaItemIndex) ?: return null
+        return (song.queueIndex ?: return null) to p.currentPosition.coerceAtLeast(0)
     }
 
     /** The songs from the one playing on, for «Cola» on the watch: (index here, song). */
     fun queue(): List<Pair<Int, WearHandoffSong>> {
         val p = player ?: return emptyList()
-        val songs = handoff?.songs ?: return emptyList()
-        return songs.indices.drop(p.currentMediaItemIndex.coerceAtLeast(0)).map { it to songs[it] }
+        return tracks.indices.drop(p.currentMediaItemIndex.coerceAtLeast(0)).map { i ->
+            val t = tracks[i]
+            i to WearHandoffSong(t.id, t.title, t.artist, t.artKey, t.durationMs, t.queueIndex ?: i)
+        }
     }
 
     fun toggle() {
@@ -153,14 +186,21 @@ object WatchSpeaker {
 
     private fun audio(): AudioManager? = appContext?.getSystemService(AudioManager::class.java)
 
-    /** [song] as Jellyfin streams it to the watch: AAC by HLS, light and seekable. */
-    private fun item(handoff: WearHandoff, song: WearHandoffSong, session: String): MediaItem =
-        MediaItem.Builder()
+    /**
+     * [song] for the player: downloaded on the watch, its file (no network, less battery); if
+     * not, as Jellyfin streams it: AAC by HLS, light and seekable (null without a server).
+     */
+    private fun item(app: Context, song: Track, server: String?, deviceId: String, session: String): MediaItem? {
+        val builder = MediaItem.Builder()
             .setMediaId(song.id)
-            .setUri(Uri.parse(streamUrl(handoff.server, song.id, handoff.deviceId, session)))
-            .setMimeType(MimeTypes.APPLICATION_M3U8)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(song.title).setArtist(song.artist).build())
-            .build()
+        val file = Downloads.file(app, song.id).takeIf { it.exists() && Downloads.load(app).songs.containsKey(song.id) }
+        return when {
+            file != null -> builder.setUri(Uri.fromFile(file)).build()
+            server != null -> builder.setUri(Uri.parse(streamUrl(server, song.id, deviceId, session))).setMimeType(MimeTypes.APPLICATION_M3U8).build()
+            else -> null
+        }
+    }
 
     /** The same conversion the phone uses for its own lighter qualities (AAC, HLS). */
     internal fun streamUrl(server: String, id: String, deviceId: String, session: String): String =
@@ -170,8 +210,7 @@ object WatchSpeaker {
     /** The watch's player in the phone's words, so every screen shows it as it does the phone's. */
     private fun publish() {
         val p = player ?: return
-        val h = handoff ?: return
-        val song = h.songs.getOrNull(p.currentMediaItemIndex)
+        val song = tracks.getOrNull(p.currentMediaItemIndex)
         val audio = audio()
         val max = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
         val step = audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
@@ -186,7 +225,7 @@ object WatchSpeaker {
                 Player.REPEAT_MODE_ALL -> 2
                 else -> 0
             },
-            contextTitle = h.contextTitle,
+            contextTitle = contextTitle,
             artKey = song?.artKey,
             positionMs = p.currentPosition.coerceAtLeast(0),
             positionAt = System.currentTimeMillis(),

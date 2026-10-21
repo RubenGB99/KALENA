@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.History
@@ -65,7 +66,7 @@ import com.rubengb.kalena.wearlink.WearState
 
 /** A playlist, album, artist or song in a list: its tile, name and, playing, Kalena's green and bars. */
 @Composable
-fun ItemRow(item: WearItem, playing: Boolean, onClick: () -> Unit) {
+fun ItemRow(item: WearItem, playing: Boolean, downloaded: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().fitRound().heightIn(min = 56.dp)
             .clickable(role = Role.Button, onClick = onClick)
@@ -85,8 +86,13 @@ fun ItemRow(item: WearItem, playing: Boolean, onClick: () -> Unit) {
             // The bars go on the second line (1.3.0, Jorge's note 2): on the first they took the
             // room of the name, already narrow near the round edge («ClassicFe…»). Not only the
             // colour says it is playing: the bars do too.
-            if (playing || item.subtitle != null) {
+            if (playing || downloaded || item.subtitle != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Kept on the watch (1.8.0).
+                    if (downloaded) {
+                        Icon(Icons.Rounded.DownloadDone, contentDescription = "En el reloj", tint = WatchColors.Accent, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(3.dp))
+                    }
                     if (playing) {
                         Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
@@ -265,6 +271,8 @@ fun PlaylistScreen(
     ui: WatchUi,
     onPlay: (startIndex: Int, shuffle: Boolean, fromSong: Boolean) -> Unit,
     onMore: () -> Unit,
+    /** «Descargar» in the watch (1.8.0): for playlists and albums. */
+    download: (@Composable () -> Unit)? = null,
 ) {
     val page = ui.playlist ?: return
     val artist = page.kind == WearKind.ARTIST
@@ -304,6 +312,7 @@ fun PlaylistScreen(
                             .clickable(enabled = page.total != 0, role = Role.Button, onClickLabel = "Aleatorio") { play(0, true, fromSong = false) },
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.Shuffle, contentDescription = "Aleatorio", tint = Color.White, modifier = Modifier.size(24.dp)) }
+                    download?.invoke()
                 }
             }
             // An album of several discs: «Disco 1», «Disco 2»… before each one's songs.

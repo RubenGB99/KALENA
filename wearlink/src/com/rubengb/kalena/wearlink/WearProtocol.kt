@@ -84,6 +84,19 @@ object WearPaths {
     /** The music moves to the device [WearPlayOn.id] ([WearDevice.PHONE]: back to the phone itself). */
     const val PLAY_ON = "/kalena/playon"
 
+    /**
+     * The watch's own session in Jellyfin (watch 1.8.0, Jorge's note of 21-oct, 2A): the
+     * addresses of the server ([WearServers], nothing secret), so the watch can ask for a «Quick
+     * Connect» code itself.
+     */
+    const val SERVERS = "/kalena/servers"
+
+    /**
+     * The phone approves the watch's «Quick Connect» code ([WearAuthorize]) with its own session:
+     * the watch then gets its own access, with no password ever on it.
+     */
+    const val AUTHORIZE = "/kalena/authorize"
+
     /** Declared by the phone app (res/values/wear.xml): where the watch finds Kalena. */
     const val PHONE_CAPABILITY = "kalena_phone"
 
@@ -340,6 +353,13 @@ data class WearDevice(val id: String, val name: String, val kind: String = "othe
 @Serializable
 data class WearPlayOn(val id: String)
 
+/** The server's addresses, the one at home first (watch 1.8.0); the user's name to show. */
+@Serializable
+data class WearServers(val urls: List<String> = emptyList(), val userName: String? = null)
+
+@Serializable
+data class WearAuthorize(val code: String)
+
 /** Whether music plays on the phone now, and what (for the watch face's icon). */
 @Serializable
 data class WearNowPlaying(val playing: Boolean, val title: String? = null, val artist: String? = null)
@@ -356,6 +376,8 @@ data class WearResponse(
     val handoff: WearHandoff? = null,
     /** [WearPaths.HOME]'s answer (watch 1.8.0). */
     val home: WearHome? = null,
+    /** [WearPaths.SERVERS]'s answer (watch 1.8.0). */
+    val servers: WearServers? = null,
     /** [WearPaths.DEVICES]'s answer (watch 1.8.0). */
     val devices: List<WearDevice>? = null,
     /** [WearPaths.SAVED]'s answer (watch 1.8.0). */

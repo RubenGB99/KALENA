@@ -109,6 +109,7 @@ fun MainScreen(
     onLibrary: () -> Unit,
     onOpen: (WearItem) -> Unit,
     onRetry: () -> Unit,
+    onSettings: () -> Unit = {},
 ) {
     val state = ui.state
     // The time being chosen on the ring: the big ring shows it over everything (1.8.0).
@@ -159,13 +160,23 @@ fun MainScreen(
                 }
                 // «Buscar» and «Biblioteca», then the start by sections (1.8.0, Rubén, 21-oct).
                 item(key = "shortcuts") { StartShortcuts(onSearch, onLibrary) }
-                val home = ui.home
+                // What is kept on the watch (1.8.0): first; without the phone, all there is.
+                val kept = ui.downloads.asItems()
+                if (kept.isNotEmpty()) {
+                    item(key = "dlt") { SectionTitle("Descargas") }
+                    items(kept, key = { "dl:${it.kind}:${it.id}" }) { item ->
+                        Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = false, onClick = { onOpen(item) }) }
+                    }
+                }
+                val home = ui.home.takeIf { ui.problem == null || kept.isEmpty() }
                 when {
+                    // Without the phone, only what is downloaded (Jorge's note of 21-oct, 2A).
+                    ui.problem != null && kept.isNotEmpty() -> Unit
                     home != null && home.isNotEmpty() -> home.forEachIndexed { i, section ->
                         item(key = "h:$i") { SectionTitle(section.title) }
                         items(section.items, key = { "h:$i:${it.kind}:${it.id}" }) { item ->
                             val here = state?.contextId == item.id && (state.contextKind == item.kind || item.kind == WearKind.MIX)
-                            Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, onClick = { onOpen(item) }) }
+                            Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, downloaded = ui.downloads.isDownloaded(item.kind, item.id), onClick = { onOpen(item) }) }
                         }
                     }
                     ui.problem != null && ui.playlists == null -> item(key = "problem") { Problem(ui.problem, onRetry) }
@@ -182,8 +193,10 @@ fun MainScreen(
                         }
                     }
                 }
+                item(key = "settings") { SettingsShortcut(onSettings) }
             }
             // Moving in the song: the big ring over the whole screen while the ring is dragged.
+
             seeking?.let { target -> if (shown != null) BigSeekRing(ui, target, shown.durationMs) }
         }
     }

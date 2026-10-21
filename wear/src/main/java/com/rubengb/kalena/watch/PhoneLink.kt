@@ -103,6 +103,13 @@ class PhoneLink(context: Context) {
     /** The music to the watch's speaker (1.7.0): the phone pauses and says what to play here. */
     suspend fun handoff(): WearResponse = ask(WearPaths.HANDOFF)
 
+    /** The server's addresses, for the watch's own session (1.8.0). */
+    suspend fun servers(): WearResponse = ask(WearPaths.SERVERS)
+
+    /** The phone approves the watch's «Quick Connect» [code] (1.8.0). */
+    suspend fun authorize(code: String): WearResponse =
+        ask(WearPaths.AUTHORIZE, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearAuthorize.serializer(), com.rubengb.kalena.wearlink.WearAuthorize(code)).encodeToByteArray())
+
     /** «Reproducir en…»: the phone and the other devices (1.8.0). */
     suspend fun devices(): WearResponse = ask(WearPaths.DEVICES)
 

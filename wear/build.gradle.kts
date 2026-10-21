@@ -97,5 +97,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.session)
+    // Watch 1.8.0: downloads in the background (Wi-Fi and charging).
+    implementation(libs.androidx.work.runtime)
     testImplementation(libs.junit)
 }

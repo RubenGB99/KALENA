@@ -141,6 +141,7 @@ class WatchActivity : ComponentActivity() {
                                 onOpen = ::open,
                                 onRetry = { vm.loadPlaylists() },
                                 onOutput = { nav.navigate(OUTPUT) { launchSingleTop = true } },
+                                onSettings = { nav.navigate(SETTINGS) { launchSingleTop = true } },
                             )
                         } else {
                             MainScreen(
@@ -156,6 +157,7 @@ class WatchActivity : ComponentActivity() {
                                 },
                                 onSearch = { nav.navigate(SEARCH) },
                                 onLibrary = { nav.navigate(LIBRARY) { launchSingleTop = true } },
+                                onSettings = { nav.navigate(SETTINGS) { launchSingleTop = true } },
                                 onOpen = ::open,
                                 onRetry = { vm.loadPlaylists() },
                             )
@@ -181,11 +183,36 @@ class WatchActivity : ComponentActivity() {
                             ui,
                             onPlay = { index, shuffle, fromSong ->
                                 ui.playlist?.let { p ->
-                                    vm.play(WearItem(p.kind, p.id, p.name), index, shuffle, newestFirst = fromSong && p.kind == WearKind.ARTIST)
+                                    // Kept on the watch and without the phone, or the music already on the
+                                    // watch: it plays here (1.8.0); otherwise on the phone, as always.
+                                    if (ui.downloads.isDownloaded(p.kind, p.id) && (ui.problem != null || vm.onWatch)) {
+                                        vm.playDownloaded(p.kind, p.id, index, shuffle)
+                                    } else {
+                                        vm.play(WearItem(p.kind, p.id, p.name), index, shuffle, newestFirst = fromSong && p.kind == WearKind.ARTIST)
+                                    }
                                 }
                                 toTop()
                             },
                             onMore = vm::loadMoreSongs,
+                            download = ui.playlist?.takeIf { downloadable(it.kind) }?.let { p ->
+                                {
+                                    DownloadButton(
+                                        ui, p.kind, p.id,
+                                        onDownload = { vm.askDownload(p.kind, p.id, p.name) },
+                                        onRemove = { vm.removeDownload(p.kind, p.id) },
+                                    )
+                                }
+                            },
+                        )
+                    }
+                    composable(SETTINGS) {
+                        WatchSettingsScreen(
+                            ui,
+                            onConnect = vm::connectWatch,
+                            onDisconnect = vm::disconnectWatch,
+                            onQuality = vm::setDownloadQuality,
+                            onRemove = vm::removeDownload,
+                            onRemoveAll = vm::removeAllDownloads,
                         )
                     }
                     composable(VOLUME) {
@@ -234,6 +261,9 @@ class WatchActivity : ComponentActivity() {
                         })
                     }
                 }
+                // The watch on its own (1.8.0): connecting it, and what a download would take.
+                ui.connecting?.let { step -> ConnectingOverlay(step, onClose = vm::closeConnecting) }
+                ui.downloadAsk?.let { ask -> DownloadAskOverlay(ask, onConfirm = vm::confirmDownload, onClose = vm::closeDownloadAsk) }
                 if (isAmbient) AmbientScreen(ui.state, clock.longValue)
                 }
                 }
@@ -278,5 +308,6 @@ class WatchActivity : ComponentActivity() {
         private const val OUTPUT = "output"
         private const val SAVE = "save"
         private const val LIBRARY = "library"
+        private const val SETTINGS = "settings"
     }
 }
