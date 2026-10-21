@@ -200,8 +200,8 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit) {
                             val picked = pickedCover
                             var r: Outcome<Unit> = if (infoChanged) editor.saveAlbum(album.id, before, after, songIds) else Outcome.Success(Unit)
                             if (r is Outcome.Success && picked != null) {
-                                val jpeg = runCatching { withContext(Dispatchers.IO) { PlaylistRepository.encodeJpeg(context, picked, 1200) } }.getOrNull()
-                                r = if (jpeg == null) Outcome.Failure(AppError.Unknown) else editor.setCover(album.id, jpeg, song = false)
+                                val image = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.read(context, picked, 1200) } }.getOrNull()
+                                r = if (image == null) Outcome.Failure(AppError.Unknown) else editor.setCover(album.id, image, song = false)
                             }
                             when (r) {
                                 is Outcome.Success -> done("Cambios guardados en Jellyfin")

@@ -36,19 +36,31 @@ fun rememberChangeCover(itemId: String, song: Boolean, onDone: () -> Unit = {}):
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var picked by remember { mutableStateOf<Uri?>(null) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> picked = uri }
+    // Animated or not, and how big (21-oct, point 1: an animated one this big is asked about first).
+    var info by remember { mutableStateOf<com.rubengb.kalena.data.edit.CoverInfo?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        info = null
+        picked = uri
+        if (uri != null) scope.launch { info = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.info(context, uri) } }.getOrNull() }
+    }
 
     picked?.let { uri ->
         AlertDialog(
             onDismissRequest = { picked = null },
             title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Cambiar la carátula?") },
-            text = { Text("La carátula actual se perderá. La nueva se guarda en Jellyfin y se verá en todas tus apps.") },
+            text = {
+                val big = info?.takeIf { it.big }
+                Text(
+                    "La carátula actual se perderá. La nueva se guarda en Jellyfin y se verá en todas tus apps." +
+                        (big?.let { "\n\nLa imagen es muy grande (${it.megabytes} MB) y se sube tal cual para que siga animada. ¿Subirla igualmente?" } ?: ""),
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     picked = null
                     scope.launch {
-                        val jpeg = runCatching { withContext(Dispatchers.IO) { PlaylistRepository.encodeJpeg(context, uri, 1200) } }.getOrNull()
-                        val r = if (jpeg == null) Outcome.Failure(AppError.Unknown) else container.songEditor.setCover(itemId, jpeg, song)
+                        val image = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.read(context, uri, 1200) } }.getOrNull()
+                        val r = if (image == null) Outcome.Failure(AppError.Unknown) else container.songEditor.setCover(itemId, image, song)
                         when (r) {
                             is Outcome.Success -> {
                                 if (song) container.saveCustomCovers()
