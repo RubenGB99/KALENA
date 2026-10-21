@@ -210,7 +210,7 @@ fun OutputButton(state: WearState?, size: Dp, onClick: () -> Unit) {
             volumeIcon(state),
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.8f),
-            modifier = Modifier.align(Alignment.TopStart).padding(start = size * 0.14f, top = size * 0.14f).size(size * 0.24f),
+            modifier = Modifier.align(Alignment.TopStart).padding(start = size * 0.1f, top = size * 0.1f).size(size * 0.22f),
         )
     }
 }
@@ -259,7 +259,8 @@ fun OutputScreen(ui: WatchUi, onSet: (Int) -> Unit, onSwitch: () -> Unit) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     var turned by remember { mutableFloatStateOf(0f) }
     val output = outputOf(state)
-    val list = rememberScalingLazyListState()
+    // Opens on the device's card, whole (not on the list under it, which cut its top off).
+    val list = rememberScalingLazyListState(initialCenterItemIndex = 0)
     Box(Modifier.fillMaxSize()) {
         Backdrop(ui, dark = 0.8f)
         Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
