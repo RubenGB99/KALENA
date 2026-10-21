@@ -1,0 +1,12 @@
+baseline-1: TotalTime: 3615 WaitTime: 3628 
+baseline-2: TotalTime: 3180 WaitTime: 3318 10-21 20:02:34.135  2828  2828 I KalenaIntro: moving=6100 frames=53 longest=516 over50=39 
+baseline-3: TotalTime: 3335 WaitTime: 3342 
+baseline-4: TotalTime: 3347 WaitTime: 3407 10-21 20:09:41.295  3348  3348 I KalenaIntro: moving=5567 frames=53 longest=550 over50=37 
+baseline-5: TotalTime: 3474 WaitTime: 3490 
+baseline-6: TotalTime: 3346 WaitTime: 3349 10-21 20:16:49.760  3851  3851 I KalenaIntro: moving=5667 frames=52 longest=583 over50=37 
+candidate-1: TotalTime: 3234 WaitTime: 3264 10-21 20:00:46.864  2692  2692 I KalenaIntro: moving=5900 frames=52 longest=550 over50=41 
+candidate-2: TotalTime: 3167 WaitTime: 3187 10-21 20:04:20.344  2960  2960 I KalenaIntro: moving=5683 frames=53 longest=584 over50=37 
+candidate-3: TotalTime: 3271 WaitTime: 3289 10-21 20:07:54.888  3220  3220 I KalenaIntro: moving=5966 frames=52 longest=650 over50=37 
+candidate-4: TotalTime: 3476 WaitTime: 3478 10-21 20:11:29.705  3474  3474 I KalenaIntro: moving=6117 frames=51 longest=600 over50=43 
+candidate-5: TotalTime: 3324 WaitTime: 3332 10-21 20:15:03.430  3728  3728 I KalenaIntro: moving=5800 frames=53 longest=683 over50=38 
+candidate-6: TotalTime: 3148 WaitTime: 3157 10-21 20:18:35.917  3979  3979 I KalenaIntro: moving=5450 frames=53 longest=450 over50=37 

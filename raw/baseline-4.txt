@@ -1,0 +1,3 @@
+TotalTime: 3347
+WaitTime: 3407
+10-21 20:09:41.295  3348  3348 I KalenaIntro: moving=5567 frames=53 longest=550 over50=37
