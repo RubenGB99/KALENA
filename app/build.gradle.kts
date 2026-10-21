@@ -224,6 +224,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.guava)
 
+    // Test builds only: composables named in system traces (e2e/startup-probe.sh).
+    debugImplementation("androidx.compose.runtime:runtime-tracing:1.7.6")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)

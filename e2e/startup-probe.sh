@@ -18,6 +18,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 PKG=com.rubengb.sonora.debug
 RUNS="${PROBE_RUNS:-4}"
 TRACES="${PROBE_TRACES:-3}"
+BACK_TRACES="${PROBE_BACK_TRACES:-0}"
 
 sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$SDK/ndk" /usr/local/lib/android/sdk/ndk 2>/dev/null || true
 
@@ -106,10 +107,37 @@ for run in $(seq 1 "$TRACES"); do
   adb logcat -d -s KalenaIntro:I | grep -o "moving=.*" > "$OUT/raw/trace-$run.txt"
 done
 
+# Opening an album and going back (Rubén, 22-oct: going back froze for a moment), traced.
+if [ "$BACK_TRACES" -gt 0 ]; then
+  AUTH='MediaBrowser Client="probe", Device="ci", DeviceId="kalena-probe", Version="1.0"'
+  TOKEN=$(curl -s -X POST "http://localhost:8096/Users/AuthenticateByName" -H "Content-Type: application/json" \
+    -H "Authorization: $AUTH" -d '{"Username":"tester","Pw":"sonora-e2e"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["AccessToken"])')
+  ALBUM=$(curl -s "http://localhost:8096/Items?IncludeItemTypes=MusicAlbum&Recursive=true&Limit=1" -H "X-Emby-Token: $TOKEN" \
+    | python3 -c 'import sys,json;print(json.load(sys.stdin)["Items"][0]["Id"])')
+  adb install -r "$OUT/candidate.apk" > /dev/null 2>&1
+  for run in $(seq 1 "$BACK_TRACES"); do
+    adb shell am force-stop $PKG
+    sleep 3
+    adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" > /dev/null 2>&1
+    sleep 12
+    adb shell rm -f /data/misc/perfetto-traces/back.pftrace
+    adb shell perfetto -o /data/misc/perfetto-traces/back.pftrace -t 9s -b 64mb \
+      sched gfx view am wm dalvik input res -a $PKG > "$OUT/raw/perfetto-back-$run.log" 2>&1 &
+    TRACER=$!
+    sleep 1
+    adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" --es kalena.open_kind album --es kalena.open_id "$ALBUM" > /dev/null 2>&1
+    sleep 3
+    adb shell input keyevent 4
+    wait $TRACER
+    adb pull /data/misc/perfetto-traces/back.pftrace "$OUT/raw/back-$run.pftrace" > /dev/null 2>&1
+  done
+fi
+
 sudo tc qdisc del dev lo root >> "$OUT/diag.txt" 2>&1 || true
 adb emu kill > /dev/null 2>&1 || true
 
 for f in "$OUT"/raw/*-[0-9]*.txt; do case "$f" in *-start.txt) ;; *) echo "$(basename "$f" .txt): $(tr '\n' ' ' < "$f")";; esac; done | sort -V > "$OUT/summary.txt"
 pip install -q perfetto > "$OUT/pip.log" 2>&1
 python3 e2e/startup-trace-report.py "$OUT/raw" > "$OUT/traces.txt" 2>&1
-cat "$OUT/summary.txt" "$OUT/traces.txt"
+python3 e2e/back-trace-report.py "$OUT/raw" > "$OUT/back.txt" 2>&1
+cat "$OUT/summary.txt" "$OUT/traces.txt" "$OUT/back.txt"

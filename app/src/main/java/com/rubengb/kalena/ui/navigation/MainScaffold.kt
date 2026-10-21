@@ -907,6 +907,11 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
     }
 }
 
+/** Album, artist and playlist pages coming in and going back (see [AppNavHost]). */
+private const val DETAIL_MS = 420
+/** How dark the page under them gets (its own fade over Kalena's dark background). */
+private const val UNDER_ALPHA = 0.6f
+
 @Composable
 private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: LayoutClass, padding: PaddingValues, start: Any) {
     // Screen transitions in the One UI way: a new screen slides in over the current one, which
@@ -925,16 +930,57 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popOut: ExitTransition = slideOutHorizontally(slide) { it }
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
+    // Album, artist and playlist pages, as Apple Music (Rubén, 22-oct: going back was abrupt): the
+    // page comes in over the other, which drifts a third to the left and darkens; going back it
+    // follows the finger one to one (Android plays the transition by the gesture's progress, and
+    // the curve used before moved the page 45 % with 5 % of the gesture) and ends softly.
+    val follow = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0.3f, 0.5f, 1f)
+    val detailSlide = tween<IntOffset>(DETAIL_MS, easing = follow)
+    val detailFade = tween<Float>(DETAIL_MS, easing = follow)
+    val detailIn: EnterTransition = slideInHorizontally(detailSlide) { it }
+    val detailOut: ExitTransition = slideOutHorizontally(detailSlide) { it }
+    val underOut: ExitTransition = slideOutHorizontally(detailSlide) { -it * 3 / 10 } + fadeOut(detailFade, targetAlpha = UNDER_ALPHA)
+    val underIn: EnterTransition = slideInHorizontally(detailSlide) { -it * 3 / 10 } + fadeIn(detailFade, initialAlpha = UNDER_ALPHA)
+    fun detail(dest: androidx.navigation.NavDestination) =
+        dest.hasRoute(AlbumRoute::class) || dest.hasRoute(ArtistRoute::class) || dest.hasRoute(PlaylistRoute::class)
 
     val startSettings = LocalAppContainer.current.settings.current
     NavHost(
         navController = nav,
         // The first configured tab is where the app opens (read once per session).
         startDestination = start,
-        enterTransition = { if (reduceMotion) simpleIn else if (tab(targetState.destination)) tabIn else pushIn },
-        exitTransition = { if (reduceMotion) simpleOut else if (tab(targetState.destination)) tabOut else pushOut },
-        popEnterTransition = { if (reduceMotion) simpleIn else if (tab(initialState.destination)) tabIn else popIn },
-        popExitTransition = { if (reduceMotion) simpleOut else if (tab(initialState.destination)) tabOut else popOut },
+        enterTransition = {
+            when {
+                reduceMotion -> simpleIn
+                tab(targetState.destination) -> tabIn
+                detail(targetState.destination) -> detailIn
+                else -> pushIn
+            }
+        },
+        exitTransition = {
+            when {
+                reduceMotion -> simpleOut
+                tab(targetState.destination) -> tabOut
+                detail(targetState.destination) -> underOut
+                else -> pushOut
+            }
+        },
+        popEnterTransition = {
+            when {
+                reduceMotion -> simpleIn
+                tab(initialState.destination) -> tabIn
+                detail(initialState.destination) -> underIn
+                else -> popIn
+            }
+        },
+        popExitTransition = {
+            when {
+                reduceMotion -> simpleOut
+                tab(initialState.destination) -> tabOut
+                detail(initialState.destination) -> detailOut
+                else -> popOut
+            }
+        },
     ) {
         screen<HomeRoute> { HomeScreen(contentPadding = padding) }
         screen<SearchRoute> { SearchScreen(padding) }
