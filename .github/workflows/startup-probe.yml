@@ -52,7 +52,7 @@ jobs:
           cp probe-out/*.log /tmp/probe/ 2>/dev/null || true
           echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/probe/RUN.txt
           cd /tmp/probe
-          git init -q -b probe-logs
+          git init -q -b probe-logs-${{ github.run_number }}-${{ github.run_number }}
           git -c user.name=ci -c user.email=ci@example.invalid add -A
           git -c user.name=ci -c user.email=ci@example.invalid commit -q -m "Startup probe run ${{ github.run_number }}"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" probe-logs
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" probe-logs-${{ github.run_number }}

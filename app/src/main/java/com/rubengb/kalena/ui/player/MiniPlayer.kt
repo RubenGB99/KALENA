@@ -95,7 +95,8 @@ fun MiniPlayer(
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
-    val state by container.player.state.collectAsStateWithLifecycle()
+    // Held while the opening animation moves (see heldDuringIntro).
+    val state = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
     val position by container.player.position.collectAsStateWithLifecycle()
     val song = state.current ?: return
     val colors = rememberArtworkColors(song.artwork)

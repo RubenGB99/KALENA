@@ -74,6 +74,18 @@ object StartIntroState {
         if (!ready) ready = true
     }
 
+    /** The player is connected (or there is none to wait for): its first state is on screen. */
+    var playerReady by mutableStateOf(false)
+        private set
+
+    fun markPlayerReady() {
+        if (!playerReady) playerReady = true
+    }
+
+    /** The animation is moving: from now until it ends the screen under it is held ([heldDuringIntro]). */
+    var moving by mutableStateOf(false)
+        internal set
+
     /**
      * Called by MainActivity before its first frame. On a cold start the animation plays and takes
      * over from Android's launch screen (Android 12+) at the same place and size. Coming back to an
@@ -120,21 +132,22 @@ object StartIntroState {
     internal fun finish() {
         handOver()
         contentScale = 1f
+        moving = false
         done = true
     }
 }
 
 /**
- * [value] as it was when the first screen became [ready], until the opening animation has ended
- * (then, and on any screen opened later, [value] as it is). Changes coming while it plays (fresh
- * data from Jellyfin, the player connecting) would rebuild the screen under the logo and stop the
- * animation for an instant; they are shown at its end, in one go.
+ * [value] as it was when the opening animation started moving, until it has ended (then, and on
+ * any screen opened later, [value] as it is). Changes coming while it moves (fresh data from
+ * Jellyfin, the player's queue, its cover's colours) would rebuild the screen under the logo and
+ * stop the animation for an instant (Rubén, 21-oct); they are shown at its end, in one go.
  */
 @Composable
-fun <T> heldDuringIntro(value: T, ready: Boolean): T {
+fun <T> heldDuringIntro(value: T): T {
     val held = remember { arrayOfNulls<Any>(1) }
     val taken = remember { BooleanArray(1) }
-    if (StartIntroState.done || !ready) return value
+    if (StartIntroState.done || !StartIntroState.moving) return value
     if (!taken[0]) {
         held[0] = value
         taken[0] = true
@@ -199,12 +212,13 @@ fun StartIntro() {
             // of more than half a second while the K grew, Inicio being built for the first time).
             // Until then the logo stays still where Android's was, just as Android's own launch
             // screen; the animation then plays on a free hand, from its start.
-            withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { StartIntroState.ready }.first { it } }
+            withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { StartIntroState.ready && StartIntroState.playerReady }.first { it } }
             repeat(SETTLE_FRAMES + 1) { withFrameMillis { } }
             clock = 0f
             last = withFrameMillis { it }
             // The still wait counts towards the longest one for the first screen (never added to it).
             val waited = (last - start).toFloat()
+            StartIntroState.moving = true
             var shift = -1f
             var readyFrames = 0
             IntroTrace.begin()
