@@ -64,7 +64,10 @@ class HomeViewModel(
             _state.update { it.copy(lastQueue = persistence.load()) }
             library.homeFeed().collect { result ->
                 when (result) {
-                    is Outcome.Success -> _state.update { it.copy(feed = result.value, loading = false, error = null) }
+                    is Outcome.Success -> {
+                        com.rubengb.kalena.ui.components.IntroTrace.note("inicio")
+                        _state.update { it.copy(feed = result.value, loading = false, error = null) }
+                    }
                     is Outcome.Failure -> _state.update {
                         it.copy(loading = false, error = if (it.feed == null || !silent) result.error else it.error)
                     }

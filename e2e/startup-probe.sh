@@ -16,7 +16,7 @@ export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 PKG=com.rubengb.sonora.debug
-RUNS="${PROBE_RUNS:-6}"
+RUNS="${PROBE_RUNS:-8}"
 
 sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$SDK/ndk" /usr/local/lib/android/sdk/ndk 2>/dev/null || true
 
@@ -42,7 +42,10 @@ yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "emulator" "platform-
 echo "no" | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n probe -k "$IMAGE" -d pixel_6 --force > /dev/null 2>&1
 CFG="$ANDROID_AVD_HOME/probe.avd/config.ini"
 sed -i -e '/^hw.ramSize/d' -e '/^hw.cpu.ncore/d' -e '/^disk.dataPartition.size/d' "$CFG"
-printf 'hw.ramSize=3072\nhw.cpu.ncore=2\ndisk.dataPartition.size=3G\n' >> "$CFG"
+# A small screen: the emulator draws in software, and at a phone's full size it managed only
+# ~9 frames a second (every frame «slow»); small, it keeps up and a real stop stands out.
+sed -i -e '/^hw.lcd.width/d' -e '/^hw.lcd.height/d' -e '/^hw.lcd.density/d' "$CFG"
+printf 'hw.ramSize=3072\nhw.cpu.ncore=2\ndisk.dataPartition.size=3G\nhw.lcd.width=360\nhw.lcd.height=760\nhw.lcd.density=160\n' >> "$CFG"
 emulator -avd probe -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none \
   -camera-front none -accel on -no-metrics > "$OUT/emulator.log" 2>&1 &
 for i in $(seq 1 240); do
@@ -67,8 +70,10 @@ measure() {
   sleep 3
   adb logcat -c
   adb shell am start -W -n "$PKG/com.rubengb.kalena.MainActivity" > "$OUT/raw/$label-$run-start.txt" 2>&1
-  sleep 8
-  { grep -E "TotalTime|WaitTime" "$OUT/raw/$label-$run-start.txt"; adb logcat -d -s KalenaIntro:I | grep moving=; } > "$OUT/raw/$label-$run.txt"
+  sleep 12
+  { grep -E "TotalTime" "$OUT/raw/$label-$run-start.txt"; adb logcat -d -s KalenaIntro:I | grep -o "moving=.*"; } > "$OUT/raw/$label-$run.txt"
+  # Why a launch logged nothing (another screen, an error…): its warnings, kept apart.
+  grep -q moving= "$OUT/raw/$label-$run.txt" || adb logcat -d '*:W' | grep -iE "sonora|kalena|AndroidRuntime" | tail -40 > "$OUT/raw/$label-$run-why.txt"
 }
 
 # A real server is not next to the phone: its answers take a while (here 120 ms each way), so
