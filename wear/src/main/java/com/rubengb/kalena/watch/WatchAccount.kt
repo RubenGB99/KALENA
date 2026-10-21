@@ -209,7 +209,7 @@ object WatchAccount {
     }
 
     /** Kalena's watch version, as Jellyfin shows it among the devices. */
-    private const val VERSION = "1.8.0"
+    private const val VERSION = "1.8.1"
     private const val QUICK_CONNECT_TRIES = 30
     private const val QUICK_CONNECT_WAIT_MS = 2_000L
 }

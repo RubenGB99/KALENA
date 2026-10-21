@@ -281,8 +281,8 @@ private fun GalaxyCover(ui: WatchUi, state: WearState, c: Float, u: Dp, onTap: (
         // On the controls the time is white, as the title (Jorge's note of 19-oct, G2: tinted with
         // the cover it hardly read); on the cover it keeps the cover's tone. The shadow stays soft.
         CoverClock(
-            if (c >= 0.5f) null else ui.clock,
-            Modifier.align(Alignment.TopCenter)
+            tone = if (c >= 0.5f) null else ui.clock,
+            modifier = Modifier.align(Alignment.TopCenter)
                 .padding(top = u * lerp(12f, 10f, c))
                 .graphicsLayer {
                     val s = lerp(1f, 14f / 22f, c)
@@ -304,7 +304,7 @@ private fun GalaxyCover(ui: WatchUi, state: WearState, c: Float, u: Dp, onTap: (
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             MovingText(state.title.orEmpty(), kalenaStyle(18.sp), Color.White)
-            MovingText(state.artist.orEmpty(), TextStyle(fontSize = 13.sp), ArtistGrey)
+            MovingText(state.artist.orEmpty(), kalenaStyle(13.sp), ArtistGrey)
         }
         Box(
             Modifier.align(Alignment.BottomCenter).padding(bottom = u * 12f).alpha(1f - c)

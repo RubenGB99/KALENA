@@ -7,6 +7,14 @@
         {
           "type": "arreglo",
           "text": "Animación de entrada: ya no se para un instante mientras crece el logo. El logo espera quieto, como el de Android, a que Inicio esté preparado debajo y después la animación va seguida hasta el final. Además, Android prepara de antemano el código de Kalena para que abra más rápido"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj (Inmersivo), como en el vídeo de Spotify: la pantalla de la carátula con la hora grande está ahora encima de los controles; se llega subiendo con la corona o el dedo (antes estaba a un lado y no se encontraba). Se abre en los controles y bajando sigue el inicio"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj: la hora siempre en blanco en Inmersivo, y todo el texto en ZunekiKalena (el artista y el título de la cola salían en otra letra)"
         }
       ]
     },

@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -50,7 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,21 +60,21 @@ import kotlinx.coroutines.delay
 
 /**
  * The player of Inmersivo on the watch (Rubén's video of 21-oct, Spotify's watch app in Kalena's
- * look): two pages side by side, with two dots on the right saying which one shows.
- *  - The controls, first: over the cover darkened, the time, the title moving when it is long and
- *    the artist in a light tone of the cover's colour; previous, play inside the song's ring and
- *    next, bare; under them where it sounds, the queue and «Añadir a lista».
- *  - The cover alone (swipe to the side): the time big in the cover's tone, the title and the
- *    artist at the bottom with Kalena's logo. A touch shows play / pause big for a moment, with
- *    «Toca dos veces para saltar de canción»; a double touch on the right goes to the next song,
- *    on the left to the previous one.
+ * look): two full screens one above the other in the main screen, with two dots on the right
+ * saying which one shows. It opens on the controls; up (crown or finger), the cover; down, the start.
+ *  - The controls: over the cover darkened, the time, the title moving when it is long and the
+ *    artist in a light tone of the cover's colour; previous, play inside the song's ring and next,
+ *    bare; under them where it sounds, the queue and «Añadir a lista».
+ *  - The cover alone: the time big, the title and the artist at the bottom with Kalena's logo.
+ *    Paused, or for a moment after a touch, play / pause big with «Toca dos veces para saltar de
+ *    canción»; a double touch on the right goes to the next song, on the left to the previous one.
+ * The time is always white and every text in ZunekiKalena (Rubén, 21-oct).
  */
 @Composable
-fun PlayerPages(
+fun PlayerControls(
     ui: WatchUi,
     state: WearState,
     resume: Boolean,
-    screen: Dp,
     modifier: Modifier,
     onControl: (String) -> Unit,
     onSeek: (Long) -> Unit,
@@ -85,29 +82,31 @@ fun PlayerPages(
     onQueue: () -> Unit,
     onSave: () -> Unit,
     onDragging: (Long?) -> Unit,
-    /** The page it opens on (0: the controls). */
-    initialPage: Int = 0,
 ) {
-    val pages = rememberPagerState(initialPage) { 2 }
     Box(modifier) {
-        HorizontalPager(state = pages, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
-            if (page == 0) {
-                ControlsPage(ui, state, resume, onControl, onSeek, onOutput, onQueue, onSave, onDragging)
-            } else {
-                CoverPage(ui, state, resume, screen, onControl)
-            }
-        }
-        // Which page shows: two small dots on the right, as the watch's own apps.
-        Column(
-            Modifier.align(Alignment.CenterEnd).padding(end = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            repeat(2) { i ->
-                Box(
-                    Modifier.size(if (pages.currentPage == i) 6.dp else 5.dp).clip(CircleShape)
-                        .background(Color.White.copy(alpha = if (pages.currentPage == i) 0.9f else 0.35f)),
-                )
-            }
+        ControlsPage(ui, state, resume, onControl, onSeek, onOutput, onQueue, onSave, onDragging)
+        PageDots(shown = 1, Modifier.align(Alignment.CenterEnd))
+    }
+}
+
+/** The cover alone, above the controls (see [PlayerControls]). */
+@Composable
+fun PlayerCover(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp, modifier: Modifier, onControl: (String) -> Unit) {
+    Box(modifier) {
+        CoverPage(ui, state, resume, screen, onControl)
+        PageDots(shown = 0, Modifier.align(Alignment.CenterEnd))
+    }
+}
+
+/** Which of the two shows (0: the cover, above; 1: the controls): two small dots, as the watch's own apps. */
+@Composable
+private fun PageDots(shown: Int, modifier: Modifier) {
+    Column(modifier.padding(end = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(2) { i ->
+            Box(
+                Modifier.size(if (shown == i) 6.dp else 5.dp).clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (shown == i) 0.9f else 0.35f)),
+            )
         }
     }
 }
@@ -151,9 +150,9 @@ private fun ControlsPage(
     Box(Modifier.fillMaxSize()) {
         CoverBehind(ui, state, dark = 0.62f)
         Column(Modifier.fillMaxSize().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            CoverClock(ui.clock, Modifier, size = 15.sp)
+            CoverClock(Modifier, size = 15.sp)
             MovingText(state.title.orEmpty(), kalenaStyle(19.sp), Color.White, Modifier.padding(horizontal = 26.dp))
-            MovingText(state.artist.orEmpty(), TextStyle(fontSize = 13.sp), artistTone(state), Modifier.padding(horizontal = 34.dp))
+            MovingText(state.artist.orEmpty(), kalenaStyle(13.sp), artistTone(state), Modifier.padding(horizontal = 34.dp))
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BareButton(Icons.Rounded.SkipPrevious, "Anterior", enabled = !resume) { onControl(WearAction.PREVIOUS) }
@@ -223,7 +222,7 @@ private fun CoverPage(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp
     ) {
         CoverBehind(ui, state, dark = 0f)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-        CoverClock(ui.clock, Modifier.align(Alignment.TopCenter).padding(top = 10.dp), size = 26.sp)
+        CoverClock(Modifier.align(Alignment.TopCenter).padding(top = 10.dp), size = 26.sp)
         AnimatedVisibility(
             // Paused: always, as in Rubén's video; playing: for a moment after a touch.
             visible = showPlay || !state.isPlaying,
@@ -232,10 +231,14 @@ private fun CoverPage(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp
             modifier = Modifier.align(Alignment.Center),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
+                // On one line, as Spotify's, with a soft shadow to read on any cover.
+                FitText(
                     "Toca dos veces para saltar de canción",
-                    fontSize = 11.sp, color = Color.White, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 30.dp).background(Color.Black.copy(alpha = 0.35f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = kalenaStyle(11.sp).copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset.Zero, 6f)),
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                    minSize = 9.sp,
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(8.dp))
                 RoundButton(
@@ -257,7 +260,7 @@ private fun CoverPage(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KalenaLogo(height = 14.dp, tint = artistTone(state))
                 Spacer(Modifier.width(5.dp))
-                MovingText(state.artist.orEmpty(), TextStyle(fontSize = 13.sp), artistTone(state))
+                MovingText(state.artist.orEmpty(), kalenaStyle(13.sp), artistTone(state))
             }
         }
     }

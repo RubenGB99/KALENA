@@ -6,7 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.36.1 — Animación de entrada sin parón
+### 2.36.1 / reloj 1.8.1 — Animación de entrada sin parón y carátula del reloj
+- **Reloj (Inmersivo):** como en el reloj de Spotify, la pantalla de la carátula con la hora
+  grande está encima de los controles: se abre en los controles, subiendo (corona o dedo) sale la
+  carátula y bajando el inicio. Antes estaba a un lado y Rubén no la encontraba.
+- **Reloj:** la hora siempre en blanco en Inmersivo y todo el texto en ZunekiKalena (el artista,
+  también en Galaxy, y el título de la cola salían en la letra del sistema).
 - En el vídeo de Rubén la pantalla se quedaba casi 0,7 s sin moverse mientras crecía el logo: era
   Inicio montándose por primera vez debajo. Ahora el logo espera quieto (igual que el de Android)
   a que Inicio esté listo y la animación arranca después, seguida hasta el final, sin parones.

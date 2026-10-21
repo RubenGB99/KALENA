@@ -366,7 +366,7 @@ fun QueueScreen(
             item {
                 FitText(
                     state?.contextTitle ?: "Cola de reproducción",
-                    style = if (state?.contextTitle != null) kalenaStyle(17.sp) else TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                    style = if (state?.contextTitle != null) kalenaStyle(17.sp) else kalenaStyle(16.sp),
                     color = WatchColors.Text,
                     minSize = 13.sp,
                     textAlign = TextAlign.Center,

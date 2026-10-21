@@ -128,6 +128,8 @@ fun MainScreen(
             // How the last scroll was made: with the finger, or the bezel and which way.
             val input = remember { ScrollInput() }
             if (shown != null) SnapToPlayer(list, input, reduceMotion = remember { reduceMotion(context) })
+            // It opens on the controls, the cover above them (never on the cover by itself).
+            LaunchedEffect(list) { if (list.firstVisibleItemIndex < PLAYER_INDEX) list.scrollToItem(PLAYER_INDEX) }
             LazyColumn(
                 state = list,
                 modifier = Modifier
@@ -149,12 +151,18 @@ fun MainScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 contentPadding = PaddingValues(bottom = 36.dp),
             ) {
+                // Rubén's video of 21-oct (as Spotify's watch app, in Kalena's look): the cover alone with
+                // the time at the top; under it the controls over the darkened cover, where the screen
+                // opens ([PLAYER_INDEX]); below, the start. With nothing to show, the cover takes no room.
+                item(key = "cover") {
+                    if (shown != null) {
+                        PlayerCover(ui, shown, resume = !playing, screen = screen, modifier = Modifier.fillMaxWidth().height(heroHeight), onControl = onControl)
+                    }
+                }
                 when {
-                    // Rubén's video of 21-oct (as Spotify's watch app, in Kalena's look): the controls over
-                    // the darkened cover first; to the side, the cover alone; below, the start.
                     shown != null -> item(key = "player") {
-                        PlayerPages(
-                            ui, shown, resume = !playing, screen = screen,
+                        PlayerControls(
+                            ui, shown, resume = !playing,
                             modifier = Modifier.fillMaxWidth().height(heroHeight),
                             onControl = onControl, onSeek = onSeek, onOutput = onOutput, onQueue = onQueue, onSave = onSave,
                             onDragging = { seeking = it },
@@ -243,11 +251,14 @@ private class ScrollInput {
     var down = true
 }
 
+/** Where the controls are in the main screen's list (the cover is above them). */
+internal const val PLAYER_INDEX = 1
+
 /**
- * When the screen stops within the player (controls or cover) and the start below, it settles on
- * one of the two: the whole player or the start (Rubén's video of 21-oct). On letting go of the
- * finger, the nearer one; after the bezel, the next one in the way it turned. From the start down
- * nothing moves by itself. A soft movement, none with «Reducir movimiento».
+ * When the screen stops between two of the cover, the controls and the start below, it settles
+ * on one of them, whole (Rubén's video of 21-oct). On letting go of the finger, the nearer one;
+ * after the bezel, the next one in the way it turned. From the start down nothing moves by itself.
+ * A soft movement, none with «Reducir movimiento».
  */
 @Composable
 private fun SnapToPlayer(list: LazyListState, input: ScrollInput, reduceMotion: Boolean) {
@@ -256,12 +267,14 @@ private fun SnapToPlayer(list: LazyListState, input: ScrollInput, reduceMotion: 
             if (scrolling) return@collect
             delay(if (input.byFinger) 60 else 220)
             if (list.isScrollInProgress) return@collect
-            val player = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "player" } ?: return@collect
-            val scrolled = -player.offset
-            if (scrolled <= 0 || scrolled >= player.size) return@collect
+            // The cover or the controls, cut at the top of the screen.
+            val page = list.layoutInfo.visibleItemsInfo.firstOrNull {
+                (it.key == "cover" || it.key == "player") && it.size > 0 && it.offset < 0 && it.offset + it.size > 0
+            } ?: return@collect
+            val scrolled = -page.offset
             val target = when {
-                input.byFinger -> if (scrolled < player.size * 0.4f) 0 else player.size
-                input.down -> player.size
+                input.byFinger -> if (scrolled < page.size * (if (page.key == "player") 0.4f else 0.5f)) 0 else page.size
+                input.down -> page.size
                 else -> 0
             }
             val by = (target - scrolled).toFloat()
@@ -285,11 +298,12 @@ internal fun sideInset(screen: Dp, fromBottom: Dp): Dp {
 }
 
 /**
- * The time on the cover, in Kalena's font and in [tone]'s colour (it fades to the next song's),
- * with the soft two-layer shadow of the logo on the playlists' covers.
+ * The time on the cover, in Kalena's font, with the soft two-layer shadow of the logo on the
+ * playlists' covers. White (always in Inmersivo, Rubén, 21-oct); Galaxy's cover gives a [tone]
+ * (it fades to the next song's).
  */
 @Composable
-internal fun CoverClock(tone: ClockTone?, modifier: Modifier, size: androidx.compose.ui.unit.TextUnit = 20.sp) {
+internal fun CoverClock(modifier: Modifier, size: androidx.compose.ui.unit.TextUnit = 20.sp, tone: ClockTone? = null) {
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             value = System.currentTimeMillis()
