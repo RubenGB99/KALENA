@@ -131,10 +131,11 @@ class SongEditor(
      * Puts [jpeg] as the cover of [itemId] in Jellyfin and locks the item, so a scan does not put
      * the old one back. A song ([song]) shows it from now on instead of its album's.
      */
-    suspend fun setCover(itemId: String, jpeg: ByteArray, song: Boolean): Outcome<Unit> = outcome {
+    suspend fun setCover(itemId: String, image: CoverImage, song: Boolean): Outcome<Unit> = outcome {
         val userId = session.activeSession()?.userId ?: throw IllegalStateException()
-        val body = android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP)
-            .toRequestBody("image/jpeg".toMediaType())
+        // With its own type: an animated WebP or GIF stays animated in Jellyfin (21-oct, point 1).
+        val body = android.util.Base64.encodeToString(image.bytes, android.util.Base64.NO_WRAP)
+            .toRequestBody(image.mime.toMediaType())
         api.uploadPrimaryImage(itemId, body).orThrow()
         api.updateItem(itemId, JsonObject(api.itemJson(itemId, userId) + ("LockData" to JsonPrimitive(true)))).orThrow()
         if (song) {

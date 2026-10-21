@@ -103,7 +103,35 @@ class PhoneLink(context: Context) {
     /** The music to the watch's speaker (1.7.0): the phone pauses and says what to play here. */
     suspend fun handoff(): WearResponse = ask(WearPaths.HANDOFF)
 
-    /** The cover of what is playing (JPEG), or nothing. */
+    /** The server's addresses, for the watch's own session (1.8.0). */
+    suspend fun servers(): WearResponse = ask(WearPaths.SERVERS)
+
+    /** The phone approves the watch's «Quick Connect» [code] (1.8.0). */
+    suspend fun authorize(code: String): WearResponse =
+        ask(WearPaths.AUTHORIZE, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearAuthorize.serializer(), com.rubengb.kalena.wearlink.WearAuthorize(code)).encodeToByteArray())
+
+    /** «Reproducir en…»: the phone and the other devices (1.8.0). */
+    suspend fun devices(): WearResponse = ask(WearPaths.DEVICES)
+
+    /** The music to the device [id] (1.8.0). */
+    suspend fun playOn(id: String): WearResponse =
+        ask(WearPaths.PLAY_ON, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearPlayOn.serializer(), com.rubengb.kalena.wearlink.WearPlayOn(id)).encodeToByteArray())
+
+    /** «Tu biblioteca»: the artists or the albums A–Z, a page at a time (1.8.0). */
+    suspend fun libraryPage(which: String, start: Int, limit: Int): WearResponse =
+        ask(WearPaths.LIBRARY, WearJson.encodeToString(WearPageRequest.serializer(), WearPageRequest(which, start, limit)).encodeToByteArray())
+
+    /** The start by sections (1.8.0). */
+    suspend fun home(): WearResponse = ask(WearPaths.HOME)
+
+    /** Where the song is now: favourites and each playlist (1.8.0). */
+    suspend fun saved(songId: String): WearResponse =
+        ask(WearPaths.SAVED, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearSongRequest.serializer(), com.rubengb.kalena.wearlink.WearSongRequest(songId)).encodeToByteArray())
+
+    /** The song in and out of favourites and playlists (1.8.0). */
+    suspend fun save(save: com.rubengb.kalena.wearlink.WearSave): WearResponse =
+        ask(WearPaths.SAVE, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearSave.serializer(), save).encodeToByteArray())
+
     /** The cover [key] (from the state), never «whatever plays now» (point 13). */
     suspend fun art(key: String): ByteArray = request(WearPaths.ART, key.encodeToByteArray())
 

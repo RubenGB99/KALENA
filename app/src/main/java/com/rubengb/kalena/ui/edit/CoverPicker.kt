@@ -19,6 +19,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +46,28 @@ internal fun CoverPicker(
     /** Under the button: what this cover is (e.g. «La del álbum») and other actions. */
     footer: @Composable () -> Unit = {},
 ) {
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) onPick(uri) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // An animated picture goes as it is (21-oct, point 1): a very big one is asked about first.
+    var big by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Uri, com.rubengb.kalena.data.edit.CoverInfo>?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val info = runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.info(context, uri) }
+            }.getOrNull()
+            if (info?.big == true) big = uri to info else onPick(uri)
+        }
+    }
+    big?.let { (uri, info) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { big = null },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("La imagen es muy grande") },
+            text = { Text("Pesa ${info.megabytes} MB y se sube tal cual para que siga animada. ¿Subirla igualmente?") },
+            confirmButton = { TextButton(onClick = { big = null; onPick(uri) }) { Text("Subir") } },
+            dismissButton = { TextButton(onClick = { big = null }) { Text("Elegir otra") } },
+        )
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (picked != null) {
             coil.compose.AsyncImage(

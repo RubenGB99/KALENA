@@ -41,6 +41,10 @@ interface JellyfinApi {
     @GET("Users/Me")
     suspend fun me(): UserDto
 
+    /** Approves another device's «Quick Connect» code with this session (the watch, 1.8.0). */
+    @POST("QuickConnect/Authorize")
+    suspend fun quickConnectAuthorize(@Query("code") code: String, @Query("userId") userId: String): Response<Unit>
+
     @POST("Sessions/Logout")
     suspend fun logout(): Response<Unit>
 

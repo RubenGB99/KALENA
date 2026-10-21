@@ -207,13 +207,13 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                             }.let { first ->
                                 if (first !is Outcome.Success) first
                                 else if (picked != null) {
-                                    val jpeg = runCatching {
+                                    val image = runCatching {
                                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                            com.rubengb.kalena.data.repository.PlaylistRepository.encodeJpeg(context, picked, 1200)
+                                            com.rubengb.kalena.data.edit.CoverImages.read(context, picked, 1200)
                                         }
                                     }.getOrNull()
-                                    if (jpeg == null) Outcome.Failure(com.rubengb.kalena.core.AppError.Unknown)
-                                    else editor.setCover(song.id, jpeg, song = true)
+                                    if (image == null) Outcome.Failure(com.rubengb.kalena.core.AppError.Unknown)
+                                    else editor.setCover(song.id, image, song = true)
                                 } else if (backToAlbumCover) editor.useAlbumCover(song.id)
                                 else first
                             }

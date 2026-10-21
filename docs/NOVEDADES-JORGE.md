@@ -6,6 +6,90 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.36.0 / reloj 1.8.0 — Lista de cambios del 21 de octubre (Jorge)
+- **G1 · Barra de progreso (Galaxy):** las ondas ya no van y vienen ni suben y bajan en su sitio:
+  nacen al principio de la barra y avanzan siempre hacia el botón, a ritmo constante (dos a un
+  ritmo y dos al doble, para que se crucen), y se desvanecen al llegar. Todas en tonos del color de
+  la barra, cada una más clara, hasta casi blanco, y más luminosas que la barra. En pausa se
+  aplanan y se paran; con «Reducir movimiento», quietas.
+- **G2 · Reloj (Galaxy), adelantar y atrasar:** toque corto en anterior o siguiente cambia de
+  canción; mantenido (0,4 s) atrasa o adelanta unos 5 s de canción por segundo (8 s tras 3 s
+  pulsado). Mientras tanto el anillo crece o se encoge, en el centro sale el tiempo más grande que
+  antes con la duración debajo, y el botón pulsado se ilumina. Al soltar se manda el salto y, un
+  segundo después, vuelve el play/pausa con un fundido. El anillo ya no se arrastra. Ojo: en
+  Galaxy la corona mueve entre portada, controles y listas (no es el volumen); no lo he cambiado.
+- **1 · Portadas animadas:** Kalena convertía toda imagen a JPEG antes de subirla. Ahora un WebP
+  o GIF animado se sube tal cual, con su tipo, y Jellyfin lo deja animado. Si pesa más de 8 MB,
+  pregunta «La imagen es muy grande… ¿Subirla igualmente?» en vez de comprimirla.
+- **2B · «Reproducir en…»:** en Inmersivo, en la pantalla de «Dónde suena»; en Galaxy, una
+  pastilla bajo los botones con el aparato que suena. Lista: Este móvil, los aparatos de Kalena
+  Connect (tablet, tele o PC con Jellyfin, Chromecast…) y Este reloj. La música pasa desde el
+  mismo punto y el reloj hace de mando (play, anterior, siguiente, G2 y volumen del aparato).
+- **2A · Música en el reloj y descargas:**
+  - El reloj se conecta a Jellyfin con su propia sesión: en Ajustes del reloj, «Conectar el reloj»;
+    el reloj pide un código de «Conexión rápida», el móvil lo aprueba solo y el reloj guarda su
+    acceso cifrado. Ninguna contraseña en el reloj. Hace falta tener activada «Conexión rápida» en
+    Jellyfin (Panel → General).
+  - Con la música en el reloj, el reloj la pide a Jellyfin con su sesión (por wifi) y, si la
+    canción está descargada, usa el archivo.
+  - Descargas: «Descargar» en una playlist o un álbum; antes se calcula lo que ocupará y lo que
+    queda (si no cabe, se dice en ese momento). MP3 convertido por Jellyfin a 96, 128 o 160 kbps
+    (128 por defecto), de una en una, solo con wifi (el reloj la enciende para descargar, porque
+    con el móvil cerca va por Bluetooth) y con el reloj cargando. Se ponen al día solas cada 12 h.
+  - Ajustes del reloj: la cuenta, la calidad, «Ocupan X · Quedan Y libres», cómo va la descarga,
+    cada lista con ✕ para quitarla y «Borrar todas». Indicador en lo descargado; sin conexión con el
+    móvil, el inicio enseña solo «Descargas» y suenan en el reloj.
+  - Batería: desde descargas gasta mucho menos que por wifi; en pantalla siempre activa, lo mínimo.
+
+### 2.36.0 / reloj 1.8.0 — Reloj en Inmersivo, como el de Spotify a lo Kalena (lo pidió Rubén)
+- **Anillo grande al avanzar:** al arrastrar el anillo del play, sale un anillo que ocupa todo el
+  reloj, en el verde de Kalena con un punto blanco brillante y solo el minuto grande en el centro
+  («1:24»), sobre la carátula difuminada. Se gira alrededor del centro del reloj; al
+  soltar, la canción salta ahí. Entra con un pequeño zoom (sin él con «Reducir movimiento»).
+- **Dónde suena:** el botón del volumen pasa a ser un icono del dispositivo que está sonando
+  (móvil, reloj, auriculares o altavoz, con una onda pequeña de volumen en la esquina). Abre una
+  pantalla con una tarjeta arriba (el dispositivo, su volumen en barra con «–» y «+», y también la
+  corona) y debajo «Este móvil» y «Este reloj»: el que suena en verde con un tic; tocar el otro
+  pasa la música allí desde el mismo punto.
+- **Añadir a lista:** el botón del corazón (lleno si ya es favorita, «+» si no) abre «Añadir a
+  lista»: Favoritos y tus playlists con su portada, cada una con un círculo que se rellena de verde
+  con un tic si la canción está. Se marcan o desmarcan y «Hecho» lo guarda todo de una vez.
+- **Inicio por secciones:** debajo de los controles, «Buscar» y «Biblioteca» y después secciones
+  con su título en la fuente de Kalena: «Tus playlists», «Mezclas para ti», «Según tu ánimo»,
+  «Escuchado hace poco», «Tus artistas» y «Añadido hace poco». Las mezclas suenan al tocarlas;
+  «Biblioteca» tiene todas las playlists.
+- **Más cerca del vídeo de Spotify que mandó Rubén (Inmersivo):** la primera pantalla son los
+  controles sobre la carátula oscurecida, con la hora, el título moviéndose si es largo, el artista
+  en un tono claro del color de la carátula, anterior y siguiente sin círculo, y salida, cola y
+  guardar en un arco. Deslizando a un lado (dos puntos a la derecha lo indican), la carátula sola
+  con la hora grande en su color y el logo de Kalena junto al artista; al tocar sale el play un
+  momento con «Toca dos veces para saltar de canción» (doble toque a la derecha siguiente, a la
+  izquierda anterior). Bajando, el inicio con la casa, «Buscar» y «Biblioteca».
+- «Dónde suena» lleva arriba una cúpula verde con el aparato y su volumen y «Conectar un
+  dispositivo», que abre el Bluetooth del reloj para emparejar auriculares.
+- La cola enseña la portada de cada canción; «Tu biblioteca» tiene Descargas, Listas, Artistas y
+  Álbumes; en Buscar, cada resultado dice qué es («Álbum • Julie Bergan»).
+- Galaxy no cambia.
+
+### 2.36.0 — Microparón en la animación de entrada (lo vio Rubén)
+- La K crecía hasta los 450 ms y no empezaba a encogerse hasta los 600: un momento quieta. Ahora
+  crece hasta que empieza a encogerse.
+- Si Inicio estaba listo entre los 600 y los 900 ms, el zoom esperaba a que acabara la vibración:
+  hasta 0,3 s con el logo parado. Ahora arranca en cuanto Inicio está listo (dos fotogramas después,
+  para que Inicio ya esté dibujado y el zoom vaya suelto).
+- Mientras Inicio se monta por debajo, algún fotograma puede tardar más: antes la animación se
+  quedaba parada y luego daba un salto; ahora va un instante más lenta y sigue seguida.
+
+### 2.36.0 — Letras editadas que volvían a como estaban (lo vio Rubén)
+- Kalena solo marcaba como «editada» la letra con tiempos dentro de su propio archivo, y esa marca
+  no siempre volvía de Jellyfin. En otro dispositivo o después de «Borrar caché», Kalena la creía
+  sin editar, encontraba en internet una «mejor» y la subía encima.
+- Ahora guarda en Jellyfin, aparte, una marca de las palabras y una copia completa de cada letra
+  editada (con tiempos o sin ellos). Ninguna letra de internet la sustituye en ningún dispositivo y,
+  si Jellyfin la cambia por su cuenta (al escanear la biblioteca, por un complemento de letras),
+  Kalena enseña la tuya y la vuelve a guardar. Si no puede comprobar la marca (sin conexión), no
+  toca la letra.
+
 ### 2.35.0 / reloj 1.7.0 — Lista de cambios del 20 de octubre (Jorge)
 - **G1 · Galaxy, anterior y siguiente:** la barra se traga la flecha: avanza hasta la barra y se
   recorta al llegar, nunca se ve al otro lado; a la vez entra por el otro lado una flecha nueva,

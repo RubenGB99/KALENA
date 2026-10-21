@@ -9,6 +9,8 @@
     <!-- 1.7.0: the music on the watch's own speaker, asked to Jellyfin by the watch itself. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Watch 1.8.0: the downloads ask for the Wi-Fi (Wear OS keeps it off while the phone is near). -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 

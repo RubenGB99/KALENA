@@ -1,6 +1,60 @@
 {
   "versions": [
     {
+      "version": "2.36.0",
+      "date": "2026-10-21",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reloj (Inmersivo), como en el vídeo de Rubén: la primera pantalla son los controles sobre la carátula oscurecida (hora, título que se desplaza, artista en el color de la carátula, anterior/play/siguiente sin círculos y debajo salida, cola y guardar); deslizando a un lado, la carátula a pantalla completa con la hora grande (al tocar sale el play; dos toques saltan de canción); bajando, el inicio. «Dónde suena» con cúpula y «Conectar un dispositivo» (Bluetooth del reloj); la cola con portadas; «Tu biblioteca» con Descargas, Listas, Artistas y Álbumes; y en Buscar cada resultado dice qué es («Álbum • …»)"
+        },
+        {
+          "type": "arreglo",
+          "text": "«Cambiar carátula»: una portada animada (WebP o GIF) se sube tal cual, sin convertirla, y sigue animada en Kalena y en la web de Jellyfin. Si pesa más de 8 MB, Kalena pregunta antes de subirla"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: las ondas de la barra de progreso nacen al principio y avanzan siempre hacia el botón, como en la pantalla de bloqueo de One UI, en tonos más claros del color de la barra"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj (Galaxy): mantener pulsado anterior o siguiente atrasa o adelanta la canción (unos 5 segundos por segundo, algo más rápido si se mantiene), con el tiempo en grande en el centro; al soltar sigue desde ahí. El toque corto sigue cambiando de canción"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj: «Reproducir en…». Desde el reloj, la música pasa al reloj, al móvil o a otro aparato con Kalena o Jellyfin (tablet, tele, PC…), desde el mismo punto, y el reloj hace de mando. En Galaxy, una pastilla bajo los botones dice dónde suena"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj: su propia conexión a Jellyfin, sin contraseñas (el móvil la aprueba), para escuchar sin depender del móvil. Descargas de playlists y álbumes en el reloj (96, 128 o 160 kbps; 128 por defecto), una a una, solo con wifi y cargando, comprobando antes el espacio; se ponen al día solas. En los Ajustes del reloj, la calidad, cuánto ocupan y cuánto queda, y borrar una o todas. Sin conexión, el reloj enseña solo lo descargado"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (1.8.0, Inmersivo): al arrastrar el anillo del play sale un anillo grande que ocupa todo el reloj, solo con el minuto en grande en el centro y la carátula difuminada detrás; al soltar, la canción salta ahí"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Inmersivo): el botón del volumen pasa a ser el de «dónde suena», con un icono distinto según el dispositivo (móvil, reloj, auriculares o altavoz). Abre una pantalla con el volumen arriba (barra, «–» y «+», o la corona) y la lista «Este móvil» / «Este reloj» para pasar la música de uno a otro"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Inmersivo): «Añadir a lista». El botón del corazón abre Favoritos y tus playlists con un círculo marcado en las que ya tienen la canción; marca o desmarca las que quieras y pulsa «Hecho»"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Inmersivo): el inicio por secciones, con «Buscar» y «Biblioteca» arriba y debajo «Tus playlists», «Mezclas para ti», «Según tu ánimo», «Escuchado hace poco», «Tus artistas» y «Añadido hace poco». Las mezclas se reproducen al tocarlas; «Biblioteca» tiene todas tus playlists"
+        },
+        {
+          "type": "arreglo",
+          "text": "Animación de entrada sin microparones: la K crece hasta justo cuando empieza a encogerse (antes se quedaba quieta un momento), el zoom arranca en cuanto Inicio está listo (antes podía esperar hasta 0,3 s con el logo parado) y, si el móvil va justo mientras Inicio se prepara, la animación va un instante más lenta en vez de pararse y dar un salto"
+        },
+        {
+          "type": "arreglo",
+          "text": "Las letras editadas ya no vuelven a como estaban: Kalena guarda en tu Jellyfin una marca y una copia completa de cada letra editada. Así ninguna letra de internet la sustituye, en ningún dispositivo ni después de «Borrar caché», y si Jellyfin la cambia por su cuenta (por ejemplo, al escanear la biblioteca), Kalena enseña la tuya y la vuelve a guardar"
+        }
+      ]
+    },
+    {
       "version": "2.35.0",
       "date": "2026-10-20",
       "changes": [

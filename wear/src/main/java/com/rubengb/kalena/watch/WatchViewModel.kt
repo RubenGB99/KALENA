@@ -59,7 +59,56 @@ data class WatchUi(
      * point 12; watch 1.6.0). The last style the phone said is kept on the watch.
      */
     val galaxy: Boolean = false,
+    /** The start by sections (1.8.0, Rubén, 21-oct); null while it arrives. */
+    val home: List<com.rubengb.kalena.wearlink.WearSection>? = null,
+    /** The watch's own session in Jellyfin (21-oct, 2A), or null. */
+    val account: WatchSession? = null,
+    /** Connecting the watch: how it goes (null when not connecting). */
+    val connecting: WatchAccount.Step? = null,
+    /** What is kept on the watch (21-oct, 2A). */
+    val downloads: DownloadIndex = DownloadIndex(),
+    val downloadProgress: DownloadProgress? = null,
+    /** «Descargar» asked: what it would take (null while it is worked out). */
+    val downloadAsk: DownloadAsk? = null,
+    /** «Tu biblioteca»: the artists or albums open, as they come (1.8.0). */
+    val libraryList: LibraryList? = null,
+    /** «Reproducir en…» (21-oct, 2B): the phone and the other devices (null while they arrive). */
+    val devices: List<com.rubengb.kalena.wearlink.WearDevice>? = null,
+    /** «Añadir a lista» open: where the song is (null while it arrives). */
+    val saving: SaveSheet? = null,
 )
+
+/** «Tu biblioteca»: the artists or albums ([which]) so far, [total] in all (-1 while the first page comes). */
+data class LibraryList(val which: String, val items: List<WearItem> = emptyList(), val total: Int = -1, val loading: Boolean = true)
+
+/** «Descargar» for [kind] [id]: what it would take ([plan], null while worked out) or why it cannot. */
+data class DownloadAsk(val kind: String, val id: String, val name: String, val plan: DownloadPlan? = null, val problem: String? = null)
+
+/**
+ * «Añadir a lista» (1.8.0): the song [songId], where it is now ([saved], null while it arrives)
+ * and what the person ticked so far ([favorite], [inside]); nothing changes until «Hecho».
+ */
+data class SaveSheet(
+    val songId: String,
+    val title: String?,
+    val saved: com.rubengb.kalena.wearlink.WearSaved? = null,
+    val favorite: Boolean = false,
+    val inside: Set<String> = emptySet(),
+    val busy: Boolean = false,
+) {
+    /** What «Hecho» sends: only what changed. */
+    fun changes(): com.rubengb.kalena.wearlink.WearSave? {
+        val before = saved ?: return null
+        val was = before.playlists.filter { it.inside }.map { it.id }.toSet()
+        val save = com.rubengb.kalena.wearlink.WearSave(
+            songId = songId,
+            favorite = favorite.takeIf { it != before.favorite },
+            add = (inside - was).toList(),
+            remove = (was - inside).toList(),
+        )
+        return save.takeIf { it.favorite != null || it.add.isNotEmpty() || it.remove.isNotEmpty() }
+    }
+}
 
 /**
  * The cover to show: only if it is the one of what plays (or of the last song, paused); never the
@@ -158,6 +207,17 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
                 if (System.currentTimeMillis() - pushed.at <= LiveState.FRESH_MS) apply(WearResponse(state = pushed.state))
             }
         }
+        // The watch's own session and what is kept on it (1.8.0).
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                WatchAccount.load(app)
+                Downloads.load(app)
+            }
+            if (Downloads.index.value.lists.isNotEmpty()) Downloads.schedule(app)
+        }
+        viewModelScope.launch { WatchAccount.session.collect { s -> _ui.update { it.copy(account = s) } } }
+        viewModelScope.launch { Downloads.index.collect { d -> _ui.update { it.copy(downloads = d) } } }
+        viewModelScope.launch { Downloads.progress.collect { p -> _ui.update { it.copy(downloadProgress = p) } } }
         // The music on the watch's own speaker (1.7.0): its player is what every screen shows.
         viewModelScope.launch {
             WatchSpeaker.state.collect { local -> if (local != null) apply(WearResponse(state = local), local = true) }
@@ -175,12 +235,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     fun switchOutput() {
         viewModelScope.launch {
             if (WatchSpeaker.active) {
-                val (queueIndex, position) = WatchSpeaker.handBack() ?: (null to 0L)
-                WatchSpeaker.stop()
-                call { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.PLAY_AT, positionMs = position, queueIndex = queueIndex)) }?.let { r ->
-                    r.error?.let { _messages.tryEmit(it) }
-                    apply(r)
-                }
+                handBackToPhone()
             } else {
                 val r = call { link.handoff() } ?: return@launch
                 val handoff = r.handoff
@@ -196,6 +251,31 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * The music from the watch's speaker back to the phone, from the same song and moment: what
+     * the phone handed over goes back to its place in the phone's queue; a list kept on the watch
+     * plays on the phone from that song, at that second.
+     */
+    private suspend fun handBackToPhone() {
+        val back = WatchSpeaker.handBack()
+        val place = if (back == null) WatchSpeaker.downloadedPlace() else null
+        WatchSpeaker.stop()
+        val r = when {
+            back != null -> call { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.PLAY_AT, positionMs = back.second, queueIndex = back.first)) }
+            place != null -> {
+                val index = Downloads.load(app).list(place.kind, place.id)?.songIds?.indexOf(place.songId)?.coerceAtLeast(0) ?: 0
+                call { link.play(WearItem(place.kind, place.id, place.name), index) }?.also { played ->
+                    if (played.error == null && place.positionMs > 0) call(quiet = true) { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.SEEK, positionMs = place.positionMs)) }
+                }
+            }
+            else -> null
+        }
+        r?.let {
+            it.error?.let { e -> _messages.tryEmit(e) }
+            apply(it)
+        }
+    }
+
     fun loadPlaylists() {
         viewModelScope.launch {
             call { link.playlists() }?.let { r ->
@@ -203,6 +283,217 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
                 else _ui.update { it.copy(playlists = r.playlists.orEmpty(), problem = null) }
             }
         }
+    }
+
+    /** The start by sections (1.8.0); the playlists too, for «Biblioteca». */
+    fun loadHome() {
+        viewModelScope.launch {
+            call(quiet = true) { link.home() }?.let { r ->
+                r.home?.let { home -> _ui.update { it.copy(home = home.sections) } }
+                    // An older Kalena on the phone: the start shows the playlists as before.
+                    ?: _ui.update { it.copy(home = emptyList()) }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ The watch on its own (1.8.0)
+
+    /**
+     * Connects the watch to Jellyfin with its own session (21-oct, 2A): the phone gives the
+     * server's addresses and approves the code the watch gets; no password on the watch.
+     */
+    fun connectWatch() {
+        viewModelScope.launch {
+            _ui.update { it.copy(connecting = WatchAccount.Step.Asking) }
+            val servers = call { link.servers() }?.servers?.urls.orEmpty()
+            if (servers.isEmpty()) {
+                _ui.update { it.copy(connecting = WatchAccount.Step.Failed("Abre Kalena en el móvil e inténtalo otra vez.")) }
+                return@launch
+            }
+            WatchAccount.connect(
+                app,
+                servers,
+                approve = { code -> runCatching { link.authorize(code).error }.getOrElse { PhoneLink.NO_PHONE } },
+                onStep = { step -> _ui.update { it.copy(connecting = step) } },
+            )
+        }
+    }
+
+    fun closeConnecting() = _ui.update { it.copy(connecting = null) }
+
+    fun disconnectWatch() {
+        viewModelScope.launch { WatchAccount.disconnect(app) }
+    }
+
+    /** «Descargar» on a playlist or album: first what it would take against the space left. */
+    fun askDownload(kind: String, id: String, name: String) {
+        val session = WatchAccount.load(app)
+        if (session == null) {
+            _ui.update { it.copy(downloadAsk = DownloadAsk(kind, id, name, problem = "Conecta el reloj a Jellyfin en Ajustes para descargar.")) }
+            return
+        }
+        _ui.update { it.copy(downloadAsk = DownloadAsk(kind, id, name)) }
+        viewModelScope.launch {
+            val plan = runCatching { Downloads.plan(app, session, kind, id) }.getOrNull()
+            _ui.update { ui ->
+                val ask = ui.downloadAsk?.takeIf { it.kind == kind && it.id == id } ?: return@update ui
+                ui.copy(downloadAsk = if (plan == null) ask.copy(problem = "El reloj no llega a Jellyfin. Conéctalo a la wifi.") else ask.copy(plan = plan))
+            }
+        }
+    }
+
+    fun confirmDownload() {
+        val ask = _ui.value.downloadAsk ?: return
+        _ui.update { it.copy(downloadAsk = null) }
+        if (ask.plan?.fits != true) return
+        viewModelScope.launch {
+            Downloads.add(app, ask.kind, ask.id, ask.name)
+            _messages.tryEmit("Se descargará con wifi y el reloj cargando")
+        }
+    }
+
+    fun closeDownloadAsk() = _ui.update { it.copy(downloadAsk = null) }
+
+    fun removeDownload(kind: String, id: String) {
+        viewModelScope.launch { Downloads.remove(app, kind, id) }
+    }
+
+    fun removeAllDownloads() {
+        viewModelScope.launch { Downloads.removeAll(app) }
+    }
+
+    fun setDownloadQuality(kbps: Int) {
+        viewModelScope.launch { Downloads.setQuality(app, kbps) }
+    }
+
+    /** A list kept on the watch plays on the watch itself, from [startIndex] (with or without the phone). */
+    fun playDownloaded(kind: String, id: String, startSongId: String? = null, shuffle: Boolean = false) {
+        val index = Downloads.load(app)
+        val list = index.list(kind, id) ?: return
+        val songs = list.songIds.mapNotNull { index.songs[it] }
+        if (songs.isEmpty()) {
+            _messages.tryEmit("Todavía no se ha descargado ninguna canción")
+            return
+        }
+        // By the song itself (the screen may list only the downloaded ones, not the whole list).
+        val start = startSongId?.let { wanted -> songs.indexOfFirst { it.id == wanted } }?.takeIf { it >= 0 } ?: 0
+        WatchSpeaker.startDownloaded(app, kind, id, list.name, songs, start, shuffle)
+    }
+
+    /** «Tu biblioteca» → «Artistas» or «Álbumes» ([which]): from the start. */
+    fun openLibrary(which: String) {
+        // The same list already there or on its way: kept; empty after a failure: asked again.
+        _ui.value.libraryList?.takeIf { it.which == which && (it.loading || it.items.isNotEmpty()) }?.let { return }
+        libraryJob?.cancel()
+        _ui.update { it.copy(libraryList = LibraryList(which)) }
+        loadMoreLibrary()
+    }
+
+    /** The next page of the open artists or albums (as the list nears its end). */
+    fun loadMoreLibrary() {
+        val list = _ui.value.libraryList ?: return
+        if (libraryJob?.isActive == true) return
+        if (list.total >= 0 && list.items.size >= list.total) return
+        libraryJob = viewModelScope.launch {
+            val r = call(quiet = true) { link.libraryPage(list.which, list.items.size, PAGE_SIZE) }
+            _ui.update { ui ->
+                val now = ui.libraryList?.takeIf { it.which == list.which } ?: return@update ui
+                // Not reached: it stays open to be asked again (never «No hay…» for a failure).
+                val got = r?.page ?: return@update ui.copy(libraryList = now.copy(loading = false))
+                ui.copy(libraryList = now.copy(items = mergePage(now.items, got.start, got.songs), total = got.total, loading = false))
+            }
+        }
+    }
+
+    private var libraryJob: kotlinx.coroutines.Job? = null
+
+    /** «Reproducir en…» opens: the devices the music can play on, asked again each time. */
+    fun loadDevices() {
+        _ui.update { it.copy(devices = null) }
+        viewModelScope.launch {
+            val r = call(quiet = true) { link.devices() }
+            _ui.update { it.copy(devices = r?.devices) }
+        }
+    }
+
+    /**
+     * The music to the device [id] (21-oct, 2B), from the same point: from the watch's speaker it
+     * first goes back to the phone, which then passes it on.
+     */
+    fun playOn(id: String) {
+        viewModelScope.launch {
+            if (WatchSpeaker.active) {
+                handBackToPhone()
+                if (id == com.rubengb.kalena.wearlink.WearDevice.PHONE) {
+                    loadDevices()
+                    return@launch
+                }
+            }
+            val r = call { link.playOn(id) } ?: return@launch
+            r.error?.let { _messages.tryEmit(it) }
+            apply(r)
+            // A moment later, which one is playing now.
+            kotlinx.coroutines.delay(DEVICES_SETTLE_MS)
+            loadDevices()
+        }
+    }
+
+    /** «Añadir a lista» opens for what plays (1.8.0). */
+    fun openSave() {
+        val state = _ui.value.state ?: return
+        val songId = state.songId ?: return
+        _ui.update { it.copy(saving = SaveSheet(songId, state.title, favorite = state.favorite)) }
+        viewModelScope.launch {
+            val r = call { link.saved(songId) }
+            val saved = r?.saved
+            _ui.update { ui ->
+                val now = ui.saving?.takeIf { it.songId == songId } ?: return@update ui
+                if (saved == null) {
+                    r?.error?.let { _messages.tryEmit(it) } ?: if (r != null) _messages.tryEmit("Actualiza Kalena en el móvil.") else Unit
+                    ui.copy(saving = null)
+                } else {
+                    ui.copy(saving = now.copy(saved = saved, favorite = saved.favorite, inside = saved.playlists.filter { it.inside }.map { it.id }.toSet()))
+                }
+            }
+        }
+    }
+
+    /** Ticks or unticks favourites ([playlistId] null) or a playlist; nothing is sent yet. */
+    fun toggleSave(playlistId: String?) {
+        _ui.update { ui ->
+            val s = ui.saving ?: return@update ui
+            if (s.saved == null || s.busy) return@update ui
+            ui.copy(
+                saving = if (playlistId == null) s.copy(favorite = !s.favorite)
+                else s.copy(inside = if (playlistId in s.inside) s.inside - playlistId else s.inside + playlistId),
+            )
+        }
+    }
+
+    /** «Hecho»: what changed goes to the phone; [onDone] when it is saved (or nothing changed). */
+    fun finishSave(onDone: () -> Unit) {
+        val s = _ui.value.saving ?: return onDone()
+        val save = s.changes()
+        if (save == null) {
+            _ui.update { it.copy(saving = null) }
+            onDone()
+            return
+        }
+        _ui.update { it.copy(saving = s.copy(busy = true)) }
+        viewModelScope.launch {
+            val r = call { link.save(save) }
+            _ui.update { it.copy(saving = null) }
+            when {
+                r == null -> Unit
+                r.error != null -> _messages.tryEmit(r.error!!)
+                else -> _messages.tryEmit("Guardado")
+            }
+            onDone()
+        }
+    }
+
+    fun closeSave() {
+        _ui.update { it.copy(saving = null) }
     }
 
     /** What is playing now (asked every few seconds while the watch shows Kalena). */
@@ -273,6 +564,14 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     fun openPlaylist(id: String, name: String, kind: String = com.rubengb.kalena.wearlink.WearKind.PLAYLIST, subtitle: String? = null) {
         if (_ui.value.playlist?.let { it.id == id && it.kind == kind } == true) return
         pageJob?.cancel()
+        // Kept on the watch and the phone out of reach: its songs from here (1.8.0).
+        val kept = Downloads.load(app).let { index -> index.list(kind, id)?.let { it to index } }
+        if (kept != null && _ui.value.problem != null) {
+            val (list, index) = kept
+            val songs = list.songIds.mapNotNull { index.songs[it] }.map { WearItem(com.rubengb.kalena.wearlink.WearKind.SONG, it.id, it.title, it.artist) }
+            _ui.update { it.copy(playlist = PlaylistPage(id, name, songs, songs.size, songs.sumOf { s -> index.songs[s.id]?.durationMs ?: 0 }, loading = false, kind = kind, subtitle = subtitle)) }
+            return
+        }
         _ui.update { it.copy(playlist = PlaylistPage(id, name, kind = kind, subtitle = subtitle)) }
         loadMoreSongs()
     }
@@ -402,7 +701,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(art = null, artKey = null, clock = null, artLoading = false) }
             return
         }
-        val kept = withContext(Dispatchers.IO) { ArtCache.read(app, key) }
+        val kept = withContext(Dispatchers.IO) { ArtCache.read(app, key) ?: Downloads.art(app, key) }
         if (kept != null) {
             show(kept, key)
             return
@@ -484,5 +783,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         /** Covers in lists: small (they are shown at about 48 dp). */
         private const val COVER_SIZE = 120
         private const val TONE_SIZE = 32
+        /** After moving the music, the devices are read again this much later. */
+        private const val DEVICES_SETTLE_MS = 2_500L
     }
 }

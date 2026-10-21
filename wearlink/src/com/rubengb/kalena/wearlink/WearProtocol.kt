@@ -60,6 +60,51 @@ object WearPaths {
      */
     const val HANDOFF = "/kalena/handoff"
 
+    /**
+     * The watch's start by sections (watch 1.8.0, Rubén, 21-oct): the phone's playlists, mixes,
+     * moods and what played lately, each with its title ([WearHome]).
+     */
+    const val HOME = "/kalena/home"
+
+    /**
+     * «Añadir a lista» (watch 1.8.0): where the song [WearSongRequest.songId] is now (favourites
+     * and each playlist, [WearSaved]).
+     */
+    const val SAVED = "/kalena/saved"
+
+    /** «Añadir a lista» → «Hecho» (watch 1.8.0): the song in and out of favourites and playlists ([WearSave]). */
+    const val SAVE = "/kalena/save"
+
+    /**
+     * «Reproducir en…» (watch 1.8.0, Jorge's note of 21-oct, 2B): the phone and the other devices
+     * Kalena can play on (Kalena Connect: tablet, TV or PC with Jellyfin…), [WearDevice].
+     */
+    const val DEVICES = "/kalena/devices"
+
+    /** The music moves to the device [WearPlayOn.id] ([WearDevice.PHONE]: back to the phone itself). */
+    const val PLAY_ON = "/kalena/playon"
+
+    /**
+     * The watch's own session in Jellyfin (watch 1.8.0, Jorge's note of 21-oct, 2A): the
+     * addresses of the server ([WearServers], nothing secret), so the watch can ask for a «Quick
+     * Connect» code itself.
+     */
+    const val SERVERS = "/kalena/servers"
+
+    /**
+     * The phone approves the watch's «Quick Connect» code ([WearAuthorize]) with its own session:
+     * the watch then gets its own access, with no password ever on it.
+     */
+    const val AUTHORIZE = "/kalena/authorize"
+
+    /**
+     * «Tu biblioteca» on the watch (1.8.0): the artists or the albums A–Z, a page at a time
+     * ([WearPageRequest] with id [LIBRARY_ARTISTS] or [LIBRARY_ALBUMS]; the page's songs are the items).
+     */
+    const val LIBRARY = "/kalena/library"
+    const val LIBRARY_ARTISTS = "artists"
+    const val LIBRARY_ALBUMS = "albums"
+
     /** Declared by the phone app (res/values/wear.xml): where the watch finds Kalena. */
     const val PHONE_CAPABILITY = "kalena_phone"
 
@@ -73,6 +118,8 @@ object WearKind {
     const val ALBUM = "album"
     const val ARTIST = "artist"
     const val SONG = "song"
+    /** One of the phone's mixes of Inicio (watch 1.8.0): played at once, built by the phone. */
+    const val MIX = "mix"
 }
 
 /** Controls from the watch. */
@@ -228,6 +275,12 @@ data class WearState(
      * point 12; watch 1.6.0). Older phones send none: the watch keeps the last it knew.
      */
     val style: String? = null,
+    /**
+     * The phone controls another device where the music plays (Kalena Connect, watch 1.8.0): its
+     * name and kind ([WearDevice.kind]); null: it plays on the phone itself.
+     */
+    val device: String? = null,
+    val deviceKind: String? = null,
 )
 
 /** A song of a [WearHandoff]: [queueIndex] is its place in the phone's queue (to come back). */
@@ -259,6 +312,62 @@ data class WearHandoff(
     val repeat: Int = 0,
 )
 
+/** A section of the watch's start (watch 1.8.0): its [title] and what is in it. */
+@Serializable
+data class WearSection(val title: String, val items: List<WearItem> = emptyList())
+
+/** The watch's start by sections (watch 1.8.0). */
+@Serializable
+data class WearHome(val sections: List<WearSection> = emptyList())
+
+@Serializable
+data class WearSongRequest(val songId: String)
+
+/** A playlist the song can go in, and whether it is there now. */
+@Serializable
+data class WearSavedIn(val id: String, val name: String, val inside: Boolean = false)
+
+/** Where the song [songId] is: favourites ([favorite]) and each playlist, in the phone's order. */
+@Serializable
+data class WearSaved(
+    val songId: String,
+    val favorite: Boolean = false,
+    val playlists: List<WearSavedIn> = emptyList(),
+    /** The person turned favourites off on the phone: the row is not offered. */
+    val favoritesOn: Boolean = true,
+)
+
+/** The song [songId] in favourites or not ([favorite], null: unchanged), into [add] and out of [remove]. */
+@Serializable
+data class WearSave(
+    val songId: String,
+    val favorite: Boolean? = null,
+    val add: List<String> = emptyList(),
+    val remove: List<String> = emptyList(),
+)
+
+/**
+ * A device the music can play on (watch 1.8.0): its [id] (the phone is [PHONE]), its name, what it
+ * is ([kind]: phone, tablet, tv, computer, speaker or other, for its icon) and whether the music
+ * plays there now ([active]).
+ */
+@Serializable
+data class WearDevice(val id: String, val name: String, val kind: String = "other", val active: Boolean = false) {
+    companion object {
+        const val PHONE = "phone"
+    }
+}
+
+@Serializable
+data class WearPlayOn(val id: String)
+
+/** The server's addresses, the one at home first (watch 1.8.0); the user's name to show. */
+@Serializable
+data class WearServers(val urls: List<String> = emptyList(), val userName: String? = null)
+
+@Serializable
+data class WearAuthorize(val code: String)
+
 /** Whether music plays on the phone now, and what (for the watch face's icon). */
 @Serializable
 data class WearNowPlaying(val playing: Boolean, val title: String? = null, val artist: String? = null)
@@ -273,6 +382,14 @@ data class WearResponse(
     val page: WearSongPage? = null,
     /** [WearPaths.HANDOFF]'s answer (watch 1.7.0). */
     val handoff: WearHandoff? = null,
+    /** [WearPaths.HOME]'s answer (watch 1.8.0). */
+    val home: WearHome? = null,
+    /** [WearPaths.SERVERS]'s answer (watch 1.8.0). */
+    val servers: WearServers? = null,
+    /** [WearPaths.DEVICES]'s answer (watch 1.8.0). */
+    val devices: List<WearDevice>? = null,
+    /** [WearPaths.SAVED]'s answer (watch 1.8.0). */
+    val saved: WearSaved? = null,
 )
 
 /** The JSON both sides use. */

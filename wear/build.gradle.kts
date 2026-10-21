@@ -30,7 +30,7 @@ android {
         minSdk = 30
         targetSdk = 34
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.7.0"
+        versionName = "1.8.0"
     }
 
     signingConfigs {
@@ -97,5 +97,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.session)
+    // Watch 1.8.0: downloads in the background (Wi-Fi and charging).
+    implementation(libs.androidx.work.runtime)
     testImplementation(libs.junit)
 }
