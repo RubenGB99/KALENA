@@ -325,7 +325,8 @@ fun MainScaffold(
             }
         }
     }
-    val player by container.player.state.collectAsStateWithLifecycle()
+    // Held while the opening animation moves (see heldDuringIntro): the mini-player is not put in under the logo.
+    val player = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
     val requests by openPlayerRequests.collectAsStateWithLifecycle()
     LaunchedEffect(requests) { if (requests > 0 && player.hasMedia) playerExpanded = true }
     // The widget's playlist or album (Rubén, 19-oct).

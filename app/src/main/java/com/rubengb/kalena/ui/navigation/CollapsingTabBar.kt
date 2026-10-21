@@ -247,7 +247,7 @@ private fun SectionPill(reveal: () -> Float, collapsed: Boolean, destination: Na
 @Composable
 private fun PlayPausePill(reveal: () -> Float, collapsed: Boolean) {
     val container = LocalAppContainer.current
-    val state by container.player.state.collectAsStateWithLifecycle()
+    val state = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
     val enabled = state.current != null
     val colors = Sonora.colors
     Box(

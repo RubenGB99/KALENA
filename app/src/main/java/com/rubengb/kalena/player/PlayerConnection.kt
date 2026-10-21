@@ -264,6 +264,7 @@ class PlayerConnection(
     }
 
     private fun publish(player: Player, rebuildQueue: Boolean) {
+        com.rubengb.kalena.ui.components.IntroTrace.note(if (rebuildQueue) "cola" else "reproductor")
         val item = player.currentMediaItem
         val queue = if (rebuildQueue) buildQueue(player) else _state.value.queue
         _state.value = PlayerUiState(

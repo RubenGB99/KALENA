@@ -65,7 +65,8 @@ fun SonoraRoot(
     val lyricsFamilies = remember(lyricsFonts) { com.rubengb.kalena.ui.theme.lyricsFamiliesFor(lyricsFonts) }
     val accents: List<Color> = when (settings.palette) {
         AccentPalette.ARTWORK -> {
-            val playing by container.player.state.collectAsStateWithLifecycle()
+            // Held while the opening animation moves: new colours would redraw the whole app under it.
+            val playing = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
             val art = rememberArtworkColors(playing.current?.artwork)
             listOf(art.vibrant, lerp(art.vibrant, art.dominant, 0.45f).copy(alpha = 1f), lerp(art.dominant, Color.White, 0.35f))
         }
@@ -121,6 +122,12 @@ fun SonoraRoot(
             com.rubengb.kalena.ui.theme.LocalLyricsFamilies provides lyricsFamilies,
         ) {
             Box(Modifier.fillMaxSize().background(Sonora.colors.background)) {
+                // The opening animation also waits (still) for the player's first state, so the
+                // mini-player and the colours of what plays are on screen before it moves.
+                LaunchedEffect(Unit) {
+                    container.player.state.first { it.connected }
+                    com.rubengb.kalena.ui.components.StartIntroState.markPlayerReady()
+                }
                 // The login screen is ready at once (Inicio and Coche say so when they have content).
                 LaunchedEffect(session) {
                     if (session != SessionState.Loading && session !is SessionState.Active) {

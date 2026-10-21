@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.36.2 — Animación de entrada y cola
+- **Animación de entrada:** el parón a mitad del zoom era la tarjeta gráfica preparando de golpe
+  cómo dibujar Inicio justo cuando aparecía (y volvía tras cada actualización). Ahora lo prepara
+  con el logo quieto, como el de Android, y no se nota.
+- **Cola:** la canción que se arrastra ya no lleva barras rectas cruzando la píldora; queda lisa,
+  con un brillo de su color solo alrededor.
+- Al arrastrar una canción de la cola (o de una playlist al ordenarla) ya no vuelve a su sitio: se
+  cambiaba con la otra justo en el borde y cualquier temblor del dedo la devolvía. Ahora cambia
+  al pasar la mitad de la otra canción.
+
 ### 2.36.1 / reloj 1.8.1 — Animación de entrada sin parón y carátula del reloj
 - **Reloj (Inmersivo):** como en el reloj de Spotify, la pantalla de la carátula con la hora
   grande está encima de los controles: se abre en los controles, subiendo (corona o dedo) sale la

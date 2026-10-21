@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
@@ -112,7 +113,6 @@ fun QueuePanel(
     // While a song is dragged the list is moved here; the player gets one move on letting go.
     var dragged by remember { mutableStateOf<List<QueueEntry>?>(null) }
     var draggedKey by remember { mutableStateOf<Any?>(null) }
-    LaunchedEffect(state.queue) { dragged = null }
     val queue = dragged ?: state.queue
     val currentPos = queue.indexOfFirst { it.index == state.currentIndex }
     val history = if (currentPos > 0) queue.subList(0, currentPos) else emptyList()
@@ -146,10 +146,19 @@ fun QueuePanel(
             val song = moved?.firstOrNull { rowKey(it) == key }
             val place = song?.let { state.queue.getOrNull(moved.indexOf(it)) }
             if (song == null || place == null || place.index == song.index) dragged = null
-            else player.move(song.index, place.index)
+            else {
+                player.move(song.index, place.index)
+                // If the player does not take it (the queue does not change), the list shows it as it is.
+                scope.launch {
+                    kotlinx.coroutines.delay(MOVE_WAIT_MS)
+                    if (dragged === moved) dragged = null
+                }
+            }
         },
         canMoveOver = { key -> upcoming.any { rowKey(it) == key } },
     )
+    // The queue the player has now replaces the moved one, once no song is held.
+    LaunchedEffect(state.queue) { if (reorder.dragging == null) dragged = null }
 
     Column(modifier.fillMaxSize()) {
         Row(
@@ -225,6 +234,9 @@ fun QueuePanel(
         }
     }
 }
+
+/** How long a move may take to come back from the player before the list shows the queue as it is. */
+private const val MOVE_WAIT_MS = 2_000L
 
 private fun rowKey(entry: QueueEntry): String = "q:${entry.index}_${entry.song.id}"
 
@@ -385,9 +397,11 @@ private fun QueueRow(
             Modifier
                 .fillMaxWidth()
                 .then(
+                    // The glow of its colour only around the card: a shadow under it showed through
+                    // the see-through card as straight bars across it (Rubén, 21-oct).
                     if (lift > 0f) Modifier
                         .padding(horizontal = 10.dp * lift.coerceIn(0f, 1f))
-                        .shadow(22.dp * lift.coerceIn(0f, 1f), card, clip = false, ambientColor = tint, spotColor = tint)
+                        .outerGlow(tint, lift.coerceIn(0f, 1f), card = 18.dp, reach = 16.dp)
                         .clip(card)
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
@@ -401,7 +415,8 @@ private fun QueueRow(
                             ),
                             card,
                         )
-                    else Modifier,
+                    // A touch lights the row with the card's rounded shape, not a box with straight edges.
+                    else if (boxed) Modifier else Modifier.clip(card),
                 )
                 .background(if (boxed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                 .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
@@ -439,3 +454,26 @@ private fun QueueRow(
         }
     }
 }
+
+/**
+ * A soft glow of [color] around a card with [card] rounded corners, reaching [reach] out from its
+ * edge and fading away; nothing is drawn inside the card, so a see-through card stays clean.
+ */
+private fun Modifier.outerGlow(color: Color, strength: Float, card: androidx.compose.ui.unit.Dp, reach: androidx.compose.ui.unit.Dp): Modifier = drawBehind {
+    if (strength <= 0f || color.alpha == 0f) return@drawBehind
+    val out = reach.toPx()
+    val step = out / GLOW_RINGS
+    for (i in 1..GLOW_RINGS) {
+        val d = (i - 0.5f) * step
+        val fade = 1f - (i - 1f) / GLOW_RINGS
+        drawRoundRect(
+            color = color.copy(alpha = 0.28f * strength * fade * fade),
+            topLeft = androidx.compose.ui.geometry.Offset(-d, -d),
+            size = androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(card.toPx() + d),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = step + 0.5f),
+        )
+    }
+}
+
+private const val GLOW_RINGS = 12

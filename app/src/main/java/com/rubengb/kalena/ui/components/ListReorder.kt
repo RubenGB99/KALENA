@@ -75,15 +75,18 @@ class ListReorder internal constructor(
         }
     }
 
-    /** Takes the place of the row under the dragged one's centre, if it is another. */
+    /**
+     * Takes the place of a row once the dragged one's centre passes that row's middle (Rubén,
+     * 21-oct: taken at its edge, the swap left the finger right on the border between the two,
+     * and the slightest tremble swapped them back; on letting go the song was back where it was).
+     * The furthest row passed, if a quick drag passed several.
+     */
     private fun follow() {
         val key = dragging ?: return
         val items = state.layoutInfo.visibleItemsInfo
         val me = items.firstOrNull { it.key == key } ?: return
-        val centre = me.offset + me.size / 2f + offset
-        val target = items.firstOrNull {
-            it.key != key && canMoveOver(it.key) && centre >= it.offset && centre <= it.offset + it.size
-        } ?: return
+        val rows = items.filter { it.key == key || canMoveOver(it.key) }.map { ReorderRow(it.key, it.index, it.offset, it.size) }
+        val target = items.firstOrNull { it.key == reorderTarget(rows, key, offset) } ?: return
         // What is left of the finger's movement stays the same.
         offset += (me.offset - target.offset).toFloat()
         onMove(key, target.key)
@@ -102,6 +105,26 @@ class ListReorder internal constructor(
         const val EDGE = 160f
         const val SCROLL_STEP = 18f
     }
+}
+
+/** A row on screen, for [reorderTarget]. */
+internal data class ReorderRow(val key: Any, val index: Int, val offset: Int, val size: Int)
+
+/**
+ * The row the dragged one [key] (moved [offset] from its place) takes the place of, among [rows]
+ * it may move over: one whose middle its centre has passed, the furthest if several; null if none.
+ */
+internal fun reorderTarget(rows: List<ReorderRow>, key: Any, offset: Float): Any? {
+    val me = rows.firstOrNull { it.key == key } ?: return null
+    val centre = me.offset + me.size / 2f + offset
+    val passed = rows.filter {
+        it.key != key && when {
+            it.index > me.index -> centre > it.offset + it.size / 2f
+            it.index < me.index -> centre < it.offset + it.size / 2f
+            else -> false
+        }
+    }
+    return (if (offset > 0) passed.maxByOrNull { it.index } else passed.minByOrNull { it.index })?.key
 }
 
 @Composable

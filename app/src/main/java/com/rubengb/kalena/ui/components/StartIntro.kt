@@ -74,6 +74,18 @@ object StartIntroState {
         if (!ready) ready = true
     }
 
+    /** The player is connected (or there is none to wait for): its first state is on screen. */
+    var playerReady by mutableStateOf(false)
+        private set
+
+    fun markPlayerReady() {
+        if (!playerReady) playerReady = true
+    }
+
+    /** The animation is moving: from now until it ends the screen under it is held ([heldDuringIntro]). */
+    var moving by mutableStateOf(false)
+        internal set
+
     /**
      * Called by MainActivity before its first frame. On a cold start the animation plays and takes
      * over from Android's launch screen (Android 12+) at the same place and size. Coming back to an
@@ -120,8 +132,28 @@ object StartIntroState {
     internal fun finish() {
         handOver()
         contentScale = 1f
+        moving = false
         done = true
     }
+}
+
+/**
+ * [value] as it was when the opening animation started moving, until it has ended (then, and on
+ * any screen opened later, [value] as it is). Changes coming while it moves (fresh data from
+ * Jellyfin, the player's queue, its cover's colours) would rebuild the screen under the logo and
+ * stop the animation for an instant (Rubén, 21-oct); they are shown at its end, in one go.
+ */
+@Composable
+fun <T> heldDuringIntro(value: T): T {
+    val held = remember { arrayOfNulls<Any>(1) }
+    val taken = remember { BooleanArray(1) }
+    if (StartIntroState.done || !StartIntroState.moving) return value
+    if (!taken[0]) {
+        held[0] = value
+        taken[0] = true
+    }
+    @Suppress("UNCHECKED_CAST")
+    return held[0] as T
 }
 
 /**
@@ -146,6 +178,9 @@ fun StartIntro() {
     // anticipation, the zoom and Inicio (held at 600 while Inicio is not ready).
     var t by remember { mutableFloatStateOf(0f) }
     var z by remember { mutableFloatStateOf(0f) }
+    // A few frames, with everything still, in which Inicio and every way the animation draws (the
+    // see-through background, the fading logo, the rings) are drawn once, all but invisible.
+    var warming by remember { mutableStateOf(false) }
     var overlayAlpha by remember { mutableFloatStateOf(1f) }
     var calm by remember { mutableStateOf(false) }
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -165,9 +200,19 @@ fun StartIntro() {
         // instant instead of making it skip ahead after standing still (Rubén, 20-oct: a micro-stop).
         var clock = 0f
         var last = start
+        // The graphics card prepares how to draw each kind of shape the first time one is really
+        // drawn; under the opaque background nothing of Inicio is, so it all came at once when the
+        // background began to clear, half a second with the logo stopped mid-zoom (Rubén, 21-oct;
+        // seen in system traces: «shader_compile»). Done here, still, it shows as nothing.
+        suspend fun warmUp() {
+            warming = true
+            repeat(WARM_FRAMES) { withFrameMillis { } }
+            warming = false
+        }
         if (reduceMotion) {
             calm = true
             withTimeoutOrNull(READY_CAP_MS.toLong()) { snapshotFlow { StartIntroState.ready }.first { it } }
+            warmUp()
             val from = withFrameMillis { it }
             while (true) {
                 val p = ((withFrameMillis { it } - from) / CALM_FADE_MS.toFloat()).coerceAtMost(1f)
@@ -180,16 +225,20 @@ fun StartIntro() {
             // of more than half a second while the K grew, Inicio being built for the first time).
             // Until then the logo stays still where Android's was, just as Android's own launch
             // screen; the animation then plays on a free hand, from its start.
-            withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { StartIntroState.ready }.first { it } }
+            withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { StartIntroState.ready && StartIntroState.playerReady }.first { it } }
             repeat(SETTLE_FRAMES + 1) { withFrameMillis { } }
+            warmUp()
             clock = 0f
             last = withFrameMillis { it }
             // The still wait counts towards the longest one for the first screen (never added to it).
             val waited = (last - start).toFloat()
+            StartIntroState.moving = true
             var shift = -1f
             var readyFrames = 0
+            IntroTrace.begin()
             while (true) {
                 val frame = withFrameMillis { it }
+                IntroTrace.frame(frame)
                 clock += min((frame - last).toFloat(), MAX_STEP_MS)
                 last = frame
                 val now = clock
@@ -202,10 +251,12 @@ fun StartIntro() {
                 if (shift < 0f && ready) shift = max(0f, now - ZOOM_FROM)
                 t = now
                 z = if (shift < 0f) min(now, ZOOM_FROM) else max(min(now, ZOOM_FROM), now - shift)
+                IntroTrace.clock = z
                 StartIntroState.contentScale = 1f + (INICIO_FROM_SCALE - 1f) * (1f - decel(span(z, 950f, 1700f)))
                 if (z >= END) break
             }
         }
+        IntroTrace.end()
         StartIntroState.finish()
     }
 
@@ -232,7 +283,12 @@ fun StartIntro() {
 
         // Inicio shows through as this background clears (slowly at first: the logo is gone by then).
         val reveal = span(z, 950f, 1700f)
-        drawRect(background, alpha = 1f - reveal * reveal * reveal)
+        drawRect(background, alpha = if (warming) WARM_BACKGROUND else 1f - reveal * reveal * reveal)
+        if (warming) {
+            // The fading logo and a ring, as they are drawn later, at an alpha nobody sees.
+            drawLogo(frameTopLeft, k, nota, upper, lower, notaDy = 0f, notaScale = 1f, upperDeg = 0f, lowerDeg = 0f, alpha = WARM_ALPHA)
+            ring(center, min(size.width, size.height) / 2f, 0.5f, WARM_ALPHA * 2f)
+        }
 
         if (calm) {
             drawLogo(frameTopLeft, k, nota, upper, lower, notaDy = 0f, notaScale = 1f, upperDeg = 0f, lowerDeg = 0f, alpha = 1f)
@@ -393,6 +449,11 @@ private const val CALM_FADE_MS = 200
 private const val HANDOVER_WAIT_MS = 400L
 /** Longest step of the animation's clock in one frame (about two frames at 60 Hz). */
 private const val MAX_STEP_MS = 34f
+/** Frames of [StartIntro]'s warm-up (the graphics card prepares Inicio's shapes before anything moves). */
+private const val WARM_FRAMES = 3
+/** The background over Inicio while warming up: see-through by a hair, so Inicio is really drawn. */
+private const val WARM_BACKGROUND = 0.996f
+private const val WARM_ALPHA = 0.004f
 /** Longest the logo waits still, before moving, for the first screen to be built. */
 private const val STILL_WAIT_MS = 1_500L
 /** Frames drawn after the first screen is ready before the zoom starts. */
