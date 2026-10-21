@@ -1,0 +1,33 @@
+#=#=#                                                                          #########                                                                 13.2%##############################################################            87.0%######################################################################## 100.0%
+== trace-1.pftrace
+Downloading https://commondatastorage.googleapis.com/perfetto-luci-artifacts/v57.2/linux-amd64/trace_processor_shell
+  frames=58 span=1207 ms
+== trace-2.pftrace
+  frames=33 span=828 ms
+  GAP 251 ms after z=185 (at 209 ms)
+    main         d0   250.2 ms +     1  Choreographer#doFrame 19034
+    main         d1   249.9 ms +     1  traversal
+    main         d2   249.9 ms +     1  draw
+    main         d3   249.0 ms +     2  postAndWait
+    main         states: S=249, Running=2, R=0, R+=0
+    RenderThread d0   250.9 ms +    -0  DrawFrames 19026
+    RenderThread d1   250.8 ms +    -0  Drawing  0.00  0.00 360.00 760.00
+    RenderThread d2   242.7 ms +     8  eglSwapBuffersWithDamageKHR
+    RenderThread d3   235.1 ms +     8  rcCreateSyncKHR encode
+    RenderThread d0    15.8 ms +   251  DrawFrames 19034
+    RenderThread d1    15.7 ms +   251  Drawing  0.00  0.00 360.00 760.00
+    RenderThread states: Running=241, S=7, R+=3, R=0
+== trace-3.pftrace
+  frames=30 span=705 ms
+  GAP 187 ms after z=117 (at 149 ms)
+    main         d0   186.2 ms +     1  Choreographer#doFrame 20476
+    main         d1   185.8 ms +     1  traversal
+    main         d2   185.8 ms +     1  draw
+    main         d3   182.5 ms +     4  postAndWait
+    main         states: S=183, Running=5, R+=0, R=0
+    RenderThread d0   187.3 ms +    -0  DrawFrames 20469
+    RenderThread d1   187.2 ms +    -0  Drawing  0.00  0.00 360.00 760.00
+    RenderThread d2   176.6 ms +     9  eglSwapBuffersWithDamageKHR
+    RenderThread d3   170.3 ms +     9  rcCreateSyncKHR encode
+    RenderThread d0    16.2 ms +   187  DrawFrames 20476
+    RenderThread states: Running=168, R+=17, S=2, R=0
