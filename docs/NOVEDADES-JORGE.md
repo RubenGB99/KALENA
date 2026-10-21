@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.36.2 — Mover canciones en la cola
+- Al arrastrar una canción de la cola (o de una playlist al ordenarla) ya no vuelve a su sitio: se
+  cambiaba con la otra justo en el borde y cualquier temblor del dedo la devolvía. Ahora cambia
+  al pasar la mitad de la otra canción.
+
 ### 2.36.1 / reloj 1.8.1 — Animación de entrada sin parón y carátula del reloj
 - **Reloj (Inmersivo):** como en el reloj de Spotify, la pantalla de la carátula con la hora
   grande está encima de los controles: se abre en los controles, subiendo (corona o dedo) sale la

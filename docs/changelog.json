@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.36.2",
+      "date": "2026-10-21",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Cola (y orden de las playlists): al arrastrar una canción para moverla ya no vuelve a su sitio. Se cambiaba justo en el borde de la otra y el más mínimo temblor del dedo la devolvía; ahora cambia al pasar la mitad de la otra canción"
+        }
+      ]
+    },
+    {
       "version": "2.36.1",
       "date": "2026-10-21",
       "changes": [

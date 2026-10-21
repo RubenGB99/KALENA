@@ -112,7 +112,6 @@ fun QueuePanel(
     // While a song is dragged the list is moved here; the player gets one move on letting go.
     var dragged by remember { mutableStateOf<List<QueueEntry>?>(null) }
     var draggedKey by remember { mutableStateOf<Any?>(null) }
-    LaunchedEffect(state.queue) { dragged = null }
     val queue = dragged ?: state.queue
     val currentPos = queue.indexOfFirst { it.index == state.currentIndex }
     val history = if (currentPos > 0) queue.subList(0, currentPos) else emptyList()
@@ -146,10 +145,19 @@ fun QueuePanel(
             val song = moved?.firstOrNull { rowKey(it) == key }
             val place = song?.let { state.queue.getOrNull(moved.indexOf(it)) }
             if (song == null || place == null || place.index == song.index) dragged = null
-            else player.move(song.index, place.index)
+            else {
+                player.move(song.index, place.index)
+                // If the player does not take it (the queue does not change), the list shows it as it is.
+                scope.launch {
+                    kotlinx.coroutines.delay(MOVE_WAIT_MS)
+                    if (dragged === moved) dragged = null
+                }
+            }
         },
         canMoveOver = { key -> upcoming.any { rowKey(it) == key } },
     )
+    // The queue the player has now replaces the moved one, once no song is held.
+    LaunchedEffect(state.queue) { if (reorder.dragging == null) dragged = null }
 
     Column(modifier.fillMaxSize()) {
         Row(
@@ -225,6 +233,9 @@ fun QueuePanel(
         }
     }
 }
+
+/** How long a move may take to come back from the player before the list shows the queue as it is. */
+private const val MOVE_WAIT_MS = 2_000L
 
 private fun rowKey(entry: QueueEntry): String = "q:${entry.index}_${entry.song.id}"
 
