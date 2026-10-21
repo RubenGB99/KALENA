@@ -103,6 +103,13 @@ class PhoneLink(context: Context) {
     /** The music to the watch's speaker (1.7.0): the phone pauses and says what to play here. */
     suspend fun handoff(): WearResponse = ask(WearPaths.HANDOFF)
 
+    /** «Reproducir en…»: the phone and the other devices (1.8.0). */
+    suspend fun devices(): WearResponse = ask(WearPaths.DEVICES)
+
+    /** The music to the device [id] (1.8.0). */
+    suspend fun playOn(id: String): WearResponse =
+        ask(WearPaths.PLAY_ON, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearPlayOn.serializer(), com.rubengb.kalena.wearlink.WearPlayOn(id)).encodeToByteArray())
+
     /** The start by sections (1.8.0). */
     suspend fun home(): WearResponse = ask(WearPaths.HOME)
 

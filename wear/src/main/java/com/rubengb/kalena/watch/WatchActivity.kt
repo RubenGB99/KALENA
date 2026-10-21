@@ -140,6 +140,7 @@ class WatchActivity : ComponentActivity() {
                                 onSearch = { nav.navigate(SEARCH) },
                                 onOpen = ::open,
                                 onRetry = { vm.loadPlaylists() },
+                                onOutput = { nav.navigate(OUTPUT) { launchSingleTop = true } },
                             )
                         } else {
                             MainScreen(
@@ -193,7 +194,7 @@ class WatchActivity : ComponentActivity() {
                             onSet = { vm.control(com.rubengb.kalena.wearlink.WearAction.VOLUME_SET, volumeStep = it) },
                             onClose = { if (nav.currentDestination?.route == VOLUME) nav.popBackStack() },
                             // The watch's speaker as an output, in Inmersivo (1.7.0).
-                            onOutput = if (ui.galaxy && !vm.onWatch) null else vm::switchOutput,
+                            onOutput = vm::switchOutput,
                         )
                     }
                     composable(QUEUE) {
@@ -209,10 +210,12 @@ class WatchActivity : ComponentActivity() {
                     }
                     // Inmersivo, 1.8.0 (Rubén, 21-oct).
                     composable(OUTPUT) {
+                        LaunchedEffect(Unit) { vm.loadDevices() }
                         OutputScreen(
                             ui,
                             onSet = { vm.control(com.rubengb.kalena.wearlink.WearAction.VOLUME_SET, volumeStep = it) },
-                            onSwitch = vm::switchOutput,
+                            onWatch = vm::switchOutput,
+                            onPlayOn = vm::playOn,
                         )
                     }
                     composable(SAVE) {

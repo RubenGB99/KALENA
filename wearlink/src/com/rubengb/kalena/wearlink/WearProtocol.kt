@@ -75,6 +75,15 @@ object WearPaths {
     /** «Añadir a lista» → «Hecho» (watch 1.8.0): the song in and out of favourites and playlists ([WearSave]). */
     const val SAVE = "/kalena/save"
 
+    /**
+     * «Reproducir en…» (watch 1.8.0, Jorge's note of 21-oct, 2B): the phone and the other devices
+     * Kalena can play on (Kalena Connect: tablet, TV or PC with Jellyfin…), [WearDevice].
+     */
+    const val DEVICES = "/kalena/devices"
+
+    /** The music moves to the device [WearPlayOn.id] ([WearDevice.PHONE]: back to the phone itself). */
+    const val PLAY_ON = "/kalena/playon"
+
     /** Declared by the phone app (res/values/wear.xml): where the watch finds Kalena. */
     const val PHONE_CAPABILITY = "kalena_phone"
 
@@ -245,6 +254,12 @@ data class WearState(
      * point 12; watch 1.6.0). Older phones send none: the watch keeps the last it knew.
      */
     val style: String? = null,
+    /**
+     * The phone controls another device where the music plays (Kalena Connect, watch 1.8.0): its
+     * name and kind ([WearDevice.kind]); null: it plays on the phone itself.
+     */
+    val device: String? = null,
+    val deviceKind: String? = null,
 )
 
 /** A song of a [WearHandoff]: [queueIndex] is its place in the phone's queue (to come back). */
@@ -310,6 +325,21 @@ data class WearSave(
     val remove: List<String> = emptyList(),
 )
 
+/**
+ * A device the music can play on (watch 1.8.0): its [id] (the phone is [PHONE]), its name, what it
+ * is ([kind]: phone, tablet, tv, computer, speaker or other, for its icon) and whether the music
+ * plays there now ([active]).
+ */
+@Serializable
+data class WearDevice(val id: String, val name: String, val kind: String = "other", val active: Boolean = false) {
+    companion object {
+        const val PHONE = "phone"
+    }
+}
+
+@Serializable
+data class WearPlayOn(val id: String)
+
 /** Whether music plays on the phone now, and what (for the watch face's icon). */
 @Serializable
 data class WearNowPlaying(val playing: Boolean, val title: String? = null, val artist: String? = null)
@@ -326,6 +356,8 @@ data class WearResponse(
     val handoff: WearHandoff? = null,
     /** [WearPaths.HOME]'s answer (watch 1.8.0). */
     val home: WearHome? = null,
+    /** [WearPaths.DEVICES]'s answer (watch 1.8.0). */
+    val devices: List<WearDevice>? = null,
     /** [WearPaths.SAVED]'s answer (watch 1.8.0). */
     val saved: WearSaved? = null,
 )

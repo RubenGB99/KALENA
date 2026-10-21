@@ -100,6 +100,11 @@ class WearBridgeService : WearableListenerService() {
             WearPaths.COVER -> cover(decode(request, WearCoverRequest.serializer()))
             WearPaths.HANDOFF -> reply(handoff())
             WearPaths.HOME -> reply(WearResponse(home = home()))
+            WearPaths.DEVICES -> reply(WearResponse(devices = devices()))
+            WearPaths.PLAY_ON -> {
+                val error = playOn(decode(request, com.rubengb.kalena.wearlink.WearPlayOn.serializer()).id)
+                reply(WearResponse(error = error, state = settledState()))
+            }
             WearPaths.SAVED -> reply(WearResponse(saved = saved(decode(request, com.rubengb.kalena.wearlink.WearSongRequest.serializer()).songId)))
             WearPaths.SAVE -> reply(WearResponse(error = save(decode(request, com.rubengb.kalena.wearlink.WearSave.serializer()))))
             else -> reply(WearResponse(error = "Actualiza Kalena en el móvil."))
@@ -112,6 +117,41 @@ class WearBridgeService : WearableListenerService() {
     private suspend fun playlists(): List<WearPlaylist> {
         val all = container.library.playlists()
         return container.playlistOrder.order.value.apply(all).map { WearPlaylist(it.id, it.name, it.songCount) }
+    }
+
+    // ------------------------------------------------------------------------------ Devices
+
+    /**
+     * «Reproducir en…» (watch 1.8.0, Jorge's note of 21-oct, 2B): the phone and the other devices
+     * of Kalena Connect, the one where the music plays now marked.
+     */
+    private suspend fun devices(): List<com.rubengb.kalena.wearlink.WearDevice> {
+        val connect = container.connect
+        val others = runCatching { connect.refresh() }.getOrDefault(connect.devices.value)
+        val controlling = connect.controlling.value
+        val phone = com.rubengb.kalena.wearlink.WearDevice(
+            com.rubengb.kalena.wearlink.WearDevice.PHONE, "Este móvil", "phone", active = controlling == null,
+        )
+        return listOf(phone) + others.map { d ->
+            com.rubengb.kalena.wearlink.WearDevice(
+                d.sessionId, d.name, WearStates.deviceKind(d.name, d.client),
+                active = controlling?.sessionId == d.sessionId,
+            )
+        }
+    }
+
+    /** The music moves to the device [id] (or back to the phone); a sentence if it cannot. */
+    private suspend fun playOn(id: String): String? {
+        val connect = container.connect
+        if (id == com.rubengb.kalena.wearlink.WearDevice.PHONE) {
+            if (connect.controlling.value != null) connect.bringHere(null)
+            return null
+        }
+        val device = (connect.devices.value.firstOrNull { it.sessionId == id }
+            ?: runCatching { connect.refresh() }.getOrDefault(emptyList()).firstOrNull { it.sessionId == id })
+            ?: return "Ese dispositivo ya no está disponible."
+        connect.moveTo(device)
+        return null
     }
 
     /** Inicio as the phone last had it (its mixes are played and drawn from it). */
@@ -329,6 +369,18 @@ class WearBridgeService : WearableListenerService() {
     private suspend fun control(control: WearControl): String? {
         val player = container.player
         val timer = container.sleepTimer
+        // Controlling another device (watch 1.8.0): its own volume, 0 to 100.
+        val remote = container.connect.controlling.value
+        if (remote != null && control.action in listOf(WearAction.VOLUME_UP, WearAction.VOLUME_DOWN, WearAction.VOLUME_SET)) {
+            val now = remote.volume ?: 50
+            val to = when (control.action) {
+                WearAction.VOLUME_UP -> now + 5
+                WearAction.VOLUME_DOWN -> now - 5
+                else -> control.volumeStep ?: now
+            }
+            container.connect.setRemoteVolume(to.coerceIn(0, 100))
+            return null
+        }
         when (control.action) {
             WearAction.TOGGLE -> if (player.ensureConnected()) player.togglePlayPause()
             WearAction.NEXT -> player.next()

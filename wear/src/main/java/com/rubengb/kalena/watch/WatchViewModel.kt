@@ -61,6 +61,8 @@ data class WatchUi(
     val galaxy: Boolean = false,
     /** The start by sections (1.8.0, Rubén, 21-oct); null while it arrives. */
     val home: List<com.rubengb.kalena.wearlink.WearSection>? = null,
+    /** «Reproducir en…» (21-oct, 2B): the phone and the other devices (null while they arrive). */
+    val devices: List<com.rubengb.kalena.wearlink.WearDevice>? = null,
     /** «Añadir a lista» open: where the song is (null while it arrives). */
     val saving: SaveSheet? = null,
 )
@@ -243,6 +245,39 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
                     // An older Kalena on the phone: the start shows the playlists as before.
                     ?: _ui.update { it.copy(home = emptyList()) }
             }
+        }
+    }
+
+    /** «Reproducir en…» opens: the devices the music can play on, asked again each time. */
+    fun loadDevices() {
+        _ui.update { it.copy(devices = null) }
+        viewModelScope.launch {
+            val r = call(quiet = true) { link.devices() }
+            _ui.update { it.copy(devices = r?.devices) }
+        }
+    }
+
+    /**
+     * The music to the device [id] (21-oct, 2B), from the same point: from the watch's speaker it
+     * first goes back to the phone, which then passes it on.
+     */
+    fun playOn(id: String) {
+        viewModelScope.launch {
+            if (WatchSpeaker.active) {
+                val (queueIndex, position) = WatchSpeaker.handBack() ?: (null to 0L)
+                WatchSpeaker.stop()
+                call { link.control(WearControl(com.rubengb.kalena.wearlink.WearAction.PLAY_AT, positionMs = position, queueIndex = queueIndex)) }?.let { apply(it) }
+                if (id == com.rubengb.kalena.wearlink.WearDevice.PHONE) {
+                    loadDevices()
+                    return@launch
+                }
+            }
+            val r = call { link.playOn(id) } ?: return@launch
+            r.error?.let { _messages.tryEmit(it) }
+            apply(r)
+            // A moment later, which one is playing now.
+            kotlinx.coroutines.delay(DEVICES_SETTLE_MS)
+            loadDevices()
         }
     }
 
@@ -583,5 +618,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         /** Covers in lists: small (they are shown at about 48 dp). */
         private const val COVER_SIZE = 120
         private const val TONE_SIZE = 32
+        /** After moving the music, the devices are read again this much later. */
+        private const val DEVICES_SETTLE_MS = 2_500L
     }
 }

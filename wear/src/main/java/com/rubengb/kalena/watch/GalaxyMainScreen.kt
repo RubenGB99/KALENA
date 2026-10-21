@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -163,6 +164,8 @@ fun GalaxyMainScreen(
     onSearch: () -> Unit,
     onOpen: (WearItem) -> Unit,
     onRetry: () -> Unit,
+    /** «Reproducir en…» (21-oct, 2B). */
+    onOutput: () -> Unit = {},
 ) {
     val shown = shownState(ui)
     val resume = ui.state?.songId == null
@@ -209,7 +212,7 @@ fun GalaxyMainScreen(
                     ),
                 ) {
                     GalaxyCover(ui, shown, c, u, onTap = { if (steps.value < 0.5f) steps.settle(scope, 1f, still) })
-                    if (c > 0.01f) GalaxyControls(ui, shown, resume, c, u, onControl, onSeek, onVolume, onQueue)
+                    if (c > 0.01f) GalaxyControls(ui, shown, resume, c, u, onControl, onSeek, onVolume, onQueue, onOutput)
                 }
             }
             if (p > 1f || shown == null) {
@@ -325,6 +328,7 @@ private fun GalaxyControls(
     onSeek: (Long) -> Unit,
     onVolume: () -> Unit,
     onQueue: () -> Unit,
+    onOutput: () -> Unit,
 ) {
     val on = c > 0.6f
     val tone = state.artColor?.let { Color(it) } ?: WatchColors.Accent
@@ -472,6 +476,19 @@ private fun GalaxyControls(
                 tint = if (state.favorite) tone.lighten() else Color.White,
                 enabled = on && !resume,
             ) { onControl(WearAction.FAVORITE) }
+        }
+        // «Reproducir en…» (Jorge's note of 21-oct, 2B): where it plays, and a touch to choose.
+        Row(
+            Modifier.align(Alignment.TopCenter).padding(top = u * 214f)
+                .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f))
+                .clickable(enabled = on, role = Role.Button, onClickLabel = "Reproducir en…") { onOutput() }
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .semantics { contentDescription = "Suena en ${outputName(state)}" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(outputIcon(outputOf(state)), contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(outputName(state), fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 90.dp))
         }
     }
 }

@@ -41,6 +41,9 @@ object WearStates {
         val audio = context.getSystemService(AudioManager::class.java)
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val step = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
+        // Controlling another device (Kalena Connect, watch 1.8.0): its name, kind and volume.
+        val remote = container.connect.controlling.value
+        val remoteVolume = remote?.volume?.coerceIn(0, 100)
         return WearState(
             songId = song?.id,
             title = song?.title,
@@ -65,13 +68,31 @@ object WearStates {
             positionMs = if (song != null) container.player.positionOnMain().coerceAtLeast(0) else 0,
             positionAt = System.currentTimeMillis(),
             durationMs = s.durationMs.takeIf { it > 0 } ?: song?.durationMs ?: 0,
-            volume = step.toFloat() / max,
-            volumeStep = step,
-            volumeMax = max,
-            output = outputName(audio),
+            volume = if (remoteVolume != null) remoteVolume / 100f else step.toFloat() / max,
+            volumeStep = remoteVolume ?: step,
+            volumeMax = if (remoteVolume != null) 100 else max,
+            output = if (remote != null) null else outputName(audio),
+            device = remote?.name,
+            deviceKind = remote?.let { deviceKind(it.name, it.client) },
             last = if (song == null) last(container) else null,
             style = container.settings.settings.value.playerStyle.name,
         )
+    }
+
+    /**
+     * What a device is, for its icon on the watch (watch 1.8.0): by its name and its app
+     * (a Kalena on a tablet, Jellyfin on a TV or a computer, a Chromecast…).
+     */
+    fun deviceKind(name: String, client: String?): String {
+        val words = "$name ${client.orEmpty()}".lowercase()
+        return when {
+            listOf("tab", "ipad", "tablet").any { it in words } -> "tablet"
+            listOf("tv", "android tv", "roku", "fire", "webos", "tizen", "kodi").any { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(words) } -> "tv"
+            listOf("chromecast", "cast", "speaker", "echo", "sonos", "dlna").any { it in words } -> "speaker"
+            listOf("web", "desktop", "media player", "windows", "mac", "linux", "pc", "chrome", "firefox", "edge", "safari").any { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(words) } -> "computer"
+            listOf("kalena", "android", "phone", "iphone", "finamp", "galaxy", "pixel").any { it in words } -> "phone"
+            else -> "other"
+        }
     }
 
     /** The song of the queue saved when Kalena last played, where it was. */

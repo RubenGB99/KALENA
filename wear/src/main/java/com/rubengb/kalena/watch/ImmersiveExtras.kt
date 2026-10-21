@@ -36,6 +36,10 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.Tablet
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -160,13 +164,15 @@ private fun Backdrop(ui: WatchUi, dark: Float = 0.74f) {
 // ----------------------------------------------------------------------------- Outputs
 
 /** Where the music sounds now, as one of [Output]. */
-enum class Output { PHONE, HEADPHONES, SPEAKER, WATCH }
+enum class Output { PHONE, HEADPHONES, SPEAKER, WATCH, TABLET, TV, COMPUTER, OTHER }
 
 /**
  * The device the music comes out of (1.8.0): the watch's speaker, a Bluetooth speaker or
  * headphones of the phone (by their name: a speaker when it says so), or the phone itself.
  */
 internal fun outputOf(state: WearState?): Output {
+    // Another device controlled from the phone (Kalena Connect, 21-oct, 2B).
+    if (state?.device != null) return kindOutput(state.deviceKind)
     val name = state?.output ?: return Output.PHONE
     if (name == WatchSpeaker.ON_WATCH) return Output.WATCH
     // By whole words: «car» is not in «Oscar's Buds».
@@ -176,17 +182,32 @@ internal fun outputOf(state: WearState?): Output {
 
 private val SPEAKER_WORDS = listOf("speaker", "altavoz", "echo", "soundbar", "barra", "jbl", "boom", "flip", "charge", "sonos", "home", "tv", "car", "coche")
 
+/** A device of [WearDevice.kind] as one of [Output] (its icon). */
+internal fun kindOutput(kind: String?): Output = when (kind) {
+    "phone" -> Output.PHONE
+    "tablet" -> Output.TABLET
+    "tv" -> Output.TV
+    "computer" -> Output.COMPUTER
+    "speaker" -> Output.SPEAKER
+    else -> Output.OTHER
+}
+
 internal fun outputIcon(output: Output): ImageVector = when (output) {
     Output.WATCH -> Icons.Rounded.Watch
     Output.HEADPHONES -> Icons.Rounded.Headphones
     Output.SPEAKER -> Icons.Rounded.Speaker
     Output.PHONE -> Icons.Rounded.PhoneAndroid
+    Output.TABLET -> Icons.Rounded.Tablet
+    Output.TV -> Icons.Rounded.Tv
+    Output.COMPUTER -> Icons.Rounded.Computer
+    Output.OTHER -> Icons.Rounded.Cast
 }
 
-/** «Este móvil», «Este reloj» or the Bluetooth device's name. */
-internal fun outputName(state: WearState?): String = when (outputOf(state)) {
-    Output.WATCH -> "Este reloj"
-    Output.PHONE -> "Este móvil"
+/** «Este móvil», «Este reloj», the other device's name or the Bluetooth device's. */
+internal fun outputName(state: WearState?): String = when {
+    state?.device != null -> state.device!!
+    outputOf(state) == Output.WATCH -> "Este reloj"
+    outputOf(state) == Output.PHONE -> "Este móvil"
     else -> state?.output ?: "Este móvil"
 }
 
@@ -220,13 +241,23 @@ fun OutputButton(state: WearState?, size: Dp, onClick: () -> Unit) {
  * same song and moment.
  */
 @Composable
-fun OutputScreen(ui: WatchUi, onSet: (Int) -> Unit, onSwitch: () -> Unit) {
+fun OutputScreen(
+    ui: WatchUi,
+    onSet: (Int) -> Unit,
+    /** The music to the watch's own speaker. */
+    onWatch: () -> Unit,
+    /**
+     * «Reproducir en…» (21-oct, 2B): the music to the device [id] of [WatchUi.devices] (the phone
+     * itself is [com.rubengb.kalena.wearlink.WearDevice.PHONE]), from the same point.
+     */
+    onPlayOn: (id: String) -> Unit,
+) {
     val state = ui.state
     val max = state?.volumeMax?.takeIf { it > 0 } ?: 15
     var step by remember { mutableIntStateOf(state?.volumeStep ?: ((state?.volume ?: 0.5f) * max).toInt()) }
     var sent by remember { mutableIntStateOf(step) }
     var lastTouch by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(state?.volumeStep, state?.volume, state?.output) {
+    LaunchedEffect(state?.volumeStep, state?.volume, state?.output, state?.volumeMax, state?.device) {
         val s = state ?: return@LaunchedEffect
         val now = s.volumeStep ?: s.volume?.let { (it * max).toInt() } ?: return@LaunchedEffect
         if (System.currentTimeMillis() - lastTouch > 700) {
@@ -302,14 +333,24 @@ fun OutputScreen(ui: WatchUi, onSet: (Int) -> Unit, onSwitch: () -> Unit) {
                         }
                     }
                 }
-                item {
-                    OutputRow(Icons.Rounded.PhoneAndroid, "Este móvil", state?.output?.takeIf { output == Output.HEADPHONES || output == Output.SPEAKER }, active = output != Output.WATCH) {
-                        if (output == Output.WATCH) onSwitch()
-                    }
+                // The phone and the other devices of Kalena Connect, then the watch (21-oct, 2B).
+                val onWatchNow = output == Output.WATCH
+                val devices = ui.devices ?: listOf(com.rubengb.kalena.wearlink.WearDevice(com.rubengb.kalena.wearlink.WearDevice.PHONE, "Este móvil", "phone", active = state?.device == null))
+                items(devices, key = { "d:${it.id}" }) { d ->
+                    val phone = d.id == com.rubengb.kalena.wearlink.WearDevice.PHONE
+                    val active = d.active && !onWatchNow
+                    OutputRow(
+                        if (phone) Icons.Rounded.PhoneAndroid else outputIcon(kindOutput(d.kind)),
+                        d.name,
+                        // The phone's Bluetooth headphones or speaker, under it.
+                        if (phone) state?.output?.takeIf { state.device == null && (output == Output.HEADPHONES || output == Output.SPEAKER) } else null,
+                        active = active,
+                    ) { if (!active) onPlayOn(d.id) }
                 }
+                if (ui.devices == null) item { Hint("Buscando dispositivos…") }
                 item {
-                    OutputRow(Icons.Rounded.Watch, "Este reloj", "Su altavoz", active = output == Output.WATCH) {
-                        if (output != Output.WATCH) onSwitch()
+                    OutputRow(Icons.Rounded.Watch, "Este reloj", "Su altavoz", active = onWatchNow) {
+                        if (!onWatchNow) onWatch()
                     }
                 }
             }

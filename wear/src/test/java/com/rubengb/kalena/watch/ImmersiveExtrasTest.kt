@@ -56,3 +56,14 @@ class ImmersiveExtrasTest {
         assertEquals("Galaxy Buds2 Pro", outputName(WearState(output = "Galaxy Buds2 Pro")))
     }
 }
+
+class PlayOnTest {
+    @Test
+    fun anotherDeviceShowsItsOwnIconAndName() {
+        val s = WearState(device = "Salón", deviceKind = "tv", output = null)
+        assertEquals(Output.TV, outputOf(s))
+        assertEquals("Salón", outputName(s))
+        assertEquals(Output.TABLET, outputOf(WearState(device = "Galaxy Tab", deviceKind = "tablet")))
+        assertEquals(Output.OTHER, outputOf(WearState(device = "Algo", deviceKind = null)))
+    }
+}
