@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "arreglo",
+          "text": "Widget: el botón de play/pausa cambia al momento. Si el widget se acababa de dibujar (por ejemplo, al cambiar de canción), Android no lo volvía a dibujar durante un rato y se quedaba el icono de pausa"
+        },
+        {
+          "type": "arreglo",
           "text": "Animación de entrada: ya no se para un instante mientras crece el logo. El logo espera quieto, como el de Android, a que Inicio esté preparado debajo y después la animación va seguida hasta el final. Además, Android prepara de antemano el código de Kalena para que abra más rápido"
         },
         {

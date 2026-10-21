@@ -58,12 +58,15 @@ class WidgetUpdater(
      * or the headphones and the widget stayed on «pause» (Rubén, 20-oct). The service always does.
      */
     fun fromService(item: androidx.media3.common.MediaItem?, playing: Boolean) {
-        val song = com.rubengb.kalena.player.MediaItems.song(item)
-        val context = com.rubengb.kalena.player.MediaItems.context(item)
+        // The latest one is what is drawn, even if two changes in a row are saved out of order.
+        latest = Triple(com.rubengb.kalena.player.MediaItems.song(item), playing, com.rubengb.kalena.player.MediaItems.context(item))
         scope.launch {
             if (!hasWidget()) return@launch
             try {
-                refresh(song, playing, context)
+                refreshing.withLock {
+                    val (song, now, context) = latest ?: return@withLock
+                    refreshLocked(song, now, context)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -71,6 +74,9 @@ class WidgetUpdater(
             }
         }
     }
+
+    /** The service's last change (set on the main thread, in order). */
+    @Volatile private var latest: Triple<com.rubengb.kalena.domain.model.Song?, Boolean, com.rubengb.kalena.domain.model.PlaybackContext?>? = null
 
     /** One at a time: the app and the service may both ask at once. */
     private val refreshing = kotlinx.coroutines.sync.Mutex()

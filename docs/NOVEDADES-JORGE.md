@@ -10,6 +10,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Reloj (Inmersivo):** como en el reloj de Spotify, la pantalla de la carátula con la hora
   grande está encima de los controles: se abre en los controles, subiendo (corona o dedo) sale la
   carátula y bajando el inicio. Antes estaba a un lado y Rubén no la encontraba.
+- **Widget:** el play/pausa ya cambia al momento. Si el widget se acababa de dibujar, Android
+  no lo redibujaba durante un rato y se quedaba el icono de pausa.
 - **Reloj:** la hora siempre en blanco en Inmersivo y todo el texto en ZunekiKalena (el artista,
   también en Galaxy, y el título de la cola salían en la letra del sistema).
 - En el vídeo de Rubén la pantalla se quedaba casi 0,7 s sin moverse mientras crecía el logo: era
