@@ -390,7 +390,8 @@ fun QueueScreen(
             songs.forEach { song ->
                 item(key = "q:${song.id}") {
                     val playing = song.id == state?.songId
-                    SongLine(song, playing = playing) { if (!playing) song.queueIndex?.let(onSkipTo) }
+                    // With each song's cover, as Spotify's (Rubén's video of 21-oct).
+                    ItemRow(song, playing = playing) { if (!playing) song.queueIndex?.let(onSkipTo) }
                 }
             }
             if (queue == null || queue.loading && songs.isEmpty()) items(3) { SkeletonLine() }

@@ -5,6 +5,10 @@
       "date": "2026-10-21",
       "changes": [
         {
+          "type": "mejora",
+          "text": "Reloj (Inmersivo), como en el vídeo de Rubén: la primera pantalla son los controles sobre la carátula oscurecida (hora, título que se desplaza, artista en el color de la carátula, anterior/play/siguiente sin círculos y debajo salida, cola y guardar); deslizando a un lado, la carátula a pantalla completa con la hora grande (al tocar sale el play; dos toques saltan de canción); bajando, el inicio. «Dónde suena» con cúpula y «Conectar un dispositivo» (Bluetooth del reloj); la cola con portadas; «Tu biblioteca» con Descargas, Listas, Artistas y Álbumes; y en Buscar cada resultado dice qué es («Álbum • …»)"
+        },
+        {
           "type": "arreglo",
           "text": "«Cambiar carátula»: una portada animada (WebP o GIF) se sube tal cual, sin convertirla, y sigue animada en Kalena y en la web de Jellyfin. Si pesa más de 8 MB, Kalena pregunta antes de subirla"
         },

@@ -243,7 +243,15 @@ private fun androidx.wear.compose.foundation.lazy.ScalingLazyListScope.section(
     if (entries.isEmpty()) return
     item { Text(title, color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp)) }
     items(entries, key = { "${it.kind}:${it.id}" }) { e ->
-        ItemRow(e, playing = e.kind == WearKind.SONG && e.id == playingSong, onClick = { onPlay(e) })
+        // What each one is, before who (Rubén's video of 21-oct): «Álbum • Julie Bergan».
+        val kind = when (e.kind) {
+            WearKind.ALBUM -> "Álbum"
+            WearKind.SONG -> "Canción"
+            WearKind.ARTIST -> "Artista"
+            else -> "Playlist"
+        }
+        val labelled = e.copy(subtitle = listOfNotNull(kind, e.subtitle?.takeIf { it.isNotBlank() }).joinToString(" • "))
+        ItemRow(labelled, playing = e.kind == WearKind.SONG && e.id == playingSong, onClick = { onPlay(e) })
     }
 }
 

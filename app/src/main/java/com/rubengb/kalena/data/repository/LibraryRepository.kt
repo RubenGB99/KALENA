@@ -642,6 +642,15 @@ class LibraryRepository(
                 .limit(100).images().build()
         ).items.map { it.toAlbum() }
 
+    /** The album artists A–Z, a page at a time, and how many there are (the watch's library, 1.8.0). */
+    suspend fun albumArtistsPage(start: Int, limit: Int): Pair<List<Artist>, Int> =
+        api.albumArtists(query().sort(ItemQuery.SORT_NAME).page(start, limit).build()).let { r -> r.items.map { it.toArtist() } to r.totalRecordCount }
+
+    /** The albums A–Z, a page at a time, and how many there are (the watch's library, 1.8.0). */
+    suspend fun albumsPage(start: Int, limit: Int): Pair<List<Album>, Int> =
+        api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.SORT_NAME).page(start, limit).build())
+            .let { r -> r.items.map { it.toAlbum() } to r.totalRecordCount }
+
     suspend fun albumArtistsForBrowse(): List<Artist> =
         api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(500).images().build()).items.map { it.toArtist() }
 

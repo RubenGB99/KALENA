@@ -28,7 +28,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.DownloadForOffline
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -216,10 +221,10 @@ internal fun outputName(state: WearState?): String = when {
  * según el dispositivo»): the device, with the volume's small wave in a corner.
  */
 @Composable
-fun OutputButton(state: WearState?, size: Dp, onClick: () -> Unit) {
+fun OutputButton(state: WearState?, size: Dp, background: Color = WatchColors.Surface, onClick: () -> Unit) {
     val output = outputOf(state)
     Box(
-        Modifier.size(size).clip(CircleShape).background(WatchColors.Surface)
+        Modifier.size(size).clip(CircleShape).background(background)
             .clickable(role = Role.Button, onClickLabel = "Elegir dónde suena") { onClick() }
             .semantics { contentDescription = "Suena en ${outputName(state)}" },
         contentAlignment = Alignment.Center,
@@ -308,11 +313,13 @@ fun OutputScreen(
                     .focusable(),
             ) {
                 item {
+                    // A dome at the top of the round screen, in Kalena's green (Rubén's video of 21-oct).
+                    val dome = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 22, bottomEndPercent = 22)
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .border(1.dp, WatchColors.Accent.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                        Modifier.fillMaxWidth().clip(dome)
+                            .background(Brush.verticalGradient(listOf(WatchColors.Accent.copy(alpha = 0.32f), WatchColors.Accent.copy(alpha = 0.16f))))
+                            .border(1.dp, WatchColors.Accent.copy(alpha = 0.3f), dome)
+                            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)
                             .semantics { stateDescription = "Volumen al ${step * 100 / max} %" },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -331,6 +338,28 @@ fun OutputScreen(
                             StepButton(Icons.Rounded.Remove, "Bajar el volumen") { set(step - 1) }
                             StepButton(Icons.Rounded.Add, "Subir el volumen") { set(step + 1) }
                         }
+                    }
+                }
+                // Bluetooth headphones paired with the watch (Jorge's note of 21-oct, 2A): the watch's own settings.
+                item {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    Row(
+                        Modifier.fillMaxWidth().fitRound().heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(WatchColors.Surface)
+                            .clickable(role = Role.Button, onClickLabel = "Conectar unos auriculares al reloj") {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(Icons.Rounded.Bluetooth, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Conectar un dispositivo", style = kalenaStyle(14.sp), color = Color.White, textAlign = TextAlign.Center)
                     }
                 }
                 // The phone and the other devices of Kalena Connect, then the watch (21-oct, 2B).
@@ -409,9 +438,9 @@ private fun OutputRow(icon: ImageVector, name: String, below: String?, active: B
 
 /** The button of «Añadir a lista» on the controls: the full heart when it is a favourite, «+» when not. */
 @Composable
-fun SaveButton(state: WearState, size: Dp, enabled: Boolean, onClick: () -> Unit) {
+fun SaveButton(state: WearState, size: Dp, enabled: Boolean, background: Color = WatchColors.Surface, onClick: () -> Unit) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(WatchColors.Surface)
+        Modifier.size(size).clip(CircleShape).background(background)
             .alpha(if (enabled) 1f else DIMMED)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Añadir a lista") { onClick() },
         contentAlignment = Alignment.Center,
@@ -551,14 +580,56 @@ fun SectionTitle(title: String) {
     )
 }
 
-/** «Biblioteca» (1.8.0): every playlist, in the phone's order. */
+/**
+ * «Tu biblioteca» (Rubén's video of 21-oct): Descargas, Listas, Artistas and Álbumes, each with
+ * its icon; each opens its own list.
+ */
 @Composable
-fun LibraryScreen(ui: WatchUi, onOpen: (WearItem) -> Unit, onRetry: () -> Unit) {
+fun LibraryScreen(ui: WatchUi, onDownloads: () -> Unit, onPlaylists: () -> Unit, onArtists: () -> Unit, onAlbums: () -> Unit) {
+    val list = rememberScalingLazyListState()
+    Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
+        ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+            item { Icon(Icons.Rounded.LibraryMusic, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+            item { Text("Tu biblioteca", style = kalenaStyle(20.sp)) }
+            item { MenuRow(Icons.Rounded.DownloadForOffline, "Descargas", ui.downloads.lists.size.takeIf { it > 0 }?.toString(), onDownloads) }
+            item { MenuRow(Icons.Rounded.MusicNote, "Listas", null, onPlaylists) }
+            item { MenuRow(Icons.Rounded.Person, "Artistas", null, onArtists) }
+            item { MenuRow(Icons.Rounded.Album, "Álbumes", null, onAlbums) }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: ImageVector, label: String, count: String?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().fitRound().heightIn(min = 54.dp).clip(RoundedCornerShape(27.dp))
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = kalenaStyle(18.sp), color = Color.White, modifier = Modifier.weight(1f))
+        count?.let { Text(it, fontSize = 13.sp, color = WatchColors.TextSecondary) }
+    }
+}
+
+/** A list of the library with its icon and title on top ([header]). */
+@Composable
+private fun ListHeader(icon: ImageVector, title: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Text(title, style = kalenaStyle(20.sp))
+    }
+}
+
+/** «Listas»: every playlist, in the phone's order. */
+@Composable
+fun PlaylistsScreen(ui: WatchUi, onOpen: (WearItem) -> Unit, onRetry: () -> Unit) {
     val list = rememberScalingLazyListState()
     val state = ui.state
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
         ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-            item { Text("Biblioteca", style = kalenaStyle(22.sp)) }
+            item { ListHeader(Icons.Rounded.MusicNote, "Listas") }
             val playlists = ui.playlists
             when {
                 ui.problem != null && playlists == null -> item { Problem(ui.problem, onRetry) }
@@ -570,6 +641,42 @@ fun LibraryScreen(ui: WatchUi, onOpen: (WearItem) -> Unit, onRetry: () -> Unit) 
                     ItemRow(item = item, playing = here, downloaded = ui.downloads.isDownloaded(item.kind, item.id), onClick = { onOpen(item) })
                 }
             }
+        }
+    }
+}
+
+/** «Descargas»: the playlists and albums kept on the watch. */
+@Composable
+fun DownloadsScreen(ui: WatchUi, onOpen: (WearItem) -> Unit) {
+    val list = rememberScalingLazyListState()
+    Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
+        ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+            item { ListHeader(Icons.Rounded.DownloadForOffline, "Descargas") }
+            val kept = ui.downloads.asItems()
+            if (kept.isEmpty()) item { Hint("Nada descargado. Abre una playlist o un álbum y pulsa «Descargar».") }
+            else items(kept, key = { "k:${it.kind}:${it.id}" }) { item -> ItemRow(item = item, playing = false, onClick = { onOpen(item) }) }
+        }
+    }
+}
+
+/** «Artistas» or «Álbumes» of the library, A–Z, page by page as the list goes down. */
+@Composable
+fun LibraryListScreen(ui: WatchUi, artists: Boolean, onOpen: (WearItem) -> Unit, onMore: () -> Unit) {
+    val list = rememberScalingLazyListState()
+    val content = ui.libraryList
+    val nearEnd by remember {
+        androidx.compose.runtime.derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.index >= list.layoutInfo.totalItemsCount - 5 } == true }
+    }
+    LaunchedEffect(nearEnd, content?.items?.size) { if (nearEnd) onMore() }
+    Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
+        ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+            item { ListHeader(if (artists) Icons.Rounded.Person else Icons.Rounded.Album, if (artists) "Artistas" else "Álbumes") }
+            val items = content?.items.orEmpty()
+            items(items, key = { "b:${it.kind}:${it.id}" }) { item ->
+                ItemRow(item = item, playing = false, downloaded = ui.downloads.isDownloaded(item.kind, item.id), onClick = { onOpen(item) })
+            }
+            if (content == null || content.loading) items(if (items.isEmpty()) 4 else 2) { SkeletonRow() }
+            else if (content.total == 0) item { Hint(if (artists) "No hay artistas." else "No hay álbumes.") }
         }
     }
 }

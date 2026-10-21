@@ -58,6 +58,17 @@ versión y lo que cambia, sin detalles técnicos.
   con su título en la fuente de Kalena: «Tus playlists», «Mezclas para ti», «Según tu ánimo»,
   «Escuchado hace poco», «Tus artistas» y «Añadido hace poco». Las mezclas suenan al tocarlas;
   «Biblioteca» tiene todas las playlists.
+- **Más cerca del vídeo de Spotify que mandó Rubén (Inmersivo):** la primera pantalla son los
+  controles sobre la carátula oscurecida, con la hora, el título moviéndose si es largo, el artista
+  en un tono claro del color de la carátula, anterior y siguiente sin círculo, y salida, cola y
+  guardar en un arco. Deslizando a un lado (dos puntos a la derecha lo indican), la carátula sola
+  con la hora grande en su color y el logo de Kalena junto al artista; al tocar sale el play un
+  momento con «Toca dos veces para saltar de canción» (doble toque a la derecha siguiente, a la
+  izquierda anterior). Bajando, el inicio con la casa, «Buscar» y «Biblioteca».
+- «Dónde suena» lleva arriba una cúpula verde con el aparato y su volumen y «Conectar un
+  dispositivo», que abre el Bluetooth del reloj para emparejar auriculares.
+- La cola enseña la portada de cada canción; «Tu biblioteca» tiene Descargas, Listas, Artistas y
+  Álbumes; en Buscar, cada resultado dice qué es («Álbum • Julie Bergan»).
 - Galaxy no cambia.
 
 ### 2.36.0 — Microparón en la animación de entrada (lo vio Rubén)

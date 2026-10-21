@@ -89,6 +89,7 @@ fun WatchSettingsScreen(
                     Text(
                         "Para escuchar y descargar música sin el móvil. El móvil aprueba la conexión; el reloj no guarda ninguna contraseña.",
                         fontSize = 12.sp, color = WatchColors.TextSecondary, textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 14.dp),
                     )
                 }
                 item { Choice("Conectar el reloj", onClick = onConnect) }
@@ -163,6 +164,7 @@ fun WatchSettingsScreen(
                 Text(
                     "Se descargan una a una, solo con wifi y con el reloj cargando.",
                     fontSize = 11.sp, color = WatchColors.TextSecondary, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 14.dp),
                 )
             }
         }

@@ -117,6 +117,10 @@ class PhoneLink(context: Context) {
     suspend fun playOn(id: String): WearResponse =
         ask(WearPaths.PLAY_ON, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearPlayOn.serializer(), com.rubengb.kalena.wearlink.WearPlayOn(id)).encodeToByteArray())
 
+    /** «Tu biblioteca»: the artists or the albums A–Z, a page at a time (1.8.0). */
+    suspend fun libraryPage(which: String, start: Int, limit: Int): WearResponse =
+        ask(WearPaths.LIBRARY, WearJson.encodeToString(WearPageRequest.serializer(), WearPageRequest(which, start, limit)).encodeToByteArray())
+
     /** The start by sections (1.8.0). */
     suspend fun home(): WearResponse = ask(WearPaths.HOME)
 

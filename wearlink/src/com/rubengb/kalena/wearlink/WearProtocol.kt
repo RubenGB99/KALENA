@@ -97,6 +97,14 @@ object WearPaths {
      */
     const val AUTHORIZE = "/kalena/authorize"
 
+    /**
+     * «Tu biblioteca» on the watch (1.8.0): the artists or the albums A–Z, a page at a time
+     * ([WearPageRequest] with id [LIBRARY_ARTISTS] or [LIBRARY_ALBUMS]; the page's songs are the items).
+     */
+    const val LIBRARY = "/kalena/library"
+    const val LIBRARY_ARTISTS = "artists"
+    const val LIBRARY_ALBUMS = "albums"
+
     /** Declared by the phone app (res/values/wear.xml): where the watch finds Kalena. */
     const val PHONE_CAPABILITY = "kalena_phone"
 

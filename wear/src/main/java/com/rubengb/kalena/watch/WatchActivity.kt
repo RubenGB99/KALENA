@@ -251,9 +251,26 @@ class WatchActivity : ComponentActivity() {
                             vm.finishSave { if (nav.currentDestination?.route == SAVE) nav.popBackStack() }
                         })
                     }
+                    // «Tu biblioteca» (Rubén's video of 21-oct): Descargas, Listas, Artistas and Álbumes.
                     composable(LIBRARY) {
-                        LibraryScreen(ui, onOpen = ::open, onRetry = { vm.loadPlaylists() })
+                        LibraryScreen(
+                            ui,
+                            onDownloads = { nav.navigate(LIB_DOWNLOADS) },
+                            onPlaylists = { nav.navigate(LIB_PLAYLISTS) },
+                            onArtists = {
+                                vm.openLibrary(com.rubengb.kalena.wearlink.WearPaths.LIBRARY_ARTISTS)
+                                nav.navigate(LIB_ARTISTS)
+                            },
+                            onAlbums = {
+                                vm.openLibrary(com.rubengb.kalena.wearlink.WearPaths.LIBRARY_ALBUMS)
+                                nav.navigate(LIB_ALBUMS)
+                            },
+                        )
                     }
+                    composable(LIB_DOWNLOADS) { DownloadsScreen(ui, onOpen = ::open) }
+                    composable(LIB_PLAYLISTS) { PlaylistsScreen(ui, onOpen = ::open, onRetry = { vm.loadPlaylists() }) }
+                    composable(LIB_ARTISTS) { LibraryListScreen(ui, artists = true, onOpen = ::open, onMore = vm::loadMoreLibrary) }
+                    composable(LIB_ALBUMS) { LibraryListScreen(ui, artists = false, onOpen = ::open, onMore = vm::loadMoreLibrary) }
                     composable(TIMER) {
                         TimerScreen(ui, onChoose = { action, minutes ->
                             vm.control(action, minutes)
@@ -309,5 +326,9 @@ class WatchActivity : ComponentActivity() {
         private const val SAVE = "save"
         private const val LIBRARY = "library"
         private const val SETTINGS = "settings"
+        private const val LIB_DOWNLOADS = "lib/downloads"
+        private const val LIB_PLAYLISTS = "lib/playlists"
+        private const val LIB_ARTISTS = "lib/artists"
+        private const val LIB_ALBUMS = "lib/albums"
     }
 }

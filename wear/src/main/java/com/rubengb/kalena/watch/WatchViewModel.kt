@@ -70,11 +70,16 @@ data class WatchUi(
     val downloadProgress: DownloadProgress? = null,
     /** «Descargar» asked: what it would take (null while it is worked out). */
     val downloadAsk: DownloadAsk? = null,
+    /** «Tu biblioteca»: the artists or albums open, as they come (1.8.0). */
+    val libraryList: LibraryList? = null,
     /** «Reproducir en…» (21-oct, 2B): the phone and the other devices (null while they arrive). */
     val devices: List<com.rubengb.kalena.wearlink.WearDevice>? = null,
     /** «Añadir a lista» open: where the song is (null while it arrives). */
     val saving: SaveSheet? = null,
 )
+
+/** «Tu biblioteca»: the artists or albums ([which]) so far, [total] in all (-1 while the first page comes). */
+data class LibraryList(val which: String, val items: List<WearItem> = emptyList(), val total: Int = -1, val loading: Boolean = true)
 
 /** «Descargar» for [kind] [id]: what it would take ([plan], null while worked out) or why it cannot. */
 data class DownloadAsk(val kind: String, val id: String, val name: String, val plan: DownloadPlan? = null, val problem: String? = null)
@@ -353,6 +358,31 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         val start = list.songIds.getOrNull(startIndex)?.let { wanted -> songs.indexOfFirst { it.id == wanted } }?.takeIf { it >= 0 } ?: 0
         WatchSpeaker.startDownloaded(app, list.name, songs, start, shuffle)
     }
+
+    /** «Tu biblioteca» → «Artistas» or «Álbumes» ([which]): from the start. */
+    fun openLibrary(which: String) {
+        if (_ui.value.libraryList?.which == which) return
+        libraryJob?.cancel()
+        _ui.update { it.copy(libraryList = LibraryList(which)) }
+        loadMoreLibrary()
+    }
+
+    /** The next page of the open artists or albums (as the list nears its end). */
+    fun loadMoreLibrary() {
+        val list = _ui.value.libraryList ?: return
+        if (libraryJob?.isActive == true) return
+        if (list.total >= 0 && list.items.size >= list.total) return
+        libraryJob = viewModelScope.launch {
+            val r = call(quiet = true) { link.libraryPage(list.which, list.items.size, PAGE_SIZE) }
+            _ui.update { ui ->
+                val now = ui.libraryList?.takeIf { it.which == list.which } ?: return@update ui
+                val got = r?.page ?: return@update ui.copy(libraryList = now.copy(loading = false, total = if (now.total < 0) now.items.size else now.total))
+                ui.copy(libraryList = now.copy(items = mergePage(now.items, got.start, got.songs), total = got.total, loading = false))
+            }
+        }
+    }
+
+    private var libraryJob: kotlinx.coroutines.Job? = null
 
     /** «Reproducir en…» opens: the devices the music can play on, asked again each time. */
     fun loadDevices() {

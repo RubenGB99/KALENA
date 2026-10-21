@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
@@ -126,7 +127,7 @@ fun MainScreen(
             val screen = maxHeight
             // How the last scroll was made: with the finger, or the bezel and which way.
             val input = remember { ScrollInput() }
-            if (shown != null) SnapToCoverOrControls(list, input, reduceMotion = remember { reduceMotion(context) })
+            if (shown != null) SnapToPlayer(list, input, reduceMotion = remember { reduceMotion(context) })
             LazyColumn(
                 state = list,
                 modifier = Modifier
@@ -149,17 +150,26 @@ fun MainScreen(
                 contentPadding = PaddingValues(bottom = 36.dp),
             ) {
                 when {
-                    shown != null -> {
-                        item(key = "cover") { Cover(ui, shown, screen, Modifier.fillMaxWidth().height(heroHeight)) }
-                        item(key = "controls") {
-                            Controls(ui, shown, resume = !playing, onControl, onSeek, onOutput, onQueue, onSave, onDragging = { seeking = it })
-                        }
+                    // Rubén's video of 21-oct (as Spotify's watch app, in Kalena's look): the controls over
+                    // the darkened cover first; to the side, the cover alone; below, the start.
+                    shown != null -> item(key = "player") {
+                        PlayerPages(
+                            ui, shown, resume = !playing, screen = screen,
+                            modifier = Modifier.fillMaxWidth().height(heroHeight),
+                            onControl = onControl, onSeek = onSeek, onOutput = onOutput, onQueue = onQueue, onSave = onSave,
+                            onDragging = { seeking = it },
+                        )
                     }
                     state == null && ui.problem == null -> item(key = "wait") { Waiting(Modifier.fillMaxWidth().height(heroHeight)) }
                     else -> item(key = "nothing") { NothingPlaying(ui.problem) }
                 }
                 // «Buscar» and «Biblioteca», then the start by sections (1.8.0, Rubén, 21-oct).
-                item(key = "shortcuts") { StartShortcuts(onSearch, onLibrary) }
+                item(key = "shortcuts") {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 8.dp)) {
+                        Icon(Icons.Rounded.Home, contentDescription = "Inicio", tint = Color.White, modifier = Modifier.size(20.dp))
+                        StartShortcuts(onSearch, onLibrary)
+                    }
+                }
                 // What is kept on the watch (1.8.0): first; without the phone, all there is.
                 val kept = ui.downloads.asItems()
                 if (kept.isNotEmpty()) {
@@ -234,36 +244,25 @@ private class ScrollInput {
 }
 
 /**
- * When the screen stops within the cover and the controls, it settles on one of the two: the
- * whole cover (the top) or the controls centred on the screen (Jorge's note 1). On letting go of
- * the finger, the nearer one; after the bezel, the next one in the way it turned (one click of the
- * bezel would otherwise never get past halfway and always fall back). From the playlists down
+ * When the screen stops within the player (controls or cover) and the start below, it settles on
+ * one of the two: the whole player or the start (Rubén's video of 21-oct). On letting go of the
+ * finger, the nearer one; after the bezel, the next one in the way it turned. From the start down
  * nothing moves by itself. A soft movement, none with «Reducir movimiento».
  */
 @Composable
-private fun SnapToCoverOrControls(list: LazyListState, input: ScrollInput, reduceMotion: Boolean) {
+private fun SnapToPlayer(list: LazyListState, input: ScrollInput, reduceMotion: Boolean) {
     LaunchedEffect(list) {
         androidx.compose.runtime.snapshotFlow { list.isScrollInProgress }.collect { scrolling ->
             if (scrolling) return@collect
-            // A moment, in case the bezel keeps turning.
             delay(if (input.byFinger) 60 else 220)
             if (list.isScrollInProgress) return@collect
-            val info = list.layoutInfo
-            val cover = info.visibleItemsInfo.firstOrNull { it.key == "cover" } ?: return@collect
-            val controls = info.visibleItemsInfo.firstOrNull { it.key == "controls" } ?: return@collect
-            // How far down the screen is, from the top of the cover.
-            val scrolled = -cover.offset
-            val viewport = info.viewportEndOffset - info.viewportStartOffset
-            // The controls a little below the centre (Jorge's note of 13-oct: «Inna» and a strip
-            // of cover peeped in at the top), measured on the screen's height: above, only black.
-            val controlsCentred = (cover.size + controls.size / 2 - viewport / 2 + (viewport * CONTROLS_LOWER).toInt()).coerceAtLeast(0)
-            // Past the controls (on the playlists): free. At either place already: nothing to do.
-            if (scrolled > controlsCentred + controls.size / 2) return@collect
-            if (scrolled <= 0 || scrolled == controlsCentred) return@collect
+            val player = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "player" } ?: return@collect
+            val scrolled = -player.offset
+            if (scrolled <= 0 || scrolled >= player.size) return@collect
             val target = when {
-                input.byFinger -> if (scrolled < controlsCentred / 2) 0 else controlsCentred
-                input.down -> if (scrolled < controlsCentred) controlsCentred else return@collect
-                else -> if (scrolled <= controlsCentred) 0 else controlsCentred
+                input.byFinger -> if (scrolled < player.size * 0.4f) 0 else player.size
+                input.down -> player.size
+                else -> 0
             }
             val by = (target - scrolled).toFloat()
             if (kotlin.math.abs(by) < 1f) return@collect
@@ -273,57 +272,6 @@ private fun SnapToCoverOrControls(list: LazyListState, input: ScrollInput, reduc
     }
 }
 
-/**
- * The cover over the whole watch, darker at the bottom so the title (two lines at most, then «…»)
- * and the artist always read; the time on top in a tone of the cover's own colour. The title sits
- * low (Jorge's note 8), measured from the screen's height so it is the same on every watch, and
- * kept inside the round screen: the bottom of a circle is narrow.
- */
-@Composable
-private fun Cover(ui: WatchUi, state: WearState, screen: Dp, modifier: Modifier) {
-    Box(modifier) {
-        // While the cover arrives, its colour (when the phone knows it), never the placeholder;
-        // then the cover fades in (1.5.0, Jorge's note of 13-oct, night). The placeholder only
-        // when there is no cover at all.
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val still = remember { reduceMotion(context) }
-        val tint by animateColorAsState(state.artColor?.let { Color(it) } ?: WatchColors.Surface, tween(if (still) 0 else 450), label = "artColor")
-        androidx.compose.animation.Crossfade(ui.shownArt, animationSpec = tween(if (still) 0 else 350), label = "cover") { art ->
-            when {
-                art != null -> Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                ui.artLoading -> Box(Modifier.fillMaxSize().background(tint))
-                else -> Box(Modifier.fillMaxSize().background(WatchColors.Surface), contentAlignment = Alignment.Center) {
-                    KalenaLogo(height = 40.dp, tint = Color.White.copy(alpha = 0.25f))
-                }
-            }
-        }
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0.42f to Color.Transparent, 0.72f to Color.Black.copy(alpha = 0.6f), 1f to Color.Black),
-            ),
-        )
-        CoverClock(ui.clock, Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
-        val bottom = screen * TITLE_FROM_BOTTOM
-        val side = sideInset(screen, bottom)
-        Column(
-            Modifier.align(Alignment.BottomCenter).padding(start = side, end = side, bottom = bottom),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            FitText(
-                state.title.orEmpty(),
-                style = kalenaStyle(20.sp),
-                color = Color.White,
-                maxLines = 2,
-                minSize = 15.sp,
-                textAlign = TextAlign.Center,
-            )
-            MovingText(state.artist.orEmpty(), TextStyle(fontSize = 14.sp), ArtistGrey)
-        }
-    }
-}
-
-/** How high the artist's line sits above the bottom of the screen, as a share of its height. */
-private const val TITLE_FROM_BOTTOM = 0.1f
 
 /**
  * How far in from the sides text must keep at [fromBottom] above the bottom of a round screen
@@ -355,54 +303,6 @@ internal fun CoverClock(tone: ClockTone?, modifier: Modifier, size: androidx.com
     Box(modifier) {
         Text(time, style = kalenaStyle(size).copy(shadow = Shadow(shade.copy(alpha = 0.55f), Offset.Zero, px * 7f / 28f)), color = color)
         Text(time, style = kalenaStyle(size).copy(shadow = Shadow(shade.copy(alpha = 0.8f), Offset.Zero, px * 2f / 28f)), color = color)
-    }
-}
-
-/**
- * Previous, play with the song's progress around it, next; under them volume, queue and the heart.
- * [resume]: the last song, paused, with nothing loaded (1.3.0): play picks it up where it was;
- * what needs a loaded song is dimmed and does nothing.
- */
-@Composable
-private fun Controls(
-    ui: WatchUi,
-    state: WearState,
-    resume: Boolean,
-    onControl: (String) -> Unit,
-    onSeek: (Long) -> Unit,
-    onOutput: () -> Unit,
-    onQueue: () -> Unit,
-    onSave: () -> Unit,
-    onDragging: (Long?) -> Unit,
-) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            RoundButton(Icons.Rounded.SkipPrevious, "Anterior", 48.dp, WatchColors.Surface, Color.White, enabled = !resume) { onControl(WearAction.PREVIOUS) }
-            SeekRing(
-                state = state,
-                stateAt = ui.stateAt,
-                canSeek = !resume,
-                onSeek = onSeek,
-                modifier = Modifier.size(RING_TOUCH),
-                onDragging = onDragging,
-            ) {
-                // The time being chosen shows on the big ring (1.8.0): the button stays.
-                RoundButton(
-                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
-                    60.dp, Color.White, Color.Black,
-                ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
-            }
-            RoundButton(Icons.Rounded.SkipNext, "Siguiente", 48.dp, WatchColors.Surface, Color.White, enabled = !resume) { onControl(WearAction.NEXT) }
-        }
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Where it sounds: its icon changes with the device (1.8.0, Rubén, 21-oct).
-            OutputButton(ui.state, 46.dp, onOutput)
-            RoundButton(Icons.AutoMirrored.Rounded.QueueMusic, "Cola y opciones", 46.dp, WatchColors.Surface, Color.White, enabled = !resume) { onQueue() }
-            // «Añadir a lista»: favourites and the playlists (1.8.0).
-            SaveButton(state, 46.dp, enabled = !resume, onClick = onSave)
-        }
     }
 }
 

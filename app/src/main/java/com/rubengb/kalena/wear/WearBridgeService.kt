@@ -101,6 +101,7 @@ class WearBridgeService : WearableListenerService() {
             WearPaths.HANDOFF -> reply(handoff())
             WearPaths.HOME -> reply(WearResponse(home = home()))
             WearPaths.DEVICES -> reply(WearResponse(devices = devices()))
+            WearPaths.LIBRARY -> reply(WearResponse(page = libraryPage(decode(request, WearPageRequest.serializer()))))
             WearPaths.SERVERS -> reply(WearResponse(servers = servers()))
             WearPaths.AUTHORIZE -> reply(WearResponse(error = authorize(decode(request, com.rubengb.kalena.wearlink.WearAuthorize.serializer()).code)))
             WearPaths.PLAY_ON -> {
@@ -119,6 +120,18 @@ class WearBridgeService : WearableListenerService() {
     private suspend fun playlists(): List<WearPlaylist> {
         val all = container.library.playlists()
         return container.playlistOrder.order.value.apply(all).map { WearPlaylist(it.id, it.name, it.songCount) }
+    }
+
+    /** «Tu biblioteca» on the watch: the album artists or the albums A–Z, a page at a time. */
+    private suspend fun libraryPage(request: WearPageRequest): WearSongPage {
+        val start = request.start.coerceAtLeast(0)
+        val limit = request.limit.coerceIn(1, 60)
+        val (items, total) = if (request.id == WearPaths.LIBRARY_ALBUMS) {
+            container.library.albumsPage(start, limit).let { (albums, total) -> albums.map { WearItem(WearKind.ALBUM, it.id, it.title, it.artistLine) } to total }
+        } else {
+            container.library.albumArtistsPage(start, limit).let { (artists, total) -> artists.map { WearItem(WearKind.ARTIST, it.id, it.name) } to total }
+        }
+        return WearSongPage(request.id, start, total, songs = items)
     }
 
     // ------------------------------------------------------------------------------ The watch's own session
@@ -547,6 +560,11 @@ class WearBridgeService : WearableListenerService() {
         // A mix (watch 1.8.0): the first cover of its songs, as on the phone.
         if (request.kind == WearKind.MIX) {
             val ref = mix(request.id)?.covers?.firstOrNull() ?: return ByteArray(0)
+            return WearStates.stillJpeg(this, container, ref, null, size)
+        }
+        // A song (the watch's queue, 1.8.0): its album's cover, as everywhere else.
+        if (request.kind == WearKind.SONG) {
+            val ref = runCatching { container.library.song(request.id).song.artwork }.getOrNull() ?: ArtworkRef(request.id, null)
             return WearStates.stillJpeg(this, container, ref, null, size)
         }
         val local = if (request.kind == WearKind.PLAYLIST) container.settings.current.localPlaylistCovers[request.id] else null
