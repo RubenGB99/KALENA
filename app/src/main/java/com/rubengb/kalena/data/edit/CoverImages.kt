@@ -52,7 +52,14 @@ object CoverImages {
         val bytes = if (head.size >= 4 && String(head, 0, 4, Charsets.US_ASCII) == "GIF8") {
             resolver.openInputStream(uri)?.use { it.readBytes() } ?: head
         } else head
-        return CoverInfo(animatedMime(bytes), size ?: bytes.size.toLong())
+        // No size from the phone: the file's own length, or counted by reading it through (a WebP's
+        // header alone says nothing of it; a GIF or a tiny file was read whole already).
+        val whole = bytes !== head || head.size < HEADER_BYTES
+        val total = size ?: if (whole) bytes.size.toLong() else {
+            runCatching { resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()?.takeIf { it > 0 }
+                ?: resolver.openInputStream(uri)?.use(::countBytes) ?: bytes.size.toLong()
+        }
+        return CoverInfo(animatedMime(bytes), total)
     }
 
     /** The picture at [uri] as it goes to Jellyfin: animated as it is; otherwise a JPEG of [maxSize] at most. */
@@ -80,6 +87,16 @@ object CoverImages {
             }
         }
         return null
+    }
+
+    private fun countBytes(input: java.io.InputStream): Long {
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return total
+            total += n
+        }
     }
 
     private const val WEBP_ANIMATION = 0x02

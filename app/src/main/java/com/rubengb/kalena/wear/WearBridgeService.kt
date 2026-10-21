@@ -213,14 +213,20 @@ class WearBridgeService : WearableListenerService() {
      */
     private suspend fun homeFeed(): com.rubengb.kalena.data.repository.HomeFeed? {
         feed?.takeIf { System.currentTimeMillis() - feedAt < HOME_FRESH_MS }?.let { return it }
-        withTimeoutOrNull(HOME_WAIT_MS) {
+        // The one kept on the phone comes first: fresh only when the read from Jellyfin ends well.
+        var last: com.rubengb.kalena.core.Outcome<*>? = null
+        val ended = withTimeoutOrNull(HOME_WAIT_MS) {
             container.library.homeFeed().collect { r ->
-                if (r is com.rubengb.kalena.core.Outcome.Success) {
-                    feed = r.value
-                    feedAt = System.currentTimeMillis()
-                }
+                last = r
+                if (r is com.rubengb.kalena.core.Outcome.Success) feed = r.value
             }
-        }
+            true
+        } == true
+        // Its last answer (after the kept one) is Jellyfin's: fresh only if it came, and well.
+        val fresh = ended && last is com.rubengb.kalena.core.Outcome.Success
+        val now = System.currentTimeMillis()
+        // Not fresh (slow or no server): the kept one is used for a minute, then tried again.
+        feedAt = if (fresh) now else now - HOME_FRESH_MS + HOME_RETRY_MS
         return feed
     }
 
@@ -595,6 +601,8 @@ class WearBridgeService : WearableListenerService() {
         private const val HOME_WAIT_MS = 4_000L
         /** Inicio read this recently is used as it is. */
         private const val HOME_FRESH_MS = 10 * 60_000L
+        /** How soon Inicio is asked again when the last read did not end well. */
+        private const val HOME_RETRY_MS = 60_000L
         /** Playlists and other things per section of the watch's start. */
         private const val HOME_PLAYLISTS = 8
         private const val HOME_ITEMS = 8

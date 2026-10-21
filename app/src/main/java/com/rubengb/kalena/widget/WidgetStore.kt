@@ -44,6 +44,14 @@ internal object WidgetStore {
         prefs(context).edit().putString("song", json.encodeToString(Song.serializer(), song)).apply()
     }
 
+    /**
+     * Goes up once per change the widget is given (song, playing or paused, playlists). Glance keeps a
+     * widget it has just drawn alive for a while and, then, asking it to update only re-reads its
+     * own state, not this: it stayed on «pause» after a pause (Rubén, 21-oct). The widget watches
+     * this and draws itself again.
+     */
+    val changes = kotlinx.coroutines.flow.MutableStateFlow(0L)
+
     fun playlists(context: Context): List<Playlist> = runCatching {
         prefs(context).getString("playlists", null)?.let { json.decodeFromString(ListSerializer(Playlist.serializer()), it) }
     }.getOrNull().orEmpty()

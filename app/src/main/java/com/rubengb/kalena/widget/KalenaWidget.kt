@@ -3,6 +3,8 @@ package com.rubengb.kalena.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -65,7 +67,11 @@ class KalenaWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { GlanceTheme { Content() } }
+        provideContent {
+            // Drawn again on every change (see [WidgetStore.changes]), also while Glance keeps it alive.
+            val change by WidgetStore.changes.collectAsState()
+            androidx.compose.runtime.key(change) { GlanceTheme { Content() } }
+        }
     }
 
     @Composable

@@ -127,9 +127,10 @@ object StartIntroState {
 /**
  * Opening of Kalena (Jorge's option E, 2.18.0), on a cold start only: the note of the logo gives a
  * hit, the two arms of the K vibrate like a tuning fork while two thin rings spread out, and the
- * camera goes through the K into Inicio. It starts exactly over Android's own launch logo and
- * never adds waiting: if Inicio is slower, the logo waits still after the vibration and the zoom
- * goes when Inicio is ready. With «Reducir movimiento» the logo just fades into Inicio.
+ * camera goes through the K into Inicio. It starts exactly over Android's own launch logo, which
+ * stays still (as Android's) while Inicio is first built under it, so nothing stops once it moves;
+ * if Inicio is still slower, the rings beat after the vibration and the zoom goes when it is ready.
+ * With «Reducir movimiento» the logo just fades into Inicio.
  * Only turns, scales and fades are used; touches are blocked while it is on screen.
  */
 @Composable
@@ -175,6 +176,16 @@ fun StartIntro() {
             }
         } else {
             StartIntroState.contentScale = INICIO_FROM_SCALE
+            // The first screen is built under the logo before anything moves (Rubén, 21-oct: a stop
+            // of more than half a second while the K grew, Inicio being built for the first time).
+            // Until then the logo stays still where Android's was, just as Android's own launch
+            // screen; the animation then plays on a free hand, from its start.
+            withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { StartIntroState.ready }.first { it } }
+            repeat(SETTLE_FRAMES + 1) { withFrameMillis { } }
+            clock = 0f
+            last = withFrameMillis { it }
+            // The still wait counts towards the longest one for the first screen (never added to it).
+            val waited = (last - start).toFloat()
             var shift = -1f
             var readyFrames = 0
             while (true) {
@@ -184,7 +195,7 @@ fun StartIntro() {
                 val now = clock
                 // Ready a couple of frames after the first screen says so: its first, heavy layout is
                 // drawn by then, so the zoom starts on a free hand.
-                if (StartIntroState.ready || now > READY_CAP_MS) readyFrames++
+                if (StartIntroState.ready || now + waited > READY_CAP_MS) readyFrames++
                 val ready = readyFrames > SETTLE_FRAMES
                 // The zoom starts as soon as it is ready (it used to wait for the vibration to end: a
                 // stop of up to 300 ms with the logo still when Inicio was ready between 600 and 900).
@@ -382,6 +393,8 @@ private const val CALM_FADE_MS = 200
 private const val HANDOVER_WAIT_MS = 400L
 /** Longest step of the animation's clock in one frame (about two frames at 60 Hz). */
 private const val MAX_STEP_MS = 34f
+/** Longest the logo waits still, before moving, for the first screen to be built. */
+private const val STILL_WAIT_MS = 1_500L
 /** Frames drawn after the first screen is ready before the zoom starts. */
 private const val SETTLE_FRAMES = 2
 /** If the first screen never says it is ready (no connection…), the zoom goes anyway. */

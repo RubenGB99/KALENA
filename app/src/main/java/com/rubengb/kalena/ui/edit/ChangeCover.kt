@@ -38,10 +38,20 @@ fun rememberChangeCover(itemId: String, song: Boolean, onDone: () -> Unit = {}):
     var picked by remember { mutableStateOf<Uri?>(null) }
     // Animated or not, and how big (21-oct, point 1: an animated one this big is asked about first).
     var info by remember { mutableStateOf<com.rubengb.kalena.data.edit.CoverInfo?>(null) }
+    // Looked at (also when it could not be: then it is uploaded as usual, without the question).
+    var checked by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         info = null
+        checked = false
         picked = uri
-        if (uri != null) scope.launch { info = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.info(context, uri) } }.getOrNull() }
+        if (uri != null) scope.launch {
+            val found = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.info(context, uri) } }.getOrNull()
+            // Only for the picture still shown (a quicker second pick is not overwritten by the first).
+            if (picked == uri) {
+                info = found
+                checked = true
+            }
+        }
     }
 
     picked?.let { uri ->
@@ -57,7 +67,7 @@ fun rememberChangeCover(itemId: String, song: Boolean, onDone: () -> Unit = {}):
             },
             confirmButton = {
                 // Not before the picture has been looked at (its size is asked about first).
-                TextButton(enabled = info != null, onClick = {
+                TextButton(enabled = checked, onClick = {
                     picked = null
                     scope.launch {
                         val image = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.read(context, uri, 1200) } }.getOrNull()

@@ -1,0 +1,5 @@
+# Kalena's own code, compiled ahead of time so the first screen is built quickly after an update
+# (the opening animation no longer waits on code run for the first time). Compose's libraries
+# bring their own profiles.
+HSPLcom/rubengb/kalena/**->**(**)**
+Lcom/rubengb/kalena/**;

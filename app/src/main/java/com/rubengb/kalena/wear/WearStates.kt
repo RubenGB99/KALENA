@@ -43,7 +43,8 @@ object WearStates {
         val step = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
         // Controlling another device (Kalena Connect, watch 1.8.0): its name, kind and volume.
         val remote = container.connect.controlling.value
-        val remoteVolume = remote?.volume?.coerceIn(0, 100)
+        // Always 0 to 100 while controlling one (half when it does not say), as the watch's changes are read.
+        val remoteVolume = remote?.let { (it.volume ?: 50).coerceIn(0, 100) }
         return WearState(
             songId = song?.id,
             title = song?.title,
