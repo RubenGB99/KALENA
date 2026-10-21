@@ -175,11 +175,11 @@ private fun DrawScope.drawWave(f: Float, color: Color, grow: Float, amp: Float, 
 }
 
 /**
- * Galaxy's bar, as One UI's lock screen (Jorge's notes of 16-oct, G3, 19-oct, G1, and 20-oct, G2):
- * the played part a line of the cover's vivid colour ([colors] first) with four see-through waves
- * of its other tones on top, low (at most about [CREST_OF_BAR] times the bar's thickness) and
- * smooth, travelling and changing shape all the time and mixing where they cross ([amp] 0 = flat,
- * [phase] 0..1); a solid dot of the bar's colour with a thin white ring and a glow of its colour;
+ * Galaxy's bar, as One UI's lock screen (Jorge's notes of 16-oct, G3, 19-oct, G1, 20-oct, G2, and
+ * 21-oct, G1): the played part a line of the cover's vivid colour ([colors] first) with four
+ * see-through waves in lighter tones of that same colour on top, low (at most about
+ * [CREST_OF_BAR] times the bar's thickness) and smooth, born at the start and always travelling
+ * forward into the dot, mixing where they cross ([amp] 0 = flat, [phase] 0..1); a solid dot of the bar's colour with a thin white ring and a glow of its colour;
  * and the rest a see-through grey line as thick as the played one. Not the music's real rhythm:
  * an animation that looks like it.
  */
@@ -200,9 +200,7 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
     val span = x - inset
     if (height > 0.5f && span > dot) {
         val step = 1.5f.dp.toPx()
-        GALAXY_LAYERS.forEachIndexed { index, layer ->
-            // Each layer breathes: its crests grow and shrink as they travel.
-            val breath = 0.75f + 0.25f * sin(2 * PI * (phase * layer.breaths + layer.shift)).toFloat()
+        GALAXY_LAYERS.forEach { layer ->
             val path = Path()
             path.moveTo(inset, mid)
             var px = inset
@@ -214,11 +212,12 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
                 val wave = sin(2 * PI * (t * layer.crests - phase * layer.speed + layer.shift)).toFloat()
                 // Rounded swells that flow into each other: no corner between two crests.
                 val swell = (1f + wave) / 2f
-                path.lineTo(px, top - height * layer.height * breath * envelope * swell * swell)
+                path.lineTo(px, top - height * layer.height * envelope * swell * swell)
             }
             path.lineTo(x, mid)
             path.close()
-            drawPath(path, colors[(index + 1) % colors.size].copy(alpha = layer.alpha))
+            // Tones of the bar's own colour, each a little lighter, up to almost white (21-oct, G1).
+            drawPath(path, androidx.compose.ui.graphics.lerp(color, Color.White, layer.light).copy(alpha = layer.alpha))
         }
     }
     drawLine(color, Offset(inset, mid), Offset(x, mid), bar, StrokeCap.Round)
@@ -244,16 +243,18 @@ internal const val CREST_OF_BAR = 2.5f
 private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
 
 /**
- * One layer of Galaxy's waves: how many crests across the played part, how fast they travel and
- * how often they breathe (whole turns per [phase] round, so the loop never jumps), how high, and
- * how see-through (so the layers mix where they cross).
+ * One layer of Galaxy's waves (Jorge's note of 21-oct, G1, as One UI's lock screen): how many
+ * crests across the played part and how fast they travel, always forward, towards the dot (whole
+ * turns per [phase] round, so the loop never jumps; layers at slightly different speeds cross),
+ * how high, how much lighter than the bar ([light], towards white) and how see-through. They are
+ * born at the start of the bar and fade into the dot; none goes back or bobs in place.
  */
-private class WaveLayer(val crests: Float, val speed: Int, val breaths: Int, val shift: Float, val height: Float, val alpha: Float)
+private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val height: Float, val light: Float, val alpha: Float)
 
 private val GALAXY_LAYERS = listOf(
-    WaveLayer(crests = 1.3f, speed = 1, breaths = 1, shift = 0f, height = 1f, alpha = 0.42f),
-    WaveLayer(crests = 1.8f, speed = -2, breaths = 2, shift = 0.37f, height = 0.85f, alpha = 0.42f),
-    WaveLayer(crests = 1.5f, speed = 2, breaths = 1, shift = 0.71f, height = 0.7f, alpha = 0.45f),
-    WaveLayer(crests = 2.3f, speed = -1, breaths = 3, shift = 0.18f, height = 0.55f, alpha = 0.48f),
+    WaveLayer(crests = 1.3f, speed = 1, shift = 0f, height = 1f, light = 0.25f, alpha = 0.55f),
+    WaveLayer(crests = 1.8f, speed = 2, shift = 0.37f, height = 0.85f, light = 0.45f, alpha = 0.5f),
+    WaveLayer(crests = 1.5f, speed = 1, shift = 0.71f, height = 0.7f, light = 0.65f, alpha = 0.5f),
+    WaveLayer(crests = 2.3f, speed = 2, shift = 0.18f, height = 0.55f, light = 0.85f, alpha = 0.55f),
 )
 
