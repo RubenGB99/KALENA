@@ -89,12 +89,17 @@ fun HomeScreen(contentPadding: PaddingValues) {
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
     val vm: HomeViewModel = viewModel { HomeViewModel(container.library, container.sync, container.queuePersistence) }
-    val state by vm.state.collectAsStateWithLifecycle()
+    val live by vm.state.collectAsStateWithLifecycle()
     // The opening animation zooms into Inicio once it has something to show.
-    LaunchedEffect(state.loading) { if (!state.loading) com.rubengb.kalena.ui.components.StartIntroState.markReady() }
+    LaunchedEffect(live.loading) { if (!live.loading) com.rubengb.kalena.ui.components.StartIntroState.markReady() }
+    // While it plays, Inicio stays as it was when it was ready: the fresh one from Jellyfin (it comes
+    // a moment later, in the middle of the animation) rebuilt the whole screen under the logo and
+    // the animation stopped for an instant (Rubén, 21-oct). It comes in once the animation ends.
+    val ready = !live.loading
+    val state = com.rubengb.kalena.ui.components.heldDuringIntro(live, ready)
     val settings by container.settings.settings.collectAsStateWithLifecycle()
-    val player by container.player.state.collectAsStateWithLifecycle()
-    val profile by container.users.profile.collectAsStateWithLifecycle()
+    val player = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value, ready)
+    val profile = com.rubengb.kalena.ui.components.heldDuringIntro(container.users.profile.collectAsStateWithLifecycle().value, ready)
     var sheetSong by remember { mutableStateOf<Song?>(null) }
     val scope = rememberCoroutineScope()
 

@@ -125,6 +125,25 @@ object StartIntroState {
 }
 
 /**
+ * [value] as it was when the first screen became [ready], until the opening animation has ended
+ * (then, and on any screen opened later, [value] as it is). Changes coming while it plays (fresh
+ * data from Jellyfin, the player connecting) would rebuild the screen under the logo and stop the
+ * animation for an instant; they are shown at its end, in one go.
+ */
+@Composable
+fun <T> heldDuringIntro(value: T, ready: Boolean): T {
+    val held = remember { arrayOfNulls<Any>(1) }
+    val taken = remember { BooleanArray(1) }
+    if (StartIntroState.done || !ready) return value
+    if (!taken[0]) {
+        held[0] = value
+        taken[0] = true
+    }
+    @Suppress("UNCHECKED_CAST")
+    return held[0] as T
+}
+
+/**
  * Opening of Kalena (Jorge's option E, 2.18.0), on a cold start only: the note of the logo gives a
  * hit, the two arms of the K vibrate like a tuning fork while two thin rings spread out, and the
  * camera goes through the K into Inicio. It starts exactly over Android's own launch logo, which
@@ -188,8 +207,10 @@ fun StartIntro() {
             val waited = (last - start).toFloat()
             var shift = -1f
             var readyFrames = 0
+            IntroTrace.begin()
             while (true) {
                 val frame = withFrameMillis { it }
+                IntroTrace.frame(frame)
                 clock += min((frame - last).toFloat(), MAX_STEP_MS)
                 last = frame
                 val now = clock
@@ -206,6 +227,7 @@ fun StartIntro() {
                 if (z >= END) break
             }
         }
+        IntroTrace.end()
         StartIntroState.finish()
     }
 

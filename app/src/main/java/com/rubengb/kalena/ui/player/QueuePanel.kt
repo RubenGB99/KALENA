@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
@@ -396,9 +397,11 @@ private fun QueueRow(
             Modifier
                 .fillMaxWidth()
                 .then(
+                    // The glow of its colour only around the card: a shadow under it showed through
+                    // the see-through card as straight bars across it (Rubén, 21-oct).
                     if (lift > 0f) Modifier
                         .padding(horizontal = 10.dp * lift.coerceIn(0f, 1f))
-                        .shadow(22.dp * lift.coerceIn(0f, 1f), card, clip = false, ambientColor = tint, spotColor = tint)
+                        .outerGlow(tint, lift.coerceIn(0f, 1f), card = 18.dp, reach = 16.dp)
                         .clip(card)
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
@@ -412,7 +415,8 @@ private fun QueueRow(
                             ),
                             card,
                         )
-                    else Modifier,
+                    // A touch lights the row with the card's rounded shape, not a box with straight edges.
+                    else if (boxed) Modifier else Modifier.clip(card),
                 )
                 .background(if (boxed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                 .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
@@ -450,3 +454,26 @@ private fun QueueRow(
         }
     }
 }
+
+/**
+ * A soft glow of [color] around a card with [card] rounded corners, reaching [reach] out from its
+ * edge and fading away; nothing is drawn inside the card, so a see-through card stays clean.
+ */
+private fun Modifier.outerGlow(color: Color, strength: Float, card: androidx.compose.ui.unit.Dp, reach: androidx.compose.ui.unit.Dp): Modifier = drawBehind {
+    if (strength <= 0f || color.alpha == 0f) return@drawBehind
+    val out = reach.toPx()
+    val step = out / GLOW_RINGS
+    for (i in 1..GLOW_RINGS) {
+        val d = (i - 0.5f) * step
+        val fade = 1f - (i - 1f) / GLOW_RINGS
+        drawRoundRect(
+            color = color.copy(alpha = 0.28f * strength * fade * fade),
+            topLeft = androidx.compose.ui.geometry.Offset(-d, -d),
+            size = androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(card.toPx() + d),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = step + 0.5f),
+        )
+    }
+}
+
+private const val GLOW_RINGS = 12
