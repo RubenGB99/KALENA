@@ -1,0 +1,148 @@
+###############                                                           22.1%######################################################################## 100.0%
+== trace-1.pftrace
+Downloading https://commondatastorage.googleapis.com/perfetto-luci-artifacts/v57.2/linux-amd64/trace_processor_shell
+  frames=77 span=2545 ms
+  GAP 543 ms after z=1068 (at 1263 ms)
+    main         d0   537.7 ms +     5  Choreographer#doFrame 17393
+    main         d1   537.3 ms +     6  traversal
+    main         d2   536.5 ms +     6  draw
+    main         d3   534.4 ms +     8  postAndWait
+    main         states: S=533, R=6, Running=4, R+=0
+    RenderThread d0   555.0 ms +   -15  DrawFrames 17385
+    RenderThread d1   554.9 ms +   -14  Drawing  0.00  0.00 360.00 760.00
+    RenderThread d2   446.1 ms +   -11  flush commands
+    RenderThread d3   434.9 ms +     0  virtual bool skgpu::v1::OpsTask::onExecute(GrOpFlushState *)
+    RenderThread d4    19.2 ms +     1  CircularRRectOp
+    RenderThread d5    19.2 ms +     1  shader_compile
+    RenderThread d4   148.7 ms +    20  FillRectOp
+    RenderThread d5   148.6 ms +    20  shader_compile
+    RenderThread d6   144.4 ms +    20  glCreateProgram encode
+    RenderThread d4    96.1 ms +   169  FillRectOp
+    RenderThread d5    96.0 ms +   169  shader_compile
+    RenderThread d6    89.1 ms +   169  glCreateProgram encode
+    RenderThread d4    97.1 ms +   265  CircleOp
+    RenderThread d5    97.1 ms +   265  shader_compile
+    RenderThread d6    94.1 ms +   265  glCreateProgram encode
+    RenderThread d4    73.1 ms +   362  CircularRRectOp
+    RenderThread d5    73.0 ms +   362  shader_compile
+    RenderThread d6    66.6 ms +   362  glCreateProgram encode
+    RenderThread d2   104.9 ms +   435  eglSwapBuffersWithDamageKHR
+    RenderThread d3   104.2 ms +   435  rcCreateSyncKHR encode
+    RenderThread d0    29.5 ms +   540  DrawFrames 17393
+    RenderThread d1    28.7 ms +   541  Drawing  0.00  0.00 360.00 760.00
+    RenderThread states: Running=537, R+=7, R=0
+    other           19.2 ms  shader_compile
+    other          148.6 ms  shader_compile
+    other           96.0 ms  shader_compile
+    other           97.1 ms  shader_compile
+    other           73.0 ms  shader_compile
+  GAP 153 ms after z=1220 (at 1938 ms)
+    main         d0   152.1 ms +     1  Choreographer#doFrame 17434
+    main         d1   151.4 ms +     1  traversal
+    main         d2   151.3 ms +     1  draw
+    main         d3   148.9 ms +     4  postAndWait
+    main         states: S=148, Running=4, R=1
+    RenderThread d0   152.4 ms +    -0  DrawFrames 17425
+    RenderThread d1   152.3 ms +    -0  Drawing  0.00  0.00 360.00 760.00
+    RenderThread d2    27.7 ms +     2  flush commands
+    RenderThread d3    24.1 ms +     6  virtual bool skgpu::v1::OpsTask::onExecute(GrOpFlushState *)
+    RenderThread d4    23.6 ms +     6  TextureOp
+    RenderThread d5    23.6 ms +     6  shader_compile
+    RenderThread d2   122.0 ms +    30  eglSwapBuffersWithDamageKHR
+    RenderThread d3   121.1 ms +    30  rcCreateSyncKHR encode
+    RenderThread d0    35.0 ms +   152  DrawFrames 17434
+    RenderThread d1    34.8 ms +   152  Drawing  0.00  0.00 360.00 760.00
+    RenderThread states: Running=151, R+=2, R=0
+    other           23.6 ms  shader_compile
+== trace-2.pftrace
+  frames=78 span=2706 ms
+  GAP 523 ms after z=1052 (at 1301 ms)
+    main         d0   519.3 ms +     3  Choreographer#doFrame 18797
+    main         d1   519.0 ms +     3  traversal
+    main         d2   518.9 ms +     3  draw
+    main         d3   514.9 ms +     7  postAndWait
+    main         states: S=514, Running=8, R=1
+    RenderThread d0   522.8 ms +    -2  DrawFrames 18789
+    RenderThread d1   522.6 ms +    -2  Drawing  0.00  0.00 360.00 760.00
+    RenderThread d2   416.3 ms +     6  flush commands
+    RenderThread d3   410.5 ms +    12  virtual bool skgpu::v1::OpsTask::onExecute(GrOpFlushState *)
+    RenderThread d4    16.7 ms +    12  CircularRRectOp
+    RenderThread d5    16.7 ms +    12  shader_compile
+    RenderThread d4   147.1 ms +    29  FillRectOp
+    RenderThread d5   147.0 ms +    29  shader_compile
+    RenderThread d6   142.6 ms +    29  glCreateProgram encode
+    RenderThread d4    86.0 ms +   176  FillRectOp
+    RenderThread d5    86.0 ms +   176  shader_compile
+    RenderThread d6    79.8 ms +   176  glCreateProgram encode
+    RenderThread d4    98.7 ms +   262  CircleOp
+    RenderThread d5    98.7 ms +   262  shader_compile
+    RenderThread d6    95.4 ms +   262  glCreateProgram encode
+    RenderThread d4    61.4 ms +   361  CircularRRectOp
+    RenderThread d5    61.3 ms +   361  shader_compile
+    RenderThread d6    55.4 ms +   361  glCreateProgram encode
+    RenderThread d2    98.5 ms +   422  eglSwapBuffersWithDamageKHR
+    RenderThread d3    97.9 ms +   422  rcCreateSyncKHR encode
+    RenderThread d0    36.5 ms +   521  DrawFrames 18797
+    RenderThread d1    36.4 ms +   521  Drawing  0.00  0.00 360.00 760.00
+    RenderThread states: Running=519, R+=4, R=0
+    other           16.7 ms  shader_compile
+    other          147.0 ms  shader_compile
+    other           86.0 ms  shader_compile
+    other           98.7 ms  shader_compile
+    other           61.3 ms  shader_compile
+  GAP 188 ms after z=1220 (at 1966 ms)
+    main         d0   187.1 ms +     1  Choreographer#doFrame 18837
+    main         d1   186.8 ms +     1  traversal
+    main         d2   186.7 ms +     1  draw
+    main         d3   184.7 ms +     3  postAndWait
+    main         states: S=185, Running=3, R=0
+    RenderThread d0   188.3 ms +    -0  DrawFrames 18830
+    RenderThread d1   188.1 ms +    -0  Drawing  0.00  0.00 360.00 760.00
+    RenderThread d2    19.2 ms +     5  flush commands
+    RenderThread d3    17.3 ms +     7  virtual bool skgpu::v1::OpsTask::onExecute(GrOpFlushState *)
+    RenderThread d4    16.5 ms +     7  TextureOp
+    RenderThread d5    16.4 ms +     7  shader_compile
+    RenderThread d2   163.8 ms +    24  eglSwapBuffersWithDamageKHR
+    RenderThread d3   161.1 ms +    24  rcCreateSyncKHR encode
+    RenderThread d0    29.1 ms +   188  DrawFrames 18837
+    RenderThread states: Running=171, R+=17, R=0
+    other          142.5 ms  JIT compiling void androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$1.inv
+    other          142.3 ms  Compiling baseline
+    other           16.4 ms  shader_compile
+== trace-3.pftrace
+  frames=76 span=2471 ms
+  GAP 425 ms after z=1054 (at 1298 ms)
+    main         d0   424.3 ms +     1  Choreographer#doFrame 20135
+    main         d1   424.0 ms +     1  traversal
+    main         d2   424.0 ms +     1  draw
+    main         d3   422.6 ms +     2  postAndWait
+    main         states: S=423, Running=3, R=0
+    RenderThread d0   425.0 ms +    -0  DrawFrames 20127
+    RenderThread d1   424.9 ms +    -0  Drawing  0.00  0.00 360.00 760.00
+    RenderThread d2   341.6 ms +     3  flush commands
+    RenderThread d3   339.9 ms +     4  virtual bool skgpu::v1::OpsTask::onExecute(GrOpFlushState *)
+    RenderThread d4    21.4 ms +     5  CircularRRectOp
+    RenderThread d5    21.4 ms +     5  shader_compile
+    RenderThread d4   120.1 ms +    26  FillRectOp
+    RenderThread d5   120.1 ms +    26  shader_compile
+    RenderThread d6   116.2 ms +    26  glCreateProgram encode
+    RenderThread d4    70.2 ms +   146  FillRectOp
+    RenderThread d5    70.2 ms +   146  shader_compile
+    RenderThread d6    64.6 ms +   146  glCreateProgram encode
+    RenderThread d4    74.2 ms +   216  CircleOp
+    RenderThread d5    74.2 ms +   216  shader_compile
+    RenderThread d6    71.3 ms +   216  glCreateProgram encode
+    RenderThread d4    53.3 ms +   291  CircularRRectOp
+    RenderThread d5    53.3 ms +   291  shader_compile
+    RenderThread d6    47.5 ms +   291  glCreateProgram encode
+    RenderThread d2    80.4 ms +   344  eglSwapBuffersWithDamageKHR
+    RenderThread d3    79.9 ms +   344  rcCreateSyncKHR encode
+    RenderThread d0    30.0 ms +   425  DrawFrames 20135
+    RenderThread d1    29.9 ms +   425  Drawing  0.00  0.00 360.00 760.00
+    RenderThread states: Running=423, R+=2, R=0
+    other           21.4 ms  shader_compile
+    other            5.7 ms  driver_compile_shader
+    other          120.1 ms  shader_compile
+    other           70.2 ms  shader_compile
+    other           74.2 ms  shader_compile
+    other           53.3 ms  shader_compile
