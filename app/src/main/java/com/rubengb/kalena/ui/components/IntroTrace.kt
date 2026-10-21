@@ -31,13 +31,18 @@ internal object IntroTrace {
         startedAt = SystemClock.uptimeMillis()
     }
 
+    /** The animation's own clock (ms of the sketch), for the gaps: where in the animation they fall. */
+    var clock = 0f
+
     fun frame(at: Long) {
         if (!BuildConfig.DEBUG) return
+        android.os.Trace.beginSection("KalenaIntro z=${clock.toInt()}")
+        android.os.Trace.endSection()
         if (first == 0L) first = at else {
             val gap = at - last
             if (gap > longest) longest = gap
             if (gap > SLOW_MS) slow++
-            if (gap > NOTED_MS) gaps.append(' ').append(at - first).append(':').append(gap)
+            if (gap > NOTED_MS) gaps.append(' ').append(at - first).append(':').append(gap).append("(z").append(clock.toInt()).append(')')
         }
         last = at
         frames++

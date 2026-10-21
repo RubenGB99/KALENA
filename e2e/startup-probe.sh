@@ -16,7 +16,8 @@ export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 PKG=com.rubengb.sonora.debug
-RUNS="${PROBE_RUNS:-8}"
+RUNS="${PROBE_RUNS:-4}"
+TRACES="${PROBE_TRACES:-3}"
 
 sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$SDK/ndk" /usr/local/lib/android/sdk/ndk 2>/dev/null || true
 
@@ -87,8 +88,28 @@ for run in $(seq 1 "$RUNS"); do
     measure $label $run
   done
 done
+# The candidate again, now with a system trace (Perfetto) of each cold start: what the app's
+# threads do during each long gap between two frames of the animation.
+for run in $(seq 1 "$TRACES"); do
+  adb install -r "$OUT/candidate.apk" > /dev/null 2>&1
+  adb shell am force-stop $PKG
+  sleep 3
+  adb shell rm -f /data/misc/perfetto-traces/kalena.pftrace
+  adb logcat -c
+  adb shell perfetto -o /data/misc/perfetto-traces/kalena.pftrace -t 12s -b 64mb \
+    sched freq idle gfx view am wm dalvik binder_driver input res ss -a $PKG > "$OUT/raw/perfetto-$run.log" 2>&1 &
+  TRACER=$!
+  sleep 2
+  adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" > /dev/null 2>&1
+  wait $TRACER
+  adb pull /data/misc/perfetto-traces/kalena.pftrace "$OUT/raw/trace-$run.pftrace" > /dev/null 2>&1
+  adb logcat -d -s KalenaIntro:I | grep -o "moving=.*" > "$OUT/raw/trace-$run.txt"
+done
+
 sudo tc qdisc del dev lo root >> "$OUT/diag.txt" 2>&1 || true
 adb emu kill > /dev/null 2>&1 || true
 
 for f in "$OUT"/raw/*-[0-9]*.txt; do case "$f" in *-start.txt) ;; *) echo "$(basename "$f" .txt): $(tr '\n' ' ' < "$f")";; esac; done | sort -V > "$OUT/summary.txt"
-cat "$OUT/summary.txt"
+pip install -q perfetto > "$OUT/pip.log" 2>&1
+python3 e2e/startup-trace-report.py "$OUT/raw" > "$OUT/traces.txt" 2>&1
+cat "$OUT/summary.txt" "$OUT/traces.txt"

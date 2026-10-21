@@ -237,6 +237,7 @@ fun StartIntro() {
                 if (shift < 0f && ready) shift = max(0f, now - ZOOM_FROM)
                 t = now
                 z = if (shift < 0f) min(now, ZOOM_FROM) else max(min(now, ZOOM_FROM), now - shift)
+                IntroTrace.clock = z
                 StartIntroState.contentScale = 1f + (INICIO_FROM_SCALE - 1f) * (1f - decel(span(z, 950f, 1700f)))
                 if (z >= END) break
             }
