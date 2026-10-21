@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.36.1",
+      "date": "2026-10-21",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Animación de entrada: ya no se para un instante mientras crece el logo. El logo espera quieto, como el de Android, a que Inicio esté preparado debajo y después la animación va seguida hasta el final. Además, Android prepara de antemano el código de Kalena para que abra más rápido"
+        }
+      ]
+    },
+    {
       "version": "2.36.0",
       "date": "2026-10-21",
       "changes": [

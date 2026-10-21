@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.36.1 — Animación de entrada sin parón
+- En el vídeo de Rubén la pantalla se quedaba casi 0,7 s sin moverse mientras crecía el logo: era
+  Inicio montándose por primera vez debajo. Ahora el logo espera quieto (igual que el de Android)
+  a que Inicio esté listo y la animación arranca después, seguida hasta el final, sin parones.
+- Además, Kalena lleva un «perfil de arranque»: Android prepara su código de antemano y abre más
+  rápido.
+
 ### 2.36.0 / reloj 1.8.0 — Lista de cambios del 21 de octubre (Jorge)
 - **G1 · Barra de progreso (Galaxy):** las ondas ya no van y vienen ni suben y bajan en su sitio:
   nacen al principio de la barra y avanzan siempre hacia el botón, a ritmo constante (dos a un
