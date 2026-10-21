@@ -1,0 +1,8 @@
+
+com.rubengb.kalena.StartupLoginTest:.
+
+Time: 27.23
+
+OK (1 test)
+
+
