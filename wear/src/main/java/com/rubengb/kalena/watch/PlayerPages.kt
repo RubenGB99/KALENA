@@ -225,7 +225,8 @@ private fun CoverPage(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
         CoverClock(ui.clock, Modifier.align(Alignment.TopCenter).padding(top = 10.dp), size = 26.sp)
         AnimatedVisibility(
-            visible = showPlay,
+            // Paused: always, as in Rubén's video; playing: for a moment after a touch.
+            visible = showPlay || !state.isPlaying,
             enter = fadeIn(tween(if (still) 0 else 180)),
             exit = fadeOut(tween(if (still) 0 else 260)),
             modifier = Modifier.align(Alignment.Center),
