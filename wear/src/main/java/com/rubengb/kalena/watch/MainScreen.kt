@@ -460,6 +460,8 @@ internal fun SeekRing(
      * the big ring over the whole screen; the finger then goes round the screen's centre.
      */
     onDragging: ((Long?) -> Unit)? = null,
+    /** Galaxy (21-oct, G2): where the song is being taken by holding previous or next, shown at once. */
+    shownMs: Long? = null,
     content: @Composable (dragging: Long?) -> Unit,
 ) {
     // Where the ring is on the screen, for the screen's centre in its own terms (the big ring).
@@ -478,7 +480,7 @@ internal fun SeekRing(
     val seekable = canSeek && duration > 0
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val density = LocalDensity.current
-    val shownPosition = dragging ?: position
+    val shownPosition = dragging ?: shownMs ?: position
     // Read inside the gesture without restarting it when the phone's state arrives mid-drag.
     val livePosition = androidx.compose.runtime.rememberUpdatedState(position)
     val liveDuration = androidx.compose.runtime.rememberUpdatedState(duration)
