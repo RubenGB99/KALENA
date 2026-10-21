@@ -187,7 +187,11 @@ object Downloads {
         val wanted = index.lists.flatMap { it.songIds }.toSet()
         val gone = index.songs.keys - wanted
         gone.forEach { file(context, it).delete() }
-        return index.copy(songs = index.songs - gone)
+        val kept = index.songs - gone
+        // Covers no kept song uses any more go too.
+        val covers = kept.values.map { safe(it.albumId ?: it.id) + ".jpg" }.toSet()
+        artDir(context).listFiles()?.filter { it.name !in covers }?.forEach { it.delete() }
+        return index.copy(songs = kept)
     }
 
     /**
@@ -242,7 +246,16 @@ object Downloads {
         }
     }
 
-    private suspend fun pass(context: Context, session: WatchSession): Boolean {
+    private suspend fun pass(context: Context, session: WatchSession): Boolean = try {
+        // What a pass cut short left half written (one pass at a time, so none is being written now).
+        dir(context).listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() }
+        passLists(context, session)
+    } finally {
+        // However it ends (error, stopped by Android), the settings no longer say it is downloading.
+        _progress.value = null
+    }
+
+    private suspend fun passLists(context: Context, session: WatchSession): Boolean {
         for (list in load(context).lists.toList()) {
             val songs = runCatching { WatchLibrary.songs(context, session, list.kind, list.id) }.getOrElse { return false }
             // The list as Jellyfin has it now; a song that left it is deleted (if no other list has it).
@@ -304,8 +317,13 @@ object Downloads {
         try {
             if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")
             val tmp = File(target.parentFile, target.name + ".part")
-            c.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it, 64 * 1024) } }
-            if (!tmp.renameTo(target)) throw java.io.IOException("rename")
+            try {
+                c.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it, 64 * 1024) } }
+                if (!tmp.renameTo(target)) throw java.io.IOException("rename")
+            } catch (e: Throwable) {
+                tmp.delete()
+                throw e
+            }
             return target.length()
         } finally {
             c.disconnect()

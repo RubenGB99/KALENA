@@ -107,6 +107,8 @@ class WatchActivity : ComponentActivity() {
                     steps.reset()
                     scope.launch { list.scrollToItem(if (ui.galaxy) 0 else PLAYER_INDEX) }
                 }
+                // Galaxy's menu starts at the top of the list (Inmersivo puts its controls at [PLAYER_INDEX]).
+                LaunchedEffect(ui.galaxy) { if (ui.galaxy) list.scrollToItem(0) }
                 val opened by toTopRequests
                 LaunchedEffect(opened) { if (opened > 0) toTop() }
                 fun play(item: WearItem) {

@@ -290,9 +290,9 @@ class LyricsRepository(
             val server = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics
             if (userId != null && server?.edited == true && mayManageLyrics(userId)) {
                 val auto = (online.find(song) as? OnlineResult.Found)?.lyrics?.cleaned()
-                if (auto != null && upload(song, userId, auto)) {
+                // The mark goes first: with it still there, the edited copy would be put back.
+                if (auto != null && writeEditedMark(song.id, userId, null) && upload(song, userId, auto)) {
                     serverLevels[song.id] = minOf(auto.level, Lyrics.WORD_LEVEL)
-                    writeEditedMark(song.id, userId, null)
                 }
             }
         } catch (e: CancellationException) {
@@ -402,11 +402,14 @@ class LyricsRepository(
         null
     }
 
-    /** Remembers (or with null forgets) that the lyrics of [songId] were edited, with a whole copy. */
-    private suspend fun writeEditedMark(songId: String, userId: String, lyrics: Lyrics?) {
+    /**
+     * Remembers (or with null forgets) that the lyrics of [songId] were edited, with a whole copy.
+     * False when Jellyfin did not keep it.
+     */
+    private suspend fun writeEditedMark(songId: String, userId: String, lyrics: Lyrics?): Boolean {
         val mark = EditMark(lyrics?.let(::textMark).orEmpty(), lyrics?.let(LrcWriter::write))
-        if (editedMarks[songId] == mark) return
-        try {
+        if (editedMarks[songId] == mark) return true
+        return try {
             val prefs = api.displayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT)
             val custom = kotlinx.serialization.json.JsonObject(
                 mapOf("text" to JsonPrimitive(mark.text)) + (mark.lrc?.let { mapOf("lrc" to JsonPrimitive(it)) } ?: emptyMap()),
@@ -414,10 +417,12 @@ class LyricsRepository(
             api.updateDisplayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT, kotlinx.serialization.json.JsonObject(prefs + ("CustomPrefs" to custom)))
             editedMarks[songId] = mark
             markReadAt[songId] = System.currentTimeMillis()
+            true
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // This device still knows it (its own copy is marked as edited).
+            false
         }
     }
 

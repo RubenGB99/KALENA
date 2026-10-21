@@ -129,7 +129,8 @@ object StartIntroState {
  * hit, the two arms of the K vibrate like a tuning fork while two thin rings spread out, and the
  * camera goes through the K into Inicio. It starts exactly over Android's own launch logo, which
  * stays still (as Android's) while Inicio is first built under it, so nothing stops once it moves;
- * if Inicio is still slower, the rings beat after the vibration and the zoom goes when it is ready. With «Reducir movimiento» the logo just fades into Inicio.
+ * if Inicio is still slower, the rings beat after the vibration and the zoom goes when it is ready.
+ * With «Reducir movimiento» the logo just fades into Inicio.
  * Only turns, scales and fades are used; touches are blocked while it is on screen.
  */
 @Composable
