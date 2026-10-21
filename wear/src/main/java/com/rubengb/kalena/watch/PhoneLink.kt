@@ -103,7 +103,17 @@ class PhoneLink(context: Context) {
     /** The music to the watch's speaker (1.7.0): the phone pauses and says what to play here. */
     suspend fun handoff(): WearResponse = ask(WearPaths.HANDOFF)
 
-    /** The cover of what is playing (JPEG), or nothing. */
+    /** The start by sections (1.8.0). */
+    suspend fun home(): WearResponse = ask(WearPaths.HOME)
+
+    /** Where the song is now: favourites and each playlist (1.8.0). */
+    suspend fun saved(songId: String): WearResponse =
+        ask(WearPaths.SAVED, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearSongRequest.serializer(), com.rubengb.kalena.wearlink.WearSongRequest(songId)).encodeToByteArray())
+
+    /** The song in and out of favourites and playlists (1.8.0). */
+    suspend fun save(save: com.rubengb.kalena.wearlink.WearSave): WearResponse =
+        ask(WearPaths.SAVE, WearJson.encodeToString(com.rubengb.kalena.wearlink.WearSave.serializer(), save).encodeToByteArray())
+
     /** The cover [key] (from the state), never «whatever plays now» (point 13). */
     suspend fun art(key: String): ByteArray = request(WearPaths.ART, key.encodeToByteArray())
 

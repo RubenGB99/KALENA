@@ -59,7 +59,37 @@ data class WatchUi(
      * point 12; watch 1.6.0). The last style the phone said is kept on the watch.
      */
     val galaxy: Boolean = false,
+    /** The start by sections (1.8.0, Rubén, 21-oct); null while it arrives. */
+    val home: List<com.rubengb.kalena.wearlink.WearSection>? = null,
+    /** «Añadir a lista» open: where the song is (null while it arrives). */
+    val saving: SaveSheet? = null,
 )
+
+/**
+ * «Añadir a lista» (1.8.0): the song [songId], where it is now ([saved], null while it arrives)
+ * and what the person ticked so far ([favorite], [inside]); nothing changes until «Hecho».
+ */
+data class SaveSheet(
+    val songId: String,
+    val title: String?,
+    val saved: com.rubengb.kalena.wearlink.WearSaved? = null,
+    val favorite: Boolean = false,
+    val inside: Set<String> = emptySet(),
+    val busy: Boolean = false,
+) {
+    /** What «Hecho» sends: only what changed. */
+    fun changes(): com.rubengb.kalena.wearlink.WearSave? {
+        val before = saved ?: return null
+        val was = before.playlists.filter { it.inside }.map { it.id }.toSet()
+        val save = com.rubengb.kalena.wearlink.WearSave(
+            songId = songId,
+            favorite = favorite.takeIf { it != before.favorite },
+            add = (inside - was).toList(),
+            remove = (was - inside).toList(),
+        )
+        return save.takeIf { it.favorite != null || it.add.isNotEmpty() || it.remove.isNotEmpty() }
+    }
+}
 
 /**
  * The cover to show: only if it is the one of what plays (or of the last song, paused); never the
@@ -203,6 +233,75 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
                 else _ui.update { it.copy(playlists = r.playlists.orEmpty(), problem = null) }
             }
         }
+    }
+
+    /** The start by sections (1.8.0); the playlists too, for «Biblioteca». */
+    fun loadHome() {
+        viewModelScope.launch {
+            call(quiet = true) { link.home() }?.let { r ->
+                r.home?.let { home -> _ui.update { it.copy(home = home.sections) } }
+                    // An older Kalena on the phone: the start shows the playlists as before.
+                    ?: _ui.update { it.copy(home = emptyList()) }
+            }
+        }
+    }
+
+    /** «Añadir a lista» opens for what plays (1.8.0). */
+    fun openSave() {
+        val state = _ui.value.state ?: return
+        val songId = state.songId ?: return
+        _ui.update { it.copy(saving = SaveSheet(songId, state.title, favorite = state.favorite)) }
+        viewModelScope.launch {
+            val r = call { link.saved(songId) }
+            val saved = r?.saved
+            _ui.update { ui ->
+                val now = ui.saving?.takeIf { it.songId == songId } ?: return@update ui
+                if (saved == null) {
+                    r?.error?.let { _messages.tryEmit(it) } ?: if (r != null) _messages.tryEmit("Actualiza Kalena en el móvil.") else Unit
+                    ui.copy(saving = null)
+                } else {
+                    ui.copy(saving = now.copy(saved = saved, favorite = saved.favorite, inside = saved.playlists.filter { it.inside }.map { it.id }.toSet()))
+                }
+            }
+        }
+    }
+
+    /** Ticks or unticks favourites ([playlistId] null) or a playlist; nothing is sent yet. */
+    fun toggleSave(playlistId: String?) {
+        _ui.update { ui ->
+            val s = ui.saving ?: return@update ui
+            if (s.saved == null || s.busy) return@update ui
+            ui.copy(
+                saving = if (playlistId == null) s.copy(favorite = !s.favorite)
+                else s.copy(inside = if (playlistId in s.inside) s.inside - playlistId else s.inside + playlistId),
+            )
+        }
+    }
+
+    /** «Hecho»: what changed goes to the phone; [onDone] when it is saved (or nothing changed). */
+    fun finishSave(onDone: () -> Unit) {
+        val s = _ui.value.saving ?: return onDone()
+        val save = s.changes()
+        if (save == null) {
+            _ui.update { it.copy(saving = null) }
+            onDone()
+            return
+        }
+        _ui.update { it.copy(saving = s.copy(busy = true)) }
+        viewModelScope.launch {
+            val r = call { link.save(save) }
+            _ui.update { it.copy(saving = null) }
+            when {
+                r == null -> Unit
+                r.error != null -> _messages.tryEmit(r.error!!)
+                else -> _messages.tryEmit("Guardado")
+            }
+            onDone()
+        }
+    }
+
+    fun closeSave() {
+        _ui.update { it.copy(saving = null) }
     }
 
     /** What is playing now (asked every few seconds while the watch shows Kalena). */

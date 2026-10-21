@@ -6,7 +6,26 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.35.1 — Microparón en la animación de entrada (lo vio Rubén)
+### 2.36.0 / reloj 1.8.0 — Reloj en Inmersivo, como el de Spotify a lo Kalena (lo pidió Rubén)
+- **Anillo grande al avanzar:** al arrastrar el anillo del play, sale un anillo que ocupa todo el
+  reloj, en el verde de Kalena con un punto blanco brillante, el minuto grande en el centro («1:24»)
+  y «de 3:20» debajo, sobre la carátula difuminada. Se gira alrededor del centro del reloj; al
+  soltar, la canción salta ahí. Entra con un pequeño zoom (sin él con «Reducir movimiento»).
+- **Dónde suena:** el botón del volumen pasa a ser un icono del dispositivo que está sonando
+  (móvil, reloj, auriculares o altavoz, con una onda pequeña de volumen en la esquina). Abre una
+  pantalla con una tarjeta arriba (el dispositivo, su volumen en barra con «–» y «+», y también la
+  corona) y debajo «Este móvil» y «Este reloj»: el que suena en verde con un tic; tocar el otro
+  pasa la música allí desde el mismo punto.
+- **Añadir a lista:** el botón del corazón (lleno si ya es favorita, «+» si no) abre «Añadir a
+  lista»: Favoritos y tus playlists con su portada, cada una con un círculo que se rellena de verde
+  con un tic si la canción está. Se marcan o desmarcan y «Hecho» lo guarda todo de una vez.
+- **Inicio por secciones:** debajo de los controles, «Buscar» y «Biblioteca» y después secciones
+  con su título en la fuente de Kalena: «Tus playlists», «Mezclas para ti», «Según tu ánimo»,
+  «Escuchado hace poco», «Tus artistas» y «Añadido hace poco». Las mezclas suenan al tocarlas;
+  «Biblioteca» tiene todas las playlists.
+- Galaxy no cambia.
+
+### 2.36.0 — Microparón en la animación de entrada (lo vio Rubén)
 - La K crecía hasta los 450 ms y no empezaba a encogerse hasta los 600: un momento quieta. Ahora
   crece hasta que empieza a encogerse.
 - Si Inicio estaba listo entre los 600 y los 900 ms, el zoom esperaba a que acabara la vibración:
@@ -15,7 +34,7 @@ versión y lo que cambia, sin detalles técnicos.
 - Mientras Inicio se monta por debajo, algún fotograma puede tardar más: antes la animación se
   quedaba parada y luego daba un salto; ahora va un instante más lenta y sigue seguida.
 
-### 2.35.1 — Letras editadas que volvían a como estaban (lo vio Rubén)
+### 2.36.0 — Letras editadas que volvían a como estaban (lo vio Rubén)
 - Kalena solo marcaba como «editada» la letra con tiempos dentro de su propio archivo, y esa marca
   no siempre volvía de Jellyfin. En otro dispositivo o después de «Borrar caché», Kalena la creía
   sin editar, encontraba en internet una «mejor» y la subía encima.

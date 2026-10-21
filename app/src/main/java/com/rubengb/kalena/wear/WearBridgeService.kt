@@ -34,7 +34,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
@@ -97,6 +99,9 @@ class WearBridgeService : WearableListenerService() {
             WearPaths.QUEUE -> reply(WearResponse(page = queuePage(decode(request, WearPageRequest.serializer()))))
             WearPaths.COVER -> cover(decode(request, WearCoverRequest.serializer()))
             WearPaths.HANDOFF -> reply(handoff())
+            WearPaths.HOME -> reply(WearResponse(home = home()))
+            WearPaths.SAVED -> reply(WearResponse(saved = saved(decode(request, com.rubengb.kalena.wearlink.WearSongRequest.serializer()).songId)))
+            WearPaths.SAVE -> reply(WearResponse(error = save(decode(request, com.rubengb.kalena.wearlink.WearSave.serializer()))))
             else -> reply(WearResponse(error = "Actualiza Kalena en el móvil."))
         }
     }
@@ -107,6 +112,82 @@ class WearBridgeService : WearableListenerService() {
     private suspend fun playlists(): List<WearPlaylist> {
         val all = container.library.playlists()
         return container.playlistOrder.order.value.apply(all).map { WearPlaylist(it.id, it.name, it.songCount) }
+    }
+
+    /** Inicio as the phone last had it (its mixes are played and drawn from it). */
+    @Volatile private var feed: com.rubengb.kalena.data.repository.HomeFeed? = null
+
+    /** Inicio, fresh if it comes in a few seconds; if not, the one kept on the phone. */
+    private suspend fun homeFeed(): com.rubengb.kalena.data.repository.HomeFeed? {
+        withTimeoutOrNull(HOME_WAIT_MS) {
+            container.library.homeFeed().collect { r -> if (r is com.rubengb.kalena.core.Outcome.Success) feed = r.value }
+        }
+        return feed
+    }
+
+    /**
+     * The watch's start by sections (watch 1.8.0, Rubén, 21-oct): the playlists in the phone's
+     * order, the mixes and moods of Inicio, and what played or came lately. Empty ones are left out.
+     */
+    private suspend fun home(): com.rubengb.kalena.wearlink.WearHome {
+        val home = homeFeed()
+        val playlists = playlists().take(HOME_PLAYLISTS).map { WearItem(WearKind.PLAYLIST, it.id, it.name, it.songCount?.let(::songsLabel)) }
+        fun albums(list: List<com.rubengb.kalena.domain.model.Album>) = list.take(HOME_ITEMS).map { WearItem(WearKind.ALBUM, it.id, it.title, it.artistLine) }
+        fun mixes(list: List<com.rubengb.kalena.data.repository.SmartMix>) = list.take(HOME_ITEMS).map { WearItem(WearKind.MIX, it.key, it.title, it.subtitle) }
+        val sections = listOf(
+            com.rubengb.kalena.wearlink.WearSection("Tus playlists", playlists),
+            com.rubengb.kalena.wearlink.WearSection("Mezclas para ti", mixes(home?.smartMixes.orEmpty())),
+            com.rubengb.kalena.wearlink.WearSection("Según tu ánimo", mixes(home?.moods.orEmpty())),
+            com.rubengb.kalena.wearlink.WearSection("Escuchado hace poco", albums(home?.recentAlbums.orEmpty())),
+            com.rubengb.kalena.wearlink.WearSection(
+                "Tus artistas",
+                home?.recentArtists.orEmpty().take(HOME_ITEMS).map { WearItem(WearKind.ARTIST, it.id, it.name) },
+            ),
+            com.rubengb.kalena.wearlink.WearSection("Añadido hace poco", albums(home?.recentlyAdded.orEmpty())),
+        ).filter { it.items.isNotEmpty() }
+        return com.rubengb.kalena.wearlink.WearHome(sections)
+    }
+
+    private fun songsLabel(count: Int) = if (count == 1) "1 canción" else "$count canciones"
+
+    /** A mix of Inicio by its key (from Inicio as it was last read; read again if it is not there). */
+    private suspend fun mix(key: String): com.rubengb.kalena.data.repository.SmartMix? {
+        fun find(f: com.rubengb.kalena.data.repository.HomeFeed?) = f?.let { it.smartMixes + it.moods }?.firstOrNull { it.key == key }
+        return find(feed) ?: find(homeFeed())
+    }
+
+    /**
+     * «Añadir a lista» (watch 1.8.0): whether [songId] is in favourites and in each playlist (in
+     * the phone's order). The playlists are looked at a few at a time.
+     */
+    private suspend fun saved(songId: String): com.rubengb.kalena.wearlink.WearSaved {
+        val favorite = container.favorites.overrides.value[songId]
+            ?: container.player.state.value.current?.takeIf { it.id == songId }?.isFavorite
+            ?: container.library.song(songId).song.isFavorite
+        val lists = playlists()
+        val slots = kotlinx.coroutines.sync.Semaphore(4)
+        val inside = kotlinx.coroutines.coroutineScope {
+            lists.map { p ->
+                async { slots.withPermit { runCatching { songId in container.playlists.contents(p.id).keys }.getOrDefault(false) } }
+            }.map { it.await() }
+        }
+        return com.rubengb.kalena.wearlink.WearSaved(
+            songId = songId,
+            favorite = favorite,
+            playlists = lists.mapIndexed { i, p -> com.rubengb.kalena.wearlink.WearSavedIn(p.id, p.name, inside[i]) },
+            favoritesOn = container.settings.current.favorites,
+        )
+    }
+
+    /** «Hecho» on the watch: the song in or out of favourites and playlists; a sentence if something failed. */
+    private suspend fun save(request: com.rubengb.kalena.wearlink.WearSave): String? {
+        var failed = 0
+        request.favorite?.let { if (container.library.setFavorite(request.songId, it) is com.rubengb.kalena.core.Outcome.Failure) failed++ }
+        request.add.forEach { if (container.playlists.addSongs(it, listOf(request.songId)) is com.rubengb.kalena.core.Outcome.Failure) failed++ }
+        request.remove.forEach { if (container.playlists.removeSong(it, request.songId) is com.rubengb.kalena.core.Outcome.Failure) failed++ }
+        // The heart on the watch follows at once.
+        container.wearState.push()
+        return if (failed == 0) null else "No se ha podido guardar en todas las listas."
     }
 
     /** The songs of a playlist kept for a moment, so its pages do not ask Jellyfin each time. */
@@ -232,6 +313,11 @@ class WearBridgeService : WearableListenerService() {
             WearKind.ARTIST -> (if (request.newestFirst) artistSongs(item.id) else library.artistSongs(item.id, shuffle = false).distinctBy { it.id }) to
                 PlaybackContext(ContextType.ARTIST, item.id, item.title)
             WearKind.SONG -> listOf(library.song(item.id).song) to PlaybackContext(ContextType.SONG, item.id, item.title)
+            // A mix of Inicio (watch 1.8.0): built now, as when it is touched on the phone.
+            WearKind.MIX -> {
+                val mix = mix(item.id) ?: return "Esta mezcla ya no está. Abre Inicio en el móvil."
+                library.mixSongs(mix.source) to PlaybackContext(ContextType.MIX, null, mix.title)
+            }
             else -> return "Actualiza Kalena en el móvil."
         }
         if (songs.isEmpty()) return "No hay canciones para reproducir."
@@ -370,6 +456,11 @@ class WearBridgeService : WearableListenerService() {
      */
     private suspend fun cover(request: WearCoverRequest): ByteArray {
         val size = request.size.coerceIn(48, 240)
+        // A mix (watch 1.8.0): the first cover of its songs, as on the phone.
+        if (request.kind == WearKind.MIX) {
+            val ref = mix(request.id)?.covers?.firstOrNull() ?: return ByteArray(0)
+            return WearStates.stillJpeg(this, container, ref, null, size)
+        }
         val local = if (request.kind == WearKind.PLAYLIST) container.settings.current.localPlaylistCovers[request.id] else null
         val file = local?.let { java.io.File(it) }?.takeIf { it.exists() }
         return WearStates.stillJpeg(this, container, if (file == null) ArtworkRef(request.id, null) else null, file, size)
@@ -384,6 +475,11 @@ class WearBridgeService : WearableListenerService() {
     companion object {
         private const val ANSWER_WITHIN_MS = 12_000L
         private const val KEEP_SONGS_MS = 60_000L
+        /** Inicio for the watch: fresh if it comes in this long. */
+        private const val HOME_WAIT_MS = 4_000L
+        /** Playlists and other things per section of the watch's start. */
+        private const val HOME_PLAYLISTS = 8
+        private const val HOME_ITEMS = 8
         private const val RESUME_WAIT_MS = 6_000L
         private const val SERVER_WAIT_MS = 4_000L
         private const val START_WAIT_MS = 5_000L

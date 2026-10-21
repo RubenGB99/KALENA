@@ -76,6 +76,7 @@ class WatchActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 vm.loadPlaylists()
+                vm.loadHome()
                 while (true) {
                     if (!ambient.value) vm.refreshState()
                     delay(STATE_EVERY_MS)
@@ -115,6 +116,8 @@ class WatchActivity : ComponentActivity() {
                 // A playlist, or (1.4.0, Jorge's note of 13-oct) an artist: their screen, nothing plays yet.
                 // An album too (1.5.0, Jorge's note of 13-oct, night).
                 fun open(item: WearItem) {
+                    // A mix of Inicio plays at once, as on the phone (1.8.0).
+                    if (item.kind == WearKind.MIX) return play(item)
                     val kind = if (item.kind == WearKind.ARTIST || item.kind == WearKind.ALBUM) item.kind else WearKind.PLAYLIST
                     vm.openPlaylist(item.id, item.title, kind, subtitle = item.subtitle.takeIf { kind == WearKind.ALBUM })
                     nav.navigate(PLAYLIST) { launchSingleTop = true }
@@ -144,9 +147,14 @@ class WatchActivity : ComponentActivity() {
                                 list = list,
                                 onControl = { vm.control(it) },
                                 onSeek = { vm.control(com.rubengb.kalena.wearlink.WearAction.SEEK, positionMs = it) },
-                                onVolume = { nav.navigate(VOLUME) { launchSingleTop = true } },
+                                onOutput = { nav.navigate(OUTPUT) { launchSingleTop = true } },
                                 onQueue = { nav.navigate(QUEUE) },
+                                onSave = {
+                                    vm.openSave()
+                                    nav.navigate(SAVE) { launchSingleTop = true }
+                                },
                                 onSearch = { nav.navigate(SEARCH) },
+                                onLibrary = { nav.navigate(LIBRARY) { launchSingleTop = true } },
                                 onOpen = ::open,
                                 onRetry = { vm.loadPlaylists() },
                             )
@@ -199,6 +207,23 @@ class WatchActivity : ComponentActivity() {
                             onSkipTo = { vm.control(com.rubengb.kalena.wearlink.WearAction.SKIP_TO, queueIndex = it) },
                         )
                     }
+                    // Inmersivo, 1.8.0 (Rubén, 21-oct).
+                    composable(OUTPUT) {
+                        OutputScreen(
+                            ui,
+                            onSet = { vm.control(com.rubengb.kalena.wearlink.WearAction.VOLUME_SET, volumeStep = it) },
+                            onSwitch = vm::switchOutput,
+                        )
+                    }
+                    composable(SAVE) {
+                        DisposableEffect(Unit) { onDispose { vm.closeSave() } }
+                        SaveScreen(ui, onToggle = vm::toggleSave, onDone = {
+                            vm.finishSave { if (nav.currentDestination?.route == SAVE) nav.popBackStack() }
+                        })
+                    }
+                    composable(LIBRARY) {
+                        LibraryScreen(ui, onOpen = ::open, onRetry = { vm.loadPlaylists() })
+                    }
                     composable(TIMER) {
                         TimerScreen(ui, onChoose = { action, minutes ->
                             vm.control(action, minutes)
@@ -247,5 +272,8 @@ class WatchActivity : ComponentActivity() {
         private const val QUEUE = "queue"
         private const val TIMER = "timer"
         private const val PLAYLIST = "playlist"
+        private const val OUTPUT = "output"
+        private const val SAVE = "save"
+        private const val LIBRARY = "library"
     }
 }

@@ -1,9 +1,25 @@
 {
   "versions": [
     {
-      "version": "2.35.1",
-      "date": "2026-10-20",
+      "version": "2.36.0",
+      "date": "2026-10-21",
       "changes": [
+        {
+          "type": "novedad",
+          "text": "Reloj (1.8.0, Inmersivo): al arrastrar el anillo del play sale un anillo grande que ocupa todo el reloj, con el minuto en grande en el centro y la carátula difuminada detrás; al soltar, la canción salta ahí"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Inmersivo): el botón del volumen pasa a ser el de «dónde suena», con un icono distinto según el dispositivo (móvil, reloj, auriculares o altavoz). Abre una pantalla con el volumen arriba (barra, «–» y «+», o la corona) y la lista «Este móvil» / «Este reloj» para pasar la música de uno a otro"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Inmersivo): «Añadir a lista». El botón del corazón abre Favoritos y tus playlists con un círculo marcado en las que ya tienen la canción; marca o desmarca las que quieras y pulsa «Hecho»"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj (Inmersivo): el inicio por secciones, con «Buscar» y «Biblioteca» arriba y debajo «Tus playlists», «Mezclas para ti», «Según tu ánimo», «Escuchado hace poco», «Tus artistas» y «Añadido hace poco». Las mezclas se reproducen al tocarlas; «Biblioteca» tiene todas tus playlists"
+        },
         {
           "type": "arreglo",
           "text": "Animación de entrada sin microparones: la K crece hasta justo cuando empieza a encogerse (antes se quedaba quieta un momento), el zoom arranca en cuanto Inicio está listo (antes podía esperar hasta 0,3 s con el logo parado) y, si el móvil va justo mientras Inicio se prepara, la animación va un instante más lenta en vez de pararse y dar un salto"

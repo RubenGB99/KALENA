@@ -537,7 +537,7 @@ class LyricsRepository(
                     .joinToString(" "),
             )
 
-        /** The mark as Kalena wrote it before 2.35.1 (lyrics without times only), still recognised. */
+        /** The mark as Kalena wrote it before 2.36.0 (lyrics without times only), still recognised. */
         internal fun legacyWordsMark(lyrics: Lyrics): String = hash(lyrics.lines.joinToString("\n") { it.text.trim() })
 
         private fun hash(text: String): String {

@@ -62,6 +62,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -100,13 +102,17 @@ fun MainScreen(
     list: LazyListState,
     onControl: (String) -> Unit,
     onSeek: (Long) -> Unit,
-    onVolume: () -> Unit,
+    onOutput: () -> Unit,
     onQueue: () -> Unit,
+    onSave: () -> Unit,
     onSearch: () -> Unit,
+    onLibrary: () -> Unit,
     onOpen: (WearItem) -> Unit,
     onRetry: () -> Unit,
 ) {
     val state = ui.state
+    // The time being chosen on the ring: the big ring shows it over everything (1.8.0).
+    var seeking by remember { mutableStateOf<Long?>(null) }
     val playing = state?.songId != null
     val shown = shownState(ui)
     val focus = remember { FocusRequester() }
@@ -145,30 +151,40 @@ fun MainScreen(
                     shown != null -> {
                         item(key = "cover") { Cover(ui, shown, screen, Modifier.fillMaxWidth().height(heroHeight)) }
                         item(key = "controls") {
-                            Controls(ui, shown, resume = !playing, onControl, onSeek, onVolume, onQueue)
+                            Controls(ui, shown, resume = !playing, onControl, onSeek, onOutput, onQueue, onSave, onDragging = { seeking = it })
                         }
                     }
                     state == null && ui.problem == null -> item(key = "wait") { Waiting(Modifier.fillMaxWidth().height(heroHeight)) }
                     else -> item(key = "nothing") { NothingPlaying(ui.problem) }
                 }
-                item(key = "search") {
-                    Pill(onClick = onSearch, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)) {
-                        Icon(Icons.Rounded.Search, null, tint = Color.White)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Buscar", fontSize = 18.sp)
-                    }
-                }
+                // «Buscar» and «Biblioteca», then the start by sections (1.8.0, Rubén, 21-oct).
+                item(key = "shortcuts") { StartShortcuts(onSearch, onLibrary) }
+                val home = ui.home
                 when {
+                    home != null && home.isNotEmpty() -> home.forEachIndexed { i, section ->
+                        item(key = "h:$i") { SectionTitle(section.title) }
+                        items(section.items, key = { "h:$i:${it.kind}:${it.id}" }) { item ->
+                            val here = state?.contextId == item.id && (state.contextKind == item.kind || item.kind == WearKind.MIX)
+                            Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, onClick = { onOpen(item) }) }
+                        }
+                    }
                     ui.problem != null && ui.playlists == null -> item(key = "problem") { Problem(ui.problem, onRetry) }
+                    home == null && ui.playlists == null -> items(4) { Box(Modifier.padding(horizontal = 22.dp)) { SkeletonRow() } }
+                    // An older Kalena on the phone (no sections): the playlists, as before.
                     ui.playlists == null -> items(4) { Box(Modifier.padding(horizontal = 22.dp)) { SkeletonRow() } }
                     ui.playlists.isEmpty() -> item(key = "empty") { Hint("No tienes playlists todavía.") }
-                    else -> items(ui.playlists, key = { "p:${it.id}" }) { p ->
-                        val here = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
-                        val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
-                        Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, onClick = { onOpen(item) }) }
+                    else -> {
+                        item(key = "pt") { SectionTitle("Tus playlists") }
+                        items(ui.playlists, key = { "p:${it.id}" }) { p ->
+                            val here = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
+                            val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
+                            Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, onClick = { onOpen(item) }) }
+                        }
                     }
                 }
             }
+            // Moving in the song: the big ring over the whole screen while the ring is dragged.
+            seeking?.let { target -> if (shown != null) BigSeekRing(ui, target, shown.durationMs) }
         }
     }
 }
@@ -341,8 +357,10 @@ private fun Controls(
     resume: Boolean,
     onControl: (String) -> Unit,
     onSeek: (Long) -> Unit,
-    onVolume: () -> Unit,
+    onOutput: () -> Unit,
     onQueue: () -> Unit,
+    onSave: () -> Unit,
+    onDragging: (Long?) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -353,50 +371,24 @@ private fun Controls(
                 canSeek = !resume,
                 onSeek = onSeek,
                 modifier = Modifier.size(RING_TOUCH),
-            ) { dragging ->
-                if (dragging == null) {
-                    RoundButton(
-                        if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
-                        60.dp, Color.White, Color.Black,
-                    ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
-                } else {
-                    // While dragging: where it will jump to, in place of the button.
-                    // The time it will jump to big, the song's length small and fainter under it
-                    // (Jorge's note of 13-oct).
-                    Column(
-                        Modifier.size(60.dp).clip(CircleShape).background(Color.White),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(clock(dragging), color = Color.Black, fontSize = 16.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
-                        Text(clock(state.durationMs), color = Color.Black.copy(alpha = 0.5f), fontSize = 10.sp, lineHeight = 11.sp)
-                    }
-                }
+                onDragging = onDragging,
+            ) {
+                // The time being chosen shows on the big ring (1.8.0): the button stays.
+                RoundButton(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
+                    60.dp, Color.White, Color.Black,
+                ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
             }
             RoundButton(Icons.Rounded.SkipNext, "Siguiente", 48.dp, WatchColors.Surface, Color.White, enabled = !resume) { onControl(WearAction.NEXT) }
         }
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(volumeIcon(ui.state), "Volumen", 46.dp, WatchColors.Surface, Color.White) { onVolume() }
+            // Where it sounds: its icon changes with the device (1.8.0, Rubén, 21-oct).
+            OutputButton(ui.state, 46.dp, onOutput)
             RoundButton(Icons.AutoMirrored.Rounded.QueueMusic, "Cola y opciones", 46.dp, WatchColors.Surface, Color.White, enabled = !resume) { onQueue() }
-            Box(
-                Modifier.size(46.dp).clip(CircleShape).background(WatchColors.Surface)
-                    .alpha(if (resume) DIMMED else 1f)
-                    .clickable(
-                        enabled = !resume,
-                        role = Role.Button,
-                        onClickLabel = if (state.favorite) "Quitar de favoritos" else "Añadir a favoritos",
-                    ) { onControl(WearAction.FAVORITE) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(if (state.favorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
-                    contentDescription = if (state.favorite) "En favoritos" else "No está en favoritos",
-                    tint = if (state.favorite) WatchColors.Accent else Color.White,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            // «Añadir a lista»: favourites and the playlists (1.8.0).
+            SaveButton(state, 46.dp, enabled = !resume, onClick = onSave)
         }
     }
 }
@@ -463,8 +455,16 @@ internal fun SeekRing(
     ring: Dp = RING,
     touch: Dp = RING_TOUCH,
     tone: Color? = null,
+    /**
+     * Inmersivo (1.8.0): the time being chosen goes out as it changes (null on letting go), for
+     * the big ring over the whole screen; the finger then goes round the screen's centre.
+     */
+    onDragging: ((Long?) -> Unit)? = null,
     content: @Composable (dragging: Long?) -> Unit,
 ) {
+    // Where the ring is on the screen, for the screen's centre in its own terms (the big ring).
+    val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val reportDrag by androidx.compose.runtime.rememberUpdatedState(onDragging)
     val now by produceState(System.currentTimeMillis(), state.isPlaying, stateAt) {
         value = System.currentTimeMillis()
         while (state.isPlaying) {
@@ -485,6 +485,7 @@ internal fun SeekRing(
     val progress = if (duration > 0) (shownPosition.toFloat() / duration).coerceIn(0f, 1f) else 0f
     Box(
         modifier
+            .onGloballyPositioned { placed[0] = it }
             .then(
                 if (!seekable) Modifier else Modifier
                     .semantics {
@@ -505,7 +506,12 @@ internal fun SeekRing(
                             down.consume()
                             val length = liveDuration.value
                             var target = livePosition.value.coerceIn(0, length)
-                            var lastAngle = angleOf(down.position - centre)
+                            // With the big ring: round the screen's centre, where it is drawn.
+                            val pivot = if (reportDrag == null) centre else placed[0]?.let { c ->
+                                val root = c.findRootCoordinates()
+                                c.localPositionOf(root, Offset(root.size.width / 2f, root.size.height / 2f))
+                            } ?: centre
+                            var lastAngle = angleOf(down.position - pivot)
                             var moved = false
                             var lastTick = target / TICK_MS
                             while (true) {
@@ -520,7 +526,7 @@ internal fun SeekRing(
                                 val travelled = (change.position - down.position).getDistance()
                                 if (!moved && travelled < viewConfiguration.touchSlop) continue
                                 moved = true
-                                val angle = angleOf(change.position - centre)
+                                val angle = angleOf(change.position - pivot)
                                 var delta = angle - lastAngle
                                 if (delta > 180f) delta -= 360f
                                 if (delta < -180f) delta += 360f
@@ -528,6 +534,7 @@ internal fun SeekRing(
                                 // Stops at the ends: never round from the end to the start.
                                 target = (target + (delta / 360f * length).toLong()).coerceIn(0, length)
                                 dragging = target
+                                reportDrag?.invoke(target)
                                 val tick = target / TICK_MS
                                 if (tick != lastTick) {
                                     lastTick = tick
@@ -536,6 +543,7 @@ internal fun SeekRing(
                             }
                             if (moved) onSeek(target)
                             dragging = null
+                            reportDrag?.invoke(null)
                         }
                     },
             ),
