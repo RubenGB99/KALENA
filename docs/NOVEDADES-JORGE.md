@@ -8,8 +8,8 @@ versión y lo que cambia, sin detalles técnicos.
 
 ### 2.36.0 / reloj 1.8.0 — Reloj en Inmersivo, como el de Spotify a lo Kalena (lo pidió Rubén)
 - **Anillo grande al avanzar:** al arrastrar el anillo del play, sale un anillo que ocupa todo el
-  reloj, en el verde de Kalena con un punto blanco brillante, el minuto grande en el centro («1:24»)
-  y «de 3:20» debajo, sobre la carátula difuminada. Se gira alrededor del centro del reloj; al
+  reloj, en el verde de Kalena con un punto blanco brillante y solo el minuto grande en el centro
+  («1:24»), sobre la carátula difuminada. Se gira alrededor del centro del reloj; al
   soltar, la canción salta ahí. Entra con un pequeño zoom (sin él con «Reducir movimiento»).
 - **Dónde suena:** el botón del volumen pasa a ser un icono del dispositivo que está sonando
   (móvil, reloj, auriculares o altavoz, con una onda pequeña de volumen en la esquina). Abre una

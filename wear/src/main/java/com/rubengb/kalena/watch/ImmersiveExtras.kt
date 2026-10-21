@@ -97,7 +97,7 @@ import kotlinx.coroutines.delay
 /**
  * While the ring around play is dragged (Inmersivo, 1.8.0): a big ring over the whole screen,
  * the cover blurred and darkened behind, the song's progress in Kalena's green with a white dot
- * where it will jump to, and in the middle that time big and the song's length under it. It
+ * where it will jump to, and in the middle only that time, big. It
  * grows in softly (at once with «Reducir movimiento»).
  */
 @Composable
@@ -138,10 +138,8 @@ fun BigSeekRing(ui: WatchUi, targetMs: Long, durationMs: Long) {
             )
             drawCircle(Color.White, radius = s * 0.95f, center = dot)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(clock(targetMs), style = kalenaStyle(40.sp), color = Color.White)
-            Text("de ${clock(durationMs)}", fontSize = 14.sp, color = WatchColors.TextSecondary)
-        }
+        // Only the time it will jump to, big (Rubén, 21-oct: not the song's length under it).
+        Text(clock(targetMs), style = kalenaStyle(44.sp), color = Color.White)
     }
 }
 

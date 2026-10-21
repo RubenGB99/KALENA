@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "novedad",
-          "text": "Reloj (1.8.0, Inmersivo): al arrastrar el anillo del play sale un anillo grande que ocupa todo el reloj, con el minuto en grande en el centro y la carátula difuminada detrás; al soltar, la canción salta ahí"
+          "text": "Reloj (1.8.0, Inmersivo): al arrastrar el anillo del play sale un anillo grande que ocupa todo el reloj, solo con el minuto en grande en el centro y la carátula difuminada detrás; al soltar, la canción salta ahí"
         },
         {
           "type": "novedad",
