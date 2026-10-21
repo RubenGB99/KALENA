@@ -290,9 +290,11 @@ class LyricsRepository(
             val server = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics
             if (userId != null && server?.edited == true && mayManageLyrics(userId)) {
                 val auto = (online.find(song) as? OnlineResult.Found)?.lyrics?.cleaned()
-                // The mark goes first: with it still there, the edited copy would be put back.
-                if (auto != null && writeEditedMark(song.id, userId, null) && upload(song, userId, auto)) {
-                    serverLevels[song.id] = minOf(auto.level, Lyrics.WORD_LEVEL)
+                // The mark goes first: with it still there, the edited copy would be put back. If the
+                // automatic one is then not taken, the mark (and its copy) of the edited one comes back.
+                if (auto != null && writeEditedMark(song.id, userId, null, force = true)) {
+                    if (upload(song, userId, auto)) serverLevels[song.id] = minOf(auto.level, Lyrics.WORD_LEVEL)
+                    else writeEditedMark(song.id, userId, server, force = true)
                 }
             }
         } catch (e: CancellationException) {
@@ -406,9 +408,10 @@ class LyricsRepository(
      * Remembers (or with null forgets) that the lyrics of [songId] were edited, with a whole copy.
      * False when Jellyfin did not keep it.
      */
-    private suspend fun writeEditedMark(songId: String, userId: String, lyrics: Lyrics?): Boolean {
+    private suspend fun writeEditedMark(songId: String, userId: String, lyrics: Lyrics?, force: Boolean = false): Boolean {
         val mark = EditMark(lyrics?.let(::textMark).orEmpty(), lyrics?.let(LrcWriter::write))
-        if (editedMarks[songId] == mark) return true
+        // The one kept here may be old (another device may have marked it since): [force] writes anyway.
+        if (!force && editedMarks[songId] == mark) return true
         return try {
             val prefs = api.displayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT)
             val custom = kotlinx.serialization.json.JsonObject(

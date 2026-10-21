@@ -52,8 +52,13 @@ object CoverImages {
         val bytes = if (head.size >= 4 && String(head, 0, 4, Charsets.US_ASCII) == "GIF8") {
             resolver.openInputStream(uri)?.use { it.readBytes() } ?: head
         } else head
-        // No size from the phone: counted by reading it through (a WebP's header alone says nothing of it).
-        val total = size ?: if (bytes.size < HEADER_BYTES) bytes.size.toLong() else resolver.openInputStream(uri)?.use(::countBytes) ?: bytes.size.toLong()
+        // No size from the phone: the file's own length, or counted by reading it through (a WebP's
+        // header alone says nothing of it; a GIF or a tiny file was read whole already).
+        val whole = bytes !== head || head.size < HEADER_BYTES
+        val total = size ?: if (whole) bytes.size.toLong() else {
+            runCatching { resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()?.takeIf { it > 0 }
+                ?: resolver.openInputStream(uri)?.use(::countBytes) ?: bytes.size.toLong()
+        }
         return CoverInfo(animatedMime(bytes), total)
     }
 

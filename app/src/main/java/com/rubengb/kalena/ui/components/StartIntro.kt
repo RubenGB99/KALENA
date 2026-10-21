@@ -184,6 +184,8 @@ fun StartIntro() {
             repeat(SETTLE_FRAMES + 1) { withFrameMillis { } }
             clock = 0f
             last = withFrameMillis { it }
+            // The still wait counts towards the longest one for the first screen (never added to it).
+            val waited = (last - start).toFloat()
             var shift = -1f
             var readyFrames = 0
             while (true) {
@@ -193,7 +195,7 @@ fun StartIntro() {
                 val now = clock
                 // Ready a couple of frames after the first screen says so: its first, heavy layout is
                 // drawn by then, so the zoom starts on a free hand.
-                if (StartIntroState.ready || now > READY_CAP_MS) readyFrames++
+                if (StartIntroState.ready || now + waited > READY_CAP_MS) readyFrames++
                 val ready = readyFrames > SETTLE_FRAMES
                 // The zoom starts as soon as it is ready (it used to wait for the vibration to end: a
                 // stop of up to 300 ms with the logo still when Inicio was ready between 600 and 900).

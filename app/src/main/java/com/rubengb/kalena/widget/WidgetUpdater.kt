@@ -18,6 +18,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
@@ -39,10 +40,11 @@ class WidgetUpdater(
             player.state
                 .map { Triple(it.current, it.isPlaying, it.currentContext) }
                 .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.first?.artwork == b.first?.artwork && a.second == b.second && a.third == b.third }
-                .collect { (song, playing, context) ->
+                .collect { change ->
+                    latest = change
                     if (!hasWidget()) return@collect
                     try {
-                        refresh(song, playing, context)
+                        refreshLatest()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -63,10 +65,7 @@ class WidgetUpdater(
         scope.launch {
             if (!hasWidget()) return@launch
             try {
-                refreshing.withLock {
-                    val (song, now, context) = latest ?: return@withLock
-                    refreshLocked(song, now, context)
-                }
+                refreshLatest()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -75,16 +74,19 @@ class WidgetUpdater(
         }
     }
 
-    /** The service's last change (set on the main thread, in order). */
+    /** Draws the last change heard, from the app or the service. */
+    private suspend fun refreshLatest() = refreshing.withLock {
+        val (song, playing, context) = latest ?: return@withLock
+        refreshLocked(song, playing, context)
+    }
+
+    /** The last change heard (from the app's player or the service), set in the order they come. */
     @Volatile private var latest: Triple<com.rubengb.kalena.domain.model.Song?, Boolean, com.rubengb.kalena.domain.model.PlaybackContext?>? = null
 
     /** One at a time: the app and the service may both ask at once. */
     private val refreshing = kotlinx.coroutines.sync.Mutex()
 
-    /** Saves what the widget shows for [song] playing from [context] and redraws it. */
-    private suspend fun refresh(song: com.rubengb.kalena.domain.model.Song?, playing: Boolean, context: com.rubengb.kalena.domain.model.PlaybackContext?) =
-        refreshing.withLock { refreshLocked(song, playing, context) }
-
+    /** Saves what the widget shows for [song] playing from [context] and redraws it (under [refreshing]). */
     private suspend fun refreshLocked(song: com.rubengb.kalena.domain.model.Song?, playing: Boolean, context: com.rubengb.kalena.domain.model.PlaybackContext?) {
         if (context?.type == ContextType.PLAYLIST && context.id != null) WidgetStore.usedPlaylist(app, context.id)
         if (song != null) {
@@ -130,6 +132,8 @@ class WidgetUpdater(
             throw e
         } catch (_: Exception) {
         }
+        // Once per change, for a widget Glance keeps alive (see [WidgetStore.changes]); updateAll for the rest.
+        WidgetStore.changes.update { it + 1 }
         KalenaWidget().updateAll(app)
     }
 
@@ -138,8 +142,8 @@ class WidgetUpdater(
         scope.launch {
             runCatching {
                 playlistsAt = 0L
-                val s = player.state.value
-                refresh(s.current, s.isPlaying, s.currentContext)
+                if (latest == null) player.state.value.let { latest = Triple(it.current, it.isPlaying, it.currentContext) }
+                refreshLatest()
             }
         }
     }

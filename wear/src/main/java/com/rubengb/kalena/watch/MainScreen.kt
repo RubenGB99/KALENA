@@ -129,7 +129,12 @@ fun MainScreen(
             val input = remember { ScrollInput() }
             if (shown != null) SnapToPlayer(list, input, reduceMotion = remember { reduceMotion(context) })
             // It opens on the controls, the cover above them (never on the cover by itself).
-            LaunchedEffect(list) { if (list.firstVisibleItemIndex < PLAYER_INDEX) list.scrollToItem(PLAYER_INDEX) }
+            // Once: coming back to this screen keeps where it was (the cover too).
+            var placed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(list) {
+                if (!placed && list.firstVisibleItemIndex < PLAYER_INDEX) list.scrollToItem(PLAYER_INDEX)
+                placed = true
+            }
             LazyColumn(
                 state = list,
                 modifier = Modifier

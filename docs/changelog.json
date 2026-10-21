@@ -17,6 +17,10 @@
           "text": "Reloj (Inmersivo), como en el vídeo de Spotify: la pantalla de la carátula con la hora grande está ahora encima de los controles; se llega subiendo con la corona o el dedo (antes estaba a un lado y no se encontraba). Se abre en los controles y bajando sigue el inicio"
         },
         {
+          "type": "arreglo",
+          "text": "Revisión de la 2.36.0: «Volver a la letra automática» ya no se deshace sola si falla la conexión; «Cambiar carátula» no se queda sin poder confirmar; el volumen de otro aparato desde el reloj va bien aunque el aparato no diga el suyo; el inicio del reloj se vuelve a pedir si Jellyfin tardó; y las descargas del reloj no dejan archivos a medias ni el aviso de «descargando» puesto"
+        },
+        {
           "type": "cambio",
           "text": "Reloj: la hora siempre en blanco en Inmersivo, y todo el texto en ZunekiKalena (el artista y el título de la cola salían en otra letra)"
         }

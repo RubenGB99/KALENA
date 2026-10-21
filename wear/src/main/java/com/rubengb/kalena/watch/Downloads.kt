@@ -187,11 +187,7 @@ object Downloads {
         val wanted = index.lists.flatMap { it.songIds }.toSet()
         val gone = index.songs.keys - wanted
         gone.forEach { file(context, it).delete() }
-        val kept = index.songs - gone
-        // Covers no kept song uses any more go too.
-        val covers = kept.values.map { safe(it.albumId ?: it.id) + ".jpg" }.toSet()
-        artDir(context).listFiles()?.filter { it.name !in covers }?.forEach { it.delete() }
-        return index.copy(songs = kept)
+        return index.copy(songs = index.songs - gone)
     }
 
     /**
@@ -249,6 +245,11 @@ object Downloads {
     private suspend fun pass(context: Context, session: WatchSession): Boolean = try {
         // What a pass cut short left half written (one pass at a time, so none is being written now).
         dir(context).listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() }
+        // Covers no kept song uses any more (from lists taken off since).
+        lock.withLock {
+            val covers = load(context).songs.values.map { safe(it.albumId ?: it.id) + ".jpg" }.toSet()
+            artDir(context).listFiles()?.filter { it.name !in covers }?.forEach { it.delete() }
+        }
         passLists(context, session)
     } finally {
         // However it ends (error, stopped by Android), the settings no longer say it is downloading.

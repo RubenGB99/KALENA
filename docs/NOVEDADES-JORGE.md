@@ -12,6 +12,8 @@ versión y lo que cambia, sin detalles técnicos.
   carátula y bajando el inicio. Antes estaba a un lado y Rubén no la encontraba.
 - **Widget:** el play/pausa ya cambia al momento. Si el widget se acababa de dibujar, Android
   no lo redibujaba durante un rato y se quedaba el icono de pausa.
+- **Revisión:** arreglos pequeños en «Volver a la letra automática», «Cambiar carátula», el volumen
+  de otro aparato desde el reloj, el inicio del reloj y las descargas del reloj.
 - **Reloj:** la hora siempre en blanco en Inmersivo y todo el texto en ZunekiKalena (el artista,
   también en Galaxy, y el título de la cola salían en la letra del sistema).
 - En el vídeo de Rubén la pantalla se quedaba casi 0,7 s sin moverse mientras crecía el logo: era

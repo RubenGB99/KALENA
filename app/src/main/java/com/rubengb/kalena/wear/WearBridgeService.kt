@@ -214,13 +214,16 @@ class WearBridgeService : WearableListenerService() {
     private suspend fun homeFeed(): com.rubengb.kalena.data.repository.HomeFeed? {
         feed?.takeIf { System.currentTimeMillis() - feedAt < HOME_FRESH_MS }?.let { return it }
         // The one kept on the phone comes first: fresh only when the read from Jellyfin ends well.
-        var fresh = false
-        withTimeoutOrNull(HOME_WAIT_MS) {
+        var last: com.rubengb.kalena.core.Outcome<*>? = null
+        val ended = withTimeoutOrNull(HOME_WAIT_MS) {
             container.library.homeFeed().collect { r ->
-                fresh = r is com.rubengb.kalena.core.Outcome.Success
+                last = r
                 if (r is com.rubengb.kalena.core.Outcome.Success) feed = r.value
             }
-        }
+            true
+        } == true
+        // Its last answer (after the kept one) is Jellyfin's: fresh only if it came, and well.
+        val fresh = ended && last is com.rubengb.kalena.core.Outcome.Success
         val now = System.currentTimeMillis()
         // Not fresh (slow or no server): the kept one is used for a minute, then tried again.
         feedAt = if (fresh) now else now - HOME_FRESH_MS + HOME_RETRY_MS

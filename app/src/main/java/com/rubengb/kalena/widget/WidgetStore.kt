@@ -3,7 +3,6 @@ package com.rubengb.kalena.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -43,11 +42,10 @@ internal object WidgetStore {
 
     fun saveSong(context: Context, song: Song) {
         prefs(context).edit().putString("song", json.encodeToString(Song.serializer(), song)).apply()
-        changes.update { it + 1 }
     }
 
     /**
-     * Goes up on every change of the song (playing or paused too) or the playlists. Glance keeps a
+     * Goes up once per change the widget is given (song, playing or paused, playlists). Glance keeps a
      * widget it has just drawn alive for a while and, then, asking it to update only re-reads its
      * own state, not this: it stayed on «pause» after a pause (Rubén, 21-oct). The widget watches
      * this and draws itself again.
@@ -60,7 +58,6 @@ internal object WidgetStore {
 
     fun savePlaylists(context: Context, list: List<Playlist>) {
         prefs(context).edit().putString("playlists", json.encodeToString(ListSerializer(Playlist.serializer()), list)).apply()
-        changes.update { it + 1 }
     }
 
     /** The playlists played from lately, newest first. */
