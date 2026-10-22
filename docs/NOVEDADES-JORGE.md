@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.36.4 — Reproductor como tarjeta (Inmersivo)
+- Como en BitChord: el reproductor sube desde el mini-reproductor como una tarjeta, con la
+  portada viajando y lo de detrás oscureciéndose. Al deslizar hacia abajo la tarjeta sigue al
+  dedo y, al soltar, la portada vuelve al mini-reproductor. Galaxy no cambia.
+
 ### 2.36.3 — Entrar y volver en álbum, artista y playlist
 - Como en Apple Music: la página entra sobre la otra, que se desplaza un poco a la izquierda y se
   oscurece. Al volver con el gesto, la página sigue al dedo (antes daba un salto al empezar) y

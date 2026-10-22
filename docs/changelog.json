@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.36.4",
+      "date": "2026-10-22",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Inmersivo: el reproductor se abre y se cierra como una tarjeta, como en BitChord. Sube desde el mini-reproductor con la portada viajando y oscurece lo de detrás; al deslizar hacia abajo la tarjeta sigue al dedo y, al soltar, baja y la portada vuelve al mini-reproductor (también con la letra abierta)"
+        }
+      ]
+    },
+    {
       "version": "2.36.3",
       "date": "2026-10-22",
       "changes": [
