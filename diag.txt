@@ -1,0 +1,5 @@
+booted after ~45 s
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
