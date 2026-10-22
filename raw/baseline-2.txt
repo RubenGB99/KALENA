@@ -1,0 +1,2 @@
+TotalTime: 3683
+moving=1983 frames=79 longest=100 over50=4 gaps=[ 216:100(z150) ] notes=[ ]
