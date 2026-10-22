@@ -41,9 +41,10 @@ jobs:
 
       - name: Measure
         env:
-          PROBE_RUNS: '0'
+          PROBE_RUNS: '4'
           PROBE_TRACES: '0'
-          PROBE_BACK_TRACES: '3'
+          PROBE_BACK_TRACES: '0'
+          PROBE_RECORDS: '2'
         run: ./e2e/startup-probe.sh
 
       - name: Publish results

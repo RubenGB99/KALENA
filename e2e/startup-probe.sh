@@ -19,6 +19,7 @@ PKG=com.rubengb.sonora.debug
 RUNS="${PROBE_RUNS:-4}"
 TRACES="${PROBE_TRACES:-3}"
 BACK_TRACES="${PROBE_BACK_TRACES:-0}"
+RECORDS="${PROBE_RECORDS:-0}"
 
 sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$SDK/ndk" /usr/local/lib/android/sdk/ndk 2>/dev/null || true
 
@@ -105,6 +106,21 @@ for run in $(seq 1 "$TRACES"); do
   wait $TRACER
   adb pull /data/misc/perfetto-traces/kalena.pftrace "$OUT/raw/trace-$run.pftrace" > /dev/null 2>&1
   adb logcat -d -s KalenaIntro:I | grep -o "moving=.*" > "$OUT/raw/trace-$run.txt"
+done
+
+# Screen recordings of the candidate's cold start (to look at the animation frame by frame).
+for run in $(seq 1 "$RECORDS"); do
+  adb install -r "$OUT/candidate.apk" > /dev/null 2>&1
+  adb shell am force-stop $PKG
+  sleep 3
+  adb shell rm -f /sdcard/intro.mp4
+  adb shell screenrecord --time-limit 7 /sdcard/intro.mp4 > /dev/null 2>&1 &
+  REC=$!
+  sleep 1
+  adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" > /dev/null 2>&1
+  wait $REC
+  sleep 2
+  adb pull /sdcard/intro.mp4 "$OUT/raw/intro-$run.mp4" > /dev/null 2>&1
 done
 
 # Opening an album and going back (Rubén, 22-oct: going back froze for a moment), traced.
