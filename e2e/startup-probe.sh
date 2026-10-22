@@ -131,7 +131,7 @@ for run in $(seq 1 "$PLAYER_RECORDS"); do
   adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" > /dev/null 2>&1
   sleep 12
   adb shell rm -f /sdcard/player.mp4
-  adb shell screenrecord --time-limit 12 /sdcard/player.mp4 > /dev/null 2>&1 &
+  adb shell screenrecord --time-limit 22 /sdcard/player.mp4 > /dev/null 2>&1 &
   REC=$!
   sleep 1
   adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" --ez sonora.open_player true > /dev/null 2>&1
@@ -140,7 +140,7 @@ for run in $(seq 1 "$PLAYER_RECORDS"); do
   sleep 3
   adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" --ez sonora.open_player true > /dev/null 2>&1
   sleep 3
-  adb shell input swipe 180 200 180 700 700
+  adb shell input swipe 180 200 180 700 1500
   wait $REC
   sleep 2
   adb pull /sdcard/player.mp4 "$OUT/raw/player-$run.mp4" > /dev/null 2>&1
