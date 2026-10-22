@@ -52,5 +52,16 @@ class StartupLoginTest {
         compose.waitUntil(60_000) { compose.onAllNodesWithText("Tus mezclas").fetchSemanticsNodes().isNotEmpty() }
         // Inicio read once, so it is kept on the device as on a real phone (shown first next time).
         Thread.sleep(5_000)
+        // With «play»: an album is left in the queue, so the mini-player and the player can be opened.
+        if (args.getString("play") == "true") {
+            val songs = kotlinx.coroutines.runBlocking {
+                val album = container.library.albumsPage(0, 1).first.first()
+                container.library.albumSongs(album.id)
+            }
+            compose.runOnUiThread {
+                container.player.play(songs, 0, com.rubengb.kalena.domain.model.PlaybackContext(com.rubengb.kalena.domain.model.ContextType.ALBUM, null, null))
+            }
+            Thread.sleep(4_000)
+        }
     }
 }

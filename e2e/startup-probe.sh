@@ -20,6 +20,7 @@ RUNS="${PROBE_RUNS:-4}"
 TRACES="${PROBE_TRACES:-3}"
 BACK_TRACES="${PROBE_BACK_TRACES:-0}"
 RECORDS="${PROBE_RECORDS:-0}"
+PLAYER_RECORDS="${PROBE_PLAYER_RECORDS:-0}"
 
 sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$SDK/ndk" /usr/local/lib/android/sdk/ndk 2>/dev/null || true
 
@@ -63,7 +64,7 @@ sleep 20
 adb install -r "$OUT/candidate.apk" >> "$OUT/diag.txt" 2>&1
 adb install -r "$OUT/test.apk" >> "$OUT/diag.txt" 2>&1
 adb shell am instrument -w -e class com.rubengb.kalena.StartupLoginTest \
-  -e jellyfinLan http://10.0.2.2:8098 -e jellyfinWan http://10.0.2.2:8096 \
+  -e jellyfinLan http://10.0.2.2:8098 -e jellyfinWan http://10.0.2.2:8096 -e play "$([ "$PLAYER_RECORDS" -gt 0 ] && echo true || echo false)" \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "$OUT/login.txt" 2>&1
 grep -q "OK (1 test)" "$OUT/login.txt" || { echo "sign-in failed"; adb logcat -d '*:W' > "$OUT/logcat-login.txt"; exit 1; }
 
@@ -121,6 +122,28 @@ for run in $(seq 1 "$RECORDS"); do
   wait $REC
   sleep 2
   adb pull /sdcard/intro.mp4 "$OUT/raw/intro-$run.mp4" > /dev/null 2>&1
+done
+
+# The player opened and closed (button, then a swipe down), recorded to look at frame by frame.
+for run in $(seq 1 "$PLAYER_RECORDS"); do
+  adb shell am force-stop $PKG
+  sleep 3
+  adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" > /dev/null 2>&1
+  sleep 12
+  adb shell rm -f /sdcard/player.mp4
+  adb shell screenrecord --time-limit 12 /sdcard/player.mp4 > /dev/null 2>&1 &
+  REC=$!
+  sleep 1
+  adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" --ez sonora.open_player true > /dev/null 2>&1
+  sleep 3
+  adb shell input keyevent 4
+  sleep 3
+  adb shell am start -n "$PKG/com.rubengb.kalena.MainActivity" --ez sonora.open_player true > /dev/null 2>&1
+  sleep 3
+  adb shell input swipe 180 200 180 700 700
+  wait $REC
+  sleep 2
+  adb pull /sdcard/player.mp4 "$OUT/raw/player-$run.mp4" > /dev/null 2>&1
 done
 
 # Opening an album and going back (Rubén, 22-oct: going back froze for a moment), traced.

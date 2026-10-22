@@ -699,7 +699,8 @@ private fun ArtworkView(
         morph.vinylRotation = { rotation.value }
     }
     val report = Modifier.onGloballyPositioned { c ->
-        val r = c.rectInRoot()
+        // Where it is with the player all the way up (Inmersivo's card may be on its way).
+        val r = if (docked == null) morph.restRectOf(c) else c.rectInRoot()
         val corner = when {
             vinyl || look.artworkShape == ArtworkShape.CIRCLE -> r.width / 2f
             look.artworkShape == ArtworkShape.SQUARE -> with(density) { 4.dp.toPx() }

@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -406,12 +407,14 @@ fun MainScaffold(
     // Mini-player ⇄ full player transformation, driven by animation or by the finger. In Tablet
     // it runs between the integrated view (panel) and the full player instead.
     val morph = remember { com.rubengb.kalena.ui.player.PlayerMorph() }
+    val galaxyStyle = Sonora.visual.galaxy
     // Tablet: mini-player (0) ⇄ integrated view (1), the same transformation as on the phone.
     val panelMorph = remember { androidx.compose.animation.core.Animatable(0f) }
     val morphScope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.SideEffect {
         morph.fromPanel = panelMode
         morph.swipeOpens = !panelMode
+        morph.sheet = !panelMode && !galaxyStyle
         keepPanelOnNavigation.value = panelMode
     }
     morph.settle = { expand, velocity ->
@@ -1021,7 +1024,12 @@ private fun LibrarySection(
     LibraryScreen(padding, null, onOpen = navigator::open, title = title, tabs = tabs, lockFavorites = lockFavorites)
 }
 
-/** The opening/closing full player, clipped to a panel that grows out of the mini-player. */
+/** Inmersivo's player card: corners while it is not all the way up, the dark behind it, how soon it shows. */
+private val SHEET_CORNER = 28.dp
+private const val SHEET_SCRIM = 0.4f
+private const val SHEET_FADE = 0.45f
+
+/** The opening/closing full player, clipped to a panel that grows out of the mini-player (Inmersivo: a card). */
 @Composable
 private fun PlayerOverlay(
     morph: com.rubengb.kalena.ui.player.PlayerMorph,
@@ -1035,11 +1043,18 @@ private fun PlayerOverlay(
         if (morph.fromPanel) com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx()
         else (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx()
     }
+    val sheet = morph.sheet
+    val sheetCorner = with(density) { SHEET_CORNER.toPx() }
     Box(
         Modifier
             .fillMaxSize()
-            .onGloballyPositioned { origin = it.positionInRoot() }
+            .onGloballyPositioned {
+                origin = it.positionInRoot()
+                morph.sheetHeight = it.size.height.toFloat()
+                morph.sheetOrigin = origin
+            }
             .graphicsLayer {
+                if (sheet) return@graphicsLayer
                 val p = morph.progress.value.coerceIn(0f, 1f)
                 clip = p < 1f
                 shape = com.rubengb.kalena.ui.player.SheetShape(morph.startBounds?.translate(-origin), miniRadius, p)
@@ -1047,12 +1062,34 @@ private fun PlayerOverlay(
             // The panel is opaque to touches: nothing behind it reacts while it is open.
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
+        if (sheet) {
+            // Inmersivo (as BitChord): the screen behind darkens a little as the card comes up.
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(Color.Black, alpha = SHEET_SCRIM * morph.progress.value.coerceIn(0f, 1f))
+                },
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                // From the integrated view (Tablet) the full player fades in over the panel as it
-                // grows, so the panel's own content never jumps to a cropped full player.
-                .graphicsLayer { if (morph.fromPanel) alpha = (morph.progress.value / 0.3f).coerceIn(0f, 1f) },
+                .graphicsLayer {
+                    val p = morph.progress.value.coerceIn(0f, 1f)
+                    if (sheet) {
+                        // The card: comes up from below as it appears, follows the finger down,
+                        // its top corners rounded while it is not all the way up.
+                        translationY = morph.sheetOffset(p)
+                        alpha = (p / SHEET_FADE).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+                        clip = p < 1f
+                        shape = RoundedCornerShape(topStart = sheetCorner * (1f - p), topEnd = sheetCorner * (1f - p))
+                    } else if (morph.fromPanel) {
+                        // From the integrated view (Tablet) the full player fades in over the panel as it
+                        // grows, so the panel's own content never jumps to a cropped full player.
+                        alpha = (p / 0.3f).coerceIn(0f, 1f)
+                    }
+                }
+                // Inside the card: the big cover's place is measured from here (see restRectOf).
+                .onGloballyPositioned { morph.sheetCoordinates = it },
         ) {
             com.rubengb.kalena.ui.player.FullPlayer(onCollapse = onCollapse, onShowAsPanel = onShowAsPanel)
         }
@@ -1103,7 +1140,8 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 transformOrigin = TransformOrigin(0f, 0f)
                 val k = morph.fullArtScale
                 val endLeft = end.rect.center.x - end.rect.width * k / 2f
-                val endTop = end.rect.center.y - end.rect.height * k / 2f
+                // Inmersivo's card: the big cover goes up and down with it.
+                val endTop = end.rect.center.y - end.rect.height * k / 2f + morph.sheetOffset(p)
                 val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, p)
                 scaleX = s
                 scaleY = s
