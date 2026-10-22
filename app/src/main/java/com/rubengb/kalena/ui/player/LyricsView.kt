@@ -144,6 +144,9 @@ private const val BACKGROUND_LIT = 0.47f
 /** Height of the fade at the top of the lyrics. */
 private val TOP_FADE = 40.dp
 
+/** Galaxy: height of the fade where the lyrics meet the controls. */
+private val BOTTOM_FADE = 56.dp
+
 /**
  * Room the lyrics may draw beyond their sides: the fade's layer cuts whatever goes outside it, and
  * a lit line's glow and its growing letters go a little past the left edge (the «f» of «faster»
@@ -267,6 +270,7 @@ private fun SyncedLyrics(
     val baseSize = baseSizeFor(textScale)
 
     Column(modifier.fillMaxSize()) {
+        val galaxyFade = LocalGalaxyPlayer.current
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -278,9 +282,16 @@ private fun SyncedLyrics(
                 .drawWithContent {
                     drawContent()
                     if (lyrics.sync == LyricsSync.NONE) return@drawWithContent
-                    val fade = TOP_FADE.toPx() / size.height
+                    val fade = (TOP_FADE.toPx() / size.height).coerceIn(0f, 0.5f)
+                    // Galaxy (Jorge's note of 22-oct, G5): the controls stay, so the lyrics also fade into them.
+                    val bottom = if (galaxyFade) (BOTTOM_FADE.toPx() / size.height).coerceIn(0f, 0.5f) else 0f
                     drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, fade.coerceIn(0f, 1f) to Color.Black),
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            fade to Color.Black,
+                            1f - bottom to Color.Black,
+                            1f to (if (galaxyFade) Color.Transparent else Color.Black),
+                        ),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
                 },

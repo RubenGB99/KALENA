@@ -394,6 +394,8 @@ internal fun SeekRing(
     onDragging: ((Long?) -> Unit)? = null,
     /** Galaxy (21-oct, G2): where the song is being taken by holding previous or next, shown at once. */
     shownMs: Long? = null,
+    /** Galaxy (22-oct, G9): the ring's own thickness, so it is the play button's outline. */
+    stroke: Dp? = null,
     content: @Composable (dragging: Long?) -> Unit,
 ) {
     // Where the ring is on the screen, for the screen's centre in its own terms (the big ring).
@@ -491,7 +493,7 @@ internal fun SeekRing(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(ring)) {
-            val stroke = (if (dragging != null) 5.dp else if (tone != null) 4.dp else 3.dp).toPx()
+            val stroke = (stroke ?: if (dragging != null) 5.dp else if (tone != null) 4.dp else 3.dp).toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
@@ -507,8 +509,10 @@ internal fun SeekRing(
 
 /**
  * The Galaxy look of the progress (watch 1.6.0, Jorge's note of 16-oct, point 12): from a dark to a
- * light tone of the cover's colour [tone], round the ring from the top, with a dot at each end
- * (the one where the song is, white).
+ * light tone of the cover's colour [tone], round the ring from the top, ending in a white dot
+ * where the song is. One start only (Jorge's note of 22-oct, G3): the arc begins rounded in its
+ * darkest tone, with no dot of its own; the round end of the stroke took the light end of the
+ * gradient there, a second dot.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGalaxyProgress(tone: Color, progress: Float, stroke: Float) {
     val dark = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
@@ -522,15 +526,16 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGalaxyProgress(
         return Offset(c.x + radius * kotlin.math.cos(a).toFloat(), c.y + radius * kotlin.math.sin(a).toFloat())
     }
     if (progress > 0.002f) {
-        // The sweep starts at 3 o'clock: turned so it starts at the top, with the ring.
+        // The sweep starts at 3 o'clock: turned so it starts at the top, with the ring. Flat ends
+        // (a round one picks the gradient's other end): the start is rounded by a dark half-circle.
         rotate(-90f, c) {
             drawArc(
                 Brush.sweepGradient(0f to dark, progress.coerceAtLeast(0.01f) to light, 1f to light, center = c),
-                0f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round),
+                0f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Butt),
             )
         }
+        drawCircle(dark, stroke / 2f, at(0f))
     }
-    drawCircle(dark, stroke * 0.75f, at(0f))
     drawCircle(Color.White, stroke * 0.9f, at(progress))
 }
 

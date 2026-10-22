@@ -196,7 +196,11 @@ fun FullPlayer(
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     var showTimer by remember { mutableStateOf(false) }
-    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true })
+    // Galaxy (Jorge's note of 22-oct, G8): the audio quality is in the menu's header, not under the bar.
+    val menuQuality = if (look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY && look.showTechInfo) {
+        com.rubengb.kalena.domain.model.AudioQualityFormatter.menuLine(fileInfo, state.delivery)
+    } else null
+    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true }, quality = menuQuality)
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
 
     // Swipe down: the player shrinks back into the mini-player while the finger moves
@@ -325,7 +329,11 @@ fun FullPlayer(
                 // Lyrics screen: the playback controls step aside so the lyrics get the whole
                 // screen (swiping up, or 1.5 s without touching the screen) and come back when
                 // swiping down.
-                val lyricsImmersive = panel == PlayerPanel.LYRICS && previewLyrics?.first == song.id
+                // Galaxy (Jorge's note of 22-oct, G5): the controls never step aside.
+                val lyricsImmersive = !galaxy && panel == PlayerPanel.LYRICS && previewLyrics?.first == song.id
+                // Galaxy on a tablet (G6): no lyrics in the side panel, only in the full-screen player.
+                val panelLyrics = !(galaxy && docked != null)
+                if (!panelLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
                 var controlsHidden by remember { mutableStateOf(false) }
                 var touching by remember { mutableStateOf(false) }
                 var lastTouch by remember { mutableIntStateOf(0) }
@@ -465,8 +473,9 @@ fun FullPlayer(
                                 MiniHeader(song, modifier = dragModifier.padding(top = 8.dp), onMore = { showActions = true }, onCover = { panel = PlayerPanel.NONE })
                                 LyricsPanel(
                                     song,
-                                    Modifier.weight(1f).extendLyricsBelow(
-                                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                                    Modifier.weight(1f).then(
+                                        if (galaxy) Modifier
+                                        else Modifier.extendLyricsBelow(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
                                     ),
                                 )
                             }
@@ -496,6 +505,7 @@ fun FullPlayer(
                                 onQuality = { showDevices = true },
                                 // Docked on a tablet: no queue in the panel (Rubén, 15-oct).
                                 showQueue = docked == null,
+                                showLyricsButton = panelLyrics,
                             )
                             Spacer(Modifier.height(8.dp))
                         }
@@ -840,7 +850,13 @@ private fun NowPlayingInfo(
                 label = "nowPlayingText",
             ) { s ->
                 Column {
-                    Text(
+                    // Galaxy (Jorge's note of 22-oct, G8): long texts move to the left in a loop, faded at the edges.
+                    if (LocalGalaxyPlayer.current) com.rubengb.kalena.ui.components.MarqueeText(
+                        s.title,
+                        MaterialTheme.typography.headlineSmall,
+                        Color.White,
+                        textModifier = Modifier.clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true },
+                    ) else Text(
                         s.title,
                         style = MaterialTheme.typography.headlineSmall,
                         color = Color.White,
@@ -856,6 +872,7 @@ private fun NowPlayingInfo(
                         style = MaterialTheme.typography.titleMedium,
                         color = Color.White.copy(alpha = 0.75f),
                         onArtist = { navigator.openArtist(it) },
+                        marquee = LocalGalaxyPlayer.current,
                     )
                 }
             }
@@ -899,12 +916,12 @@ private fun PlaybackBlock(
                 positionMs = position,
                 durationMs = state.durationMs.takeIf { it > 0 } ?: song.durationMs,
                 onSeek = container.player::seekTo,
-                center = if (look.showTechInfo) badge else null,
+                center = if (look.showTechInfo && !LocalGalaxyPlayer.current) badge else null,
                 style = look.progressStyle,
                 playing = state.isPlaying,
                 galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).bars else null,
             )
-        } else if (look.showTechInfo) {
+        } else if (look.showTechInfo && !LocalGalaxyPlayer.current) {
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
         }
         Spacer(Modifier.height(14.dp + gap))
@@ -929,6 +946,7 @@ private fun BottomActions(
     showPanelToggles: Boolean = true,
     /** The queue button (not in the tablet's side panel, Rubén 15-oct). */
     showQueue: Boolean = showPanelToggles,
+    showLyricsButton: Boolean = true,
 ) {
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
@@ -938,7 +956,7 @@ private fun BottomActions(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showPanelToggles && look.showLyrics) {
+        if (showPanelToggles && showLyricsButton && look.showLyrics) {
             IconButton(onClick = { onPanel(PlayerPanel.LYRICS) }) {
                 Icon(
                     Icons.Rounded.FormatQuote,

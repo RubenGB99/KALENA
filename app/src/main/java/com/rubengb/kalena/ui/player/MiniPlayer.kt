@@ -99,6 +99,8 @@ fun MiniPlayer(
     val state = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
     val position by container.player.position.collectAsStateWithLifecycle()
     val song = state.current ?: return
+    // Galaxy (Jorge's note of 22-oct, G8): see-through play, «previous» too, and texts that move.
+    val galaxy = Sonora.visual.galaxy
     val colors = rememberArtworkColors(song.artwork)
     var showActions by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf(Offset.Zero) }
@@ -203,8 +205,13 @@ fun MiniPlayer(
                     contentKey = { it.id },
                 ) { s ->
                     Column {
-                        Text(s.title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (galaxy && !ghost) {
+                            com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
+                            com.rubengb.kalena.ui.components.MarqueeText(s.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+                        } else {
+                            Text(s.title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -214,6 +221,28 @@ fun MiniPlayer(
             val nextSource = remember { MutableInteractionSource() }
             var nextTaps by remember { mutableIntStateOf(0) }
             val playFolded by remember(compact) { androidx.compose.runtime.derivedStateOf { compact() >= 1f } }
+            val prevSource = remember { MutableInteractionSource() }
+            var prevTaps by remember { mutableIntStateOf(0) }
+            if (galaxy && !playFolded) IconButton(
+                onClick = { prevTaps++; container.player.previous() },
+                interactionSource = prevSource,
+                modifier = Modifier
+                    .clipToBounds()
+                    .layout { measurable, constraints ->
+                        val p = measurable.measure(constraints)
+                        val w = (p.width * (1f - compact().coerceIn(0f, 1f))).toInt()
+                        layout(w, p.height) { p.place(0, 0) }
+                    }
+                    .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
+                    .pressScale(prevSource),
+            ) {
+                SkipIcon(
+                    next = false,
+                    trigger = prevTaps,
+                    tint = Sonora.colors.textPrimary,
+                    modifier = Modifier.size(28.dp).semantics { contentDescription = "Anterior" },
+                )
+            }
             if (!playFolded) Spacer(Modifier.width(4.dp))
             if (!playFolded) Box(
                 Modifier
@@ -227,7 +256,7 @@ fun MiniPlayer(
                     .size(42.dp)
                     .pressScale(playSource, pressedScale = 0.9f)
                     .clip(CircleShape)
-                    .background(Sonora.colors.textPrimary)
+                    .background(if (galaxy) Sonora.colors.textPrimary.copy(alpha = GALAXY_PLAY_CIRCLE) else Sonora.colors.textPrimary)
                     .clickable(
                         interactionSource = playSource,
                         indication = null,
@@ -239,7 +268,7 @@ fun MiniPlayer(
             ) {
                 PlayPauseIcon(
                     isPlaying = state.isPlaying,
-                    tint = Sonora.colors.background,
+                    tint = if (galaxy) Sonora.colors.textPrimary else Sonora.colors.background,
                     modifier = Modifier
                         .size(26.dp)
                         .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
@@ -286,6 +315,9 @@ fun MiniPlayer(
         }
     }
 }
+
+/** Galaxy: the see-through circle of the play buttons (as the player's arrows; 22-oct, G8). */
+internal const val GALAXY_PLAY_CIRCLE = 0.14f
 
 /** Height of the floating mini-player (the scaffold reserves this space). */
 val MINI_PLAYER_HEIGHT = 64.dp

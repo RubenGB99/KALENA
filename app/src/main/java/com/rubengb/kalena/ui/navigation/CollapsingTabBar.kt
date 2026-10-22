@@ -250,12 +250,15 @@ private fun PlayPausePill(reveal: () -> Float, collapsed: Boolean) {
     val state = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
     val enabled = state.current != null
     val colors = Sonora.colors
+    // Galaxy (Jorge's note of 22-oct, G8): no white circle; glass as the section's button, icon white.
+    val galaxy = Sonora.visual.galaxy
     Box(
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = (reveal() / 0.35f).coerceIn(0f, 1f) }
+            .then(if (galaxy) Modifier.liquidGlass(CircleShape, elevation = 18.dp) else Modifier)
             .clip(CircleShape)
-            .background(if (enabled) colors.textPrimary else colors.textSecondary.copy(alpha = 0.35f))
+            .then(if (galaxy) Modifier else Modifier.background(if (enabled) colors.textPrimary else colors.textSecondary.copy(alpha = 0.35f)))
             .then(
                 if (collapsed) {
                     Modifier.clickable(
@@ -270,7 +273,7 @@ private fun PlayPausePill(reveal: () -> Float, collapsed: Boolean) {
     ) {
         com.rubengb.kalena.ui.components.PlayPauseIcon(
             isPlaying = state.isPlaying,
-            tint = colors.background.copy(alpha = if (enabled) 1f else 0.6f),
+            tint = if (galaxy) colors.textPrimary.copy(alpha = if (enabled) 1f else 0.4f) else colors.background.copy(alpha = if (enabled) 1f else 0.6f),
             modifier = Modifier.size(30.dp).semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
         )
     }

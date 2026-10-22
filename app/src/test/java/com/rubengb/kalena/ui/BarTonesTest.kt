@@ -48,4 +48,13 @@ class BarTonesTest {
     fun crestsStayLow() {
         assertTrue(CREST_OF_BAR in 2f..3f)
     }
+
+    @Test
+    fun theBarTakesTheMostVividAndDominantColourNotAndroidsVibrant() {
+        // 22-oct, G7: a magenta cover with a little blue violet, Android's «vibrant» being the violet.
+        val magenta = 0xFFD0209A.toInt()
+        val violet = 0xFF5A3AD0.toInt()
+        val tones = barTones(listOf(magenta to 600, violet to 120, grey to 300), violet)
+        assertTrue(hsvOf(tones[0])[0] in 300f..340f)
+    }
 }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,8 +58,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -90,6 +98,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import androidx.wear.compose.material.curvedText
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.Text
 import com.rubengb.kalena.wearlink.WearAction
@@ -289,22 +298,26 @@ private fun GalaxyCover(ui: WatchUi, state: WearState, c: Float, u: Dp, onTap: (
                     scaleX = s
                     scaleY = s
                     transformOrigin = TransformOrigin(0.5f, 0f)
+                    // On the controls it gives way to the time curved along the edge (G4, 22-oct).
+                    alpha = (1f - c * 2f).coerceIn(0f, 1f)
                 },
             size = 22.sp,
         )
+        if (c > 0.5f) CurvedClock(Modifier.fillMaxSize().alpha((c * 2f - 1f).coerceIn(0f, 1f)))
         Column(
             Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                .padding(top = u * lerp(152f, 30f, c), start = u * lerp(28f, 44f, c), end = u * lerp(28f, 44f, c))
+                .padding(top = u * lerp(152f, 27f, c), start = u * lerp(28f, 40f, c), end = u * lerp(28f, 40f, c))
                 .graphicsLayer {
-                    val s = lerp(1f, 16f / 18f, c)
+                    // On the controls about 12 % bigger than before (G4, 22-oct): no longer shrunk.
+                    val s = lerp(1f, 17.5f / 18f, c)
                     scaleX = s
                     scaleY = s
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            MovingText(state.title.orEmpty(), kalenaStyle(18.sp), Color.White)
-            MovingText(state.artist.orEmpty(), kalenaStyle(13.sp), ArtistGrey)
+            GalaxyMovingText(state.title.orEmpty(), kalenaStyle(18.sp), Color.White)
+            GalaxyMovingText(state.artist.orEmpty(), kalenaStyle(13.sp), ArtistGrey)
         }
         Box(
             Modifier.align(Alignment.BottomCenter).padding(bottom = u * 12f).alpha(1f - c)
@@ -402,97 +415,102 @@ private fun GalaxyControls(
             last = now
         }
     }
+    // Jorge's note of 22-oct, G4: everything 10-15 % bigger and in proportion to the watch (40 and
+    // 44 mm), placed on the round face: previous and next against its edge, the bottom row
+    // following its curve (the side buttons a little higher). G9: the ring is the play button's
+    // own outline, no dark gap. G1: «where it plays» in place of the heart, no pill under it.
+    // Sizes in dp of a 200 dp watch (the canvas is 240 units), then 12 % bigger.
+    val k = u * (240f / 200f) * G4_SCALE
+    val skipSize = k * 46f
+    val playSize = k * 68f
+    val ringStroke = k * 4f
+    val ringSize = playSize + ringStroke * 2
+    val rowSize = k * 42f
     Box(
         Modifier.fillMaxSize().graphicsLayer {
             alpha = c
             translationY = (1f - c) * 24.dp.toPx()
         },
     ) {
-        Row(
-            Modifier.align(Alignment.TopCenter).padding(top = u * 120f - GALAXY_TOUCH / 2),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        GalaxyButton(
+            label = "Anterior", size = skipSize, background = Color.White.copy(alpha = 0.14f), enabled = on && !resume, press = prevPress,
+            content = { m -> SkipIcon(next = false, trigger = prevTaps, tint = Color.White, still = still, modifier = m) },
+            onHold = { hold(-1, it) },
+            modifier = Modifier.align(Alignment.TopStart).padding(start = u * EDGE_GAP, top = u * CONTROLS_Y - skipSize / 2),
+        ) { onControl(WearAction.PREVIOUS) }
+        // The ring is no longer dragged in Galaxy (G2): previous and next are held instead.
+        SeekRing(
+            state = state,
+            stateAt = ui.stateAt,
+            canSeek = false,
+            onSeek = onSeek,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = u * CONTROLS_Y - ringSize / 2).size(ringSize),
+            ring = ringSize,
+            touch = ringSize,
+            tone = tone,
+            shownMs = scrub,
+            stroke = ringStroke,
         ) {
-            GalaxyButton(
-                label = "Anterior", size = 46.dp, background = Color.White.copy(alpha = 0.14f), enabled = on && !resume, press = prevPress,
-                content = { m -> SkipIcon(next = false, trigger = prevTaps, tint = Color.White, still = still, modifier = m) },
-                onHold = { hold(-1, it) },
-            ) { onControl(WearAction.PREVIOUS) }
-            // The ring is no longer dragged in Galaxy (G2): previous and next are held instead.
-            SeekRing(
-                state = state,
-                stateAt = ui.stateAt,
-                canSeek = false,
-                onSeek = onSeek,
-                modifier = Modifier.size(GALAXY_TOUCH),
-                ring = 76.dp,
-                touch = GALAXY_TOUCH,
-                tone = tone,
-                shownMs = scrub,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    GalaxyButton(
-                        label = if (playing) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
-                        size = 60.dp, background = Color.White.copy(alpha = 0.16f), enabled = on, press = playPress,
-                        content = { m ->
-                            // The time being chosen, big, with the length small under it; play / pause fades back after.
-                            androidx.compose.animation.Crossfade(
-                                targetState = showTime,
-                                animationSpec = tween(if (still) 0 else SCRUB_FADE_MS),
-                                label = "scrubTime",
-                            ) { time ->
-                                if (time) {
-                                    Column(Modifier.size(60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                        Text(clock(scrub ?: 0L), color = Color.White, fontSize = 19.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(clock(state.durationMs), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, lineHeight = 11.sp)
-                                    }
-                                } else {
-                                    Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) {
-                                        PlayPauseIcon(isPlaying = playing, tint = Color.White, still = still, modifier = m)
-                                    }
+            Box(contentAlignment = Alignment.Center) {
+                GalaxyButton(
+                    label = if (playing) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
+                    size = playSize, background = Color.White.copy(alpha = 0.16f), enabled = on, press = playPress,
+                    content = { m ->
+                        // The time being chosen, big, with the length small under it; play / pause fades back after.
+                        androidx.compose.animation.Crossfade(
+                            targetState = showTime,
+                            animationSpec = tween(if (still) 0 else SCRUB_FADE_MS),
+                            label = "scrubTime",
+                        ) { time ->
+                            if (time) {
+                                Column(Modifier.size(playSize), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Text(clock(scrub ?: 0L), color = Color.White, fontSize = 21.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(clock(state.durationMs), color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, lineHeight = 12.sp)
+                                }
+                            } else {
+                                Box(Modifier.size(playSize), contentAlignment = Alignment.Center) {
+                                    PlayPauseIcon(isPlaying = playing, tint = Color.White, still = still, modifier = m)
                                 }
                             }
-                        },
-                    ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
-                }
+                        }
+                    },
+                    // Pressed, it shrinks inside the ring and its light stays inside it (G9).
+                ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
             }
-            GalaxyButton(
-                label = "Siguiente", size = 46.dp, background = Color.White.copy(alpha = 0.14f), enabled = on && !resume, press = nextPress,
-                content = { m -> SkipIcon(next = true, trigger = nextTaps, tint = Color.White, still = still, modifier = m) },
-                onHold = { hold(1, it) },
-            ) { onControl(WearAction.NEXT) }
         }
-        Row(
-            Modifier.align(Alignment.TopCenter).padding(top = u * 170f),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GalaxyButton(volumeIcon(ui.state), "Volumen", 40.dp, Color.Transparent, enabled = on) { onVolume() }
-            GalaxyButton(Icons.AutoMirrored.Rounded.QueueMusic, "Cola y opciones", 40.dp, Color.Transparent, enabled = on && !resume) { onQueue() }
-            GalaxyButton(
-                painter = if (state.favorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
-                label = if (state.favorite) "Quitar de favoritos" else "Añadir a favoritos",
-                size = 40.dp,
-                background = Color.Transparent,
-                tint = if (state.favorite) tone.lighten() else Color.White,
-                enabled = on && !resume,
-            ) { onControl(WearAction.FAVORITE) }
-        }
-        // «Reproducir en…» (Jorge's note of 21-oct, 2B): where it plays, and a touch to choose.
-        Row(
-            Modifier.align(Alignment.TopCenter).padding(top = u * 214f)
-                .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f))
-                .clickable(enabled = on, role = Role.Button, onClickLabel = "Reproducir en…") { onOutput() }
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-                .semantics { contentDescription = "Suena en ${outputName(state)}" },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(outputIcon(outputOf(state)), contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(5.dp))
-            Text(outputName(state), fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 90.dp))
-        }
+        GalaxyButton(
+            label = "Siguiente", size = skipSize, background = Color.White.copy(alpha = 0.14f), enabled = on && !resume, press = nextPress,
+            content = { m -> SkipIcon(next = true, trigger = nextTaps, tint = Color.White, still = still, modifier = m) },
+            onHold = { hold(1, it) },
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = u * EDGE_GAP, top = u * CONTROLS_Y - skipSize / 2),
+        ) { onControl(WearAction.NEXT) }
+        // The bottom row on the curve: volume and «where it plays» a little higher than the queue.
+        val rowSideX = u * 62f
+        GalaxyButton(
+            volumeIcon(ui.state), "Volumen", rowSize, Color.Transparent, enabled = on,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_SIDE_Y - rowSize / 2).offset(x = -rowSideX),
+        ) { onVolume() }
+        GalaxyButton(
+            Icons.AutoMirrored.Rounded.QueueMusic, "Cola y opciones", rowSize, Color.Transparent, enabled = on && !resume,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_MIDDLE_Y - rowSize / 2),
+        ) { onQueue() }
+        // G1: the device it plays on (phone, watch, speaker, TV…), and a touch to choose another.
+        GalaxyButton(
+            outputIcon(outputOf(state)), "Suena en ${outputName(state)}. Conectar un dispositivo", rowSize, Color.Transparent, enabled = on,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_SIDE_Y - rowSize / 2).offset(x = rowSideX),
+        ) { onOutput() }
     }
 }
+
+/** G4 (22-oct): the controls this much bigger than on the 240-unit canvas they were drawn for. */
+private const val G4_SCALE = 1.12f
+/** Previous and next: this far from the round edge (canvas units). */
+private const val EDGE_GAP = 6f
+/** The bottom row's centres: the side buttons higher, on the curve. */
+private const val ROW_SIDE_Y = 180f
+private const val ROW_MIDDLE_Y = 194f
+/** Centre of previous, play and next (a little under the middle, for the bigger title above). */
+private const val CONTROLS_Y = 124f
 
 /** A touch on previous or next this long becomes going back or forward (G2). */
 private const val HOLD_MS = 400L
@@ -503,9 +521,6 @@ private const val SCRUB_FASTER_AFTER_MS = 3_000L
 /** After letting go, the time stays this long and then fades into play / pause. */
 private const val SCRUB_LINGER_MS = 1_000L
 private const val SCRUB_FADE_MS = 300
-
-/** The space that catches a drag on the Galaxy ring. */
-private val GALAXY_TOUCH = 90.dp
 
 /** A colour light enough to read on the darkened cover. */
 private fun Color.lighten(): Color = androidx.compose.ui.graphics.lerp(this, Color.White, 0.35f)
@@ -532,6 +547,7 @@ private fun GalaxyButton(
      * shorter touch is a click. Null: a plain button.
      */
     onHold: ((Boolean) -> Unit)? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -549,7 +565,7 @@ private fun GalaxyButton(
         }
     }
     Box(
-        Modifier.size(size)
+        modifier.size(size)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -622,20 +638,20 @@ private fun GalaxyMenu(
         }
         item(key = "search") {
             Row(
-                Modifier.padding(bottom = 8.dp).heightIn(min = 34.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFF1E1F23))
-                    .clickable(role = Role.Button, onClick = onSearch).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.edgeShrink().padding(bottom = 8.dp).heightIn(min = 38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0xFF1E1F23))
+                    .clickable(role = Role.Button, onClick = onSearch).padding(horizontal = 18.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Search, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Buscar", fontSize = 14.sp, color = Color.White)
+                Icon(Icons.Rounded.Search, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("Buscar", fontSize = 16.sp, color = Color.White)
             }
         }
         // What is kept on the watch (1.8.0): first; without the phone, all there is.
         if (kept.isNotEmpty()) {
             item(key = "dlt") { Text("Descargas", fontSize = 13.sp, color = WatchColors.TextSecondary, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) }
             items(kept, key = { "dl:${it.kind}:${it.id}" }) { item ->
-                Box(Modifier.padding(horizontal = 22.dp)) { GalaxyRow(item, false) { onOpen(item) } }
+                Box(Modifier.edgeShrink().padding(horizontal = 22.dp)) { GalaxyRow(item, false) { onOpen(item) } }
             }
         }
         when {
@@ -646,35 +662,142 @@ private fun GalaxyMenu(
             else -> items(ui.playlists, key = { "p:${it.id}" }) { p ->
                 val here = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
                 val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
-                Box(Modifier.padding(horizontal = 22.dp)) { GalaxyRow(item, here) { onOpen(item) } }
+                Box(Modifier.edgeShrink().padding(horizontal = 22.dp)) { GalaxyRow(item, here) { onOpen(item) } }
             }
         }
         item(key = "settings") { SettingsShortcut(onSettings) }
     }
 }
 
-/** A playlist in the Galaxy list: a 44 dp cover, the name and how many songs. */
+/** A playlist in the Galaxy list: a 50 dp cover, the name and how many songs (12 % bigger, G4). */
 @Composable
 private fun GalaxyRow(item: WearItem, playing: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().fitRound().heightIn(min = 52.dp)
+        Modifier.fillMaxWidth().fitRound().heightIn(min = 58.dp)
             .clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp)
             .semantics { if (playing) contentDescription = "${item.title}, sonando" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ItemTile(item.kind, item.id, size = 44.dp)
+        ItemTile(item.kind, item.id, size = 50.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            FitText(item.title, style = kalenaStyle(15.sp), color = if (playing) WatchColors.Accent else Color.White, minSize = 13.sp)
+            FitText(item.title, style = kalenaStyle(17.sp), color = if (playing) WatchColors.Accent else Color.White, minSize = 14.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (playing) {
-                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(13.dp))
+                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                 }
-                item.subtitle?.let { Text(it, fontSize = 12.sp, color = WatchColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                item.subtitle?.let { Text(it, fontSize = 13.5.sp, color = WatchColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
 }
+
+/**
+ * Galaxy's title and artist (Jorge's note of 22-oct, G2): if they fit, still and centred; if not,
+ * after a pause they move slowly to the left, a gap, and round again, never cut short. Moved by
+ * its own clock (the system's marquee stood still on some watches, leaving «Flower In A Hurric»);
+ * with «Reducir movimiento», still with «…».
+ */
+@Composable
+internal fun GalaxyMovingText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val still = remember { reduceMotion(context) }
+    val shown = remember(text) { forKalenaFont(text) }
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val width = remember(shown, style) { measurer.measure(shown, style, maxLines = 1, softWrap = false).size.width.toFloat() }
+        val room = constraints.maxWidth.toFloat()
+        if (width <= room || still) {
+            Text(shown, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            return@BoxWithConstraints
+        }
+        val gap = room / 3f
+        val lap = width + gap
+        val pxPerMs = with(LocalDensity.current) { MOVING_SPEED_DP_S.dp.toPx() } / 1000f
+        var offset by remember(shown, room) { mutableFloatStateOf(0f) }
+        LaunchedEffect(shown, room) {
+            while (true) {
+                offset = 0f
+                kotlinx.coroutines.delay(MOVING_PAUSE_MS)
+                val from = withFrameMillis { it }
+                while (true) {
+                    val moved = (withFrameMillis { it } - from) * pxPerMs
+                    if (moved >= lap) break
+                    offset = moved
+                }
+            }
+        }
+        val fade = with(LocalDensity.current) { 10.dp.toPx() }
+        Box(
+            Modifier.fillMaxWidth()
+                .clipToBounds()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val f = (fade / size.width).coerceAtMost(0.3f)
+                    drawRect(
+                        Brush.horizontalGradient(0f to Color.Transparent, f to Color.Black, 1f - f to Color.Black, 1f to Color.Transparent),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+        ) {
+            Row(
+                Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { translationX = -offset },
+            ) {
+                Text(shown, style = style, color = color, maxLines = 1, softWrap = false)
+                Spacer(Modifier.width(with(LocalDensity.current) { gap.toDp() }))
+                Text(shown, style = style, color = color, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
+
+private const val MOVING_SPEED_DP_S = 28f
+private const val MOVING_PAUSE_MS = 1_800L
+
+/**
+ * The time on the controls, curved along the top of the round edge (Jorge's note of 22-oct, G4),
+ * white, in Kalena's font.
+ */
+@Composable
+private fun CurvedClock(modifier: Modifier) {
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            kotlinx.coroutines.delay(60_000 - value % 60_000)
+        }
+    }
+    val time = remember(now) { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(now)) }
+    androidx.wear.compose.foundation.CurvedLayout(modifier, anchor = 270f) {
+        curvedText(time, style = androidx.wear.compose.foundation.CurvedTextStyle(kalenaStyle(15.sp).copy(color = Color.White)))
+    }
+}
+
+/**
+ * In Galaxy's list, what comes near the top or the bottom of the round screen gets a little smaller
+ * and fainter, as in the watch's own lists (Jorge's note of 22-oct, G4). Only drawing changes.
+ */
+private fun Modifier.edgeShrink(): Modifier = composed {
+    var centre by remember { mutableFloatStateOf(Float.NaN) }
+    var screen by remember { mutableFloatStateOf(0f) }
+    this
+        .onGloballyPositioned {
+            val root = it.findRootCoordinates()
+            screen = root.size.height.toFloat()
+            centre = it.positionInRoot().y + it.size.height / 2f
+        }
+        .graphicsLayer {
+            if (centre.isNaN() || screen <= 0f) return@graphicsLayer
+            // 0 in the middle half of the screen, 1 at its top or bottom edge.
+            val edge = ((kotlin.math.abs(centre / screen - 0.5f) - 0.25f) / 0.25f).coerceIn(0f, 1f)
+            val s = 1f - EDGE_SHRINK * edge
+            scaleX = s
+            scaleY = s
+            alpha = 1f - 0.4f * edge
+        }
+}
+
+private const val EDGE_SHRINK = 0.18f

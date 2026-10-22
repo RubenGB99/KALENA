@@ -1,6 +1,44 @@
 {
   "versions": [
     {
+      "version": "2.37.0",
+      "date": "2026-10-22",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Entrada: la K sale al mismo tamaño y en el mismo sitio que la de Android, sin agrandarse ni saltar; si Kalena tarda en abrir, las ondas siguen saliendo de la K suaves, como un latido, en vez de quedarse quieta"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: play y pausa sin círculo blanco (un círculo translúcido como el de anterior y siguiente) en el reproductor, el minirreproductor y la barra compacta; el minirreproductor desplegado lleva también el botón anterior"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: la calidad del audio pasa de debajo de la barra a la cabecera del menú «⋯» del reproductor (por ejemplo «FLAC · 16 Bit / 44.1 kHz»)"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: los títulos y artistas largos del minirreproductor, la barra compacta y el panel de la tablet se desplazan solos hacia la izquierda, con los bordes difuminados; si caben, quietos"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: barra de progreso con el color más vivo y dominante de la carátula, ondas en tonos claros pero con color, una o dos crestas anchas que avanzan despacio, sin picos al empezar la canción, sin bordes, y algo más gruesa con un aro blanco más marcado"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy (móvil): con la letra abierta los controles no se ocultan nunca; la letra ocupa el hueco hasta ellos y se difumina al llegar"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy (tablet): la letra ya no está en el panel lateral, solo en el reproductor a pantalla completa"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj Galaxy: botón de dispositivos (con el icono de dónde suena) en lugar del corazón y sin la pastilla «Este móvil»; anillo de progreso pegado al botón de play y con un solo inicio; títulos largos que se desplazan; todo un poco más grande y adaptado al círculo (hora curvada en el borde, fila de abajo siguiendo la curva y la lista de playlists que se encoge arriba y abajo)"
+        }
+      ]
+    },
+    {
       "version": "2.36.4",
       "date": "2026-10-22",
       "changes": [

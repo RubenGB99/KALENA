@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.data.settings.ProgressStyle
@@ -55,7 +56,7 @@ fun ProgressTrack(
         var last = 0L
         while (true) {
             withFrameNanos { now ->
-                if (last != 0L) phase.floatValue = (phase.floatValue + (now - last) / 1e9f * WAVE_SPEED) % 1f
+                if (last != 0L) phase.floatValue = (phase.floatValue + (now - last) / 1e9f * (if (galaxy != null) GALAXY_WAVE_SPEED else WAVE_SPEED)) % 1f
                 last = now
             }
         }
@@ -77,6 +78,8 @@ fun ProgressTrack(
 
 /** Waves per second travelling along the played part. */
 private const val WAVE_SPEED = 0.6f
+/** Galaxy's: slow, its crests are as wide as half the bar (22-oct, G7). */
+private const val GALAXY_WAVE_SPEED = 0.18f
 
 /**
  * Thin track that thickens while dragging (Rubén's video of 15-oct): no dot, the played part white
@@ -175,18 +178,19 @@ private fun DrawScope.drawWave(f: Float, color: Color, grow: Float, amp: Float, 
 }
 
 /**
- * Galaxy's bar, as One UI's lock screen (Jorge's notes of 16-oct, G3, 19-oct, G1, 20-oct, G2, and
- * 21-oct, G1): the played part a line of the cover's vivid colour ([colors] first) with four
- * see-through waves in lighter tones of that same colour on top, low (at most about
- * [CREST_OF_BAR] times the bar's thickness) and smooth, born at the start and always travelling
- * forward into the dot, mixing where they cross ([amp] 0 = flat, [phase] 0..1); a solid dot of the bar's colour with a thin white ring and a glow of its colour;
- * and the rest a see-through grey line as thick as the played one. Not the music's real rhythm:
- * an animation that looks like it.
+ * Galaxy's bar, as One UI's lock screen (Jorge's notes of 16-oct, G3, 19-oct, G1, 20-oct, G2,
+ * 21-oct, G1, and 22-oct, G7): the played part a line of the cover's most vivid colour ([colors]
+ * first) with see-through waves on top in light but saturated tones of it (pinks over magenta),
+ * one or two wide crests across the whole bar travelling slowly forward into the dot; their width
+ * is the bar's, not the played part's, so when little has played only a soft hump shows. Each
+ * layer is a soft fill, no edge line. A solid dot of the bar's colour with a marked white ring and
+ * a glow of its colour; the rest a see-through grey line as thick as the played one. Not the
+ * music's real rhythm: an animation that looks like it ([amp] 0 = flat, [phase] 0..1).
  */
 private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float, amp: Float, phase: Float) {
     val color = colors.first()
-    val bar = (4f + grow).dp.toPx()
-    val dot = (7f + 2f * grow).dp.toPx()
+    val bar = (5f + grow).dp.toPx()
+    val dot = (8.5f + 2f * grow).dp.toPx()
     val inset = dot
     val w = size.width - inset * 2
     val x = inset + w * f
@@ -198,30 +202,42 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
     val top = mid - bar / 2
     val height = bar * CREST_OF_BAR * amp
     val span = x - inset
-    if (height > 0.5f && span > dot) {
+    if (height > 0.5f && span > dot && w > 0f) {
         val step = 1.5f.dp.toPx()
+        val rise = WAVE_RISE.dp.toPx()
+        val into = WAVE_INTO_DOT.dp.toPx()
+        val hsv = com.rubengb.kalena.ui.theme.hsvOf(color.toArgb())
         GALAXY_LAYERS.forEach { layer ->
             val path = Path()
             path.moveTo(inset, mid)
             var px = inset
             while (px < x) {
                 px = (px + step).coerceAtMost(x)
-                val t = (px - inset) / span
-                // Soft at both ends: from the start, and into the dot.
-                val envelope = smooth((t / 0.08f).coerceAtMost(1f)) * smooth(((1f - t) / 0.12f).coerceIn(0f, 1f))
-                val wave = sin(2 * PI * (t * layer.crests - phase * layer.speed + layer.shift)).toFloat()
+                val d = px - inset
+                // Soft at both ends, over fixed lengths: from the start, and into the dot.
+                val envelope = smooth((d / rise).coerceAtMost(1f)) * smooth(((x - px) / into).coerceIn(0f, 1f))
+                val wave = sin(2 * PI * (d / w * layer.crests - phase * layer.speed + layer.shift)).toFloat()
                 // Rounded swells that flow into each other: no corner between two crests.
                 val swell = (1f + wave) / 2f
                 path.lineTo(px, top - height * layer.height * envelope * swell * swell)
             }
             path.lineTo(x, mid)
             path.close()
-            // Tones of the bar's own colour, each a little lighter, up to almost white (21-oct, G1).
-            drawPath(path, androidx.compose.ui.graphics.lerp(color, Color.White, layer.light).copy(alpha = layer.alpha))
+            // A lighter tone of the bar's own colour that keeps its colour (never near white).
+            val tone = Color(com.rubengb.kalena.ui.theme.rgbOf(hsv[0], (hsv[1] * layer.saturation).coerceIn(0f, 1f), 1f))
+            drawPath(
+                path,
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to tone.copy(alpha = layer.alpha * 0.55f),
+                    1f to tone.copy(alpha = layer.alpha),
+                    startY = top - height * layer.height,
+                    endY = mid,
+                ),
+            )
         }
     }
     drawLine(color, Offset(inset, mid), Offset(x, mid), bar, StrokeCap.Round)
-    // The dot: a glow of its colour, then the colour, solid, with a thin white ring.
+    // The dot: a glow of its colour, then the colour, solid, with a marked white ring.
     drawCircle(
         androidx.compose.ui.graphics.Brush.radialGradient(
             0f to color.copy(alpha = 0.55f),
@@ -233,8 +249,13 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
         center = Offset(x, mid),
     )
     drawCircle(color, radius = dot, center = Offset(x, mid))
-    drawCircle(Color.White, radius = dot - 0.75.dp.toPx(), center = Offset(x, mid), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+    val ring = 2.5.dp.toPx()
+    drawCircle(Color.White, radius = dot - ring / 2, center = Offset(x, mid), style = androidx.compose.ui.graphics.drawscope.Stroke(ring))
 }
+
+/** Galaxy's waves rise from the bar's start over this length and sink into the dot over this one (dp). */
+private const val WAVE_RISE = 28f
+private const val WAVE_INTO_DOT = 36f
 
 /** Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»). */
 internal const val CREST_OF_BAR = 2.5f
@@ -243,18 +264,16 @@ internal const val CREST_OF_BAR = 2.5f
 private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
 
 /**
- * One layer of Galaxy's waves (Jorge's note of 21-oct, G1, as One UI's lock screen): how many
- * crests across the played part and how fast they travel, always forward, towards the dot (whole
- * turns per [phase] round, so the loop never jumps; layers at slightly different speeds cross),
- * how high, how much lighter than the bar ([light], towards white) and how see-through. They are
- * born at the start of the bar and fade into the dot; none goes back or bobs in place.
+ * One layer of Galaxy's waves (Jorge's notes of 21-oct, G1, and 22-oct, G7): how many crests across
+ * the whole bar (one or two, wide) and how fast they travel, always forward, towards the dot
+ * (whole turns per [phase] round, so the loop never jumps; layers at different speeds cross), how
+ * high, how much of the bar's saturation it keeps ([saturation]: light but still coloured) and how
+ * see-through. They are born at the start of the bar and fade into the dot.
  */
-private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val height: Float, val light: Float, val alpha: Float)
+private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val height: Float, val saturation: Float, val alpha: Float)
 
 private val GALAXY_LAYERS = listOf(
-    WaveLayer(crests = 1.3f, speed = 1, shift = 0f, height = 1f, light = 0.25f, alpha = 0.55f),
-    WaveLayer(crests = 1.8f, speed = 2, shift = 0.37f, height = 0.85f, light = 0.45f, alpha = 0.5f),
-    WaveLayer(crests = 1.5f, speed = 1, shift = 0.71f, height = 0.7f, light = 0.65f, alpha = 0.5f),
-    WaveLayer(crests = 2.3f, speed = 2, shift = 0.18f, height = 0.55f, light = 0.85f, alpha = 0.55f),
+    WaveLayer(crests = 1.2f, speed = 1, shift = 0f, height = 1f, saturation = 0.8f, alpha = 0.5f),
+    WaveLayer(crests = 1.6f, speed = 1, shift = 0.45f, height = 0.8f, saturation = 0.62f, alpha = 0.45f),
+    WaveLayer(crests = 0.9f, speed = 1, shift = 0.75f, height = 0.65f, saturation = 0.5f, alpha = 0.45f),
 )
-

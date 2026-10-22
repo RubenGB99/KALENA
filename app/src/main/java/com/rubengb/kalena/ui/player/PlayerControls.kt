@@ -258,33 +258,23 @@ fun TransportControls(
             Modifier
                 .size(main)
                 .pressScale(playSource, pressedScale = 0.92f)
-                // Galaxy: the white circle lights up with a soft halo instead of turning grey.
-                .then(if (galaxy) Modifier.drawBehind {
-                    val f = playFlash()
-                    if (f > 0f) drawCircle(
-                        androidx.compose.ui.graphics.Brush.radialGradient(
-                            0.6f to Color.White.copy(alpha = 0.45f * f),
-                            1f to Color.White.copy(alpha = 0f),
-                            radius = size.minDimension * 0.75f,
-                        ),
-                        radius = size.minDimension * 0.75f,
-                    )
-                } else Modifier)
+                // Galaxy (22-oct, G8): no white circle; a see-through one as the arrows', lit when pressed.
+                .then(if (galaxy) Modifier.flashCircle { 0.1f + 0.16f * playFlash() } else Modifier)
                 .clip(CircleShape)
-                .background(playColor)
+                .then(if (galaxy) Modifier else Modifier.background(playColor))
                 .clickable(interactionSource = playSource, indication = null, role = Role.Button, onClick = onPlayPause),
             contentAlignment = Alignment.Center,
         ) {
             PlayPauseIcon(
                 isPlaying = state.isPlaying,
-                tint = Color.Black,
+                tint = if (galaxy) Color.White else Color.Black,
                 modifier = Modifier
                     .size((if (large) 42.dp else 34.dp) * scale)
                     .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
                 durationMs = if (galaxy) 250 else 360,
             )
             if (state.isBuffering && state.playWhenReady) {
-                CircularProgressIndicator(color = Color.Black.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
+                CircularProgressIndicator(color = (if (galaxy) Color.White else Color.Black).copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
             }
         }
         androidx.compose.material3.IconButton(

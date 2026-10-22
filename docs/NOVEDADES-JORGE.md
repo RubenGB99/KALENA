@@ -6,6 +6,23 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.37.0 / reloj 1.9.0 — Lista del 22 de octubre
+- **Entrada:** la K sale al mismo tamaño y en el mismo sitio que la de Android, sin salto. Si
+  tarda, las ondas siguen saliendo de la K como un latido. El final no cambia.
+- **G8:** en Galaxy ningún play lleva círculo blanco (reproductor, minirreproductor y barra
+  compacta). La calidad del audio está en la cabecera del menú «⋯». El minirreproductor
+  desplegado tiene anterior, play/pausa y siguiente. Los textos largos se desplazan con los
+  bordes difuminados.
+- **G7:** barra de progreso con el color más vivo y dominante, ondas rosadas sobre magenta (no
+  blancas), una o dos crestas anchas y lentas, sin picos al empezar y sin bordes; barra y botón
+  algo más gruesos con el aro blanco más marcado.
+- **G5 / G6:** con la letra abierta en el móvil, los controles se quedan siempre; en la tablet la
+  letra solo está en el reproductor a pantalla completa.
+- **Reloj (G1, G2, G3, G4, G9):** botón de dispositivos en lugar del corazón, títulos que se
+  desplazan, un solo inicio del anillo, el anillo pegado al play, y todo algo más grande y
+  adaptado al círculo (hora curvada, fila de abajo siguiendo la curva, lista que se encoge en los
+  bordes).
+
 ### 2.36.4 — Reproductor como tarjeta (Inmersivo)
 - Como en BitChord: el reproductor sube desde el mini-reproductor como una tarjeta, con la
   portada viajando y lo de detrás oscureciéndose. Al deslizar hacia abajo la tarjeta sigue al
