@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.36.3 — Entrar y volver en álbum, artista y playlist
+- Como en Apple Music: la página entra sobre la otra, que se desplaza un poco a la izquierda y se
+  oscurece. Al volver con el gesto, la página sigue al dedo (antes daba un salto al empezar) y
+  termina suave.
+
 ### 2.36.2 — Animación de entrada y cola
 - **Animación de entrada:** el parón a mitad del zoom era la tarjeta gráfica preparando de golpe
   cómo dibujar Inicio justo cuando aparecía (y volvía tras cada actualización). Ahora lo prepara

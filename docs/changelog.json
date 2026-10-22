@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.36.3",
+      "date": "2026-10-22",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Álbum, artista y playlist: al entrar y al volver atrás, como en Apple Music. La página entra sobre la otra, que se desplaza un poco a la izquierda y se oscurece; al volver con el gesto, la página sigue al dedo (antes daba un salto al empezar) y termina suave"
+        }
+      ]
+    },
+    {
       "version": "2.36.2",
       "date": "2026-10-21",
       "changes": [
