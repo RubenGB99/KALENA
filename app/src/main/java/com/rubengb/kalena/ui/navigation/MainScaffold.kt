@@ -1027,6 +1027,8 @@ private fun LibrarySection(
 /** Inmersivo's player card: corners while it is not all the way up, and the dark behind it. */
 private val SHEET_CORNER = 28.dp
 private const val SHEET_SCRIM = 0.4f
+/** Inmersivo's card: how far into the opening the cover is already square (see MorphingCover). */
+private const val SHEET_COVER_SQUARE = 0.12f
 
 /** The opening/closing full player, clipped to a panel that grows out of the mini-player (Inmersivo: a card). */
 @Composable
@@ -1075,10 +1077,10 @@ private fun PlayerOverlay(
                 .graphicsLayer {
                     val p = morph.progress.value.coerceIn(0f, 1f)
                     if (sheet) {
-                        // The card (as BitChord, Rubén 23-oct): solid from the first frame, sliding up
-                        // from the bottom edge with everything on it and following the finger down,
-                        // its top corners rounded while it is not all the way up. It used to fade in,
-                        // and the screen behind showed through it.
+                        // The card (as BitChord, Rubén 23-oct): sliding up from the bottom edge with
+                        // everything on it and following the finger down, its top corners rounded
+                        // while it is not all the way up. Its background is see-through at first
+                        // and solid at the top (FullPlayer); the cover and texts are solid throughout.
                         translationY = morph.sheetOffset(p)
                         clip = p < 1f
                         shape = RoundedCornerShape(topStart = sheetCorner * (1f - p), topEnd = sheetCorner * (1f - p))
@@ -1161,7 +1163,11 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 // Round (mini) or the panel cover's corners (Tablet) → the shape of the big cover.
                 // The box is drawn at the big cover's size and scaled, so radii are in that scale.
                 val startRadius = if (morph.fromPanel) morph.panelArtCornerPx * end.rect.width / start.width.coerceAtLeast(1f) else end.rect.width / 2f
-                shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(startRadius, end.cornerPx, p))
+                // Inmersivo's card (as BitChord, Rubén 23-oct): the cover is whole, with the big
+                // cover's corners, almost at once (while it is still small); a slow round-to-square
+                // cut half of it off while it grew.
+                val corner = if (morph.sheet) (p / SHEET_COVER_SQUARE).coerceIn(0f, 1f) else p
+                shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(startRadius, end.cornerPx, corner))
                 clip = true
                 shadowElevation = end.shadowPx * p
             },

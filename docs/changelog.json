@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.38.2",
+      "date": "2026-10-23",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Inmersivo: al abrir y cerrar el reproductor la portada va entera, cuadrada con sus esquinas, como en BitChord (antes iba de redonda a cuadrada y parecía cortada por la mitad). Y, como en BitChord, el fondo de la tarjeta deja ver la pantalla de detrás al principio y se vuelve opaco al llegar arriba; la portada, los textos y los botones van opacos todo el rato"
+        }
+      ]
+    },
+    {
       "version": "2.38.1",
       "date": "2026-10-23",
       "changes": [

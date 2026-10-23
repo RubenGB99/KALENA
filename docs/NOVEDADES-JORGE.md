@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.38.2 — Apertura de Inmersivo, como BitChord de verdad
+- La portada va entera al abrir y cerrar el reproductor (antes parecía cortada por la mitad).
+- El fondo de la tarjeta deja ver lo de detrás al principio y se vuelve opaco al llegar arriba;
+  la portada, los textos y los botones van opacos todo el rato. Galaxy no cambia.
+
 ### Kalena para Windows 1.1.0 — Se actualiza sola
 - Kalena mira sola si hay una versión nueva. Si la hay, sale arriba una barra como las de
   Windows («Actualización disponible» · Actualizar), y en Ajustes hay una página como Windows

@@ -247,11 +247,15 @@ fun FullPlayer(
     // background of slowly moving glows of its colours (Móvil and Tablet; Coche keeps its own).
     val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY &&
         look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    // Inmersivo's card (as BitChord, Rubén 23-oct): its background lets the screen behind show
+    // through at first and is solid once it is up; the cover, texts and buttons are solid throughout.
+    val backdropAlpha: () -> Float = { if (morph.sheet && docked == null) morph.progress.value.coerceIn(0f, 1f).let { it * it } else 1f }
     androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPlayer provides galaxy) {
     Box(modifier.fillMaxSize()) {
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
     val wide = docked == null && LocalLayoutClass.current == LayoutClass.EXPANDED
         // Changing the style with the player open fades from one background to the other.
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha() }) {
         androidx.compose.animation.Crossfade(galaxy, animationSpec = tween(KalenaMotion.LONG), label = "playerStyle") { isGalaxy ->
             if (isGalaxy) {
                 com.rubengb.kalena.ui.theme.GalaxyBackdrop(
@@ -266,6 +270,7 @@ fun FullPlayer(
                     PlayerBackground.SOLID -> Box(Modifier.fillMaxSize().background(colors.dark))
                 }
             }
+        }
         }
         // Móvil: a moving cover fills the whole player behind the controls (as in Apple Music,
         // Rubén's video of 12-oct); its square stays as an invisible place to tap and swipe. A
@@ -289,6 +294,7 @@ fun FullPlayer(
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "lyricsBackdrop",
+            modifier = Modifier.graphicsLayer { alpha = backdropAlpha() },
         ) {
             LyricsBackdrop(song.artwork, colors, motion = !Sonora.visual.reduceMotion, speed = if (stillCover || tabletFull) PLAYER_SPEED else 1f)
         }
