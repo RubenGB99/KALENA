@@ -1,0 +1,242 @@
+package com.rubengb.kalena.desktop.player
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import java.io.BufferedReader
+import java.io.File
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.io.OutputStream
+import java.io.RandomAccessFile
+import java.nio.channels.Channels
+import java.nio.channels.SocketChannel
+import java.net.UnixDomainSocketAddress
+import java.util.concurrent.atomic.AtomicInteger
+
+/** What plays the sound: mpv here; a fake one in the tests. */
+interface Engine {
+    /** Plays [url] now ([replace]) or puts it next in line, ready to follow without a gap. */
+    fun load(url: String, replace: Boolean)
+    fun removeFromPlaylist(index: Int)
+    fun playlistCount(): Int
+    fun setPause(paused: Boolean)
+    fun seek(seconds: Double)
+    fun setVolume(percent: Int)
+    fun setHeaders(headers: List<String>)
+    fun stop()
+    fun close()
+    /** Changes reported by the engine (time, length, pause, playlist position, idle). */
+    var listener: (Event) -> Unit
+
+    sealed interface Event {
+        data class Time(val seconds: Double) : Event
+        data class Length(val seconds: Double) : Event
+        data class Paused(val paused: Boolean) : Event
+        data class PlaylistPos(val pos: Int) : Event
+        data class Idle(val idle: Boolean) : Event
+        data class Failed(val message: String) : Event
+        /** Next or previous asked outside Kalena's window (media keys, Windows' media panel). */
+        data object Next : Event
+        data object Previous : Event
+    }
+}
+
+/**
+ * mpv, the player inside Kalena for Windows (it plays FLAC, Hi-Res, ALAC, Opus… as they are),
+ * driven through its JSON control channel: a named pipe on Windows, a local socket elsewhere. Two
+ * connections: one only for orders (its events are turned off, so each answer is read right
+ * after), one only for the changes it reports. It runs with no configuration of its own, no
+ * window and no log, so nothing (the song addresses, the session's header) is written anywhere.
+ */
+class MpvEngine(mpvPath: File, volume: Int) : Engine {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+    private val ipc = if (windows) "\\\\.\\pipe\\kalena-mpv-${ProcessHandle.current().pid()}"
+    else File(System.getProperty("java.io.tmpdir"), "kalena-mpv-${ProcessHandle.current().pid()}.sock").path
+    private var process: Process
+    private val orders: Channel
+    private val events: Channel
+    private val ids = AtomicInteger(1)
+    @Volatile override var listener: (Engine.Event) -> Unit = {}
+
+    init {
+        if (!windows) File(ipc).delete()
+        val base = listOf(
+            mpvPath.path, "--no-config", "--idle=yes", "--no-video", "--audio-display=no", "--no-terminal",
+            "--msg-level=all=no", "--input-ipc-server=$ipc", "--gapless-audio=weak", "--prefetch-playlist=yes",
+            "--cache=yes", "--demuxer-max-bytes=64MiB", "--volume=$volume", "--keep-open=no",
+            // Dolby Atmos and other multichannel songs mixed to two channels (Jorge's note: the
+            // computer's headphones and speakers are stereo).
+            "--audio-channels=stereo",
+        )
+        // Windows' media panel (the song with its cover over the volume) and the keyboard's media
+        // keys, through mpv's own support of them; an older mpv without it starts without it.
+        val media = if (windows) listOf("--media-controls=yes") else emptyList()
+        process = start(base + media)
+        val first = runCatching { connect() }
+        orders = first.getOrElse {
+            if (media.isEmpty()) throw it
+            process.destroy()
+            process = start(base)
+            connect()
+        }
+        events = connect()
+        // The orders' connection only answers; the events' one reports what is observed.
+        command("disable_event", "all")
+        // Next and previous (keys or the media panel) are Kalena's: its queue decides.
+        listOf("NEXT", "MEDIA_NEXT", "MBTN_FORWARD").forEach { runCatching { command("keybind", it, "script-message kalena-next") } }
+        listOf("PREV", "MEDIA_PREV", "MBTN_BACK").forEach { runCatching { command("keybind", it, "script-message kalena-previous") } }
+        listOf("time-pos", "duration", "pause", "playlist-pos", "idle-active").forEachIndexed { i, p ->
+            events.write(buildJsonObject {
+                put("command", JsonArray(listOf(JsonPrimitive("observe_property"), JsonPrimitive(i + 1), JsonPrimitive(p))))
+            }.toString())
+        }
+        Thread({ readEvents() }, "kalena-mpv-events").apply { isDaemon = true }.start()
+    }
+
+    private fun start(args: List<String>): Process =
+        ProcessBuilder(args).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+
+    override fun load(url: String, replace: Boolean) {
+        command("loadfile", JsonPrimitive(url), JsonPrimitive(if (replace) "replace" else "append"))
+    }
+
+    override fun removeFromPlaylist(index: Int) {
+        command("playlist-remove", JsonPrimitive(index))
+    }
+
+    override fun playlistCount(): Int =
+        (request(orders, JsonPrimitive("get_property"), JsonPrimitive("playlist-count")) as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+
+    override fun setPause(paused: Boolean) = setProperty("pause", JsonPrimitive(paused))
+    override fun seek(seconds: Double) = command("seek", JsonPrimitive(seconds), JsonPrimitive("absolute"))
+    override fun setVolume(percent: Int) = setProperty("volume", JsonPrimitive(percent.coerceIn(0, 100)))
+
+    override fun setHeaders(headers: List<String>) {
+        // One by one with «append»: a header has commas, which a whole list would split.
+        command("change-list", JsonPrimitive("http-header-fields"), JsonPrimitive("clr"), JsonPrimitive(""))
+        headers.forEach { command("change-list", JsonPrimitive("http-header-fields"), JsonPrimitive("append"), JsonPrimitive(it)) }
+    }
+
+    override fun stop() = command("stop")
+
+    override fun close() {
+        runCatching { command("quit") }
+        runCatching { orders.close(); events.close() }
+        process.destroy()
+    }
+
+    private fun setProperty(name: String, value: JsonElement) = command("set_property", JsonPrimitive(name), value)
+    private fun command(vararg args: Any) {
+        request(orders, *args.map { if (it is JsonElement) it else JsonPrimitive(it.toString()) }.toTypedArray())
+    }
+
+    /** Sends one order and reads its answer (the orders' connection carries nothing else). */
+    @Synchronized
+    private fun request(c: Channel, vararg args: JsonElement): JsonElement? {
+        val id = ids.getAndIncrement()
+        c.write(buildJsonObject {
+            put("command", JsonArray(args.toList()))
+            put("request_id", id)
+        }.toString())
+        while (true) {
+            val line = c.readLine() ?: return null
+            val o = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: continue
+            if ((o["request_id"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() != id) continue
+            return o["data"]?.takeIf { it !is JsonNull }
+        }
+    }
+
+    private fun readEvents() {
+        while (true) {
+            val line = runCatching { events.readLine() }.getOrNull() ?: break
+            val o = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: continue
+            val event = (o["event"] as? JsonPrimitive)?.contentOrNull ?: continue
+            val e: Engine.Event? = when (event) {
+                "property-change" -> {
+                    val data = o["data"] as? JsonPrimitive
+                    when ((o["name"] as? JsonPrimitive)?.contentOrNull) {
+                        "time-pos" -> data?.contentOrNull?.toDoubleOrNull()?.let { Engine.Event.Time(it) }
+                        "duration" -> data?.contentOrNull?.toDoubleOrNull()?.let { Engine.Event.Length(it) }
+                        "pause" -> data?.contentOrNull?.toBooleanStrictOrNull()?.let { Engine.Event.Paused(it) }
+                        "playlist-pos" -> data?.contentOrNull?.toIntOrNull()?.let { Engine.Event.PlaylistPos(it) }
+                        "idle-active" -> data?.contentOrNull?.toBooleanStrictOrNull()?.let { Engine.Event.Idle(it) }
+                        else -> null
+                    }
+                }
+                "client-message" -> when ((o["args"] as? JsonArray)?.firstOrNull()?.let { (it as? JsonPrimitive)?.contentOrNull }) {
+                    "kalena-next" -> Engine.Event.Next
+                    "kalena-previous" -> Engine.Event.Previous
+                    else -> null
+                }
+                "end-file" -> if ((o["reason"] as? JsonPrimitive)?.contentOrNull == "error") Engine.Event.Failed("No se ha podido reproducir la canción.") else null
+                else -> null
+            }
+            e?.let { runCatching { listener(it) } }
+        }
+    }
+
+    private fun connect(): Channel {
+        val until = System.currentTimeMillis() + 8_000
+        var last: Exception? = null
+        while (System.currentTimeMillis() < until) {
+            if (!process.isAlive) throw IllegalStateException("mpv se ha cerrado al arrancar")
+            try {
+                return if (windows) PipeChannel(RandomAccessFile(ipc, "rw")) else SocketChannelWrap(SocketChannel.open(UnixDomainSocketAddress.of(ipc)))
+            } catch (e: Exception) {
+                last = e
+                Thread.sleep(50)
+            }
+        }
+        throw IllegalStateException("No se ha podido hablar con mpv", last)
+    }
+
+    private interface Channel {
+        fun write(line: String)
+        fun readLine(): String?
+        fun close()
+    }
+
+    private class PipeChannel(private val file: RandomAccessFile) : Channel {
+        private val reader = BufferedReader(InputStreamReader(object : InputStream() {
+            override fun read(): Int = file.read()
+            override fun read(b: ByteArray, off: Int, len: Int): Int = file.read(b, off, len)
+        }, Charsets.UTF_8))
+        override fun write(line: String) = file.write((line + "\n").toByteArray(Charsets.UTF_8))
+        override fun readLine(): String? = reader.readLine()
+        override fun close() = file.close()
+    }
+
+    private class SocketChannelWrap(private val ch: SocketChannel) : Channel {
+        private val out: OutputStream = Channels.newOutputStream(ch)
+        private val reader = BufferedReader(InputStreamReader(Channels.newInputStream(ch), Charsets.UTF_8))
+        override fun write(line: String) { out.write((line + "\n").toByteArray(Charsets.UTF_8)); out.flush() }
+        override fun readLine(): String? = reader.readLine()
+        override fun close() = ch.close()
+    }
+
+    companion object {
+        /** mpv next to the app (the installer puts it there), or on the PATH while developing. */
+        fun find(): File? {
+            val resources = System.getProperty("compose.application.resources.dir")?.let(::File)
+            val candidates = listOfNotNull(
+                resources?.let { File(it, "mpv.exe") },
+                resources?.let { File(it, "mpv/mpv.exe") },
+                File("resources/windows/mpv.exe"),
+            )
+            candidates.firstOrNull { it.isFile }?.let { return it }
+            val path = System.getenv("PATH").orEmpty().split(File.pathSeparator)
+            for (dir in path) {
+                listOf("mpv.exe", "mpv").map { File(dir, it) }.firstOrNull { it.isFile && it.canExecute() }?.let { return it }
+            }
+            return null
+        }
+    }
+}

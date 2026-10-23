@@ -1,0 +1,75 @@
+package com.rubengb.kalena.desktop.data
+
+/** A picture of Jellyfin's: the item it belongs to and its tag (changes when the picture does). */
+data class Art(val itemId: String, val tag: String)
+
+data class Song(
+    val id: String,
+    val title: String,
+    val artists: List<String>,
+    val album: String?,
+    val albumId: String?,
+    val durationMs: Long,
+    val track: Int?,
+    val disc: Int?,
+    val art: Art?,
+    val favorite: Boolean,
+    val year: Int?,
+) {
+    val artistLine: String get() = artists.joinToString(", ")
+}
+
+data class Album(
+    val id: String,
+    val title: String,
+    val artist: String,
+    val artistId: String?,
+    val year: Int?,
+    val songCount: Int?,
+    val durationMs: Long?,
+    val art: Art?,
+    val favorite: Boolean,
+)
+
+data class Artist(val id: String, val name: String, val art: Art?)
+
+data class Playlist(val id: String, val name: String, val songCount: Int?, val art: Art?)
+
+/** One line of lyrics; [startMs] null when they are not synced. */
+data class LyricLine(val text: String, val startMs: Long?)
+
+/** Where the music being played comes from («REPRODUCIENDO DESDE»). */
+data class PlayContext(val kind: Kind, val title: String) {
+    enum class Kind { ALBUM, PLAYLIST, ARTIST, LIBRARY, SEARCH }
+}
+
+/** How the library lists are ordered (the chips «Título», «Favoritos», «Año»). */
+enum class LibrarySort { TITLE, FAVORITES, YEAR }
+
+data class SearchResults(
+    val songs: List<Song> = emptyList(),
+    val albums: List<Album> = emptyList(),
+    val artists: List<Artist> = emptyList(),
+    val playlists: List<Playlist> = emptyList(),
+) {
+    val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
+}
+
+/** A signed-in session: server, user and the token Jellyfin gave (kept encrypted, never shown). */
+data class Session(val server: String, val userId: String, val userName: String, val token: String)
+
+/** «3:42» from milliseconds. */
+fun clock(ms: Long): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    return if (s >= 3600) "${s / 3600}:${((s % 3600) / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}"
+    else "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
+}
+
+/** «25 min», «1 h 5 min». */
+fun lengthText(ms: Long): String {
+    val m = ((ms + 30_000) / 60_000).toInt()
+    return if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min"
+}
+
+/** «1 canción», «8 canciones». */
+fun songsText(n: Int): String = if (n == 1) "1 canción" else "$n canciones"

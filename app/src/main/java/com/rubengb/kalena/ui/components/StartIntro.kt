@@ -184,6 +184,10 @@ fun StartIntro() {
     var overlayAlpha by remember { mutableFloatStateOf(1f) }
     var calm by remember { mutableStateOf(false) }
     var origin by remember { mutableStateOf(Offset.Zero) }
+    // While the logo waits still for the first screen, soft rings beat out of it (Jorge, 22-oct:
+    // «que no se quede fija»): [wait] runs from the hand-over, rings start until [waitEnd].
+    var wait by remember { mutableFloatStateOf(-1f) }
+    var waitEnd by remember { mutableFloatStateOf(Float.MAX_VALUE) }
 
     LaunchedEffect(Unit) {
         StartIntroState.started = true
@@ -225,8 +229,14 @@ fun StartIntro() {
             // of more than half a second while the K grew, Inicio being built for the first time).
             // Until then the logo stays still where Android's was, just as Android's own launch
             // screen; the animation then plays on a free hand, from its start.
-            withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { StartIntroState.ready && StartIntroState.playerReady }.first { it } }
-            repeat(SETTLE_FRAMES + 1) { withFrameMillis { } }
+            wait = 0f
+            while (!(StartIntroState.ready && StartIntroState.playerReady)) {
+                val frame = withFrameMillis { it }
+                wait = (frame - start).toFloat()
+                if (wait >= STILL_WAIT_MS) break
+            }
+            waitEnd = wait
+            repeat(SETTLE_FRAMES + 1) { wait = (withFrameMillis { it } - start).toFloat() }
             warmUp()
             clock = 0f
             last = withFrameMillis { it }
@@ -250,6 +260,7 @@ fun StartIntro() {
                 // stop of up to 300 ms with the logo still when Inicio was ready between 600 and 900).
                 if (shift < 0f && ready) shift = max(0f, now - ZOOM_FROM)
                 t = now
+                wait = (frame - start).toFloat()
                 z = if (shift < 0f) min(now, ZOOM_FROM) else max(min(now, ZOOM_FROM), now - shift)
                 IntroTrace.clock = z
                 StartIntroState.contentScale = 1f + (INICIO_FROM_SCALE - 1f) * (1f - decel(span(z, 950f, 1700f)))
@@ -268,16 +279,11 @@ fun StartIntro() {
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
             .clearAndSetSemantics { contentDescription = "Kalena" },
     ) {
-        // The logo's frame (the three pieces' common canvas): it starts exactly where and as big as
-        // Android drew its logo, and grows smoothly to about a third of the screen's width while
-        // moving to the middle (Jorge's note of 20-oct, point 3). With «Reducir movimiento» it stays.
-        val systemW = (StartIntroState.systemIconSize ?: FALLBACK_ICON.toPx()) * FRAME_IN_ICON
-        val grown = max(systemW, size.width * FRAME_OF_SCREEN)
-        val g = if (calm) 0f else decel(span(t, 0f, GROW_MS))
-        val frameW = systemW + (grown - systemW) * g
+        // The logo's frame (the three pieces' common canvas): exactly where and as big as Android
+        // drew its logo, all the way (Jorge, 22-oct: no longer grown to a third of the screen).
+        val frameW = (StartIntroState.systemIconSize ?: FALLBACK_ICON.toPx()) * FRAME_IN_ICON
         val k = frameW / FRAME_W
-        val systemCentre = StartIntroState.systemIconCenter?.minus(origin) ?: center
-        val centre = systemCentre + (center - systemCentre) * g
+        val centre = StartIntroState.systemIconCenter?.minus(origin) ?: center
         val frameTopLeft = Offset(centre.x - frameW / 2f, centre.y - FRAME_H * k / 2f)
         fun onScreen(x: Float, y: Float) = Offset(frameTopLeft.x + x * k, frameTopLeft.y + y * k)
 
@@ -309,6 +315,15 @@ fun StartIntro() {
         // Two thin rings from the joint of the arms to the short edge of the screen.
         val joint = zoomPivot + (onScreen(JOINT_X, JOINT_Y) - zoomPivot) * logoScale
         val reach = min(size.width, size.height) / 2f
+        // The heartbeat while the logo waited still for the first screen (each ring ends its way).
+        if (wait >= 0f) {
+            var w = WAIT_BEAT_FROM
+            while (w < wait && w < waitEnd) {
+                ring(joint, reach, span(wait, w, w + BEAT_RING_MS), 0.32f)
+                ring(joint, reach, span(wait, w + BEAT_SECOND_MS, w + BEAT_SECOND_MS + BEAT_RING_MS), 0.22f)
+                w += BEAT_MS
+            }
+        }
         ring(joint, reach, span(t, 100f, 1000f), 0.6f)
         ring(joint, reach, span(t, 300f, 1200f), 0.45f)
         // While the first screen is not ready, the rings keep coming out of the K, softly, like a
@@ -455,17 +470,13 @@ private const val WARM_FRAMES = 3
 private const val WARM_BACKGROUND = 0.996f
 private const val WARM_ALPHA = 0.004f
 /** Longest the logo waits still, before moving, for the first screen to be built. */
-private const val STILL_WAIT_MS = 1_500L
+private const val STILL_WAIT_MS = 1_500f
 /** Frames drawn after the first screen is ready before the zoom starts. */
 private const val SETTLE_FRAMES = 2
 /** If the first screen never says it is ready (no connection…), the zoom goes anyway. */
 private const val READY_CAP_MS = 2_500f
-/**
- * The K grows from Android's logo to [FRAME_OF_SCREEN] of the screen's width in this time: until
- * the anticipation starts, so the logo never stands still between the two.
- */
-private const val GROW_MS = ZOOM_FROM
-private const val FRAME_OF_SCREEN = 0.34f
+/** The first beat while the logo waits still (a quick start shows none). */
+private const val WAIT_BEAT_FROM = 350f
 /** The heartbeat while waiting: a pair of soft rings this often, from the end of the first ones. */
 private const val BEATS_FROM = 1_100f
 private const val BEAT_MS = 1_100f

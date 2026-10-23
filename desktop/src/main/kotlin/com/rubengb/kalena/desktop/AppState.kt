@@ -1,0 +1,135 @@
+package com.rubengb.kalena.desktop
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.rubengb.kalena.desktop.data.Images
+import com.rubengb.kalena.desktop.data.Jellyfin
+import com.rubengb.kalena.desktop.data.Prefs
+import com.rubengb.kalena.desktop.data.Session
+import com.rubengb.kalena.desktop.data.Song
+import com.rubengb.kalena.desktop.data.Store
+import com.rubengb.kalena.desktop.player.Engine
+import com.rubengb.kalena.desktop.player.Player
+import com.rubengb.kalena.desktop.ui.Look
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/** Where the main window is. */
+sealed interface Route {
+    data class Library(val tab: LibraryTab = LibraryTab.SONGS) : Route
+    data object Playlists : Route
+    data object Search : Route
+    data object Settings : Route
+    data class Album(val id: String) : Route
+    data class Artist(val id: String, val name: String) : Route
+    data class Playlist(val id: String, val name: String) : Route
+}
+
+enum class LibraryTab(val label: String) { SONGS("Canciones"), ALBUMS("Álbumes"), ARTISTS("Artistas"), PLAYLISTS("Playlists") }
+
+/**
+ * Everything Kalena for Windows holds while open: the session, the look, where the window is, the
+ * player and whether its panel, the full player or the floating mini player are showing.
+ */
+class AppState(
+    val store: Store,
+    val jellyfin: Jellyfin,
+    engine: () -> Engine?,
+) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    val images = Images(jellyfin)
+
+    var prefs by mutableStateOf(store.prefs())
+        private set
+    var session by mutableStateOf<Session?>(null)
+        private set
+    val look: Look get() = Look.of(prefs.galaxy, prefs.reduceMotion)
+
+    private val stack = mutableStateListOf<Route>(Route.Library())
+    val route: Route get() = stack.last()
+    val canGoBack: Boolean get() = stack.size > 1
+
+    /** The panel at the right with what is playing (it can be hidden). */
+    var panelShown by mutableStateOf(true)
+    /** The player over the whole window, with lyrics and queue beside it. */
+    var fullPlayer by mutableStateOf(false)
+    /** The small player always on top (when Kalena is minimised while playing). */
+    var miniShown by mutableStateOf(false)
+    /** A sentence to show for a moment (errors, «Añadida a la cola»…). */
+    var message by mutableStateOf<String?>(null)
+
+    /** The player, once mpv has started (null while it cannot: a sentence says why). */
+    val player: Player?
+    val playerProblem: String?
+    private val engine: Engine?
+
+    init {
+        var problem: String? = null
+        val e = runCatching { engine() }.onFailure { problem = "No se ha podido iniciar el reproductor (mpv)." }.getOrNull()
+        if (e == null && problem == null) problem = "Falta el reproductor (mpv). Vuelve a instalar Kalena."
+        playerProblem = problem
+        this.engine = e
+        player = e?.let { en ->
+            Player(en, scope, urlOf = { jellyfin.streamUrl(it.id) }, report = object : Player.Reporter {
+                override fun playing(song: Song) { scope.launch { jellyfin.reportPlaying(song.id) } }
+                override fun progress(song: Song, positionMs: Long, paused: Boolean) { scope.launch { jellyfin.reportProgress(song.id, positionMs, paused) } }
+                override fun stopped(song: Song, positionMs: Long) { scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
+            }, volume = prefs.volume)
+        }
+        store.session()?.let { signedIn(it) }
+    }
+
+    fun signedIn(s: Session) {
+        jellyfin.session = s
+        engineHeaders()
+        store.keep(s)
+        session = s
+    }
+
+    /** mpv sends the session's header with each song (the token never goes in an address). */
+    private fun engineHeaders() {
+        runCatching { engine?.setHeaders(jellyfin.streamHeaders()) }
+    }
+
+    fun signOut() {
+        scope.launch {
+            player?.stop()
+            runCatching { jellyfin.signOut() }
+            store.forget()
+            session = null
+            stack.clear()
+            stack.add(Route.Library())
+        }
+    }
+
+    fun go(r: Route) {
+        fullPlayer = false
+        // The sections of the side bar start their own history.
+        if (r is Route.Library || r == Route.Playlists || r == Route.Search || r == Route.Settings) stack.clear()
+        stack.add(r)
+    }
+
+    fun back() {
+        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+    }
+
+    fun setStyle(galaxy: Boolean) { prefs = store.update { it.copy(galaxy = galaxy) } }
+    fun setReduceMotion(on: Boolean) { prefs = store.update { it.copy(reduceMotion = on) } }
+    fun saveVolume(v: Int) { prefs = store.update { it.copy(volume = v) } }
+    fun updatePrefs(change: (Prefs) -> Prefs) { prefs = store.update(change) }
+
+    fun say(text: String) { message = text }
+
+    /** Favourite on or off in Jellyfin; [done] gets the new state (or the old one if it failed). */
+    fun favorite(itemId: String, on: Boolean, done: (Boolean) -> Unit = {}) {
+        scope.launch {
+            val ok = runCatching { jellyfin.setFavorite(itemId, on) }.isSuccess
+            if (!ok) say("No se ha podido cambiar el favorito.")
+            done(if (ok) on else !on)
+        }
+    }
+}

@@ -1,0 +1,297 @@
+package com.rubengb.kalena.desktop.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+
+/** Something Jellyfin said no to, with a sentence to show (never the server's raw answer). */
+class JellyfinException(message: String, val code: Int = 0) : IOException(message)
+
+/**
+ * Kalena for Windows talking to Jellyfin: sign-in, the library, an album, a playlist, search,
+ * lyrics, favourites, pictures and the address of each song's sound. Only HTTPS servers, or
+ * addresses inside the home network (as the phone allows).
+ */
+class Jellyfin(
+    private val deviceId: String,
+    private val deviceName: String,
+    private val version: String,
+    client: OkHttpClient = OkHttpClient(),
+) {
+    private val http = client.newBuilder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+    private val json = Json { ignoreUnknownKeys = true }
+
+    @Volatile
+    var session: Session? = null
+
+    /** `Authorization: MediaBrowser Client="Kalena", Device=…, DeviceId=…, Version=…, Token=…`. */
+    fun authorization(token: String? = session?.token): String = buildString {
+        append("MediaBrowser Client=\"Kalena\", Device=\"").append(enc(deviceName))
+        append("\", DeviceId=\"").append(enc(deviceId)).append("\", Version=\"").append(enc(version)).append('"')
+        if (!token.isNullOrBlank()) append(", Token=\"").append(enc(token)).append('"')
+    }
+
+    // ------------------------------------------------------------------ Sign-in
+
+    /** Signs in with [user] and [password] on [server]; the password is sent once and never kept. */
+    suspend fun signIn(server: String, user: String, password: String): Session {
+        val base = normalizeServer(server) ?: throw JellyfinException("La dirección del servidor no es válida.")
+        if (!allowed(base)) throw JellyfinException("Usa una dirección https:// (o una de tu red de casa).")
+        val body = buildJsonObject { put("Username", user); put("Pw", password) }
+        val answer = call(base, "Users/AuthenticateByName", post = body, token = null) as? JsonObject
+            ?: throw JellyfinException("Jellyfin no ha contestado como se esperaba.")
+        val token = answer.str("AccessToken") ?: throw JellyfinException("Usuario o contraseña incorrectos.")
+        val u = answer["User"] as? JsonObject
+        return Session(base.toString().trimEnd('/'), u?.str("Id") ?: "", u?.str("Name") ?: user, token)
+            .also { session = it }
+    }
+
+    suspend fun signOut() {
+        val s = session ?: return
+        runCatching { call(s.server.toHttpUrlOrNull()!!, "Sessions/Logout", post = JsonObject(emptyMap())) }
+        session = null
+    }
+
+    // ------------------------------------------------------------------ Library
+
+    suspend fun songs(sort: LibrarySort, start: Int = 0, limit: Int = 200): List<Song> =
+        items(base("Audio", sort) + page(start, limit)).map(::song)
+
+    suspend fun albums(sort: LibrarySort, start: Int = 0, limit: Int = 200): List<Album> =
+        items(base("MusicAlbum", sort) + page(start, limit) + ("fields" to "ChildCount,CumulativeRunTimeTicks")).map(::album)
+
+    suspend fun artists(start: Int = 0, limit: Int = 300): List<Artist> {
+        val q = mapOf("userId" to uid(), "sortBy" to "SortName", "sortOrder" to "Ascending") + page(start, limit) + images()
+        return list(get("Artists/AlbumArtists", q)).map(::artist)
+    }
+
+    suspend fun playlists(): List<Playlist> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "Playlist", "recursive" to "true", "sortBy" to "SortName", "fields" to "ChildCount") + images())
+            .map(::playlist)
+
+    suspend fun album(id: String): Album =
+        items(mapOf("userId" to uid(), "ids" to id, "fields" to "ChildCount,CumulativeRunTimeTicks") + images()).firstOrNull()?.let(::album)
+            ?: throw JellyfinException("No se ha encontrado el álbum.")
+
+    suspend fun albumSongs(id: String): List<Song> =
+        items(mapOf("userId" to uid(), "parentId" to id, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "ParentIndexNumber,IndexNumber,SortName") + images())
+            .map(::song)
+
+    suspend fun artistAlbums(artistId: String): List<Album> =
+        items(mapOf("userId" to uid(), "albumArtistIds" to artistId, "includeItemTypes" to "MusicAlbum", "recursive" to "true",
+            "sortBy" to "ProductionYear,SortName", "sortOrder" to "Descending", "fields" to "ChildCount,CumulativeRunTimeTicks") + images())
+            .map(::album)
+
+    suspend fun artistSongs(artistId: String): List<Song> =
+        items(mapOf("userId" to uid(), "artistIds" to artistId, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "PlayCount,SortName",
+            "sortOrder" to "Descending", "limit" to "100") + images()).map(::song)
+
+    suspend fun playlistSongs(id: String): List<Song> =
+        list(get("Playlists/$id/Items", mapOf("userId" to uid()) + images())).map(::song)
+
+    suspend fun search(term: String): SearchResults {
+        if (term.isBlank()) return SearchResults()
+        val q = mapOf("userId" to uid(), "searchTerm" to term, "recursive" to "true", "limit" to "60",
+            "includeItemTypes" to "Audio,MusicAlbum,MusicArtist,Playlist", "fields" to "ChildCount") + images()
+        val found = items(q)
+        return SearchResults(
+            songs = found.filter { it.str("Type") == "Audio" }.map(::song),
+            albums = found.filter { it.str("Type") == "MusicAlbum" }.map(::album),
+            artists = found.filter { it.str("Type") == "MusicArtist" }.map(::artist),
+            playlists = found.filter { it.str("Type") == "Playlist" }.map(::playlist),
+        )
+    }
+
+    /** The song's lyrics (synced when Jellyfin has the times); empty when it has none. */
+    suspend fun lyrics(songId: String): List<LyricLine> = try {
+        val o = get("Audio/$songId/Lyrics", emptyMap()) as? JsonObject
+        (o?.get("Lyrics") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { l ->
+            LyricLine(l.str("Text").orEmpty(), (l["Start"] as? JsonPrimitive)?.longOrNull?.let { it / 10_000 })
+        }
+    } catch (e: JellyfinException) {
+        if (e.code == 404) emptyList() else throw e
+    }
+
+    suspend fun setFavorite(itemId: String, favorite: Boolean) {
+        val s = session ?: return
+        call(s.server.toHttpUrlOrNull()!!, "Users/${s.userId}/FavoriteItems/$itemId", post = JsonObject(emptyMap()), delete = !favorite)
+    }
+
+    // ------------------------------------------------------------------ Playback
+
+    /** The song's file as it is (FLAC, Hi-Res…): mpv plays it all. The token goes in a header, not here. */
+    fun streamUrl(songId: String): String {
+        val s = session ?: error("Sin sesión")
+        return "${s.server}/Audio/$songId/stream?static=true&deviceId=${enc(deviceId)}"
+    }
+
+    /** The headers mpv sends with each song (the session's token, never in the address). */
+    fun streamHeaders(): List<String> = listOf("Authorization: ${authorization()}")
+
+    /** «Reproduciendo» / progress / stopped, so Jellyfin counts plays and shows it in its panel. */
+    suspend fun reportPlaying(songId: String) = report("Sessions/Playing", songId, 0, false)
+    suspend fun reportProgress(songId: String, positionMs: Long, paused: Boolean) = report("Sessions/Playing/Progress", songId, positionMs, paused)
+    suspend fun reportStopped(songId: String, positionMs: Long) = report("Sessions/Playing/Stopped", songId, positionMs, false)
+
+    private suspend fun report(path: String, songId: String, positionMs: Long, paused: Boolean) {
+        val s = session ?: return
+        runCatching {
+            call(s.server.toHttpUrlOrNull()!!, path, post = buildJsonObject {
+                put("ItemId", songId)
+                put("PositionTicks", positionMs * 10_000)
+                put("IsPaused", paused)
+                put("CanSeek", true)
+                put("PlayMethod", "DirectPlay")
+            })
+        }
+    }
+
+    /** A picture of Jellyfin's at most [size] pixels, as an address (pictures need no token). */
+    fun imageUrl(art: Art, size: Int): String {
+        val s = session ?: error("Sin sesión")
+        return "${s.server}/Items/${art.itemId}/Images/Primary?maxWidth=$size&maxHeight=$size&quality=90&tag=${enc(art.tag)}"
+    }
+
+    fun request(url: String): Request = Request.Builder().url(url).header("Authorization", authorization()).build()
+    val httpClient: OkHttpClient get() = http
+
+    // ------------------------------------------------------------------ Plumbing
+
+    private fun uid() = session?.userId ?: throw JellyfinException("Inicia sesión primero.")
+    private fun images() = mapOf("enableImageTypes" to "Primary", "imageTypeLimit" to "1")
+    private fun page(start: Int, limit: Int) = mapOf("startIndex" to start.toString(), "limit" to limit.toString())
+
+    private fun base(type: String, sort: LibrarySort): Map<String, String> {
+        val q = mutableMapOf("userId" to uid(), "includeItemTypes" to type, "recursive" to "true") + images()
+        return q + when (sort) {
+            LibrarySort.TITLE -> mapOf("sortBy" to if (type == "Audio") "Name" else "SortName", "sortOrder" to "Ascending")
+            LibrarySort.FAVORITES -> mapOf("sortBy" to "SortName", "sortOrder" to "Ascending", "isFavorite" to "true")
+            LibrarySort.YEAR -> mapOf("sortBy" to "ProductionYear,SortName", "sortOrder" to "Descending,Ascending")
+        }
+    }
+
+    private suspend fun items(q: Map<String, String>): List<JsonObject> = list(get("Items", q))
+    private fun list(e: JsonElement?): List<JsonObject> = ((e as? JsonObject)?.get("Items") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+
+    private suspend fun get(path: String, q: Map<String, String>): JsonElement? {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        return call(s.server.toHttpUrlOrNull()!!, path, query = q)
+    }
+
+    private suspend fun call(
+        base: HttpUrl,
+        path: String,
+        query: Map<String, String> = emptyMap(),
+        post: JsonObject? = null,
+        delete: Boolean = false,
+        token: String? = session?.token,
+    ): JsonElement? = withContext(Dispatchers.IO) {
+        val url = base.newBuilder().apply {
+            path.split('/').forEach { addPathSegment(it) }
+            query.forEach { (k, v) -> addQueryParameter(k, v) }
+        }.build()
+        val b = Request.Builder().url(url).header("Authorization", authorization(token)).header("Accept", "application/json")
+        when {
+            delete -> b.delete()
+            post != null -> b.post(post.toString().toRequestBody("application/json".toMediaType()))
+        }
+        try {
+            http.newCall(b.build()).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                when {
+                    r.isSuccessful -> if (text.isBlank()) null else json.parseToJsonElement(text)
+                    r.code == 401 -> throw JellyfinException(if (token == null) "Usuario o contraseña incorrectos." else "La sesión ha caducado. Vuelve a iniciar sesión.", 401)
+                    r.code == 404 -> throw JellyfinException("No encontrado.", 404)
+                    else -> throw JellyfinException("Jellyfin ha contestado con un error (${r.code}).", r.code)
+                }
+            }
+        } catch (e: JellyfinException) {
+            throw e
+        } catch (e: IOException) {
+            throw JellyfinException("No se ha podido conectar con el servidor. Comprueba la dirección y la conexión.")
+        }
+    }
+
+    companion object {
+        /** «jellyfin.casa.com» → «https://jellyfin.casa.com»; null if it is not an address. */
+        fun normalizeServer(input: String): HttpUrl? {
+            val t = input.trim().trimEnd('/')
+            if (t.isEmpty()) return null
+            val withScheme = if (t.startsWith("http://") || t.startsWith("https://")) t else "https://$t"
+            return withScheme.toHttpUrlOrNull()
+        }
+
+        /** HTTPS, or plain HTTP only inside the home network (private addresses, «.local»). */
+        fun allowed(url: HttpUrl): Boolean {
+            if (url.isHttps) return true
+            val h = url.host
+            return h == "localhost" || h.endsWith(".local") || h.startsWith("10.") || h.startsWith("192.168.") ||
+                h.startsWith("127.") || Regex("^172\\.(1[6-9]|2[0-9]|3[01])\\.").containsMatchIn(h)
+        }
+
+        private fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
+
+        internal fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull
+        private fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.intOrNull
+        private fun JsonObject.long(k: String): Long? = (this[k] as? JsonPrimitive)?.longOrNull
+        private fun JsonObject.fav(): Boolean = ((this["UserData"] as? JsonObject)?.get("IsFavorite") as? JsonPrimitive)?.booleanOrNull ?: false
+        private fun JsonObject.art(): Art? {
+            val tag = ((this["ImageTags"] as? JsonObject)?.get("Primary") as? JsonPrimitive)?.contentOrNull
+            if (tag != null) return Art(str("Id")!!, tag)
+            val albumTag = str("AlbumPrimaryImageTag") ?: return null
+            return Art(str("AlbumId") ?: return null, albumTag)
+        }
+        private fun JsonObject.names(k: String): List<String> = (this[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+
+        internal fun song(o: JsonObject) = Song(
+            id = o.str("Id")!!,
+            title = o.str("Name") ?: "Sin título",
+            artists = o.names("Artists").ifEmpty { listOfNotNull(o.str("AlbumArtist")) },
+            album = o.str("Album"),
+            albumId = o.str("AlbumId"),
+            durationMs = (o.long("RunTimeTicks") ?: 0) / 10_000,
+            track = o.int("IndexNumber"),
+            disc = o.int("ParentIndexNumber"),
+            art = o.art(),
+            favorite = o.fav(),
+            year = o.int("ProductionYear"),
+        )
+
+        internal fun album(o: JsonObject) = Album(
+            id = o.str("Id")!!,
+            title = o.str("Name") ?: "Sin título",
+            artist = o.str("AlbumArtist") ?: o.names("Artists").joinToString(", "),
+            artistId = ((o["AlbumArtists"] as? JsonArray)?.firstOrNull() as? JsonObject)?.str("Id"),
+            year = o.int("ProductionYear"),
+            songCount = o.int("ChildCount") ?: o.int("SongCount"),
+            durationMs = (o.long("CumulativeRunTimeTicks") ?: o.long("RunTimeTicks"))?.let { it / 10_000 },
+            art = o.art(),
+            favorite = o.fav(),
+        )
+
+        internal fun artist(o: JsonObject) = Artist(o.str("Id")!!, o.str("Name") ?: "Artista", o.art())
+        internal fun playlist(o: JsonObject) = Playlist(o.str("Id")!!, o.str("Name") ?: "Playlist", o.int("ChildCount"), o.art())
+    }
+}

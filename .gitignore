@@ -21,3 +21,6 @@ keystore.properties
 google-services.json
 __pycache__/
 /.kotlin/
+/desktop/build/
+# mpv is fetched by CI (windows.yml), never committed
+/desktop/resources/windows/mpv.exe

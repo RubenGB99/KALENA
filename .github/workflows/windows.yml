@@ -1,0 +1,103 @@
+name: Windows build
+
+# Kalena for Windows (desktop/): its installer (MSI) is built on Windows, with mpv inside, and
+# published in the public releases repository under its own fixed release, «windows», which the
+# phone's updater never reads. Only when something of the Windows app changes.
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'desktop/**', '.github/workflows/windows.yml', 'gradle/libs.versions.toml' ]
+  pull_request:
+    paths: [ 'desktop/**', '.github/workflows/windows.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  msi:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # mpv for Windows (the sound): the latest build of shinchiro/mpv-winbuild-cmake, the one
+      # mpv's own page points to. Only mpv.exe goes into the installer.
+      - name: Fetch mpv
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url=$(gh api repos/shinchiro/mpv-winbuild-cmake/releases/latest --jq '.assets[] | select(.name | test("^mpv-x86_64-[0-9]{8}-git-[0-9a-f]+\\.7z$")) | .browser_download_url' | head -1)
+          echo "mpv: $url"
+          curl -sSL "$url" -o mpv.7z
+          7z x mpv.7z -ompv-dist -y > /dev/null
+          mkdir -p desktop/resources/windows
+          cp mpv-dist/mpv.exe desktop/resources/windows/mpv.exe
+          ls -la desktop/resources/windows
+
+      - name: Tests
+        shell: bash
+        run: ./gradlew :desktop:test 2>&1 | tee desktop-tests.log
+
+      - name: Build MSI
+        shell: bash
+        run: ./gradlew :desktop:packageMsi 2>&1 | tee desktop-msi.log
+
+      - name: Collect
+        id: out
+        shell: bash
+        run: |
+          V=$(grep -oP 'kalenaWindowsVersion = "\K[^"]+' desktop/build.gradle.kts)
+          mkdir -p out
+          cp desktop/build/compose/binaries/main/msi/*.msi "out/Kalena-Windows-$V.msi"
+          cp -r desktop/build/screens out/screens 2>/dev/null || true
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: kalena-windows-${{ github.run_number }}
+          path: out/*
+          retention-days: 3
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: kalena-windows-logs-${{ github.run_number }}
+          path: |
+            *.log
+            desktop/build/reports/tests/
+          retention-days: 3
+
+      # Its own release («windows»), never the latest: the phone's updater only reads the latest.
+      - name: Publish (public releases repository)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          V: ${{ steps.out.outputs.version }}
+        run: |
+          set -euo pipefail
+          R=RubenGB99/kalena-releases
+          NOTES="Kalena para Windows $V. Descarga Kalena-Windows-$V.msi y ábrelo para instalar (o actualizar) Kalena en tu ordenador."
+          if ! gh release view windows -R "$R" > /dev/null 2>&1; then
+            gh release create windows -R "$R" --title "Kalena para Windows" --notes "$NOTES" --latest=false --target main
+          else
+            gh release edit windows -R "$R" --title "Kalena para Windows" --notes "$NOTES" --latest=false
+          fi
+          gh release view windows -R "$R" --json assets --jq '.assets[].name' | while read -r a; do
+            case "$a" in Kalena-Windows-*.msi) [ "$a" = "Kalena-Windows-$V.msi" ] || gh release delete-asset windows "$a" -R "$R" -y ;; esac
+          done
+          gh release upload windows "out/Kalena-Windows-$V.msi" -R "$R" --clobber

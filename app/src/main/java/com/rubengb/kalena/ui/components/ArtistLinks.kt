@@ -46,6 +46,8 @@ fun ArtistLinksText(
     onArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
+    /** One line that moves when it does not fit (Galaxy, 22-oct, G8). */
+    marquee: Boolean = false,
 ) {
     val text = remember(artists, fallback, onArtist) {
         buildAnnotatedString {
@@ -63,7 +65,8 @@ fun ArtistLinksText(
             }
         }
     }
-    Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier)
+    if (marquee) MarqueeText(text, style, color, modifier)
+    else Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }
 
 /** The artists of a song (or album) that have a page in Jellyfin. */

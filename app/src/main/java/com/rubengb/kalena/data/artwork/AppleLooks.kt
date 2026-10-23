@@ -71,6 +71,13 @@ data class ArtistLook(
 @Serializable
 data class AlbumLook(val cover: AppleArt? = null)
 
+/**
+ * What Apple Music shows at the end of an album (Rubén, 23-oct): the day it came out
+ * («2011-01-21T08:00:00Z»), its ℗ line and its record label.
+ */
+@Serializable
+data class AlbumFooter(val releaseDate: String? = null, val copyright: String? = null, val label: String? = null)
+
 @Serializable
 private data class Kept<T>(val look: T?, val at: Long)
 
@@ -128,6 +135,20 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         }?.str("collectionId") ?: return@cached null
         val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
         AlbumLook(cover = header.art("artwork"))
+    }
+
+    /**
+     * The end of the album's page in Apple Music ([AlbumFooter]): the date and ℗ from Apple's
+     * public search, the label from the album's page. Null: not in Apple Music.
+     */
+    suspend fun albumFooter(key: String, title: String, artist: String): AlbumFooter? = cached("albumfooter:$key", AlbumFooter.serializer()) {
+        val found = search("$artist $title", "album") { r ->
+            same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
+        } ?: return@cached null
+        val label = runCatching {
+            found.str("collectionId")?.let { id -> footerLabel(headerItem("album/$id", "containerDetailTracklistFooterLockup")) }
+        }.getOrNull()
+        AlbumFooter(releaseDate = found.str("releaseDate"), copyright = found.str("copyright"), label = label)
     }
 
     // ------------------------------------------------------------------------------ Cache
@@ -247,6 +268,10 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             }
             return null
         }
+
+        /** The record label in the footer of an album's page (`linkSection.link.title`). */
+        internal fun footerLabel(footer: JsonObject?): String? =
+            ((footer?.get("linkSection") as? JsonObject)?.get("link") as? JsonObject)?.str("title")?.takeIf { it.isNotBlank() }
 
         /** An Apple picture in the header (`{dictionary: {url, width, height, bgColor…}, cropStyle}`). */
         internal fun JsonObject.art(key: String): AppleArt? {

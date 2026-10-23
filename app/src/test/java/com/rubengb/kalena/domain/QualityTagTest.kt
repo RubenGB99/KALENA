@@ -46,4 +46,13 @@ class QualityTagTest {
         val f = file("eac3", null, 48_000, spatial = SpatialFormat.DOLBY_ATMOS)
         assertEquals(AudioQualityFormatter.DOLBY_ATMOS, AudioQualityFormatter.tagText(f, null))
     }
+
+    @Test
+    fun galaxyMenuLineNamesTheFormatOnce() {
+        // 22-oct, G8: «FLAC · 16 Bit / 44.1 kHz» in the header of the player's menu.
+        assertEquals("FLAC · 16 Bit / 44.1 kHz", AudioQualityFormatter.menuLine(file("flac", 16, 44_100), null))
+        assertEquals("MP3", AudioQualityFormatter.menuLine(file("mp3", null, 44_100, 320_000), null))
+        val transcoded = StreamDelivery(DeliveryMethod.TRANSCODED, 320_000)
+        assertEquals("AAC · 320 kbps", AudioQualityFormatter.menuLine(file("flac", 24, 96_000), transcoded))
+    }
 }

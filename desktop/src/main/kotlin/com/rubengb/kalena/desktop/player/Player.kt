@@ -1,0 +1,253 @@
+package com.rubengb.kalena.desktop.player
+
+import com.rubengb.kalena.desktop.data.PlayContext
+import com.rubengb.kalena.desktop.data.Song
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class Repeat { OFF, ALL, ONE }
+
+data class PlayerState(
+    /** The songs in the order they will play (shuffled when [shuffle]). */
+    val queue: List<Song> = emptyList(),
+    val index: Int = -1,
+    val context: PlayContext? = null,
+    val playing: Boolean = false,
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val shuffle: Boolean = false,
+    val repeat: Repeat = Repeat.OFF,
+    val volume: Int = 100,
+    val error: String? = null,
+) {
+    val current: Song? get() = queue.getOrNull(index)
+    val upcoming: List<Song> get() = if (index < 0) queue else queue.drop(index + 1)
+}
+
+/**
+ * The queue and what plays: the songs go to the engine one at a time, with the next one already
+ * waiting behind it so albums flow without a gap. Shuffle keeps the song playing and mixes the
+ * rest; turning it off goes back to the original order from the same song.
+ */
+class Player(
+    private val engine: Engine,
+    private val scope: CoroutineScope,
+    private val urlOf: (Song) -> String,
+    private val report: Reporter = Reporter.None,
+    volume: Int = 100,
+) {
+    interface Reporter {
+        fun playing(song: Song) {}
+        fun progress(song: Song, positionMs: Long, paused: Boolean) {}
+        fun stopped(song: Song, positionMs: Long) {}
+        object None : Reporter
+    }
+
+    private val _state = MutableStateFlow(PlayerState(volume = volume))
+    val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    /** The order before shuffling, to go back to it. */
+    private var original: List<Song> = emptyList()
+    /** Index (in the queue) of the song waiting behind the current one in the engine, if any. */
+    private var preparedNext: Int? = null
+    private var progressJob: Job? = null
+
+    init {
+        engine.listener = ::onEvent
+        progressJob = scope.launch {
+            while (true) {
+                delay(10_000)
+                val s = _state.value
+                s.current?.let { if (s.playing) report.progress(it, s.positionMs, false) }
+            }
+        }
+    }
+
+    fun play(songs: List<Song>, start: Int = 0, context: PlayContext? = null, shuffle: Boolean = false) {
+        if (songs.isEmpty()) return
+        stopReport()
+        original = songs
+        val (queue, index) = if (shuffle) {
+            val first = if (start in songs.indices) songs[start] else songs.random()
+            (listOf(first) + (songs - first).shuffled()) to 0
+        } else songs to start.coerceIn(0, songs.lastIndex)
+        _state.update { it.copy(queue = queue, index = index, context = context, shuffle = shuffle, positionMs = 0, durationMs = queue[index].durationMs, error = null) }
+        startCurrent()
+    }
+
+    fun togglePause() {
+        val s = _state.value
+        if (s.current == null) return
+        engine.setPause(s.playing)
+        _state.update { it.copy(playing = !s.playing) }
+    }
+
+    fun next() {
+        val s = _state.value
+        val n = nextIndex(s, manual = true) ?: return
+        skipTo(n)
+    }
+
+    /** Back to the start of the song, or to the one before if it has just started (as Android). */
+    fun previous() {
+        val s = _state.value
+        if (s.positionMs > 3_000 || s.index <= 0) {
+            seek(0)
+            return
+        }
+        skipTo(s.index - 1)
+    }
+
+    fun skipTo(index: Int) {
+        val s = _state.value
+        if (index !in s.queue.indices) return
+        stopReport()
+        _state.update { it.copy(index = index, positionMs = 0, durationMs = s.queue[index].durationMs) }
+        startCurrent()
+    }
+
+    fun seek(ms: Long) {
+        if (_state.value.current == null) return
+        engine.seek(ms / 1000.0)
+        _state.update { it.copy(positionMs = ms) }
+    }
+
+    fun setVolume(percent: Int) {
+        engine.setVolume(percent)
+        _state.update { it.copy(volume = percent.coerceIn(0, 100)) }
+    }
+
+    fun toggleShuffle() {
+        val s = _state.value
+        val current = s.current
+        if (!s.shuffle) {
+            val rest = s.queue.filterIndexed { i, _ -> i != s.index }.shuffled()
+            val queue = listOfNotNull(current) + rest
+            _state.update { it.copy(queue = queue, index = if (current != null) 0 else -1, shuffle = true) }
+        } else {
+            val index = current?.let { c -> original.indexOfFirst { it.id == c.id } } ?: -1
+            _state.update { it.copy(queue = original, index = if (index >= 0) index else 0, shuffle = false) }
+        }
+        refreshNext()
+    }
+
+    fun cycleRepeat() {
+        _state.update { it.copy(repeat = Repeat.entries[(it.repeat.ordinal + 1) % Repeat.entries.size]) }
+        refreshNext()
+    }
+
+    fun playNext(songs: List<Song>) {
+        val s = _state.value
+        if (s.current == null) return play(songs)
+        val at = s.index + 1
+        _state.update { it.copy(queue = it.queue.take(at) + songs + it.queue.drop(at)) }
+        original = original + songs
+        refreshNext()
+    }
+
+    fun addToQueue(songs: List<Song>) {
+        if (_state.value.current == null) return play(songs)
+        _state.update { it.copy(queue = it.queue + songs) }
+        original = original + songs
+        refreshNext()
+    }
+
+    /** Moves a song of the queue (positions in the whole queue); the one playing stays playing. */
+    fun move(from: Int, to: Int) {
+        val s = _state.value
+        if (from !in s.queue.indices || to !in s.queue.indices || from == s.index || to == s.index) return
+        val q = s.queue.toMutableList()
+        q.add(to, q.removeAt(from))
+        _state.update { it.copy(queue = q) }
+        refreshNext()
+    }
+
+    /** Stops and empties the queue (signing out). */
+    fun stop() {
+        stopReport()
+        engine.stop()
+        preparedNext = null
+        original = emptyList()
+        _state.update { PlayerState(volume = it.volume) }
+    }
+
+    fun close() {
+        stopReport()
+        progressJob?.cancel()
+        engine.close()
+    }
+
+    // ------------------------------------------------------------------ Engine
+
+    private fun startCurrent() {
+        val s = _state.value
+        val song = s.current ?: return
+        engine.load(urlOf(song), replace = true)
+        engine.setPause(false)
+        preparedNext = null
+        _state.update { it.copy(playing = true) }
+        report.playing(song)
+        prepareNext()
+    }
+
+    /** The song after the current one goes behind it in the engine, so it follows without a gap. */
+    private fun prepareNext() {
+        val s = _state.value
+        val n = nextIndex(s, manual = false) ?: return
+        engine.load(urlOf(s.queue[n]), replace = false)
+        preparedNext = n
+    }
+
+    /** The queue changed: the song waiting behind the current one is replaced. */
+    private fun refreshNext() {
+        if (_state.value.current == null) return
+        if (preparedNext != null && engine.playlistCount() > 1) engine.removeFromPlaylist(1)
+        preparedNext = null
+        prepareNext()
+    }
+
+    private fun nextIndex(s: PlayerState, manual: Boolean): Int? = when {
+        s.queue.isEmpty() -> null
+        s.repeat == Repeat.ONE && !manual -> s.index
+        s.index + 1 < s.queue.size -> s.index + 1
+        s.repeat != Repeat.OFF -> 0
+        else -> null
+    }
+
+    private fun onEvent(e: Engine.Event) {
+        when (e) {
+            is Engine.Event.Time -> _state.update { it.copy(positionMs = (e.seconds * 1000).toLong()) }
+            is Engine.Event.Length -> if (e.seconds > 0) _state.update { it.copy(durationMs = (e.seconds * 1000).toLong()) }
+            is Engine.Event.Paused -> _state.update { it.copy(playing = !e.paused && it.current != null) }
+            is Engine.Event.PlaylistPos -> if (e.pos == 1) {
+                // The waiting song has started: it is now the current one.
+                val n = preparedNext ?: return
+                stopReport()
+                engine.removeFromPlaylist(0)
+                preparedNext = null
+                _state.update { it.copy(index = n, positionMs = 0, durationMs = it.queue[n].durationMs) }
+                _state.value.current?.let(report::playing)
+                prepareNext()
+            }
+            is Engine.Event.Idle -> if (e.idle && _state.value.playing && preparedNext == null) {
+                // The last song ended.
+                stopReport()
+                _state.update { it.copy(playing = false, positionMs = 0) }
+            }
+            is Engine.Event.Failed -> _state.update { it.copy(error = e.message) }
+            Engine.Event.Next -> scope.launch { next() }
+            Engine.Event.Previous -> scope.launch { previous() }
+        }
+    }
+
+    private fun stopReport() {
+        val s = _state.value
+        s.current?.let { report.stopped(it, s.positionMs) }
+    }
+}

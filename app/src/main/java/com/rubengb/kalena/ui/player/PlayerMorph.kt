@@ -58,6 +58,32 @@ class PlayerMorph {
     val startBounds: Rect? get() = if (fromPanel) panelBounds else miniBounds
     val startArt: Rect? get() = if (fromPanel) panelArt else miniArt
 
+    /**
+     * Inmersivo on the phone (Rubén, 22-oct, as BitChord): the player is a card the size of the
+     * screen that comes up from below as it appears, over the screen behind darkening a little,
+     * and goes down following the finger; the cover still travels to and from the mini-player.
+     * Off (Galaxy, Tablet): the panel grows out of the mini-player capsule, as before.
+     */
+    var sheet by mutableStateOf(false)
+
+    /** Height of the screen the card moves over (px). */
+    var sheetHeight by mutableFloatStateOf(0f)
+
+    /** The card's own coordinates and where it sits all the way up (root): for the big cover's place. */
+    var sheetCoordinates: LayoutCoordinates? = null
+    var sheetOrigin = Offset.Zero
+
+    /** [c] (inside the full player) where it is with the player all the way up, in root coordinates. */
+    fun restRectOf(c: LayoutCoordinates): Rect {
+        val card = sheetCoordinates?.takeIf { sheet && it.isAttached } ?: return c.rectInRoot()
+        return card.localBoundingBoxOf(c, clipBounds = false).translate(sheetOrigin)
+    }
+
+    /** How far down the card is now (0 when open): it moves exactly as the finger does. */
+    val sheetOffsetNow: Float get() = sheetOffset(progress.value)
+
+    fun sheetOffset(p: Float): Float = if (sheet) (1f - p.coerceIn(0f, 1f)) * travelPx else 0f
+
     /** False in Tablet: swiping the mini-player up opens the integrated view, not the full player. */
     var swipeOpens by mutableStateOf(true)
 

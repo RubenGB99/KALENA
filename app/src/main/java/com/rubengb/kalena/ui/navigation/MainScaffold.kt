@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -406,12 +407,14 @@ fun MainScaffold(
     // Mini-player ⇄ full player transformation, driven by animation or by the finger. In Tablet
     // it runs between the integrated view (panel) and the full player instead.
     val morph = remember { com.rubengb.kalena.ui.player.PlayerMorph() }
+    val galaxyStyle = Sonora.visual.galaxy
     // Tablet: mini-player (0) ⇄ integrated view (1), the same transformation as on the phone.
     val panelMorph = remember { androidx.compose.animation.core.Animatable(0f) }
     val morphScope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.SideEffect {
         morph.fromPanel = panelMode
         morph.swipeOpens = !panelMode
+        morph.sheet = !panelMode && !galaxyStyle
         keepPanelOnNavigation.value = panelMode
     }
     morph.settle = { expand, velocity ->
@@ -907,6 +910,11 @@ private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
     }
 }
 
+/** Album, artist and playlist pages coming in and going back (see [AppNavHost]). */
+private const val DETAIL_MS = 420
+/** How dark the page under them gets (its own fade over Kalena's dark background). */
+private const val UNDER_ALPHA = 0.6f
+
 @Composable
 private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: LayoutClass, padding: PaddingValues, start: Any) {
     // Screen transitions in the One UI way: a new screen slides in over the current one, which
@@ -925,16 +933,57 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popOut: ExitTransition = slideOutHorizontally(slide) { it }
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
+    // Album, artist and playlist pages, as Apple Music (Rubén, 22-oct: going back was abrupt): the
+    // page comes in over the other, which drifts a third to the left and darkens; going back it
+    // follows the finger one to one (Android plays the transition by the gesture's progress, and
+    // the curve used before moved the page 45 % with 5 % of the gesture) and ends softly.
+    val follow = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0.3f, 0.5f, 1f)
+    val detailSlide = tween<IntOffset>(DETAIL_MS, easing = follow)
+    val detailFade = tween<Float>(DETAIL_MS, easing = follow)
+    val detailIn: EnterTransition = slideInHorizontally(detailSlide) { it }
+    val detailOut: ExitTransition = slideOutHorizontally(detailSlide) { it }
+    val underOut: ExitTransition = slideOutHorizontally(detailSlide) { -it * 3 / 10 } + fadeOut(detailFade, targetAlpha = UNDER_ALPHA)
+    val underIn: EnterTransition = slideInHorizontally(detailSlide) { -it * 3 / 10 } + fadeIn(detailFade, initialAlpha = UNDER_ALPHA)
+    fun detail(dest: androidx.navigation.NavDestination) =
+        dest.hasRoute(AlbumRoute::class) || dest.hasRoute(ArtistRoute::class) || dest.hasRoute(PlaylistRoute::class)
 
     val startSettings = LocalAppContainer.current.settings.current
     NavHost(
         navController = nav,
         // The first configured tab is where the app opens (read once per session).
         startDestination = start,
-        enterTransition = { if (reduceMotion) simpleIn else if (tab(targetState.destination)) tabIn else pushIn },
-        exitTransition = { if (reduceMotion) simpleOut else if (tab(targetState.destination)) tabOut else pushOut },
-        popEnterTransition = { if (reduceMotion) simpleIn else if (tab(initialState.destination)) tabIn else popIn },
-        popExitTransition = { if (reduceMotion) simpleOut else if (tab(initialState.destination)) tabOut else popOut },
+        enterTransition = {
+            when {
+                reduceMotion -> simpleIn
+                tab(targetState.destination) -> tabIn
+                detail(targetState.destination) -> detailIn
+                else -> pushIn
+            }
+        },
+        exitTransition = {
+            when {
+                reduceMotion -> simpleOut
+                tab(targetState.destination) -> tabOut
+                detail(targetState.destination) -> underOut
+                else -> pushOut
+            }
+        },
+        popEnterTransition = {
+            when {
+                reduceMotion -> simpleIn
+                tab(initialState.destination) -> tabIn
+                detail(initialState.destination) -> underIn
+                else -> popIn
+            }
+        },
+        popExitTransition = {
+            when {
+                reduceMotion -> simpleOut
+                tab(initialState.destination) -> tabOut
+                detail(initialState.destination) -> detailOut
+                else -> popOut
+            }
+        },
     ) {
         screen<HomeRoute> { HomeScreen(contentPadding = padding) }
         screen<SearchRoute> { SearchScreen(padding) }
@@ -975,7 +1024,12 @@ private fun LibrarySection(
     LibraryScreen(padding, null, onOpen = navigator::open, title = title, tabs = tabs, lockFavorites = lockFavorites)
 }
 
-/** The opening/closing full player, clipped to a panel that grows out of the mini-player. */
+/** Inmersivo's player card: corners while it is not all the way up, the dark behind it, how soon it shows. */
+private val SHEET_CORNER = 28.dp
+private const val SHEET_SCRIM = 0.4f
+private const val SHEET_FADE = 0.45f
+
+/** The opening/closing full player, clipped to a panel that grows out of the mini-player (Inmersivo: a card). */
 @Composable
 private fun PlayerOverlay(
     morph: com.rubengb.kalena.ui.player.PlayerMorph,
@@ -989,11 +1043,18 @@ private fun PlayerOverlay(
         if (morph.fromPanel) com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx()
         else (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx()
     }
+    val sheet = morph.sheet
+    val sheetCorner = with(density) { SHEET_CORNER.toPx() }
     Box(
         Modifier
             .fillMaxSize()
-            .onGloballyPositioned { origin = it.positionInRoot() }
+            .onGloballyPositioned {
+                origin = it.positionInRoot()
+                morph.sheetHeight = it.size.height.toFloat()
+                morph.sheetOrigin = origin
+            }
             .graphicsLayer {
+                if (sheet) return@graphicsLayer
                 val p = morph.progress.value.coerceIn(0f, 1f)
                 clip = p < 1f
                 shape = com.rubengb.kalena.ui.player.SheetShape(morph.startBounds?.translate(-origin), miniRadius, p)
@@ -1001,12 +1062,34 @@ private fun PlayerOverlay(
             // The panel is opaque to touches: nothing behind it reacts while it is open.
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
+        if (sheet) {
+            // Inmersivo (as BitChord): the screen behind darkens a little as the card comes up.
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(Color.Black, alpha = SHEET_SCRIM * morph.progress.value.coerceIn(0f, 1f))
+                },
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                // From the integrated view (Tablet) the full player fades in over the panel as it
-                // grows, so the panel's own content never jumps to a cropped full player.
-                .graphicsLayer { if (morph.fromPanel) alpha = (morph.progress.value / 0.3f).coerceIn(0f, 1f) },
+                .graphicsLayer {
+                    val p = morph.progress.value.coerceIn(0f, 1f)
+                    if (sheet) {
+                        // The card: comes up from below as it appears, follows the finger down,
+                        // its top corners rounded while it is not all the way up.
+                        translationY = morph.sheetOffset(p)
+                        alpha = (p / SHEET_FADE).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+                        clip = p < 1f
+                        shape = RoundedCornerShape(topStart = sheetCorner * (1f - p), topEnd = sheetCorner * (1f - p))
+                    } else if (morph.fromPanel) {
+                        // From the integrated view (Tablet) the full player fades in over the panel as it
+                        // grows, so the panel's own content never jumps to a cropped full player.
+                        alpha = (p / 0.3f).coerceIn(0f, 1f)
+                    }
+                }
+                // Inside the card: the big cover's place is measured from here (see restRectOf).
+                .onGloballyPositioned { morph.sheetCoordinates = it },
         ) {
             com.rubengb.kalena.ui.player.FullPlayer(onCollapse = onCollapse, onShowAsPanel = onShowAsPanel)
         }
@@ -1057,7 +1140,8 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 transformOrigin = TransformOrigin(0f, 0f)
                 val k = morph.fullArtScale
                 val endLeft = end.rect.center.x - end.rect.width * k / 2f
-                val endTop = end.rect.center.y - end.rect.height * k / 2f
+                // Inmersivo's card: the big cover goes up and down with it.
+                val endTop = end.rect.center.y - end.rect.height * k / 2f + morph.sheetOffset(p)
                 val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, p)
                 scaleX = s
                 scaleY = s

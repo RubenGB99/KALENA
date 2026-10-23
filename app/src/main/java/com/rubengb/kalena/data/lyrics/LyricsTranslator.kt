@@ -5,6 +5,9 @@ import com.rubengb.kalena.data.session.SessionManager
 import com.rubengb.kalena.domain.model.Lyrics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,6 +49,8 @@ class LyricsTranslator(
     private val api: JellyfinApi,
     private val session: SessionManager,
     private val dir: File,
+    /** Where translations run: they go on when the lyrics close or change (Rubén, 23-oct). */
+    private val scope: kotlinx.coroutines.CoroutineScope,
 ) {
     /** Translation shown or not (the button over the lyrics); remembered while Kalena is open. */
     private val _enabled = MutableStateFlow(false)
@@ -78,27 +83,73 @@ class LyricsTranslator(
         .callTimeout(GEMINI_CALL_S, java.util.concurrent.TimeUnit.SECONDS)
         .build()
 
-    private val memory = HashMap<String, Translation>()
+    private val memory = java.util.concurrent.ConcurrentHashMap<String, Translation>()
     private val mutex = Mutex()
+    /** The translations on their way, by [cacheKey]: asked twice, they are made once. */
+    private val running = HashMap<String, kotlinx.coroutines.Deferred<Result>>()
+    /** At most two songs at a time go to Gemini (the one playing and the next). */
+    private val geminiSlots = kotlinx.coroutines.sync.Semaphore(2)
 
-    suspend fun translate(songId: String, lyrics: Lyrics): Result = mutex.withLock {
+    /** Songs whose translation is being made now (the button over the lyrics shows it). */
+    private val _working = MutableStateFlow<Set<String>>(emptySet())
+    val working: StateFlow<Set<String>> = _working.asStateFlow()
+
+    /**
+     * The translation of [lyrics]. It is made apart from whoever asks (Rubén, 23-oct: a song
+     * played to its end without the translation showing): closing the lyrics, or their better
+     * version arriving, no longer stops it and starts it again from nothing.
+     */
+    suspend fun translate(songId: String, lyrics: Lyrics): Result = start(songId, lyrics).await()
+
+    /** Starts translating [lyrics] ahead (the song playing, the next one) without waiting. */
+    fun prefetch(songId: String, lyrics: Lyrics) {
+        start(songId, lyrics)
+    }
+
+    /** The translation of [lyrics] if it is already made (memory or this device), else null. */
+    suspend fun ready(songId: String, lyrics: Lyrics): Translation? = withContext(Dispatchers.IO) {
         val texts = lyrics.lines.map { it.text.trim() }
         val key = cacheKey(songId, texts.map(::normalized))
+        memory[key] ?: readLocal(key)?.also { memory[key] = it }
+    }
+
+    private fun start(songId: String, lyrics: Lyrics): kotlinx.coroutines.Deferred<Result> {
+        val texts = lyrics.lines.map { it.text.trim() }
+        val key = cacheKey(songId, texts.map(::normalized))
+        memory[key]?.let { return kotlinx.coroutines.CompletableDeferred(Result.Done(it)) }
+        synchronized(running) {
+            running[key]?.let { return it }
+            val job = scope.async(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                _working.update { it + songId }
+                try {
+                    make(songId, texts, key)
+                } finally {
+                    _working.update { it - songId }
+                    synchronized(running) { running.remove(key) }
+                }
+            }
+            running[key] = job
+            job.start()
+            return job
+        }
+    }
+
+    private suspend fun make(songId: String, texts: List<String>, key: String): Result {
         // Kept before 2.33.0 by the exact text.
         val oldKey = cacheKey(songId, texts)
-        memory[key]?.let { return@withLock Result.Done(it) }
-        (readLocal(key) ?: readLocal(oldKey))?.let { memory[key] = it; saveLocal(key, it); return@withLock Result.Done(it) }
-        readJellyfin(songId, setOf(key, oldKey))?.let { saveLocal(key, it); memory[key] = it; return@withLock Result.Done(it) }
-        val apiKey = keys.key() ?: return@withLock Result.NoKey
-        if (keys.invalid.first()) return@withLock Result.KeyRefused
-        if (keys.exhaustedDay.first() == today()) return@withLock Result.DayUsedUp
-        val result = gemini(apiKey, texts)
+        memory[key]?.let { return Result.Done(it) }
+        (readLocal(key) ?: readLocal(oldKey))?.let { memory[key] = it; saveLocal(key, it); return Result.Done(it) }
+        readJellyfin(songId, setOf(key, oldKey))?.let { saveLocal(key, it); memory[key] = it; return Result.Done(it) }
+        val apiKey = keys.key() ?: return Result.NoKey
+        if (keys.invalid.first()) return Result.KeyRefused
+        if (keys.exhaustedDay.first() == today()) return Result.DayUsedUp
+        val result = geminiSlots.withPermit { gemini(apiKey, texts) }
         if (result is Result.Done) {
             memory[key] = result.translation
-            saveLocal(key, result.translation)
+            mutex.withLock { saveLocal(key, result.translation) }
             saveJellyfin(songId, key, result.translation)
         }
-        result
+        return result
     }
 
     /**
@@ -152,6 +203,9 @@ class LyricsTranslator(
         }
     }
 
+    /** Asked without thinking until a model says it cannot be (then never again while open). */
+    @Volatile private var thinkingOff = true
+
     private class ApiError(val code: Int, val badKey: Boolean, val perDay: Boolean = false, val retryAfterMs: Long? = null) : Exception()
 
     private data class Answer(val language: String?, val lines: List<String>)
@@ -179,6 +233,9 @@ class LyricsTranslator(
             put("generationConfig", buildJsonObject {
                 put("temperature", 0.3)
                 put("responseMimeType", "application/json")
+                // No «thinking» first (Rubén, 23-oct): a translation does not need it, and it made
+                // Gemini take most of a song to answer. A model that refuses it is asked without.
+                if (thinkingOff) put("thinkingConfig", buildJsonObject { put("thinkingBudget", 0) })
             })
             // Songs talk about anything: the translation is never blocked for its words.
             putJsonArray("safetySettings") {
@@ -196,6 +253,10 @@ class LyricsTranslator(
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 if (response.code == 404) return null
+                if (response.code == 400 && thinkingOff && "thinking" in text.lowercase()) {
+                    thinkingOff = false
+                    return request(model, apiKey, lines)
+                }
                 throw ApiError(
                     response.code,
                     badKey = response.code in 401..403 || "API_KEY_INVALID" in text || "API key not valid" in text,

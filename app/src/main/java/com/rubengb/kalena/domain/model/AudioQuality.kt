@@ -151,6 +151,17 @@ object AudioQualityFormatter {
      * Audio logo beside it when it is Hi-Res ([tagIsHiRes]); for the rest, as [compactLabel] but
      * shorter (no "Lossless", "Transcodificado"…). Dolby Atmos is its logo ([DOLBY_ATMOS]).
      */
+    /**
+     * The quality as one small line for Galaxy's player menu (Jorge's note of 22-oct, G8): the
+     * format and then the tag («FLAC · 16 Bit / 44.1 kHz»), without repeating the format.
+     */
+    fun menuLine(file: FileAudioInfo?, delivery: StreamDelivery?): String? {
+        val tag = tagText(file, delivery) ?: return null
+        if (delivery?.method == DeliveryMethod.TRANSCODED) return tag
+        val name = file?.let { codecName(it.codec, it.container) } ?: return tag
+        return if (tag.startsWith(name)) tag else "$name · $tag"
+    }
+
     fun tagText(file: FileAudioInfo?, delivery: StreamDelivery?): String? {
         if (delivery?.method == DeliveryMethod.TRANSCODED) {
             return listOfNotNull("AAC", delivery.transcodeBitrate?.let(::formatBitrate)).joinToString(" · ")

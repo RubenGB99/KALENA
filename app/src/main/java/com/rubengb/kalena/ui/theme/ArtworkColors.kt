@@ -163,14 +163,17 @@ internal fun glowColours(swatches: List<Pair<Int, Int>>): List<Int> {
 /**
  * Galaxy's progress bar (Jorge's note of 20-oct, G2, as One UI's lock screen): four vivid,
  * saturated colours from the picture ([swatches]: ARGB and pixel count). The first, the bar's,
- * is its [vibrant] colour or, if that one is washed out, the picture's most colourful one; the
+ * is its most vivid and dominant one ([vibrant] if none has colour enough); the
  * other three, the waves', are other colours of the picture that look different enough or, if it
  * has few, neighbouring tones of the first. A picture with no colour at all gives soft whites.
  */
 internal fun barTones(swatches: List<Pair<Int, Int>>, vibrant: Int): List<Int> {
     fun chroma(rgb: Int) = hsvOf(rgb).let { it[1] * it[2] }
     val colourful = swatches.filter { chroma(it.first) > BAR_MIN_CHROMA }
-    val base = if (chroma(vibrant) > BAR_MIN_CHROMA) vibrant else colourful.maxByOrNull { chroma(it.first) }?.first
+    // The most vivid and dominant colour of the picture, as One UI (Jorge, 22-oct, G7: «Bailé con
+    // mi ex» magenta, not the blue violet Android's «vibrant» picked): how much of it, by how vivid.
+    val base = colourful.maxByOrNull { it.second * chroma(it.first) * chroma(it.first) }?.first
+        ?: vibrant.takeIf { chroma(it) > BAR_MIN_CHROMA }
         ?: return listOf(0xFFF2F2F2, 0xFFFFFFFF, 0xFFD8D8D8, 0xFFE6E6E6).map { it.toInt() }
     val picked = mutableListOf(vivid(base))
     for ((rgb, _) in colourful.sortedByDescending { it.second * (0.1f + chroma(it.first)) }) {

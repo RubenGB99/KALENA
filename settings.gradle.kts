@@ -23,3 +23,5 @@ dependencyResolutionManagement {
 rootProject.name = "Sonora"
 include(":app")
 include(":wear")
+// Kalena for Windows (Compose Desktop), 2026-10-23.
+include(":desktop")

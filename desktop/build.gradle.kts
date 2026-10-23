@@ -1,0 +1,71 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+/** Kalena for Windows: its own version, apart from the phone's (MSI needs major ≥ 1). */
+val kalenaWindowsVersion = "1.0.0"
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    implementation(compose.desktop.currentOs)
+    implementation(compose.material3)
+    implementation(compose.materialIconsExtended)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.swing)
+    // Windows' own safe for the session (DPAPI): the token is never written in plain text.
+    implementation(libs.jna.platform)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+}
+
+// The version, readable by the app (Ajustes → Acerca de) and the CI.
+val writeVersion by tasks.registering {
+    val out = layout.buildDirectory.dir("generated/version")
+    outputs.dir(out)
+    doLast {
+        val f = out.get().file("com/rubengb/kalena/desktop/BuildInfo.kt").asFile
+        f.parentFile.mkdirs()
+        f.writeText("package com.rubengb.kalena.desktop\n\nobject BuildInfo {\n    const val VERSION = \"$kalenaWindowsVersion\"\n}\n")
+    }
+}
+kotlin.sourceSets.main { kotlin.srcDir(writeVersion) }
+
+compose.desktop {
+    application {
+        mainClass = "com.rubengb.kalena.desktop.MainKt"
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi)
+            packageName = "Kalena"
+            packageVersion = kalenaWindowsVersion
+            description = "Kalena, tu música de Jellyfin"
+            vendor = "Kalena"
+            // mpv (the sound) goes inside the installer, next to the app (CI puts it in resources/windows).
+            appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
+            modules("java.instrument", "java.management", "java.naming", "java.sql", "jdk.unsupported", "jdk.crypto.ec", "jdk.net")
+            windows {
+                menuGroup = "Kalena"
+                shortcut = true
+                menu = true
+                perUserInstall = true
+                dirChooser = false
+                // Fixed for ever: a new MSI replaces the installed one instead of installing beside it.
+                upgradeUuid = "6c1b6a0e-5d0e-4e7a-9b6f-2f1a3c9d7e41"
+                iconFile.set(project.file("icons/kalena.ico"))
+            }
+        }
+    }
+}

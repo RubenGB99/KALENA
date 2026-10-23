@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -77,6 +78,8 @@ fun SongActionsSheet(
     song: Song,
     onDismiss: () -> Unit,
     extraActions: List<ExtraSongAction> = emptyList(),
+    /** Galaxy's player (22-oct, G8): its audio quality, a small line under the artist and album. */
+    quality: String? = null,
 ) {
     // No «Mezcla instantánea (Jellyfin)» nor «Añadir a favoritos» anywhere (Rubén, 20-oct; first
     // only the player's, his note of 19-oct, point 7).
@@ -136,6 +139,11 @@ fun SongActionsSheet(
                         overflow = TextOverflow.Ellipsis,
                         color = Sonora.colors.textSecondary,
                     )
+                    if (quality != null) Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Sonora.colors.textTertiary, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(quality, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
             HorizontalDivider(color = Sonora.colors.divider, modifier = Modifier.padding(vertical = 6.dp))

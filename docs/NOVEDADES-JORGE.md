@@ -6,6 +6,52 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### Kalena para Windows 1.0.0 — primera versión
+- Hecha en Kotlin + Compose, como la de Android, con tu diseño «Kalena para Windows»: ventana
+  con barra de título propia, menú lateral, Biblioteca (canciones, álbumes, artistas, playlists),
+  página de álbum, artista, Buscar, Ajustes, el reproductor a la derecha, el reproductor completo
+  con «Letra» y «Cola», y el minirreproductor siempre encima al minimizar. En Galaxy e Inmersivo.
+- Suena con mpv, que va dentro del instalador (FLAC, Hi-Res…; Atmos mezclado a estéreo). La
+  canción sale en el panel multimedia de Windows y responden las teclas multimedia.
+- El logo es el oficial (en el diseño había una «K» provisional) y los títulos de Galaxy van en
+  ZunekiKalena, como en el móvil.
+
+### 2.38.0 — Información al final de los álbumes
+- Como en Apple Music: la fecha de salida, las canciones y la duración, la línea ℗ y la
+  discográfica. En Galaxy no se ha tocado.
+
+### 2.37.1 — Traducción de letras más rápida
+- Con la traducción activada, la canción que suena y la siguiente se traducen por adelantado,
+  aunque la letra no esté abierta. Antes podía pasar la canción entera sin que apareciera.
+- Mientras se traduce, el botón de traducir lleva un aro girando.
+
+### 2.37.0 / reloj 1.9.0 — Lista del 22 de octubre
+- **Entrada:** la K sale al mismo tamaño y en el mismo sitio que la de Android, sin salto. Si
+  tarda, las ondas siguen saliendo de la K como un latido. El final no cambia.
+- **G8:** en Galaxy ningún play lleva círculo blanco (reproductor, minirreproductor y barra
+  compacta). La calidad del audio está en la cabecera del menú «⋯». El minirreproductor
+  desplegado tiene anterior, play/pausa y siguiente. Los textos largos se desplazan con los
+  bordes difuminados.
+- **G7:** barra de progreso con el color más vivo y dominante, ondas rosadas sobre magenta (no
+  blancas), una o dos crestas anchas y lentas, sin picos al empezar y sin bordes; barra y botón
+  algo más gruesos con el aro blanco más marcado.
+- **G5 / G6:** con la letra abierta en el móvil, los controles se quedan siempre; en la tablet la
+  letra solo está en el reproductor a pantalla completa.
+- **Reloj (G1, G2, G3, G4, G9):** botón de dispositivos en lugar del corazón, títulos que se
+  desplazan, un solo inicio del anillo, el anillo pegado al play, y todo algo más grande y
+  adaptado al círculo (hora curvada, fila de abajo siguiendo la curva, lista que se encoge en los
+  bordes).
+
+### 2.36.4 — Reproductor como tarjeta (Inmersivo)
+- Como en BitChord: el reproductor sube desde el mini-reproductor como una tarjeta, con la
+  portada viajando y lo de detrás oscureciéndose. Al deslizar hacia abajo la tarjeta sigue al
+  dedo y, al soltar, la portada vuelve al mini-reproductor. Galaxy no cambia.
+
+### 2.36.3 — Entrar y volver en álbum, artista y playlist
+- Como en Apple Music: la página entra sobre la otra, que se desplaza un poco a la izquierda y se
+  oscurece. Al volver con el gesto, la página sigue al dedo (antes daba un salto al empezar) y
+  termina suave.
+
 ### 2.36.2 — Animación de entrada y cola
 - **Animación de entrada:** el parón a mitad del zoom era la tarjeta gráfica preparando de golpe
   cómo dibujar Inicio justo cuando aparecía (y volvía tras cada actualización). Ahora lo prepara
