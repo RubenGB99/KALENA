@@ -7,8 +7,8 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 2.38.2 — Apertura de Inmersivo, como BitChord de verdad
-- La portada va entera al abrir y cerrar el reproductor (antes parecía cortada por la mitad) y
-  ya no se sale por abajo de la pantalla a media animación: crece hacia arriba desde el miniplayer.
+- A media animación la portada ya no se sale por abajo de la pantalla (se veía media portada
+  cortada): crece hacia arriba desde el miniplayer.
 - El fondo de la tarjeta deja ver lo de detrás al principio y se vuelve opaco al llegar arriba;
   la portada, los textos y los botones van opacos todo el rato. Galaxy no cambia.
 

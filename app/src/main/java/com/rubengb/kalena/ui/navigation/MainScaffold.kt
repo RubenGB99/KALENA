@@ -1027,8 +1027,6 @@ private fun LibrarySection(
 /** Inmersivo's player card: corners while it is not all the way up, and the dark behind it. */
 private val SHEET_CORNER = 28.dp
 private const val SHEET_SCRIM = 0.4f
-/** Inmersivo's card: how far into the opening the cover is already square (see MorphingCover). */
-private const val SHEET_COVER_SQUARE = 0.12f
 /** Inmersivo's card: how far ahead of the card the cover grows (its size goes as p^this). */
 private const val SHEET_COVER_LEAD = 0.7
 
@@ -1168,11 +1166,7 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 // Round (mini) or the panel cover's corners (Tablet) → the shape of the big cover.
                 // The box is drawn at the big cover's size and scaled, so radii are in that scale.
                 val startRadius = if (morph.fromPanel) morph.panelArtCornerPx * end.rect.width / start.width.coerceAtLeast(1f) else end.rect.width / 2f
-                // Inmersivo's card (as BitChord, Rubén 23-oct): the cover is whole, with the big
-                // cover's corners, almost at once (while it is still small); a slow round-to-square
-                // cut half of it off while it grew.
-                val corner = if (morph.sheet) (p / SHEET_COVER_SQUARE).coerceIn(0f, 1f) else p
-                shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(startRadius, end.cornerPx, corner))
+                shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(startRadius, end.cornerPx, p))
                 clip = true
                 shadowElevation = end.shadowPx * p
             },

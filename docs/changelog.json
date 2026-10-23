@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "arreglo",
-          "text": "Inmersivo: al abrir y cerrar el reproductor la portada va entera, cuadrada con sus esquinas, como en BitChord (antes iba de redonda a cuadrada y parecía cortada por la mitad), y a media animación ya no se sale por abajo de la pantalla: crece hacia arriba desde donde estaba en el miniplayer. Y, como en BitChord, el fondo de la tarjeta deja ver la pantalla de detrás al principio y se vuelve opaco al llegar arriba; la portada, los textos y los botones van opacos todo el rato"
+          "text": "Inmersivo: al abrir y cerrar el reproductor, a media animación la portada ya no se sale por abajo de la pantalla (se veía media portada cortada): crece hacia arriba desde donde estaba en el miniplayer, como en BitChord. Y, como en BitChord, el fondo de la tarjeta deja ver la pantalla de detrás al principio y se vuelve opaco al llegar arriba; la portada, los textos y los botones van opacos todo el rato"
         }
       ]
     },
