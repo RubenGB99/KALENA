@@ -119,7 +119,7 @@ class Jellyfin(
         return SearchResults(
             songs = found.filter { it.str("Type") == "Audio" }.map(::song),
             albums = found.filter { it.str("Type") == "MusicAlbum" }.map(::album),
-            artists = found.filter { it.str("Type") == "MusicArtist" }.map(::artist),
+            artists = distinctArtists(found.filter { it.str("Type") == "MusicArtist" }.map(::artist)),
             playlists = found.filter { it.str("Type") == "Playlist" }.map(::playlist),
         )
     }
@@ -290,6 +290,20 @@ class Jellyfin(
             art = o.art(),
             favorite = o.fav(),
         )
+
+        /**
+         * Each artist once (Jorge's list 1, point 4): by Jellyfin's id, and by name when Jellyfin
+         * has two entries for the same one; the one with the photo stays, in the first's place.
+         */
+        fun distinctArtists(list: List<Artist>): List<Artist> {
+            val byName = LinkedHashMap<String, Artist>()
+            for (a in list.distinctBy { it.id }) {
+                val key = a.name.trim().lowercase()
+                val kept = byName[key]
+                if (kept == null || (kept.art == null && a.art != null)) byName[key] = a
+            }
+            return byName.values.toList()
+        }
 
         internal fun artist(o: JsonObject) = Artist(o.str("Id")!!, o.str("Name") ?: "Artista", o.art())
         internal fun playlist(o: JsonObject) = Playlist(o.str("Id")!!, o.str("Name") ?: "Playlist", o.int("ChildCount"), o.art())

@@ -59,9 +59,10 @@ class PlayerMorph {
     val startArt: Rect? get() = if (fromPanel) panelArt else miniArt
 
     /**
-     * Inmersivo on the phone (Rubén, 22-oct, as BitChord): the player is a card the size of the
-     * screen that comes up from below as it appears, over the screen behind darkening a little,
-     * and goes down following the finger; the cover still travels to and from the mini-player.
+     * Inmersivo on the phone (Rubén, 22-oct and 23-oct, as BitChord): the player is a solid card
+     * the size of the screen that slides up from the bottom edge with everything on it, over the
+     * screen behind darkening a little, and goes down following the finger; the cover grows from
+     * the mini-player's as the card carries it.
      * Off (Galaxy, Tablet): the panel grows out of the mini-player capsule, as before.
      */
     var sheet by mutableStateOf(false)
@@ -95,8 +96,17 @@ class PlayerMorph {
     var fullArtScale by mutableFloatStateOf(1f)
     var vinylRotation: () -> Float = { 0f }
 
-    /** Distance (px) a full swipe covers. */
-    var travelPx by mutableFloatStateOf(1600f)
+    /** Distance (px) a full swipe covers: Inmersivo's card the whole screen, so it follows the finger 1:1. */
+    private var swipeTravelPx by mutableFloatStateOf(1600f)
+    var travelPx: Float
+        get() = if (sheet && sheetHeight > 0f) sheetHeight else swipeTravelPx
+        set(value) { swipeTravelPx = value }
+
+    /**
+     * How it opens and closes: Inmersivo's card as BitChord (Rubén, 23-oct), quick (about 0.3 s)
+     * and landing without a tail; the panel of Galaxy and Tablet as before.
+     */
+    val spec get() = if (sheet) SheetSpec else Spec
 
     /** Opens / closes from wherever it is, keeping the release velocity (progress units per second). */
     var settle: (expand: Boolean, velocity: Float) -> Unit = { _, _ -> }
@@ -113,6 +123,9 @@ class PlayerMorph {
     companion object {
         /** Critically damped: quick, no bounce, continues smoothly from a released swipe. */
         val Spec = spring<Float>(dampingRatio = 1f, stiffness = 320f)
+
+        /** The card: critically damped and stiff, so it arrives in about 0.3 s and stops dead. */
+        val SheetSpec = spring<Float>(dampingRatio = 1f, stiffness = 900f, visibilityThreshold = 0.002f)
     }
 }
 

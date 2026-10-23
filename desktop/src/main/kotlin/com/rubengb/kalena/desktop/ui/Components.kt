@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -62,13 +64,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.desktop.data.Art
 import com.rubengb.kalena.desktop.data.Images
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
 /** A cover from Jellyfin (or a soft square with a note while there is none). */
 @Composable
 fun Cover(images: Images, art: Art?, size: Int, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(8.dp), description: String? = null) {
+    // Jorge's list 1, point 3: when the song changes, the old picture goes at once (the new
+    // one's, if it is already here, or the note) and the new one is asked for.
     val bitmap by produceState<ImageBitmap?>(art?.let { images.cached(it, size) }, art, size) {
+        value = art?.let { images.cached(it, size) }
         if (art != null && value == null) value = images.load(art, size)
     }
     Box(modifier.clip(shape).background(Color(0xFF24262C)), contentAlignment = Alignment.Center) {
@@ -245,4 +251,111 @@ fun SeekBar(
 @Composable
 fun KalenaLogo(modifier: Modifier = Modifier) {
     Image(androidx.compose.ui.res.painterResource("kalena/icon.png"), "Kalena", modifier.shadow(0.dp))
+}
+
+/** A list of a screen as the keyboard moves it (see AppState.scrollKeys). */
+interface ScrollTarget {
+    fun page(): Float
+    fun by(px: Float)
+    fun toStart()
+    fun toEnd()
+}
+
+/**
+ * [state] is the screen's list for the keyboard while it shows. Its moves run in the screen's
+ * own scope: animating a list needs the window's frames, which the app's scope does not have.
+ */
+@Composable
+fun KeyScroll(app: com.rubengb.kalena.desktop.AppState, state: androidx.compose.foundation.gestures.ScrollableState, count: () -> Int, viewport: () -> Int, toItem: suspend (Int) -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.runtime.DisposableEffect(state) {
+        val t = object : ScrollTarget {
+            override fun page() = viewport() * 0.85f
+            override fun by(px: Float) { scope.launch { state.animateScrollBy(px) } }
+            override fun toStart() { scope.launch { toItem(0) } }
+            override fun toEnd() { scope.launch { toItem((count() - 1).coerceAtLeast(0)) } }
+        }
+        app.scrollTarget = t
+        onDispose { if (app.scrollTarget === t) app.scrollTarget = null }
+    }
+}
+
+@Composable
+fun KeyScroll(app: com.rubengb.kalena.desktop.AppState, state: androidx.compose.foundation.lazy.LazyListState) =
+    KeyScroll(app, state, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.viewportSize.height }, state::animateScrollToItem)
+
+@Composable
+fun KeyScroll(app: com.rubengb.kalena.desktop.AppState, state: androidx.compose.foundation.lazy.grid.LazyGridState) =
+    KeyScroll(app, state, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.viewportSize.height }, state::animateScrollToItem)
+
+/**
+ * A thin scroll bar at the right of a list, seen when the pointer is over the list or while
+ * it moves (Jorge's list 1, point 1).
+ */
+@Composable
+fun BoxScope.ListScrollbar(adapter: androidx.compose.foundation.v2.ScrollbarAdapter) {
+    androidx.compose.foundation.VerticalScrollbar(
+        adapter,
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp, horizontal = 2.dp),
+        style = androidx.compose.foundation.ScrollbarStyle(
+            minimalHeight = 32.dp,
+            thickness = 6.dp,
+            shape = RoundedCornerShape(3.dp),
+            hoverDurationMillis = 250,
+            unhoverColor = Color.White.copy(alpha = 0.14f),
+            hoverColor = Color.White.copy(alpha = 0.35f),
+        ),
+    )
+}
+
+/**
+ * A list of a screen: the wheel and the touchpad move it (Compose does), the thin bar shows at
+ * the right and the keyboard moves it too ([keys] false for the side panel's, the queue's and
+ * the lyrics', which are not the screen's).
+ */
+@Composable
+fun ScrollList(
+    app: com.rubengb.kalena.desktop.AppState,
+    modifier: Modifier = Modifier,
+    state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    keys: Boolean = true,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
+    if (keys) KeyScroll(app, state)
+    Box(modifier) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = state, content = content)
+        ListScrollbar(androidx.compose.foundation.rememberScrollbarAdapter(state))
+    }
+}
+
+/** The same for a grid of covers. */
+@Composable
+fun ScrollGrid(
+    app: com.rubengb.kalena.desktop.AppState,
+    columns: androidx.compose.foundation.lazy.grid.GridCells,
+    modifier: Modifier = Modifier,
+    state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
+) {
+    KeyScroll(app, state)
+    Box(modifier) {
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns, Modifier.fillMaxSize(), state = state,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+        ListScrollbar(androidx.compose.foundation.rememberScrollbarAdapter(state))
+    }
+}
+
+/**
+ * What to show for a failure: nothing for a cancelled search or screen (null), Jellyfin's own
+ * Spanish message, or a plain Spanish one (Jorge's list 1, point 5: no English on screen).
+ */
+fun failureText(e: Throwable, fallback: String): String? = when (e) {
+    is kotlinx.coroutines.CancellationException -> null
+    is com.rubengb.kalena.desktop.data.JellyfinException -> e.message ?: fallback
+    is java.io.IOException -> "No se puede conectar con el servidor. Revisa la conexión."
+    else -> fallback
 }

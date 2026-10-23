@@ -6,6 +6,37 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### Kalena para Windows 1.1.0 — Se actualiza sola
+- Kalena mira sola si hay una versión nueva. Si la hay, sale arriba una barra como las de
+  Windows («Actualización disponible» · Actualizar), y en Ajustes hay una página como Windows
+  Update: «Estás al día» o «Hay actualizaciones disponibles», con «Buscar actualizaciones»,
+  «Descargar e instalar», la barra de progreso y «Reiniciar ahora».
+- El aspecto es el de Windows 11 (su letra, sus botones y el color de acento que tengas en
+  Windows), no el del móvil, y es igual en Galaxy e Inmersivo.
+- Al reiniciar, Kalena se cierra, se instala la nueva con la ventanita de Windows y se vuelve a
+  abrir sola. Antes de instalar se comprueba que lo descargado es exactamente lo publicado.
+- Esta 1.1.0 hay que instalarla a mano una vez; a partir de ella, ya se actualiza sola.
+
+### Kalena para Windows 1.0.1 — Lista 1 (fallos)
+- La rueda y el panel táctil mueven todas las listas; a la derecha sale una barra fina al pasar
+  el ratón, y el teclado también vale (flechas, Re Pág/Av Pág, Inicio/Fin).
+- La ventana usa ahora la barra de Windows, en los colores de Kalena: se ve siempre, se arrastra,
+  se maximiza con doble clic, se ajusta a media pantalla y responde a Win + flechas. La primera
+  vez se abre maximizada sin tapar la barra de tareas; luego, como la dejaste. Si estaba en un
+  monitor que ya no está, vuelve a la pantalla principal.
+- La carátula es siempre la de la canción que suena (se quedaba la anterior).
+- Buscar y la pestaña Artistas: cada artista una sola vez, con su foto. En el móvil, lo mismo
+  en Buscar (va en la 2.38.1).
+- Al escribir rápido en Buscar ya no sale ningún mensaje en inglés; si algo falla de verdad, un
+  mensaje claro en español.
+
+### 2.38.1 — Reproductor de Inmersivo como BitChord (y reloj 1.9.1)
+- La tarjeta del reproductor es sólida y sube desde abajo con todo dentro; la portada va con
+  ella y crece; unos 0,3 s, sin deslizamiento al final. Galaxy no cambia.
+- Reloj en Inmersivo, tal cual el de Spotify pero de Kalena: el círculo de la canción va en el
+  color de la portada (con su punto blanco), también el grande al avanzar; pausa transparente y
+  play blanco solo en pausa; abajo el dispositivo, la cola (☰) y ⊕ o ✓ para «Añadir a lista».
+
 ### Kalena para Windows 1.0.0 — primera versión
 - Hecha en Kotlin + Compose, como la de Android, con tu diseño «Kalena para Windows»: ventana
   con barra de título propia, menú lateral, Biblioteca (canciones, álbumes, artistas, playlists),

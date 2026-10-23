@@ -29,6 +29,17 @@ sealed interface Route {
     data class Playlist(val id: String, val name: String) : Route
 }
 
+/** Where Kalena's own updater is (Ajustes → Actualizaciones and the bar at the top). */
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data object UpToDate : UpdateState
+    data class Available(val info: com.rubengb.kalena.desktop.data.UpdateInfo) : UpdateState
+    data class Downloading(val info: com.rubengb.kalena.desktop.data.UpdateInfo, val fraction: Float) : UpdateState
+    data class Ready(val info: com.rubengb.kalena.desktop.data.UpdateInfo, val file: java.io.File) : UpdateState
+    data class Failed(val message: String, val info: com.rubengb.kalena.desktop.data.UpdateInfo?) : UpdateState
+}
+
 enum class LibraryTab(val label: String) { SONGS("Canciones"), ALBUMS("Álbumes"), ARTISTS("Artistas"), PLAYLISTS("Playlists") }
 
 /**
@@ -123,6 +134,105 @@ class AppState(
     fun updatePrefs(change: (Prefs) -> Prefs) { prefs = store.update(change) }
 
     fun say(text: String) { message = text }
+
+    // ------------------------------------------------------------------ Actualizaciones
+
+    val updater = com.rubengb.kalena.desktop.data.Updater(jellyfin.httpClient)
+    var update by mutableStateOf<UpdateState>(UpdateState.Idle)
+        internal set
+    /** The bar at the top with «Actualización disponible», until «Más tarde». */
+    var updateBarHidden by mutableStateOf(false)
+    /** Closes Kalena as the window's ✕ does (set by the window). */
+    var quit: () -> Unit = {}
+    private var updateJob: kotlinx.coroutines.Job? = null
+
+    /** Asks the «windows» release whether there is a newer Kalena ([quiet]: no sentence if it fails). */
+    fun checkForUpdate(quiet: Boolean = false) {
+        if (update is UpdateState.Checking || update is UpdateState.Downloading || update is UpdateState.Ready) return
+        update = UpdateState.Checking
+        updateJob = scope.launch {
+            update = try {
+                val info = updater.check(BuildInfo.VERSION)
+                val now = System.currentTimeMillis()
+                prefs = store.update { it.copy(lastUpdateCheck = now) }
+                if (info == null) UpdateState.UpToDate else UpdateState.Available(info)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (quiet) UpdateState.Idle else UpdateState.Failed(e.message ?: "No se ha podido comprobar si hay actualizaciones.", null)
+            }
+        }
+    }
+
+    /** Downloads the offered version; once checked, it is ready to install. */
+    fun downloadUpdate() {
+        val info = when (val u = update) {
+            is UpdateState.Available -> u.info
+            is UpdateState.Failed -> u.info ?: return
+            else -> return
+        }
+        update = UpdateState.Downloading(info, 0f)
+        updateJob = scope.launch {
+            update = try {
+                val file = updater.download(info) { f -> scope.launch { if (update is UpdateState.Downloading) update = UpdateState.Downloading(info, f) } }
+                UpdateState.Ready(info, file)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                UpdateState.Failed(e.message ?: "No se ha podido descargar la actualización.", info)
+            }
+        }
+    }
+
+    fun cancelUpdate() {
+        val u = update
+        if (u is UpdateState.Downloading) {
+            updateJob?.cancel()
+            update = UpdateState.Available(u.info)
+        }
+    }
+
+    /** Hands the installer to Windows and closes Kalena; the new one opens by itself. */
+    fun installUpdate() {
+        val u = update as? UpdateState.Ready ?: return
+        try {
+            updater.install(u.file)
+            quit()
+        } catch (e: Exception) {
+            update = UpdateState.Failed(e.message ?: "No se ha podido instalar la actualización.", u.info)
+        }
+    }
+
+    /** Where the window last was when not maximised (screen pixels). */
+    var lastBounds: com.rubengb.kalena.desktop.data.WindowBounds? = prefs.windowBounds
+
+    /** Kept on closing, for the next time it opens (Jorge's list 1, point 2). */
+    fun saveWindow(maximized: Boolean) {
+        prefs = store.update { it.copy(maximized = maximized, windowBounds = lastBounds ?: it.windowBounds) }
+    }
+
+    /**
+     * The list of the screen showing (Jorge's list 1, point 1): arrows, Re Pág / Av Pág and
+     * Inicio / Fin move it. Set by each screen while it shows.
+     */
+    var scrollTarget: com.rubengb.kalena.desktop.ui.ScrollTarget? = null
+
+    /** A key for the list of the screen showing; true if it was used. */
+    fun scrollKeys(key: androidx.compose.ui.input.key.Key): Boolean {
+        val t = scrollTarget ?: return false
+        if (fullPlayer) return false
+        val step = when (key) {
+            androidx.compose.ui.input.key.Key.DirectionDown -> 80f
+            androidx.compose.ui.input.key.Key.DirectionUp -> -80f
+            androidx.compose.ui.input.key.Key.PageDown -> t.page()
+            androidx.compose.ui.input.key.Key.PageUp -> -t.page()
+            androidx.compose.ui.input.key.Key.MoveHome -> { t.toStart(); return true }
+            androidx.compose.ui.input.key.Key.MoveEnd -> { t.toEnd(); return true }
+            else -> return false
+        }
+        t.by(step)
+        return true
+    }
 
     /** Favourite on or off in Jellyfin; [done] gets the new state (or the old one if it failed). */
     fun favorite(itemId: String, on: Boolean, done: (Boolean) -> Unit = {}) {

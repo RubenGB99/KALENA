@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "2.38.1",
+      "date": "2026-10-23",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reloj 1.9.1 (Inmersivo): el reproductor, tal cual el de Spotify en el reloj pero de Kalena. El círculo de la canción va en el color de la portada, con un punto blanco donde va la canción, y el círculo grande al avanzar también. El botón de pausa es transparente mientras suena y blanco solo en pausa. Abajo, el dispositivo en blanco, la cola con tres rayas y «Añadir a lista» con ⊕, o un círculo relleno con ✓ (del color de la portada) si ya está guardada"
+        },
+        {
+          "type": "arreglo",
+          "text": "Buscar: cada artista sale una sola vez y con su foto. Si Jellyfin tenía dos fichas con el mismo nombre (por ejemplo INNA, Adele o Camila Cabello), salía dos veces, una sin foto"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: el reproductor abre y cierra como en BitChord de verdad. La tarjeta es sólida desde el primer momento y sube desde abajo con todo el reproductor dentro (antes aparecía fundiéndose y se veía Inicio a través), la portada va pegada a la tarjeta y crece con ella, y tarda unos 0,3 s llegando en seco, sin el deslizamiento final"
+        }
+      ]
+    },
+    {
       "version": "2.38.0",
       "date": "2026-10-23",
       "changes": [

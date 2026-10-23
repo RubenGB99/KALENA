@@ -286,7 +286,7 @@ fun LyricsView(app: AppState, song: Song, state: PlayerState, accent: Color) {
             val current = if (synced) l.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= state.positionMs + 250 } else -1
             val list = rememberLazyListState()
             LaunchedEffect(current) { if (current >= 0) list.animateScrollToItem((current - 2).coerceAtLeast(0)) }
-            LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(top = 16.dp)) {
+            ScrollList(app, Modifier.fillMaxSize().padding(top = 16.dp), state = list, keys = false) {
                 itemsIndexed(l) { i, line ->
                     val bright = !synced || i == current
                     Text(
@@ -321,7 +321,7 @@ fun QueueView(app: AppState, state: PlayerState) {
         var dragging by remember { mutableIntStateOf(-1) }
         var dragY by remember { mutableFloatStateOf(0f) }
         val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
-        LazyColumn(Modifier.fillMaxSize()) {
+        ScrollList(app, Modifier.fillMaxSize(), keys = false) {
             itemsIndexed(upcoming, key = { i, s -> "${state.index + 1 + i}:${s.id}" }) { i, s ->
                 val absolute = state.index + 1 + i
                 Row(

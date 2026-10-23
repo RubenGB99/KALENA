@@ -73,6 +73,8 @@ class WindowControls(
     val close: () -> Unit = {},
     /** Lets the bar move the window (WindowDraggableArea in the real window). */
     val dragArea: @Composable (Modifier, @Composable () -> Unit) -> Unit = { m, c -> Box(m) { c() } },
+    /** Kalena draws its own bar (false in the real window: Windows' own one, see Main). */
+    val ownTitleBar: Boolean = true,
 )
 
 /** Everything inside Kalena's main window. */
@@ -83,7 +85,13 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
     KalenaTheme(look) {
         CompositionLocalProvider(LocalPlayerState provides state) {
             Column(Modifier.fillMaxSize().background(look.background)) {
-                TitleBar(controls, translucent = app.fullPlayer)
+                // Windows draws the window's bar (in Kalena's colour), so it moves, snaps and resizes
+                // as any window; Kalena's own bar only where there is no system one (the tests).
+                if (controls.ownTitleBar) TitleBar(controls, translucent = app.fullPlayer)
+                // A newer Kalena: Windows' InfoBar at the top (Ajustes has its own page for it).
+                if (app.session != null && !app.fullPlayer && app.route != Route.Settings) {
+                    UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp))
+                }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (app.session == null) LoginScreen(app) else MainArea(app)
                     Toast(app)

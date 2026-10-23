@@ -1,0 +1,98 @@
+package com.rubengb.kalena.desktop
+
+import com.rubengb.kalena.desktop.data.UpdateException
+import com.rubengb.kalena.desktop.data.UpdateInfo
+import com.rubengb.kalena.desktop.data.Updater
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import java.security.MessageDigest
+
+/** Kalena for Windows' updater against a «windows» release of mentirijillas. */
+class UpdaterTest {
+    private val server = MockWebServer()
+    private val dir: File = Files.createTempDirectory("kalena-update").toFile()
+    private val msi = ByteArray(300_000) { (it % 251).toByte() }
+    private val sha = MessageDigest.getInstance("SHA-256").digest(msi).joinToString("") { "%02x".format(it) }
+    private var manifest = """{"version":"1.2.0","file":"Kalena-Windows-1.2.0.msi","sha256":"$sha","size":${msi.size}}"""
+
+    private fun updater(): Updater {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/windows/kalena-windows.json" -> MockResponse().setBody(manifest)
+                "/windows/Kalena-Windows-1.2.0.msi" -> MockResponse().setBody(Buffer().write(msi))
+                else -> MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        return Updater(OkHttpClient(), server.url("/windows").toString().trimEnd('/'), dir)
+    }
+
+    @After
+    fun stop() {
+        server.shutdown()
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun versions() {
+        assertTrue(Updater.newer("1.10.0", "1.9.2"))
+        assertTrue(Updater.newer("1.1.0", "1.0.1"))
+        assertFalse(Updater.newer("1.0.1", "1.0.1"))
+        assertFalse(Updater.newer("1.0.0", "1.0.1"))
+    }
+
+    @Test
+    fun offersOnlyANewerOne() = runBlocking {
+        val u = updater()
+        assertEquals("1.2.0", u.check("1.1.0")?.version)
+        assertNull(u.check("1.2.0"))
+    }
+
+    @Test
+    fun downloadsAndChecksTheInstaller() = runBlocking {
+        val u = updater()
+        val info = u.check("1.1.0")!!
+        var last = 0f
+        val file = u.download(info) { last = it }
+        assertArrayEquals(msi, file.readBytes())
+        assertEquals(1f, last)
+    }
+
+    @Test
+    fun aWrongInstallerIsThrownAway() = runBlocking {
+        val u = updater()
+        val info = u.check("1.1.0")!!.copy(sha256 = "0".repeat(64))
+        try {
+            u.download(info) {}
+            fail("a wrong installer was kept")
+        } catch (e: UpdateException) {
+            assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".msi") || it.name.endsWith(".part") })
+        }
+    }
+
+    @Test
+    fun onlyAnInstallerOfKalena() = runBlocking {
+        manifest = """{"version":"9.0.0","file":"..\\evil.exe","sha256":"$sha"}"""
+        val u = updater()
+        try {
+            u.check("1.0.0")
+            fail("a strange file was offered")
+        } catch (_: UpdateException) {
+        }
+    }
+}

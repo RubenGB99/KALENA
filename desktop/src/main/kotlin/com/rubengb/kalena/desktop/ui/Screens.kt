@@ -71,7 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.desktop.AppState
-import com.rubengb.kalena.desktop.BuildInfo
 import com.rubengb.kalena.desktop.LibraryTab
 import com.rubengb.kalena.desktop.Route
 import com.rubengb.kalena.desktop.data.Album
@@ -135,6 +134,8 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
     var end by remember(tab, sort) { mutableStateOf(false) }
     var problem by remember(tab, sort) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
+    // Jellyfin's place in the artists' list (the repeated ones are not shown, so it is not the size).
+    var artistsRead by remember(tab) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     fun loadMore() {
         if (end) return
@@ -144,11 +145,16 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                 when (tab) {
                     LibraryTab.SONGS -> app.jellyfin.songs(sort, songs.size).also { songs += it; end = it.size < 200 }
                     LibraryTab.ALBUMS -> app.jellyfin.albums(sort, albums.size).also { albums += it; end = it.size < 200 }
-                    LibraryTab.ARTISTS -> app.jellyfin.artists(artists.size).also { artists += it; end = it.size < 300 }
+                    LibraryTab.ARTISTS -> app.jellyfin.artists(artistsRead).also { more ->
+                        artistsRead += more.size
+                        val shown = artists.map { it.id }.toSet()
+                        artists += more.filter { it.id !in shown }.distinctBy { it.id }
+                        end = more.size < 300
+                    }
                     LibraryTab.PLAYLISTS -> app.jellyfin.playlists().also { playlists += it; end = true }
                 }
             } catch (e: Exception) {
-                problem = e.message ?: "No se ha podido cargar."
+                problem = failureText(e, "No se ha podido cargar.") ?: throw e
             }
             loading = false
         }
@@ -196,7 +202,7 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                         if (!loading && !end && last >= songs.size - 20) loadMore()
                     }
                 }
-                LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+                ScrollList(app, Modifier.fillMaxSize(), state = list) {
                     itemsIndexed(songs, key = { _, s -> s.id }) { i, s ->
                         SongRow(app, s, onPlay = { app.player?.play(songs.toList(), i, PlayContext(PlayContext.Kind.LIBRARY, "Tu biblioteca")) }, accent = Look.DefaultAccent)
                     }
@@ -212,8 +218,7 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                         if (!loading && !end && last >= count - 20) loadMore()
                     }
                 }
-                LazyVerticalGrid(GridCells.Adaptive(if (grid) 180.dp else 1000.dp), state = state, modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ScrollGrid(app, GridCells.Adaptive(if (grid) 180.dp else 1000.dp), Modifier.fillMaxSize(), state = state) {
                     when (tab) {
                         LibraryTab.ALBUMS -> items(albums, key = { it.id }) { a ->
                             if (grid) Card(app, a.art, a.title, listOfNotNull(a.artist.ifBlank { null }, a.year?.toString()).joinToString(" · ")) { app.go(Route.Album(a.id)) }
@@ -312,7 +317,7 @@ fun AlbumScreen(app: AppState, id: String) {
             album = app.jellyfin.album(id).also { favorite = it.favorite }
             songs = app.jellyfin.albumSongs(id)
         } catch (e: Exception) {
-            problem = e.message
+            problem = failureText(e, "No se ha podido cargar.") ?: throw e
         }
     }
     val a = album
@@ -323,7 +328,7 @@ fun AlbumScreen(app: AppState, id: String) {
     }
     val ctx = PlayContext(PlayContext.Kind.ALBUM, a.title)
     val accent = LocalLook.current.accent(coverColour(app.images, a.art))
-    LazyColumn(Modifier.fillMaxSize()) {
+    ScrollList(app, Modifier.fillMaxSize()) {
         item {
             CollectionHeader(
                 app, a.art, "ÁLBUM", a.title, a.artist,
@@ -357,12 +362,12 @@ fun PlaylistScreen(app: AppState, id: String, name: String) {
     var problem by remember(id) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
     LaunchedEffect(id, attempt) {
-        try { songs = app.jellyfin.playlistSongs(id) } catch (e: Exception) { problem = e.message }
+        try { songs = app.jellyfin.playlistSongs(id) } catch (e: Exception) { problem = failureText(e, "No se ha podido cargar la playlist.") ?: throw e }
     }
     val list = songs ?: run { if (problem != null) Problem(problem!!) { problem = null; attempt++ } else Loading(); return }
     val ctx = PlayContext(PlayContext.Kind.PLAYLIST, name)
     val art = list.firstOrNull { it.art != null }?.art
-    LazyColumn(Modifier.fillMaxSize()) {
+    ScrollList(app, Modifier.fillMaxSize()) {
         item {
             CollectionHeader(app, art, "PLAYLIST", name, null, listOf(songsText(list.size), lengthText(list.sumOf { it.durationMs })).joinToString(" · "),
                 null, {}, null, { app.player?.play(list, 0, ctx) }, { app.player?.play(list, -1, ctx, shuffle = true) })
@@ -386,7 +391,7 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
             albums = app.jellyfin.artistAlbums(id)
             top = app.jellyfin.artistSongs(id)
         } catch (e: Exception) {
-            problem = e.message
+            problem = failureText(e, "No se ha podido cargar.") ?: throw e
         }
     }
     val look = LocalLook.current
@@ -394,7 +399,7 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
     val ctx = PlayContext(PlayContext.Kind.ARTIST, name)
     val art = list.firstOrNull()?.art
     val accent = look.accent(coverColour(app.images, art))
-    LazyVerticalGrid(GridCells.Adaptive(180.dp), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize()) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
                 if (look.galaxy) Glows(accent, Glow(0.15f, 0.1f, 1.0f, 0.5f))
@@ -433,13 +438,13 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
 fun PlaylistsScreen(app: AppState) {
     var lists by remember { mutableStateOf<List<Playlist>?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { try { lists = app.jellyfin.playlists() } catch (e: Exception) { problem = e.message } }
+    LaunchedEffect(Unit) { try { lists = app.jellyfin.playlists() } catch (e: Exception) { problem = failureText(e, "No se han podido cargar las playlists.") ?: throw e } }
     Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
         ScreenTitle("Playlists")
         Spacer(Modifier.height(16.dp))
         val l = lists ?: run { if (problem != null) Problem(problem!!) else Loading(); return@Column }
         if (l.isEmpty()) Problem("Todavía no tienes playlists.")
-        LazyVerticalGrid(GridCells.Adaptive(180.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize()) {
             items(l, key = { it.id }) { p -> Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) } }
         }
     }
@@ -456,8 +461,15 @@ fun SearchScreen(app: AppState) {
         if (term.isBlank()) { results = SearchResults(); return@LaunchedEffect }
         delay(300)
         searching = true
-        results = runCatching { app.jellyfin.search(term.trim()) }.getOrElse { app.say(it.message ?: "No se ha podido buscar."); SearchResults() }
-        searching = false
+        // A search cancelled by the next letter typed is not a failure (Jorge's list 1, point 5).
+        results = try {
+            app.jellyfin.search(term.trim())
+        } catch (e: Exception) {
+            app.say(failureText(e, "No se ha podido buscar.") ?: throw e)
+            SearchResults()
+        } finally {
+            searching = false
+        }
     }
     Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
         ScreenTitle("Buscar")
@@ -471,7 +483,7 @@ fun SearchScreen(app: AppState) {
         if (searching) Loading()
         val r = results
         if (!searching && term.isNotBlank() && r.isEmpty) Problem("No se ha encontrado nada para «$term».")
-        LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
+        ScrollList(app, Modifier.fillMaxSize().padding(top = 8.dp)) {
             if (r.songs.isNotEmpty()) {
                 item { SectionTitle("Canciones") }
                 itemsIndexed(r.songs.take(10)) { i, s -> SongRow(app, s, onPlay = { app.player?.play(r.songs, i, PlayContext(PlayContext.Kind.SEARCH, "Búsqueda")) }, accent = Look.DefaultAccent) }
@@ -498,7 +510,7 @@ fun SearchScreen(app: AppState) {
 @Composable
 fun SettingsScreen(app: AppState) {
     val look = LocalLook.current
-    LazyColumn(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
+    ScrollList(app, Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
         item { ScreenTitle("Ajustes") }
         item { SectionTitle("Estilo") }
         item {
@@ -525,13 +537,8 @@ fun SettingsScreen(app: AppState) {
                 PillButton("Cerrar sesión", null, app::signOut, primary = false)
             }
         }
-        item { SectionTitle("Acerca de") }
-        item {
-            Column(Modifier.padding(bottom = 32.dp)) {
-                Text("Kalena para Windows ${BuildInfo.VERSION}", color = Color.White, fontSize = 15.sp)
-                Text("La música suena con mpv, dentro de Kalena.", color = look.textSecondary, fontSize = 13.sp)
-            }
-        }
+        // Windows' business, in Windows' own look (nothing of the phone's design).
+        item { UpdatePanel(app, Modifier.padding(top = 40.dp, bottom = 32.dp)) }
     }
 }
 
@@ -570,7 +577,7 @@ fun LoginScreen(app: AppState) {
                 password = ""
                 app.signedIn(s)
             } catch (e: Exception) {
-                problem = e.message ?: "No se ha podido iniciar sesión."
+                problem = failureText(e, "No se ha podido iniciar sesión.") ?: throw e
             }
             busy = false
         }

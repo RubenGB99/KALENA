@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Check
@@ -71,7 +70,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -105,12 +103,12 @@ import kotlinx.coroutines.delay
 
 /**
  * While the ring around play is dragged (Inmersivo, 1.8.0): a big ring over the whole screen,
- * the cover blurred and darkened behind, the song's progress in Kalena's green with a white dot
+ * the cover blurred and darkened behind, the song's progress in the cover's colour with a white dot
  * where it will jump to, and in the middle only that time, big. It
  * grows in softly (at once with «Reducir movimiento»).
  */
 @Composable
-fun BigSeekRing(ui: WatchUi, targetMs: Long, durationMs: Long) {
+fun BigSeekRing(ui: WatchUi, targetMs: Long, durationMs: Long, tone: Color = WatchColors.Accent) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val still = remember { reduceMotion(context) }
     val grow = remember { Animatable(if (still) 1f else 0f) }
@@ -133,15 +131,15 @@ fun BigSeekRing(ui: WatchUi, targetMs: Long, durationMs: Long) {
             val s = stroke.toPx()
             val d = size.minDimension - s
             val topLeft = Offset((size.width - d) / 2, (size.height - d) / 2)
-            drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, topLeft, Size(d, d), style = Stroke(s))
+            drawArc(Color.White.copy(alpha = 0.55f), 0f, 360f, false, topLeft, Size(d, d), style = Stroke(s))
             if (progress > 0.001f) {
-                drawArc(WatchColors.Accent, -90f, 360f * progress, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
+                drawArc(tone, -90f, 360f * progress, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
             }
             val a = Math.toRadians((progress * 360f - 90f).toDouble())
             val r = d / 2
             val dot = Offset(center.x + r * kotlin.math.cos(a).toFloat(), center.y + r * kotlin.math.sin(a).toFloat())
             drawCircle(
-                Brush.radialGradient(listOf(WatchColors.Accent.copy(alpha = 0.55f), Color.Transparent), center = dot, radius = s * 2.2f),
+                Brush.radialGradient(listOf(tone.copy(alpha = 0.55f), Color.Transparent), center = dot, radius = s * 2.2f),
                 radius = s * 2.2f,
                 center = dot,
             )
@@ -221,7 +219,7 @@ internal fun outputName(state: WearState?): String = when {
  * según el dispositivo»): the device, with the volume's small wave in a corner.
  */
 @Composable
-fun OutputButton(state: WearState?, size: Dp, background: Color = WatchColors.Surface, onClick: () -> Unit) {
+fun OutputButton(state: WearState?, size: Dp, background: Color = WatchColors.Surface, tint: Color? = null, onClick: () -> Unit) {
     val output = outputOf(state)
     Box(
         Modifier.size(size).clip(CircleShape).background(background)
@@ -229,7 +227,7 @@ fun OutputButton(state: WearState?, size: Dp, background: Color = WatchColors.Su
             .semantics { contentDescription = "Suena en ${outputName(state)}" },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(outputIcon(output), contentDescription = null, tint = if (output == Output.PHONE) Color.White else WatchColors.Accent, modifier = Modifier.size(size * 0.48f))
+        Icon(outputIcon(output), contentDescription = null, tint = tint ?: if (output == Output.PHONE) Color.White else WatchColors.Accent, modifier = Modifier.size(size * 0.48f))
         Icon(
             volumeIcon(state),
             contentDescription = null,
@@ -435,23 +433,6 @@ private fun OutputRow(icon: ImageVector, name: String, below: String?, active: B
 }
 
 // ----------------------------------------------------------------------------- Añadir a lista
-
-/** The button of «Añadir a lista» on the controls: the full heart when it is a favourite, «+» when not. */
-@Composable
-fun SaveButton(state: WearState, size: Dp, enabled: Boolean, background: Color = WatchColors.Surface, onClick: () -> Unit) {
-    Box(
-        Modifier.size(size).clip(CircleShape).background(background)
-            .alpha(if (enabled) 1f else DIMMED)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Añadir a lista") { onClick() },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (state.favorite) {
-            Icon(painterResource(R.drawable.ic_favorite), contentDescription = "En favoritos. Añadir a lista", tint = WatchColors.Accent, modifier = Modifier.size(size * 0.5f))
-        } else {
-            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = "Añadir a lista", tint = Color.White, modifier = Modifier.size(size * 0.52f))
-        }
-    }
-}
 
 /**
  * «Añadir a lista» (1.8.0): favourites first (a heart in Kalena's green), then the playlists in

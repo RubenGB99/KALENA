@@ -59,6 +59,11 @@ jobs:
           V=$(grep -oP 'kalenaWindowsVersion = "\K[^"]+' desktop/build.gradle.kts)
           mkdir -p out
           cp desktop/build/compose/binaries/main/msi/*.msi "out/Kalena-Windows-$V.msi"
+          # What Kalena's own updater reads: the version, its installer and the installer's SHA-256.
+          SHA=$(sha256sum "out/Kalena-Windows-$V.msi" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "out/Kalena-Windows-$V.msi")
+          printf '{"version":"%s","file":"Kalena-Windows-%s.msi","sha256":"%s","size":%s}\n' "$V" "$V" "$SHA" "$SIZE" > out/kalena-windows.json
+          cat out/kalena-windows.json
           cp -r desktop/build/screens out/screens 2>/dev/null || true
           echo "version=$V" >> "$GITHUB_OUTPUT"
           ls -la out
@@ -91,7 +96,7 @@ jobs:
         run: |
           set -euo pipefail
           R=RubenGB99/kalena-releases
-          NOTES="Kalena para Windows $V. Descarga Kalena-Windows-$V.msi y ábrelo para instalar (o actualizar) Kalena en tu ordenador."
+          NOTES="Kalena para Windows $V. Descarga Kalena-Windows-$V.msi y ábrelo para instalar Kalena en tu ordenador; después, Kalena se actualiza sola (Ajustes → Actualizaciones de Kalena)."
           if ! gh release view windows -R "$R" > /dev/null 2>&1; then
             gh release create windows -R "$R" --title "Kalena para Windows" --notes "$NOTES" --latest=false --target main
           else
@@ -101,3 +106,5 @@ jobs:
             case "$a" in Kalena-Windows-*.msi) [ "$a" = "Kalena-Windows-$V.msi" ] || gh release delete-asset windows "$a" -R "$R" -y ;; esac
           done
           gh release upload windows "out/Kalena-Windows-$V.msi" -R "$R" --clobber
+          # Last, once the installer is there: then the copies of Kalena already installed see it.
+          gh release upload windows out/kalena-windows.json -R "$R" --clobber
