@@ -103,10 +103,11 @@ class PlayerMorph {
         set(value) { swipeTravelPx = value }
 
     /**
-     * How it opens and closes: Inmersivo's card as BitChord (Rubén, 23-oct), quick (about 0.3 s)
-     * and landing without a tail; the panel of Galaxy and Tablet as before.
+     * How it opens ([expand]) and closes: Inmersivo's card as BitChord, measured frame by frame on
+     * Rubén's video (23-oct): critically damped, opening a little quicker than closing; the
+     * panel of Galaxy and Tablet as before.
      */
-    val spec get() = if (sheet) SheetSpec else Spec
+    fun specFor(expand: Boolean) = if (!sheet) Spec else if (expand) SheetOpenSpec else SheetCloseSpec
 
     /** Opens / closes from wherever it is, keeping the release velocity (progress units per second). */
     var settle: (expand: Boolean, velocity: Float) -> Unit = { _, _ -> }
@@ -124,8 +125,12 @@ class PlayerMorph {
         /** Critically damped: quick, no bounce, continues smoothly from a released swipe. */
         val Spec = spring<Float>(dampingRatio = 1f, stiffness = 320f)
 
-        /** The card: critically damped and stiff, so it arrives in about 0.3 s and stops dead. */
-        val SheetSpec = spring<Float>(dampingRatio = 1f, stiffness = 900f, visibilityThreshold = 0.002f)
+        /**
+         * The card, as BitChord's (measured on Rubén's video, 120 frames a second): opening follows
+         * 1 - (1 + ωt)·e^(-ωt) with ω ≈ 15/s (stiffness 225), closing with ω ≈ 12/s (144).
+         */
+        val SheetOpenSpec = spring<Float>(dampingRatio = 1f, stiffness = 225f, visibilityThreshold = 0.002f)
+        val SheetCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 144f, visibilityThreshold = 0.002f)
     }
 }
 

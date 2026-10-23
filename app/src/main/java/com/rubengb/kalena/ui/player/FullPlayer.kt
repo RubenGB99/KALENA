@@ -249,7 +249,8 @@ fun FullPlayer(
         look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
     // Inmersivo's card (as BitChord, Rubén 23-oct): its background lets the screen behind show
     // through at first and is solid once it is up; the cover, texts and buttons are solid throughout.
-    val backdropAlpha: () -> Float = { if (morph.sheet && docked == null) morph.progress.value.coerceIn(0f, 1f).let { it * it } else 1f }
+    // Measured on BitChord's video (23-oct): about p^1.6.
+    val backdropAlpha: () -> Float = { if (morph.sheet && docked == null) Math.pow(morph.progress.value.coerceIn(0f, 1f).toDouble(), 1.6).toFloat() else 1f }
     androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPlayer provides galaxy) {
     Box(modifier.fillMaxSize()) {
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.

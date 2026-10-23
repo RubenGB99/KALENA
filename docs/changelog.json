@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.38.3",
+      "date": "2026-10-24",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Inmersivo: la animación de abrir y cerrar el reproductor copiada de BitChord con medidas, fotograma a fotograma de su vídeo: la portada crece primero donde estaba el miniplayer y luego sube con la tarjeta; abre en unas 0,4 s y cierra un poco más despacio, sin rebote; el fondo de la tarjeta se va haciendo opaco a la vez y la pantalla de detrás se oscurece un poco menos que antes"
+        }
+      ]
+    },
+    {
       "version": "2.38.2",
       "date": "2026-10-23",
       "changes": [

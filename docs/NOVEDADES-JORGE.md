@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.38.3 — Apertura de Inmersivo medida en BitChord
+- La animación de abrir y cerrar el reproductor está copiada de BitChord con medidas sacadas
+  de su vídeo fotograma a fotograma: la portada crece primero donde estaba el miniplayer y
+  luego sube con la tarjeta, con los mismos tiempos. Galaxy no cambia.
+
 ### 2.38.2 — Apertura de Inmersivo, como BitChord de verdad (y reloj 1.10.0)
 - Reloj: Kalena se actualiza sola. Al abrirla mira si hay versión nueva (como mucho dos veces
   al día) y sale un punto en el botón de Ajustes; allí, «Actualizar»: se descarga por el wifi del
