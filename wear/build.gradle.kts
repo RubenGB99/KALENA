@@ -22,6 +22,7 @@ val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exist
 
 android {
     namespace = "com.rubengb.kalena.watch"
+    testOptions { unitTests.isIncludeAndroidResources = true }
     compileSdk = 35
 
     defaultConfig {
@@ -30,7 +31,7 @@ android {
         minSdk = 30
         targetSdk = 34
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.10.0"
+        versionName = "1.11.0"
     }
 
     signingConfigs {
@@ -100,4 +101,10 @@ dependencies {
     // Watch 1.8.0: downloads in the background (Wi-Fi and charging).
     implementation(libs.androidx.work.runtime)
     testImplementation(libs.junit)
+    // Pictures of the watch's screens, drawn on the computer (compared with Rubén's videos by
+    // tools/medir_animacion.py, never by eye).
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
