@@ -185,8 +185,9 @@ private fun CoverBehind(ui: WatchUi, state: WearState, centre: Float, edge: Floa
  * Spotify's controls on the watch, measured on Rubén's video of 21-oct (480 × 480 px; every
  * place and size below is in those pixels, scaled to the watch's own screen): the cover a little
  * darker (to about 60 % playing, 50 % paused), the time at y 24, the title at 91 and the artist
- * at 135; previous and next 71 px tall at x 90 and 392; in the middle a dark disc (r 86) with the
- * song's ring (r 68, 8 px, its dot 19 px) and pause 71 px tall, or play on a white disc of 136;
+ * at 135; previous and next 71 px tall at x 90 and 392; in the middle, over the cover itself (no
+ * disc behind, Rubén 24-oct), the song's ring (r 68, 8 px, its dot 19 px) and pause 71 px tall, or
+ * play on a white disc of 136;
  * below, where it sounds (49 × 71 at 119, 364, its small speaker at 85, 328), the queue (59 px
  * wide at 241, 406) and «Añadir a lista» (60 px at 364, 364).
  */
@@ -212,13 +213,6 @@ private fun ControlsPage(
         MovingText(state.artist.orEmpty(), kalenaStyle((u * 28f).asSp()), artistTone(state), Modifier.at(240f, 136f).width(u * 280f))
         BareButton(Glyph.PREVIOUS, "Anterior", enabled = !resume, u = u, modifier = Modifier.at(90f, 241f)) { onControl(WearAction.PREVIOUS) }
         BareButton(Glyph.NEXT, "Siguiente", enabled = !resume, u = u, modifier = Modifier.at(392f, 241f)) { onControl(WearAction.NEXT) }
-        // The dark disc behind play, soft at its edge.
-        Box(
-            Modifier.at(240f, 240f).size(u * 184f).background(
-                Brush.radialGradient(0f to Color.Black.copy(alpha = 0.92f), 0.9f to Color.Black.copy(alpha = 0.92f), 1f to Color.Transparent),
-                CircleShape,
-            ),
-        )
         SeekRing(
             state = state,
             stateAt = ui.stateAt,
