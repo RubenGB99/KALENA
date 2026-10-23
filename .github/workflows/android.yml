@@ -241,7 +241,8 @@ jobs:
         run: |
           GH_TOKEN="$RELEASES_TOKEN" gh release list -R RubenGB99/kalena-releases --limit 200 --json tagName -q '.[].tagName' |
             while read -r tag; do
-              [ "$tag" = "$KEEP" ] || GH_TOKEN="$RELEASES_TOKEN" gh release delete "$tag" -R RubenGB99/kalena-releases --cleanup-tag -y
+              # «windows» is Kalena for Windows' own release (windows.yml): it stays.
+              [ "$tag" = "$KEEP" ] || [ "$tag" = "windows" ] || GH_TOKEN="$RELEASES_TOKEN" gh release delete "$tag" -R RubenGB99/kalena-releases --cleanup-tag -y
             done
           GH_TOKEN="$OWN_TOKEN" gh release list -R "${{ github.repository }}" --limit 200 --json tagName -q '.[].tagName' |
             while read -r tag; do

@@ -1,0 +1,245 @@
+package com.rubengb.kalena.desktop.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rubengb.kalena.desktop.AppState
+import com.rubengb.kalena.desktop.LibraryTab
+import com.rubengb.kalena.desktop.Route
+import com.rubengb.kalena.desktop.player.PlayerState
+import kotlinx.coroutines.delay
+
+/** The window's own buttons (Windows draws none: the bar is Kalena's, as in the design). */
+class WindowControls(
+    val minimize: () -> Unit = {},
+    val toggleMaximize: () -> Unit = {},
+    val close: () -> Unit = {},
+    /** Lets the bar move the window (WindowDraggableArea in the real window). */
+    val dragArea: @Composable (Modifier, @Composable () -> Unit) -> Unit = { m, c -> Box(m) { c() } },
+)
+
+/** Everything inside Kalena's main window. */
+@Composable
+fun KalenaWindow(app: AppState, controls: WindowControls) {
+    val look = app.look
+    val state by (app.player?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(PlayerState()) }).collectAsState()
+    KalenaTheme(look) {
+        CompositionLocalProvider(LocalPlayerState provides state) {
+            Column(Modifier.fillMaxSize().background(look.background)) {
+                TitleBar(controls, translucent = app.fullPlayer)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (app.session == null) LoginScreen(app) else MainArea(app)
+                    Toast(app)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleBar(controls: WindowControls, translucent: Boolean) {
+    val look = LocalLook.current
+    controls.dragArea(Modifier.fillMaxWidth().height(40.dp)) {
+        Row(Modifier.fillMaxSize().background(if (translucent) Color.Black.copy(alpha = 0.35f) else look.chrome).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            KalenaLogo(Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Kalena", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+            Spacer(Modifier.weight(1f))
+            WindowButton(Icons.Rounded.Remove, "Minimizar", controls.minimize)
+            WindowButton(Icons.Rounded.CropSquare, "Maximizar", controls.toggleMaximize)
+            WindowButton(Icons.Rounded.Close, "Cerrar", controls.close, danger = true)
+        }
+    }
+}
+
+@Composable
+private fun WindowButton(icon: ImageVector, label: String, onClick: () -> Unit, danger: Boolean = false) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    Box(
+        Modifier.width(46.dp).fillMaxHeight()
+            .background(if (hovered) (if (danger) Color(0xFFC42B1C) else Color.White.copy(alpha = 0.08f)) else Color.Transparent)
+            .hoverable(hover).clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(14.dp))
+    }
+}
+
+@Composable
+private fun MainArea(app: AppState) {
+    val look = LocalLook.current
+    val state = LocalPlayerState.current
+    var fullTab by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            SideBar(app)
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                when (val r = app.route) {
+                    is Route.Library -> LibraryScreen(app, r.tab)
+                    Route.Playlists -> PlaylistsScreen(app)
+                    Route.Search -> SearchScreen(app)
+                    Route.Settings -> SettingsScreen(app)
+                    is Route.Album -> AlbumScreen(app, r.id)
+                    is Route.Artist -> ArtistScreen(app, r.id, r.name)
+                    is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
+                }
+            }
+            AnimatedVisibility(
+                app.panelShown,
+                enter = slideInHorizontally(tween(if (look.reduceMotion) 0 else 260)) { it } + fadeIn(),
+                exit = slideOutHorizontally(tween(if (look.reduceMotion) 0 else 220)) { it } + fadeOut(),
+            ) {
+                NowPlayingPanel(app, onFull = { fullTab = it; app.fullPlayer = true }, modifier = Modifier.width(392.dp).fillMaxHeight().padding(end = 12.dp, bottom = 12.dp))
+            }
+        }
+        // The panel hidden: a small capsule at the bottom right brings it back.
+        if (!app.panelShown && state.current != null) {
+            ShowPanelPill(app, state, Modifier.align(Alignment.BottomEnd).padding(20.dp))
+        }
+        AnimatedVisibility(
+            app.fullPlayer,
+            enter = slideInVertically(tween(if (look.reduceMotion) 0 else 320)) { it / 3 } + fadeIn(tween(220)),
+            exit = slideOutVertically(tween(if (look.reduceMotion) 0 else 260)) { it / 3 } + fadeOut(tween(200)),
+        ) {
+            FullPlayer(app, fullTab)
+        }
+    }
+}
+
+@Composable
+private fun SideBar(app: AppState) {
+    val r = app.route
+    Column(Modifier.width(232.dp).fillMaxHeight().padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            NavItem(Icons.AutoMirrored.Rounded.QueueMusic, "Playlists", r == Route.Playlists || r is Route.Playlist) { app.go(Route.Playlists) }
+            NavItem(Icons.Rounded.LibraryMusic, "Biblioteca", r is Route.Library || r is Route.Album || r is Route.Artist) { app.go(Route.Library(LibraryTab.SONGS)) }
+            NavItem(Icons.Rounded.Search, "Buscar", r == Route.Search) { app.go(Route.Search) }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            NavItem(Icons.Rounded.Settings, "Ajustes", r == Route.Settings) { app.go(Route.Settings) }
+            val name = app.session?.userName.orEmpty()
+            Row(Modifier.height(52.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFD9A441), Color(0xFF7A4A18)))), contentAlignment = Alignment.Center) {
+                    Text(name.take(1).uppercase(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(name, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
+            .background(
+                when {
+                    selected -> if (look.galaxy) Look.DefaultAccent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.10f)
+                    hovered -> Color.White.copy(alpha = 0.05f)
+                    else -> Color.Transparent
+                },
+            )
+            .hoverable(hover).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, tint = if (selected) Color.White else Color.White.copy(alpha = 0.75f), modifier = Modifier.size(20.dp))
+        Text(label, color = if (selected) Color.White else Color.White.copy(alpha = 0.75f), fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+    }
+}
+
+@Composable
+private fun ShowPanelPill(app: AppState, state: PlayerState, modifier: Modifier) {
+    val song = state.current ?: return
+    Row(
+        modifier.height(56.dp).width(300.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF1C1D22))
+            .clickable(onClickLabel = "Mostrar el reproductor") { app.panelShown = true }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Cover(app.images, song.art, 96, Modifier.size(40.dp), shape = CircleShape)
+        Column(Modifier.weight(1f)) {
+            Text(song.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.artistLine, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        RoundButton(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.playing) "Pausa" else "Reproducir", { app.player?.togglePause() },
+            size = 40.dp, iconSize = 20.dp, background = LocalLook.current.playBackground, tint = LocalLook.current.playIcon)
+    }
+}
+
+/** A sentence for a moment at the bottom. */
+@Composable
+private fun BoxScope.Toast(app: AppState) {
+    val text = app.message ?: return
+    LaunchedEffect(text) {
+        delay(2_600)
+        if (app.message == text) app.message = null
+    }
+    Box(
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2B31))
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+    ) {
+        Text(text, color = Color.White, fontSize = 14.sp)
+    }
+}

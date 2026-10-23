@@ -1,0 +1,246 @@
+package com.rubengb.kalena.desktop.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rubengb.kalena.desktop.data.Art
+import com.rubengb.kalena.desktop.data.Images
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** A cover from Jellyfin (or a soft square with a note while there is none). */
+@Composable
+fun Cover(images: Images, art: Art?, size: Int, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(8.dp), description: String? = null) {
+    val bitmap by produceState<ImageBitmap?>(art?.let { images.cached(it, size) }, art, size) {
+        if (art != null && value == null) value = images.load(art, size)
+    }
+    Box(modifier.clip(shape).background(Color(0xFF24262C)), contentAlignment = Alignment.Center) {
+        val b = bitmap
+        if (b != null) Image(b, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(20.dp))
+    }
+}
+
+/** The cover's colour, once read (null meanwhile). */
+@Composable
+fun coverColour(images: Images, art: Art?): Color? {
+    val c by produceState<Color?>(null, art) { value = images.colour(art) }
+    return c
+}
+
+/** A round button with an icon (the design's 44 px ones). */
+@Composable
+fun RoundButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    iconSize: Dp = 20.dp,
+    background: Color = Color.White.copy(alpha = 0.12f),
+    tint: Color = Color.White,
+    enabled: Boolean = true,
+) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    Box(
+        modifier.size(size).clip(CircleShape)
+            .background(if (hovered && enabled) lift(background) else background)
+            .hoverable(hover)
+            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = if (enabled) tint else tint.copy(alpha = 0.35f), modifier = Modifier.size(iconSize))
+    }
+}
+
+/** A colour a little lighter, for the pointer over a button. */
+fun lift(c: Color): Color = if (c.alpha < 0.02f) Color.White.copy(alpha = 0.08f) else c.copy(alpha = (c.alpha + 0.08f).coerceAtMost(1f))
+
+/** «Reproducir» (white) and «Aleatorio» (see-through) pills. */
+@Composable
+fun PillButton(text: String, icon: ImageVector?, onClick: () -> Unit, primary: Boolean, modifier: Modifier = Modifier, height: Dp = 40.dp) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val bg = if (primary) Color.White else Color.White.copy(alpha = 0.12f)
+    Row(
+        modifier.height(height).clip(RoundedCornerShape(50)).background(if (hovered) (if (primary) Color(0xFFE8E8E8) else lift(bg)) else bg)
+            .hoverable(hover).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val fg = if (primary) Color(0xFF111111) else Color.White
+        if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp))
+        Text(text, color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** The chips «Título», «Favoritos», «Año». */
+@Composable
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp))
+            .then(if (selected) Modifier.background(Color.White) else Modifier.border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(18.dp)))
+            .clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = if (selected) Color(0xFF111111) else Color.White, fontSize = 14.sp)
+    }
+}
+
+/** Galaxy's soft glows of the cover's colour behind a page (static: nothing moves). */
+@Composable
+fun BoxScope.Glows(colour: Color, vararg spots: Glow) {
+    Canvas(Modifier.matchParentSize()) {
+        spots.forEach { g ->
+            val c = Offset(size.width * g.x, size.height * g.y)
+            val r = size.minDimension * g.radius
+            drawCircle(Brush.radialGradient(listOf(colour.copy(alpha = g.alpha), Color.Transparent), center = c, radius = r), radius = r, center = c)
+        }
+    }
+}
+
+data class Glow(val x: Float, val y: Float, val radius: Float, val alpha: Float)
+
+/**
+ * The progress bar. Galaxy: the cover's colour with soft waves of lighter tones of it behind the
+ * played part, moving slowly forward while it plays, and a dot with a white ring (the phone's
+ * bar). Inmersivo: a plain white bar. Click or drag to move in the song.
+ */
+@Composable
+fun SeekBar(
+    positionMs: Long,
+    durationMs: Long,
+    playing: Boolean,
+    accent: Color,
+    galaxy: Boolean,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    thickness: Dp = 6.dp,
+    still: Boolean = false,
+) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val fraction = dragging ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val phase = remember { mutableFloatStateOf(0f) }
+    if (galaxy && playing && !still) {
+        LaunchedEffect(Unit) {
+            var last = 0L
+            while (true) withFrameNanos { now ->
+                if (last != 0L) phase.floatValue = (phase.floatValue + (now - last) / 1e9f * 0.15f) % 1f
+                last = now
+            }
+        }
+    }
+    val amp by animateFloatAsState(if (galaxy && (playing || dragging != null)) 1f else 0f, tween(500))
+    Canvas(
+        modifier.fillMaxWidth().height(if (galaxy) 44.dp else 20.dp)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .pointerInput(durationMs) {
+                detectTapGestures { o -> if (durationMs > 0) onSeek((o.x / size.width * durationMs).toLong().coerceIn(0, durationMs)) }
+            }
+            .pointerInput(durationMs) {
+                detectDragGestures(
+                    onDragStart = { o -> dragging = (o.x / size.width).coerceIn(0f, 1f) },
+                    onDragEnd = { dragging?.let { onSeek((it * durationMs).toLong()) }; dragging = null },
+                    onDragCancel = { dragging = null },
+                ) { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f) }
+            }
+            .semantics { contentDescription = "Progreso" },
+    ) {
+        val bar = thickness.toPx()
+        val mid = if (galaxy) size.height - bar * 1.6f else size.height / 2
+        val x = size.width * fraction
+        if (galaxy && amp > 0.01f && x > bar) {
+            // Three soft waves, each a fill (no edge line), wider than tall, born at the start.
+            val layers = listOf(Triple(0.9f, 0.55f, 1.0f), Triple(1.4f, 0.4f, 0.75f), Triple(0.7f, 0.25f, 0.6f))
+            layers.forEachIndexed { i, (crests, light, h) ->
+                val p = Path()
+                p.moveTo(0f, mid)
+                var px = 0f
+                val step = 2f
+                while (px < x) {
+                    px = (px + step).coerceAtMost(x)
+                    val t = px / size.width
+                    val env = (px / 40f).coerceAtMost(1f) * ((x - px) / 46f).coerceIn(0f, 1f)
+                    val w = (1f + sin(2 * PI * (t * crests - phase.floatValue * (i % 2 + 1) + i * 0.37)).toFloat()) / 2f
+                    p.lineTo(px, mid - bar / 2 - bar * 2.6f * h * amp * env * w * w)
+                }
+                p.lineTo(x, mid)
+                p.close()
+                drawPath(p, Look.lighter(accent, light).copy(alpha = 0.6f))
+            }
+        }
+        drawLine(Color.White.copy(alpha = if (galaxy) 0.22f else 0.3f), Offset(0f, mid), Offset(size.width, mid), bar, StrokeCap.Round)
+        if (x > 0f) drawLine(if (galaxy) accent else Color.White, Offset(0f, mid), Offset(x, mid), bar, StrokeCap.Round)
+        if (galaxy) {
+            val dot = bar * 1.5f
+            drawCircle(accent.copy(alpha = 0.25f), dot * 1.7f, Offset(x, mid))
+            drawCircle(accent, dot, Offset(x, mid))
+            drawCircle(Color.White, dot, Offset(x, mid), style = Stroke(2.5.dp.toPx()))
+        }
+    }
+}
+
+/** The official logo of Kalena (Jorge: always the official images). */
+@Composable
+fun KalenaLogo(modifier: Modifier = Modifier) {
+    Image(androidx.compose.ui.res.painterResource("kalena/icon.png"), "Kalena", modifier.shadow(0.dp))
+}
