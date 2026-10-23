@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.38.1",
+      "date": "2026-10-23",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Inmersivo: el reproductor abre y cierra como en BitChord de verdad. La tarjeta es sólida desde el primer momento y sube desde abajo con todo el reproductor dentro (antes aparecía fundiéndose y se veía Inicio a través), la portada va pegada a la tarjeta y crece con ella, y tarda unos 0,3 s llegando en seco, sin el deslizamiento final"
+        }
+      ]
+    },
+    {
       "version": "2.38.0",
       "date": "2026-10-23",
       "changes": [

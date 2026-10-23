@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.38.1 — Reproductor de Inmersivo como BitChord
+- La tarjeta del reproductor es sólida y sube desde abajo con todo dentro; la portada va con
+  ella y crece; unos 0,3 s, sin deslizamiento al final. Galaxy no cambia.
+
 ### Kalena para Windows 1.0.0 — primera versión
 - Hecha en Kotlin + Compose, como la de Android, con tu diseño «Kalena para Windows»: ventana
   con barra de título propia, menú lateral, Biblioteca (canciones, álbumes, artistas, playlists),
