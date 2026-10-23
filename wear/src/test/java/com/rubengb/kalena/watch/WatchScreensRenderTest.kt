@@ -96,6 +96,7 @@ class WatchIconsRenderTest {
                         OutputGlyph(Output.PHONE, 0, u)
                         SaveGlyph(false, androidx.compose.ui.graphics.Color.White, u)
                         SaveGlyph(true, androidx.compose.ui.graphics.Color(0xFF4FC3F7), u)
+                        QueueGlyph(u * 1.6f)
                     }
                 }
             }

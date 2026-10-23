@@ -255,27 +255,6 @@ private fun ControlsPage(
     }
 }
 
-/** The queue as Spotify draws it: a rounded box above two bars (59 × 56 px of 480). */
-@Composable
-private fun QueueGlyph(u: Dp) {
-    androidx.compose.foundation.Canvas(Modifier.size(u * 56f, u * 53f)) {
-        val k = size.width / 59f
-        val line = 4f * k
-        drawRoundRect(
-            Color.White, topLeft = androidx.compose.ui.geometry.Offset(line / 2, line / 2),
-            size = androidx.compose.ui.geometry.Size(59f * k - line, 23f * k - line),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.5f * k - line / 2),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(line),
-        )
-        for (y in listOf(34f, 51f)) {
-            drawRoundRect(
-                Color.White, topLeft = androidx.compose.ui.geometry.Offset(3f * k, (y - 3.5f) * k),
-                size = androidx.compose.ui.geometry.Size(53f * k, 7f * k), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.5f * k),
-            )
-        }
-    }
-}
-
 /**
  * «Añadir a lista» as Spotify's: «⊕» when the song is in no list, a filled circle with a tick
  * when it is saved (in the cover's colour, as the ring, not Spotify's green).
