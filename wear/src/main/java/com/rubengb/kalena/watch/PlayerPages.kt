@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -230,13 +231,12 @@ private fun ControlsPage(
         ) {
             val label = if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir"
             Box(
-                Modifier.size(u * 136f).clip(CircleShape).background(if (state.isPlaying) Color.Transparent else Color.White)
+                Modifier.size(u * 136f).clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = label) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
                     .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) {
-                if (state.isPlaying) PlayerGlyph(Glyph.PAUSE, u, Color.White)
-                else Box(Modifier.offset(x = u * 6f)) { PlayerGlyph(Glyph.PLAY, u, Color.Black) }
+                if (state.isPlaying) PlayerGlyph(Glyph.PAUSE, u, Color.White) else PlayDisc(Glyph.PLAY, u)
             }
         }
         // Where it sounds: the device big, its volume small at its top left.
@@ -320,32 +320,86 @@ internal enum class Glyph { PREVIOUS, NEXT, PLAY, PAUSE }
  */
 @Composable
 internal fun PlayerGlyph(glyph: Glyph, u: Dp, color: Color) {
-    val (w, h) = when (glyph) {
-        Glyph.PREVIOUS, Glyph.NEXT -> 65f to 71f
-        Glyph.PAUSE -> 57f to 71f
-        Glyph.PLAY -> 48f to 52f
-    }
+    val (w, h) = glyphSize(glyph)
     // Previous and next drawn a hair smaller: their round corners add to the measured size.
     val fit = if (glyph == Glyph.PREVIOUS || glyph == Glyph.NEXT) 0.95f else 1f
-    androidx.compose.foundation.Canvas(Modifier.size(u * w * fit, u * h * fit)) {
-        val k = size.width / w
-        val r = 2.5f * k
-        val round = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * r, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-        fun tri(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float) {
-            val path = androidx.compose.ui.graphics.Path().apply { moveTo(ax * k, ay * k); lineTo(bx * k, by * k); lineTo(cx * k, cy * k); close() }
-            drawPath(path, color)
-            drawPath(path, color, style = round)
+    androidx.compose.foundation.Canvas(Modifier.size(u * w * fit, u * h * fit)) { drawGlyph(glyph, size.width / w, color) }
+}
+
+/**
+ * Play (or pause) as Spotify draws it on the watch: a white disc of 136 px (of 480) with the
+ * symbol cut out of it, so the cover shows through the symbol (Rubén, 24-oct; measured on his
+ * videos with light covers: the triangle has the cover's colour).
+ */
+@Composable
+internal fun PlayDisc(glyph: Glyph, u: Dp, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(u * 136f)) {
+        val (w, h) = glyphSize(glyph)
+        val k = size.width / 136f
+        // The triangle a little right of centre, as Spotify's (it looks centred so).
+        val dx = (size.width - w * k) / 2f + if (glyph == Glyph.PLAY) 6f * k else 0f
+        val dy = (size.height - h * k) / 2f
+        val disc = androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset.Zero, size)) }
+        val hole = glyphPath(glyph, k).apply { translate(Offset(dx, dy)) }
+        // The disc with the symbol taken out of it: what is behind (the cover) shows through.
+        drawPath(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, disc, hole), Color.White)
+    }
+}
+
+/** The symbol as one shape (corners rounded by [r] px of 480), for cutting it out of the disc. */
+private fun glyphPath(glyph: Glyph, k: Float, r: Float = 2.5f): androidx.compose.ui.graphics.Path {
+    val (w, h) = glyphSize(glyph)
+    val path = androidx.compose.ui.graphics.Path()
+    fun rounded(pts: List<Offset>) {
+        // Each corner cut by r along its two sides and joined by a curve through the corner.
+        val n = pts.size
+        for (i in 0 until n) {
+            val p = pts[i]; val prev = pts[(i + n - 1) % n]; val next = pts[(i + 1) % n]
+            val a = p + (prev - p) * (r * k / (prev - p).getDistance())
+            val b = p + (next - p) * (r * k / (next - p).getDistance())
+            if (i == 0) path.moveTo(a.x, a.y) else path.lineTo(a.x, a.y)
+            path.quadraticTo(p.x, p.y, b.x, b.y)
         }
-        fun bar(x: Float, bw: Float) = drawRoundRect(
-            color, topLeft = androidx.compose.ui.geometry.Offset(x * k + r / 2, r / 2), size = androidx.compose.ui.geometry.Size(bw * k - r, h * k - r),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r),
-        )
-        when (glyph) {
-            Glyph.PREVIOUS -> { bar(0f, 13f); tri(13f, h / 2, w - r / k, r / k, w - r / k, h - r / k) }
-            Glyph.NEXT -> { bar(w - 13f, 13f); tri(w - 13f, h / 2, r / k, r / k, r / k, h - r / k) }
-            Glyph.PAUSE -> { bar(0f, 19f); bar(38f, 19f) }
-            Glyph.PLAY -> tri(w - r / k, h / 2, r / k, r / k, r / k, h - r / k)
-        }
+        path.close()
+    }
+    fun o(x: Float, y: Float) = Offset(x * k, y * k)
+    when (glyph) {
+        Glyph.PLAY -> rounded(listOf(o(w, h / 2), o(0f, 0f), o(0f, h)))
+        Glyph.PAUSE -> { rounded(listOf(o(0f, 0f), o(19f, 0f), o(19f, h), o(0f, h))); rounded(listOf(o(38f, 0f), o(57f, 0f), o(57f, h), o(38f, h))) }
+        Glyph.PREVIOUS -> { rounded(listOf(o(0f, 0f), o(13f, 0f), o(13f, h), o(0f, h))); rounded(listOf(o(13f, h / 2), o(w, 0f), o(w, h))) }
+        Glyph.NEXT -> { rounded(listOf(o(w - 13f, 0f), o(w, 0f), o(w, h), o(w - 13f, h))); rounded(listOf(o(w - 13f, h / 2), o(0f, h), o(0f, 0f))) }
+    }
+    return path
+}
+
+private fun glyphSize(glyph: Glyph): Pair<Float, Float> = when (glyph) {
+    Glyph.PREVIOUS, Glyph.NEXT -> 65f to 71f
+    Glyph.PAUSE -> 57f to 71f
+    Glyph.PLAY -> 48f to 52f
+}
+
+/** One of the player's symbols at scale [k] (pixels of 480), in [color] or cutting out ([blend] Clear). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlyph(
+    glyph: Glyph, k: Float, color: Color, blend: androidx.compose.ui.graphics.BlendMode = androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode,
+) {
+    val (w, h) = glyphSize(glyph)
+    val r = 2.5f * k
+    val round = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * r, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+    fun tri(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float) {
+        val path = androidx.compose.ui.graphics.Path().apply { moveTo(ax * k, ay * k); lineTo(bx * k, by * k); lineTo(cx * k, cy * k); close() }
+        drawPath(path, color, blendMode = blend)
+        drawPath(path, color, style = round, blendMode = blend)
+    }
+    fun bar(x: Float, bw: Float) = drawRoundRect(
+        color, topLeft = androidx.compose.ui.geometry.Offset(x * k + r / 2, r / 2), size = androidx.compose.ui.geometry.Size(bw * k - r, h * k - r),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r), blendMode = blend,
+    )
+    val e = r / k
+    when (glyph) {
+        Glyph.PREVIOUS -> { bar(0f, 13f); tri(13f, h / 2, w - e, e, w - e, h - e) }
+        Glyph.NEXT -> { bar(w - 13f, 13f); tri(w - 13f, h / 2, e, e, e, h - e) }
+        Glyph.PAUSE -> { bar(0f, 19f); bar(38f, 19f) }
+        Glyph.PLAY -> tri(w - e, h / 2, e, e, e, h - e)
     }
 }
 
@@ -402,17 +456,14 @@ private fun CoverPage(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp
                         minSize = 9.sp,
                         textAlign = TextAlign.Center,
                     )
-                    Box(
-                        Modifier.at(240f, 240f).size(u * 136f).clip(CircleShape).background(Color.White)
+                    PlayDisc(
+                        if (state.isPlaying) Glyph.PAUSE else Glyph.PLAY, u,
+                        Modifier.at(240f, 240f).clip(CircleShape)
                             .clickable(role = Role.Button, onClickLabel = if (state.isPlaying) "Pausar" else "Reproducir") {
                                 shownAt++
                                 onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE)
                             },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (state.isPlaying) PlayerGlyph(Glyph.PAUSE, u * 0.75f, Color.Black)
-                        else Box(Modifier.offset(x = u * 6f)) { PlayerGlyph(Glyph.PLAY, u, Color.Black) }
-                    }
+                    )
                 }
             }
             // With play showing, the title and the artist dimmed too (to about 68 %, as Spotify's).
