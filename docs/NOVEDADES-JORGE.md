@@ -10,6 +10,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Reloj, Inmersivo: el reproductor rehecho con medidas de los vídeos de Spotify en el reloj:
   botones grandes como los suyos, disco oscuro detrás del círculo, portada mucho menos oscura,
   textos más grandes y tres puntos de página. En la portada, sin oscurecer mientras suena.
+- La portada y los controles son pantallas separadas: al deslizar se pasa de una a otra de
+  golpe, como en Spotify, sin quedarse a medias. Solo Inicio, debajo, se desplaza seguido.
 - La animación de abrir y cerrar el reproductor está copiada de BitChord con medidas sacadas
   de su vídeo fotograma a fotograma: la portada crece primero donde estaba el miniplayer y
   luego sube con la tarjeta, con los mismos tiempos. Galaxy no cambia.

@@ -1,5 +1,13 @@
 package com.rubengb.kalena.watch
 
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -111,6 +119,7 @@ fun MainScreen(
     onOpen: (WearItem) -> Unit,
     onRetry: () -> Unit,
     onSettings: () -> Unit = {},
+    page: androidx.compose.runtime.MutableState<ImmersivePage> = remember { mutableStateOf(ImmersivePage.CONTROLS) },
 ) {
     val state = ui.state
     // The time being chosen on the ring: the big ring shows it over everything (1.8.0).
@@ -118,112 +127,196 @@ fun MainScreen(
     val playing = state?.songId != null
     val shown = shownState(ui)
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val startFocus = remember { FocusRequester() }
+    var rotary by remember { mutableStateOf(0f) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    Scaffold(positionIndicator = { PositionIndicator(lazyListState = list) }) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-            // The cover fills the screen: nothing of the controls shows on it (Jorge's note 8).
-            val heroHeight = maxHeight
+    // Rubén, 24-oct: the cover and the controls are separate screens, not one continuous one;
+    // a swipe (or the bezel) goes straight from one to the other, as Spotify's watch app: the
+    // cover stays, the controls fade out going a little down and the cover's texts fade in. The
+    // start, below, is the only part that scrolls.
+    val still = remember { reduceMotion(context) }
+    val current = if (shown == null) ImmersivePage.START else page.value
+    fun go(to: ImmersivePage) { if (shown != null || to == ImmersivePage.START) page.value = to }
+    Scaffold(positionIndicator = { if (current == ImmersivePage.START) PositionIndicator(lazyListState = list) }) {
+        BoxWithConstraints(
+            Modifier.fillMaxSize().background(Color.Black)
+                .onRotaryScrollEvent { e ->
+                    if (current == ImmersivePage.START) return@onRotaryScrollEvent false
+                    rotary += e.verticalScrollPixels
+                    when {
+                        rotary > PAGE_TURN_PX -> { rotary = 0f; go(if (current == ImmersivePage.COVER) ImmersivePage.CONTROLS else ImmersivePage.START) }
+                        rotary < -PAGE_TURN_PX -> { rotary = 0f; if (current == ImmersivePage.CONTROLS) go(ImmersivePage.COVER) }
+                    }
+                    true
+                }
+                .focusRequester(focus).focusable(),
+        ) {
             val screen = maxHeight
-            // How the last scroll was made: with the finger, or the bezel and which way.
-            val input = remember { ScrollInput() }
-            if (shown != null) SnapToPlayer(list, input, reduceMotion = remember { reduceMotion(context) })
-            // It opens on the controls, the cover above them (never on the cover by itself).
-            // Once: coming back to this screen keeps where it was (the cover too).
-            var placed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-            LaunchedEffect(list) {
-                if (!placed && list.firstVisibleItemIndex < PLAYER_INDEX) list.scrollToItem(PLAYER_INDEX)
-                placed = true
+            val screenPx = with(LocalDensity.current) { maxHeight.toPx() }
+            val turn = with(LocalDensity.current) { PAGE_SWIPE.toPx() }
+            val ms = if (still) 0 else PAGE_MS
+            if (shown != null) {
+                // The player's two screens, one over the other, sliding up together to the start.
+                val up by animateFloatAsState(if (current == ImmersivePage.START) 1f else 0f, tween(ms, easing = FastOutSlowInEasing), label = "toStart")
+                val onCover by animateFloatAsState(if (current == ImmersivePage.COVER) 1f else 0f, tween(ms, easing = FastOutSlowInEasing), label = "toCover")
+                Box(
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { translationY = -up * screenPx }
+                        .pointerInput(current) {
+                            var dy = 0f
+                            detectVerticalDragGestures(
+                                onDragStart = { dy = 0f },
+                                onDragEnd = {
+                                    when {
+                                        dy > turn && current == ImmersivePage.CONTROLS -> go(ImmersivePage.COVER)
+                                        dy < -turn && current == ImmersivePage.COVER -> go(ImmersivePage.CONTROLS)
+                                        dy < -turn && current == ImmersivePage.CONTROLS -> go(ImmersivePage.START)
+                                    }
+                                },
+                            ) { change, amount -> change.consume(); dy += amount }
+                        },
+                ) {
+                    // The page being left fades under the one coming (only the one shown takes touches).
+                    @Composable fun cover(m: Modifier) = PlayerCover(ui, shown, resume = !playing, screen = screen, modifier = m, onControl = onControl)
+                    @Composable fun controls(m: Modifier) = PlayerControls(
+                        ui, shown, resume = !playing, modifier = m,
+                        onControl = onControl, onSeek = onSeek, onOutput = onOutput, onQueue = onQueue, onSave = onSave,
+                        onDragging = { seeking = it },
+                    )
+                    val drop = screenPx * CONTROLS_DROP
+                    if (current == ImmersivePage.COVER) {
+                        if (onCover < 1f) controls(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - onCover; translationY = onCover * drop })
+                        cover(Modifier.fillMaxSize().graphicsLayer { alpha = onCover })
+                    } else {
+                        if (onCover > 0f) cover(Modifier.fillMaxSize().graphicsLayer { alpha = onCover })
+                        controls(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - onCover; translationY = onCover * drop })
+                    }
+                }
             }
-            LazyColumn(
-                state = list,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                                if (event.changes.any { it.pressed }) input.byFinger = true
-                            }
-                        }
-                    }
-                    .onPreRotaryScrollEvent {
-                        input.byFinger = false
-                        input.down = it.verticalScrollPixels > 0
-                        false
-                    }
-                    .rotaryScrollable(RotaryScrollableDefaults.behavior(list), focus),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                contentPadding = PaddingValues(bottom = 36.dp),
+            // The start: comes up from below; scrolled past its top (finger or bezel), back to the controls.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = current == ImmersivePage.START,
+                enter = androidx.compose.animation.slideInVertically(tween(ms, easing = FastOutSlowInEasing)) { it },
+                exit = androidx.compose.animation.slideOutVertically(tween(ms, easing = FastOutSlowInEasing)) { it },
             ) {
-                // Rubén's video of 21-oct (as Spotify's watch app, in Kalena's look): the cover alone with
-                // the time at the top; under it the controls over the darkened cover, where the screen
-                // opens ([PLAYER_INDEX]); below, the start. With nothing to show, the cover takes no room.
-                item(key = "cover") {
-                    if (shown != null) {
-                        PlayerCover(ui, shown, resume = !playing, screen = screen, modifier = Modifier.fillMaxWidth().height(heroHeight), onControl = onControl)
-                    }
-                }
-                when {
-                    shown != null -> item(key = "player") {
-                        PlayerControls(
-                            ui, shown, resume = !playing,
-                            modifier = Modifier.fillMaxWidth().height(heroHeight),
-                            onControl = onControl, onSeek = onSeek, onOutput = onOutput, onQueue = onQueue, onSave = onSave,
-                            onDragging = { seeking = it },
-                        )
-                    }
-                    state == null && ui.problem == null -> item(key = "wait") { Waiting(Modifier.fillMaxWidth().height(heroHeight)) }
-                    else -> item(key = "nothing") { NothingPlaying(ui.problem) }
-                }
-                // «Buscar» and «Biblioteca», then the start by sections (1.8.0, Rubén, 21-oct).
-                item(key = "shortcuts") {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 8.dp)) {
-                        Icon(Icons.Rounded.Home, contentDescription = "Inicio", tint = Color.White, modifier = Modifier.size(20.dp))
-                        StartShortcuts(onSearch, onLibrary)
-                    }
-                }
-                // What is kept on the watch (1.8.0): first; without the phone, all there is.
-                val kept = ui.downloads.asItems()
-                if (kept.isNotEmpty()) {
-                    item(key = "dlt") { SectionTitle("Descargas") }
-                    items(kept, key = { "dl:${it.kind}:${it.id}" }) { item ->
-                        Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = false, onClick = { onOpen(item) }) }
-                    }
-                }
-                val home = ui.home.takeIf { ui.problem == null || kept.isEmpty() }
-                when {
-                    // Without the phone, only what is downloaded (Jorge's note of 21-oct, 2A).
-                    ui.problem != null && kept.isNotEmpty() -> Unit
-                    home != null && home.isNotEmpty() -> home.forEachIndexed { i, section ->
-                        item(key = "h:$i") { SectionTitle(section.title) }
-                        items(section.items, key = { "h:$i:${it.kind}:${it.id}" }) { item ->
-                            val here = state?.contextId == item.id && (state.contextKind == item.kind || item.kind == WearKind.MIX)
-                            Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, downloaded = ui.downloads.isDownloaded(item.kind, item.id), onClick = { onOpen(item) }) }
-                        }
-                    }
-                    ui.problem != null && ui.playlists == null -> item(key = "problem") { Problem(ui.problem, onRetry) }
-                    home == null && ui.playlists == null -> items(4) { Box(Modifier.padding(horizontal = 22.dp)) { SkeletonRow() } }
-                    // An older Kalena on the phone (no sections): the playlists, as before.
-                    ui.playlists == null -> items(4) { Box(Modifier.padding(horizontal = 22.dp)) { SkeletonRow() } }
-                    ui.playlists.isEmpty() -> item(key = "empty") { Hint("No tienes playlists todavía.") }
-                    else -> {
-                        item(key = "pt") { SectionTitle("Tus playlists") }
-                        items(ui.playlists, key = { "p:${it.id}" }) { p ->
-                            val here = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
-                            val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
-                            Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, onClick = { onOpen(item) }) }
+                val back = remember(list) {
+                    object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                        var pulled = 0f
+                        override fun onPostScroll(
+                            consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset,
+                            source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+                        ): androidx.compose.ui.geometry.Offset {
+                            if (shown == null || available.y <= 0f) { pulled = 0f; return androidx.compose.ui.geometry.Offset.Zero }
+                            pulled += available.y
+                            if (pulled > turn) { pulled = 0f; go(ImmersivePage.CONTROLS) }
+                            return available
                         }
                     }
                 }
-                item(key = "settings") { SettingsShortcut(onSettings) }
+                StartList(
+                    ui, list, back, focus = startFocus,
+                    onTop = { if (shown != null) go(ImmersivePage.CONTROLS) },
+                    onSearch = onSearch, onLibrary = onLibrary, onOpen = onOpen, onRetry = onRetry, onSettings = onSettings,
+                    header = if (shown != null) null else {
+                        { if (state == null && ui.problem == null) Waiting(Modifier.fillMaxWidth().height(screen)) else NothingPlaying(ui.problem) }
+                    },
+                )
             }
             // Moving in the song: the big ring over the whole screen while the ring is dragged.
-
             seeking?.let { target -> if (shown != null) BigSeekRing(ui, target, shown.durationMs, ringTone(shown)) }
         }
     }
+    LaunchedEffect(current) {
+        rotary = 0f
+        runCatching { if (current == ImmersivePage.START) startFocus.requestFocus() else focus.requestFocus() }
+    }
 }
+
+/** Inmersivo's main screen: the cover alone, the controls (where it opens) or the start below. */
+enum class ImmersivePage { COVER, CONTROLS, START }
+
+/** «Buscar» and «Biblioteca», then the start by sections (1.8.0, Rubén, 21-oct): the part that scrolls. */
+@Composable
+private fun StartList(
+    ui: WatchUi,
+    list: LazyListState,
+    back: androidx.compose.ui.input.nestedscroll.NestedScrollConnection,
+    focus: FocusRequester,
+    onTop: () -> Unit,
+    onSearch: () -> Unit,
+    onLibrary: () -> Unit,
+    onOpen: (WearItem) -> Unit,
+    onRetry: () -> Unit,
+    onSettings: () -> Unit,
+    header: (@Composable () -> Unit)?,
+) {
+    val state = ui.state
+    LazyColumn(
+        state = list,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .nestedScroll(back)
+            .onPreRotaryScrollEvent {
+                // At the top, turning the bezel back goes to the controls.
+                if (it.verticalScrollPixels < 0 && !list.canScrollBackward) { onTop(); true } else false
+            }
+            .rotaryScrollable(RotaryScrollableDefaults.behavior(list), focus),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        contentPadding = PaddingValues(bottom = 36.dp),
+    ) {
+        if (header != null) item(key = "header") { header() }
+        item(key = "shortcuts") {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 18.dp)) {
+                Icon(Icons.Rounded.Home, contentDescription = "Inicio", tint = Color.White, modifier = Modifier.size(20.dp))
+                StartShortcuts(onSearch, onLibrary)
+            }
+        }
+        // What is kept on the watch (1.8.0): first; without the phone, all there is.
+        val kept = ui.downloads.asItems()
+        if (kept.isNotEmpty()) {
+            item(key = "dlt") { SectionTitle("Descargas") }
+            items(kept, key = { "dl:${it.kind}:${it.id}" }) { item ->
+                Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = false, onClick = { onOpen(item) }) }
+            }
+        }
+        val home = ui.home.takeIf { ui.problem == null || kept.isEmpty() }
+        when {
+            // Without the phone, only what is downloaded (Jorge's note of 21-oct, 2A).
+            ui.problem != null && kept.isNotEmpty() -> Unit
+            home != null && home.isNotEmpty() -> home.forEachIndexed { i, section ->
+                item(key = "h:$i") { SectionTitle(section.title) }
+                items(section.items, key = { "h:$i:${it.kind}:${it.id}" }) { item ->
+                    val here = state?.contextId == item.id && (state.contextKind == item.kind || item.kind == WearKind.MIX)
+                    Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, downloaded = ui.downloads.isDownloaded(item.kind, item.id), onClick = { onOpen(item) }) }
+                }
+            }
+            ui.problem != null && ui.playlists == null -> item(key = "problem") { Problem(ui.problem, onRetry) }
+            home == null && ui.playlists == null -> items(4) { Box(Modifier.padding(horizontal = 22.dp)) { SkeletonRow() } }
+            // An older Kalena on the phone (no sections): the playlists, as before.
+            ui.playlists == null -> items(4) { Box(Modifier.padding(horizontal = 22.dp)) { SkeletonRow() } }
+            ui.playlists.isEmpty() -> item(key = "empty") { Hint("No tienes playlists todavía.") }
+            else -> {
+                item(key = "pt") { SectionTitle("Tus playlists") }
+                items(ui.playlists, key = { "p:${it.id}" }) { p ->
+                    val here = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
+                    val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
+                    Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, onClick = { onOpen(item) }) }
+                }
+            }
+        }
+        item(key = "settings") { SettingsShortcut(onSettings) }
+    }
+}
+
+/** A swipe longer than this turns the page (shorter ones are taps or nothing). */
+private val PAGE_SWIPE = 28.dp
+/** The bezel turned this far (pixels) turns the page. */
+private const val PAGE_TURN_PX = 90f
+/** How long a page turn takes. */
+private const val PAGE_MS = 260
+/** How far the controls go down while fading to the cover (Rubén's video: 33 px of 480). */
+private const val CONTROLS_DROP = 0.07f
 
 /** What the cover and the controls show: what plays, or the last song paused (1.3.0). */
 internal fun shownState(ui: WatchUi): WearState? {
@@ -246,50 +339,8 @@ internal fun shownState(ui: WatchUi): WearState? {
     }
 }
 
-/** How much further down the controls stop than centred, as a share of the screen's height. */
-private const val CONTROLS_LOWER = 0.08f
-
-/** How the last scroll of the main screen was made (read when it stops, so plain fields). */
-private class ScrollInput {
-    var byFinger = true
-    /** With the bezel: towards the playlists. */
-    var down = true
-}
-
-/** Where the controls are in the main screen's list (the cover is above them). */
-internal const val PLAYER_INDEX = 1
-
-/**
- * When the screen stops between two of the cover, the controls and the start below, it settles
- * on one of them, whole (Rubén's video of 21-oct). On letting go of the finger, the nearer one;
- * after the bezel, the next one in the way it turned. From the start down nothing moves by itself.
- * A soft movement, none with «Reducir movimiento».
- */
-@Composable
-private fun SnapToPlayer(list: LazyListState, input: ScrollInput, reduceMotion: Boolean) {
-    LaunchedEffect(list) {
-        androidx.compose.runtime.snapshotFlow { list.isScrollInProgress }.collect { scrolling ->
-            if (scrolling) return@collect
-            delay(if (input.byFinger) 60 else 220)
-            if (list.isScrollInProgress) return@collect
-            // The cover or the controls, cut at the top of the screen.
-            val page = list.layoutInfo.visibleItemsInfo.firstOrNull {
-                (it.key == "cover" || it.key == "player") && it.size > 0 && it.offset < 0 && it.offset + it.size > 0
-            } ?: return@collect
-            val scrolled = -page.offset
-            val target = when {
-                input.byFinger -> if (scrolled < page.size * (if (page.key == "player") 0.4f else 0.5f)) 0 else page.size
-                input.down -> page.size
-                else -> 0
-            }
-            val by = (target - scrolled).toFloat()
-            if (kotlin.math.abs(by) < 1f) return@collect
-            if (reduceMotion) list.scrollBy(by)
-            else list.animateScrollBy(by, androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-        }
-    }
-}
-
+/** Where the controls were in the old continuous list (kept for Galaxy's code paths). */
+internal const val PLAYER_INDEX = 0
 
 /**
  * How far in from the sides text must keep at [fromBottom] above the bottom of a round screen
