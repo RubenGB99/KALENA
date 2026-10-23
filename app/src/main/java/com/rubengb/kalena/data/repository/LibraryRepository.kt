@@ -717,7 +717,13 @@ class LibraryRepository(
         val albums = async {
             api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().search(t).limit(12).images().build()).items.map { it.toAlbum() }
         }
-        val artists = async { api.artists(query().search(t).limit(12).images().build()).items.map { it.toArtist() } }
+        // Each artist once, with the photo when Jellyfin has two entries for one name (as Windows).
+        val artists = async {
+            api.artists(query().search(t).limit(12).images().build()).items.map { it.toArtist() }
+                .distinctBy { it.id }
+                .groupBy { it.name.trim().lowercase() }.values
+                .map { same -> same.firstOrNull { it.artwork != null } ?: same.first() }
+        }
         val playlists = async {
             val covers = settings.current.localPlaylistCovers
             api.items(query().types(ItemQuery.PLAYLIST).recursive().search(t).limit(10).images().build()).items.map { it.toPlaylist(covers) }

@@ -81,6 +81,59 @@ class ScreensRenderTest {
         assertTrue(File(out, "galaxy-album.png").length() > 10_000)
     }
 
+    /** Jorge's list 1, point 1: the mouse wheel moves the lists. */
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    @Test
+    fun theWheelScrollsTheList() {
+        val app = newApp(true)
+        app.setReduceMotion(true)
+        val scene = ImageComposeScene(1440, 500, Density(1f)) { KalenaWindow(app, WindowControls()) }
+        var t = 0L
+        repeat(30) { scene.render(t * 1_000_000); t += 50; Thread.sleep(40) }
+        val before = scene.render(t * 1_000_000).let { listPixels(it) }
+        repeat(6) {
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(600f, 400f))
+            scene.sendPointerEvent(
+                androidx.compose.ui.input.pointer.PointerEventType.Scroll,
+                androidx.compose.ui.geometry.Offset(600f, 400f),
+                scrollDelta = androidx.compose.ui.geometry.Offset(0f, 3f),
+            )
+            t += 50
+            scene.render(t * 1_000_000)
+        }
+        repeat(10) { t += 50; scene.render(t * 1_000_000); Thread.sleep(30) }
+        val after = scene.render(t * 1_000_000).let { listPixels(it) }
+        scene.close()
+        assertTrue("the list did not move with the wheel", !before.contentEquals(after))
+    }
+
+    /** And the keyboard: Av Pág moves it, Inicio takes it back. */
+    @Test
+    fun theKeysScrollTheList() {
+        val app = newApp(true)
+        app.setReduceMotion(true)
+        val scene = ImageComposeScene(1440, 500, Density(1f)) { KalenaWindow(app, WindowControls()) }
+        var t = 0L
+        fun frames(n: Int) = repeat(n) { t += 50; scene.render(t * 1_000_000); Thread.sleep(30) }
+        frames(30)
+        val before = listPixels(scene.render(t * 1_000_000))
+        assertTrue(app.scrollKeys(androidx.compose.ui.input.key.Key.PageDown))
+        frames(20)
+        val after = listPixels(scene.render(t * 1_000_000))
+        app.scrollKeys(androidx.compose.ui.input.key.Key.MoveHome)
+        frames(20)
+        val back = listPixels(scene.render(t * 1_000_000))
+        scene.close()
+        assertTrue("Av Pág did not move the list", !before.contentEquals(after))
+        assertTrue("Inicio did not take it back", before.contentEquals(back))
+    }
+
+    /** The pixels of the songs' list only (not the player at the right). */
+    private fun listPixels(image: org.jetbrains.skia.Image): IntArray {
+        val bmp = org.jetbrains.skia.Bitmap.makeFromImage(image)
+        return IntArray(700 * 200) { i -> bmp.getColor(260 + i % 700, 280 + i / 700) }
+    }
+
     private fun newApp(galaxy: Boolean): AppState {
         val store = Store(dir)
         store.update { it.copy(galaxy = galaxy) }
@@ -138,7 +191,8 @@ class ScreensRenderTest {
     private fun json(body: String) = MockResponse().setBody(body).setHeader("Content-Type", "application/json")
     private fun items(list: List<String>) = """{"Items":[${list.joinToString(",")}],"TotalRecordCount":${list.size}}"""
 
-    private val songs = listOf(
+    private val songs by lazy { (0 until 5).flatMap { r -> baseSongs.map { it.replace("\"Id\":\"s", "\"Id\":\"r${r}s") } } }
+    private val baseSongs = listOf(
         "10 Minutes - Play & Win Radio Edit" to "INNA", "2AM" to "Sebastian Yatra, Bad Gyal", "4 besos" to "Lola Indigo", "6 DE FEBRERO" to "Aitana",
         "7 Dias" to "INNA", "A otro ritmo" to "Ana Mena", "Acróstico - Milan + Sasha" to "Shakira", "Africa" to "TOTO",
     ).mapIndexed { i, (t, a) -> song("s$i", t, a, "Álbum $i", "al$i", 180_000L + i * 7_000, i + 1) }

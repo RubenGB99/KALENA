@@ -124,6 +124,37 @@ class AppState(
 
     fun say(text: String) { message = text }
 
+    /** Where the window last was when not maximised (screen pixels). */
+    var lastBounds: com.rubengb.kalena.desktop.data.WindowBounds? = prefs.windowBounds
+
+    /** Kept on closing, for the next time it opens (Jorge's list 1, point 2). */
+    fun saveWindow(maximized: Boolean) {
+        prefs = store.update { it.copy(maximized = maximized, windowBounds = lastBounds ?: it.windowBounds) }
+    }
+
+    /**
+     * The list of the screen showing (Jorge's list 1, point 1): arrows, Re Pág / Av Pág and
+     * Inicio / Fin move it. Set by each screen while it shows.
+     */
+    var scrollTarget: com.rubengb.kalena.desktop.ui.ScrollTarget? = null
+
+    /** A key for the list of the screen showing; true if it was used. */
+    fun scrollKeys(key: androidx.compose.ui.input.key.Key): Boolean {
+        val t = scrollTarget ?: return false
+        if (fullPlayer) return false
+        val step = when (key) {
+            androidx.compose.ui.input.key.Key.DirectionDown -> 80f
+            androidx.compose.ui.input.key.Key.DirectionUp -> -80f
+            androidx.compose.ui.input.key.Key.PageDown -> t.page()
+            androidx.compose.ui.input.key.Key.PageUp -> -t.page()
+            androidx.compose.ui.input.key.Key.MoveHome -> { t.toStart(); return true }
+            androidx.compose.ui.input.key.Key.MoveEnd -> { t.toEnd(); return true }
+            else -> return false
+        }
+        t.by(step)
+        return true
+    }
+
     /** Favourite on or off in Jellyfin; [done] gets the new state (or the old one if it failed). */
     fun favorite(itemId: String, on: Boolean, done: (Boolean) -> Unit = {}) {
         scope.launch {

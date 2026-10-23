@@ -16,7 +16,13 @@ data class Prefs(
     val galaxy: Boolean = true,
     val volume: Int = 100,
     val reduceMotion: Boolean = false,
+    /** Where the window was (screen pixels) and whether it was maximised; null the first time. */
+    val windowBounds: WindowBounds? = null,
+    val maximized: Boolean = true,
 )
+
+@Serializable
+data class WindowBounds(val x: Int, val y: Int, val width: Int, val height: Int)
 
 /**
  * Kalena's folder on this computer (%APPDATA%\Kalena on Windows): the preferences in a JSON file
