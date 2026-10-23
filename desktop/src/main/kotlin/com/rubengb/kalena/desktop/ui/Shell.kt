@@ -88,6 +88,10 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
                 // Windows draws the window's bar (in Kalena's colour), so it moves, snaps and resizes
                 // as any window; Kalena's own bar only where there is no system one (the tests).
                 if (controls.ownTitleBar) TitleBar(controls, translucent = app.fullPlayer)
+                // A newer Kalena: Windows' InfoBar at the top (Ajustes has its own page for it).
+                if (app.session != null && !app.fullPlayer && app.route != Route.Settings) {
+                    UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp))
+                }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (app.session == null) LoginScreen(app) else MainArea(app)
                     Toast(app)

@@ -71,7 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.desktop.AppState
-import com.rubengb.kalena.desktop.BuildInfo
 import com.rubengb.kalena.desktop.LibraryTab
 import com.rubengb.kalena.desktop.Route
 import com.rubengb.kalena.desktop.data.Album
@@ -538,13 +537,8 @@ fun SettingsScreen(app: AppState) {
                 PillButton("Cerrar sesión", null, app::signOut, primary = false)
             }
         }
-        item { SectionTitle("Acerca de") }
-        item {
-            Column(Modifier.padding(bottom = 32.dp)) {
-                Text("Kalena para Windows ${BuildInfo.VERSION}", color = Color.White, fontSize = 15.sp)
-                Text("La música suena con mpv, dentro de Kalena.", color = look.textSecondary, fontSize = 13.sp)
-            }
-        }
+        // Windows' business, in Windows' own look (nothing of the phone's design).
+        item { UpdatePanel(app, Modifier.padding(top = 40.dp, bottom = 32.dp)) }
     }
 }
 

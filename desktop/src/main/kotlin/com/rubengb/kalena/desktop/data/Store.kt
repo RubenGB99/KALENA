@@ -19,6 +19,8 @@ data class Prefs(
     /** Where the window was (screen pixels) and whether it was maximised; null the first time. */
     val windowBounds: WindowBounds? = null,
     val maximized: Boolean = true,
+    /** When Kalena last asked whether there is a newer version (ms), for «Última comprobación». */
+    val lastUpdateCheck: Long = 0,
 )
 
 @Serializable

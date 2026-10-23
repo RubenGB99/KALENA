@@ -81,6 +81,38 @@ class ScreensRenderTest {
         assertTrue(File(out, "galaxy-album.png").length() > 10_000)
     }
 
+    /** The updater, in Windows' look: Ajustes in each state and the bar at the top. */
+    @Test
+    fun drawsTheUpdater() {
+        val out = File("build/screens").apply { mkdirs() }
+        val app = newApp(true)
+        val info = com.rubengb.kalena.desktop.data.UpdateInfo("1.2.0", "Kalena-Windows-1.2.0.msi", "0".repeat(64), 182_000_000)
+        app.go(Route.Settings)
+        val states = listOf(
+            "al-dia" to UpdateState.UpToDate,
+            "disponible" to UpdateState.Available(info),
+            "descargando" to UpdateState.Downloading(info, 0.45f),
+            "lista" to UpdateState.Ready(info, File("x.msi")),
+        )
+        for ((name, state) in states) {
+            app.update = state
+            settingsShot(app, File(out, "actualizar-$name.png"))
+        }
+        app.go(Route.Library())
+        app.update = UpdateState.Available(info)
+        shot(app, File(out, "actualizar-barra.png"))
+        assertTrue(File(out, "actualizar-barra.png").length() > 10_000)
+    }
+
+    /** Ajustes scrolled down to the updater. */
+    private fun settingsShot(app: AppState, file: File) {
+        val scene = ImageComposeScene(1440, 900, Density(1f)) { KalenaWindow(app, WindowControls()) }
+        var t = 0L
+        repeat(10) { scene.render(t * 1_000_000); t += 50; Thread.sleep(30) }
+        app.scrollKeys(androidx.compose.ui.input.key.Key.MoveEnd)
+        render(scene, file, t)
+    }
+
     /** Jorge's list 1, point 1: the mouse wheel moves the lists. */
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     @Test
@@ -162,8 +194,8 @@ class ScreensRenderTest {
         render(scene, file)
     }
 
-    private fun render(scene: ImageComposeScene, file: File) {
-        var t = 0L
+    private fun render(scene: ImageComposeScene, file: File, start: Long = 0L) {
+        var t = start
         repeat(40) {
             scene.render(t * 1_000_000)
             t += 50

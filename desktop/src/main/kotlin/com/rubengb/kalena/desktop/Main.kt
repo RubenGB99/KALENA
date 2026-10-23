@@ -60,6 +60,15 @@ fun main() {
             app.player?.close()
             exitApplication()
         }
+        app.quit = ::close
+        // Whether there is a newer Kalena: a while after opening, then twice a day while open.
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(8_000)
+            while (true) {
+                app.checkForUpdate(quiet = true)
+                kotlinx.coroutines.delay(12 * 60 * 60 * 1000L)
+            }
+        }
         Window(
             onCloseRequest = ::close,
             state = windowState,

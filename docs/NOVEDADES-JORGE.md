@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### Kalena para Windows 1.1.0 — Se actualiza sola
+- Kalena mira sola si hay una versión nueva. Si la hay, sale arriba una barra como las de
+  Windows («Actualización disponible» · Actualizar), y en Ajustes hay una página como Windows
+  Update: «Estás al día» o «Hay actualizaciones disponibles», con «Buscar actualizaciones»,
+  «Descargar e instalar», la barra de progreso y «Reiniciar ahora».
+- El aspecto es el de Windows 11 (su letra, sus botones y el color de acento que tengas en
+  Windows), no el del móvil, y es igual en Galaxy e Inmersivo.
+- Al reiniciar, Kalena se cierra, se instala la nueva con la ventanita de Windows y se vuelve a
+  abrir sola. Antes de instalar se comprueba que lo descargado es exactamente lo publicado.
+- Esta 1.1.0 hay que instalarla a mano una vez; a partir de ella, ya se actualiza sola.
+
 ### Kalena para Windows 1.0.1 — Lista 1 (fallos)
 - La rueda y el panel táctil mueven todas las listas; a la derecha sale una barra fina al pasar
   el ratón, y el teclado también vale (flechas, Re Pág/Av Pág, Inicio/Fin).
