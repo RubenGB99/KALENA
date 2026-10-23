@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.38.2",
+      "date": "2026-10-23",
+      "changes": [
+        {
+          "type": "nuevo",
+          "text": "Reloj 1.10.0: Kalena se actualiza sola en el reloj. Mira si hay versión nueva al abrirla (como mucho dos veces al día, sin gastar batería en segundo plano) y lo avisa con un punto en Ajustes; allí, «Actualizar» la descarga por el wifi del reloj (o por el móvil si no hay), con el progreso alrededor de la pantalla, y Android pide confirmar en el reloj. Antes de instalar se comprueba que es una versión más nueva de Kalena firmada igual. En Ajustes también está la versión y «Buscar actualizaciones»"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inmersivo: al abrir y cerrar el reproductor, a media animación la portada ya no se sale por abajo de la pantalla (se veía media portada cortada): crece hacia arriba desde donde estaba en el miniplayer, como en BitChord. Y, como en BitChord, el fondo de la tarjeta deja ver la pantalla de detrás al principio y se vuelve opaco al llegar arriba; la portada, los textos y los botones van opacos todo el rato"
+        }
+      ]
+    },
+    {
       "version": "2.38.1",
       "date": "2026-10-23",
       "changes": [

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,9 +72,12 @@ fun WatchSettingsScreen(
     var confirmAll by remember { mutableStateOf(false) }
     val used = remember(ui.downloads) { Downloads.usedBytes(context) }
     val free = remember(ui.downloads) { Downloads.freeBytes(context) }
+    val update by WatchUpdater.state.collectAsState()
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
         ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
             item { Text("Ajustes", style = kalenaStyle(22.sp)) }
+            // A newer Kalena for the watch: first of all, where it is seen at once.
+            updateOffer(update)?.let { u -> item { UpdateCard(u, update is WatchUpdateState.Failed) { WatchUpdater.download(context) } } }
             item { Label("Jellyfin en el reloj") }
             val account = ui.account
             if (account != null) {
@@ -167,9 +171,27 @@ fun WatchSettingsScreen(
                     modifier = Modifier.padding(horizontal = 14.dp),
                 )
             }
+            item { Label("Kalena para el reloj") }
+            item {
+                Text(
+                    "Versión ${installedVersion(context)}" + when (update) {
+                        WatchUpdateState.Checking -> " · buscando…"
+                        WatchUpdateState.UpToDate -> " · estás al día"
+                        else -> ""
+                    },
+                    fontSize = 13.sp, color = WatchColors.TextSecondary, textAlign = TextAlign.Center,
+                )
+            }
+            (update as? WatchUpdateState.Failed)?.takeIf { it.update == null }?.let { f -> item { Hint(f.message) } }
+            item { Choice("Buscar actualizaciones") { WatchUpdater.check(context) } }
         }
+        // Downloading or installing: the progress round the screen's edge, over everything.
+        if (update is WatchUpdateState.Downloading || update is WatchUpdateState.Installing) UpdateProgress(update)
     }
 }
+
+private fun installedVersion(context: android.content.Context): String =
+    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty().substringBefore('-')
 
 @Composable
 private fun Label(text: String) {
@@ -298,7 +320,15 @@ fun SettingsShortcut(onClick: () -> Unit) {
         Modifier.padding(top = 10.dp).size(48.dp).clip(CircleShape).background(WatchColors.Surface)
             .clickable(role = Role.Button, onClickLabel = "Ajustes del reloj", onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.Settings, contentDescription = "Ajustes", tint = Color.White, modifier = Modifier.size(24.dp)) }
+    ) {
+        Icon(Icons.Rounded.Settings, contentDescription = "Ajustes", tint = Color.White, modifier = Modifier.size(24.dp))
+        // A newer Kalena for the watch: a dot, as the watch's own apps say there is something new.
+        val update by WatchUpdater.state.collectAsState()
+        if (updateOffer(update) != null) {
+            Box(Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp).size(9.dp).clip(CircleShape).background(WatchColors.Accent)
+                .semantics { contentDescription = "Hay una actualización" })
+        }
+    }
 }
 
 /** Kinds that can be kept on the watch. */

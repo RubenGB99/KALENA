@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.38.2 — Apertura de Inmersivo, como BitChord de verdad (y reloj 1.10.0)
+- Reloj: Kalena se actualiza sola. Al abrirla mira si hay versión nueva (como mucho dos veces
+  al día) y sale un punto en el botón de Ajustes; allí, «Actualizar»: se descarga por el wifi del
+  reloj, con el progreso alrededor de la pantalla, y Android pide confirmar. La primera vez pide
+  también permitir instalar desde Kalena. La 1.10.0 hay que instalarla como siempre una vez.
+- A media animación la portada ya no se sale por abajo de la pantalla (se veía media portada
+  cortada): crece hacia arriba desde el miniplayer.
+- El fondo de la tarjeta deja ver lo de detrás al principio y se vuelve opaco al llegar arriba;
+  la portada, los textos y los botones van opacos todo el rato. Galaxy no cambia.
+
 ### Kalena para Windows 1.1.0 — Se actualiza sola
 - Kalena mira sola si hay una versión nueva. Si la hay, sale arriba una barra como las de
   Windows («Actualización disponible» · Actualizar), y en Ajustes hay una página como Windows
