@@ -39,6 +39,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -149,7 +150,8 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
 /** Galaxy's soft glows of the cover's colour behind a page (static: nothing moves). */
 @Composable
 fun BoxScope.Glows(colour: Color, vararg spots: Glow) {
-    Canvas(Modifier.matchParentSize()) {
+    // Clipped to its own box: the glows never spill over the side bar or the list below.
+    Canvas(Modifier.matchParentSize().clipToBounds()) {
         spots.forEach { g ->
             val c = Offset(size.width * g.x, size.height * g.y)
             val r = size.minDimension * g.radius

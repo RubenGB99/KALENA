@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### Kalena para Windows 1.0.0 — primera versión
+- Hecha en Kotlin + Compose, como la de Android, con tu diseño «Kalena para Windows»: ventana
+  con barra de título propia, menú lateral, Biblioteca (canciones, álbumes, artistas, playlists),
+  página de álbum, artista, Buscar, Ajustes, el reproductor a la derecha, el reproductor completo
+  con «Letra» y «Cola», y el minirreproductor siempre encima al minimizar. En Galaxy e Inmersivo.
+- Suena con mpv, que va dentro del instalador (FLAC, Hi-Res…; Atmos mezclado a estéreo). La
+  canción sale en el panel multimedia de Windows y responden las teclas multimedia.
+- El logo es el oficial (en el diseño había una «K» provisional) y los títulos de Galaxy van en
+  ZunekiKalena, como en el móvil.
+
 ### 2.38.0 — Información al final de los álbumes
 - Como en Apple Music: la fecha de salida, las canciones y la duración, la línea ℗ y la
   discográfica. En Galaxy no se ha tocado.

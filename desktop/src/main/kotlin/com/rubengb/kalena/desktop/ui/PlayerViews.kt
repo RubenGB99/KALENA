@@ -63,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -97,7 +98,8 @@ fun PlayingFrom(state: PlayerState, small: Boolean) {
 @Composable
 fun PlayerBackdrop(app: AppState, song: Song?, accent: Color, full: Boolean) {
     val look = LocalLook.current
-    Box(Modifier.fillMaxSize().background(if (full) look.background else look.panel)) {
+    // Clipped: the blurred cover never spills over the window's bar.
+    Box(Modifier.fillMaxSize().clipToBounds().background(if (full) look.background else look.panel)) {
         if (look.galaxy) {
             if (full) Glows(accent, Glow(0.25f, 0.2f, 0.62f, 0.5f), Glow(0.55f, 0.85f, 0.45f, 0.25f), Glow(0.85f, 0.05f, 0.4f, 0.35f))
             else Glows(accent, Glow(0.4f, 0.28f, 0.75f, 0.48f), Glow(0.75f, 0.68f, 0.5f, 0.2f))
