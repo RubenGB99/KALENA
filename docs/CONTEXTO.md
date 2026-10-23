@@ -6,6 +6,13 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > igual que el historial de `docs/TECNICO.md`. La versión exacta está siempre en
 > `app/build.gradle.kts` (`versionName`).
 
+## Regla: animaciones medidas, nunca a ojo
+- Rubén, 24-oct: «usa siempre ese programa y no hagas nada más a ojo». Para copiar o comprobar una
+  animación de un vídeo (BitChord, Apple Music, Spotify…) se mide con `tools/medir_animacion.py`
+  (OpenCV: portada a varias escalas y asa de la tarjeta, por fotograma) y se compara Kalena con
+  números. Primero se mide, luego se cambia; y si llega un vídeo de Kalena, se mide igual contra
+  la referencia antes de tocar nada.
+
 ## Estado actual
 - Última versión al escribir esto: 2.38.3 (reloj 1.10.0, con actualizador propio desde esta versión).
 - Kalena para Windows (módulo `desktop`, Compose Desktop + mpv): 1.1.0 (lista 1 de fallos de Jorge arreglada en 1.0.1; 1.1.0 trae su propio actualizador con aspecto de Windows 11, no del móvil: ui/Fluent.kt + data/Updater.kt, lee kalena-windows.json de la release «windows»; la estética, lista 2, va después), versión propia en `desktop/build.gradle.kts` (kalenaWindowsVersion). Se publica como MSI en la release fija «windows» de kalena-releases (workflow windows.yml, solo cuando cambia desktop/). La numeración se reinició en 1.0.0 tras la 2.2.3.
