@@ -220,7 +220,7 @@ fun MainScreen(
             }
             // Moving in the song: the big ring over the whole screen while the ring is dragged.
 
-            seeking?.let { target -> if (shown != null) BigSeekRing(ui, target, shown.durationMs) }
+            seeking?.let { target -> if (shown != null) BigSeekRing(ui, target, shown.durationMs, ringTone(shown)) }
         }
     }
 }
@@ -396,6 +396,10 @@ internal fun SeekRing(
     shownMs: Long? = null,
     /** Galaxy (22-oct, G9): the ring's own thickness, so it is the play button's outline. */
     stroke: Dp? = null,
+    /** Inmersivo (23-oct): the progress in the cover's colour, with a white dot where the song is (as Spotify's). */
+    accent: Color = WatchColors.Accent,
+    headDot: Boolean = false,
+    trackAlpha: Float = 0.18f,
     content: @Composable (dragging: Long?) -> Unit,
 ) {
     // Where the ring is on the screen, for the screen's centre in its own terms (the big ring).
@@ -496,9 +500,14 @@ internal fun SeekRing(
             val stroke = (stroke ?: if (dragging != null) 5.dp else if (tone != null) 4.dp else 3.dp).toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
-            drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            drawArc(Color.White.copy(alpha = trackAlpha), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
             if (tone == null) {
-                drawArc(WatchColors.Accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                if (progress > 0.001f) drawArc(accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                if (headDot) {
+                    val a = Math.toRadians((progress * 360f - 90f).toDouble())
+                    val r = arcSize.width / 2
+                    drawCircle(Color.White, radius = stroke * 1.15f, center = Offset(center.x + r * kotlin.math.cos(a).toFloat(), center.y + r * kotlin.math.sin(a).toFloat()))
+                }
             } else {
                 drawGalaxyProgress(tone, progress, stroke)
             }

@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -64,7 +66,9 @@ import kotlinx.coroutines.delay
  * saying which one shows. It opens on the controls; up (crown or finger), the cover; down, the start.
  *  - The controls: over the cover darkened, the time, the title moving when it is long and the
  *    artist in a light tone of the cover's colour; previous, play inside the song's ring and next,
- *    bare; under them where it sounds, the queue and «Añadir a lista».
+ *    bare; under them where it sounds, the queue and «Añadir a lista». The ring, as Spotify's
+ *    (Rubén, 23-oct) but in the cover's colour, with a white dot where the song is; play is on
+ *    white only when paused.
  *  - The cover alone: the time big, the title and the artist at the bottom with Kalena's logo.
  *    Paused, or for a moment after a touch, play / pause big with «Toca dos veces para saltar de
  *    canción»; a double touch on the right goes to the next song, on the left to the previous one.
@@ -119,6 +123,31 @@ private fun artistTone(state: WearState): Color {
     return tone
 }
 
+/**
+ * The ring's colour in Inmersivo (Rubén, 23-oct: Spotify's ring, but in the cover's colour): the
+ * cover's colour made bright enough to see on the darkened cover; a grey cover gives a light grey.
+ */
+internal fun coverRing(argb: Int?): Color {
+    val c = argb?.let { Color(it) } ?: return WatchColors.Accent
+    val max = maxOf(c.red, c.green, c.blue)
+    val min = minOf(c.red, c.green, c.blue)
+    if (max < 0.02f || max - min < 0.08f) return Color(0xFFDDDDDD)
+    val k = 0.95f / max
+    val r = c.red * k
+    val g = c.green * k
+    val b = c.blue * k
+    // A little more colour: away from the grey of the same brightness.
+    val grey = (r + g + b) / 3f
+    fun s(v: Float) = (grey + (v - grey) * 1.2f).coerceIn(0f, 1f)
+    return Color(s(r), s(g), s(b))
+}
+
+@Composable
+internal fun ringTone(state: WearState): Color {
+    val tone by animateColorAsState(coverRing(state.artColor), tween(450), label = "ringTone")
+    return tone
+}
+
 /** The cover filling the page, darkened by [dark] (more at the edges), or its colour while it comes. */
 @Composable
 private fun CoverBehind(ui: WatchUi, state: WearState, dark: Float) {
@@ -163,25 +192,52 @@ private fun ControlsPage(
                     onSeek = onSeek,
                     modifier = Modifier.size(RING_TOUCH),
                     onDragging = onDragging,
+                    accent = ringTone(state),
+                    headDot = true,
+                    trackAlpha = 0.3f,
                 ) {
+                    // As Spotify's: playing, pause on a see-through circle inside the ring; paused, play on white.
                     RoundButton(
                         if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
-                        60.dp, Color.White, Color.Black,
+                        60.dp,
+                        if (state.isPlaying) Color.White.copy(alpha = 0.14f) else Color.White,
+                        if (state.isPlaying) Color.White else Color.Black,
                     ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
                 }
                 BareButton(Icons.Rounded.SkipNext, "Siguiente", enabled = !resume) { onControl(WearAction.NEXT) }
             }
             // As Spotify's: the three in a gentle arc, the middle one a little lower.
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                OutputButton(ui.state, 44.dp, background = Color.Transparent, onClick = onOutput)
+                OutputButton(ui.state, 44.dp, background = Color.Transparent, tint = Color.White, onClick = onOutput)
                 Box(
                     Modifier.offset(y = 10.dp).size(44.dp).clip(CircleShape).alpha(if (resume) DIMMED else 1f)
                         .clickable(enabled = !resume, role = Role.Button, onClickLabel = "Cola y opciones", onClick = onQueue),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = "Cola y opciones", tint = Color.White, modifier = Modifier.size(24.dp)) }
-                SaveButton(state, 44.dp, enabled = !resume, background = Color.Transparent, onClick = onSave)
+                ) { Icon(Icons.Rounded.Menu, contentDescription = "Cola y opciones", tint = Color.White, modifier = Modifier.size(26.dp)) }
+                SavedMark(state, enabled = !resume, tone = ringTone(state), onClick = onSave)
             }
+        }
+    }
+}
+
+/**
+ * «Añadir a lista» as Spotify's: «⊕» when the song is in no list, a filled circle with a tick
+ * when it is saved (in the cover's colour, as the ring, not Spotify's green).
+ */
+@Composable
+private fun SavedMark(state: WearState, enabled: Boolean, tone: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(CircleShape).alpha(if (enabled) 1f else DIMMED)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Añadir a lista", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (state.favorite) {
+            Box(Modifier.size(25.dp).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Check, contentDescription = "Guardada. Añadir a lista", tint = Color.Black, modifier = Modifier.size(17.dp))
+            }
+        } else {
+            Icon(Icons.Rounded.AddCircleOutline, contentDescription = "Añadir a lista", tint = Color.White, modifier = Modifier.size(28.dp))
         }
     }
 }

@@ -30,9 +30,12 @@ versión y lo que cambia, sin detalles técnicos.
 - Al escribir rápido en Buscar ya no sale ningún mensaje en inglés; si algo falla de verdad, un
   mensaje claro en español.
 
-### 2.38.1 — Reproductor de Inmersivo como BitChord
+### 2.38.1 — Reproductor de Inmersivo como BitChord (y reloj 1.9.1)
 - La tarjeta del reproductor es sólida y sube desde abajo con todo dentro; la portada va con
   ella y crece; unos 0,3 s, sin deslizamiento al final. Galaxy no cambia.
+- Reloj en Inmersivo, tal cual el de Spotify pero de Kalena: el círculo de la canción va en el
+  color de la portada (con su punto blanco), también el grande al avanzar; pausa transparente y
+  play blanco solo en pausa; abajo el dispositivo, la cola (☰) y ⊕ o ✓ para «Añadir a lista».
 
 ### Kalena para Windows 1.0.0 — primera versión
 - Hecha en Kotlin + Compose, como la de Android, con tu diseño «Kalena para Windows»: ventana
