@@ -240,7 +240,9 @@ fun FullPlayer(
 
     // How much of the texts and controls shows: the second half of the opening (full screen), or
     // the panel's own fade while it grows out of the mini-player (docked).
-    val appear: () -> Float = docked?.contentAlpha ?: { ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) }
+    // Inmersivo's card carries everything from the start (as BitChord); the panel shows its texts
+    // and controls in the second half.
+    val appear: () -> Float = docked?.contentAlpha ?: { if (morph.sheet) 1f else ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) }
     // «Estilo del reproductor» (Jorge's note of 14-oct): Galaxia puts the cover in its card on a dark
     // background of slowly moving glows of its colours (Móvil and Tablet; Coche keeps its own).
     val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY &&
