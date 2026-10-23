@@ -156,6 +156,13 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                     look = container.appleLooks.album(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)
                 }
             }
+            // The end of the page as Apple Music's (Rubén, 23-oct): date, ℗ and label from Apple.
+            var footer by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumFooter?>(null) }
+            if (settings.appleLooks && !galaxy) {
+                androidx.compose.runtime.LaunchedEffect(album.id) {
+                    footer = container.appleLooks.albumFooter(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)
+                }
+            }
             val page = when {
                 galaxy -> com.rubengb.kalena.ui.theme.GalaxyBlack
                 settings.immersiveMode -> com.rubengb.kalena.ui.artist.pageTone(ownColors.tone)
@@ -355,6 +362,18 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             )
                         }
                     }
+                    // Galaxy is not changed without Jorge.
+                    if (!galaxy && detail.songs.isNotEmpty()) {
+                        item(key = "footer") {
+                            AlbumFooterInfo(
+                                date = albumDateText(album.releaseDate, footer?.releaseDate, album.year),
+                                songs = detail.songs.size,
+                                durationMs = detail.songs.sumOf { it.durationMs },
+                                copyright = footer?.copyright,
+                                label = footer?.label,
+                            )
+                        }
+                    }
                     detail.quality?.detail?.let { note ->
                         item(key = "quality_note") {
                             Text(note, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(20.dp))
@@ -416,5 +435,49 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             }
             }
         }
+    }
+}
+
+/**
+ * The end of an album as Apple Music's (Rubén, 23-oct): the day it came out, how many songs and
+ * how long, its ℗ line and, under «DISCOGRÁFICA», its record label.
+ */
+@Composable
+private fun AlbumFooterInfo(date: String?, songs: Int, durationMs: Long, copyright: String?, label: String?) {
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp)) {
+        val style = MaterialTheme.typography.bodyMedium
+        val color = Sonora.colors.textSecondary
+        date?.let { Text(it, style = style, color = color) }
+        Text("${com.rubengb.kalena.core.pluralEs(songs, "canción", "canciones")}, ${albumLengthText(durationMs)}", style = style, color = color)
+        copyright?.let { Text(it, style = style, color = color) }
+        if (label != null) {
+            Spacer(Modifier.height(16.dp))
+            Text("DISCOGRÁFICA", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textTertiary)
+            Spacer(Modifier.height(2.dp))
+            Text(label, style = style, color = color)
+        }
+    }
+}
+
+/** «21 de enero de 2011»: Jellyfin's day, else Apple's, else only the year. */
+internal fun albumDateText(jellyfin: String?, apple: String?, year: Int?): String? {
+    fun day(iso: String?): java.time.LocalDate? = iso?.takeIf { it.length >= 10 }?.let { runCatching { java.time.LocalDate.parse(it.substring(0, 10)) }.getOrNull() }
+    // A date Jellyfin made up from the year alone (1 January) gives way to Apple's real day.
+    val own = day(jellyfin)?.takeIf { !(it.monthValue == 1 && it.dayOfMonth == 1) }
+    val appleDay = day(apple)?.takeIf { year == null || it.year == year }
+    val d = own ?: appleDay ?: day(jellyfin)
+    return d?.format(java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale("es", "ES")))
+        ?: year?.toString()
+}
+
+/** «51 minutos», «1 hora y 5 minutos» (as Apple Music). */
+internal fun albumLengthText(ms: Long): String {
+    val minutes = ((ms + 30_000) / 60_000).toInt()
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> com.rubengb.kalena.core.pluralEs(m, "minuto", "minutos")
+        m == 0 -> com.rubengb.kalena.core.pluralEs(h, "hora", "horas")
+        else -> "${com.rubengb.kalena.core.pluralEs(h, "hora", "horas")} y ${com.rubengb.kalena.core.pluralEs(m, "minuto", "minutos")}"
     }
 }

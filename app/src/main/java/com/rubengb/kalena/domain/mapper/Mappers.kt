@@ -102,6 +102,7 @@ fun BaseItemDto.toAlbum(): Album = Album(
     isFavorite = userData?.isFavorite ?: false,
     dateAdded = dateCreated,
     overview = overview,
+    releaseDate = premiereDate,
 )
 
 fun BaseItemDto.toArtist(): Artist = Artist(

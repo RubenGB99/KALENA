@@ -78,6 +78,8 @@ data class Album(
     val isFavorite: Boolean,
     val dateAdded: String?,
     val overview: String? = null,
+    /** The day it came out, as Jellyfin has it («2011-01-21T00:00:00Z»), when it knows it. */
+    val releaseDate: String? = null,
 ) {
     val artistLine: String get() = artists.joinToString(", ") { it.name }
 }

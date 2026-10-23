@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.38.0 — Información al final de los álbumes
+- Como en Apple Music: la fecha de salida, las canciones y la duración, la línea ℗ y la
+  discográfica. En Galaxy no se ha tocado.
+
 ### 2.37.1 — Traducción de letras más rápida
 - Con la traducción activada, la canción que suena y la siguiente se traducen por adelantado,
   aunque la letra no esté abierta. Antes podía pasar la canción entera sin que apareciera.
