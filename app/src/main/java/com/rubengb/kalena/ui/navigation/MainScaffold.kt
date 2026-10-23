@@ -424,14 +424,14 @@ fun MainScaffold(
             playerExpanded = expand
         }
         morphScope.launch {
-            morph.progress.animateTo(if (expand) 1f else 0f, morph.spec, velocity)
+            morph.progress.animateTo(if (expand) 1f else 0f, morph.specFor(expand), velocity)
         }
     }
     val fullOpen = if (panelMode) playerExpanded && tabletFull else playerExpanded
     LaunchedEffect(fullOpen) {
         val target = if (fullOpen) 1f else 0f
         if (morph.progress.targetValue != target || !morph.progress.isRunning && morph.progress.value != target) {
-            morph.progress.animateTo(target, morph.spec)
+            morph.progress.animateTo(target, morph.specFor(fullOpen))
         }
     }
 
@@ -1026,9 +1026,10 @@ private fun LibrarySection(
 
 /** Inmersivo's player card: corners while it is not all the way up, and the dark behind it. */
 private val SHEET_CORNER = 28.dp
-private const val SHEET_SCRIM = 0.4f
-/** Inmersivo's card: how far ahead of the card the cover grows (its size goes as p^this). */
-private const val SHEET_COVER_LEAD = 0.7
+/** How much the screen behind darkens with the card up (BitChord's video: about a quarter). */
+private const val SHEET_SCRIM = 0.25f
+/** Inmersivo's card: how late the cover's centre rises (p^this; BitChord's video, 23-oct). */
+private const val SHEET_COVER_RISE = 2.4
 
 /** The opening/closing full player, clipped to a panel that grows out of the mini-player (Inmersivo: a card). */
 @Composable
@@ -1144,18 +1145,17 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 val endLeft = end.rect.center.x - end.rect.width * k / 2f
                 val restTop = end.rect.center.y - end.rect.height * k / 2f
                 if (morph.sheet) {
-                    // Inmersivo's card (as BitChord, Rubén 23-oct): the cover rides on the card, a
-                    // little ahead of it (p^0.7, measured on BitChord's video), and never goes
-                    // below where it was on the mini-player: it grows upwards from there, so it
-                    // never leaves the screen halfway (it used to, too big too low on the card).
-                    val q = Math.pow(p.toDouble(), SHEET_COVER_LEAD).toFloat()
-                    val cardTop = morph.sheetOffset(p) + morph.sheetOrigin.y
-                    val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, q)
+                    // Inmersivo's card, as BitChord's (measured frame by frame on Rubén's video,
+                    // 23-oct): the cover's size and its left edge go with the card (p), while its
+                    // centre rises later (p^2.4); so it first grows where the mini-player was and
+                    // only then goes up with the card, never off the screen.
+                    val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, p)
                     scaleX = s
                     scaleY = s
-                    translationX = com.rubengb.kalena.ui.player.lerpF(start.left, endLeft, q) - origin.x
-                    val top = cardTop + com.rubengb.kalena.ui.player.lerpF(start.top - cardTop, restTop - morph.sheetOrigin.y, q)
-                    translationY = minOf(top, start.bottom - end.rect.height * s) - origin.y
+                    translationX = com.rubengb.kalena.ui.player.lerpF(start.left, endLeft, p) - origin.x
+                    val rise = Math.pow(p.toDouble(), SHEET_COVER_RISE).toFloat()
+                    val centre = com.rubengb.kalena.ui.player.lerpF(start.center.y, restTop + end.rect.height * k / 2f, rise)
+                    translationY = centre - end.rect.height * s / 2f - origin.y
                 } else {
                     val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, p)
                     scaleX = s

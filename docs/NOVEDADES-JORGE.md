@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.38.3 — Apertura de Inmersivo medida en BitChord (y reloj 1.11.0)
+- Reloj, Inmersivo: el reproductor rehecho con medidas de los vídeos de Spotify en el reloj:
+  botones grandes como los suyos, el círculo sobre la propia portada, portada mucho menos oscura,
+  textos más grandes y tres puntos de página. En la portada, sin oscurecer mientras suena.
+- La portada y los controles son pantallas separadas: al deslizar se pasa de una a otra de
+  golpe, como en Spotify, sin quedarse a medias. Solo Inicio, debajo, se desplaza seguido.
+- La animación de abrir y cerrar el reproductor está copiada de BitChord con medidas sacadas
+  de su vídeo fotograma a fotograma: la portada crece primero donde estaba el miniplayer y
+  luego sube con la tarjeta, con los mismos tiempos. Galaxy no cambia.
+
 ### 2.38.2 — Apertura de Inmersivo, como BitChord de verdad (y reloj 1.10.0)
 - Reloj: Kalena se actualiza sola. Al abrirla mira si hay versión nueva (como mucho dos veces
   al día) y sale un punto en el botón de Ajustes; allí, «Actualizar»: se descarga por el wifi del

@@ -11,6 +11,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -89,7 +93,7 @@ fun PlayerControls(
 ) {
     Box(modifier) {
         ControlsPage(ui, state, resume, onControl, onSeek, onOutput, onQueue, onSave, onDragging)
-        PageDots(shown = 1, Modifier.align(Alignment.CenterEnd))
+        PageDots(shown = 1, Modifier)
     }
 }
 
@@ -98,19 +102,28 @@ fun PlayerControls(
 fun PlayerCover(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp, modifier: Modifier, onControl: (String) -> Unit) {
     Box(modifier) {
         CoverPage(ui, state, resume, screen, onControl)
-        PageDots(shown = 0, Modifier.align(Alignment.CenterEnd))
+        PageDots(shown = 0, Modifier)
     }
 }
 
-/** Which of the two shows (0: the cover, above; 1: the controls): two small dots, as the watch's own apps. */
+/**
+ * Which page shows, as Spotify's three dots at the right (0: the cover, above; 1: the controls;
+ * 2: the start, below). Measured on Rubén's video: ~10 px dots, 21 px apart, at x = 468 of 480.
+ */
 @Composable
 private fun PageDots(shown: Int, modifier: Modifier) {
-    Column(modifier.padding(end = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(2) { i ->
-            Box(
-                Modifier.size(if (shown == i) 6.dp else 5.dp).clip(CircleShape)
-                    .background(Color.White.copy(alpha = if (shown == i) 0.9f else 0.35f)),
-            )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val u = maxWidth / 480f
+        Column(
+            modifier.offset(x = u * (469 - 240), y = 0.dp).align(Alignment.Center),
+            verticalArrangement = Arrangement.spacedBy(u * 9),
+        ) {
+            repeat(3) { i ->
+                Box(
+                    Modifier.size(u * 12).clip(CircleShape)
+                        .background(Color.White.copy(alpha = if (shown == i) 1f else 0.53f)),
+                )
+            }
         }
     }
 }
@@ -148,22 +161,37 @@ internal fun ringTone(state: WearState): Color {
     return tone
 }
 
-/** The cover filling the page, darkened by [dark] (more at the edges), or its colour while it comes. */
+/**
+ * The cover filling the page, darkened by [centre] in the middle and [edge] at the rim (black's
+ * alpha), or its colour while it comes.
+ */
 @Composable
-private fun CoverBehind(ui: WatchUi, state: WearState, dark: Float) {
+private fun CoverBehind(ui: WatchUi, state: WearState, centre: Float, edge: Float) {
     val art = ui.shownArt
     if (art != null) {
         Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     } else {
         Box(Modifier.fillMaxSize().background(state.artColor?.let { Color(it) } ?: WatchColors.Surface))
     }
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.radialGradient(0f to Color.Black.copy(alpha = dark * 0.85f), 1f to Color.Black.copy(alpha = (dark + 0.25f).coerceAtMost(1f))),
-        ),
-    )
+    if (centre > 0f || edge > 0f) {
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.radialGradient(0f to Color.Black.copy(alpha = centre), 0.62f to Color.Black.copy(alpha = centre), 1f to Color.Black.copy(alpha = edge)),
+            ),
+        )
+    }
 }
 
+/*
+ * Spotify's controls on the watch, measured on Rubén's video of 21-oct (480 × 480 px; every
+ * place and size below is in those pixels, scaled to the watch's own screen): the cover a little
+ * darker (to about 60 % playing, 50 % paused), the time at y 24, the title at 91 and the artist
+ * at 135; previous and next 71 px tall at x 90 and 392; in the middle, over the cover itself (no
+ * disc behind, Rubén 24-oct), the song's ring (r 68, 8 px, its dot 19 px) and pause 71 px tall, or
+ * play on a white disc of 136;
+ * below, where it sounds (49 × 71 at 119, 364, its small speaker at 85, 328), the queue (59 px
+ * wide at 241, 406) and «Añadir a lista» (60 px at 364, 364).
+ */
 @Composable
 private fun ControlsPage(
     ui: WatchUi,
@@ -176,48 +204,54 @@ private fun ControlsPage(
     onSave: () -> Unit,
     onDragging: (Long?) -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        CoverBehind(ui, state, dark = 0.62f)
-        Column(Modifier.fillMaxSize().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            CoverClock(Modifier, size = 15.sp)
-            MovingText(state.title.orEmpty(), kalenaStyle(19.sp), Color.White, Modifier.padding(horizontal = 26.dp))
-            MovingText(state.artist.orEmpty(), kalenaStyle(13.sp), artistTone(state), Modifier.padding(horizontal = 34.dp))
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                BareButton(Icons.Rounded.SkipPrevious, "Anterior", enabled = !resume) { onControl(WearAction.PREVIOUS) }
-                SeekRing(
-                    state = state,
-                    stateAt = ui.stateAt,
-                    canSeek = !resume,
-                    onSeek = onSeek,
-                    modifier = Modifier.size(RING_TOUCH),
-                    onDragging = onDragging,
-                    accent = ringTone(state),
-                    headDot = true,
-                    trackAlpha = 0.3f,
-                ) {
-                    // As Spotify's: playing, pause on a see-through circle inside the ring; paused, play on white.
-                    RoundButton(
-                        if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir",
-                        60.dp,
-                        if (state.isPlaying) Color.White.copy(alpha = 0.14f) else Color.White,
-                        if (state.isPlaying) Color.White else Color.Black,
-                    ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
-                }
-                BareButton(Icons.Rounded.SkipNext, "Siguiente", enabled = !resume) { onControl(WearAction.NEXT) }
-            }
-            // As Spotify's: the three in a gentle arc, the middle one a little lower.
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                OutputButton(ui.state, 44.dp, background = Color.Transparent, tint = Color.White, onClick = onOutput)
-                Box(
-                    Modifier.offset(y = 10.dp).size(44.dp).clip(CircleShape).alpha(if (resume) DIMMED else 1f)
-                        .clickable(enabled = !resume, role = Role.Button, onClickLabel = "Cola y opciones", onClick = onQueue),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Menu, contentDescription = "Cola y opciones", tint = Color.White, modifier = Modifier.size(26.dp)) }
-                SavedMark(state, enabled = !resume, tone = ringTone(state), onClick = onSave)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val u = maxWidth / 480f
+        // Places measured in Spotify's 480 px, as offsets from the screen's centre.
+        fun Modifier.at(x: Float, y: Float) = this.align(Alignment.Center).offset(u * (x - 240f), u * (y - 240f))
+        CoverBehind(ui, state, centre = if (state.isPlaying) 0.4f else 0.5f, edge = if (state.isPlaying) 0.5f else 0.58f)
+        CoverClock(Modifier.at(240f, 26f), size = (u * 28.5f).asSp())
+        MovingText(state.title.orEmpty(), kalenaStyle((u * 37f).asSp()), Color.White, Modifier.at(240f, 92f).width(u * 350f))
+        MovingText(state.artist.orEmpty(), kalenaStyle((u * 28f).asSp()), artistTone(state), Modifier.at(240f, 136f).width(u * 280f))
+        BareButton(Glyph.PREVIOUS, "Anterior", enabled = !resume, u = u, modifier = Modifier.at(90f, 241f)) { onControl(WearAction.PREVIOUS) }
+        BareButton(Glyph.NEXT, "Siguiente", enabled = !resume, u = u, modifier = Modifier.at(392f, 241f)) { onControl(WearAction.NEXT) }
+        SeekRing(
+            state = state,
+            stateAt = ui.stateAt,
+            canSeek = !resume,
+            onSeek = onSeek,
+            modifier = Modifier.at(240f, 240f).size(u * 172f),
+            ring = u * 144f,
+            touch = u * 172f,
+            stroke = u * 8f,
+            onDragging = onDragging,
+            // Paused, as Spotify's: only the white disc, no ring.
+            accent = if (state.isPlaying) ringTone(state) else Color.Transparent,
+            headDot = state.isPlaying,
+            trackAlpha = if (state.isPlaying) 0.2f else 0f,
+        ) {
+            val label = if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir"
+            Box(
+                Modifier.size(u * 136f).clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = label) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (state.isPlaying) PlayerGlyph(Glyph.PAUSE, u, Color.White) else PlayDisc(Glyph.PLAY, u)
             }
         }
+        // Where it sounds: the device and, apart at its top left, the volume (drawn, WatchGlyphs.kt).
+        Box(
+            Modifier.at(110f, 352f).size(u * 96f).clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = "Elegir dónde suena", onClick = onOutput)
+                .semantics { contentDescription = "Suena en ${outputName(ui.state)}" },
+        ) { OutputGlyph(outputOf(ui.state), volumeLevel(ui.state), u) }
+        Box(
+            Modifier.at(241f, 407.5f).size(u * 76f).clip(CircleShape).alpha(if (resume) DIMMED else 1f)
+                .clickable(enabled = !resume, role = Role.Button, onClickLabel = "Cola y opciones", onClick = onQueue)
+                .semantics { contentDescription = "Cola y opciones" },
+            contentAlignment = Alignment.Center,
+        ) { QueueGlyph(u) }
+        SavedMark(state, enabled = !resume, tone = ringTone(state), u = u, modifier = Modifier.at(364f, 364f), onClick = onSave)
     }
 }
 
@@ -226,30 +260,116 @@ private fun ControlsPage(
  * when it is saved (in the cover's colour, as the ring, not Spotify's green).
  */
 @Composable
-private fun SavedMark(state: WearState, enabled: Boolean, tone: Color, onClick: () -> Unit) {
+private fun SavedMark(state: WearState, enabled: Boolean, tone: Color, u: Dp, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).clip(CircleShape).alpha(if (enabled) 1f else DIMMED)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Añadir a lista", onClick = onClick),
+        modifier.size(u * 76f).clip(CircleShape).alpha(if (enabled) 1f else DIMMED)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Añadir a lista", onClick = onClick)
+            .semantics { contentDescription = if (state.favorite) "Guardada. Añadir a lista" else "Añadir a lista" },
         contentAlignment = Alignment.Center,
-    ) {
-        if (state.favorite) {
-            Box(Modifier.size(25.dp).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Check, contentDescription = "Guardada. Añadir a lista", tint = Color.Black, modifier = Modifier.size(17.dp))
-            }
-        } else {
-            Icon(Icons.Rounded.AddCircleOutline, contentDescription = "Añadir a lista", tint = Color.White, modifier = Modifier.size(28.dp))
-        }
+    ) { SaveGlyph(state.favorite, tone, u) }
+}
+
+/** Previous or next with no circle: only the symbol, over the cover ([u]: one of Spotify's 480 px). */
+@Composable
+private fun BareButton(glyph: Glyph, label: String, enabled: Boolean, u: Dp, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.size(u * 100f).clip(CircleShape).alpha(if (enabled) 1f else DIMMED)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { PlayerGlyph(glyph, u, Color.White) }
+}
+
+internal enum class Glyph { PREVIOUS, NEXT, PLAY, PAUSE }
+
+/**
+ * The player's symbols drawn as in Rubén's video of Spotify's watch app (480 px): previous / next
+ * 65 × 71 (a 13 px bar with the triangle's point on it), pause two 19 × 71 bars 19 apart, play a
+ * 48 × 52 triangle; the corners a little rounded.
+ */
+@Composable
+internal fun PlayerGlyph(glyph: Glyph, u: Dp, color: Color) {
+    val (w, h) = glyphSize(glyph)
+    // Previous and next drawn a hair smaller: their round corners add to the measured size.
+    val fit = if (glyph == Glyph.PREVIOUS || glyph == Glyph.NEXT) 0.95f else 1f
+    androidx.compose.foundation.Canvas(Modifier.size(u * w * fit, u * h * fit)) { drawGlyph(glyph, size.width / w, color) }
+}
+
+/**
+ * Play (or pause) as Spotify draws it on the watch: a white disc of 136 px (of 480) with the
+ * symbol cut out of it, so the cover shows through the symbol (Rubén, 24-oct; measured on his
+ * videos with light covers: the triangle has the cover's colour).
+ */
+@Composable
+internal fun PlayDisc(glyph: Glyph, u: Dp, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(u * 136f)) {
+        val (w, h) = glyphSize(glyph)
+        val k = size.width / 136f
+        // The triangle a little right of centre, as Spotify's (it looks centred so).
+        val dx = (size.width - w * k) / 2f + if (glyph == Glyph.PLAY) 6f * k else 0f
+        val dy = (size.height - h * k) / 2f
+        val disc = androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset.Zero, size)) }
+        val hole = glyphPath(glyph, k).apply { translate(Offset(dx, dy)) }
+        // The disc with the symbol taken out of it: what is behind (the cover) shows through.
+        drawPath(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, disc, hole), Color.White)
     }
 }
 
-/** Previous or next with no circle: only the symbol, over the cover. */
-@Composable
-private fun BareButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.size(46.dp).clip(CircleShape).alpha(if (enabled) 1f else DIMMED)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(34.dp)) }
+/** The symbol as one shape (corners rounded by [r] px of 480), for cutting it out of the disc. */
+private fun glyphPath(glyph: Glyph, k: Float, r: Float = 2.5f): androidx.compose.ui.graphics.Path {
+    val (w, h) = glyphSize(glyph)
+    val path = androidx.compose.ui.graphics.Path()
+    fun rounded(pts: List<Offset>) {
+        // Each corner cut by r along its two sides and joined by a curve through the corner.
+        val n = pts.size
+        for (i in 0 until n) {
+            val p = pts[i]; val prev = pts[(i + n - 1) % n]; val next = pts[(i + 1) % n]
+            val a = p + (prev - p) * (r * k / (prev - p).getDistance())
+            val b = p + (next - p) * (r * k / (next - p).getDistance())
+            if (i == 0) path.moveTo(a.x, a.y) else path.lineTo(a.x, a.y)
+            path.quadraticTo(p.x, p.y, b.x, b.y)
+        }
+        path.close()
+    }
+    fun o(x: Float, y: Float) = Offset(x * k, y * k)
+    when (glyph) {
+        Glyph.PLAY -> rounded(listOf(o(w, h / 2), o(0f, 0f), o(0f, h)))
+        Glyph.PAUSE -> { rounded(listOf(o(0f, 0f), o(19f, 0f), o(19f, h), o(0f, h))); rounded(listOf(o(38f, 0f), o(57f, 0f), o(57f, h), o(38f, h))) }
+        Glyph.PREVIOUS -> { rounded(listOf(o(0f, 0f), o(13f, 0f), o(13f, h), o(0f, h))); rounded(listOf(o(13f, h / 2), o(w, 0f), o(w, h))) }
+        Glyph.NEXT -> { rounded(listOf(o(w - 13f, 0f), o(w, 0f), o(w, h), o(w - 13f, h))); rounded(listOf(o(w - 13f, h / 2), o(0f, h), o(0f, 0f))) }
+    }
+    return path
+}
+
+private fun glyphSize(glyph: Glyph): Pair<Float, Float> = when (glyph) {
+    Glyph.PREVIOUS, Glyph.NEXT -> 65f to 71f
+    Glyph.PAUSE -> 57f to 71f
+    Glyph.PLAY -> 48f to 52f
+}
+
+/** One of the player's symbols at scale [k] (pixels of 480), in [color] or cutting out ([blend] Clear). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlyph(
+    glyph: Glyph, k: Float, color: Color, blend: androidx.compose.ui.graphics.BlendMode = androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode,
+) {
+    val (w, h) = glyphSize(glyph)
+    val r = 2.5f * k
+    val round = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * r, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+    fun tri(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float) {
+        val path = androidx.compose.ui.graphics.Path().apply { moveTo(ax * k, ay * k); lineTo(bx * k, by * k); lineTo(cx * k, cy * k); close() }
+        drawPath(path, color, blendMode = blend)
+        drawPath(path, color, style = round, blendMode = blend)
+    }
+    fun bar(x: Float, bw: Float) = drawRoundRect(
+        color, topLeft = androidx.compose.ui.geometry.Offset(x * k + r / 2, r / 2), size = androidx.compose.ui.geometry.Size(bw * k - r, h * k - r),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r), blendMode = blend,
+    )
+    val e = r / k
+    when (glyph) {
+        Glyph.PREVIOUS -> { bar(0f, 13f); tri(13f, h / 2, w - e, e, w - e, h - e) }
+        Glyph.NEXT -> { bar(w - 13f, 13f); tri(w - 13f, h / 2, e, e, e, h - e) }
+        Glyph.PAUSE -> { bar(0f, 19f); bar(38f, 19f) }
+        Glyph.PLAY -> tri(w - e, h / 2, e, e, e, h - e)
+    }
 }
 
 @Composable
@@ -276,51 +396,63 @@ private fun CoverPage(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp
             )
         }.semantics { contentDescription = "Carátula. Toca dos veces para saltar de canción" },
     ) {
-        CoverBehind(ui, state, dark = 0f)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-        CoverClock(Modifier.align(Alignment.TopCenter).padding(top = 10.dp), size = 26.sp)
-        AnimatedVisibility(
-            // Paused: always, as in Rubén's video; playing: for a moment after a touch.
-            visible = showPlay || !state.isPlaying,
-            enter = fadeIn(tween(if (still) 0 else 180)),
-            exit = fadeOut(tween(if (still) 0 else 260)),
-            modifier = Modifier.align(Alignment.Center),
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // On one line, as Spotify's, with a soft shadow to read on any cover.
-                FitText(
-                    "Toca dos veces para saltar de canción",
-                    style = kalenaStyle(11.sp).copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset.Zero, 6f)),
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 18.dp),
-                    minSize = 9.sp,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(8.dp))
-                RoundButton(
-                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (state.isPlaying) "Pausar" else "Reproducir",
-                    64.dp, Color.White, Color.Black,
-                ) {
-                    shownAt++
-                    onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE)
+        // Measured on Rubén's video (480 px): the cover as it is while it plays; with play / pause
+        // showing, darkened to about 40 %. The time at y 31, «Toca dos veces…» at 103, play (136 px)
+        // in the middle, the title at 347 and the artist with the logo at 396; the texts with a
+        // soft shadow instead of a dark band.
+        val shade by androidx.compose.animation.core.animateFloatAsState(
+            if (showPlay || !state.isPlaying) 0.6f else 0f, tween(if (still) 0 else 220), label = "coverShade",
+        )
+        CoverBehind(ui, state, centre = shade, edge = shade)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val u = maxWidth / 480f
+            fun Modifier.at(x: Float, y: Float) = this.align(Alignment.Center).offset(u * (x - 240f), u * (y - 240f))
+            val soft = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset.Zero, 8f)
+            CoverClock(Modifier.at(240f, 31f), size = (u * 41f).asSp())
+            AnimatedVisibility(
+                // Paused: always, as in Rubén's video; playing: for a moment after a touch.
+                visible = showPlay || !state.isPlaying,
+                enter = fadeIn(tween(if (still) 0 else 180)),
+                exit = fadeOut(tween(if (still) 0 else 260)),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    FitText(
+                        "Toca dos veces para saltar de canción",
+                        style = kalenaStyle((u * 21f).asSp()).copy(shadow = soft),
+                        color = Color.White,
+                        modifier = Modifier.at(240f, 104f).width(u * 392f),
+                        minSize = 9.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                    PlayDisc(
+                        if (state.isPlaying) Glyph.PAUSE else Glyph.PLAY, u,
+                        Modifier.at(240f, 240f).clip(CircleShape)
+                            .clickable(role = Role.Button, onClickLabel = if (state.isPlaying) "Pausar" else "Reproducir") {
+                                shownAt++
+                                onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE)
+                            },
+                    )
                 }
             }
-        }
-        val bottom = screen * 0.12f
-        Column(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = bottom, start = sideInset(screen, bottom), end = sideInset(screen, bottom)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            FitText(state.title.orEmpty(), style = kalenaStyle(19.sp), color = Color.White, maxLines = 1, minSize = 14.sp, textAlign = TextAlign.Center)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                KalenaLogo(height = 14.dp, tint = artistTone(state))
-                Spacer(Modifier.width(5.dp))
-                MovingText(state.artist.orEmpty(), kalenaStyle(13.sp), artistTone(state))
+            // With play showing, the title and the artist dimmed too (to about 68 %, as Spotify's).
+            val textAlpha = 1f - shade * 0.58f
+            FitText(
+                state.title.orEmpty(), style = kalenaStyle((u * 37f).asSp()).copy(shadow = soft), color = Color.White, maxLines = 1,
+                minSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.at(240f, 347f).width(u * 340f).alpha(textAlpha),
+            )
+            Row(Modifier.at(240f, 396f).alpha(textAlpha), verticalAlignment = Alignment.CenterVertically) {
+                KalenaLogo(height = u * 38f, tint = artistTone(state))
+                Spacer(Modifier.width(u * 10f))
+                MovingText(state.artist.orEmpty(), kalenaStyle((u * 28f).asSp()).copy(shadow = soft), artistTone(state), Modifier.widthIn(max = u * 220f))
             }
         }
     }
 }
+
+/** A size measured in the screen's pixels, as text size (so the texts scale with the screen). */
+@Composable
+private fun Dp.asSp(): androidx.compose.ui.unit.TextUnit = with(androidx.compose.ui.platform.LocalDensity.current) { this@asSp.toSp() }
 
 /** How long play / pause shows on the cover after a touch. */
 private const val COVER_PLAY_MS = 2_500L

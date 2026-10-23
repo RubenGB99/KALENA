@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "2.38.3",
+      "date": "2026-10-24",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reloj 1.11.0 (Inmersivo): el reproductor rehecho midiendo los vídeos de Spotify en el reloj: botones anterior/siguiente y pausa grandes como los suyos, el círculo de la canción sobre la propia portada (sin fondo), play en un disco blanco con el triángulo hueco (se ve la portada) solo en pausa, la portada mucho menos oscura (antes casi negra), textos más grandes, tres puntos de página y abajo dispositivo, cola y «Añadir a lista» a su tamaño, con iconos dibujados para Kalena, todos con el mismo trazo y enteros (el altavoz del volumen ya no tapa la esquina del móvil). Además, la portada y los controles son pantallas separadas: al deslizar (o girar el bisel) se pasa de una a otra de golpe, como en Spotify (la portada se queda y los controles se desvanecen bajando un poco), sin quedarse a medias; Inicio, debajo, es lo único que se desplaza seguido. En la pantalla de la portada, la portada sin oscurecer mientras suena; en pausa se oscurece y el título se atenúa"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: la animación de abrir y cerrar el reproductor copiada de BitChord con medidas, fotograma a fotograma de su vídeo: la portada crece primero donde estaba el miniplayer y luego sube con la tarjeta; abre en unas 0,4 s y cierra un poco más despacio, sin rebote; el fondo de la tarjeta se va haciendo opaco a la vez y la pantalla de detrás se oscurece un poco menos que antes"
+        }
+      ]
+    },
+    {
       "version": "2.38.2",
       "date": "2026-10-23",
       "changes": [

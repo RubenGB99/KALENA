@@ -102,12 +102,15 @@ class WatchActivity : ComponentActivity() {
                 // The one continuous screen keeps its place while something opens on top of it.
                 val list = rememberLazyListState()
                 val steps = androidx.compose.runtime.remember { GalaxySteps() }
+                // Inmersivo: which of its screens shows (the cover, the controls or the start).
+                val page = androidx.compose.runtime.remember { mutableStateOf(ImmersivePage.CONTROLS) }
                 val scope = rememberCoroutineScope()
                 // Back to the top, with nothing open over it (in Inmersivo, the controls: the cover is above them).
                 fun toTop() {
                     nav.popBackStack(MAIN, inclusive = false)
                     steps.reset()
-                    scope.launch { list.scrollToItem(if (ui.galaxy) 0 else PLAYER_INDEX) }
+                    page.value = ImmersivePage.CONTROLS
+                    scope.launch { list.scrollToItem(0) }
                 }
                 // Galaxy's menu starts at the top of the list (Inmersivo puts its controls at [PLAYER_INDEX]).
                 LaunchedEffect(ui.galaxy) { if (ui.galaxy) list.scrollToItem(0) }
@@ -164,6 +167,7 @@ class WatchActivity : ComponentActivity() {
                                 onSettings = { nav.navigate(SETTINGS) { launchSingleTop = true } },
                                 onOpen = ::open,
                                 onRetry = { vm.loadPlaylists() },
+                                page = page,
                             )
                         }
                     }
