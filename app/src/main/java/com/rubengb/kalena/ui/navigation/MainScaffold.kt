@@ -1029,6 +1029,8 @@ private val SHEET_CORNER = 28.dp
 private const val SHEET_SCRIM = 0.4f
 /** Inmersivo's card: how far into the opening the cover is already square (see MorphingCover). */
 private const val SHEET_COVER_SQUARE = 0.12f
+/** Inmersivo's card: how far ahead of the card the cover grows (its size goes as p^this). */
+private const val SHEET_COVER_LEAD = 0.7
 
 /** The opening/closing full player, clipped to a panel that grows out of the mini-player (Inmersivo: a card). */
 @Composable
@@ -1144,15 +1146,18 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 val endLeft = end.rect.center.x - end.rect.width * k / 2f
                 val restTop = end.rect.center.y - end.rect.height * k / 2f
                 if (morph.sheet) {
-                    // Inmersivo's card (as BitChord, Rubén 23-oct): the cover rides on the card,
-                    // getting to its place on it and to its size early, instead of trailing below.
-                    val q = 1f - (1f - p) * (1f - p)
+                    // Inmersivo's card (as BitChord, Rubén 23-oct): the cover rides on the card, a
+                    // little ahead of it (p^0.7, measured on BitChord's video), and never goes
+                    // below where it was on the mini-player: it grows upwards from there, so it
+                    // never leaves the screen halfway (it used to, too big too low on the card).
+                    val q = Math.pow(p.toDouble(), SHEET_COVER_LEAD).toFloat()
                     val cardTop = morph.sheetOffset(p) + morph.sheetOrigin.y
                     val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, q)
                     scaleX = s
                     scaleY = s
                     translationX = com.rubengb.kalena.ui.player.lerpF(start.left, endLeft, q) - origin.x
-                    translationY = cardTop + com.rubengb.kalena.ui.player.lerpF(start.top - cardTop, restTop - morph.sheetOrigin.y, q) - origin.y
+                    val top = cardTop + com.rubengb.kalena.ui.player.lerpF(start.top - cardTop, restTop - morph.sheetOrigin.y, q)
+                    translationY = minOf(top, start.bottom - end.rect.height * s) - origin.y
                 } else {
                     val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, p)
                     scaleX = s
