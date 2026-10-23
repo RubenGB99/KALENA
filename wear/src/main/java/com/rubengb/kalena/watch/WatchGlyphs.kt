@@ -41,21 +41,23 @@ fun OutputGlyph(output: Output, level: Int, u: Dp, modifier: Modifier = Modifier
 }
 
 /**
- * «Cola y opciones», drawn for Kalena in the same style (Rubén, 24-oct): what plays now (a small
- * play triangle and its line) above the songs that follow (two lines). 58 × 50 px.
+ * «Cola y opciones» as Spotify's on the watch (Rubén, 24-oct: «como la de Spotify»), measured on
+ * two covers of his video: a rounded box 55 × 20 px drawn with a 5 px line, and under it two
+ * square-ended bars 50 × 6 whose centres are 14 and 30 px below the box. 56 × 54 px in all.
  */
 @Composable
 fun QueueGlyph(u: Dp, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(u * 58f, u * 50f)) {
-        val k = size.width / 58f
-        val half = LINE * k / 2
-        // Now playing: a filled triangle with round corners (kept inside the icon) and a shorter line.
-        val tri = Path().apply { moveTo(4f * k, 2.5f * k); lineTo(20f * k, 11f * k); lineTo(4f * k, 19.5f * k); close() }
-        drawPath(tri, Color.White)
-        drawPath(tri, Color.White, style = Stroke(3f * k, join = StrokeJoin.Round))
-        drawLine(Color.White, Offset(28f * k, 11f * k), Offset(58f * k - half, 11f * k), LINE * k, StrokeCap.Round)
-        // What follows.
-        for (y in listOf(29f, 45f)) drawLine(Color.White, Offset(half + 1f * k, y * k), Offset(58f * k - half, y * k), LINE * k, StrokeCap.Round)
+    Canvas(modifier.size(u * 56f, u * 54f)) {
+        val k = size.width / 56f
+        val line = 5f * k
+        drawRoundRect(
+            Color.White, Offset(0.5f * k + line / 2, line / 2), Size(55f * k - line, 20f * k - line),
+            CornerRadius(10f * k - line / 2), style = Stroke(line),
+        )
+        for (cy in listOf(34f, 50f)) {
+            // Square ends, as Spotify's (only the corners softened).
+            drawRoundRect(Color.White, Offset(3f * k, (cy - 3f) * k), Size(50f * k, 6f * k), CornerRadius(1.2f * k))
+        }
     }
 }
 

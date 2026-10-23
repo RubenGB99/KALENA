@@ -246,7 +246,7 @@ private fun ControlsPage(
                 .semantics { contentDescription = "Suena en ${outputName(ui.state)}" },
         ) { OutputGlyph(outputOf(ui.state), volumeLevel(ui.state), u) }
         Box(
-            Modifier.at(241f, 406f).size(u * 76f).clip(CircleShape).alpha(if (resume) DIMMED else 1f)
+            Modifier.at(241f, 407.5f).size(u * 76f).clip(CircleShape).alpha(if (resume) DIMMED else 1f)
                 .clickable(enabled = !resume, role = Role.Button, onClickLabel = "Cola y opciones", onClick = onQueue)
                 .semantics { contentDescription = "Cola y opciones" },
             contentAlignment = Alignment.Center,
