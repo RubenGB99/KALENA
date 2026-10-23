@@ -239,15 +239,12 @@ private fun ControlsPage(
                 if (state.isPlaying) PlayerGlyph(Glyph.PAUSE, u, Color.White) else PlayDisc(Glyph.PLAY, u)
             }
         }
-        // Where it sounds: the device big, its volume small at its top left.
+        // Where it sounds: the device and, apart at its top left, the volume (drawn, WatchGlyphs.kt).
         Box(
             Modifier.at(110f, 352f).size(u * 96f).clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "Elegir dónde suena", onClick = onOutput)
                 .semantics { contentDescription = "Suena en ${outputName(ui.state)}" },
-        ) {
-            Icon(outputIcon(outputOf(ui.state)), contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.Center).offset(u * 9f, u * 12f).size(u * 86f))
-            Icon(volumeIcon(ui.state), contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.Center).offset(u * -25f, u * -24f).size(u * 38f))
-        }
+        ) { OutputGlyph(outputOf(ui.state), volumeLevel(ui.state), u) }
         Box(
             Modifier.at(241f, 406f).size(u * 76f).clip(CircleShape).alpha(if (resume) DIMMED else 1f)
                 .clickable(enabled = !resume, role = Role.Button, onClickLabel = "Cola y opciones", onClick = onQueue)
@@ -287,17 +284,10 @@ private fun QueueGlyph(u: Dp) {
 private fun SavedMark(state: WearState, enabled: Boolean, tone: Color, u: Dp, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.size(u * 76f).clip(CircleShape).alpha(if (enabled) 1f else DIMMED)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Añadir a lista", onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Añadir a lista", onClick = onClick)
+            .semantics { contentDescription = if (state.favorite) "Guardada. Añadir a lista" else "Añadir a lista" },
         contentAlignment = Alignment.Center,
-    ) {
-        if (state.favorite) {
-            Box(Modifier.size(u * 60f).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Check, contentDescription = "Guardada. Añadir a lista", tint = Color.Black, modifier = Modifier.size(u * 40f))
-            }
-        } else {
-            Icon(Icons.Rounded.AddCircleOutline, contentDescription = "Añadir a lista", tint = Color.White, modifier = Modifier.size(u * 72f))
-        }
-    }
+    ) { SaveGlyph(state.favorite, tone, u) }
 }
 
 /** Previous or next with no circle: only the symbol, over the cover ([u]: one of Spotify's 480 px). */

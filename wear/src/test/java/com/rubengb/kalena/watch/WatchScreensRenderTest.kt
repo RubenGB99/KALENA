@@ -1,6 +1,7 @@
 package com.rubengb.kalena.watch
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -72,3 +73,40 @@ class WatchScreensRenderTest {
         shot("portada-sonando") { PlayerCover(u, u.state!!, false, 226.dp, Modifier.fillMaxSize()) {} }
     }
 }
+
+/** Every icon of the controls' bottom row, big, to check each is drawn whole (Rubén, 24-oct). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w226dp-h226dp-round-watch-340dpi")
+class WatchIconsRenderTest {
+    @get:Rule val compose = androidx.compose.ui.test.junit4.createAndroidComposeRule<androidx.activity.ComponentActivity>()
+
+    @Test fun icons() {
+        compose.setContent {
+            WatchTheme {
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().androidBackground()) {
+                    val u = 0.55.dp
+                    androidx.compose.foundation.layout.Row {
+                        listOf(Output.PHONE, Output.WATCH, Output.HEADPHONES, Output.SPEAKER).forEach { OutputGlyph(it, 2, u) }
+                    }
+                    androidx.compose.foundation.layout.Row {
+                        listOf(Output.TABLET, Output.TV, Output.COMPUTER, Output.OTHER).forEach { OutputGlyph(it, 1, u) }
+                    }
+                    androidx.compose.foundation.layout.Row {
+                        OutputGlyph(Output.PHONE, 0, u)
+                        SaveGlyph(false, androidx.compose.ui.graphics.Color.White, u)
+                        SaveGlyph(true, androidx.compose.ui.graphics.Color(0xFF4FC3F7), u)
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        val view = compose.activity.window.decorView
+        val bmp = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { view.draw(android.graphics.Canvas(bmp)) }
+        File(File("build/watch-screens").apply { mkdirs() }, "iconos.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}
+
+private fun Modifier.androidBackground() = this.background(androidx.compose.ui.graphics.Color(0xFF333333))
