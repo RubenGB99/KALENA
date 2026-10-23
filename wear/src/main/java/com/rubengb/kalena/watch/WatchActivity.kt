@@ -75,6 +75,8 @@ class WatchActivity : ComponentActivity() {
         // only with the minute's update, to save battery).
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Whether there is a newer Kalena for the watch: each time it is opened, at most twice a day.
+                WatchUpdater.checkIfDue(this@WatchActivity)
                 vm.loadPlaylists()
                 vm.loadHome()
                 while (true) {

@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Watch 1.10.0: Kalena's own updater hands the new version to Android, which asks to confirm. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="false"
@@ -45,6 +47,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 1.10.0: Android's installer tells how the update went (and opens its confirmation). -->
+        <receiver
+            android:name=".WatchInstallReceiver"
+            android:exported="false" />
 
         <!-- 1.7.0: Kalena playing on the watch's speaker. -->
         <service
