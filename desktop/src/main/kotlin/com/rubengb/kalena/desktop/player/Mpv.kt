@@ -42,6 +42,9 @@ interface Engine {
         data class PlaylistPos(val pos: Int) : Event
         data class Idle(val idle: Boolean) : Event
         data class Failed(val message: String) : Event
+        /** Next or previous asked outside Kalena's window (media keys, Windows' media panel). */
+        data object Next : Event
+        data object Previous : Event
     }
 }
 
@@ -57,7 +60,7 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
     private val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
     private val ipc = if (windows) "\\\\.\\pipe\\kalena-mpv-${ProcessHandle.current().pid()}"
     else File(System.getProperty("java.io.tmpdir"), "kalena-mpv-${ProcessHandle.current().pid()}.sock").path
-    private val process: Process
+    private var process: Process
     private val orders: Channel
     private val events: Channel
     private val ids = AtomicInteger(1)
@@ -65,15 +68,31 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
 
     init {
         if (!windows) File(ipc).delete()
-        process = ProcessBuilder(
+        val base = listOf(
             mpvPath.path, "--no-config", "--idle=yes", "--no-video", "--audio-display=no", "--no-terminal",
             "--msg-level=all=no", "--input-ipc-server=$ipc", "--gapless-audio=weak", "--prefetch-playlist=yes",
             "--cache=yes", "--demuxer-max-bytes=64MiB", "--volume=$volume", "--keep-open=no",
-        ).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
-        orders = connect()
+            // Dolby Atmos and other multichannel songs mixed to two channels (Jorge's note: the
+            // computer's headphones and speakers are stereo).
+            "--audio-channels=stereo",
+        )
+        // Windows' media panel (the song with its cover over the volume) and the keyboard's media
+        // keys, through mpv's own support of them; an older mpv without it starts without it.
+        val media = if (windows) listOf("--media-controls=yes") else emptyList()
+        process = start(base + media)
+        val first = runCatching { connect() }
+        orders = first.getOrElse {
+            if (media.isEmpty()) throw it
+            process.destroy()
+            process = start(base)
+            connect()
+        }
         events = connect()
         // The orders' connection only answers; the events' one reports what is observed.
         command("disable_event", "all")
+        // Next and previous (keys or the media panel) are Kalena's: its queue decides.
+        listOf("NEXT", "MEDIA_NEXT", "MBTN_FORWARD").forEach { runCatching { command("keybind", it, "script-message kalena-next") } }
+        listOf("PREV", "MEDIA_PREV", "MBTN_BACK").forEach { runCatching { command("keybind", it, "script-message kalena-previous") } }
         listOf("time-pos", "duration", "pause", "playlist-pos", "idle-active").forEachIndexed { i, p ->
             events.write(buildJsonObject {
                 put("command", JsonArray(listOf(JsonPrimitive("observe_property"), JsonPrimitive(i + 1), JsonPrimitive(p))))
@@ -81,6 +100,9 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
         }
         Thread({ readEvents() }, "kalena-mpv-events").apply { isDaemon = true }.start()
     }
+
+    private fun start(args: List<String>): Process =
+        ProcessBuilder(args).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
 
     override fun load(url: String, replace: Boolean) {
         command("loadfile", JsonPrimitive(url), JsonPrimitive(if (replace) "replace" else "append"))
@@ -148,6 +170,11 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
                         "idle-active" -> data?.contentOrNull?.toBooleanStrictOrNull()?.let { Engine.Event.Idle(it) }
                         else -> null
                     }
+                }
+                "client-message" -> when ((o["args"] as? JsonArray)?.firstOrNull()?.let { (it as? JsonPrimitive)?.contentOrNull }) {
+                    "kalena-next" -> Engine.Event.Next
+                    "kalena-previous" -> Engine.Event.Previous
+                    else -> null
                 }
                 "end-file" -> if ((o["reason"] as? JsonPrimitive)?.contentOrNull == "error") Engine.Event.Failed("No se ha podido reproducir la canción.") else null
                 else -> null

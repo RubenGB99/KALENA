@@ -241,6 +241,8 @@ class Player(
                 _state.update { it.copy(playing = false, positionMs = 0) }
             }
             is Engine.Event.Failed -> _state.update { it.copy(error = e.message) }
+            Engine.Event.Next -> scope.launch { next() }
+            Engine.Event.Previous -> scope.launch { previous() }
         }
     }
 
