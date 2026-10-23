@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.37.1",
+      "date": "2026-10-23",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Traducir letras: con la traducción activada, la canción que suena y la siguiente se traducen por adelantado, aunque la letra no esté abierta, así que al abrirla ya está. Antes empezaba solo al abrir la letra y volvía a empezar de cero si la letra cambiaba a una versión mejor o se cerraba; además Gemini «pensaba» antes de traducir, lo que podía llevar casi toda la canción. Mientras se traduce, el botón de traducir muestra un aro girando"
+        }
+      ]
+    },
+    {
       "version": "2.37.0",
       "date": "2026-10-22",
       "changes": [

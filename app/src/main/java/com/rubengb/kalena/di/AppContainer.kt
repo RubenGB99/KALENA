@@ -37,6 +37,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -144,7 +146,7 @@ class AppContainer(private val app: Application) {
     /** «Traducir letras»: the person's free Gemini key, encrypted on this device only. */
     val geminiKey by lazy { com.rubengb.kalena.data.lyrics.GeminiKeyStore(app, KeystoreCipher(alias = "kalena_gemini_key")) }
     val translator by lazy {
-        com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, geminiKey, api, sessionManager, File(app.filesDir, "lyrics-translations"))
+        com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, geminiKey, api, sessionManager, File(app.filesDir, "lyrics-translations"), appScope)
     }
     /** Artist and album pages as Apple Music shows them (logo, header picture, colours). */
     val appleLooks = com.rubengb.kalena.data.artwork.AppleLooks(bareClient, json, JsonDiskCache(File(app.filesDir, "apple-looks"), json, maxEntries = LYRICS_CACHE_MAX))
@@ -340,6 +342,29 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
         widgetUpdater.start()
+        // «Traducir letras» (Rubén, 23-oct): with the translation on, the song playing and the next
+        // one are translated ahead, with the lyrics open or not, so the Spanish is there when the
+        // lyrics are looked at (it used to start only then, and could take the whole song).
+        appScope.launch {
+            combine(
+                translator.enabled,
+                player.state.map { s -> listOfNotNull(s.current, s.upcoming.firstOrNull()?.song) }.distinctUntilChanged { a, b -> a.map { it.id } == b.map { it.id } },
+            ) { on, songs -> if (on) songs else emptyList() }
+                .distinctUntilChanged { a, b -> a.map { it.id } == b.map { it.id } }
+                .collectLatest { songs ->
+                    for (song in songs) {
+                        try {
+                            val found = (lyrics.lyricsFor(song) as? com.rubengb.kalena.data.repository.LyricsResult.Found)?.lyrics
+                            val shown = lyrics.better(song, found) ?: found ?: continue
+                            translator.prefetch(song.id, shown)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // Tried again when the lyrics are opened.
+                        }
+                    }
+                }
+        }
         appScope.launch { pruneArtworkCache() }
         // Lyrics used to be kept in the purgeable cache dir (up to 1.5.0).
         appScope.launch(Dispatchers.IO) { File(app.cacheDir, "lyrics").deleteRecursively() }

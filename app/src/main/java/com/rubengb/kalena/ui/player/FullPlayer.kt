@@ -795,12 +795,21 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
             // «Traducir letras» in the place of the heart (Rubén, 16-oct): the Spanish under each line.
             val translator = LocalAppContainer.current.translator
             val translating by translator.enabled.collectAsStateWithLifecycle()
+            val working by translator.working.collectAsStateWithLifecycle()
             Box(
                 Modifier.size(36.dp).clip(CircleShape)
                     .background(if (translating) Color.White else Color.White.copy(alpha = 0.18f))
                     .clickable(role = Role.Button, onClickLabel = if (translating) "Quitar la traducción" else "Traducir la letra") { translator.toggle() },
                 contentAlignment = Alignment.Center,
             ) {
+                // Being translated: a thin turning ring round the button, so it is seen to be on its way.
+                if (translating && song.id in working) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        color = Color.Black.copy(alpha = 0.45f),
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(34.dp).semantics { contentDescription = "Traduciendo" },
+                    )
+                }
                 Icon(
                     Icons.Rounded.Translate,
                     contentDescription = if (translating) "Traducción activada" else "Traducir",

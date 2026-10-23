@@ -69,6 +69,9 @@ import com.rubengb.kalena.ui.theme.Sonora
 fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
     val container = LocalAppContainer.current
     var result by remember(song.id) { mutableStateOf<LyricsResult?>(null) }
+    // The lyrics are as they stay (Jellyfin's, or better ones from the internet): only then is a
+    // new translation asked, so it is made once and not again for each version shown on the way.
+    var settled by remember(song.id) { mutableStateOf(false) }
     // Loaded again when a version is picked or the lyrics are edited by hand.
     val revision by container.lyrics.revision.collectAsStateWithLifecycle()
     LaunchedEffect(song.id, revision) {
@@ -78,15 +81,27 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
         result = jellyfin
         // Better ones from the internet (by syllables, word by word…), when there are.
         container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics)?.let { result = LyricsResult.Found(it) }
+        settled = true
     }
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     // «Traducir letras» (Rubén, 16-oct): Spanish under each line, with the button over the lyrics.
     val translate by container.translator.enabled.collectAsStateWithLifecycle()
     val shown = (result as? LyricsResult.Found)?.lyrics
     val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
-    val translation by androidx.compose.runtime.produceState<List<String?>?>(null, song.id, shown, translate) {
+    val translation by androidx.compose.runtime.produceState<List<String?>?>(null, song.id, shown, translate, settled) {
+        if (!translate || shown == null) {
+            value = null
+            return@produceState
+        }
+        // Already made (ahead, while the song played): at once.
+        val ready = container.translator.ready(song.id, shown)
+        if (ready != null) {
+            value = ready.lines.takeUnless { ready.alreadySpanish }
+            return@produceState
+        }
+        // Nothing of another song or version meanwhile.
         value = null
-        if (!translate || shown == null) return@produceState
+        if (!settled) return@produceState
         value = when (val t = container.translator.translate(song.id, shown)) {
             is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Done -> {
                 if (t.translation.alreadySpanish) messenger.show("La letra ya está en español")

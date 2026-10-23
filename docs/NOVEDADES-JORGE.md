@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.37.1 — Traducción de letras más rápida
+- Con la traducción activada, la canción que suena y la siguiente se traducen por adelantado,
+  aunque la letra no esté abierta. Antes podía pasar la canción entera sin que apareciera.
+- Mientras se traduce, el botón de traducir lleva un aro girando.
+
 ### 2.37.0 / reloj 1.9.0 — Lista del 22 de octubre
 - **Entrada:** la K sale al mismo tamaño y en el mismo sitio que la de Android, sin salto. Si
   tarda, las ondas siguen saliendo de la K como un latido. El final no cambia.
