@@ -64,6 +64,7 @@ class Updater(
                 val body = r.body ?: throw UpdateException("No se ha podido descargar la actualización.")
                 val total = body.contentLength().takeIf { it > 0 } ?: info.size
                 var done = 0L
+                var lastShown = -1
                 part.outputStream().use { file ->
                     body.byteStream().use { input ->
                         val buf = ByteArray(64 * 1024)
@@ -74,12 +75,20 @@ class Updater(
                             file.write(buf, 0, n)
                             digest.update(buf, 0, n)
                             done += n
-                            if (total > 0) progress((done.toFloat() / total).coerceIn(0f, 1f))
+                            // Only when the whole percentage changes, not for every piece.
+                            val percent = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else -1
+                            if (percent != lastShown) {
+                                lastShown = percent
+                                progress(percent / 100f)
+                            }
                         }
                     }
                 }
             }
         } catch (e: UpdateException) {
+            part.delete(); throw e
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // «Cancelar»: nothing half-downloaded is left behind.
             part.delete(); throw e
         } catch (e: IOException) {
             part.delete(); throw UpdateException("Se ha cortado la descarga. Inténtalo de nuevo.")
@@ -104,7 +113,8 @@ class Updater(
         val exe = System.getProperty("jpackage.app-path")
         fun q(s: String) = "'" + s.replace("'", "''") + "'"
         val script = buildString {
-            append("Start-Sleep -Seconds 2; ")
+            // Until this Kalena (and its files) is really closed: a file in use would be left for a restart.
+            append("Wait-Process -Id ${ProcessHandle.current().pid()} -Timeout 60 -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; ")
             append("\$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', '\"' + ${q(msi.absolutePath)} + '\"', '/passive', '/norestart') -Wait -PassThru; ")
             if (exe != null) append("Start-Process -FilePath ${q(exe)}")
         }
