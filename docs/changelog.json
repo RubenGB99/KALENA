@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.38.4",
+      "date": "2026-10-24",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Arreglado un cierre de la app al abrir o cerrar la letra o la cola en el reproductor. La portada sigue viajando igual entre su sitio y la pequeña de arriba, pero ahora con una animación propia de Kalena en lugar de la pieza de Android que fallaba"
+        }
+      ]
+    },
+    {
       "version": "2.38.3",
       "date": "2026-10-24",
       "changes": [

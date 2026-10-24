@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.38.4 — Arreglo de un cierre
+- La app podía cerrarse al abrir o cerrar la letra o la cola en el reproductor. Arreglado: la
+  portada viaja igual que antes, pero con una animación propia de Kalena.
+
 ### 2.38.3 — Apertura de Inmersivo medida en BitChord (y reloj 1.11.0)
 - Reloj, Inmersivo: el reproductor rehecho con medidas de los vídeos de Spotify en el reloj:
   botones grandes como los suyos, el círculo sobre la propia portada, portada mucho menos oscura,
