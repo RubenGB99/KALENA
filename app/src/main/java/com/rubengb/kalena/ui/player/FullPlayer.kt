@@ -26,6 +26,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import com.rubengb.kalena.ui.theme.KalenaMotion
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -401,9 +402,29 @@ fun FullPlayer(
                         }
                     }
                     // The cover travels between its place and the small one over the lyrics or the
-                    // queue (Rubén's note of 19-oct, point 1, as Apple Music).
-                    @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
-                    androidx.compose.animation.SharedTransitionLayout(Modifier.weight(1f).fillMaxWidth()) {
+                    // queue (Rubén's note of 19-oct, point 1, as Apple Music), with Kalena's own
+                    // travel (2.38.4): Compose's shared element crashed the app now and then
+                    // («Placement happened before lookahead», Rubén's report of 2.38.2).
+                    val travel = remember { PanelCoverTravel() }
+                    val travels = !Sonora.visual.reduceMotion && !galaxy
+                    var lastPanel by remember { mutableStateOf(panel) }
+                    LaunchedEffect(panel, travels) {
+                        val toSmall = panel != PlayerPanel.NONE
+                        val fromSmall = lastPanel != PlayerPanel.NONE
+                        lastPanel = panel
+                        if (!travels || toSmall == fromSmall) {
+                            travel.active = false
+                            travel.progress.snapTo(if (toSmall) 1f else 0f)
+                            return@LaunchedEffect
+                        }
+                        travel.active = true
+                        try {
+                            travel.progress.animateTo(if (toSmall) 1f else 0f, tween(PANEL_MS, easing = PANEL_EASING))
+                        } finally {
+                            travel.active = false
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { travel.origin = it.positionInRoot() }) {
                     AnimatedContent(
                         targetState = panel,
                         // No clipping, so the lyrics can run down to the bottom edge of the screen.
@@ -411,7 +432,7 @@ fun FullPlayer(
                         modifier = Modifier.fillMaxSize(),
                         label = "panel",
                     ) { current ->
-                        androidx.compose.runtime.CompositionLocalProvider(LocalPanelShared provides PanelShared(this@SharedTransitionLayout, this)) {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalPanelTravel provides travel.takeIf { travels }) {
                         when (current) {
                             PlayerPanel.NONE -> BoxWithConstraints(Modifier.fillMaxSize().then(dragModifier)) {
                                 // The cover always keeps its full size. With lyrics it moves up to
@@ -495,6 +516,7 @@ fun FullPlayer(
                         }
                         }
                     }
+                    if (travels && travel.active) TravellingCover(travel, song)
                     }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = showControls,
@@ -539,30 +561,69 @@ private const val PANEL_MS = 420
 /** …and its curve (the top bar folds with the same one, so they move as one). */
 private val PANEL_EASING = androidx.compose.animation.core.CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 
-/** The panel switch going on, for the cover to travel in it (Rubén's note of 19-oct, point 1). */
-@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
-private class PanelShared(val layout: androidx.compose.animation.SharedTransitionScope, val panel: androidx.compose.animation.AnimatedVisibilityScope)
+/**
+ * The cover's travel between its place and the small one over the lyrics or the queue (Rubén's
+ * note of 19-oct, point 1, as Apple Music), done by Kalena itself since 2.38.4: both covers say
+ * where they are; while it travels they hide and one cover goes from one place to the other,
+ * growing or shrinking, in [PANEL_MS] with [PANEL_EASING] (as the shared element did).
+ */
+@androidx.compose.runtime.Stable
+internal class PanelCoverTravel {
+    var big by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+    var small by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+    var bigCorner by mutableStateOf(0f)
+    var smallCorner by mutableStateOf(0f)
+    var origin by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+    /** 0: in its place; 1: small over the lyrics or the queue. */
+    val progress = Animatable(0f)
+    var active by mutableStateOf(false)
+}
 
-private val LocalPanelShared = androidx.compose.runtime.compositionLocalOf<PanelShared?> { null }
+private val LocalPanelTravel = androidx.compose.runtime.compositionLocalOf<PanelCoverTravel?> { null }
 
 /**
- * The player's cover, the same one in its place and small over the lyrics or the queue: on
- * opening or closing them it grows or shrinks from one to the other, smoothly, while the rest
- * fades (as Apple Music). Nothing travels with «Reducir movimiento», nor in Galaxy.
+ * Where this cover is, for the travel ([small]: the one over the lyrics or the queue), and hidden
+ * while the travelling one is shown. Nothing travels with «Reducir movimiento», nor in Galaxy.
  */
-@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
-private fun Modifier.sharedCover(shape: androidx.compose.ui.graphics.Shape): Modifier {
-    val shared = LocalPanelShared.current ?: return this
-    // Inmersivo only (Galaxy is not changed without asking Jorge).
-    if (Sonora.visual.reduceMotion || LocalGalaxyPlayer.current) return this
-    return with(shared.layout) {
-        this@sharedCover.sharedElement(
-            rememberSharedContentState("playerCover"),
-            shared.panel,
-            boundsTransform = { _, _ -> tween(PANEL_MS, easing = PANEL_EASING) },
-            clipInOverlayDuringTransition = OverlayClip(shape),
-        )
+private fun Modifier.sharedCover(shape: androidx.compose.ui.graphics.Shape, small: Boolean): Modifier {
+    val travel = LocalPanelTravel.current ?: return this
+    val density = LocalDensity.current
+    return this
+        .onGloballyPositioned { c ->
+            val r = c.rectInRoot()
+            val corner = (shape as? androidx.compose.foundation.shape.CornerBasedShape)
+                ?.topStart?.toPx(r.size, density) ?: 0f
+            if (small) { travel.small = r; travel.smallCorner = corner } else { travel.big = r; travel.bigCorner = corner }
+        }
+        .graphicsLayer { if (travel.active) alpha = 0f }
+}
+
+/** The one cover going between the two places while [PanelCoverTravel.active]. */
+@Composable
+private fun TravellingCover(travel: PanelCoverTravel, song: Song) {
+    val big = travel.big ?: return
+    val small = travel.small ?: return
+    val density = LocalDensity.current
+    val w = with(density) { big.width.toDp() }
+    val h = with(density) { big.height.toDp() }
+    Box(
+        Modifier
+            .size(w, h)
+            .graphicsLayer {
+                val p = travel.progress.value
+                val s = lerpF(1f, small.width / big.width.coerceAtLeast(1f), p)
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                scaleX = s
+                scaleY = s
+                translationX = lerpF(big.left, small.left, p) - travel.origin.x
+                translationY = lerpF(big.top, small.top, p) - travel.origin.y
+                // The corners as the cover being left and the one being reached (in the big size's scale).
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(lerpF(travel.bigCorner, travel.smallCorner / s.coerceAtLeast(0.01f), p))
+                clip = true
+            },
+    ) {
+        Artwork(ref = song.artwork, contentDescription = null, size = ArtSize.XL, shape = androidx.compose.ui.graphics.RectangleShape, modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -754,7 +815,7 @@ private fun ArtworkView(
     Box(
         modifier
             .aspectRatio(1f)
-            .sharedCover(shape)
+            .sharedCover(shape, small = false)
             .then(report)
             .scale(scale)
             .then(swipeLayer)
@@ -781,7 +842,7 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
             contentDescription = null,
             modifier = Modifier
                 .size(56.dp)
-                .sharedCover(KalenaShapes.art)
+                .sharedCover(KalenaShapes.art, small = true)
                 .then(if (onCover != null && !LocalGalaxyPlayer.current) Modifier.clip(KalenaShapes.art).clickable(role = Role.Button, onClickLabel = "Volver a la portada", onClick = onCover) else Modifier)
                 .onGloballyPositioned { c ->
                     if (docked != null) return@onGloballyPositioned
