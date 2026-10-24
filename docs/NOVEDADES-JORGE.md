@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.38.5 — Base nueva para las animaciones (y reloj 1.11.1)
+- Kalena usa la versión nueva de las piezas de Android con las que se dibuja la app. A la vista no
+  cambia nada: es la base para mejorar las animaciones después.
+
 ### 2.38.4 — Arreglo de un cierre
 - La app podía cerrarse al abrir o cerrar la letra o la cola en el reproductor. Arreglado: la
   portada viaja igual que antes, pero con una animación propia de Kalena.
