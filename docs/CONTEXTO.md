@@ -85,7 +85,11 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 
 ## Plan siguiente (24-oct, acordado con Rubén; retomar cuando haya uso)
 1. Actualizar Compose y herramientas por pasos (hecho el primero en 2.38.5: Compose 1.11.4; falta
-   la 1.12, que pide AGP 9.1, compileSdk 37 y Kotlin nuevo), en versión propia y sin cambios visibles
+   la 1.12, que pide AGP 9.1, compileSdk 37 y Kotlin nuevo). 2.38.5 sin publicar: Rubén (24-oct) prefiere esperar
+   y hacerlo todo junto (Compose 1.12, Kotlin, AGP 9, compileSdk 37, wear compose, media3…) cuando
+   diga «Actualiza todo»; entonces se publica todo en una sola versión. Si Maven Central da 429 al
+   descargar, usar solo en la máquina (no en el repo) un init script de Gradle que cambie
+   repo.maven.apache.org por https://maven-central.storage-download.googleapis.com/maven2/, en versión propia y sin cambios visibles
    (ahora BOM 2024.12.01 / Kotlin 2.0.21 / AGP 8.7.3; hay BOM 2026.09.00, Kotlin 2.4.x, AGP 9.4.x;
    también wear compose, glance y media3 si hace falta). Compilar y pasar las pruebas en cada paso,
    y volver a medir la apertura de Inmersivo y las pantallas del reloj contra sus referencias.
