@@ -83,6 +83,21 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 - Los arreglos de fallos que no cambian el aspecto se hacen en los dos sin preguntar.
 - Nota del 16-oct (lista de cambios G1-G7 y 1-15) en curso; «Kalena para Windows» va aparte, después.
 
+## Plan siguiente (24-oct, acordado con Rubén; retomar cuando haya uso)
+1. Actualizar Compose y herramientas por pasos, en versión propia y sin cambios visibles
+   (ahora BOM 2024.12.01 / Kotlin 2.0.21 / AGP 8.7.3; hay BOM 2026.09.00, Kotlin 2.4.x, AGP 9.4.x;
+   también wear compose, glance y media3 si hace falta). Compilar y pasar las pruebas en cada paso,
+   y volver a medir la apertura de Inmersivo y las pantallas del reloj contra sus referencias.
+2. Rehacer las animaciones por zonas, midiendo cada una con `tools/medir_animacion.py`:
+   reproductor de Inmersivo → navegación general → pequeñas → reloj. Galaxy solo con el sí de Jorge.
+3. Vídeos que Rubén va a grabar (referencia + Kalena, dos portadas distintas, sin «Reducir movimiento»):
+   - Inmersivo: abrir/cerrar el reproductor (tocando y arrastrando), letras, cola, siguiente/anterior
+     (botón y deslizando la portada), play/pausa.
+   - Navegación: cambiar de pestaña, entrar en álbum/artista y volver con el gesto atrás despacio,
+     bajar en un álbum (cabecera y barra de pestañas).
+   - Pequeñas: selector de dónde suena, aparición de portadas al cargar.
+   - Reloj (Spotify): inicio/biblioteca, dónde suena, cola, «Añadir a lista», portada → reproductor.
+
 ## Plan en curso (tanda de octubre, 20 puntos de Rubén)
 Se hace por bloques; cada bloque se publica como versión propia. Marcar [x] al publicarlo.
 - [x] Bloque A (1.1.0; 11, 13 y 14 ya estaban hechos) — Ajustes rápidos: quitar «Transparencia del cristal» (Apariencia) (9); quitar
