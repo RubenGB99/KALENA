@@ -3,6 +3,16 @@ name: Endpoint resume (Android emulator)
 # Runs only for changes to this test/workflow or on demand. Uses disposable Jellyfin;
 # no production server credentials or signing secrets.
 on:
+  push:
+    branches: [ codex/emulator-endpoint-resume-test ]
+    paths:
+      - '.github/workflows/endpoint-resume-emulator.yml'
+      - 'app/src/androidTest/java/com/rubengb/kalena/EndpointResumeTest.kt'
+      - 'app/src/main/java/com/rubengb/kalena/MainActivity.kt'
+      - 'app/src/main/java/com/rubengb/kalena/data/network/EndpointManager.kt'
+      - 'app/src/main/java/com/rubengb/kalena/data/network/**'
+      - 'e2e/setup-jellyfin.sh'
+      - 'e2e/run-emulator-tests.sh'
   pull_request:
     paths:
       - '.github/workflows/endpoint-resume-emulator.yml'
