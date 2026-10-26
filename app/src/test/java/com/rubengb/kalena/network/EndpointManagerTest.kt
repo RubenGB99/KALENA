@@ -196,6 +196,23 @@ class EndpointManagerTest {
     }
 
     @Test
+    fun refreshWhenLanIsStillHealthyKeepsTheSameEndpoint() = runTest {
+        val network = FakeNetwork(NetworkType.WIFI)
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(network, prober)
+        settle()
+        val endpointBeforeRefresh = m.currentEndpoint()
+        assertEquals(lan, endpointBeforeRefresh)
+
+        // Returning from background does not necessarily mean the route changed.
+        // If LAN is still healthy, re-resolution must keep the same selected URL.
+        m.refresh()
+        settle()
+        assertEquals(endpointBeforeRefresh, m.currentEndpoint())
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+    }
+
+    @Test
     fun forcedWanIgnoresLan() = runTest {
         val prober = FakeProber().apply { up(lan); up(wan) }
         val m = manager(FakeNetwork(NetworkType.WIFI), prober, NetworkMode.FORCE_WAN)
