@@ -12,6 +12,7 @@
         {"type": "novedad", "text": "Menús nuevos en toda la app: hojas teñidas con el color de lo que se abre, con su imagen, título y una segunda línea (los de álbumes, playlists y biblioteca también)"},
         {"type": "mejora", "text": "Tablet: el mini se despliega hasta la vista integrada y esta hasta la pantalla completa de la misma manera; el contenido entra escalonado y las pestañas Letra y Cola se deslizan. En la cola a pantalla completa, una tarjeta «Sonando» grande"},
         {"type": "mejora", "text": "Cola: la canción que mueves se levanta y las demás se apartan con un pequeño rebote. Píldoras de calidad y salida de cristal, que entran escalonadas; la de salida cambia su icono girando y late al conectar auriculares o Bluetooth"},
+        {"type": "arreglo", "text": "El reloj vuelve a encontrar el móvil (desde la 2.39.0 decía «No encuentro el móvil» aunque estuviera conectado): hace falta también Kalena 1.12.1 en el reloj"},
         {"type": "arreglo", "text": "El nombre del artista vuelve a verse como el resto del texto (desde la 2.39.0 salía de color y subrayado)"}
       ]
     },

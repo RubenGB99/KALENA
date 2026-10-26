@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How Kalena on the phone and on the watch find each other (Wear OS reads this array by name):
+     the resource shrinker must keep it. Since AGP 9 it no longer honoured tools:keep on the values
+     file itself, so the watch could not find the phone (2.39.0). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities" />

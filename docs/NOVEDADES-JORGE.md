@@ -6,7 +6,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.40.0 — Inmersivo renovado (Galaxy, Coche y el reloj no cambian)
+### 2.40.0 — Inmersivo renovado (y reloj 1.12.1; Galaxy, Coche y el aspecto del reloj no cambian)
 - El reproductor del móvil sube desde el mini apareciendo poco a poco, sin oscurecer lo de detrás y
   más rápido; la portada crece al momento y sube con él.
 - Reproducir es una píldora del color de la portada (ancha sonando, casi cuadrada en pausa) y los
@@ -16,6 +16,7 @@ versión y lo que cambia, sin detalles técnicos.
 - Menús nuevos en toda la app, teñidos con el color de lo que se abre y con su imagen arriba.
 - Tablet: el mini se despliega hasta la vista integrada y esta hasta la pantalla completa igual;
   pestañas Letra y Cola que se deslizan; tarjeta «Sonando» en la cola.
+- Arreglado: el reloj decía «No encuentro el móvil» aunque estuviera conectado (reloj 1.12.1).
 - Cola, píldoras de calidad y de salida con animaciones nuevas. El nombre del artista vuelve a
   verse como antes.
 
