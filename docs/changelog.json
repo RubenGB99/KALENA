@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "2.40.6",
+      "date": "2026-10-26",
+      "changes": [
+        {"type": "corrección", "text": "Al volver a Kalena tras un rato en segundo plano, vuelve a comprobar la conexión con el servidor (casa o fuera) sin cortar la que ya funciona: menos desconexiones al volver a la app"}
+      ]
+    },
+    {
       "version": "2.40.5",
       "date": "2026-10-26",
       "changes": [
