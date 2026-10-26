@@ -130,7 +130,7 @@ val WatchUi.last: WearLast?
     }
 
 /** The time's colour (ARGB) over the cover, and whether it is lighter than what is behind it. */
-data class ClockTone(val color: Int, val lighter: Boolean)
+data class ClockTone(val color: Int, val lighter: Boolean, /** The cover's own lively colour (null when grey). */ val vivid: Int? = null)
 
 /**
  * A playlist's or (1.4.0) an artist's screen ([kind]): its songs so far ([total] in all, -1 while
@@ -748,7 +748,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         val pixels = IntArray(TONE_SIZE * TONE_SIZE)
         small.getPixels(pixels, 0, TONE_SIZE, 0, 0, TONE_SIZE, TONE_SIZE)
         val (color, lighter) = ClockColor.of(pixels, TONE_SIZE, TONE_SIZE)
-        ClockTone(color, lighter)
+        ClockTone(color, lighter, ClockColor.vivid(pixels))
     }
 
     private suspend fun decode(bytes: ByteArray): ImageBitmap? {

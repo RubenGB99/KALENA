@@ -291,6 +291,13 @@ fun OutputScreen(
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     var turned by remember { mutableFloatStateOf(0f) }
     val output = outputOf(state)
+    // Galaxy (Jorge's list of 24-oct, G3): no volume panel on top (the volume is changed from its
+    // own button on the controls); a small «Reproducir en», the devices in readable rows with the
+    // one in use ticked in the cover's colour, and «Conectar un dispositivo» at the end.
+    val galaxy = ui.galaxy
+    val mark = if (!galaxy) WatchColors.Accent else
+        ui.clock?.vivid?.takeIf { ui.art != null && ui.artKey == state?.artKey }?.let { androidx.compose.ui.graphics.lerp(Color(it), Color.White, 0.25f) }
+            ?: state?.artColor?.let { androidx.compose.ui.graphics.lerp(Color(it), Color.White, 0.35f) } ?: WatchColors.Accent
     // Opens on the device's card, whole (not on the list under it, which cut its top off).
     val list = rememberScalingLazyListState(initialCenterItemIndex = 0)
     Box(Modifier.fillMaxSize()) {
@@ -300,6 +307,8 @@ fun OutputScreen(
                 state = list,
                 modifier = Modifier.fillMaxSize()
                     .onRotaryScrollEvent {
+                        // Galaxy: the bezel scrolls the list (no volume here).
+                        if (galaxy) return@onRotaryScrollEvent false
                         turned += it.verticalScrollPixels
                         if (kotlin.math.abs(turned) >= OUTPUT_ROTARY_PX) {
                             set(step + if (turned > 0) 1 else -1)
@@ -310,7 +319,8 @@ fun OutputScreen(
                     .focusRequester(focus)
                     .focusable(),
             ) {
-                item {
+                if (galaxy) item { Text("Reproducir en", style = kalenaStyle(13.sp), color = WatchColors.TextSecondary) }
+                if (!galaxy) item {
                     // A dome at the top of the round screen, in Kalena's green (Rubén's video of 21-oct).
                     val dome = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 22, bottomEndPercent = 22)
                     Column(
@@ -339,7 +349,8 @@ fun OutputScreen(
                     }
                 }
                 // Bluetooth headphones paired with the watch (Jorge's note of 21-oct, 2A): the watch's own settings.
-                item {
+                // Galaxy: at the end of the list (G3 of 24-oct).
+                val connect: androidx.wear.compose.foundation.lazy.ScalingLazyListScope.() -> Unit = { item {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     Row(
                         Modifier.fillMaxWidth().fitRound().heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(WatchColors.Surface)
@@ -359,7 +370,8 @@ fun OutputScreen(
                         Spacer(Modifier.width(8.dp))
                         Text("Conectar un dispositivo", style = kalenaStyle(14.sp), color = Color.White, textAlign = TextAlign.Center)
                     }
-                }
+                } }
+                if (!galaxy) connect()
                 // The phone and the other devices of Kalena Connect, then the watch (21-oct, 2B).
                 val onWatchNow = output == Output.WATCH
                 val devices = ui.devices ?: listOf(com.rubengb.kalena.wearlink.WearDevice(com.rubengb.kalena.wearlink.WearDevice.PHONE, "Este móvil", "phone", active = state?.device == null))
@@ -372,14 +384,16 @@ fun OutputScreen(
                         // The phone's Bluetooth headphones or speaker, under it.
                         if (phone) state?.output?.takeIf { state.device == null && (output == Output.HEADPHONES || output == Output.SPEAKER) } else null,
                         active = active,
+                        activeColor = mark,
                     ) { if (!active) onPlayOn(d.id) }
                 }
                 if (ui.devices == null) item { Hint("Buscando dispositivos…") }
                 item {
-                    OutputRow(Icons.Rounded.Watch, "Este reloj", "Su altavoz", active = onWatchNow) {
+                    OutputRow(Icons.Rounded.Watch, "Este reloj", "Su altavoz", active = onWatchNow, activeColor = mark) {
                         if (!onWatchNow) onWatch()
                     }
                 }
+                if (galaxy) connect()
             }
         }
     }
@@ -414,7 +428,7 @@ private fun StepButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun OutputRow(icon: ImageVector, name: String, below: String?, active: Boolean, onClick: () -> Unit) {
+private fun OutputRow(icon: ImageVector, name: String, below: String?, active: Boolean, activeColor: Color = WatchColors.Accent, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().fitRound().heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp))
             .clickable(role = Role.RadioButton, onClickLabel = if (active) null else "Pasar la música aquí", onClick = onClick)
@@ -422,13 +436,13 @@ private fun OutputRow(icon: ImageVector, name: String, below: String?, active: B
             .semantics { stateDescription = if (active) "Suena aquí" else "" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = if (active) WatchColors.Accent else Color.White, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = null, tint = if (active) activeColor else Color.White, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, style = kalenaStyle(16.sp), color = if (active) WatchColors.Accent else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = kalenaStyle(16.sp), color = if (active) activeColor else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             below?.let { Text(it, fontSize = 12.sp, color = WatchColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        if (active) Icon(Icons.Rounded.Check, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(20.dp))
+        if (active) Icon(Icons.Rounded.Check, contentDescription = null, tint = activeColor, modifier = Modifier.size(20.dp))
     }
 }
 

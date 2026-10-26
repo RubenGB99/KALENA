@@ -208,6 +208,7 @@ class WatchActivity : ComponentActivity() {
                                         ui, p.kind, p.id,
                                         onDownload = { vm.askDownload(p.kind, p.id, p.name) },
                                         onRemove = { vm.removeDownload(p.kind, p.id) },
+                                        size = if (ui.galaxy) galaxyPageButton() else androidx.compose.ui.unit.Dp(52f),
                                     )
                                 }
                             },
