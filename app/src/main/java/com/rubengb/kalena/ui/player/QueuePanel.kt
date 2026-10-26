@@ -379,12 +379,10 @@ private fun MovableRow(
             .zIndex(if (lifted || lift > 0f) 1f else 0f)
             .graphicsLayer {
                 if (lifted) translationY = reorder.offset
-                // Inmersivo: lifted a little more (≈ 1.06), lighter and with a shadow.
+                // Inmersivo: lifted a little more (≈ 1.06) and lighter. No shadow: the row's is as
+                // wide as the row, not the card (set in from the edges), and it flashed as lines
+                // at the card's edges (Rubén, 26-oct); the glow of its colour stands for it.
                 val scale = 1f + (if (reform) 0.06f else 0.04f) * lift
-                if (reform) {
-                    shadowElevation = 18.dp.toPx() * lift
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-                }
                 scaleX = scale
                 scaleY = scale
                 alpha = others
@@ -406,6 +404,9 @@ private fun MovableRow(
         },
     )
 }
+
+/** The lifted card's glass, dark like the player behind it. */
+private val GlassBase = Color(0xFF26262C)
 
 /**
  * A song of the queue: cover, title and artist; swiped to the left it leaves the queue (a red
@@ -469,6 +470,9 @@ private fun QueueRow(
                         .padding(horizontal = 10.dp * lift.coerceIn(0f, 1f))
                         .outerGlow(tint, lift.coerceIn(0f, 1f), card = 18.dp, reach = 16.dp)
                         .clip(card)
+                        // Almost solid glass under its colour: the rows it passes over no longer
+                        // show through it (Rubén, 26-oct).
+                        .background(GlassBase.copy(alpha = 0.92f * lift.coerceIn(0f, 1f)))
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
                                 listOf(tint.copy(alpha = 0.55f * lift.coerceIn(0f, 1f)), Color.White.copy(alpha = (if (lighter) 0.3f else 0.16f) * lift.coerceIn(0f, 1f))),

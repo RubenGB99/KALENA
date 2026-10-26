@@ -21,6 +21,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.launch
+import kotlin.math.pow
+import kotlin.math.sqrt
 
 /** Where the big cover of the full player sits (root coordinates) and how it is rounded. */
 data class FullArtTarget(val rect: Rect, val cornerPx: Float, val vinyl: Boolean, val shadowPx: Float = 0f)
@@ -78,12 +80,12 @@ class PlayerMorph {
     var reduceMotion by mutableStateOf(false)
 
     /**
-     * Inmersivo with the lyrics or the queue open: there is no big cover; the small header (cover,
-     * title and artist) travels between the mini-player and its place instead. [headerRest] is
-     * where it is with the card all the way up (root).
+     * Inmersivo with the lyrics or the queue open: there is no big cover, only the small header
+     * (cover, title and artist). As BitChord (measured on Rubén's video, 26-oct): the header rides
+     * on the card, which comes up from where the header's cover is on the mini-player's cover; the
+     * cover alone stays solid and grows from the mini-player's to its own size ([headerCoverGrowth]).
      */
     var smallHeader by mutableStateOf(false)
-    var headerRest by mutableStateOf<Rect?>(null)
 
     /** Height of the screen the card moves over (px). */
     var sheetHeight by mutableFloatStateOf(0f)
@@ -103,12 +105,31 @@ class PlayerMorph {
 
     fun sheetOffset(p: Float): Float = if (sheet && !(reform && reduceMotion)) (1f - p.coerceIn(0f, 1f)) * travelPx else 0f
 
-    /** The card's fade: see-through at first, solid at the top (Rubén, 26-oct: ≈ progress²). */
-    fun sheetAlpha(p: Float): Float = if (!reform) 1f else p.coerceIn(0f, 1f).let { it * it }
+    /**
+     * The card's fade: see-through at first, solid at the top (Rubén, 26-oct: ≈ progress²). With the
+     * small header, BitChord's (measured): nothing until 4 % of the way, then quickly, ≈ √p.
+     */
+    fun sheetAlpha(p: Float): Float {
+        val q = p.coerceIn(0f, 1f)
+        return when {
+            !reform -> 1f
+            smallHeader -> sqrt(((q - 0.04f) / 0.96f).coerceIn(0f, 1f))
+            else -> q * q
+        }
+    }
 
-    /** How far the card travels: from the mini-player's top (not the screen's bottom edge) to the top. */
+    /**
+     * How far the card travels: from the mini-player's top (not the screen's bottom edge) to the
+     * top; with the small header, from its cover on the mini-player's cover (BitChord).
+     */
     private val sheetTravel: Float
-        get() = if (!reform) sheetHeight else miniBounds?.top?.minus(sheetOrigin.y)?.takeIf { it > 0f } ?: sheetHeight
+        get() {
+            if (!reform) return sheetHeight
+            val header = fullArt?.rect?.top
+            val mini = miniArt?.top
+            if (smallHeader && header != null && mini != null && mini > header) return mini - header
+            return miniBounds?.top?.minus(sheetOrigin.y)?.takeIf { it > 0f } ?: sheetHeight
+        }
 
     /** False in Tablet: swiping the mini-player up opens the integrated view, not the full player. */
     var swipeOpens by mutableStateOf(true)
@@ -136,6 +157,7 @@ class PlayerMorph {
         !sheet -> Spec
         !reform -> if (expand) BitChordOpenSpec else BitChordCloseSpec
         reduceMotion -> androidx.compose.animation.core.tween(160)
+        smallHeader -> if (expand) HeaderOpenSpec else HeaderCloseSpec
         expand -> SheetOpenSpec
         else -> SheetCloseSpec
     }
@@ -171,6 +193,16 @@ class PlayerMorph {
          */
         val BitChordOpenSpec = spring<Float>(dampingRatio = 1f, stiffness = 225f, visibilityThreshold = 0.002f)
         val BitChordCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 144f, visibilityThreshold = 0.002f)
+
+        /**
+         * With the small header (lyrics or queue), BitChord's, measured on Rubén's video (26-oct):
+         * critically damped, ω ≈ 11.3/s opening (stiffness ≈ 128) and ω ≈ 16/s closing (256).
+         */
+        val HeaderOpenSpec = spring<Float>(dampingRatio = 1f, stiffness = 128f, visibilityThreshold = 0.002f)
+        val HeaderCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 256f, visibilityThreshold = 0.002f)
+
+        /** The small header's cover size, mini-player's → its own (BitChord, measured: ≈ p^0.45). */
+        fun headerCoverGrowth(p: Float): Float = p.coerceIn(0f, 1f).toDouble().pow(0.45).toFloat()
 
         /** The cover's size while the card opens: very quick at first (ease-out, 1 - (1 - p)³). */
         fun coverGrowth(p: Float): Float { val q = 1f - p.coerceIn(0f, 1f); return 1f - q * q * q }

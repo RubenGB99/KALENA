@@ -1118,8 +1118,8 @@ private fun PlayerOverlay(
                         // The card (Rubén's reform, 26-oct): rising from the mini-player's height with
                         // everything on it and following the finger down, its top corners rounded
                         // while it is not all the way up; all of it (background, texts, buttons)
-                        // fades in as it rises (≈ p²). The cover (or, with the lyrics or the queue,
-                        // the small header) travels on its own, solid throughout.
+                        // fades in as it rises (≈ p²; with the lyrics or the queue BitChord's ≈ √p).
+                        // The cover travels on its own, solid throughout.
                         translationY = morph.sheetOffset(p)
                         alpha = morph.sheetAlpha(p)
                         clip = p < 1f
@@ -1154,51 +1154,7 @@ private fun PlayerOverlay(
                 MiniPlayer(onExpand = {}, ghost = true)
             }
         }
-        if (sheet && morph.reform && morph.smallHeader) TravellingHeader(morph, origin) else MorphingCover(morph, origin)
-    }
-}
-
-/**
- * Inmersivo with the lyrics or the queue open (Rubén, 26-oct): no big cover; the small header
- * (cover, title and artist) goes, solid, between the mini-player and its place at the top, resting
- * on the mini-player until the rising card reaches it (and the other way when closing).
- */
-@Composable
-private fun TravellingHeader(morph: com.rubengb.kalena.ui.player.PlayerMorph, origin: androidx.compose.ui.geometry.Offset) {
-    val container = LocalAppContainer.current
-    val state by container.player.state.collectAsStateWithLifecycle()
-    val song = state.current ?: return
-    val start = morph.miniBounds ?: return
-    val end = morph.headerRest ?: return
-    if (morph.reduceMotion) return
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    Row(
-        Modifier
-            .size(with(density) { end.width.toDp() }, with(density) { end.height.toDp() })
-            .graphicsLayer {
-                val p = morph.progress.value.coerceIn(0f, 1f)
-                alpha = if (p <= 0f || p >= 1f) 0f else 1f
-                val e = com.rubengb.kalena.ui.player.PlayerMorph.coverGrowth(p)
-                translationX = com.rubengb.kalena.ui.player.lerpF(start.left, end.left, e) - origin.x
-                // Centred on the mini-player until the card carrying it comes past.
-                val onMini = start.center.y - end.height / 2f
-                translationY = minOf(onMini, end.top + morph.sheetOffset(p)) - origin.y
-            }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        com.rubengb.kalena.ui.components.Artwork(
-            song.artwork,
-            contentDescription = null,
-            modifier = Modifier.size(56.dp),
-            size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
-            shape = com.rubengb.kalena.ui.theme.KalenaShapes.art,
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
+        MorphingCover(morph, origin)
     }
 }
 
@@ -1239,6 +1195,16 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                     val rise = Math.pow(p.toDouble(), SHEET_COVER_RISE).toFloat()
                     val centre = com.rubengb.kalena.ui.player.lerpF(start.center.y, restTop + end.rect.height * k / 2f, rise)
                     translationY = centre - end.rect.height * s / 2f - origin.y
+                } else if (morph.sheet && morph.smallHeader) {
+                    // The lyrics or the queue open (BitChord's, measured on Rubén's video, 26-oct):
+                    // the small header's cover, solid, goes with the card (which starts with it on the
+                    // mini-player's cover) and grows from the mini-player's size to its own (≈ p^0.45).
+                    val g = com.rubengb.kalena.ui.player.PlayerMorph.headerCoverGrowth(p)
+                    val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, g)
+                    scaleX = s
+                    scaleY = s
+                    translationX = com.rubengb.kalena.ui.player.lerpF(start.left, endLeft, g) - origin.x
+                    translationY = restTop + morph.sheetOffset(p) - origin.y
                 } else if (morph.sheet) {
                     // Inmersivo's card (Rubén's reform, 26-oct): the cover grows very quickly at
                     // first (1 - (1 - p)³) almost where the mini-player is, resting on it, and then

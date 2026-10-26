@@ -1041,9 +1041,6 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
     Row(
         modifier
             .fillMaxWidth()
-            // Inmersivo's card: where the travelling header lands, and hidden while it travels.
-            .onGloballyPositioned { c -> if (docked == null && morph.sheet && morph.reform) morph.headerRest = morph.restRectOf(c) }
-            .graphicsLayer { if (docked == null && morph.sheet && morph.reform && !morph.reduceMotion && morph.progress.value < 1f) alpha = 0f }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1058,9 +1055,11 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
                 .onGloballyPositioned { c ->
                     if (docked != null) return@onGloballyPositioned
                     morph.fullArtScale = 1f
-                                morph.fullArt = FullArtTarget(c.rectInRoot(), with(density) { 8.dp.toPx() }, vinyl = false)
+                    // Where it is with the player all the way up (Inmersivo's card may be on its way).
+                    morph.fullArt = FullArtTarget(morph.restRectOf(c), with(density) { 8.dp.toPx() }, vinyl = false)
                 }
-                .graphicsLayer { alpha = if (docked == null && morph.progress.value < 1f) 0f else 1f },
+                // Hidden while the travelling copy is on its way («Reducir movimiento»: none, it fades with the card).
+                .graphicsLayer { alpha = if (docked == null && morph.progress.value < 1f && !(morph.sheet && morph.reform && morph.reduceMotion)) 0f else 1f },
             size = ArtSize.SMALL,
             shape = KalenaShapes.art,
         )
