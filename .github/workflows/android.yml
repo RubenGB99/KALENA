@@ -6,6 +6,12 @@ on:
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar esta versión en kalena-releases (incluye APK y changelog)'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -217,7 +223,7 @@ jobs:
       # repository the in-app updater reads (RubenGB99/kalena-releases). The token can only
       # write to that repository. The test build and the AAB stay as build artifacts.
       - name: Publish release (public releases repository)
-        if: steps.sign.outputs.signed == 'true' && github.ref == 'refs/heads/main'
+        if: steps.sign.outputs.signed == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
           repository: RubenGB99/kalena-releases
@@ -233,7 +239,7 @@ jobs:
 
       # The watch's APK next to the phone's, as its own file. Never blocks the phone's release.
       - name: Publish watch APK
-        if: steps.watch_sign.outcome == 'success' && github.ref == 'refs/heads/main'
+        if: steps.watch_sign.outcome == 'success' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         continue-on-error: true
         shell: bash
         env:
@@ -241,24 +247,3 @@ jobs:
         run: |
           cp signed-watch.apk "Kalena-Reloj-${{ steps.watch_sign.outputs.version }}.apk"
           gh release upload "v${{ steps.version.outputs.name }}" "Kalena-Reloj-${{ steps.watch_sign.outputs.version }}.apk" -R RubenGB99/kalena-releases --clobber
-
-      # Only the newest version stays published (the in-app updater only needs that one): older
-      # releases and their tags are removed from the public repository, and any release left in
-      # this private repository from before the split is removed too.
-      - name: Keep only the latest release
-        if: steps.sign.outputs.signed == 'true' && github.ref == 'refs/heads/main'
-        shell: bash
-        env:
-          KEEP: v${{ steps.version.outputs.name }}
-          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          OWN_TOKEN: ${{ github.token }}
-        run: |
-          GH_TOKEN="$RELEASES_TOKEN" gh release list -R RubenGB99/kalena-releases --limit 200 --json tagName -q '.[].tagName' |
-            while read -r tag; do
-              # «windows» is Kalena for Windows' own release (windows.yml): it stays.
-              [ "$tag" = "$KEEP" ] || [ "$tag" = "windows" ] || GH_TOKEN="$RELEASES_TOKEN" gh release delete "$tag" -R RubenGB99/kalena-releases --cleanup-tag -y
-            done
-          GH_TOKEN="$OWN_TOKEN" gh release list -R "${{ github.repository }}" --limit 200 --json tagName -q '.[].tagName' |
-            while read -r tag; do
-              GH_TOKEN="$OWN_TOKEN" gh release delete "$tag" -R "${{ github.repository }}" --cleanup-tag -y
-            done
