@@ -988,6 +988,7 @@ private fun ArtworkView(
         // swipe itself only redraws.
         for (side in intArrayOf(-1, 1)) {
             val song = (if (side < 0) flow.next else flow.prev) ?: continue
+            androidx.compose.runtime.key(side) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -1006,6 +1007,7 @@ private fun ArtworkView(
                     .clip(shape),
             ) {
                 Artwork(ref = song.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
+            }
             }
         }
         cover(Modifier.fillMaxSize())

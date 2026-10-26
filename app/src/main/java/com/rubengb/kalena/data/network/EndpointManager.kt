@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -115,6 +116,9 @@ class EndpointManager(
             return
         }
         var retryDelay = 4_000L
+        // Only the first round of a resume re-check keeps the old connection on failure: if the
+        // server still does not answer after the retry, it is reported as it is.
+        var preserve = preserveCurrentOnFailure
         while (true) {
             val keepCurrent = (_state.value as? ConnectionState.Connected)
             if (keepCurrent == null) _state.value = ConnectionState.Resolving(network)
@@ -132,9 +136,10 @@ class EndpointManager(
             // connection visible while retrying, but only for this explicit refresh and only
             // while Android reports the same network. Real request failures still use
             // reportFailure(), and network changes still follow the normal resolution path.
-            if (!(preserveCurrentOnFailure && keepCurrent != null && keepCurrent.network == network)) {
+            if (!(preserve && keepCurrent != null && keepCurrent.network == network)) {
                 _state.value = result
             }
+            preserve = false
             delay(retryDelay)
             // Keep checking often: a server that was briefly busy should be back in seconds.
             retryDelay = (retryDelay * 2).coerceAtMost(20_000L)
@@ -201,8 +206,7 @@ class EndpointManager(
 
     /** Manual "reconnect": report Unreachable if all configured endpoints fail. */
     fun refresh() {
-        val current = refreshTick.value
-        refreshTick.value = RefreshRequest(current.id + 1, preserveCurrentOnFailure = false)
+        refreshTick.update { RefreshRequest(it.id + 1, preserveCurrentOnFailure = false) }
     }
 
     /**
@@ -211,8 +215,10 @@ class EndpointManager(
      * A different reachable endpoint can still replace the current one.
      */
     fun refreshPreservingCurrent() {
-        val current = refreshTick.value
-        refreshTick.value = RefreshRequest(current.id + 1, preserveCurrentOnFailure = true)
+        // A request to the current endpoint has already failed: it is suspect, so this re-check
+        // must not keep it (nor replace the plain re-check that failure started).
+        val suspect = (state.value as? ConnectionState.Connected)?.generation == failureReportedForGeneration
+        refreshTick.update { RefreshRequest(it.id + 1, preserveCurrentOnFailure = !suspect) }
     }
 
     /**

@@ -5,7 +5,10 @@
       "date": "2026-10-26",
       "changes": [
         {"type": "corrección", "text": "Al volver a Kalena tras un rato en segundo plano, vuelve a comprobar la conexión con el servidor (casa o fuera) sin cortar la que ya funciona: menos desconexiones al volver a la app"},
-        {"type": "corrección", "text": "Si empiezas el gesto de atrás en un álbum, artista o playlist y te arrepientes, la página vuelve a crecer suavemente en vez de saltar"}
+        {"type": "corrección", "text": "Si empiezas el gesto de atrás en un álbum, artista o playlist y te arrepientes, la página vuelve a crecer suavemente en vez de saltar"},
+        {"type": "corrección", "text": "Al cambiar de pestaña desde un álbum, artista o playlist ya no se ve la página encogerse hacia una tarjeta que no está"},
+        {"type": "corrección", "text": "Mover o quitar canciones de la cola ya no hace parpadear las demás filas"},
+        {"type": "corrección", "text": "Si el servidor sigue caído al volver a la app, Kalena lo dice en vez de quedarse como «conectado»"}
       ]
     },
     {

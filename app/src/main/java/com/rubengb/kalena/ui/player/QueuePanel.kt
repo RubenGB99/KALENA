@@ -254,9 +254,10 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.stepAside(
     val held = rows.indexOfFirst { rowKey(it) == reorder.dragging }
     val gap = if (held < 0) 0 else kotlin.math.abs(rows.indexOf(entry) - held).coerceAtMost(6)
     return Modifier.animateItem(
-        // Added or removed rows fade in their place while the others make room.
-        fadeInSpec = androidx.compose.animation.core.tween(220),
-        fadeOutSpec = androidx.compose.animation.core.tween(160),
+        // No fades: a row's key carries its place in the queue, so after a move or a removal every
+        // row below gets a new key, and a fade made all of them blink.
+        fadeInSpec = null,
+        fadeOutSpec = null,
         placementSpec = androidx.compose.animation.core.spring(
             dampingRatio = 0.8f,
             // Staggered: a little softer for each row further from the one held.

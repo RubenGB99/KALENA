@@ -238,6 +238,49 @@ class EndpointManagerTest {
     }
 
     @Test
+    fun resumeRefreshReportsUnreachableWhenTheServerStaysDown() = runTest {
+        val network = FakeNetwork(NetworkType.WIFI)
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(network, prober)
+        settle()
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+
+        // The server went down while the app was in the background and does not come back:
+        // only the first round keeps the old connection; after the retry it is reported.
+        prober.down(lan)
+        prober.down(wan)
+        m.refreshPreservingCurrent()
+        settle(30_000)
+        assertTrue(
+            "a server that stays down must not be shown as connected forever",
+            m.state.value is ConnectionState.Unreachable,
+        )
+    }
+
+    @Test
+    fun resumeRefreshDoesNotKeepAnEndpointARequestAlreadyFailedOn() = runTest {
+        val network = FakeNetwork(NetworkType.WIFI)
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(network, prober)
+        settle()
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+
+        // A request timed out (soft failure: still Connected), then the app comes back to the
+        // foreground before that re-check ends: the resume re-check must not keep the suspect LAN.
+        prober.down(lan)
+        m.reportFailure(lan, hard = false)
+        m.refreshPreservingCurrent()
+        settle(6_000)
+        assertEquals(EndpointKind.WAN, m.connectedKind())
+
+        prober.down(wan)
+        m.reportFailure(wan, hard = false)
+        m.refreshPreservingCurrent()
+        settle(30_000)
+        assertTrue(m.state.value is ConnectionState.Unreachable)
+    }
+
+    @Test
     fun forcedWanIgnoresLan() = runTest {
         val prober = FakeProber().apply { up(lan); up(wan) }
         val m = manager(FakeNetwork(NetworkType.WIFI), prober, NetworkMode.FORCE_WAN)
