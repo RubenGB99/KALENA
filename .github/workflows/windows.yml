@@ -10,6 +10,12 @@ on:
   pull_request:
     paths: [ 'desktop/**', '.github/workflows/windows.yml' ]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar o actualizar el instalador MSI de Windows'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -88,7 +94,7 @@ jobs:
 
       # Its own release («windows»), never the latest: the phone's updater only reads the latest.
       - name: Publish (public releases repository)
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
@@ -102,9 +108,6 @@ jobs:
           else
             gh release edit windows -R "$R" --title "Kalena para Windows" --notes "$NOTES" --latest=false
           fi
-          gh release view windows -R "$R" --json assets --jq '.assets[].name' | while read -r a; do
-            case "$a" in Kalena-Windows-*.msi) [ "$a" = "Kalena-Windows-$V.msi" ] || gh release delete-asset windows "$a" -R "$R" -y ;; esac
-          done
           gh release upload windows "out/Kalena-Windows-$V.msi" -R "$R" --clobber
           # Last, once the installer is there: then the copies of Kalena already installed see it.
           gh release upload windows out/kalena-windows.json -R "$R" --clobber
