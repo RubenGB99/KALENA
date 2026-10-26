@@ -17,6 +17,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -33,7 +35,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -97,7 +98,10 @@ internal class ArtSpot(
 ) {
     var coordinates: LayoutCoordinates? = null
 
-    fun rect(): Rect? = coordinates?.takeIf { it.isAttached }?.boundsInRoot()?.takeIf { it.width > 0f && it.height > 0f }
+    /** Its whole box (not clipped by a list it is half out of: a clipped one squashed the picture). */
+    fun rect(): Rect? = coordinates?.takeIf { it.isAttached }
+        ?.let { Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        ?.takeIf { it.width > 0f && it.height > 0f }
 }
 
 /** Where a page opened from: the card's picture (root coordinates) and how it is rounded. */
@@ -171,6 +175,17 @@ class CardTransform {
         .mapNotNull { it.rect() }
         .minByOrNull { distance(it, origin.rect.center) }
 
+    /**
+     * Where to go back into: the card where it is now; where it was when the page opened while
+     * the page behind is not laid out yet; null if that page is there but the card is not (it was
+     * scrolled away): then the page fades towards the middle instead.
+     */
+    internal fun returnRect(origin: CardOrigin): Rect? {
+        liveOrigin(origin)?.let { return it }
+        val pageBehindShown = spots.values.any { it.entryId == origin.fromEntry && it.rect() != null }
+        return if (pageBehindShown) null else origin.rect
+    }
+
     /** The page's own header picture of [itemId] (its biggest cover of it), if laid out. */
     internal fun heroOf(entryId: String, itemId: String): Pair<Rect, Float>? = spots.values
         .filter { it.entryId == entryId && it.ref.itemId == itemId }
@@ -241,10 +256,6 @@ internal fun AnimatedContentScope.CardPage(
     content: @Composable () -> Unit,
 ) {
     val origin = transform?.origins?.get(entry.id)
-    if (transform == null || origin == null) {
-        content()
-        return
-    }
     val p by transition.animateFloat(
         transitionSpec = {
             if (targetState == EnterExitState.Visible) tween(CARD_OPEN_MS, easing = OpenEasing)
@@ -258,15 +269,26 @@ internal fun AnimatedContentScope.CardPage(
     val leaving = transition.targetState == EnterExitState.PostExit
     val onTop = stack.lastOrNull()?.id == entry.id
     val inStack = stack.any { it.id == entry.id }
-    val closing = leaving && (onTop || !inStack)
-    // Coming back to it from a page over it, it does not open again.
-    val firstTime = remember { !transform.isOpened(entry.id) }
-    val active = closing || (firstTime && !leaving && transition.currentState != EnterExitState.Visible)
-    LaunchedEffect(transition.currentState) {
-        if (transition.currentState == EnterExitState.Visible) transform.markOpened(entry.id)
+    // Going back means back to the page it opened from (not, e.g., a tab switch taking it away).
+    val closing = origin != null && leaving && (onTop || (!inStack && stack.lastOrNull()?.id == origin.fromEntry))
+    // Opening: only the first time it comes in (coming back to it from a page over it, it does not
+    // open again). Once it has started going back (the predictive gesture) it keeps the card's
+    // shape until it is all the way open or gone, also if the gesture is cancelled halfway: the
+    // page grows back instead of jumping to the whole screen.
+    var opened by remember { mutableStateOf(transform == null || origin == null || transform.isOpened(entry.id)) }
+    var wentBack by remember { mutableStateOf(false) }
+    LaunchedEffect(closing) { if (closing) wentBack = true }
+    LaunchedEffect(transition.currentState, transition.isRunning) {
+        if (transition.currentState == EnterExitState.Visible && !transition.isRunning) {
+            transform?.markOpened(entry.id)
+            opened = true
+            wentBack = false
+        }
     }
+    // Always the same layout, with or without the card (switching it on or off keeps the page).
+    val active = transform != null && origin != null && (closing || (!leaving && (!opened || wentBack)))
     DisposableEffect(entry.id) {
-        onDispose { if (nav.currentBackStack.value.none { it.id == entry.id }) transform.forget(entry.id) }
+        onDispose { if (nav.currentBackStack.value.none { it.id == entry.id }) transform?.forget(entry.id) }
     }
     val holder = remember { PageBounds() }
     Box(
@@ -274,9 +296,9 @@ internal fun AnimatedContentScope.CardPage(
             .fillMaxSize()
             .onGloballyPositioned { holder.coordinates = it }
             .graphicsLayer {
-                if (!active) return@graphicsLayer
+                if (!active || transform == null || origin == null) return@graphicsLayer
                 val page = holder.bounds() ?: return@graphicsLayer
-                val from = (transform.liveOrigin(origin) ?: origin.rect).takeIf { it.overlaps(page) }
+                val from = transform.returnRect(origin)?.takeIf { it.overlaps(page) }
                 if (from == null) {
                     // The card is no longer on screen: a soft fade towards the middle instead.
                     alpha = p
@@ -290,7 +312,7 @@ internal fun AnimatedContentScope.CardPage(
                 clip = true
             }
             // The card's surface growing (the page's content fades in over it).
-            .background(Sonora.colors.background),
+            .then(if (active) Modifier.background(Sonora.colors.background) else Modifier),
     ) {
         Box(
             Modifier
@@ -298,7 +320,7 @@ internal fun AnimatedContentScope.CardPage(
                 .background(Sonora.colors.background)
                 .graphicsLayer { if (active) alpha = ((p - CONTENT_FROM) / (1f - CONTENT_FROM)).coerceIn(0f, 1f) },
         ) { content() }
-        if (active) TravellingPicture(transform, entry.id, origin, holder) { p }
+        if (active && transform != null && origin != null) TravellingPicture(transform, entry.id, origin, holder) { p }
     }
 }
 
@@ -319,7 +341,11 @@ private fun TravellingPicture(
             .graphicsLayer {
                 val p = progress()
                 val bounds = page.bounds() ?: return@graphicsLayer
-                val from = transform.liveOrigin(origin) ?: start
+                val from = transform.returnRect(origin)?.takeIf { it.overlaps(bounds) }
+                if (from == null) {
+                    alpha = 0f
+                    return@graphicsLayer
+                }
                 // The page's header if it is laid out already, else where a header picture
                 // usually is (the whole width at the top), handing over softly in that case.
                 val hero = transform.heroOf(entryId, origin.itemId)

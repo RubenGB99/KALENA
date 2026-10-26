@@ -251,7 +251,8 @@ jobs:
           import os, re, sys
           v = sys.argv[1]
           doc = open('docs/TECNICO.md', encoding='utf-8').read()
-          m = re.search(r'· ' + re.escape(v) + r' (.*?)(?= · \d+\.\d+\.\d+ |\n|$)', doc)
+          # Up to the next version's entry, or the Windows app's history that follows the phone's.
+          m = re.search(r'· ' + re.escape(v) + r' (.*?)(?= · (?:\d+\.\d+\.\d+|Windows) |\n|$)', doc)
           notes = m.group(1).strip().rstrip('.') if m else ''
           print(f"<!-- kalena-build: {os.environ['SONORA_VERSION_CODE']} -->")
           print('<!-- kalena-notes -->')

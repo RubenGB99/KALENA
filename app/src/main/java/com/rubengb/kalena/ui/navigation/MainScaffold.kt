@@ -990,7 +990,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val cardUnderIn: EnterTransition = fadeIn(tween(CARD_CLOSE_MS, easing = KalenaMotion.Standard), initialAlpha = CARD_UNDER_ALPHA)
     fun fromCard(initial: androidx.navigation.NavBackStackEntry, target: androidx.navigation.NavBackStackEntry) =
         cardTransform?.opensFromCard(initial, target) == true
-    fun intoCard(leaving: androidx.navigation.NavBackStackEntry) = cardTransform?.origins?.containsKey(leaving.id) == true
+    fun intoCard(leaving: androidx.navigation.NavBackStackEntry, back: androidx.navigation.NavBackStackEntry) =
+        cardTransform?.origins?.get(leaving.id)?.fromEntry == back.id
 
     val startSettings = LocalAppContainer.current.settings.current
     CompositionLocalProvider(LocalArtSpots provides cardTransform) {
@@ -1023,7 +1024,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             when {
                 reduceMotion -> simpleIn
                 tab(initialState.destination) -> tabIn
-                detail(initialState.destination) && intoCard(initialState) -> cardUnderIn
+                detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
                 detail(initialState.destination) -> underIn
                 else -> popIn
             }
@@ -1033,7 +1034,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 reduceMotion -> simpleOut
                 tab(initialState.destination) -> tabOut
                 // Back into its card: the page draws its own closing (CardPage).
-                detail(initialState.destination) && intoCard(initialState) -> ExitTransition.None
+                detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
                 detail(initialState.destination) -> detailOut
                 else -> popOut
             }

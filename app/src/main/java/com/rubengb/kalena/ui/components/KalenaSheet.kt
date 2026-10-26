@@ -118,6 +118,14 @@ private fun tintedMenus(): Boolean {
 /** A bottom sheet for a menu: of frosted glass, with [header], in Inmersivo; Kalena's frosted one in Galaxy and Coche. */
 @Composable
 fun KalenaSheet(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
+    // A sheet is its own window: its covers are not cards of the page (CardTransform).
+    CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
+        SheetWindow(onDismissRequest, header, content)
+    }
+}
+
+@Composable
+private fun SheetWindow(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
     if (!tintedMenus()) {
         ModalBottomSheet(onDismissRequest = onDismissRequest, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
             com.rubengb.kalena.ui.theme.FrostedBackdrop()

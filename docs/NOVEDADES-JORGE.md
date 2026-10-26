@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.40.6 — Menos desconexiones al volver a la app
+- Al volver a Kalena tras un rato en segundo plano (30 s o más), vuelve a comprobar el servidor
+  (casa o fuera) sin cortar la conexión que ya funciona. Es el arreglo de las desconexiones de tu
+  lista del 24-oct.
+
 ### 2.40.5 — Botones principales en blanco y animaciones más suaves
 - Anterior, reproducir y siguiente vuelven a ser siempre blancos (reproducir sigue siendo una
   píldora). El color de la portada queda en aleatorio, repetir y la barra.
