@@ -315,7 +315,11 @@ private fun SyncedLyrics(
                 start = SIDE_BLEED,
                 end = 24.dp + SIDE_BLEED,
                 top = contentPadding.calculateTopPadding() + 24.dp,
-                bottom = contentPadding.calculateBottomPadding() + 160.dp,
+                // Galaxy (Jorge's list of 24-oct, G7): at the end of the song the lyrics stop rising;
+                // the last line stays down, just above the fade into the controls, instead of
+                // going up to the middle and leaving a big black gap. The list cannot scroll past
+                // its end, so the line being followed simply moves down over the last few lines.
+                bottom = contentPadding.calculateBottomPadding() + if (galaxyFade) BOTTOM_FADE + 8.dp else 160.dp,
             ),
         ) {
             items(entries.size, key = { entries[it].key }) { e ->
