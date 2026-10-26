@@ -543,6 +543,11 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                     SettingsGroup("Barra de abajo") {
                         NavBarSetting(s) { t -> update(t) }
+                        Divider()
+                        // Jorge's list of 26-oct, point 2.
+                        SettingSwitch("Compactar barras al desplazar", "Al bajar por una lista, las barras de abajo se encogen. Desactivado, se quedan siempre enteras.", s.collapseBars, { on ->
+                            update { it.copy(collapseBars = on) }
+                        })
                     }
                     SettingsGroup("Playlists") {
                         SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios.")

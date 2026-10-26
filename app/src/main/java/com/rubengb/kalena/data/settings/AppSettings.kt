@@ -221,6 +221,11 @@ data class AppSettings(
     val animatedCovers: Boolean = true,
     /** Favourites shown (hearts, Home's section and mix, Library's filter…); off hides them, keeping them in Jellyfin. */
     val favorites: Boolean = true,
+    /**
+     * «Compactar barras al desplazar» (Jorge's list of 26-oct, point 2): on, the bars at the bottom
+     * fold while a list scrolls (as until now); off, they always stay whole. Both styles.
+     */
+    val collapseBars: Boolean = true,
     /** «Gestos de deslizamiento»: swiping a song to the right and to the left. */
     val swipeRight: SwipeAction = SwipeAction.QUEUE,
     val swipeLeft: SwipeAction = SwipeAction.FAVORITE,
