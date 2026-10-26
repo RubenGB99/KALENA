@@ -275,14 +275,21 @@ class UnfoldShape(
 /** The share of the unfolding that stretches across before it grows up and down. */
 const val UNFOLD_ACROSS = 0.45f
 
+/** Where (share of [UNFOLD_ACROSS]) growing up and down starts. */
+const val UNFOLD_OVERLAP = 0.55f
+
 /** 0..1: how far it has stretched across (eased, done at [across]). */
 fun unfoldAcross(t: Float, across: Float = UNFOLD_ACROSS): Float {
     val x = (t / across).coerceIn(0f, 1f)
     return 1f - (1f - x) * (1f - x)
 }
 
-/** 0..1: how far it has grown up and down (eased, from [across] on). */
+/**
+ * 0..1: how far it has grown up and down (eased). It starts before stretching across is done
+ * (at [UNFOLD_OVERLAP] of [across]), so the two steps blend instead of a stop between them.
+ */
 fun unfoldUp(t: Float, across: Float = UNFOLD_ACROSS): Float {
-    val x = ((t - across) / (1f - across)).coerceIn(0f, 1f)
+    val from = across * UNFOLD_OVERLAP
+    val x = ((t - from) / (1f - from)).coerceIn(0f, 1f)
     return x * x * (3f - 2f * x)
 }

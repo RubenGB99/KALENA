@@ -358,15 +358,24 @@ private fun ColouredTransport(
     val shuffleSource = remember { MutableInteractionSource() }
     val calm = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val light = com.rubengb.kalena.ui.theme.lighterTone(accent)
-    // Switched off they go back to white at once (no animation): only switching on wobbles.
-    val shuffleTint = if (state.shuffle) light else Color.White.copy(alpha = 0.5f)
+    // Only switching on wobbles; switched off, only their colour goes back to white (always animated).
+    val shuffleTint by androidx.compose.animation.animateColorAsState(
+        if (state.shuffle) light else Color.White.copy(alpha = 0.5f),
+        com.rubengb.kalena.ui.theme.KalenaMotion.change(),
+        label = "shuffleTint",
+    )
     val repeatOn = state.repeatMode != Player.REPEAT_MODE_OFF
-    val repeatTint = if (repeatOn) light else Color.White.copy(alpha = 0.5f)
+    val repeatTint by androidx.compose.animation.animateColorAsState(
+        if (repeatOn) light else Color.White.copy(alpha = 0.5f),
+        com.rubengb.kalena.ui.theme.KalenaMotion.change(),
+        label = "repeatTint",
+    )
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // The pill: wide while it plays, almost square (rounded corners) in pause, with an elastic change.
+    // The pill: wide while it plays, almost square (rounded corners) in pause; width and corners
+    // from one value, so they change together, with no exaggerated bounce.
     val wide by animateFloatAsState(
         if (state.isPlaying) 1f else 0f,
-        if (calm) tween(120) else androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f),
+        if (calm) tween(120) else androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 380f),
         label = "playPill",
     )
     // A tap beats once: 1 → 0.92 → 1.

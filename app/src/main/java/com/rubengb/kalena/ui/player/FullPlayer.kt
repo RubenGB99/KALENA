@@ -982,22 +982,21 @@ private fun ArtworkView(
         return
     }
     Box(modifier.aspectRatio(1f)) {
-        // The song coming in: only while the cover is swiped (none at rest), from the edge it is
-        // swiped towards, leaning too, until it faces the front in the middle.
-        val off = offset()
-        val incoming = when {
-            off < 0f -> flow.next
-            off > 0f -> flow.prev
-            else -> null
-        }
-        if (incoming != null) {
+        // The song coming in: only seen while the cover is swiped (none at rest), from the edge it
+        // is swiped towards, leaning too, until it faces the front in the middle. Both neighbours
+        // stay composed (invisible at rest), so their covers are loaded before the swipe and the
+        // swipe itself only redraws.
+        for (side in intArrayOf(-1, 1)) {
+            val song = (if (side < 0) flow.next else flow.prev) ?: continue
             Box(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
                         val w = size.width.coerceAtLeast(1f)
                         val o = offset()
-                        val x = o + if (o < 0f) flow.travel(w) else -flow.travel(w)
+                        // -1: swiped left (the next comes in from the right); 1: the previous.
+                        alpha = if ((side < 0 && o < 0f) || (side > 0 && o > 0f)) 1f else 0f
+                        val x = o + if (side < 0) flow.travel(w) else -flow.travel(w)
                         translationX = x
                         rotationY = FLOW_TILT * (x / w).coerceIn(-1f, 1f)
                         cameraDistance = 14f * this.density
@@ -1006,7 +1005,7 @@ private fun ArtworkView(
                     }
                     .clip(shape),
             ) {
-                Artwork(ref = incoming.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
+                Artwork(ref = song.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
             }
         }
         cover(Modifier.fillMaxSize())
@@ -1475,7 +1474,7 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
                     val dir = if (targetState > initialState) 1 else -1
                     if (calm) fadeIn(tween(160)) togetherWith fadeOut(tween(120))
                     else (androidx.compose.animation.slideInHorizontally(tween(TAB_MS, easing = KalenaMotion.Decelerate)) { w -> dir * w / 3 } + fadeIn(tween(TAB_MS))) togetherWith
-                        (androidx.compose.animation.slideOutHorizontally(tween(TAB_MS, easing = KalenaMotion.Decelerate)) { w -> -dir * w / 3 } + fadeOut(tween(TAB_MS / 2)))
+                        (androidx.compose.animation.slideOutHorizontally(tween(TAB_MS, easing = KalenaMotion.Decelerate)) { w -> -dir * w / 3 } + fadeOut(tween(TAB_MS * 2 / 3, delayMillis = TAB_MS / 3)))
                 },
                 modifier = Modifier.weight(1f),
                 label = "sideTab",
