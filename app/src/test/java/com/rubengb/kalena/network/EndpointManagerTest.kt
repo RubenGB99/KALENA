@@ -181,6 +181,63 @@ class EndpointManagerTest {
     }
 
     @Test
+    fun refreshReprobesEndpointsWithoutANetworkChange() = runTest {
+        val network = FakeNetwork(NetworkType.WIFI)
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(network, prober)
+        settle()
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+
+        // Simulate the endpoint going stale while Android still reports the same Wi-Fi.
+        prober.down(lan)
+        m.refresh()
+        settle()
+        assertEquals(EndpointKind.WAN, m.connectedKind())
+    }
+
+    @Test
+    fun resumeRefreshKeepsConnectionDuringTransientProbeFailureAndRecovers() = runTest {
+        val network = FakeNetwork(NetworkType.WIFI)
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(network, prober)
+        settle()
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+
+        // The network is waking up after backgrounding: neither probe answers briefly.
+        prober.down(lan)
+        prober.down(wan)
+        m.refreshPreservingCurrent()
+        settle(500)
+        assertEquals(
+            "a transient resume probe failure must not flash the app into Unreachable",
+            EndpointKind.LAN,
+            m.connectedKind(),
+        )
+
+        // The WAN recovers while the LAN remains unreachable; resolution must switch normally.
+        prober.up(wan)
+        settle(6_000)
+        assertEquals(EndpointKind.WAN, m.connectedKind())
+    }
+
+    @Test
+    fun refreshWhenLanIsStillHealthyKeepsTheSameEndpoint() = runTest {
+        val network = FakeNetwork(NetworkType.WIFI)
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(network, prober)
+        settle()
+        val endpointBeforeRefresh = m.currentEndpoint()
+        assertEquals(lan, endpointBeforeRefresh)
+
+        // Returning from background does not necessarily mean the route changed.
+        // If LAN is still healthy, re-resolution must keep the same selected URL.
+        m.refresh()
+        settle()
+        assertEquals(endpointBeforeRefresh, m.currentEndpoint())
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+    }
+
+    @Test
     fun forcedWanIgnoresLan() = runTest {
         val prober = FakeProber().apply { up(lan); up(wan) }
         val m = manager(FakeNetwork(NetworkType.WIFI), prober, NetworkMode.FORCE_WAN)
