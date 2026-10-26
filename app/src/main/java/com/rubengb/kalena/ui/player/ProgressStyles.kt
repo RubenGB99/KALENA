@@ -269,12 +269,14 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
             }
             path.lineTo(x, mid)
             path.close()
-            // A lighter tone of the bar's own colour that keeps its colour (never near white).
+            // Lighter tones of the bar's own colour, from light to almost white (Jorge's list of
+            // 24-oct, G4: «cian claro hasta casi blanco si la barra es cian»), always brighter than
+            // the bar so they never read as a dull grey over the dark background.
             val tone = Color(com.rubengb.kalena.ui.theme.rgbOf(hsv[0], (hsv[1] * layer.saturation).coerceIn(0f, 1f), 1f))
             drawPath(
                 path,
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to tone.copy(alpha = layer.alpha * 0.55f),
+                    0f to tone.copy(alpha = layer.alpha * 0.85f),
                     1f to tone.copy(alpha = layer.alpha),
                     startY = top - height * layer.height,
                     endY = mid,
@@ -299,15 +301,19 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
     drawCircle(Color.White, radius = dot - ring / 2, center = Offset(x, mid), style = androidx.compose.ui.graphics.drawscope.Stroke(ring))
 }
 
-/** Galaxy's waves rise from the bar's start over this length and sink into the dot over this one (dp). */
-private const val WAVE_RISE = 28f
+/**
+ * Galaxy's waves rise from the bar's start over this length and sink into the dot over this one
+ * (dp). G4 of 24-oct: a longer, softer rise, so the first crest grows out of the bar from zero
+ * with no corner.
+ */
+private const val WAVE_RISE = 44f
 private const val WAVE_INTO_DOT = 36f
 
 /** Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»). */
 internal const val CREST_OF_BAR = 2.5f
 
-/** 0..1 eased at both ends, so the waves rise from the bar without a kink. */
-private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
+/** 0..1 eased at both ends (smootherstep: flat start and end), so the waves rise from the bar without a kink. */
+private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
 
 /**
  * One layer of Galaxy's waves (Jorge's notes of 21-oct, G1, and 22-oct, G7): how many crests across
@@ -318,8 +324,10 @@ private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
  */
 private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val height: Float, val saturation: Float, val alpha: Float)
 
+// G4 of 24-oct: three see-through layers that show through each other, each lighter than the one
+// below it (the last almost white), and brighter than before (they had turned a dull grey-blue).
 private val GALAXY_LAYERS = listOf(
-    WaveLayer(crests = 1.2f, speed = 1, shift = 0f, height = 1f, saturation = 0.8f, alpha = 0.5f),
-    WaveLayer(crests = 1.6f, speed = 1, shift = 0.45f, height = 0.8f, saturation = 0.62f, alpha = 0.45f),
-    WaveLayer(crests = 0.9f, speed = 1, shift = 0.75f, height = 0.65f, saturation = 0.5f, alpha = 0.45f),
+    WaveLayer(crests = 1.2f, speed = 1, shift = 0f, height = 1f, saturation = 0.55f, alpha = 0.6f),
+    WaveLayer(crests = 1.6f, speed = 1, shift = 0.45f, height = 0.8f, saturation = 0.35f, alpha = 0.5f),
+    WaveLayer(crests = 0.9f, speed = 1, shift = 0.75f, height = 0.65f, saturation = 0.18f, alpha = 0.42f),
 )
