@@ -1,31 +1,23 @@
 name: Endpoint resume (Android emulator)
 
-# Runs only for changes to this test/workflow or on demand. Uses disposable Jellyfin;
-# no production server credentials or signing secrets.
+# Manual only: emulator jobs are expensive on 2-core GitHub-hosted runners.
 on:
-  push:
-    branches: [ codex/emulator-endpoint-resume-test ]
-    paths:
-      - '.github/workflows/endpoint-resume-emulator.yml'
-      - 'app/src/androidTest/java/com/rubengb/kalena/EndpointResumeTest.kt'
-      - 'app/src/main/java/com/rubengb/kalena/MainActivity.kt'
-      - 'app/src/main/java/com/rubengb/kalena/data/network/EndpointManager.kt'
-      - 'app/src/main/java/com/rubengb/kalena/data/network/**'
-      - 'e2e/setup-jellyfin.sh'
-      - 'e2e/run-emulator-tests.sh'
+  workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/endpoint-resume-emulator.yml'
       - 'app/src/androidTest/java/com/rubengb/kalena/EndpointResumeTest.kt'
       - 'app/src/main/java/com/rubengb/kalena/MainActivity.kt'
       - 'app/src/main/java/com/rubengb/kalena/data/network/EndpointManager.kt'
-      - 'app/src/main/java/com/rubengb/kalena/data/network/**'
       - 'e2e/setup-jellyfin.sh'
       - 'e2e/run-emulator-tests.sh'
-  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: endpoint-resume-emulator-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   endpoint-resume:
@@ -44,6 +36,12 @@ jobs:
 
       - name: Start disposable Jellyfin server
         run: ./e2e/setup-jellyfin.sh
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Run endpoint resume test in Android emulator
         env:
