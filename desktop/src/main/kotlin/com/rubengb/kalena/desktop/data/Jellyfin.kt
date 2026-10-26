@@ -171,7 +171,29 @@ class Jellyfin(
     /** A picture of Jellyfin's at most [size] pixels, as an address (pictures need no token). */
     fun imageUrl(art: Art, size: Int): String {
         val s = session ?: error("Sin sesión")
-        return "${s.server}/Items/${art.itemId}/Images/Primary?maxWidth=$size&maxHeight=$size&quality=90&tag=${enc(art.tag)}"
+        // A user's own picture (the profile, Windows list 2, point 5) lives under Users.
+        val owner = if (art.itemId.startsWith(USER_PICTURE)) "Users/${art.itemId.removePrefix(USER_PICTURE)}" else "Items/${art.itemId}"
+        return "${s.server}/$owner/Images/Primary?maxWidth=$size&maxHeight=$size&quality=90&tag=${enc(art.tag)}"
+    }
+
+    /**
+     * The profile (Windows list 2, point 5): the user's name and picture, the server's name and
+     * version, and how many songs, albums and artists there are. What cannot be read stays null.
+     */
+    suspend fun profile(): Profile {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        val me = runCatching { get("Users/${uid()}", emptyMap()) as? JsonObject }.getOrNull()
+        val info = runCatching { get("System/Info/Public", emptyMap()) as? JsonObject }.getOrNull()
+        val counts = runCatching { get("Items/Counts", mapOf("userId" to uid())) as? JsonObject }.getOrNull()
+        return Profile(
+            name = me?.str("Name") ?: s.userName,
+            picture = me?.str("PrimaryImageTag")?.let { Art(USER_PICTURE + s.userId, it) },
+            serverName = info?.str("ServerName"),
+            serverVersion = info?.str("Version"),
+            songs = counts?.int("SongCount"),
+            albums = counts?.int("AlbumCount"),
+            artists = counts?.int("ArtistCount"),
+        )
     }
 
     fun request(url: String): Request = Request.Builder().url(url).header("Authorization", authorization()).build()
@@ -252,6 +274,8 @@ class Jellyfin(
         }
 
         private fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
+        /** [Art.itemId] of a user's picture: this, then the user's id. */
+        const val USER_PICTURE = "user:"
 
         internal fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull
         private fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.intOrNull

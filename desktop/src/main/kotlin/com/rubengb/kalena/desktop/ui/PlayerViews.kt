@@ -275,7 +275,14 @@ fun FullPlayer(app: AppState, startTab: Int) {
 
 /** The lyrics of the song; synced ones follow the song (the line being sung bright) and a click jumps there. */
 @Composable
-fun LyricsView(app: AppState, song: Song, state: PlayerState, accent: Color) {
+fun LyricsView(
+    app: AppState,
+    song: Song,
+    state: PlayerState,
+    accent: Color,
+    /** Galaxy on Windows (Windows list 2, G5): aligned to the right, as Amazon Music, in Windows' letters. */
+    alignEnd: Boolean = false,
+) {
     val lines by produceState<List<LyricLine>?>(null, song.id) { value = runCatching { app.jellyfin.lyrics(song.id) }.getOrDefault(emptyList()) }
     val l = lines
     when {
@@ -292,10 +299,12 @@ fun LyricsView(app: AppState, song: Song, state: PlayerState, accent: Color) {
                     Text(
                         line.text.ifBlank { "♪" },
                         color = Color.White.copy(alpha = if (bright) 1f else if (i < current) 0.45f else 0.35f),
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 36.sp,
-                        modifier = Modifier.padding(vertical = 10.dp)
+                        fontSize = if (alignEnd) 34.sp else 28.sp,
+                        fontWeight = if (alignEnd) FontWeight.SemiBold else FontWeight.Bold,
+                        fontFamily = if (alignEnd) Fluent.font else null,
+                        lineHeight = if (alignEnd) 44.sp else 36.sp,
+                        textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
+                        modifier = (if (alignEnd) Modifier.fillMaxWidth() else Modifier).padding(vertical = 10.dp)
                             .then(if (synced && line.startMs != null) Modifier.clickable { app.player?.seek(line.startMs) }.pointerHoverIcon(PointerIcon.Hand) else Modifier),
                     )
                 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -51,10 +52,9 @@ fun main() {
             position = saved?.let { WindowPosition(it.x.dp, it.y.dp) } ?: WindowPosition(Alignment.Center),
         )
         val icon = painterResource("kalena/icon.png")
-        // Minimised while something plays: the small player appears; restored, it goes.
-        LaunchedEffect(windowState.isMinimized) {
-            app.miniShown = windowState.isMinimized && app.player?.state?.value?.current != null
-        }
+        // Jorge's Windows list 2, point 3: the mini player is Kalena's own window shrunk, never a
+        // second one beside it. While it shows, the big window hides (one icon on the taskbar);
+        // leaving it, the big one comes back as it was. Minimising is plain minimising again.
         fun close() {
             app.saveWindow(windowState.placement == WindowPlacement.Maximized)
             app.player?.close()
@@ -72,6 +72,7 @@ fun main() {
         Window(
             onCloseRequest = ::close,
             state = windowState,
+            visible = !app.miniShown,
             title = "Kalena",
             icon = icon,
             // After the text fields: a space typed in one (Buscar) is a space, not a pause.
@@ -95,37 +96,58 @@ fun main() {
                 window.addComponentListener(object : ComponentAdapter() {
                     override fun componentMoved(e: ComponentEvent) = remember()
                     override fun componentResized(e: ComponentEvent) = remember()
+                    override fun componentShown(e: ComponentEvent) = remember()
                     private fun remember() {
                         if (windowState.placement == WindowPlacement.Floating && !windowState.isMinimized) {
                             val b = window.bounds
                             app.lastBounds = WindowBounds(b.x, b.y, b.width, b.height)
                         }
+                        // Galaxy's glass shows the part of the wallpaper behind the window (list 2, G2).
+                        runCatching { window.contentPane.locationOnScreen }.getOrNull()?.let { app.windowOrigin = androidx.compose.ui.unit.IntOffset(it.x, it.y) }
                     }
                 })
+                // Without the focus the glass goes solid, as Windows' own windows do.
+                window.addWindowFocusListener(object : java.awt.event.WindowFocusListener {
+                    override fun windowGainedFocus(e: java.awt.event.WindowEvent?) { app.windowFocused = true }
+                    override fun windowLostFocus(e: java.awt.event.WindowEvent?) { app.windowFocused = false }
+                })
+                runCatching { window.contentPane.locationOnScreen }.getOrNull()?.let { app.windowOrigin = androidx.compose.ui.unit.IntOffset(it.x, it.y) }
             }
             LaunchedEffect(app.look.galaxy) { WindowsBar.paint(window, app.look.chrome) }
             KalenaWindow(app, WindowControls(ownTitleBar = false))
         }
         if (app.miniShown) {
-            val mini = rememberWindowState(size = DpSize(400.dp, 132.dp), position = WindowPosition(Alignment.BottomEnd))
+            val galaxy = app.look.galaxy
+            val size = if (galaxy) DpSize(400.dp, 148.dp) else DpSize(400.dp, 132.dp)
+            val place = remember { miniPlace(app, size) }
+            val mini = rememberWindowState(size = size, position = WindowPosition(place.x.dp, place.y.dp))
+            fun leave() {
+                app.miniShown = false
+                windowState.isMinimized = false
+            }
             Window(
-                onCloseRequest = { app.miniShown = false },
+                onCloseRequest = ::leave,
                 state = mini,
                 title = "Kalena",
                 icon = icon,
                 undecorated = true,
                 transparent = true,
                 resizable = false,
-                alwaysOnTop = true,
+                alwaysOnTop = app.prefs.miniOnTop,
             ) {
+                // «Donde lo dejé»: where it is when it goes.
+                androidx.compose.runtime.DisposableEffect(Unit) {
+                    onDispose {
+                        val b = window.bounds
+                        app.updatePrefs { it.copy(miniPlace = WindowBounds(b.x, b.y, b.width, b.height)) }
+                    }
+                }
                 val state by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
                 KalenaTheme(app.look) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) {
                         WindowDraggableArea {
-                            MiniPlayer(app, onOpen = {
-                                app.miniShown = false
-                                windowState.isMinimized = false
-                            }, onClose = { app.miniShown = false })
+                            if (galaxy) com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave)
+                            else MiniPlayer(app, onOpen = ::leave, onClose = ::leave)
                         }
                     }
                 }
@@ -135,12 +157,38 @@ fun main() {
 }
 
 /**
+ * Where the mini player comes out (Jorge's Windows list 2, point 4): a corner of the screen's
+ * work area (above the taskbar), or where it was left — only if that is still on a screen
+ * (a monitor unplugged, another resolution): else the bottom right corner.
+ */
+private fun miniPlace(app: AppState, size: DpSize): java.awt.Point {
+    val area = runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull() ?: Rectangle(0, 0, 1280, 800)
+    val w = size.width.value.toInt()
+    val h = size.height.value.toInt()
+    val gap = 12
+    val corner = app.miniCorner
+    if (corner == com.rubengb.kalena.desktop.data.MiniCorner.LAST) {
+        app.prefs.miniPlace?.let { onScreen(WindowBounds(it.x, it.y, w, h), minWidth = 100, minHeight = 100) }?.let { return java.awt.Point(it.x, it.y) }
+    }
+    val left = area.x + gap
+    val right = area.x + area.width - w - gap
+    val top = area.y + gap
+    val bottom = area.y + area.height - h - gap
+    return when (corner) {
+        com.rubengb.kalena.desktop.data.MiniCorner.BOTTOM_LEFT -> java.awt.Point(left, bottom)
+        com.rubengb.kalena.desktop.data.MiniCorner.TOP_RIGHT -> java.awt.Point(right, top)
+        com.rubengb.kalena.desktop.data.MiniCorner.TOP_LEFT -> java.awt.Point(left, top)
+        else -> java.awt.Point(right, bottom)
+    }
+}
+
+/**
  * [b] if most of it is on one of the screens there are now; else null (a monitor that is no
  * longer connected), and the window opens maximised on the main screen.
  */
-private fun onScreen(b: WindowBounds): WindowBounds? {
+private fun onScreen(b: WindowBounds, minWidth: Int = 400, minHeight: Int = 300): WindowBounds? {
     val r = Rectangle(b.x, b.y, b.width, b.height)
     val screens = runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.map { it.defaultConfiguration.bounds } }.getOrNull() ?: return null
     val visible = screens.any { s -> s.intersection(r).let { !it.isEmpty && it.width * it.height >= r.width * r.height / 2 } }
-    return b.takeIf { visible && b.width >= 400 && b.height >= 300 }
+    return b.takeIf { visible && b.width >= minWidth && b.height >= minHeight }
 }

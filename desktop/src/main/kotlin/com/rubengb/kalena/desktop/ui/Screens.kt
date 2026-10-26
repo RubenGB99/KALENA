@@ -161,21 +161,29 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
     }
     LaunchedEffect(tab, sort, attempt) { loadMore() }
 
-    Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    // Galaxy (Windows list 2, G3/G6): the section's name only in the bar of sections, and the
+    // look of each section in «Visualización».
+    val view = app.view(tab.name)
+    val showGrid = if (look.galaxy) view.mode == "GRID" else grid
+    Column(Modifier.fillMaxSize().padding(start = if (look.galaxy) 48.dp else 32.dp, end = if (look.galaxy) 48.dp else 32.dp, top = if (look.galaxy) 16.dp else 24.dp)) {
+        if (!look.galaxy) Row(verticalAlignment = Alignment.CenterVertically) {
             ScreenTitle("Biblioteca", Modifier.weight(1f))
             RoundButton(Icons.Rounded.Search, "Buscar en la biblioteca", { app.go(Route.Search) }, iconSize = 18.dp, background = Color.White.copy(alpha = 0.08f))
             Spacer(Modifier.width(8.dp))
             if (tab != LibraryTab.SONGS) RoundButton(if (grid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, if (grid) "Cambiar a lista" else "Cambiar a cuadrícula",
                 { grid = !grid }, iconSize = 18.dp, background = Color.White.copy(alpha = 0.08f))
         }
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = if (look.galaxy) 0.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
             LibraryTab.entries.forEach { t ->
                 Column(Modifier.clickable { app.go(Route.Library(t)) }.pointerHoverIcon(PointerIcon.Hand)) {
                     Text(t.label, color = if (t == tab) Color.White else Color.White.copy(alpha = 0.65f), fontSize = 15.sp,
                         fontWeight = if (t == tab) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(vertical = 10.dp))
-                    Box(Modifier.width((t.label.length * 8.6).dp).height(3.dp).background(if (t == tab) (if (look.galaxy) Look.DefaultAccent else Color.White) else Color.Transparent))
+                    Box(Modifier.width((t.label.length * 8.6).dp).height(3.dp).background(if (t == tab) look.highlight else Color.Transparent))
                 }
+            }
+            if (look.galaxy && tab != LibraryTab.SONGS) {
+                Spacer(Modifier.weight(1f))
+                ViewButton(app, tab.name, tab.label, orders = false)
             }
         }
         if (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS) {
@@ -204,7 +212,7 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                 }
                 ScrollList(app, Modifier.fillMaxSize(), state = list) {
                     itemsIndexed(songs, key = { _, s -> s.id }) { i, s ->
-                        SongRow(app, s, onPlay = { app.player?.play(songs.toList(), i, PlayContext(PlayContext.Kind.LIBRARY, "Tu biblioteca")) }, accent = Look.DefaultAccent)
+                        SongRow(app, s, onPlay = { app.player?.play(songs.toList(), i, PlayContext(PlayContext.Kind.LIBRARY, "Tu biblioteca")) }, accent = LocalLook.current.highlight)
                     }
                     if (loading) item { Loading() }
                     if (!loading && songs.isEmpty()) item { Problem(if (sort == LibrarySort.FAVORITES) "No tienes canciones favoritas." else "No hay canciones.") }
@@ -218,18 +226,24 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                         if (!loading && !end && last >= count - 20) loadMore()
                     }
                 }
-                ScrollGrid(app, GridCells.Adaptive(if (grid) 180.dp else 1000.dp), Modifier.fillMaxSize(), state = state) {
+                val cells = when {
+                    !showGrid -> GridCells.Adaptive(1000.dp)
+                    look.galaxy && view.columns > 0 -> GridCells.Fixed(view.columns)
+                    else -> GridCells.Adaptive(180.dp)
+                }
+                ScrollGrid(app, cells, Modifier.fillMaxSize(), state = state, spacing = if (look.galaxy) view.gap() else 12.dp) {
                     when (tab) {
                         LibraryTab.ALBUMS -> items(albums, key = { it.id }) { a ->
-                            if (grid) Card(app, a.art, a.title, listOfNotNull(a.artist.ifBlank { null }, a.year?.toString()).joinToString(" · ")) { app.go(Route.Album(a.id)) }
+                            if (showGrid) Card(app, a.art, a.title, listOfNotNull(a.artist.ifBlank { null }, a.year?.toString()).joinToString(" · ")) { app.go(Route.Album(a.id)) }
                             else ListItem(app, a.art, a.title, a.artist, round = false) { app.go(Route.Album(a.id)) }
                         }
                         LibraryTab.ARTISTS -> items(artists, key = { it.id }) { a ->
-                            if (grid) Card(app, a.art, a.name, null, round = true) { app.go(Route.Artist(a.id, a.name)) }
+                            if (showGrid) Card(app, a.art, a.name, null, round = true) { app.go(Route.Artist(a.id, a.name)) }
                             else ListItem(app, a.art, a.name, null, round = true) { app.go(Route.Artist(a.id, a.name)) }
                         }
                         else -> items(playlists, key = { it.id }) { p ->
-                            if (grid) Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) }
+                            if (showGrid && look.galaxy) PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) }
+                            else if (showGrid) Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) }
                             else ListItem(app, p.art, p.name, p.songCount?.let(::songsText), round = false) { app.go(Route.Playlist(p.id, p.name)) }
                         }
                     }
@@ -274,6 +288,11 @@ private fun CollectionHeader(
     onShuffle: () -> Unit,
 ) {
     val look = LocalLook.current
+    if (look.galaxy) {
+        GalaxyCollectionHeader(app, art, kind.lowercase().replaceFirstChar { it.uppercase() }, title, artist, meta, playlist = kind == "PLAYLIST",
+            favorite = favorite, onFavorite = onFavorite, onArtist = onArtist, onPlay = onPlay, onShuffle = onShuffle)
+        return
+    }
     val colour = coverColour(app.images, art)
     val accent = look.accent(colour)
     Box(Modifier.fillMaxWidth().height(380.dp)) {
@@ -358,6 +377,8 @@ fun AlbumScreen(app: AppState, id: String) {
 
 @Composable
 fun PlaylistScreen(app: AppState, id: String, name: String) {
+    // The playlist's own cover (Jellyfin's, as in the list of playlists), else its first song's.
+    val artOf = remember(id) { app.playlistArt[id] }
     var songs by remember(id) { mutableStateOf<List<Song>?>(null) }
     var problem by remember(id) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
@@ -366,14 +387,18 @@ fun PlaylistScreen(app: AppState, id: String, name: String) {
     }
     val list = songs ?: run { if (problem != null) Problem(problem!!) { problem = null; attempt++ } else Loading(); return }
     val ctx = PlayContext(PlayContext.Kind.PLAYLIST, name)
-    val art = list.firstOrNull { it.art != null }?.art
+    val galaxy = LocalLook.current.galaxy
+    val art = artOf ?: list.firstOrNull { it.art != null }?.art
     ScrollList(app, Modifier.fillMaxSize()) {
         item {
             CollectionHeader(app, art, "PLAYLIST", name, null, listOf(songsText(list.size), lengthText(list.sumOf { it.durationMs })).joinToString(" · "),
                 null, {}, null, { app.player?.play(list, 0, ctx) }, { app.player?.play(list, -1, ctx, shuffle = true) })
         }
+        // Galaxy (Windows list 2, G8): Windows 11's list, with its columns.
+        if (galaxy) item { Box(Modifier.padding(start = 48.dp, end = 48.dp, top = 16.dp)) { Column { SongTableHead() } } }
         itemsIndexed(list, key = { i, s -> "$i:${s.id}" }) { i, s ->
-            Box(Modifier.padding(horizontal = 32.dp)) { SongRow(app, s, onPlay = { app.player?.play(list, i, ctx) }, accent = Look.DefaultAccent) }
+            if (galaxy) Box(Modifier.padding(horizontal = 48.dp)) { SongTableRow(app, i + 1, s) { app.player?.play(list, i, ctx) } }
+            else Box(Modifier.padding(horizontal = 32.dp)) { SongRow(app, s, onPlay = { app.player?.play(list, i, ctx) }, accent = LocalLook.current.highlight) }
         }
         item { Spacer(Modifier.height(32.dp)) }
     }
@@ -402,8 +427,8 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
     ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize()) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
-                if (look.galaxy) Glows(accent, Glow(0.15f, 0.1f, 1.0f, 0.5f))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
+                // Galaxy on Windows: no glows (Windows list 2, G1); back is in the bar of sections.
+                if (!look.galaxy) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
                     if (app.canGoBack) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", app::back)
                 }
                 Column(Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 24.dp)) {
@@ -438,25 +463,71 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
 fun PlaylistsScreen(app: AppState) {
     var lists by remember { mutableStateOf<List<Playlist>?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { try { lists = app.jellyfin.playlists() } catch (e: Exception) { problem = failureText(e, "No se han podido cargar las playlists.") ?: throw e } }
-    Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
-        ScreenTitle("Playlists")
-        Spacer(Modifier.height(16.dp))
-        val l = lists ?: run { if (problem != null) Problem(problem!!) else Loading(); return@Column }
-        if (l.isEmpty()) Problem("Todavía no tienes playlists.")
-        ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize()) {
-            items(l, key = { it.id }) { p -> Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) } }
+    val look = LocalLook.current
+    LaunchedEffect(Unit) {
+        try {
+            lists = app.jellyfin.playlists().also { l -> l.forEach { p -> p.art?.let { app.playlistArt[p.id] = it } } }
+        } catch (e: Exception) {
+            problem = failureText(e, "No se han podido cargar las playlists.") ?: throw e
         }
+    }
+    Column(Modifier.fillMaxSize().padding(start = if (look.galaxy) 48.dp else 32.dp, end = if (look.galaxy) 48.dp else 32.dp, top = if (look.galaxy) 16.dp else 24.dp)) {
+        // Galaxy (Windows list 2): the name of the section only in its bar; «Visualización» here.
+        val view = app.view("PLAYLISTS")
+        if (look.galaxy) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ViewButton(app, "PLAYLISTS", "Playlists", orders = true) }
+        } else {
+            ScreenTitle("Playlists")
+        }
+        Spacer(Modifier.height(16.dp))
+        val all = lists ?: run { if (problem != null) Problem(problem!!) else Loading(); return@Column }
+        if (all.isEmpty()) Problem("Todavía no tienes playlists.")
+        val l = if (!look.galaxy) all else when (view.order) {
+            "NAME_DESC" -> all.sortedByDescending { it.name.lowercase() }
+            "SONGS" -> all.sortedByDescending { it.songCount ?: 0 }
+            else -> all.sortedBy { it.name.lowercase() }
+        }
+        if (look.galaxy && view.mode == "LIST") {
+            ScrollList(app, Modifier.fillMaxSize()) {
+                items(l, key = { it.id }) { p -> ListItem(app, p.art, p.name, p.songCount?.let(::songsText), round = false) { app.go(Route.Playlist(p.id, p.name)) } }
+            }
+            return@Column
+        }
+        val cells = if (look.galaxy && view.columns > 0) GridCells.Fixed(view.columns) else GridCells.Adaptive(180.dp)
+        ScrollGrid(app, cells, Modifier.fillMaxSize(), spacing = if (look.galaxy) view.gap() else 12.dp) {
+            items(l, key = { it.id }) { p ->
+                if (look.galaxy) PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) }
+                else Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) }
+            }
+        }
+    }
+}
+
+/**
+ * A playlist in Galaxy (Windows list 2, G7 and point 2): its cover with the frame and Kalena's
+ * logo, and under it what «Nombre de las playlists» says (the name, the songs, both or nothing).
+ */
+@Composable
+fun PlaylistCard(app: AppState, p: Playlist, onClick: () -> Unit) {
+    val names = app.playlistNames
+    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = p.name, onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(6.dp)) {
+        PlaylistCover(app, p.art, p.name, Modifier.fillMaxWidth().aspectRatio(1f))
+        if (names.nameBelow || names.countBelow) Spacer(Modifier.height(8.dp))
+        if (names.nameBelow) Text(p.name, style = Fluent.style(14, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (names.countBelow) p.songCount?.let { Text(songsText(it), style = Fluent.style(12, color = Fluent.textSecondary), maxLines = 1) }
     }
 }
 
 @Composable
 fun SearchScreen(app: AppState) {
-    var term by remember { mutableStateOf("") }
+    // Galaxy (Windows list 2, G3): what is typed in the bar's «Buscar».
+    val galaxy = LocalLook.current.galaxy
+    var own by remember { mutableStateOf("") }
+    val term = if (galaxy) app.searchTerm else own
     var results by remember { mutableStateOf(SearchResults()) }
     var searching by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { if (!galaxy) runCatching { focus.requestFocus() } }
     LaunchedEffect(term) {
         if (term.isBlank()) { results = SearchResults(); return@LaunchedEffect }
         delay(300)
@@ -471,10 +542,10 @@ fun SearchScreen(app: AppState) {
             searching = false
         }
     }
-    Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
-        ScreenTitle("Buscar")
-        OutlinedTextField(
-            term, { term = it }, singleLine = true, placeholder = { Text("Canciones, álbumes, artistas o playlists") },
+    Column(Modifier.fillMaxSize().padding(start = if (galaxy) 48.dp else 32.dp, end = if (galaxy) 48.dp else 32.dp, top = if (galaxy) 8.dp else 24.dp)) {
+        if (!galaxy) ScreenTitle("Buscar")
+        if (!galaxy) OutlinedTextField(
+            term, { own = it }, singleLine = true, placeholder = { Text("Canciones, álbumes, artistas o playlists") },
             leadingIcon = { androidx.compose.material3.Icon(Icons.Rounded.Search, null) },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
             shape = RoundedCornerShape(24.dp),
@@ -486,7 +557,7 @@ fun SearchScreen(app: AppState) {
         ScrollList(app, Modifier.fillMaxSize().padding(top = 8.dp)) {
             if (r.songs.isNotEmpty()) {
                 item { SectionTitle("Canciones") }
-                itemsIndexed(r.songs.take(10)) { i, s -> SongRow(app, s, onPlay = { app.player?.play(r.songs, i, PlayContext(PlayContext.Kind.SEARCH, "Búsqueda")) }, accent = Look.DefaultAccent) }
+                itemsIndexed(r.songs.take(10)) { i, s -> SongRow(app, s, onPlay = { app.player?.play(r.songs, i, PlayContext(PlayContext.Kind.SEARCH, "Búsqueda")) }, accent = LocalLook.current.highlight) }
             }
             if (r.albums.isNotEmpty()) {
                 item { SectionTitle("Álbumes") }
@@ -537,6 +608,8 @@ fun SettingsScreen(app: AppState) {
                 PillButton("Cerrar sesión", null, app::signOut, primary = false)
             }
         }
+        // Inicio y barra, Minirreproductor (Windows list 2, points 1, 2 and 4): general.
+        item { GeneralSettings(app) }
         // Windows' business, in Windows' own look (nothing of the phone's design).
         item { UpdatePanel(app, Modifier.padding(top = 40.dp, bottom = 32.dp)) }
     }
