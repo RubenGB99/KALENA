@@ -86,6 +86,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 ## Reforma de Inmersivo (2.40.0, encargo de Rubén del 26-oct)
 - Solo con el estilo Inmersivo en Móvil y Tablet: Galaxy, Coche y el reloj quedan como estaban
   (en código: LocalReform y PlayerMorph.reform; los menús, KalenaSheet, con tintedMenus()).
+- 2.40.1 (Rubén): anterior, play/pausa y siguiente siempre blancos; menús de cristal esmerilado
+  (difuminando lo de detrás), no teñidos de color.
 - Los tiempos y curvas son los que dio Rubén en su encargo (≈ 300/350 ms al abrir/cerrar, tarjeta
   ≈ p², portada 1-(1-p)³, cinta 350-400 ms, gelatina, latidos…), no medidos de vídeo. Si pide
   copiar otra app, se mide con `tools/medir_animacion.py` como siempre.

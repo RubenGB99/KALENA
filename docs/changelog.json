@@ -4,7 +4,8 @@
       "version": "2.40.1",
       "date": "2026-10-26",
       "changes": [
-        {"type": "mejora", "text": "Anterior, reproducir y siguiente vuelven a ser siempre blancos (reproducir sigue siendo una píldora que cambia de forma). Aleatorio, repetir y la barra siguen con el color de la portada"}
+        {"type": "mejora", "text": "Anterior, reproducir y siguiente vuelven a ser siempre blancos (reproducir sigue siendo una píldora que cambia de forma). Aleatorio, repetir y la barra siguen con el color de la portada"},
+        {"type": "mejora", "text": "Los menús de Inmersivo son ahora de cristal esmerilado: translúcidos y desenfocando lo que tienen detrás, en vez de teñidos de color (donde Android no puede desenfocar, casi opacos)"}
       ]
     },
     {
