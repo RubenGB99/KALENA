@@ -18,6 +18,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import com.rubengb.kalena.ui.components.pressScale
 import com.rubengb.kalena.ui.components.FavoriteIcon
+import com.rubengb.kalena.ui.components.pillEntrance
 import androidx.activity.compose.BackHandler
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.animation.AnimatedContent
@@ -264,6 +265,7 @@ fun FullPlayer(
         LocalReform provides reform,
         LocalPlayerAccent provides colors.signature.takeIf { reform && look.coverColorControls },
         LocalCoverSignature provides colors.signature,
+        com.rubengb.kalena.ui.components.LocalGlassPills provides reform,
     ) {
     Box(modifier.fillMaxSize()) {
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
@@ -1197,7 +1199,13 @@ private fun PlaybackBlock(
     Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp + gap * 0.7f))
         val badge: @Composable () -> Unit = {
-            com.rubengb.kalena.ui.components.QualityTag(file, state.delivery, onClick = onQuality)
+            com.rubengb.kalena.ui.components.QualityTag(
+                file,
+                state.delivery,
+                onClick = onQuality,
+                // Inmersivo: the pills come in one after the other when the song changes.
+                modifier = if (LocalReform.current) Modifier.pillEntrance(song.id, 0) else Modifier,
+            )
         }
         if (look.showProgressBar) {
             SeekBar(
@@ -1262,7 +1270,19 @@ private fun BottomActions(
         val controlling by container.connect.controlling.collectAsStateWithLifecycle()
         val (icon, label) = controlling?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
         val chipColor = if (controlling != null) Sonora.colors.accent else Color.White.copy(alpha = 0.8f)
-        if (look.showOutputChip || controlling != null) Row(
+        val reform = LocalReform.current
+        if ((look.showOutputChip || controlling != null) && reform) {
+            OutputPill(
+                icon = icon,
+                label = label,
+                color = if (controlling != null) Sonora.colors.accent else Color.White,
+                kind = if (controlling != null) null else device?.kind,
+                remote = controlling != null,
+                songKey = LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current?.id,
+                onClick = onQuality,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        } else if (look.showOutputChip || controlling != null) Row(
             Modifier
                 .weight(1f, fill = false)
                 .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onQuality)
@@ -1289,6 +1309,84 @@ private fun BottomActions(
                 )
             }
         } else Spacer(Modifier.size(48.dp))
+    }
+}
+
+/**
+ * Inmersivo's audio output (Rubén's reform, 26-oct): a glass pill (white ≈ 20 %, no edge). A new
+ * output turns its icon into the new one while the text changes; plugging in headphones or a
+ * Bluetooth device makes it beat once and let go a soft wave. It comes in after the quality pill
+ * when the song changes.
+ */
+@Composable
+private fun OutputPill(
+    icon: ImageVector,
+    label: String,
+    color: Color,
+    kind: OutputKind?,
+    remote: Boolean,
+    songKey: Any?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val calm = Sonora.visual.reduceMotion
+    val beat = remember { Animatable(1f) }
+    var lastKind by remember { mutableStateOf(kind) }
+    LaunchedEffect(kind) {
+        val before = lastKind
+        lastKind = kind
+        val plugged = kind == OutputKind.WIRED || kind == OutputKind.BLUETOOTH || kind == OutputKind.USB
+        if (calm || before == kind || !plugged) return@LaunchedEffect
+        beat.snapTo(0f)
+        beat.animateTo(1f, tween(700, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier
+            .pillEntrance(songKey, 1)
+            .drawBehind {
+                // The soft wave: the pill's outline growing and fading.
+                val t = beat.value
+                if (t < 1f) {
+                    val grow = 14.dp.toPx() * t
+                    drawRoundRect(
+                        color.copy(alpha = 0.45f * (1f - t)),
+                        topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow),
+                        size = androidx.compose.ui.geometry.Size(size.width + grow * 2, size.height + grow * 2),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2 + grow),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
+                    )
+                }
+            }
+            .graphicsLayer {
+                // One beat: up to 1.1 and back in the first third.
+                val t = beat.value
+                val k = if (t < 0.3f) 1f + 0.1f * kotlin.math.sin(t / 0.3f * Math.PI.toFloat()) else 1f
+                scaleX = k
+                scaleY = k
+            }
+            .clip(shape)
+            .background(Color.White.copy(alpha = com.rubengb.kalena.ui.components.GLASS_FILL))
+            .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.rubengb.kalena.ui.components.SwapIcon(icon, tint = color, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        AnimatedContent(
+            targetState = label,
+            transitionSpec = { if (calm) fadeIn(tween(0)) togetherWith fadeOut(tween(0)) else fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+            label = "outputLabel",
+        ) { text ->
+            Text(
+                text,
+                style = MaterialTheme.typography.labelMedium,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { contentDescription = if (remote) "Sonando en $text" else text },
+            )
+        }
     }
 }
 

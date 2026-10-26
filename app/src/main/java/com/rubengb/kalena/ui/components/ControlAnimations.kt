@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import com.rubengb.kalena.ui.theme.Sonora
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /*
@@ -569,5 +570,71 @@ fun Modifier.popOnChange(key: Any?, turn: Boolean = false): Modifier {
         scaleX = scale.value
         scaleY = scale.value
         rotationZ = rotation.value
+    }
+}
+
+/**
+ * An icon that changes by turning (Rubén's reform, 26-oct: the audio output's): the old one shrinks
+ * turning, the new one grows turning into place with a small bounce. Instant with «Reducir movimiento».
+ */
+@Composable
+fun SwapIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, modifier: Modifier = Modifier) {
+    var from by remember { mutableStateOf(icon) }
+    var to by remember { mutableStateOf(icon) }
+    val out = remember { Animatable(1f) }
+    val inn = remember { Animatable(1f) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    LaunchedEffect(icon) {
+        if (icon == to) return@LaunchedEffect
+        from = to
+        to = icon
+        if (reduceMotion) return@LaunchedEffect
+        out.snapTo(0f)
+        inn.snapTo(0f)
+        launch { out.animateTo(1f, tween(170, easing = FastOutSlowInEasing)) }
+        inn.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 420f))
+    }
+    Box(modifier) {
+        if (out.value < 1f) {
+            Icon(from, contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize().graphicsLayer {
+                val t = out.value
+                rotationZ = 90f * t
+                scaleX = 1f - t
+                scaleY = 1f - t
+                alpha = 1f - t
+            })
+        }
+        Icon(to, contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize().graphicsLayer {
+            val t = inn.value
+            rotationZ = -90f * (1f - t)
+            scaleX = t.coerceAtLeast(0f)
+            scaleY = t.coerceAtLeast(0f)
+            alpha = (t * 2f).coerceIn(0f, 1f)
+        })
+    }
+}
+
+/**
+ * The player's pills coming in when the song changes (Rubén's reform, 26-oct): each rises a little
+ * with a light bounce, [order] × 90 ms after the first.
+ */
+@Composable
+fun Modifier.pillEntrance(key: Any?, order: Int): Modifier {
+    val t = remember { Animatable(1f) }
+    var first by remember { mutableStateOf(true) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    LaunchedEffect(key) {
+        if (first) {
+            first = false
+            return@LaunchedEffect
+        }
+        if (reduceMotion) return@LaunchedEffect
+        t.snapTo(0f)
+        kotlinx.coroutines.delay(order * 90L)
+        t.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 420f))
+    }
+    return this.graphicsLayer {
+        translationY = (1f - t.value) * 8.dp.toPx()
+        alpha = t.value.coerceIn(0f, 1f)
     }
 }

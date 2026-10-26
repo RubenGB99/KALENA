@@ -114,6 +114,7 @@ fun QueuePanel(
     var dragged by remember { mutableStateOf<List<QueueEntry>?>(null) }
     var draggedKey by remember { mutableStateOf<Any?>(null) }
     val queue = dragged ?: state.queue
+    val reform = LocalReform.current
     val currentPos = queue.indexOfFirst { it.index == state.currentIndex }
     val history = if (currentPos > 0) queue.subList(0, currentPos) else emptyList()
     val current = queue.getOrNull(currentPos)
@@ -198,7 +199,11 @@ fun QueuePanel(
                     QueueRow(entry, past = true, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
                 }
             }
-            if (showCurrent && current != null) {
+            if (showCurrent && current != null && reform) {
+                // Inmersivo, Tablet a pantalla completa (Rubén's reform, 26-oct): a big see-through
+                // «Sonando» card on top, «A continuación» under it.
+                item(key = rowKey(current)) { NowPlayingCard(current, state.isPlaying, onMore = { sheetSong = current.song }) }
+            } else if (showCurrent && current != null) {
                 item(key = "c:title") { SectionTitle("Sonando") }
                 item(key = rowKey(current)) {
                     QueueRow(current, playing = true, isPlaying = state.isPlaying, immersive = settings.immersiveMode, onClick = {}, onMore = { sheetSong = current.song }, onRemove = null)
@@ -223,14 +228,64 @@ fun QueuePanel(
                 }
             }
             items(next, key = ::rowKey) { entry ->
-                MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
+                MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) }, modifier = if (reform) stepAside(reorder, entry, next) else Modifier)
             }
             if (auto.isNotEmpty()) {
                 item(key = "a:title") { SectionTitle("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca") }
                 items(auto, key = ::rowKey) { entry ->
-                    MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
+                    MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) }, modifier = if (reform) stepAside(reorder, entry, auto) else Modifier)
                 }
             }
+        }
+    }
+}
+
+/**
+ * Inmersivo (Rubén's reform, 26-oct): while a song is moved, the others step aside to make room
+ * with a small bounce, one after the other (the nearer the moved one, the sooner they settle).
+ */
+@Composable
+private fun androidx.compose.foundation.lazy.LazyItemScope.stepAside(
+    reorder: com.rubengb.kalena.ui.components.ListReorder,
+    entry: QueueEntry,
+    rows: List<QueueEntry>,
+): Modifier {
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) return Modifier
+    val held = rows.indexOfFirst { rowKey(it) == reorder.dragging }
+    val gap = if (held < 0) 0 else kotlin.math.abs(rows.indexOf(entry) - held).coerceAtMost(6)
+    return Modifier.animateItem(
+        fadeInSpec = null,
+        fadeOutSpec = null,
+        placementSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.55f,
+            // Staggered: a little softer for each row further from the one held.
+            stiffness = 520f - 50f * gap,
+            visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1),
+        ),
+    )
+}
+
+/** Inmersivo, Tablet a pantalla completa: the song playing as a big see-through card over the queue. */
+@Composable
+private fun NowPlayingCard(entry: QueueEntry, isPlaying: Boolean, onMore: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text("Sonando", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                .background(Color.White.copy(alpha = 0.12f))
+                .combinedClickable(onClick = {}, onLongClick = onMore, onLongClickLabel = "Más opciones")
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(88.dp), size = ArtSize.MEDIUM, shape = KalenaShapes.art)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(entry.song.title, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(entry.song.artistLine, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            PlayingIndicator(isPlaying, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp))
         }
     }
 }
@@ -291,8 +346,10 @@ private fun MovableRow(
     onClick: () -> Unit,
     onMore: () -> Unit,
     onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val key = rowKey(entry)
+    val reform = LocalReform.current
     val pos = upcoming.indexOf(entry)
     val above = upcoming.getOrNull(pos - 1)
     val below = upcoming.getOrNull(pos + 1)
@@ -307,8 +364,9 @@ private fun MovableRow(
         label = "lift",
     )
     // The others step back a little while one is moved, so it stands out.
+    // (Inmersivo: they step aside instead, see stepAside.)
     val others by androidx.compose.animation.core.animateFloatAsState(
-        if (reorder.dragging != null && !lifted) 0.55f else 1f,
+        if (reorder.dragging != null && !lifted && !reform) 0.55f else 1f,
         animationSpec = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap()
         else androidx.compose.animation.core.tween(220),
         label = "others",
@@ -316,11 +374,17 @@ private fun MovableRow(
     QueueRow(
         entry,
         lift = lift,
-        modifier = Modifier
+        lighter = reform,
+        modifier = modifier
             .zIndex(if (lifted || lift > 0f) 1f else 0f)
             .graphicsLayer {
                 if (lifted) translationY = reorder.offset
-                val scale = 1f + 0.04f * lift
+                // Inmersivo: lifted a little more (≈ 1.06), lighter and with a shadow.
+                val scale = 1f + (if (reform) 0.06f else 0.04f) * lift
+                if (reform) {
+                    shadowElevation = 18.dp.toPx() * lift
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+                }
                 scaleX = scale
                 scaleY = scale
                 alpha = others
@@ -364,6 +428,8 @@ private fun QueueRow(
     lift: Float = 0f,
     /** Inmersivo: the song playing without a box, its cover glowing (other styles keep theirs). */
     immersive: Boolean = false,
+    /** Inmersivo's reform: the lifted card lighter. */
+    lighter: Boolean = false,
 ) {
     var width by remember { mutableIntStateOf(0) }
     val dismiss = rememberSwipeToDismissBoxState(
@@ -405,7 +471,7 @@ private fun QueueRow(
                         .clip(card)
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
-                                listOf(tint.copy(alpha = 0.55f * lift.coerceIn(0f, 1f)), Color.White.copy(alpha = 0.16f * lift.coerceIn(0f, 1f))),
+                                listOf(tint.copy(alpha = 0.55f * lift.coerceIn(0f, 1f)), Color.White.copy(alpha = (if (lighter) 0.3f else 0.16f) * lift.coerceIn(0f, 1f))),
                             ),
                         )
                         .border(
