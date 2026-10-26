@@ -82,10 +82,22 @@ private val PlainSheetBlue = Color(0xFF3D7BFF)
 /** How much of the vivid colour lies over the dark tone. */
 private const val SHEET_VIVID = 0.28f
 
-/** A bottom sheet for a menu: tinted, with [header], in Inmersivo; Kalena's frosted one in Galaxy. */
+/**
+ * Whether menus are Inmersivo's tinted sheets: the Inmersivo style, and not in Coche (which, like
+ * Galaxy, keeps its menus as they were).
+ */
+@Composable
+private fun tintedMenus(): Boolean {
+    if (Sonora.visual.galaxy) return false
+    val settings = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.settings.current
+    val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+    return settings.effectiveScreenMode(large) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+}
+
+/** A bottom sheet for a menu: tinted, with [header], in Inmersivo; Kalena's frosted one in Galaxy and Coche. */
 @Composable
 fun KalenaSheet(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
-    if (Sonora.visual.galaxy) {
+    if (!tintedMenus()) {
         ModalBottomSheet(onDismissRequest = onDismissRequest, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
             com.rubengb.kalena.ui.theme.FrostedBackdrop()
             content()
@@ -166,7 +178,7 @@ private fun SheetHeaderRow(header: SheetHeader) {
  */
 @Composable
 fun KalenaMenu(expanded: Boolean, onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
-    if (Sonora.visual.galaxy) {
+    if (!tintedMenus()) {
         androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
         return
     }

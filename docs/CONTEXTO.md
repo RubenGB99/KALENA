@@ -14,7 +14,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   la referencia antes de tocar nada.
 
 ## Estado actual
-- Última versión al escribir esto: 2.39.1 (reloj 1.12.0; actualizador propio desde la 1.10.0).
+- Última versión al escribir esto: 2.40.0 (reloj 1.12.0; actualizador propio desde la 1.10.0).
 - Kalena para Windows (módulo `desktop`, Compose Desktop + mpv): 1.2.0 (1.2.0: solo la actualización de herramientas y librerías; lista 1 de fallos de Jorge arreglada en 1.0.1; 1.1.0 trae su propio actualizador con aspecto de Windows 11, no del móvil: ui/Fluent.kt + data/Updater.kt, lee kalena-windows.json de la release «windows»; la estética, lista 2, va después), versión propia en `desktop/build.gradle.kts` (kalenaWindowsVersion). Se publica como MSI en la release fija «windows» de kalena-releases (workflow windows.yml, solo cuando cambia desktop/). La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Letras (2.14.0, decidido por Rubén el 10-oct, agobiado con el lío: «elimina todo lo que hemos hecho sobre la letra estos días y empezamos de nuevo y nos administramos mejor»): vuelta a como estaban antes de la 2.8.0. Kalena solo muestra la letra de Jellyfin (y la de LRCLIB si se activa) con su karaoke; se quitaron el editor de letras, la IA en el móvil, «Karaoke para toda la biblioteca», LiriQo y la búsqueda de versiones (el código sigue en el historial de git: 2.8.0–2.13.6 y la rama de la 2.14.0 sin publicar). Se mantienen «Editar información» (solo administradores), los arreglos del karaoke del reproductor (2.13.x) y la fuente en tres títulos. Si se retoma: por fases pequeñas, una cosa cada vez, y gastando pocos minutos de GitHub Actions (el 10-oct se agotaron los 3000 del mes, sobre todo con las pruebas de la IA de 25–45 min por canción). Lo aprendido: los tiempos de Apple Music vía LiriQo coincidían al 99 % con la letra buena; la IA del móvil tardaba 17–35 min y con el umbral 0,30 colocaba muy pocas líneas.
 - Proveedores de letras (11-oct, Rubén; hecho en 2.16.0): al poner una canción Kalena busca la mejor letra (sílabas > palabras > líneas > texto) y, si es mejor que la de Jellyfin, la GUARDA en Jellyfin sola (decisión de Rubén), una vez, solo si es de un nivel mejor, mismo título y duración, y la misma letra. Medido el 11-oct desde la sesión (con la red del entorno abierta por Rubén en «Full»; recordarle que puede volver a «Trusted»): LyricsPlus encontró 13 de 13 (las 7 internacionales y 2 de 6 españolas poco conocidas palabra a palabra o por sílabas, el resto por líneas; < 1,5 s); KuGou tenía palabra a palabra 2 de esas 4 por líneas; LRCLIB por líneas y corta si se le pregunta seguido (503); Unison (letras de usuarios) 0 de 13: no se usa. Descartados: BetterLyrics/BiniLyrics/Musixmatch-Portato (protección Cloudflare Turnstile), PaxSenix (su autor lo cerró todo salvo Apple Music), lrc.red (lo mismo que Apple), NetEase (nada palabra a palabra en español), Spotify/Musixmatch directos (piden cuenta). Rubén: el brillo de notas largas solo con letras por sílabas (karaoke); desde 2.16.1 todo lo de Apple Music cuenta como karaoke y el brillo va por palabra entera (las sílabas juntas), de 0,25 s a 0,85 s; desde 2.20.0 se calca de las grabaciones de Apple Music de Rubén.
@@ -82,6 +82,14 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   partes comunes (Inicio, Biblioteca, Ajustes, reloj…) si el cambio altera cómo se ve Galaxy.
 - Los arreglos de fallos que no cambian el aspecto se hacen en los dos sin preguntar.
 - Nota del 16-oct (lista de cambios G1-G7 y 1-15) en curso; «Kalena para Windows» va aparte, después.
+
+## Reforma de Inmersivo (2.40.0, encargo de Rubén del 26-oct)
+- Solo con el estilo Inmersivo en Móvil y Tablet: Galaxy, Coche y el reloj quedan como estaban
+  (en código: LocalReform y PlayerMorph.reform; los menús, KalenaSheet, con tintedMenus()).
+- Los tiempos y curvas son los que dio Rubén en su encargo (≈ 300/350 ms al abrir/cerrar, tarjeta
+  ≈ p², portada 1-(1-p)³, cinta 350-400 ms, gelatina, latidos…), no medidos de vídeo. Si pide
+  copiar otra app, se mide con `tools/medir_animacion.py` como siempre.
+- Comprobado solo compilando y con las pruebas: falta verlo en un móvil y una tablet de verdad.
 
 ## Plan siguiente (24-oct, acordado con Rubén; retomar cuando haya uso)
 1. Hecho en 2.39.0 / reloj 1.12.0 / Windows 1.2.0 («Actualiza todo», 26-oct): todo a lo último

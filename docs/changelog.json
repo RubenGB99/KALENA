@@ -1,13 +1,18 @@
 {
   "versions": [
     {
-      "version": "2.39.1",
+      "version": "2.40.0",
       "date": "2026-10-26",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "El nombre del artista en el reproductor y en las listas vuelve a verse como el resto del texto: desde la 2.39.0 salía de color y subrayado"
-        }
+        {"type": "novedad", "text": "Inmersivo renovado. El reproductor del móvil sube desde el mini-reproductor apareciendo poco a poco, sin oscurecer lo de detrás y más ágil; la portada crece al momento y sube con él (con la letra o la cola abiertas viaja la cabecera pequeña)"},
+        {"type": "novedad", "text": "Botones con el color de la portada: reproducir es una píldora de su color más característico (ancha mientras suena, casi cuadrada en pausa) y los demás botones y la barra se tiñen de él. Se puede desactivar en Ajustes → Reproductor → «Controles con el color de la portada»"},
+        {"type": "novedad", "text": "Nueva barra de progreso «punta difuminada»: el color de la portada se intensifica hacia una punta casi blanca y luminosa (en Inmersivo es la única barra)"},
+        {"type": "novedad", "text": "Deslizar la portada para cambiar de canción la inclina en 3D y trae la siguiente o la anterior desde ese lado. El título y el artista cambian como una cinta en la dirección del cambio"},
+        {"type": "novedad", "text": "El corazón late dos veces y suelta un anillo del color de la portada; aleatorio y repetir se mueven como gelatina al activarse y el «1» de repetir una cae dentro"},
+        {"type": "novedad", "text": "Menús nuevos en toda la app: hojas teñidas con el color de lo que se abre, con su imagen, título y una segunda línea (los de álbumes, playlists y biblioteca también)"},
+        {"type": "mejora", "text": "Tablet: el mini se despliega hasta la vista integrada y esta hasta la pantalla completa de la misma manera; el contenido entra escalonado y las pestañas Letra y Cola se deslizan. En la cola a pantalla completa, una tarjeta «Sonando» grande"},
+        {"type": "mejora", "text": "Cola: la canción que mueves se levanta y las demás se apartan con un pequeño rebote. Píldoras de calidad y salida de cristal, que entran escalonadas; la de salida cambia su icono girando y late al conectar auriculares o Bluetooth"},
+        {"type": "arreglo", "text": "El nombre del artista vuelve a verse como el resto del texto (desde la 2.39.0 salía de color y subrayado)"}
       ]
     },
     {
