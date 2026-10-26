@@ -206,3 +206,51 @@ class SheetShape(private val start: Rect?, private val startRadiusPx: Float, pri
     override fun equals(other: Any?) = other is SheetShape && other.start == start && other.t == t && other.startRadiusPx == startRadiusPx
     override fun hashCode() = (start.hashCode() * 31 + t.hashCode()) * 31 + startRadiusPx.hashCode()
 }
+
+/**
+ * Tablet, Inmersivo (Rubén's reform, 26-oct): the player unfolds in two steps, so the integrated
+ * view and the full player feel of one family. First it stretches across ([start] → [end]'s left
+ * and right edges, keeping [start]'s height), then it grows up and down to [end]; its corners go
+ * from [startRadiusPx] to [endRadiusPx]. [t] 0..1; [across] is the share of it the first step takes.
+ */
+class UnfoldShape(
+    private val start: Rect?,
+    private val end: Rect?,
+    private val startRadiusPx: Float,
+    private val endRadiusPx: Float,
+    private val t: Float,
+    private val across: Float = UNFOLD_ACROSS,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val to = end ?: Rect(Offset.Zero, size)
+        val from = start ?: Rect(to.left, to.bottom - to.height * 0.08f, to.right, to.bottom)
+        val a = unfoldAcross(t, across)
+        val b = unfoldUp(t, across)
+        val r = Rect(
+            lerpF(from.left, to.left, a),
+            lerpF(from.top, to.top, b),
+            lerpF(from.right, to.right, a),
+            lerpF(from.bottom, to.bottom, b),
+        )
+        return Outline.Rounded(RoundRect(r, CornerRadius(lerpF(startRadiusPx, endRadiusPx, t.coerceIn(0f, 1f)))))
+    }
+
+    override fun equals(other: Any?) = other is UnfoldShape && other.start == start && other.end == end && other.t == t &&
+        other.startRadiusPx == startRadiusPx && other.endRadiusPx == endRadiusPx && other.across == across
+    override fun hashCode() = ((start.hashCode() * 31 + end.hashCode()) * 31 + t.hashCode()) * 31 + startRadiusPx.hashCode()
+}
+
+/** The share of the unfolding that stretches across before it grows up and down. */
+const val UNFOLD_ACROSS = 0.45f
+
+/** 0..1: how far it has stretched across (eased, done at [across]). */
+fun unfoldAcross(t: Float, across: Float = UNFOLD_ACROSS): Float {
+    val x = (t / across).coerceIn(0f, 1f)
+    return 1f - (1f - x) * (1f - x)
+}
+
+/** 0..1: how far it has grown up and down (eased, from [across] on). */
+fun unfoldUp(t: Float, across: Float = UNFOLD_ACROSS): Float {
+    val x = ((t - across) / (1f - across)).coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}

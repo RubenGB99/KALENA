@@ -483,6 +483,7 @@ fun MainScaffold(
                 val miniShown = miniVisible && nearMini
                 var panelOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
                 val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
+                val panelRadius = with(androidx.compose.ui.platform.LocalDensity.current) { com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx() }
                 val panelWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.3f).dp.coerceIn(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH)
                 val gutter = if (Sonora.colors.isDark) Color.Black else Color(0xFFE4E3E9)
                 val divider = Sonora.colors.divider
@@ -501,10 +502,15 @@ fun MainScaffold(
                     // and end just above the gesture bar (which falls in the dark strip below them),
                     // all corners rounded, edge to edge at the sides, with a thin gap between them.
                     // The bar and the mini-player float inside the content window.
+                    // Inmersivo (Rubén's reform, 26-oct): the library narrows with the panel as it unfolds.
+                    val tabletReform = !galaxyStyle
                     Box(
                         Modifier
                             .fillMaxHeight()
-                            .width(if (panelOpen) fullWidth - panelWidth else fullWidth)
+                            .width(
+                                if (tabletReform) fullWidth - panelWidth * panelMorph.value.coerceIn(0f, 1f)
+                                else if (panelOpen) fullWidth - panelWidth else fullWidth,
+                            )
                             // The window takes the status bar (screens inside do not add it again).
                             .windowInsetsPadding(
                                 WindowInsets.safeDrawing.only(
@@ -579,7 +585,17 @@ fun MainScaffold(
                                     val p = panelMorph.value.coerceIn(0f, 1f)
                                     // From the mini-player pill to the panel (and back).
                                     clip = p < 1f
-                                    shape = com.rubengb.kalena.ui.player.SheetShape(morph.miniBounds?.translate(-panelOrigin), miniRadius, p)
+                                    shape = if (tabletReform) {
+                                        // Inmersivo: the pill stretches across to the panel's width first,
+                                        // then up to its height and place, its corners becoming the panel's.
+                                        com.rubengb.kalena.ui.player.UnfoldShape(
+                                            morph.miniBounds?.translate(-panelOrigin),
+                                            null,
+                                            miniRadius,
+                                            panelRadius,
+                                            p,
+                                        )
+                                    } else com.rubengb.kalena.ui.player.SheetShape(morph.miniBounds?.translate(-panelOrigin), miniRadius, p)
                                     alpha = (p / PANEL_HANDOFF).coerceIn(0f, 1f)
                                 },
                         ) {
@@ -587,8 +603,10 @@ fun MainScaffold(
                                 onClose = { playerExpanded = false },
                                 onFullScreen = { tabletFull = true },
                                 modifier = Modifier.fillMaxSize().nestedScroll(pullToClose),
-                                // Texts and controls appear in the second half (and leave first).
-                                contentAlpha = { ((panelMorph.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
+                                // Texts and controls appear in the second half (and leave first);
+                                // Inmersivo: block after block at the end (title, bar, controls…).
+                                contentAlpha = { if (tabletReform) 1f else ((panelMorph.value - 0.45f) / 0.55f).coerceIn(0f, 1f) },
+                                blockAlpha = if (tabletReform) { i -> ((panelMorph.value - (PANEL_BLOCKS_FROM + PANEL_BLOCK_STEP * i)) / PANEL_BLOCK_IN).coerceIn(0f, 1f) } else null,
                                 // While it moves, the travelling cover is the one shown.
                                 coverHidden = { panelMorph.value < 1f },
                             )
@@ -699,6 +717,8 @@ fun MainScaffold(
             if (morph.isOpen && player.hasMedia) {
                 PlayerOverlay(
                     morph,
+                    // Tablet, Inmersivo: the full player unfolds from the panel as the panel did from the pill.
+                    unfold = panelMode && !galaxyStyle,
                     // Tablet: closing the full player returns to the integrated view, never to the mini-player.
                     onCollapse = { if (panelMode) tabletFull = false else playerExpanded = false },
                     onShowAsPanel = if (panelMode) {
@@ -783,6 +803,15 @@ private class PullDownToClose(
 
 /** Duration of the integrated player appearing / shrinking into the mini-player (Tablet). */
 private const val PANEL_SLIDE_MS = 340
+
+/**
+ * Tablet, Inmersivo: the integrated view's blocks (top bar, title, bar, controls, bottom row) come
+ * in one after the other at the end of its unfolding: from this progress on, each this much after
+ * the one before (≈ 90 ms at the panel's speed), each over this much.
+ */
+private const val PANEL_BLOCKS_FROM = 0.6f
+private const val PANEL_BLOCK_STEP = 0.07f
+private const val PANEL_BLOCK_IN = 0.18f
 
 /** Below this progress, while minimising, the real mini-player shows under the shrinking card. */
 private const val PANEL_HANDOFF = 0.25f
@@ -1038,6 +1067,7 @@ private const val SHEET_COVER_RISE = 2.4
 @Composable
 private fun PlayerOverlay(
     morph: com.rubengb.kalena.ui.player.PlayerMorph,
+    unfold: Boolean = false,
     onCollapse: () -> Unit,
     onShowAsPanel: (() -> Unit)? = null,
 ) {
@@ -1062,7 +1092,11 @@ private fun PlayerOverlay(
                 if (sheet) return@graphicsLayer
                 val p = morph.progress.value.coerceIn(0f, 1f)
                 clip = p < 1f
-                shape = com.rubengb.kalena.ui.player.SheetShape(morph.startBounds?.translate(-origin), miniRadius, p)
+                shape = if (unfold) {
+                    // Inmersivo (Rubén's reform, 26-oct): stretching left to the whole width first,
+                    // then up and down to the whole height.
+                    com.rubengb.kalena.ui.player.UnfoldShape(morph.startBounds?.translate(-origin), null, miniRadius, 0f, p)
+                } else com.rubengb.kalena.ui.player.SheetShape(morph.startBounds?.translate(-origin), miniRadius, p)
             }
             // The panel is opaque to touches: nothing behind it reacts while it is open.
             .pointerInput(Unit) { detectTapGestures { } }

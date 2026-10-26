@@ -324,9 +324,28 @@ fun FullPlayer(
         ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
             if (wide || landscape) {
+                // Tablet, Inmersivo (Rubén's reform, 26-oct): unfolding from the integrated view, the
+                // cover and the controls travel from the panel to their half, and the lyrics or the
+                // queue come in last, sliding in a little.
+                val unfolding = reform && morph.fromPanel && docked == null && !galaxy
+                var controlsX by remember { mutableFloatStateOf(Float.NaN) }
+                val travelIn = Modifier
+                    .onGloballyPositioned { controlsX = it.positionInRoot().x + it.size.width / 2f }
+                    .graphicsLayer {
+                        if (!unfolding) return@graphicsLayer
+                        val from = morph.panelBounds?.center?.x ?: return@graphicsLayer
+                        if (controlsX.isNaN()) return@graphicsLayer
+                        translationX = (from - controlsX) * (1f - unfoldAcross(morph.progress.value))
+                    }
+                val sideIn = Modifier.graphicsLayer {
+                    if (!unfolding) return@graphicsLayer
+                    val a = ((morph.progress.value - 0.65f) / 0.35f).coerceIn(0f, 1f)
+                    alpha = a
+                    translationX = (1f - a) * 48.dp.toPx() * (if (look.lyricsPosition == LyricsPosition.LEFT) -1f else 1f)
+                }
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
                     val controls: @Composable (Modifier) -> Unit = { m ->
-                        Column(m.fillMaxSize().then(dragModifier), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(m.fillMaxSize().then(travelIn).then(dragModifier), horizontalAlignment = Alignment.CenterHorizontally) {
                             TopBar(state, onCollapse, onMore = { showActions = true }, onToggleView = onShowAsPanel, toPanel = true)
                             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                                 // Fit the square cover inside the free space, leaving air around it.
@@ -338,7 +357,7 @@ fun FullPlayer(
                             BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showDevices = true }, showPanelToggles = false)
                         }
                     }
-                    val side: @Composable (Modifier) -> Unit = { m -> SidePanel(state, song, m.fillMaxSize(), look.showLyrics) }
+                    val side: @Composable (Modifier) -> Unit = { m -> SidePanel(state, song, m.fillMaxSize().then(sideIn), look.showLyrics) }
                     if (look.lyricsPosition == LyricsPosition.LEFT) {
                         side(Modifier.weight(1f))
                         Spacer(Modifier.width(24.dp))
@@ -410,7 +429,7 @@ fun FullPlayer(
                         label = "topBar",
                     ) {
                         if (docked != null) {
-                            TopBar(state, onCollapse, onMore = { showActions = true }, onToggleView = docked.onFullScreen, toPanel = false)
+                            TopBar(state, onCollapse, onMore = { showActions = true }, onToggleView = docked.onFullScreen, toPanel = false, modifier = Modifier.dockedBlock(0))
                         } else {
                             TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
                         }
@@ -1108,7 +1127,7 @@ private fun NowPlayingInfo(
     var showGoTo by remember { mutableStateOf(false) }
     if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
     Column(modifier.fillMaxWidth().padding(top = 16.dp + LocalPlayerGap.current)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.dockedBlock(1), verticalAlignment = Alignment.CenterVertically) {
             // Inmersivo (Rubén's reform, 26-oct): a ribbon. Going to the next song the old text slides
             // up and fades while the new one comes from below (the other way going back), the
             // artist 70 ms after the title, ≈ 360 ms in all, without bounce.
@@ -1209,6 +1228,7 @@ private fun PlaybackBlock(
         }
         if (look.showProgressBar) {
             SeekBar(
+                modifier = Modifier.dockedBlock(2),
                 positionMs = position,
                 durationMs = state.durationMs.takeIf { it > 0 } ?: song.durationMs,
                 onSeek = container.player::seekTo,
@@ -1224,6 +1244,7 @@ private fun PlaybackBlock(
         }
         Spacer(Modifier.height(14.dp + gap))
         TransportControls(
+            modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
             showShuffleRepeat = look.showShuffleRepeat,
             state = state,
@@ -1251,7 +1272,7 @@ private fun BottomActions(
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp + LocalPlayerGap.current),
+        Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1406,6 +1427,8 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
         QueuePanel(state, modifier, showCurrent = true)
         return
     }
+    val reform = LocalReform.current
+    val calm = Sonora.visual.reduceMotion
     Column(modifier) {
         TabRow(
             selectedTabIndex = tab,
@@ -1413,14 +1436,27 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
             contentColor = Color.White,
             divider = {},
             indicator = { positions ->
-                TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = Sonora.colors.accent, width = 32.dp)
+                if (reform && !calm) {
+                    // Inmersivo (Rubén's reform, 26-oct): the indicator slides to the new tab with a small bounce.
+                    val target = positions[tab]
+                    val left by androidx.compose.animation.core.animateDpAsState(
+                        target.left + (target.width - 32.dp) / 2,
+                        spring(dampingRatio = 0.55f, stiffness = 420f),
+                        label = "tabIndicator",
+                    )
+                    Box(Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start).offset(x = left)) {
+                        TabRowDefaults.PrimaryIndicator(color = Sonora.colors.accent, width = 32.dp)
+                    }
+                } else {
+                    TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = Sonora.colors.accent, width = 32.dp)
+                }
             },
         ) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Letra") }, selectedContentColor = Color.White, unselectedContentColor = Color.White.copy(alpha = 0.5f))
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Cola") }, selectedContentColor = Color.White, unselectedContentColor = Color.White.copy(alpha = 0.5f))
         }
-        Box(Modifier.weight(1f)) {
-            if (tab == 0) {
+        val content: @Composable (Int) -> Unit = { t ->
+            if (t == 0) {
                 // Down to the bottom edge of the screen (below the margin and the navigation bar).
                 LyricsPanel(
                     song,
@@ -1431,8 +1467,26 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
                 )
             } else QueuePanel(state, Modifier.fillMaxSize(), showCurrent = true)
         }
+        if (reform) {
+            // Inmersivo: the old page leaves to one side and the new one comes from the other, the
+            // way of the change (≈ 380 ms).
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    if (calm) fadeIn(tween(160)) togetherWith fadeOut(tween(120))
+                    else (androidx.compose.animation.slideInHorizontally(tween(TAB_MS, easing = KalenaMotion.Decelerate)) { w -> dir * w / 3 } + fadeIn(tween(TAB_MS))) togetherWith
+                        (androidx.compose.animation.slideOutHorizontally(tween(TAB_MS, easing = KalenaMotion.Decelerate)) { w -> -dir * w / 3 } + fadeOut(tween(TAB_MS / 2)))
+                },
+                modifier = Modifier.weight(1f),
+                label = "sideTab",
+            ) { t -> content(t) }
+        } else Box(Modifier.weight(1f)) { content(tab) }
     }
 }
+
+/** Inmersivo's tabs Letra / Cola: how long the change of page takes. */
+private const val TAB_MS = 380
 
 /** Tablet: what the side panel gives the player ([FullPlayer] with [FullPlayer]'s `docked`). */
 class DockedPanel(
@@ -1441,7 +1495,20 @@ class DockedPanel(
     val contentAlpha: () -> Float,
     /** While the cover travels from the mini-player, the panel's own cover is hidden. */
     val coverHidden: () -> Boolean,
+    /** Inmersivo: each block (0 top bar, 1 title, 2 bar, 3 controls, 4 bottom row) comes in on its own. */
+    val blockAlpha: ((Int) -> Float)? = null,
 )
+
+/** The docked panel's block [i] fading in on its own as the panel unfolds (Inmersivo); nothing elsewhere. */
+@Composable
+internal fun Modifier.dockedBlock(i: Int): Modifier {
+    val block = LocalDockedPanel.current?.blockAlpha ?: return this
+    return this.graphicsLayer {
+        val a = block(i)
+        alpha = a
+        translationY = (1f - a) * 10.dp.toPx()
+    }
+}
 
 /** Inside the docked player: its covers report to the panel, not to the full-screen player. */
 val LocalDockedPanel = androidx.compose.runtime.staticCompositionLocalOf<DockedPanel?> { null }
@@ -1461,9 +1528,11 @@ fun PlayerSidePanel(
     contentAlpha: () -> Float = { 1f },
     /** While the cover travels from the mini-player, the panel's own cover is hidden. */
     coverHidden: () -> Boolean = { false },
+    /** Inmersivo: its blocks come in one after the other (see [DockedPanel.blockAlpha]). */
+    blockAlpha: ((Int) -> Float)? = null,
 ) {
     val morph = LocalPlayerMorph.current
-    val docked = remember(onFullScreen, contentAlpha, coverHidden) { DockedPanel(onFullScreen, contentAlpha, coverHidden) }
+    val docked = remember(onFullScreen, contentAlpha, coverHidden, blockAlpha) { DockedPanel(onFullScreen, contentAlpha, coverHidden, blockAlpha) }
     val colors = rememberArtworkColors(LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current?.artwork)
     // Inside, a phone's layout (lyrics, queue…), as in Móvil.
     androidx.compose.runtime.CompositionLocalProvider(LocalDockedPanel provides docked, LocalLayoutClass provides LayoutClass.COMPACT) {
