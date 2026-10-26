@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -21,7 +20,7 @@ val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exist
 
 android {
     namespace = "com.rubengb.kalena"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.rubengb.sonora"
@@ -79,15 +78,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += listOf(
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
-            "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
-            "-opt-in=androidx.media3.common.util.UnstableApi",
-            "-opt-in=androidx.compose.ui.text.ExperimentalTextApi",
-        )
-    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -104,6 +94,19 @@ android {
     }
 }
 
+// Kotlin is built into the Android plugin since AGP 9.
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        optIn.addAll(
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+            "androidx.compose.foundation.ExperimentalFoundationApi",
+            "androidx.media3.common.util.UnstableApi",
+            "androidx.compose.ui.text.ExperimentalTextApi",
+        )
+    }
+}
+
 // The history of versions travels inside the app, so Perfil → Actualizaciones shows it offline
 // (the copy published next to the APK is only used to show what a new version brings).
 val bundleChangelog = tasks.register<Copy>("bundleChangelog") {
@@ -111,7 +114,7 @@ val bundleChangelog = tasks.register<Copy>("bundleChangelog") {
     rename { "kalena-changelog.json" }
     into(layout.buildDirectory.dir("generated/changelog"))
 }
-android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/changelog"))
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/changelog").get().asFile)
 tasks.named("preBuild") { dependsOn(bundleChangelog) }
 
 // Licences of the open-source libraries inside the app (Ajustes → Acerca de → Licencias), worked
@@ -165,10 +168,10 @@ val generateLicenses = tasks.register("generateLicenses") {
         out.writeText(groovy.json.JsonOutput.toJson(libraries))
     }
 }
-android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/licenses"))
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/licenses").get().asFile)
 
 // What the phone and the watch say to each other: one file shared by both apps (2.18.0).
-android.sourceSets.getByName("main").java.srcDir(rootProject.file("wearlink/src"))
+android.sourceSets.getByName("main").kotlin.srcDir(rootProject.file("wearlink/src"))
 tasks.named("preBuild") { dependsOn(generateLicenses) }
 
 // Output files carry the app name and version (Kalena-2.0.5-release.apk…).
@@ -215,7 +218,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
     // Home-screen widget (Jorge's note of 16-oct, point 14).
-    implementation("androidx.glance:glance-appwidget:1.1.1")
+    implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation(libs.haze)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
