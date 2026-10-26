@@ -14,6 +14,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Con la letra o la cola abiertas, abrir y cerrar el reproductor va como en BitChord: la cabecera
   viaja con la tarjeta y la portada pequeña crece o encoge sobre la del mini.
 - Mover canciones en la cola ya no hace parpadear líneas ni se ve la fila de debajo.
+- Inmersivo: álbumes, artistas y playlists se abren creciendo desde la tarjeta que tocas y, al
+  volver, se recogen en ella (también con el gesto de atrás).
 - Repaso de suavidad: colores siempre animados, sin rebotes exagerados, pestañas sin hueco.
 
 ### 2.40.0 — Inmersivo renovado (y reloj 1.12.1; Galaxy, Coche y el aspecto del reloj no cambian)

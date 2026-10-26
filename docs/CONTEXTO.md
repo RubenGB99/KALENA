@@ -90,8 +90,11 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   (difuminando lo de detrás), no teñidos de color. Con letra o cola, abrir/cerrar con la forma
   medida de BitChord (cabecera en la tarjeta, portada ≈ p^0.45, tarjeta ≈ √p) pero a la velocidad
   de la tarjeta: Rubén grabó despacio a propósito, la velocidad del vídeo no cuenta.
-- Pendiente (punto B del 26-oct): tarjeta → página de álbum/artista/playlist con sharedBounds. No
-  hecho: la 2.38.4 quitó SharedTransitionLayout por fallos y hace falta probarlo en el móvil.
+- Punto B del 26-oct (tarjeta → página de álbum/artista/playlist): hecho con un mecanismo propio
+  (ui/navigation/CardTransform.kt), no con SharedTransitionLayout/sharedBounds, que en la 2.38.2
+  tiraba la app («Placement happened before lookahead»). Cada portada de las páginas dice dónde
+  está (Artwork → artSpot); la página que se abre busca la del elemento tocado cerca del dedo.
+  Solo Inmersivo, ni Galaxy ni Coche, nunca con «Reducir movimiento». Sin probar aún en el móvil.
 - Los tiempos y curvas son los que dio Rubén en su encargo (≈ 300/350 ms al abrir/cerrar, tarjeta
   ≈ p², portada 1-(1-p)³, cinta 350-400 ms, gelatina, latidos…), no medidos de vídeo. Si pide
   copiar otra app, se mide con `tools/medir_animacion.py` como siempre.

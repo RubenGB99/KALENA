@@ -8,6 +8,7 @@
         {"type": "mejora", "text": "Los menús de Inmersivo son ahora de cristal esmerilado: translúcidos y desenfocando lo que tienen detrás, en vez de teñidos de color (donde Android no puede desenfocar, casi opacos)"},
         {"type": "mejora", "text": "Con la letra o la cola abiertas, el reproductor se abre y se cierra como en BitChord: la cabecera va con la tarjeta y la portada pequeña crece o encoge sobre la del mini-reproductor, sin verse dos veces"},
         {"type": "corrección", "text": "Al mover canciones en la cola ya no aparecen líneas que parpadean ni se transparentan las filas de debajo; al soltar, la fila se asienta sin saltos"},
+        {"type": "novedad", "text": "En Inmersivo, los álbumes, artistas y playlists se abren desde la tarjeta que tocas: la página crece desde su portada (las esquinas pasan de redondeadas a rectas) y la portada viaja a la cabecera; al volver, la página se recoge en la misma tarjeta, también siguiendo el dedo con el gesto de atrás"},
         {"type": "mejora", "text": "Animaciones más suaves: aleatorio y repetir cambian de color también al apagarse, la píldora de reproducir sin rebote exagerado, las pestañas Letra/Cola sin hueco, el despliegue de Tablet de un solo movimiento y la portada siguiente ya cargada al deslizar"}
       ]
     },
