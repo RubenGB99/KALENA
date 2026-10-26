@@ -45,7 +45,7 @@ jobs:
 
       - name: Run endpoint resume test in Android emulator
         env:
-          E2E_CLASS: EndpointResumeTest
+          E2E_CLASS: com.rubengb.kalena.EndpointResumeTest
         run: ./e2e/run-emulator-tests.sh
 
       - name: Upload emulator diagnostics
