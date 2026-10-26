@@ -6,11 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.40.1 — Botones principales en blanco
+### 2.40.5 — Botones principales en blanco y animaciones más suaves
 - Anterior, reproducir y siguiente vuelven a ser siempre blancos (reproducir sigue siendo una
   píldora). El color de la portada queda en aleatorio, repetir y la barra.
 - Los menús de Inmersivo pasan a ser de cristal esmerilado: translúcidos y desenfocando lo de
   detrás, sin colores.
+- Con la letra o la cola abiertas, abrir y cerrar el reproductor va como en BitChord: la cabecera
+  viaja con la tarjeta y la portada pequeña crece o encoge sobre la del mini.
+- Mover canciones en la cola ya no hace parpadear líneas ni se ve la fila de debajo.
+- Repaso de suavidad: colores siempre animados, sin rebotes exagerados, pestañas sin hueco.
 
 ### 2.40.0 — Inmersivo renovado (y reloj 1.12.1; Galaxy, Coche y el aspecto del reloj no cambian)
 - El reproductor del móvil sube desde el mini apareciendo poco a poco, sin oscurecer lo de detrás y

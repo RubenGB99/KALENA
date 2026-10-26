@@ -157,7 +157,6 @@ class PlayerMorph {
         !sheet -> Spec
         !reform -> if (expand) BitChordOpenSpec else BitChordCloseSpec
         reduceMotion -> androidx.compose.animation.core.tween(160)
-        smallHeader -> if (expand) HeaderOpenSpec else HeaderCloseSpec
         expand -> SheetOpenSpec
         else -> SheetCloseSpec
     }
@@ -195,13 +194,10 @@ class PlayerMorph {
         val BitChordCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 144f, visibilityThreshold = 0.002f)
 
         /**
-         * With the small header (lyrics or queue), BitChord's, measured on Rubén's video (26-oct):
-         * critically damped, ω ≈ 11.3/s opening (stiffness ≈ 128) and ω ≈ 16/s closing (256).
+         * The small header's cover size, mini-player's → its own (BitChord, measured: ≈ p^0.45). Only
+         * its shape against the progress is taken: Rubén swiped slowly so the animation could be
+         * seen, so the speed is the card's own (SheetOpenSpec / SheetCloseSpec).
          */
-        val HeaderOpenSpec = spring<Float>(dampingRatio = 1f, stiffness = 128f, visibilityThreshold = 0.002f)
-        val HeaderCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 256f, visibilityThreshold = 0.002f)
-
-        /** The small header's cover size, mini-player's → its own (BitChord, measured: ≈ p^0.45). */
         fun headerCoverGrowth(p: Float): Float = p.coerceIn(0f, 1f).toDouble().pow(0.45).toFloat()
 
         /** The cover's size while the card opens: very quick at first (ease-out, 1 - (1 - p)³). */
