@@ -812,7 +812,13 @@ private fun ArtworkView(
     val scope = rememberCoroutineScope()
     // Inmersivo (Rubén's reform, 26-oct): cover flow without neighbours at rest (CoverFlow below).
     val reform = LocalReform.current && look.artworkMotion != ArtworkMotion.SPIN
+    // Galaxy (Jorge's list of 26-oct, G1, as Samsung Music): a flat carousel; while the cover is
+    // dragged, the next or previous song's comes in from the side right next to it and follows the
+    // finger. The same gestures as Inmersivo's cover flow, without its 3D lean. The songs either
+    // side are those of the queue in playing order (with shuffle on, the one that will really play).
+    val carousel = LocalGalaxyPlayer.current && look.artworkMotion != ArtworkMotion.SPIN
     val flow = remember { CoverFlowState() }
+    androidx.compose.runtime.SideEffect { flow.gap = if (carousel && !reform) CAROUSEL_GAP else FLOW_GAP }
     val state by container.player.state.collectAsStateWithLifecycle()
     val pos = state.queue.indexOfFirst { it.index == state.currentIndex }
     val nextSong = state.queue.getOrNull(pos + 1)?.song
@@ -874,7 +880,7 @@ private fun ArtworkView(
         .clickable(role = Role.Button, onClickLabel = "Ir al álbum") {
             song.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(song.id)
         }
-        .then(if (reform) flowGesture else Modifier.pointerInput(Unit) {
+        .then(if (reform || carousel) flowGesture else Modifier.pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragEnd = {
                     when {
@@ -907,7 +913,7 @@ private fun ArtworkView(
         // Inmersivo's card with «Reducir movimiento»: nothing travels, the card brings its own cover.
         val away = if (docked != null) morph.progress.value > 0f || docked.coverHidden()
             else morph.progress.value < 1f && !(morph.sheet && morph.reform && morph.reduceMotion)
-        alpha = if (away) 0f else if (reform) 1f else 1f - (kotlin.math.abs(swipe.value) / 900f)
+        alpha = if (away) 0f else if (reform || carousel) 1f else 1f - (kotlin.math.abs(swipe.value) / 900f)
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val vinyl = look.artworkMotion == ArtworkMotion.SPIN
@@ -977,7 +983,7 @@ private fun ArtworkView(
             }
         }
     }
-    if (!reform) {
+    if (!reform && !carousel) {
         cover(modifier)
         return
     }
@@ -999,8 +1005,11 @@ private fun ArtworkView(
                         alpha = if ((side < 0 && o < 0f) || (side > 0 && o > 0f)) 1f else 0f
                         val x = o + if (side < 0) flow.travel(w) else -flow.travel(w)
                         translationX = x
-                        rotationY = FLOW_TILT * (x / w).coerceIn(-1f, 1f)
-                        cameraDistance = 14f * this.density
+                        // Inmersivo leans in 3D; Galaxy's carousel stays flat (26-oct, G1).
+                        if (reform) {
+                            rotationY = FLOW_TILT * (x / w).coerceIn(-1f, 1f)
+                            cameraDistance = 14f * this.density
+                        }
                         scaleX = scale
                         scaleY = scale
                     }
@@ -1023,9 +1032,15 @@ private class CoverFlowState {
     var landing by mutableStateOf<String?>(null)
     /** The next change of cover is the swiped one: no dissolve. */
     var instant by mutableStateOf(false)
+    /** The gap between two covers, as a share of the cover (Galaxy's carousel: right next to it). */
+    var gap = FLOW_GAP
     /** How far a cover goes to leave the middle: its width and a gap. */
-    fun travel(w: Float) = w * 1.08f
+    fun travel(w: Float) = w * (1f + gap)
 }
+
+/** Inmersivo's cover flow: 8 % of the cover between two; Galaxy's carousel: 4 % (Jorge, 26-oct: «pegada»). */
+private const val FLOW_GAP = 0.08f
+private const val CAROUSEL_GAP = 0.04f
 
 /** How far (share of the cover) or how fast (px/s) a swipe has to go to change the song. */
 private const val FLOW_THRESHOLD = 0.28f
