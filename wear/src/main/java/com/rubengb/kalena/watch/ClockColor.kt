@@ -50,6 +50,17 @@ object ClockColor {
         return best to (luminance(best) >= behind)
     }
 
+    /**
+     * The cover's own lively colour (Jorge's list of 24-oct, G1: the Galaxy ring took a teal with a
+     * purple cover when the phone's colour had not arrived): its most present hue, mid lightness,
+     * so the ring can go from a dark to a light tone of it. Null for a grey cover.
+     */
+    fun vivid(pixels: IntArray): Int? {
+        val (hue, saturation) = dominantHue(pixels)
+        if (saturation <= 0f) return null
+        return hsl(hue, (saturation + 0.15f).coerceAtMost(0.9f), 0.55f)
+    }
+
     /** The cover's most present lively hue and how saturated it is (grey covers: almost white). */
     private fun dominantHue(pixels: IntArray): Pair<Float, Float> {
         val bins = 24

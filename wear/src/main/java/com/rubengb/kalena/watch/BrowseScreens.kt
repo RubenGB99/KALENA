@@ -43,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -285,7 +287,11 @@ fun PlaylistScreen(
     val page = ui.playlist ?: return
     val artist = page.kind == WearKind.ARTIST
     val album = page.kind == WearKind.ALBUM
-    val list = rememberScalingLazyListState()
+    // Galaxy (Jorge's list of 24-oct, G2): the page opens a little higher, so the buttons are above
+    // the round edge; the songs readable, the one in the middle big and those at the edges a little
+    // smaller and faint (no tiny text peeking at the bottom).
+    val galaxy = ui.galaxy
+    val list = rememberScalingLazyListState(initialCenterItemIndex = if (galaxy) 2 else 1)
     val playingHere = artist || album || (ui.state?.contextKind == WearKind.PLAYLIST && ui.state.contextId == page.id)
     fun play(index: Int, shuffle: Boolean, fromSong: Boolean) = onPlay(index, shuffle, fromSong)
     val nearEnd by remember(page) {
@@ -293,7 +299,12 @@ fun PlaylistScreen(
     }
     LaunchedEffect(nearEnd, page.songs.size) { if (nearEnd) onMore() }
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
-        ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+        ScalingLazyColumn(
+            state = list,
+            modifier = Modifier.fillMaxSize(),
+            scalingParams = if (galaxy) androidx.wear.compose.foundation.lazy.ScalingLazyColumnDefaults.scalingParams(edgeScale = 0.82f, edgeAlpha = 0.3f)
+            else androidx.wear.compose.foundation.lazy.ScalingLazyColumnDefaults.scalingParams(),
+        ) {
             item { ItemTile(page.kind, page.id, size = 72.dp) }
             item {
                 FitText(page.name, style = kalenaStyle(18.sp), color = WatchColors.Text, maxLines = 2, minSize = 14.sp, textAlign = TextAlign.Center)
@@ -308,7 +319,8 @@ fun PlaylistScreen(
                 }
                 Text(info, fontSize = 13.sp, color = WatchColors.TextSecondary)
             }
-            item {
+            if (galaxy) item { GalaxyPageButtons(page.kind, page.id, enabled = page.total != 0, onPlay = { play(0, it, fromSong = false) }, download = download) }
+            else item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(52.dp).clip(CircleShape).background(WatchColors.Accent)
@@ -352,6 +364,48 @@ fun PlaylistScreen(
         }
     }
 }
+
+/** Galaxy's page buttons (24-oct, G2): about 17 % of the face's width each. */
+@Composable
+internal fun galaxyPageButton(): androidx.compose.ui.unit.Dp =
+    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.17f).dp
+
+/**
+ * Galaxy's play, shuffle and download on a playlist's page (Jorge's list of 24-oct, G2): the three
+ * the same size, centred with room between them and whole inside the round face; play in the
+ * colour of the playlist's cover (not a fixed teal), shuffle and download see-through.
+ */
+@Composable
+private fun GalaxyPageButtons(kind: String, id: String, enabled: Boolean, onPlay: (shuffle: Boolean) -> Unit, download: (@Composable () -> Unit)?) {
+    val size = galaxyPageButton()
+    val gap = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.05f).dp
+    val cover = LocalCovers.current.covers["$kind:$id"]
+    val tone = androidx.compose.runtime.remember(cover) { cover?.let { coverTone(it) } }
+    val play = tone?.let { Color(it) } ?: WatchColors.Accent
+    // Black or white on it, whichever reads.
+    val ink = if (ClockColor.luminance(play.toArgb()) > 0.35) Color.Black else Color.White
+    Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(size).clip(CircleShape).background(play)
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Reproducir") { onPlay(false) },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = ink, modifier = Modifier.size(size * 0.54f)) }
+        Box(
+            Modifier.size(size).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Aleatorio") { onPlay(true) },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.Shuffle, contentDescription = "Aleatorio", tint = Color.White, modifier = Modifier.size(size * 0.46f)) }
+        download?.invoke()
+    }
+}
+
+/** The lively colour of a cover (a small copy of it), for Galaxy's play button. */
+private fun coverTone(image: androidx.compose.ui.graphics.ImageBitmap): Int? = runCatching {
+    val small = android.graphics.Bitmap.createScaledBitmap(image.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false), 24, 24, true)
+    val pixels = IntArray(24 * 24)
+    small.getPixels(pixels, 0, 24, 0, 0, 24, 24)
+    ClockColor.vivid(pixels)
+}.getOrNull()
 
 /** A song in a playlist's screen: title and artist (no cover: the list is long); an album's, its [number] first. */
 @Composable
