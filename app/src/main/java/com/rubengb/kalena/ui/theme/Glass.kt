@@ -69,20 +69,20 @@ private fun rememberCrossWindowBlurEnabled(): Boolean {
     val wm = androidx.compose.runtime.remember(context) {
         context.getSystemService(android.view.WindowManager::class.java)
     }
-    var enabled by androidx.compose.runtime.remember(wm) {
+    val enabled = androidx.compose.runtime.remember(wm) {
         androidx.compose.runtime.mutableStateOf(wm?.isCrossWindowBlurEnabled == true)
     }
     androidx.compose.runtime.DisposableEffect(wm) {
-        val listener = java.util.function.Consumer<Boolean> { enabled = it }
+        val listener = java.util.function.Consumer<Boolean> { enabled.value = it }
         if (wm != null) {
             wm.addCrossWindowBlurEnabledListener(listener)
-            enabled = wm.isCrossWindowBlurEnabled
+            enabled.value = wm.isCrossWindowBlurEnabled
         }
         onDispose {
             if (wm != null) wm.removeCrossWindowBlurEnabledListener(listener)
         }
     }
-    return enabled
+    return enabled.value
 }
 
 /**
