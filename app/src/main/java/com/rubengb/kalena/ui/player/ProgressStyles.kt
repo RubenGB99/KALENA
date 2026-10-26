@@ -309,8 +309,11 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
 private const val WAVE_RISE = 44f
 private const val WAVE_INTO_DOT = 36f
 
-/** Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»). */
-internal const val CREST_OF_BAR = 2.5f
+/**
+ * Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»; 26-oct, G4:
+ * One UI's, measured on Jorge's video with the same song, rise about twice the bar).
+ */
+internal const val CREST_OF_BAR = 2f
 
 /** 0..1 eased at both ends (smootherstep: flat start and end), so the waves rise from the bar without a kink. */
 private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
@@ -324,10 +327,13 @@ private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
  */
 private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val height: Float, val saturation: Float, val alpha: Float)
 
-// G4 of 24-oct: three see-through layers that show through each other, each lighter than the one
-// below it (the last almost white), and brighter than before (they had turned a dull grey-blue).
+// G4 of 26-oct (Jorge's video of One UI's player with the same song, measured): lower crests and
+// more of them (4-5 along the bar instead of 2 wide humps), and lively tones of the bar's colour
+// from light to almost white (24-oct's had too little saturation and looked grey). Three
+// see-through layers crossing each other; with more crests each turn of [phase] covers less of
+// the bar, so they turn faster to keep about the same forward speed as before.
 private val GALAXY_LAYERS = listOf(
-    WaveLayer(crests = 1.2f, speed = 1, shift = 0f, height = 1f, saturation = 0.55f, alpha = 0.6f),
-    WaveLayer(crests = 1.6f, speed = 1, shift = 0.45f, height = 0.8f, saturation = 0.35f, alpha = 0.5f),
-    WaveLayer(crests = 0.9f, speed = 1, shift = 0.75f, height = 0.65f, saturation = 0.18f, alpha = 0.42f),
+    WaveLayer(crests = 4.5f, speed = 3, shift = 0f, height = 1f, saturation = 0.9f, alpha = 0.55f),
+    WaveLayer(crests = 3.6f, speed = 3, shift = 0.45f, height = 0.8f, saturation = 0.65f, alpha = 0.5f),
+    WaveLayer(crests = 5.2f, speed = 4, shift = 0.75f, height = 0.65f, saturation = 0.4f, alpha = 0.48f),
 )
