@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,13 +94,12 @@ fun SongActionsSheet(
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val largeScreen = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
-    // «Editar información» for Jellyfin administrators; not in the car.
+    // «Editar canción» for Jellyfin administrators; not in the car. The cover is changed from there
+    // («Cambiar carátula» left the menu: Jorge's list of 24-oct, point 2).
     val notInCar = settings.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
     val canEdit = profile?.isAdministrator == true && notInCar
     // «Editar letra» for users who may manage lyrics in Jellyfin.
     val canEditLyrics = profile?.canManageLyrics == true && notInCar
-    // «Cambiar carátula» (Jorge's note of 20-oct, point 2): administrators, as «Editar información».
-    val changeCover = com.rubengb.kalena.ui.edit.rememberChangeCover(song.id, song = true, onDone = onDismiss)
 
     if (showPlaylistPicker) {
         AddToPlaylistSheet(songIds = listOf(song.id), onDismiss = { showPlaylistPicker = false; onDismiss() })
@@ -193,8 +191,7 @@ fun SongActionsSheet(
                 }
             }
             if (canEdit) {
-                SheetAction(Icons.Rounded.Image, "Cambiar carátula") { changeCover() }
-                SheetAction(Icons.Rounded.Edit, "Editar información") { showEditor = true }
+                SheetAction(Icons.Rounded.Edit, "Editar canción") { showEditor = true }
             }
             // Another version of the lyrics, for everyone (Rubén, 13-oct); not in the car.
             if (settings.onlineLyrics && settings.showLyrics && notInCar) {
