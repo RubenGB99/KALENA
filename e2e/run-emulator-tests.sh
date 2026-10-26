@@ -45,7 +45,9 @@ done
 df -h . | tail -1 >> "$OUT/diag.txt"
 echo "booted=$BOOTED after ~$((i * 5)) s" | tee -a "$OUT/diag.txt"
 if [ "$BOOTED" != 1 ]; then
-  adb logcat -d > "$OUT/logcat.txt" 2>&1 || true
+  # Without a device «adb logcat» waits for one forever (it held a job for 71 min).
+  timeout 20 adb logcat -d > "$OUT/logcat.txt" 2>&1 || true
+  echo "== emulator.log (end)"; tail -40 "$OUT/emulator.log" || true
   exit 1
 fi
 adb shell settings put global window_animation_scale 0

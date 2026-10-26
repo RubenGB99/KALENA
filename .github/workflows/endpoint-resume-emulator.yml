@@ -51,7 +51,8 @@ jobs:
 
       - name: Enable KVM
         run: |
-          echo 'KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\", OPTIONS+=\"static_node=/dev/kvm\"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          # Same rule as e2e.yml (the escaped quotes wrote a rule udev ignored: no KVM, the emulator quit).
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
