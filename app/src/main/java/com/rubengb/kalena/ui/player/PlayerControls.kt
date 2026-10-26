@@ -94,6 +94,8 @@ fun SeekBar(
     playing: Boolean = false,
     /** Galaxy: its bar with waves (G3 of 16-oct, G2 of 20-oct), in these colours of the cover. */
     galaxy: List<Color>? = null,
+    /** Inmersivo (reform of 26-oct): its one bar, «punta difuminada», in this colour. */
+    fadedTip: Color? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -155,7 +157,7 @@ fun SeekBar(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp), galaxy = galaxy)
+            ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp), galaxy = galaxy, fadedTip = fadedTip)
         }
         // The badge stays in the middle of the bar, whatever the width of the times beside it
         // (centred between them, it moved a little every second); digits all of the same width.

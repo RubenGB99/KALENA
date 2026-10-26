@@ -23,6 +23,9 @@ import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -561,6 +564,31 @@ fun FullPlayer(
     }
 }
 
+/** Inmersivo's ribbon of the title and the artist: how long, and how much later the artist goes. */
+private const val RIBBON_MS = 360
+private const val RIBBON_ARTIST_DELAY = 70
+
+/**
+ * Which way the last change of song went: 1 forwards (next, or round to the first), -1 back. Kept
+ * by the song, so it is read in the very composition the song changes in.
+ */
+@Composable
+internal fun rememberSongDirection(state: PlayerUiState): Int {
+    val pos = state.queue.indexOfFirst { it.index == state.currentIndex }
+    val last = remember { intArrayOf(pos) }
+    return remember(state.current?.id) {
+        val before = last[0]
+        last[0] = pos
+        when {
+            before < 0 || pos < 0 -> 1
+            // From the last back round to the first (repeat): forwards.
+            pos == 0 && before == state.queue.lastIndex && before > 1 -> 1
+            pos < before -> -1
+            else -> 1
+        }
+    }
+}
+
 /** Galaxy: the extra room between the player's parts (G2), 0 elsewhere. */
 internal val LocalPlayerGap = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 
@@ -761,11 +789,71 @@ private fun ArtworkView(
     }
     val swipe = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    // Inmersivo (Rubén's reform, 26-oct): cover flow without neighbours at rest (CoverFlow below).
+    val reform = LocalReform.current && look.artworkMotion != ArtworkMotion.SPIN
+    val flow = remember { CoverFlowState() }
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val pos = state.queue.indexOfFirst { it.index == state.currentIndex }
+    val nextSong = state.queue.getOrNull(pos + 1)?.song
+        ?: state.queue.firstOrNull()?.song?.takeIf { state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL && pos == state.queue.lastIndex }
+    val prevSong = state.queue.getOrNull(pos - 1)?.song
+    // The song it was swiped to has come: the cover stands in the middle again, at once.
+    LaunchedEffect(song.id) {
+        if (flow.landing != null) {
+            swipe.snapTo(0f)
+            flow.landing = null
+        }
+    }
+    val flowGesture = Modifier.pointerInput(Unit) {
+        val velocity = VelocityTracker()
+        detectHorizontalDragGestures(
+            onDragStart = { velocity.resetTracking() },
+            onDragEnd = {
+                val w = size.width.toFloat()
+                val v = velocity.calculateVelocity().x
+                val off = swipe.value
+                val goNext = (off < -w * FLOW_THRESHOLD || v < -FLOW_FLING) && flow.next != null
+                val goPrev = (off > w * FLOW_THRESHOLD || v > FLOW_FLING) && flow.prev != null
+                scope.launch {
+                    if (goNext || goPrev) {
+                        val target = flow.travel(w) * if (goNext) -1f else 1f
+                        swipe.animateTo(target, tween(FLOW_LAND_MS, easing = KalenaMotion.Decelerate), initialVelocity = v)
+                        flow.landing = if (goNext) flow.next?.id else flow.prev?.id
+                        flow.instant = true
+                        if (goNext) container.player.next() else container.player.previousSong()
+                        // If it never comes (an error, the end of the queue), back to its place.
+                        delay(1_500)
+                        if (flow.landing != null) {
+                            flow.landing = null
+                            swipe.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f))
+                        }
+                    } else {
+                        // Not far enough: back with a soft spring.
+                        swipe.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f), initialVelocity = v)
+                    }
+                }
+            },
+            onDragCancel = { scope.launch { swipe.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f)) } },
+            onHorizontalDrag = { change, dx ->
+                change.consume()
+                velocity.addPointerInputChange(change)
+                val w = size.width.toFloat()
+                // Only as far as there is a song that way (a little give otherwise).
+                val min = if (flow.next != null) -flow.travel(w) else -w * 0.12f
+                val max = if (flow.prev != null) flow.travel(w) else w * 0.12f
+                scope.launch { swipe.snapTo((swipe.value + dx).coerceIn(min, max)) }
+            },
+        )
+    }
+    androidx.compose.runtime.SideEffect {
+        flow.next = nextSong
+        flow.prev = prevSong
+    }
     val gestures = Modifier
         .clickable(role = Role.Button, onClickLabel = "Ir al álbum") {
             song.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(song.id)
         }
-        .pointerInput(Unit) {
+        .then(if (reform) flowGesture else Modifier.pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragEnd = {
                     when {
@@ -780,18 +868,25 @@ private fun ArtworkView(
                     scope.launch { swipe.snapTo((swipe.value + dx).coerceIn(-300f, 300f)) }
                 },
             )
-        }
+        })
     // Horizontal drag: the cover follows the finger and fades a little. While the player is
     // opening/closing the travelling copy drawn by the morph stands in for it.
     val morph = LocalPlayerMorph.current
     val docked = LocalDockedPanel.current
+    // The song swiped to has come: in the middle at once (before the swipe is put back to 0).
+    val offset: () -> Float = { if (flow.landing != null && flow.landing == song.id) 0f else swipe.value }
     val swipeLayer = Modifier.graphicsLayer {
-        translationX = swipe.value
+        translationX = offset()
+        if (reform) {
+            // Leaning in 3D towards where it goes, following the finger.
+            rotationY = FLOW_TILT * (offset() / size.width.coerceAtLeast(1f)).coerceIn(-1f, 1f)
+            cameraDistance = 14f * this.density
+        }
         // Docked: hidden while the full player opens or closes, or while the cover travels to it.
         // Inmersivo's card with «Reducir movimiento»: nothing travels, the card brings its own cover.
         val away = if (docked != null) morph.progress.value > 0f || docked.coverHidden()
             else morph.progress.value < 1f && !(morph.sheet && morph.reform && morph.reduceMotion)
-        alpha = if (away) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
+        alpha = if (away) 0f else if (reform) 1f else 1f - (kotlin.math.abs(swipe.value) / 900f)
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val vinyl = look.artworkMotion == ArtworkMotion.SPIN
@@ -835,24 +930,88 @@ private fun ArtworkView(
         )
         return
     }
-    Box(
-        modifier
-            .aspectRatio(1f)
-            .sharedCover(shape, small = false)
-            .then(report)
-            .scale(scale)
-            .then(swipeLayer)
-            .then(if (look.artworkShadow) Modifier.shadow(32.dp, shape) else Modifier)
-            .clip(shape)
-            .semantics { contentDescription = "Portada de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
-            .then(gestures),
-    ) {
-        // The new cover dissolves over the previous one instead of popping in.
-        Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(KalenaMotion.LONG), label = "cover") { ref ->
-            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
+    val cover: @Composable (Modifier) -> Unit = { m ->
+        Box(
+            m
+                .aspectRatio(1f)
+                .sharedCover(shape, small = false)
+                .then(report)
+                .scale(scale)
+                .then(swipeLayer)
+                .then(if (look.artworkShadow) Modifier.shadow(32.dp, shape) else Modifier)
+                .clip(shape)
+                .semantics { contentDescription = "Portada de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
+                .then(gestures),
+        ) {
+            // The new cover dissolves over the previous one instead of popping in (at once when it
+            // was swiped in: it is already in the middle).
+            val instant = flow.instant
+            if (instant) androidx.compose.runtime.SideEffect { flow.instant = false }
+            Crossfade(
+                targetState = song.artwork,
+                animationSpec = if (instant) tween(0) else KalenaMotion.change(KalenaMotion.LONG),
+                label = "cover",
+            ) { ref ->
+                Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
+            }
         }
     }
+    if (!reform) {
+        cover(modifier)
+        return
+    }
+    Box(modifier.aspectRatio(1f)) {
+        // The song coming in: only while the cover is swiped (none at rest), from the edge it is
+        // swiped towards, leaning too, until it faces the front in the middle.
+        val off = offset()
+        val incoming = when {
+            off < 0f -> flow.next
+            off > 0f -> flow.prev
+            else -> null
+        }
+        if (incoming != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val w = size.width.coerceAtLeast(1f)
+                        val o = offset()
+                        val x = o + if (o < 0f) flow.travel(w) else -flow.travel(w)
+                        translationX = x
+                        rotationY = FLOW_TILT * (x / w).coerceIn(-1f, 1f)
+                        cameraDistance = 14f * this.density
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(shape),
+            ) {
+                Artwork(ref = incoming.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
+            }
+        }
+        cover(Modifier.fillMaxSize())
+    }
 }
+
+/** Inmersivo's cover flow (Rubén's reform, 26-oct): the songs either side, and the one swiped to. */
+@androidx.compose.runtime.Stable
+private class CoverFlowState {
+    var next by mutableStateOf<Song?>(null)
+    var prev by mutableStateOf<Song?>(null)
+    /** The song swiped to, until it is the current one. */
+    var landing by mutableStateOf<String?>(null)
+    /** The next change of cover is the swiped one: no dissolve. */
+    var instant by mutableStateOf(false)
+    /** How far a cover goes to leave the middle: its width and a gap. */
+    fun travel(w: Float) = w * 1.08f
+}
+
+/** How far (share of the cover) or how fast (px/s) a swipe has to go to change the song. */
+private const val FLOW_THRESHOLD = 0.28f
+private const val FLOW_FLING = 1400f
+/** How much a cover leans (degrees) when it is a whole cover away from the middle. */
+private const val FLOW_TILT = 48f
+/** The rest of the way once let go. */
+private const val FLOW_LAND_MS = 260
 
 @Composable
 private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null, onCover: (() -> Unit)? = null) {
@@ -948,17 +1107,33 @@ private fun NowPlayingInfo(
     if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
     Column(modifier.fillMaxWidth().padding(top = 16.dp + LocalPlayerGap.current)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Only title and artists; the change of song slides the new text in softly.
+            // Inmersivo (Rubén's reform, 26-oct): a ribbon. Going to the next song the old text slides
+            // up and fades while the new one comes from below (the other way going back), the
+            // artist 70 ms after the title, ≈ 360 ms in all, without bounce.
+            val reform = LocalReform.current
+            val calm = Sonora.visual.reduceMotion
+            val dir = rememberSongDirection(state)
             AnimatedContent(
                 targetState = song,
                 contentKey = { it.id },
                 transitionSpec = {
-                    (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + slideInVertically(KalenaMotion.enter()) { it / 3 }) togetherWith
-                        fadeOut(KalenaMotion.exit(140))
+                    if (reform) {
+                        (EnterTransition.None togetherWith ExitTransition.None).using(androidx.compose.animation.SizeTransform(clip = true))
+                    } else {
+                        (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + slideInVertically(KalenaMotion.enter()) { it / 3 }) togetherWith
+                            fadeOut(KalenaMotion.exit(140))
+                    }
                 },
                 modifier = Modifier.weight(1f),
                 label = "nowPlayingText",
             ) { s ->
+                // Each line of the ribbon: in from one side, out to the other ([delay] for the artist).
+                fun Modifier.ribbon(delay: Int): Modifier = if (!reform) this else animateEnterExit(
+                    enter = if (calm) fadeIn(tween(160)) else slideInVertically(tween(RIBBON_MS, delay, KalenaMotion.Decelerate)) { h -> dir * h } +
+                        fadeIn(tween(RIBBON_MS - 60, delay, KalenaMotion.Decelerate)),
+                    exit = if (calm) fadeOut(tween(120)) else slideOutVertically(tween(RIBBON_MS - 40, delay, KalenaMotion.Accelerate)) { h -> -dir * h } +
+                        fadeOut(tween(RIBBON_MS - 120, delay)),
+                )
                 Column {
                     // Galaxy (Jorge's note of 22-oct, G8): long texts move to the left in a loop, faded at the edges.
                     if (LocalGalaxyPlayer.current) com.rubengb.kalena.ui.components.MarqueeText(
@@ -972,6 +1147,7 @@ private fun NowPlayingInfo(
                         color = Color.White,
                         maxLines = 1,
                         modifier = Modifier
+                            .ribbon(0)
                             .basicMarquee()
                             .clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true },
                     )
@@ -983,6 +1159,7 @@ private fun NowPlayingInfo(
                         color = Color.White.copy(alpha = 0.75f),
                         onArtist = { navigator.openArtist(it) },
                         marquee = LocalGalaxyPlayer.current,
+                        modifier = Modifier.ribbon(RIBBON_ARTIST_DELAY),
                     )
                 }
             }
@@ -1031,6 +1208,8 @@ private fun PlaybackBlock(
                 style = look.progressStyle,
                 playing = state.isPlaying,
                 galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).bars else null,
+                // Inmersivo: one bar only (reform of 26-oct), in the cover's colour (white with the setting off).
+                fadedTip = if (LocalReform.current) LocalPlayerAccent.current ?: Color.White else null,
             )
         } else if (look.showTechInfo && !LocalGalaxyPlayer.current) {
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }

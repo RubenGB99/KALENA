@@ -48,17 +48,9 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     SettingSwitch("Salida de audio", "Por dónde suena: altavoz, auriculares, Bluetooth o USB.", s.showOutputChip, { v -> update { it.copy(showOutputChip = v) } }); div()
     SettingSwitch("Información técnica", "Formato y calidad de lo que suena (p. ej. FLAC • 24-bit/96 kHz).", s.showTechInfo, { v -> update { it.copy(showTechInfo = v) } }); div()
     SettingSwitch("Barra de progreso", "Por dónde va la canción y cuánto le queda.", s.showProgressBar, { v -> update { it.copy(showProgressBar = v) } })
-    // Galaxy always has its own bar (Jorge's note of 16-oct, point 5); the choice is kept for Inmersivo.
-    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
-        div()
-        SettingClick(
-            "Estilo de la barra de progreso",
-            s.progressStyle.label,
-            onClick = { dialog = PlayerDialog.PROGRESS_STYLE },
-            subtitle = "Recta, ondulada u otras formas.",
-            enabled = s.showProgressBar,
-        )
-    }
+    // Galaxy always has its own bar (Jorge's note of 16-oct, point 5) and Inmersivo its one bar,
+    // «punta difuminada» (Rubén's reform, 26-oct): no choice of style any more. (Coche keeps the
+    // style chosen before.)
 
     when (dialog) {
         PlayerDialog.SIZE -> ChoiceDialog("Tamaño de la portada", ArtworkSize.entries, s.artworkSize, { it.label },
