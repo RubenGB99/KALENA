@@ -725,7 +725,7 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
         ) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(56.dp))
             if (song.artworkUrl != null) {
-                coil.compose.AsyncImage(model = song.artworkUrl, contentDescription = "Portada", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                coil3.compose.AsyncImage(model = song.artworkUrl, contentDescription = "Portada", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -895,7 +895,7 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
         Box(Modifier.size(56.dp).clip(KalenaShapes.art).background(colors.divider), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(24.dp))
             if (item.artworkUrl != null) {
-                coil.compose.AsyncImage(model = item.artworkUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                coil3.compose.AsyncImage(model = item.artworkUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }
         Spacer(Modifier.width(12.dp))

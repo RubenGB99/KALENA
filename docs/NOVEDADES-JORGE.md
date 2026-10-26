@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.39.0 — Todo actualizado (y reloj 1.12.0, Windows 1.2.0)
+- Kalena, la del reloj y la de Windows están hechas con las herramientas y piezas más nuevas de
+  Android. A la vista no cambia nada: es la base para mejorar las animaciones después.
+
 ### 2.38.4 — Arreglo de un cierre
 - La app podía cerrarse al abrir o cerrar la letra o la cola en el reproductor. Arreglado: la
   portada viaja igual que antes, pero con una animación propia de Kalena.

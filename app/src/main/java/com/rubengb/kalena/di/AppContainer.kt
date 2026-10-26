@@ -1,9 +1,11 @@
 package com.rubengb.kalena.di
 
 import android.app.Application
-import coil.ImageLoader
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import okio.Path.Companion.toOkioPath
+import coil3.request.crossfade
 import com.rubengb.kalena.data.cache.JsonDiskCache
 import com.rubengb.kalena.data.jellyfin.DeviceIdentity
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
@@ -168,21 +170,21 @@ class AppContainer(private val app: Application) {
     }
 
     val imageLoader: ImageLoader = ImageLoader.Builder(app)
-        .okHttpClient(imageClient)
-        .memoryCache { MemoryCache.Builder(app).maxSizePercent(0.20).build() }
+        .memoryCache { MemoryCache.Builder().maxSizePercent(app, 0.20).build() }
         .diskCache {
             DiskCache.Builder()
-                .directory(File(app.cacheDir, "images"))
+                .directory(File(app.cacheDir, "images").toOkioPath())
                 .maxSizeBytes(300L * 1024 * 1024)
                 .build()
         }
-        // Jellyfin image URLs carry a content tag, so they are safe to cache regardless of headers.
-        .respectCacheHeaders(false)
         .crossfade(true)
-        // Animated covers (animated WebP and GIF): Android's own decoder from Android 9 on.
         .components {
-            if (android.os.Build.VERSION.SDK_INT >= 28) add(coil.decode.ImageDecoderDecoder.Factory())
-            else add(coil.decode.GifDecoder.Factory())
+            // Jellyfin image URLs carry a content tag, so they are cached whatever the headers say
+            // (Coil 3's default: cache headers are not followed).
+            add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { imageClient }))
+            // Animated covers (animated WebP and GIF): Android's own decoder from Android 9 on.
+            if (android.os.Build.VERSION.SDK_INT >= 28) add(coil3.gif.AnimatedImageDecoder.Factory())
+            else add(coil3.gif.GifDecoder.Factory())
         }
         .build()
 
@@ -205,7 +207,7 @@ class AppContainer(private val app: Application) {
      */
     suspend fun clearShownCache() {
         imageLoader.memoryCache?.clear()
-        @OptIn(coil.annotation.ExperimentalCoilApi::class)
+        @OptIn(coil3.annotation.ExperimentalCoilApi::class)
         imageLoader.diskCache?.clear()
         library.invalidate()
         animatedCovers.forget()

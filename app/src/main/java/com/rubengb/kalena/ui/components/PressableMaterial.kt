@@ -47,7 +47,7 @@ fun IconButton(
     content: @Composable () -> Unit,
 ) {
     val source = sourceOr(interactionSource)
-    androidx.compose.material3.IconButton(onClick, modifier.sinks(source), enabled, colors, source, content)
+    androidx.compose.material3.IconButton(onClick = onClick, modifier = modifier.sinks(source), enabled = enabled, colors = colors, interactionSource = source, content = content)
 }
 
 @Composable

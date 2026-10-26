@@ -22,9 +22,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.decode.BitmapFactoryDecoder
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.decode.BitmapFactoryDecoder
+import coil3.request.ImageRequest
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.theme.ArtworkColors

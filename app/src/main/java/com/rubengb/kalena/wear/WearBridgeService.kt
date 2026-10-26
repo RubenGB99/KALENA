@@ -3,8 +3,8 @@ package com.rubengb.kalena.wear
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.media.AudioManager
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.wearable.WearableListenerService

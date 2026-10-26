@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -23,7 +22,7 @@ val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exist
 android {
     namespace = "com.rubengb.kalena.watch"
     testOptions { unitTests.isIncludeAndroidResources = true }
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.rubengb.sonora"
@@ -31,7 +30,7 @@ android {
         minSdk = 30
         targetSdk = 34
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.11.0"
+        versionName = "1.12.0"
     }
 
     signingConfigs {
@@ -64,7 +63,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
     lint {
@@ -73,8 +71,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
 // What the phone and the watch say to each other: the same file as the phone app.
-android.sourceSets.getByName("main").java.srcDir(rootProject.file("wearlink/src"))
+android.sourceSets.getByName("main").kotlin.srcDir(rootProject.file("wearlink/src"))
 
 dependencies {
     implementation(libs.androidx.core.ktx)
@@ -103,7 +105,7 @@ dependencies {
     testImplementation(libs.junit)
     // Pictures of the watch's screens, drawn on the computer (compared with Rubén's videos by
     // tools/medir_animacion.py, never by eye).
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.17")
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation("androidx.compose.ui:ui-test-manifest")

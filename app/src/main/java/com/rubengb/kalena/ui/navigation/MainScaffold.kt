@@ -46,7 +46,7 @@ import androidx.compose.ui.semantics.Role
 import com.rubengb.kalena.ui.theme.LocalHazeState
 import com.rubengb.kalena.ui.theme.liquidGlass
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -522,7 +522,7 @@ fun MainScaffold(
                     ) {
                         // The window already ends above the gesture bar.
                         val bottomPadding = PaddingValues(bottom = barSpace + 16.dp)
-                        Box(Modifier.fillMaxSize().haze(hazeState)) {
+                        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
                     }
@@ -597,7 +597,7 @@ fun MainScaffold(
             } else if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
                 // Car: playlists, and at the bottom the mini-player with the profile next to it.
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT + 16.dp)
-                Box(Modifier.fillMaxSize().haze(hazeState).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                Box(Modifier.fillMaxSize().hazeSource(hazeState).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
                 Column(
@@ -639,7 +639,7 @@ fun MainScaffold(
                 }
                 // A new screen (or going back) starts with the whole bar.
                 LaunchedEffect(entry?.id, offlineMode) { barCollapse.expand() }
-                Box(Modifier.fillMaxSize().nestedScroll(barCollapse.connection).haze(hazeState)) {
+                Box(Modifier.fillMaxSize().nestedScroll(barCollapse.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
                 Column(
@@ -664,7 +664,7 @@ fun MainScaffold(
                     VerticalDivider(color = Sonora.colors.divider)
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         val bottomPadding = PaddingValues(bottom = miniSpace + navInsets.calculateBottomPadding() + 16.dp)
-                        Box(Modifier.fillMaxSize().haze(hazeState)) {
+                        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
                         OfflineChip(

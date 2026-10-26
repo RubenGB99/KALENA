@@ -61,9 +61,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.imageLoader
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.asDrawable
+import coil3.imageLoader
+import coil3.request.allowHardware
+import coil3.request.crossfade
 import com.rubengb.kalena.data.artwork.ArtistLook
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.domain.model.Artist
@@ -418,7 +421,7 @@ private fun HeroPhoto(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = alignment,
-                onSuccess = { read(it.result.drawable) },
+                onSuccess = { read(it.result.image.asDrawable(context.resources)) },
                 modifier = modifier.background(page),
             )
         } else {
@@ -491,7 +494,7 @@ private fun rememberSideColours(
     return androidx.compose.runtime.produceState<Pair<Color, Color>?>(null, data) {
         if (data == null) return@produceState
         val request = ImageRequest.Builder(context).data(data).size(SIDE_SOURCE_PX).allowHardware(false).build()
-        val bitmap = ((context.imageLoader.execute(request) as? coil.request.SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+        val bitmap = ((context.imageLoader.execute(request) as? coil3.request.SuccessResult)?.image?.asDrawable(context.resources) as? android.graphics.drawable.BitmapDrawable)?.bitmap
             ?: return@produceState
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val w = bitmap.width
@@ -615,8 +618,8 @@ fun rememberLogoColor(url: String?): Color? {
     androidx.compose.runtime.LaunchedEffect(url) {
         if (url == null) return@LaunchedEffect
         val request = ImageRequest.Builder(context).data(url).size(96).allowHardware(false).build()
-        val bitmap = (coil.Coil.imageLoader(context).execute(request) as? coil.request.SuccessResult)
-            ?.drawable?.let { (it as? android.graphics.drawable.BitmapDrawable)?.bitmap } ?: return@LaunchedEffect
+        val bitmap = (coil3.SingletonImageLoader.get(context).execute(request) as? coil3.request.SuccessResult)
+            ?.image?.asDrawable(context.resources)?.let { (it as? android.graphics.drawable.BitmapDrawable)?.bitmap } ?: return@LaunchedEffect
         color = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { logoColor(bitmap) }
     }
     return color
