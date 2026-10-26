@@ -181,6 +181,21 @@ class EndpointManagerTest {
     }
 
     @Test
+    fun refreshReprobesEndpointsWithoutANetworkChange() = runTest {
+        val network = FakeNetwork(NetworkType.WIFI)
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(network, prober)
+        settle()
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+
+        // Simulate the endpoint going stale while Android still reports the same Wi-Fi.
+        prober.down(lan)
+        m.refresh()
+        settle()
+        assertEquals(EndpointKind.WAN, m.connectedKind())
+    }
+
+    @Test
     fun forcedWanIgnoresLan() = runTest {
         val prober = FakeProber().apply { up(lan); up(wan) }
         val m = manager(FakeNetwork(NetworkType.WIFI), prober, NetworkMode.FORCE_WAN)
