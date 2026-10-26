@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
         if (stoppedAt != 0L &&
             SystemClock.elapsedRealtime() - stoppedAt >= endpointRefreshAfterBackgroundMs
         ) {
-            container.endpoints.refresh()
+            container.endpoints.refreshPreservingCurrent()
         }
         container.player.connect()
         container.offline.resumeIfPending()
