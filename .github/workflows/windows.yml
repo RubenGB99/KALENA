@@ -31,7 +31,7 @@ concurrency:
 # changing mpv is a deliberate change of these two values, never «the latest» on its own.
 env:
   MPV_RELEASE: '20261021'
-  MPV_SHA256: ''
+  MPV_SHA256: '4a355f3e89c83fabc730d33fb4e759dfec747806ed2287b61a90d1681b83e8d3' # mpv-x86_64-20261021-git-e471496c56.7z
 
 jobs:
   msi:
