@@ -42,6 +42,12 @@ data class ArtworkColors(
     val glows: List<Color> = GalaxyNeutral,
     /** Galaxy's progress bar (Jorge's note of 20-oct, G2): its colour first, then three tones for the waves (see [barTones]). */
     val bars: List<Color> = barTones(emptyList(), vibrant.toArgbInt()).map { Color(it) },
+    /**
+     * Inmersivo's controls (Rubén's reform, 26-oct): the cover's most characteristic colour (the
+     * most vivid and plentiful, made bright; soft white when it has none: [bars]' first), passing
+     * to a new cover's in ≈ 600 ms.
+     */
+    val signature: Color = bars.first(),
 ) {
     companion object {
         val Default = ArtworkColors(Color(0xFF2A1B3D), Color(0xFFFF4F7B), Color(0xFF0B0B10))
@@ -102,7 +108,8 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
     val bar1 by animateColorAsState(target.bars[1], tween(GLOW_FADE_MS), label = "bar1")
     val bar2 by animateColorAsState(target.bars[2], tween(GLOW_FADE_MS), label = "bar2")
     val bar3 by animateColorAsState(target.bars[3], tween(GLOW_FADE_MS), label = "bar3")
-    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2), listOf(bar0, bar1, bar2, bar3))
+    val signature by animateColorAsState(target.bars[0], tween(600), label = "signature")
+    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2), listOf(bar0, bar1, bar2, bar3), signature)
 }
 
 /**
@@ -300,4 +307,13 @@ fun logoTintOf(vibrant: Color): Color {
     hsl[1] = hsl[1].coerceIn(0.7f, 1f)
     hsl[2] = 0.68f
     return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
+}
+
+/** A lighter, easy-to-read version of [c] for icons on the player (Inmersivo's controls). */
+fun lighterTone(c: Color, amount: Float = 0.3f): Color = androidx.compose.ui.graphics.lerp(c, Color.White, amount)
+
+/** A very dark tone of [c]'s own hue (the play symbol on its pill). */
+fun deepTone(c: Color): Color {
+    val hsv = hsvOf(c.toArgbInt())
+    return Color(rgbOf(hsv[0], hsv[1].coerceAtMost(0.85f), 0.16f))
 }

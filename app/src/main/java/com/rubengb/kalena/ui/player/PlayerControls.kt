@@ -12,6 +12,11 @@ import com.rubengb.kalena.ui.components.PlayPauseIcon
 import com.rubengb.kalena.ui.components.ShuffleIcon
 import com.rubengb.kalena.ui.components.SkipIcon
 import com.rubengb.kalena.ui.components.popOnChange
+import com.rubengb.kalena.ui.components.jelly
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.lerp
 import com.rubengb.kalena.ui.components.pressScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -190,7 +195,18 @@ fun TransportControls(
     /** Size setting of the player controls (1 = normal). */
     scale: Float = 1f,
     showShuffleRepeat: Boolean = true,
+    /**
+     * Inmersivo (Rubén's reform, 26-oct): the cover's most characteristic colour. Play/pause is a
+     * pill of it (wide while playing, almost square paused) with a very dark symbol of its hue;
+     * the other buttons take a lighter tone of it; shuffle and repeat wobble like jelly when
+     * switched on. Null: as before (white circle, white buttons).
+     */
+    accent: Color? = null,
 ) {
+    if (accent != null) {
+        ColouredTransport(state, onShuffle, onPrevious, onPlayPause, onNext, onRepeat, modifier, large, scale, showShuffleRepeat, accent)
+        return
+    }
     val main = (if (large) 76.dp else 60.dp) * scale
     val skip = 56.dp * scale
     val skipIcon = 40.dp * scale
@@ -311,6 +327,129 @@ fun TransportControls(
             } else {
                 Icon(icon, contentDescription = label, tint = repeatTint, modifier = if (galaxy) Modifier else Modifier.popOnChange(state.repeatMode, turn = true))
             }
+        }
+    }
+}
+
+@Composable
+private fun ColouredTransport(
+    state: PlayerUiState,
+    onShuffle: () -> Unit,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onRepeat: () -> Unit,
+    modifier: Modifier,
+    large: Boolean,
+    scale: Float,
+    showShuffleRepeat: Boolean,
+    accent: Color,
+) {
+    val main = (if (large) 76.dp else 60.dp) * scale
+    val skip = 56.dp * scale
+    val skipIcon = 40.dp * scale
+    var prevTaps by remember { mutableIntStateOf(0) }
+    var nextTaps by remember { mutableIntStateOf(0) }
+    val prevSource = remember { MutableInteractionSource() }
+    val nextSource = remember { MutableInteractionSource() }
+    val playSource = remember { MutableInteractionSource() }
+    val shuffleSource = remember { MutableInteractionSource() }
+    val calm = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val light = com.rubengb.kalena.ui.theme.lighterTone(accent)
+    // Switched off they go back to white at once (no animation): only switching on wobbles.
+    val shuffleTint = if (state.shuffle) light else Color.White.copy(alpha = 0.5f)
+    val repeatOn = state.repeatMode != Player.REPEAT_MODE_OFF
+    val repeatTint = if (repeatOn) light else Color.White.copy(alpha = 0.5f)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // The pill: wide while it plays, almost square (rounded corners) in pause, with an elastic change.
+    val wide by animateFloatAsState(
+        if (state.isPlaying) 1f else 0f,
+        if (calm) tween(120) else androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f),
+        label = "playPill",
+    )
+    // A tap beats once: 1 → 0.92 → 1.
+    val beat = remember { androidx.compose.animation.core.Animatable(1f) }
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(
+            onClick = onShuffle,
+            modifier = Modifier.pressScale(shuffleSource),
+            interactionSource = shuffleSource,
+        ) {
+            ShuffleIcon(
+                enabled = state.shuffle,
+                tint = shuffleTint,
+                modifier = Modifier
+                    .size(24.dp)
+                    .jelly(state.shuffle, run = state.shuffle)
+                    .semantics { contentDescription = if (state.shuffle) "Desactivar aleatorio" else "Activar aleatorio" },
+            )
+        }
+        androidx.compose.material3.IconButton(
+            onClick = { prevTaps++; onPrevious() },
+            modifier = Modifier.size(skip).pressScale(prevSource),
+            interactionSource = prevSource,
+        ) {
+            SkipIcon(next = false, trigger = prevTaps, tint = light, modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" })
+        }
+        Box(
+            Modifier
+                .height(main)
+                .width(main + main * 0.5f * wide)
+                .graphicsLayer { scaleX = beat.value; scaleY = beat.value }
+                .clip(RoundedCornerShape(lerp(main * 0.3f, main / 2, wide)))
+                .background(accent)
+                .clickable(interactionSource = playSource, indication = null, role = Role.Button) {
+                    if (!calm) scope.launch {
+                        beat.animateTo(0.92f, tween(90))
+                        beat.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f))
+                    }
+                    onPlayPause()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            val ink = com.rubengb.kalena.ui.theme.deepTone(accent)
+            PlayPauseIcon(
+                isPlaying = state.isPlaying,
+                tint = ink,
+                modifier = Modifier
+                    .size((if (large) 42.dp else 34.dp) * scale)
+                    .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
+                spin = true,
+            )
+            if (state.isBuffering && state.playWhenReady) {
+                CircularProgressIndicator(color = ink.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
+            }
+        }
+        androidx.compose.material3.IconButton(
+            onClick = { nextTaps++; onNext() },
+            modifier = Modifier.size(skip).pressScale(nextSource),
+            enabled = state.hasNext,
+            interactionSource = nextSource,
+        ) {
+            SkipIcon(
+                next = true,
+                trigger = nextTaps,
+                tint = if (state.hasNext) light else Color.White.copy(alpha = 0.3f),
+                modifier = Modifier.size(skipIcon).semantics { contentDescription = "Siguiente" },
+            )
+        }
+        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(onClick = onRepeat) {
+            val label = when (state.repeatMode) {
+                Player.REPEAT_MODE_ONE -> "Repetir una (pulsa para desactivar)"
+                Player.REPEAT_MODE_ALL -> "Repetir todo (pulsa para repetir una)"
+                else -> "Repetir desactivado (pulsa para repetir todo)"
+            }
+            // «Repetir todo» wobbles; «repetir una» drops its «1» in (RepeatModeIcon).
+            com.rubengb.kalena.ui.components.RepeatModeIcon(
+                one = state.repeatMode == Player.REPEAT_MODE_ONE,
+                tint = repeatTint,
+                contentDescription = label,
+                modifier = Modifier.jelly(state.repeatMode, run = state.repeatMode == Player.REPEAT_MODE_ALL),
+            )
         }
     }
 }

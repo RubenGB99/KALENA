@@ -266,6 +266,8 @@ data class AppSettings(
     val controlsSize: ControlsSize = ControlsSize.NORMAL,
     val showShuffleRepeat: Boolean = true,
     val showFavoriteButton: Boolean = true,
+    /** Inmersivo (Rubén's reform, 26-oct): play/pause, the other controls and the bar in the cover's colour. */
+    val coverColorControls: Boolean = true,
     val showOutputChip: Boolean = true,
     val showTechInfo: Boolean = true,
     val showProgressBar: Boolean = true,

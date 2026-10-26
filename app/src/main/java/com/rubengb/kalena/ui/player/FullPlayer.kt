@@ -248,9 +248,20 @@ fun FullPlayer(
     // background of slowly moving glows of its colours (Móvil and Tablet; Coche keeps its own).
     val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY &&
         look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
-    // Inmersivo's card fades in as a whole (MainScaffold's PlayerOverlay, ≈ p²): nothing of its own here.
-    val backdropAlpha: () -> Float = { 1f }
-    androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPlayer provides galaxy) {
+    // Inmersivo's card fades in as a whole (MainScaffold's PlayerOverlay, ≈ p²). Coche, as before
+    // (BitChord's video, 23-oct): only its background, ≈ p^1.6.
+    val backdropAlpha: () -> Float = {
+        if (morph.sheet && !morph.reform && docked == null) Math.pow(morph.progress.value.coerceIn(0f, 1f).toDouble(), 1.6).toFloat() else 1f
+    }
+    // Rubén's reform of Inmersivo (26-oct): Móvil and Tablet with the Inmersivo style, never Coche.
+    val reform = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE &&
+        look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalGalaxyPlayer provides galaxy,
+        LocalReform provides reform,
+        LocalPlayerAccent provides colors.signature.takeIf { reform && look.coverColorControls },
+        LocalCoverSignature provides colors.signature,
+    ) {
     Box(modifier.fillMaxSize()) {
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
     val wide = docked == null && LocalLayoutClass.current == LayoutClass.EXPANDED
@@ -628,6 +639,15 @@ private fun TravellingCover(travel: PanelCoverTravel, song: Song) {
     }
 }
 
+/** Rubén's reform of Inmersivo (26-oct): true in Inmersivo's player in Móvil and Tablet (not Coche). */
+internal val LocalReform = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Inmersivo: the cover's colour for the controls and the bar, or null (white, as before; the setting off). */
+internal val LocalPlayerAccent = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
+/** The cover's most characteristic colour (the favourite's ring, the bar's glow). */
+internal val LocalCoverSignature = androidx.compose.runtime.compositionLocalOf { Color.White }
+
 /** Galaxy's player (Jorge's note of 16-oct): what only it has (the bar with waves…) reads this. */
 internal val LocalGalaxyPlayer = androidx.compose.runtime.staticCompositionLocalOf { false }
 
@@ -770,7 +790,7 @@ private fun ArtworkView(
         // Docked: hidden while the full player opens or closes, or while the cover travels to it.
         // Inmersivo's card with «Reducir movimiento»: nothing travels, the card brings its own cover.
         val away = if (docked != null) morph.progress.value > 0f || docked.coverHidden()
-            else morph.progress.value < 1f && !(morph.sheet && morph.reduceMotion)
+            else morph.progress.value < 1f && !(morph.sheet && morph.reform && morph.reduceMotion)
         alpha = if (away) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -842,8 +862,8 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
         modifier
             .fillMaxWidth()
             // Inmersivo's card: where the travelling header lands, and hidden while it travels.
-            .onGloballyPositioned { c -> if (docked == null && morph.sheet) morph.headerRest = morph.restRectOf(c) }
-            .graphicsLayer { if (docked == null && morph.sheet && !morph.reduceMotion && morph.progress.value < 1f) alpha = 0f }
+            .onGloballyPositioned { c -> if (docked == null && morph.sheet && morph.reform) morph.headerRest = morph.restRectOf(c) }
+            .graphicsLayer { if (docked == null && morph.sheet && morph.reform && !morph.reduceMotion && morph.progress.value < 1f) alpha = 0f }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -977,6 +997,7 @@ private fun NowPlayingInfo(
                     contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
                     tint = Color.White,
                     activeTint = Sonora.colors.accent,
+                    burst = if (LocalReform.current) LocalCoverSignature.current else null,
                 )
             }
         }
@@ -1024,6 +1045,7 @@ private fun PlaybackBlock(
             onPlayPause = container.player::togglePlayPause,
             onNext = container.player::next,
             onRepeat = container.player::cycleRepeat,
+            accent = LocalPlayerAccent.current,
         )
     }
 }

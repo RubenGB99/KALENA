@@ -35,6 +35,14 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     SettingSwitch("Sombra de la portada", "Una sombra suave bajo la portada.", s.artworkShadow, { v -> update { it.copy(artworkShadow = v) } }); div()
     SettingClick("Animación de la portada", s.artworkMotion.label, onClick = { dialog = PlayerDialog.MOTION }, subtitle = "Cómo se mueve mientras suena."); div()
     SettingClick("Tamaño de los controles", s.controlsSize.label, onClick = { dialog = PlayerDialog.CONTROLS }, subtitle = "Reproducir, siguiente y anterior."); div()
+    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+        SettingSwitch(
+            "Controles con el color de la portada",
+            "Reproducir, los demás botones y la barra con el color más característico de la portada.",
+            s.coverColorControls,
+            { v -> update { it.copy(coverColorControls = v) } },
+        ); div()
+    }
     SettingSwitch("Botones aleatorio y repetir", "Junto a los controles del reproductor.", s.showShuffleRepeat, { v -> update { it.copy(showShuffleRepeat = v) } }); div()
     SettingSwitch("Botón de favorito", "El corazón junto al nombre de la canción.", s.showFavoriteButton, { v -> update { it.copy(showFavoriteButton = v) } }); div()
     SettingSwitch("Salida de audio", "Por dónde suena: altavoz, auriculares, Bluetooth o USB.", s.showOutputChip, { v -> update { it.copy(showOutputChip = v) } }); div()

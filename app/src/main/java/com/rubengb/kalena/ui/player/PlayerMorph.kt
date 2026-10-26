@@ -67,6 +67,13 @@ class PlayerMorph {
      */
     var sheet by mutableStateOf(false)
 
+    /**
+     * Rubén's reform of Inmersivo (26-oct) applies to Móvil only, not to Coche: there the card is
+     * as before (from the bottom edge, its background fading in ≈ p^1.6 over a quarter of dark,
+     * BitChord's springs and cover).
+     */
+    var reform by mutableStateOf(true)
+
     /** «Reducir movimiento»: the card only fades in its place (no travel, no travelling cover). */
     var reduceMotion by mutableStateOf(false)
 
@@ -94,14 +101,14 @@ class PlayerMorph {
     /** How far down the card is now (0 when open): it moves exactly as the finger does. */
     val sheetOffsetNow: Float get() = sheetOffset(progress.value)
 
-    fun sheetOffset(p: Float): Float = if (sheet && !reduceMotion) (1f - p.coerceIn(0f, 1f)) * travelPx else 0f
+    fun sheetOffset(p: Float): Float = if (sheet && !(reform && reduceMotion)) (1f - p.coerceIn(0f, 1f)) * travelPx else 0f
 
     /** The card's fade: see-through at first, solid at the top (Rubén, 26-oct: ≈ progress²). */
-    fun sheetAlpha(p: Float): Float = p.coerceIn(0f, 1f).let { it * it }
+    fun sheetAlpha(p: Float): Float = if (!reform) 1f else p.coerceIn(0f, 1f).let { it * it }
 
     /** How far the card travels: from the mini-player's top (not the screen's bottom edge) to the top. */
     private val sheetTravel: Float
-        get() = miniBounds?.top?.minus(sheetOrigin.y)?.takeIf { it > 0f } ?: sheetHeight
+        get() = if (!reform) sheetHeight else miniBounds?.top?.minus(sheetOrigin.y)?.takeIf { it > 0f } ?: sheetHeight
 
     /** False in Tablet: swiping the mini-player up opens the integrated view, not the full player. */
     var swipeOpens by mutableStateOf(true)
@@ -127,6 +134,7 @@ class PlayerMorph {
      */
     fun specFor(expand: Boolean): androidx.compose.animation.core.AnimationSpec<Float> = when {
         !sheet -> Spec
+        !reform -> if (expand) BitChordOpenSpec else BitChordCloseSpec
         reduceMotion -> androidx.compose.animation.core.tween(160)
         expand -> SheetOpenSpec
         else -> SheetCloseSpec
@@ -156,6 +164,13 @@ class PlayerMorph {
          */
         val SheetOpenSpec = spring<Float>(dampingRatio = 1f, stiffness = 540f, visibilityThreshold = 0.002f)
         val SheetCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = 0.002f)
+
+        /**
+         * Coche's card, as before: BitChord's, measured on Rubén's video (120 frames a second):
+         * opening 1 - (1 + ωt)·e^(-ωt) with ω ≈ 15/s (stiffness 225), closing ω ≈ 12/s (144).
+         */
+        val BitChordOpenSpec = spring<Float>(dampingRatio = 1f, stiffness = 225f, visibilityThreshold = 0.002f)
+        val BitChordCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 144f, visibilityThreshold = 0.002f)
 
         /** The cover's size while the card opens: very quick at first (ease-out, 1 - (1 - p)³). */
         fun coverGrowth(p: Float): Float { val q = 1f - p.coerceIn(0f, 1f); return 1f - q * q * q }

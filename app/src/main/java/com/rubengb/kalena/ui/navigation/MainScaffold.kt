@@ -417,6 +417,7 @@ fun MainScaffold(
         morph.swipeOpens = !panelMode
         morph.sheet = !panelMode && !galaxyStyle
         morph.reduceMotion = reduceMotionAll
+        morph.reform = mode != com.rubengb.kalena.data.settings.ScreenMode.CAR
         keepPanelOnNavigation.value = panelMode
     }
     morph.settle = { expand, velocity ->
@@ -1028,6 +1029,10 @@ private fun LibrarySection(
 
 /** Inmersivo's player card: corners while it is not all the way up (nothing behind it darkens: Rubén, 26-oct). */
 private val SHEET_CORNER = 28.dp
+/** Coche (as before the reform): how much the screen behind darkens with the card up (BitChord: a quarter). */
+private const val SHEET_SCRIM = 0.25f
+/** Coche (as before): how late the cover's centre rises (p^this; BitChord's video, 23-oct). */
+private const val SHEET_COVER_RISE = 2.4
 
 /** The opening/closing full player, clipped to a panel that grows out of the mini-player (Inmersivo: a card). */
 @Composable
@@ -1062,6 +1067,14 @@ private fun PlayerOverlay(
             // The panel is opaque to touches: nothing behind it reacts while it is open.
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
+        if (sheet && !morph.reform) {
+            // Coche, as before: the screen behind darkens a little as the card comes up.
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(Color.Black, alpha = SHEET_SCRIM * morph.progress.value.coerceIn(0f, 1f))
+                },
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
@@ -1107,7 +1120,7 @@ private fun PlayerOverlay(
                 MiniPlayer(onExpand = {}, ghost = true)
             }
         }
-        if (sheet && morph.smallHeader) TravellingHeader(morph, origin) else MorphingCover(morph, origin)
+        if (sheet && morph.reform && morph.smallHeader) TravellingHeader(morph, origin) else MorphingCover(morph, origin)
     }
 }
 
@@ -1164,7 +1177,7 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
     val start = morph.startArt ?: return
     val end = morph.fullArt ?: return
     // «Reducir movimiento»: the card only fades in its place, with its own cover.
-    if (morph.sheet && morph.reduceMotion) return
+    if (morph.sheet && morph.reform && morph.reduceMotion) return
     val density = androidx.compose.ui.platform.LocalDensity.current
     val w = with(density) { end.rect.width.toDp() }
     val h = with(density) { end.rect.height.toDp() }
@@ -1182,7 +1195,17 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 val k = morph.fullArtScale
                 val endLeft = end.rect.center.x - end.rect.width * k / 2f
                 val restTop = end.rect.center.y - end.rect.height * k / 2f
-                if (morph.sheet) {
+                if (morph.sheet && !morph.reform) {
+                    // Coche, as before (BitChord's, measured on Rubén's video, 23-oct): size and left
+                    // edge with the card, the centre rising later (p^2.4).
+                    val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, p)
+                    scaleX = s
+                    scaleY = s
+                    translationX = com.rubengb.kalena.ui.player.lerpF(start.left, endLeft, p) - origin.x
+                    val rise = Math.pow(p.toDouble(), SHEET_COVER_RISE).toFloat()
+                    val centre = com.rubengb.kalena.ui.player.lerpF(start.center.y, restTop + end.rect.height * k / 2f, rise)
+                    translationY = centre - end.rect.height * s / 2f - origin.y
+                } else if (morph.sheet) {
                     // Inmersivo's card (Rubén's reform, 26-oct): the cover grows very quickly at
                     // first (1 - (1 - p)³) almost where the mini-player is, resting on it, and then
                     // rises with the card to its place; closing, it goes down with the card still
