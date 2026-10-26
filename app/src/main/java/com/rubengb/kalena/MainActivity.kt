@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -78,13 +79,24 @@ class MainActivity : ComponentActivity() {
     /** The last error's screen is shown: nothing of Kalena runs. */
     private var showingCrash = false
 
+    /** Only re-probe after a real background interval, not on rotation/configuration changes. */
+    private var stoppedAtElapsedRealtime = 0L
+    private val endpointRefreshAfterBackgroundMs = 30_000L
+
     override fun onStart() {
         super.onStart()
         if (showingCrash) return
-        // Returning from the background can leave a previously selected endpoint stale even
-        // when Android still reports the same default network. Re-probe LAN/WAN on every resume;
-        // EndpointManager coalesces this with network and request-failure-triggered resolutions.
-        container.endpoints.refresh()
+        // A long background interval can leave a previously selected endpoint stale even
+        // when Android still reports the same default network. Avoid probing on every onStart:
+        // it also runs during configuration changes, and a transient probe failure must not
+        // interrupt a healthy session just because the app was briefly covered.
+        val stoppedAt = stoppedAtElapsedRealtime
+        stoppedAtElapsedRealtime = 0L
+        if (stoppedAt != 0L &&
+            SystemClock.elapsedRealtime() - stoppedAt >= endpointRefreshAfterBackgroundMs
+        ) {
+            container.endpoints.refresh()
+        }
         container.player.connect()
         container.offline.resumeIfPending()
     }
@@ -92,6 +104,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (showingCrash) return
+        stoppedAtElapsedRealtime = SystemClock.elapsedRealtime()
         container.player.release()
     }
 
