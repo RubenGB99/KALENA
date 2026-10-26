@@ -68,7 +68,9 @@ class EndpointManager(
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.NotConfigured)
     val state: StateFlow<ConnectionState> = _state.asStateFlow()
 
-    private val refreshTick = MutableStateFlow(0)
+    private data class RefreshRequest(val id: Int, val preserveCurrentOnFailure: Boolean)
+
+    private val refreshTick = MutableStateFlow(RefreshRequest(0, preserveCurrentOnFailure = false))
     private val generation = AtomicLong(0)
     @Volatile private var failureReportedForGeneration = -1L
     @Volatile private var lastConfig: EndpointConfig? = null
@@ -84,18 +86,26 @@ class EndpointManager(
             .distinctUntilChanged()
         scope.launch {
             var first = true
-            combine(configFlow.distinctUntilChanged(), networkKey, refreshTick) { config, network, _ ->
-                config to network.first
-            }.collectLatest { (config, networkType) ->
+            var lastHandledRefreshId = 0
+            combine(configFlow.distinctUntilChanged(), networkKey, refreshTick) { config, network, request ->
+                Triple(config, network.first, request)
+            }.collectLatest { (config, networkType, request) ->
+                val preserveCurrentOnFailure =
+                    request.id != lastHandledRefreshId && request.preserveCurrentOnFailure
+                lastHandledRefreshId = request.id
                 lastConfig = config
                 if (!first) delay(debounceMs) // let the network settle (DHCP, captive portal…)
                 first = false
-                runResolutionLoop(config, networkType)
+                runResolutionLoop(config, networkType, preserveCurrentOnFailure)
             }
         }
     }
 
-    private suspend fun runResolutionLoop(config: EndpointConfig?, network: NetworkType) {
+    private suspend fun runResolutionLoop(
+        config: EndpointConfig?,
+        network: NetworkType,
+        preserveCurrentOnFailure: Boolean = false,
+    ) {
         if (config == null) {
             _state.value = ConnectionState.NotConfigured
             return
@@ -117,7 +127,14 @@ class EndpointManager(
                 }
                 return
             }
-            _state.value = result
+            // On a foreground resume, a failed probe alone is not proof that a previously
+            // working endpoint is dead: Wi-Fi/DNS/radio may still be waking up. Keep the current
+            // connection visible while retrying, but only for this explicit refresh and only
+            // while Android reports the same network. Real request failures still use
+            // reportFailure(), and network changes still follow the normal resolution path.
+            if (!(preserveCurrentOnFailure && keepCurrent != null && keepCurrent.network == network)) {
+                _state.value = result
+            }
             delay(retryDelay)
             // Keep checking often: a server that was briefly busy should be back in seconds.
             retryDelay = (retryDelay * 2).coerceAtMost(20_000L)
@@ -182,9 +199,20 @@ class EndpointManager(
 
     fun currentGeneration(): Long = (state.value as? ConnectionState.Connected)?.generation ?: -1L
 
-    /** Manual "reconnect". */
+    /** Manual "reconnect": report Unreachable if all configured endpoints fail. */
     fun refresh() {
-        refreshTick.value = refreshTick.value + 1
+        val current = refreshTick.value
+        refreshTick.value = RefreshRequest(current.id + 1, preserveCurrentOnFailure = false)
+    }
+
+    /**
+     * Re-check endpoints after returning from a long background interval without briefly
+     * dropping a known-good connection if the first probes fail on a waking network.
+     * A different reachable endpoint can still replace the current one.
+     */
+    fun refreshPreservingCurrent() {
+        val current = refreshTick.value
+        refreshTick.value = RefreshRequest(current.id + 1, preserveCurrentOnFailure = true)
     }
 
     /**
