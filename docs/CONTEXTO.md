@@ -85,12 +85,12 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 
 ## Plan siguiente (24-oct, acordado con Rubén; retomar cuando haya uso)
 1. Hecho en 2.39.0 / reloj 1.12.0 / Windows 1.2.0 («Actualiza todo», 26-oct): todo a lo último
-   (detalle en TECNICO.md). Sin hacer a propósito: targetSdk (cambia el comportamiento de Android),
-   Haze 2 (rehace el cristal, que usa Galaxy) y los avisos de funciones antiguas (TabRow,
+   (detalle en TECNICO.md). Sin hacer a propósito: targetSdk (cambia el comportamiento de Android) y los avisos de funciones antiguas (TabRow,
    SwipeToDismiss, Locale…), que no cambian nada visible. Si Maven Central da 429 al descargar, usar
    solo en la máquina (no en el repo) un init script de Gradle que ponga primero
    https://maven-central.storage-download.googleapis.com/maven2/ en pluginManagement y en
-   dependencyResolutionManagement.
+   dependencyResolutionManagement. Haze 2 sí está (Rubén: «ya nos adaptaremos a los cambios»): si el
+   cristal se ve distinto, ajustarlo en ui/theme/LiquidGlass.kt (en Galaxy, consultando a Jorge).
 2. Rehacer las animaciones por zonas, midiendo cada una con `tools/medir_animacion.py`:
    reproductor de Inmersivo → navegación general → pequeñas → reloj. Galaxy solo con el sí de Jorge.
 3. Vídeos que Rubén va a grabar (referencia + Kalena, dos portadas distintas, sin «Reducir movimiento»):

@@ -16,9 +16,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 
 /**
  * The content behind floating chrome (mini-player, tab bar…). Screens are drawn into it with
@@ -51,16 +52,18 @@ fun Modifier.liquidGlass(
         Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.40f), spotColor = Color.Black.copy(alpha = 0.40f))
     } else Modifier
     val backdrop = if (state != null) {
-        Modifier.hazeEffect(
-            state,
-            style = HazeStyle(
+        // Haze 2: the same values as before (radius, tint, noise, backdrop and fallback).
+        val background = if (dark) FrostedDarkBackdrop else colors.background
+        Modifier.hazeBlur(
+            HazeInput.Sources(state),
+            style = HazeBlurStyle {
                 // Fixed per light/dark (not the theme background), so Oscuro and Negro look the same.
-                backgroundColor = if (dark) FrostedDarkBackdrop else colors.background,
-                tints = listOf(HazeTint(base.copy(alpha = tintAlpha))),
-                blurRadius = blurRadius,
-                noiseFactor = 0.05f,
-                fallbackTint = HazeTint(base.copy(alpha = solidAlpha)),
-            ),
+                backgroundColor(background)
+                colorEffects(listOf(HazeColorEffect.tint(base.copy(alpha = tintAlpha))))
+                blurRadius(blurRadius)
+                noiseFactor(0.05f)
+                fallbackColorEffect(HazeColorEffect.tint(base.copy(alpha = solidAlpha)))
+            },
         )
     } else {
         Modifier.background(base.copy(alpha = solidAlpha))

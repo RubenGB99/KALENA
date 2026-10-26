@@ -221,6 +221,7 @@ dependencies {
     // Home-screen widget (Jorge's note of 16-oct, point 14).
     implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation(libs.haze)
+    implementation(libs.haze.blur)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
