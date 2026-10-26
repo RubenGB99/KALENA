@@ -1,6 +1,21 @@
 {
   "versions": [
     {
+      "version": "2.40.7",
+      "date": "2026-10-26",
+      "changes": [
+        {"type": "cambio", "text": "«Cambiar carátula» sale de los menús de canciones y álbumes: la portada se cambia desde «Editar canción» y «Editar álbum». «Editar información» pasa a llamarse «Editar canción»"},
+        {"type": "mejora", "text": "Galaxy (móvil): más aire entre anterior, reproducir y siguiente; aleatorio y repetir van a los extremos de la fila"},
+        {"type": "mejora", "text": "Galaxy: al final de la canción la letra deja de subir y la última línea se queda abajo, justo encima de los controles"},
+        {"type": "mejora", "text": "Galaxy: en «Superposición apaisada» el nombre de la playlist sale más grande sobre la portada, y el número de canciones va debajo de la tarjeta, nunca encima"},
+        {"type": "mejora", "text": "Galaxy: las ondas de la barra de progreso son más claras que la barra, translúcidas y nacen desde cero sin esquina"},
+        {"type": "mejora", "text": "Reloj 1.13.0 (Galaxy): controles proporcionales a la esfera (nada cortado en 40 y 44 mm) y el anillo del color de la carátula"},
+        {"type": "mejora", "text": "Reloj 1.13.0 (Galaxy): iconos nuevos a juego para volumen, cola y dispositivos; «Dónde suena» sin el panel de volumen; botones de la playlist del mismo tamaño y dentro del círculo"},
+        {"type": "novedad", "text": "Windows 1.3.0: Galaxy con el lenguaje de Windows 11: color de acento del sistema, cristal en toda la ventana, barra de secciones arriba y reproductor abajo como el Reproductor multimedia"},
+        {"type": "novedad", "text": "Windows 1.3.0: perfil como en el móvil, Ajustes de «Inicio y barra» y del minirreproductor, y el mini es la misma ventana encogida"}
+      ]
+    },
+    {
       "version": "2.40.6",
       "date": "2026-10-26",
       "changes": [
