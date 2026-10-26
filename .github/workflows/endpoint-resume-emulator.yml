@@ -40,7 +40,8 @@ jobs:
               -o Acquire::Retries=2 \
               -o Acquire::http::Timeout=30 \
               -o Acquire::https::Timeout=30
-            sudo timeout --signal=TERM --kill-after=15s 240s apt-get install \
+            # Up to 10 min: Azure's Ubuntu mirror can be very slow (240 s cut an install at 9 MB).
+            sudo timeout --signal=TERM --kill-after=15s 600s apt-get install \
               --no-install-recommends -y ffmpeg socat
           fi
           ffmpeg -version | head -n 1
