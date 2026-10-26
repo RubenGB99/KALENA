@@ -6,9 +6,11 @@ import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.graphics.toArgb
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.asDrawable
+import coil3.imageLoader
+import coil3.request.allowHardware
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.data.repository.LibraryRepository
 import com.rubengb.kalena.domain.model.ArtworkRef
@@ -186,9 +188,9 @@ class WidgetUpdater(
             .data(JellyfinUrls.image(r.itemId, r.tag, px, r.type))
             .size(px)
             .allowHardware(false)
-            .decoderFactory(coil.decode.BitmapFactoryDecoder.Factory())
+            .decoderFactory(coil3.decode.BitmapFactoryDecoder.Factory())
             .build()
-        return ((app.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
+        return ((app.imageLoader.execute(request) as? SuccessResult)?.image?.asDrawable(app.resources) as? BitmapDrawable)?.bitmap
     }
 
     companion object {

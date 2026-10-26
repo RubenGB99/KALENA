@@ -17,9 +17,11 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.asDrawable
+import coil3.imageLoader
+import coil3.request.allowHardware
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.domain.model.ArtworkRef
 import kotlinx.coroutines.Dispatchers
@@ -109,14 +111,14 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
  * back as a moving picture the colours were never read from): read as a still picture, its first
  * frame; and whatever kind of picture comes back, its pixels are read.
  */
-internal suspend fun loadColors(context: android.content.Context, loader: coil.ImageLoader, data: Any): ArtworkColors? {
+internal suspend fun loadColors(context: android.content.Context, loader: coil3.ImageLoader, data: Any): ArtworkColors? {
     val request = ImageRequest.Builder(context)
         .data(data)
         .size(96)
         .allowHardware(false)
-        .decoderFactory(coil.decode.BitmapFactoryDecoder.Factory())
+        .decoderFactory(coil3.decode.BitmapFactoryDecoder.Factory())
         .build()
-    val drawable = (loader.execute(request) as? SuccessResult)?.drawable ?: return null
+    val drawable = (loader.execute(request) as? SuccessResult)?.image?.asDrawable(context.resources) ?: return null
     val bitmap = (drawable as? BitmapDrawable)?.bitmap
         ?: runCatching { drawable.toBitmap(96, 96, Bitmap.Config.ARGB_8888) }.getOrNull()
         ?: return null

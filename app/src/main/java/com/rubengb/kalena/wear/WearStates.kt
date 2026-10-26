@@ -8,8 +8,10 @@ import android.graphics.drawable.Drawable
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.asDrawable
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.SuccessResult
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.di.AppContainer
 import com.rubengb.kalena.domain.model.ArtworkRef
@@ -276,9 +278,9 @@ object WearStates {
             .size(size)
             .allowHardware(false)
             // Always a still picture, even if Jellyfin sends the animated file itself.
-            .decoderFactory(coil.decode.BitmapFactoryDecoder.Factory())
+            .decoderFactory(coil3.decode.BitmapFactoryDecoder.Factory())
             .build()
-        return (container.imageLoader.execute(request) as? SuccessResult)?.drawable?.let { (it as? BitmapDrawable)?.bitmap }
+        return (container.imageLoader.execute(request) as? SuccessResult)?.image?.asDrawable(context.resources)?.let { (it as? BitmapDrawable)?.bitmap }
     }
 
     /**
@@ -287,7 +289,7 @@ object WearStates {
      */
     private suspend fun firstFrame(context: Context, container: AppContainer, url: String, size: Int): ByteArray? {
         val request = ImageRequest.Builder(context).data(url).size(size * 2).allowHardware(false).build()
-        val drawable = (container.imageLoader.execute(request) as? SuccessResult)?.drawable ?: return null
+        val drawable = (container.imageLoader.execute(request) as? SuccessResult)?.image?.asDrawable(context.resources) ?: return null
         val moving = drawable as? android.graphics.drawable.Animatable
         val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: return null
         val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: return null

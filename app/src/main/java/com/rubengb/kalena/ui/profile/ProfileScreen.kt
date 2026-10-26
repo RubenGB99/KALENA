@@ -60,8 +60,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.Extras
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.rubengb.kalena.core.Outcome
 import com.rubengb.kalena.core.outcome
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
@@ -128,7 +130,7 @@ fun UserAvatar(size: Dp, modifier: Modifier = Modifier, decorative: Boolean = fa
                     .data(data)
                     .apply { if (local != null) memoryCacheKey(local) }
                     // A new attempt makes Coil load again; it does not change the cache key.
-                    .setParameter("attempt", attempt, memoryCacheKey = null)
+                    .apply { extras[ProfileAttempt] = attempt }
                     .crossfade(true)
                     .build(),
                 contentDescription = if (decorative) null else "Foto de perfil de $name",
@@ -395,3 +397,6 @@ private fun ProfileAction(icon: ImageVector, label: String, danger: Boolean = fa
         Text(label, style = MaterialTheme.typography.bodyLarge, color = if (danger) Sonora.colors.danger else Sonora.colors.textPrimary)
     }
 }
+
+/** Which try at loading the profile photo this is (only to load it again). */
+private val ProfileAttempt = Extras.Key(default = 0)

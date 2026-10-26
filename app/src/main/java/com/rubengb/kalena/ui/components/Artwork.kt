@@ -31,9 +31,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.decode.BitmapFactoryDecoder
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.decode.BitmapFactoryDecoder
+import coil3.asDrawable
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.crossfade
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.theme.ArtworkColors
@@ -181,7 +184,7 @@ fun Artwork(
                     .memoryCacheKey(localPath?.takeIf { data == localFile })
                     // A picture asked without its tag (an artist by id) could change in Jellyfin
                     // without its address changing: not kept on disk, so a new one shows (point 1).
-                    .apply { if (data is String && !data.contains("tag=")) diskCachePolicy(coil.request.CachePolicy.DISABLED) }
+                    .apply { if (data is String && !data.contains("tag=")) diskCachePolicy(coil3.request.CachePolicy.DISABLED) }
                     .crossfade(true)
                     // Pixels are read to spot a "no photo" picture, so not a hardware bitmap.
                     .apply { if (monogram != null) allowHardware(false) }
@@ -195,13 +198,13 @@ fun Artwork(
                 modifier = Modifier.fillMaxSize(),
                 onError = { onFailed() },
                 onSuccess = if (monogram == null && !isAnimated && onPicture == null) null else { state ->
-                    onPicture?.invoke(state.result.drawable)
+                    onPicture?.invoke(state.result.image.asDrawable(context.resources))
                     if (isAnimated) {
-                        moving = state.result.drawable as? android.graphics.drawable.Animatable
-                        onAnimated?.invoke(state.result.drawable)
+                        moving = state.result.image.asDrawable(context.resources) as? android.graphics.drawable.Animatable
+                        onAnimated?.invoke(state.result.image.asDrawable(context.resources))
                     }
                     if (monogram != null) {
-                        val bitmap = (state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                        val bitmap = (state.result.image.asDrawable(context.resources) as? android.graphics.drawable.BitmapDrawable)?.bitmap
                         if (bitmap != null && isNoPhotoPicture(bitmap)) {
                             rejected = true
                             byName = true

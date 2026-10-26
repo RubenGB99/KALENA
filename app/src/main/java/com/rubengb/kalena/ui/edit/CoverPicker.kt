@@ -70,7 +70,7 @@ internal fun CoverPicker(
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (picked != null) {
-            coil.compose.AsyncImage(
+            coil3.compose.AsyncImage(
                 model = picked,
                 contentDescription = "Portada nueva",
                 contentScale = ContentScale.Crop,

@@ -18,11 +18,11 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeChild
+import dev.chrisbanes.haze.hazeEffect
 
 /**
  * The content behind floating chrome (mini-player, tab bar…). Screens are drawn into it with
- * `Modifier.haze(state)`, and [liquidGlass] surfaces blur what lies underneath them.
+ * `Modifier.hazeSource(state)`, and [liquidGlass] surfaces blur what lies underneath them.
  */
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
@@ -51,7 +51,7 @@ fun Modifier.liquidGlass(
         Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.40f), spotColor = Color.Black.copy(alpha = 0.40f))
     } else Modifier
     val backdrop = if (state != null) {
-        Modifier.hazeChild(
+        Modifier.hazeEffect(
             state,
             style = HazeStyle(
                 // Fixed per light/dark (not the theme background), so Oscuro and Negro look the same.

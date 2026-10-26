@@ -217,6 +217,7 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
+    implementation(libs.coil.network.okhttp)
     // Home-screen widget (Jorge's note of 16-oct, point 14).
     implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation(libs.haze)

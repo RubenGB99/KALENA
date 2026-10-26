@@ -1,11 +1,12 @@
 package com.rubengb.kalena
 
 import android.app.Application
-import coil.ImageLoader
-import coil.ImageLoaderFactory
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import com.rubengb.kalena.di.AppContainer
 
-class KalenaApp : Application(), ImageLoaderFactory {
+class KalenaApp : Application(), SingletonImageLoader.Factory {
 
     /** Lazy so that the ArtworkProvider (created before onCreate) can reach it safely. */
     val container: AppContainer by lazy { AppContainer(this) }
@@ -37,5 +38,5 @@ class KalenaApp : Application(), ImageLoaderFactory {
         }.start()
     }
 
-    override fun newImageLoader(): ImageLoader = container.imageLoader
+    override fun newImageLoader(context: PlatformContext): ImageLoader = container.imageLoader
 }
