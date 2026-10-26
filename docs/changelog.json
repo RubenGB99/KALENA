@@ -1,12 +1,12 @@
 {
   "versions": [
     {
-      "version": "2.38.5",
-      "date": "2026-10-24",
+      "version": "2.39.0",
+      "date": "2026-10-26",
       "changes": [
         {
           "type": "mejora",
-          "text": "Kalena (y Kalena 1.11.1 para el reloj) usa ahora la versión nueva de las piezas de Android con las que se dibuja la app y sus animaciones. No cambia nada a la vista: las animaciones van igual, con las mismas medidas; es la base para mejorarlas después"
+          "text": "Kalena, Kalena 1.12.0 para el reloj y Kalena 1.2.0 para Windows están hechas ahora con las herramientas y piezas más nuevas de Android (las que dibujan la app y sus animaciones, el reproductor, las imágenes y la conexión). A la vista no cambia nada: las animaciones van igual, con las mismas medidas; es la base para mejorarlas después"
         }
       ]
     },
