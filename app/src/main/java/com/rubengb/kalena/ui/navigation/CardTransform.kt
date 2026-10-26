@@ -17,6 +17,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -259,12 +261,21 @@ internal fun AnimatedContentScope.CardPage(
     val onTop = stack.lastOrNull()?.id == entry.id
     val inStack = stack.any { it.id == entry.id }
     val closing = leaving && (onTop || !inStack)
-    // Coming back to it from a page over it, it does not open again.
-    val firstTime = remember { !transform.isOpened(entry.id) }
-    val active = closing || (firstTime && !leaving && transition.currentState != EnterExitState.Visible)
-    LaunchedEffect(transition.currentState) {
-        if (transition.currentState == EnterExitState.Visible) transform.markOpened(entry.id)
+    // Opening: only the first time it comes in (coming back to it from a page over it, it does not
+    // open again). Once it has started going back (the predictive gesture) it keeps the card's
+    // shape until it is all the way open or gone, also if the gesture is cancelled halfway: the
+    // page grows back instead of jumping to the whole screen.
+    var opened by remember { mutableStateOf(transform.isOpened(entry.id)) }
+    var wentBack by remember { mutableStateOf(false) }
+    LaunchedEffect(closing) { if (closing) wentBack = true }
+    LaunchedEffect(transition.currentState, transition.isRunning) {
+        if (transition.currentState == EnterExitState.Visible && !transition.isRunning) {
+            transform.markOpened(entry.id)
+            opened = true
+            wentBack = false
+        }
     }
+    val active = closing || (!leaving && (!opened || wentBack))
     DisposableEffect(entry.id) {
         onDispose { if (nav.currentBackStack.value.none { it.id == entry.id }) transform.forget(entry.id) }
     }
