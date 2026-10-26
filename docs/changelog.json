@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "2.40.1",
+      "date": "2026-10-26",
+      "changes": [
+        {"type": "mejora", "text": "Anterior, reproducir y siguiente vuelven a ser siempre blancos (reproducir sigue siendo una píldora que cambia de forma). Aleatorio, repetir y la barra siguen con el color de la portada"}
+      ]
+    },
+    {
       "version": "2.40.0",
       "date": "2026-10-26",
       "changes": [

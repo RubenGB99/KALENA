@@ -40,7 +40,7 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode) {
         SettingSwitch(
             "Controles con el color de la portada",
-            "Reproducir, los demás botones y la barra con el color más característico de la portada.",
+            "Aleatorio, repetir y la barra con el color más característico de la portada.",
             s.coverColorControls,
             { v -> update { it.copy(coverColorControls = v) } },
         ); div()

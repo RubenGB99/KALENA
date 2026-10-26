@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.40.1 — Botones principales en blanco
+- Anterior, reproducir y siguiente vuelven a ser siempre blancos (reproducir sigue siendo una
+  píldora). El color de la portada queda en aleatorio, repetir y la barra.
+
 ### 2.40.0 — Inmersivo renovado (y reloj 1.12.1; Galaxy, Coche y el aspecto del reloj no cambian)
 - El reproductor del móvil sube desde el mini apareciendo poco a poco, sin oscurecer lo de detrás y
   más rápido; la portada crece al momento y sube con él.
