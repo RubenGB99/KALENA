@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.library
 
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.foundation.background
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.foundation.combinedClickable
@@ -246,11 +247,12 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
         selectedLabelColor = Sonora.colors.textPrimary,
         labelColor = Sonora.colors.textSecondary,
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.GridView, "Visualización", section.label)) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-            Text("Visualización · ${section.label}", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
-            Spacer(Modifier.height(14.dp))
+            if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) {
+                Text("Visualización · ${section.label}", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+                Spacer(Modifier.height(14.dp))
+            }
             Text("Modo", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 section.modes.forEach { mode ->

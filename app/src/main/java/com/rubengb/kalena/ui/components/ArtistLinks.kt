@@ -84,10 +84,9 @@ fun List<ArtistRef>.withPages(): List<ArtistRef> = filter { it.id != null }.dist
  */
 @Composable
 fun ArtistPickerSheet(artists: List<ArtistRef>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    KalenaSheet(onDismiss, SheetHeader.Plain(Icons.Rounded.Person, "Artistas", "Elige a cuál ir")) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
-            Text(
+            if (!LocalSheetTinted.current) Text(
                 "Artistas",
                 style = MaterialTheme.typography.titleLarge,
                 color = Sonora.colors.textPrimary,

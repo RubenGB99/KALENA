@@ -52,8 +52,7 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
     val delivery = diagnostics.delivery
     val unknown = "No disponible"
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, "Calidad de audio", song.title)) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -61,8 +60,10 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
         ) {
-            Text("Calidad de audio", style = MaterialTheme.typography.headlineSmall, color = Sonora.colors.textPrimary)
-            Spacer(Modifier.height(8.dp))
+            if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) {
+                Text("Calidad de audio", style = MaterialTheme.typography.headlineSmall, color = Sonora.colors.textPrimary)
+                Spacer(Modifier.height(8.dp))
+            }
             com.rubengb.kalena.ui.components.QualityTag(file, delivery, content = Sonora.colors.textPrimary)
             Spacer(Modifier.height(8.dp))
 

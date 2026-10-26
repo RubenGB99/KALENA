@@ -130,6 +130,11 @@ fun DropdownMenuItem(
     contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    // Inside Inmersivo's menu sheet (KalenaMenu): one of its rows.
+    if (LocalMenuAsSheet.current) {
+        SheetMenuRow(text, onClick, leadingIcon, trailingIcon, enabled)
+        return
+    }
     val source = sourceOr(interactionSource)
     androidx.compose.material3.DropdownMenuItem(text, onClick, modifier.sinks(source), leadingIcon, trailingIcon, enabled, colors, contentPadding, source)
 }

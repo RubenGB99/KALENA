@@ -349,7 +349,7 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
                 leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 colors = chipColors,
             )
-            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+            com.rubengb.kalena.ui.components.KalenaMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.AutoMirrored.Rounded.Sort, "Ordenar")) {
                 when (state.tab) {
                     LibraryTab.SONGS -> com.rubengb.kalena.data.repository.SongSort.entries.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setSongSort(s); sortMenu = false })

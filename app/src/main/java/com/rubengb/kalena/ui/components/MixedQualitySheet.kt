@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,10 +33,9 @@ import com.rubengb.kalena.ui.theme.Sonora
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MixedQualitySheet(songs: List<Song>, files: Map<String, FileAudioInfo>, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    KalenaSheet(onDismiss, SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.GraphicEq, "Calidad de las canciones")) {
         Column(Modifier.navigationBarsPadding()) {
-            Text(
+            if (!LocalSheetTinted.current) Text(
                 "Calidad de las canciones",
                 style = MaterialTheme.typography.titleLarge,
                 color = Sonora.colors.textPrimary,

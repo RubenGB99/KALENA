@@ -37,8 +37,7 @@ import com.rubengb.kalena.ui.theme.Sonora
 fun GoToSheet(song: Song, onDismiss: () -> Unit) {
     val navigator = LocalNavigator.current
     val artists = song.artists.filter { it.id != null }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, song.title, song.artistLine)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             artists.forEach { artist ->
                 GoToRow(

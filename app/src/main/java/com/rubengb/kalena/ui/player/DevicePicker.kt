@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import androidx.compose.material.icons.rounded.Speaker
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothClass
@@ -178,10 +179,11 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.Speaker, "Kalena Connect", "Dónde suena")) {
+        // Inmersivo's tinted sheet is always dark: its own colours, read here.
+        @Suppress("NAME_SHADOWING") val colors = Sonora.colors
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
-            Text(
+            if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) Text(
                 "Kalena Connect",
                 style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleLarge, "Kalena Connect"),
                 color = colors.textPrimary,
