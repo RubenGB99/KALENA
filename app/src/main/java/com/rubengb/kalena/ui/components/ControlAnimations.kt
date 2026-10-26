@@ -249,7 +249,7 @@ private fun SpinningPlayPause(isPlaying: Boolean, tint: Color, modifier: Modifie
         inn.snapTo(0f)
         launch { out.animateTo(1f, tween(170, easing = FastOutSlowInEasing)) }
         // The new one grows a little past its size and settles: the small bounce.
-        inn.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 420f))
+        inn.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 420f))
     }
     fun iconFor(playing: Boolean) = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
     Box(modifier) {
@@ -592,7 +592,7 @@ fun SwapIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color,
         out.snapTo(0f)
         inn.snapTo(0f)
         launch { out.animateTo(1f, tween(170, easing = FastOutSlowInEasing)) }
-        inn.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 420f))
+        inn.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 420f))
     }
     Box(modifier) {
         if (out.value < 1f) {

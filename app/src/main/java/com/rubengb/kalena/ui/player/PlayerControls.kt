@@ -198,10 +198,10 @@ fun TransportControls(
     scale: Float = 1f,
     showShuffleRepeat: Boolean = true,
     /**
-     * Inmersivo (Rubén's reform, 26-oct): the cover's most characteristic colour. Play/pause is a
-     * pill of it (wide while playing, almost square paused) with a very dark symbol of its hue;
-     * the other buttons take a lighter tone of it; shuffle and repeat wobble like jelly when
-     * switched on. Null: as before (white circle, white buttons).
+     * Inmersivo (Rubén's reform, 26-oct): the cover's most characteristic colour, for shuffle and
+     * repeat when on (they wobble like jelly when switched on). Play/pause is a white pill (wide
+     * while playing, almost square paused) and previous / next stay white (Rubén, 26-oct: always
+     * white). Null: as before (white circle, white buttons).
      */
     accent: Color? = null,
 ) {
@@ -358,15 +358,24 @@ private fun ColouredTransport(
     val shuffleSource = remember { MutableInteractionSource() }
     val calm = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val light = com.rubengb.kalena.ui.theme.lighterTone(accent)
-    // Switched off they go back to white at once (no animation): only switching on wobbles.
-    val shuffleTint = if (state.shuffle) light else Color.White.copy(alpha = 0.5f)
+    // Only switching on wobbles; switched off, only their colour goes back to white (always animated).
+    val shuffleTint by androidx.compose.animation.animateColorAsState(
+        if (state.shuffle) light else Color.White.copy(alpha = 0.5f),
+        com.rubengb.kalena.ui.theme.KalenaMotion.change(),
+        label = "shuffleTint",
+    )
     val repeatOn = state.repeatMode != Player.REPEAT_MODE_OFF
-    val repeatTint = if (repeatOn) light else Color.White.copy(alpha = 0.5f)
+    val repeatTint by androidx.compose.animation.animateColorAsState(
+        if (repeatOn) light else Color.White.copy(alpha = 0.5f),
+        com.rubengb.kalena.ui.theme.KalenaMotion.change(),
+        label = "repeatTint",
+    )
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // The pill: wide while it plays, almost square (rounded corners) in pause, with an elastic change.
+    // The pill: wide while it plays, almost square (rounded corners) in pause; width and corners
+    // from one value, so they change together, with no exaggerated bounce.
     val wide by animateFloatAsState(
         if (state.isPlaying) 1f else 0f,
-        if (calm) tween(120) else androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f),
+        if (calm) tween(120) else androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 380f),
         label = "playPill",
     )
     // A tap beats once: 1 → 0.92 → 1.
@@ -395,7 +404,7 @@ private fun ColouredTransport(
             modifier = Modifier.size(skip).pressScale(prevSource),
             interactionSource = prevSource,
         ) {
-            SkipIcon(next = false, trigger = prevTaps, tint = light, modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" })
+            SkipIcon(next = false, trigger = prevTaps, tint = Color.White, modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" })
         }
         Box(
             Modifier
@@ -403,7 +412,8 @@ private fun ColouredTransport(
                 .width(main + main * 0.5f * wide)
                 .graphicsLayer { scaleX = beat.value; scaleY = beat.value }
                 .clip(RoundedCornerShape(lerp(main * 0.3f, main / 2, wide)))
-                .background(accent)
+                // Always white (Rubén, 26-oct): only shuffle, repeat and the bar take the colour.
+                .background(Color.White)
                 .clickable(interactionSource = playSource, indication = null, role = Role.Button) {
                     if (!calm) scope.launch {
                         beat.animateTo(0.92f, tween(90))
@@ -413,7 +423,7 @@ private fun ColouredTransport(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            val ink = com.rubengb.kalena.ui.theme.deepTone(accent)
+            val ink = Color.Black
             PlayPauseIcon(
                 isPlaying = state.isPlaying,
                 tint = ink,
@@ -435,7 +445,7 @@ private fun ColouredTransport(
             SkipIcon(
                 next = true,
                 trigger = nextTaps,
-                tint = if (state.hasNext) light else Color.White.copy(alpha = 0.3f),
+                tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f),
                 modifier = Modifier.size(skipIcon).semantics { contentDescription = "Siguiente" },
             )
         }

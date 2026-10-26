@@ -22,15 +22,16 @@ import cv2, numpy as np
 
 
 def frames(video, width, workdir):
-    out = os.path.join(workdir, "f_%05d.png")
+    # Each frame with its own time (pts): screen recordings are often of variable frame rate
+    # (26-oct: BitChord's video, 90000/1), so an index over a rate gives wrong times.
+    out = os.path.join(workdir, "f_%06d.png")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-vf", f"scale={width}:-2",
-                    "-vsync", "0", "-frame_pts", "1", out], check=True)
-    rate = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
-                           "stream=r_frame_rate", "-of", "csv=p=0", video], capture_output=True, text=True).stdout.strip()
-    num, den = (rate.split("/") + ["1"])[:2]
-    fps = float(num) / float(den)
+                    "-fps_mode", "passthrough", out], check=True)
+    times = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                            "frame=pts_time", "-of", "csv=p=0", video], capture_output=True, text=True).stdout.split()
+    times = [float(t.strip(",")) for t in times if t.strip(",")]
     files = sorted(f for f in os.listdir(workdir) if f.startswith("f_"))
-    return [(int(f[2:7]) / fps, os.path.join(workdir, f)) for f in files]
+    return [(times[i] if i < len(times) else float("nan"), os.path.join(workdir, f)) for i, f in enumerate(files)]
 
 
 def main():

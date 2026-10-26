@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.components
 
+import com.rubengb.kalena.ui.navigation.artSpot
+
 import android.os.Build
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.foundation.background
@@ -100,6 +102,8 @@ fun Artwork(
     val otherCard = if (byName && monogram != null) {
         androidx.compose.runtime.produceState<ArtworkRef?>(null, monogram) { value = container.artistPhotoByName.photo(monogram) }.value
     } else null
+    // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
+    val spot = Modifier.artSpot(ref, localPath, size, shape)
     @Suppress("NAME_SHADOWING")
     val ref = otherCard ?: ref
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
@@ -145,6 +149,7 @@ fun Artwork(
     }
     Box(
         modifier = modifier
+            .then(spot)
             .clip(shape)
             .then(
                 if (transparentPlaceholder || monogram != null) Modifier

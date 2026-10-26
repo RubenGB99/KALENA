@@ -979,15 +979,32 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     fun detail(dest: androidx.navigation.NavDestination) =
         dest.hasRoute(AlbumRoute::class) || dest.hasRoute(ArtistRoute::class) || dest.hasRoute(PlaylistRoute::class)
 
+    // Inmersivo (not Galaxy, not Coche, not with «Reducir movimiento»): album, artist and playlist
+    // pages open out of the card tapped and go back into it (CardTransform, 26-oct).
+    val settingsNow = LocalAppContainer.current.settings.current
+    val largeScreen = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val cardsOpen = !reduceMotion && !Sonora.visual.galaxy &&
+        settingsNow.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    val cardTransform = remember { CardTransform() }.takeIf { cardsOpen }
+    val cardUnderOut: ExitTransition = fadeOut(tween(CARD_OPEN_MS, easing = KalenaMotion.Standard), targetAlpha = CARD_UNDER_ALPHA)
+    val cardUnderIn: EnterTransition = fadeIn(tween(CARD_CLOSE_MS, easing = KalenaMotion.Standard), initialAlpha = CARD_UNDER_ALPHA)
+    fun fromCard(initial: androidx.navigation.NavBackStackEntry, target: androidx.navigation.NavBackStackEntry) =
+        cardTransform?.opensFromCard(initial, target) == true
+    fun intoCard(leaving: androidx.navigation.NavBackStackEntry) = cardTransform?.origins?.containsKey(leaving.id) == true
+
     val startSettings = LocalAppContainer.current.settings.current
+    CompositionLocalProvider(LocalArtSpots provides cardTransform) {
     NavHost(
         navController = nav,
+        modifier = Modifier.cardTaps(cardTransform),
         // The first configured tab is where the app opens (read once per session).
         startDestination = start,
         enterTransition = {
             when {
                 reduceMotion -> simpleIn
                 tab(targetState.destination) -> tabIn
+                // Out of a card: the page draws its own opening (CardPage).
+                detail(targetState.destination) && fromCard(initialState, targetState) -> EnterTransition.None
                 detail(targetState.destination) -> detailIn
                 else -> pushIn
             }
@@ -996,6 +1013,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             when {
                 reduceMotion -> simpleOut
                 tab(targetState.destination) -> tabOut
+                // Under a page opening out of a card: it only dims a little, without moving.
+                detail(targetState.destination) && fromCard(initialState, targetState) -> cardUnderOut
                 detail(targetState.destination) -> underOut
                 else -> pushOut
             }
@@ -1004,6 +1023,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             when {
                 reduceMotion -> simpleIn
                 tab(initialState.destination) -> tabIn
+                detail(initialState.destination) && intoCard(initialState) -> cardUnderIn
                 detail(initialState.destination) -> underIn
                 else -> popIn
             }
@@ -1012,6 +1032,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             when {
                 reduceMotion -> simpleOut
                 tab(initialState.destination) -> tabOut
+                // Back into its card: the page draws its own closing (CardPage).
+                detail(initialState.destination) && intoCard(initialState) -> ExitTransition.None
                 detail(initialState.destination) -> detailOut
                 else -> popOut
             }
@@ -1028,9 +1050,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
         screen<UpdatesRoute> { com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
-        screen<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
-        screen<ArtistRoute> { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }
-        screen<PlaylistRoute> { PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding) }
+        detailScreen<AlbumRoute>(nav, cardTransform) { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
+        detailScreen<ArtistRoute>(nav, cardTransform) { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }
+        detailScreen<PlaylistRoute>(nav, cardTransform) { PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding) }
         screen<SongRoute> { SongScreen(it.toRoute<SongRoute>().id, padding) }
         screen<SongsRoute> { LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
         screen<AlbumsRoute> { LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
@@ -1041,6 +1063,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         }
         screen<OfflineRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
+    }
     }
 }
 
@@ -1118,8 +1141,8 @@ private fun PlayerOverlay(
                         // The card (Rubén's reform, 26-oct): rising from the mini-player's height with
                         // everything on it and following the finger down, its top corners rounded
                         // while it is not all the way up; all of it (background, texts, buttons)
-                        // fades in as it rises (≈ p²). The cover (or, with the lyrics or the queue,
-                        // the small header) travels on its own, solid throughout.
+                        // fades in as it rises (≈ p²; with the lyrics or the queue BitChord's ≈ √p).
+                        // The cover travels on its own, solid throughout.
                         translationY = morph.sheetOffset(p)
                         alpha = morph.sheetAlpha(p)
                         clip = p < 1f
@@ -1154,51 +1177,7 @@ private fun PlayerOverlay(
                 MiniPlayer(onExpand = {}, ghost = true)
             }
         }
-        if (sheet && morph.reform && morph.smallHeader) TravellingHeader(morph, origin) else MorphingCover(morph, origin)
-    }
-}
-
-/**
- * Inmersivo with the lyrics or the queue open (Rubén, 26-oct): no big cover; the small header
- * (cover, title and artist) goes, solid, between the mini-player and its place at the top, resting
- * on the mini-player until the rising card reaches it (and the other way when closing).
- */
-@Composable
-private fun TravellingHeader(morph: com.rubengb.kalena.ui.player.PlayerMorph, origin: androidx.compose.ui.geometry.Offset) {
-    val container = LocalAppContainer.current
-    val state by container.player.state.collectAsStateWithLifecycle()
-    val song = state.current ?: return
-    val start = morph.miniBounds ?: return
-    val end = morph.headerRest ?: return
-    if (morph.reduceMotion) return
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    Row(
-        Modifier
-            .size(with(density) { end.width.toDp() }, with(density) { end.height.toDp() })
-            .graphicsLayer {
-                val p = morph.progress.value.coerceIn(0f, 1f)
-                alpha = if (p <= 0f || p >= 1f) 0f else 1f
-                val e = com.rubengb.kalena.ui.player.PlayerMorph.coverGrowth(p)
-                translationX = com.rubengb.kalena.ui.player.lerpF(start.left, end.left, e) - origin.x
-                // Centred on the mini-player until the card carrying it comes past.
-                val onMini = start.center.y - end.height / 2f
-                translationY = minOf(onMini, end.top + morph.sheetOffset(p)) - origin.y
-            }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        com.rubengb.kalena.ui.components.Artwork(
-            song.artwork,
-            contentDescription = null,
-            modifier = Modifier.size(56.dp),
-            size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
-            shape = com.rubengb.kalena.ui.theme.KalenaShapes.art,
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
+        MorphingCover(morph, origin)
     }
 }
 
@@ -1239,6 +1218,16 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                     val rise = Math.pow(p.toDouble(), SHEET_COVER_RISE).toFloat()
                     val centre = com.rubengb.kalena.ui.player.lerpF(start.center.y, restTop + end.rect.height * k / 2f, rise)
                     translationY = centre - end.rect.height * s / 2f - origin.y
+                } else if (morph.sheet && morph.smallHeader) {
+                    // The lyrics or the queue open (BitChord's, measured on Rubén's video, 26-oct):
+                    // the small header's cover, solid, goes with the card (which starts with it on the
+                    // mini-player's cover) and grows from the mini-player's size to its own (≈ p^0.45).
+                    val g = com.rubengb.kalena.ui.player.PlayerMorph.headerCoverGrowth(p)
+                    val s = com.rubengb.kalena.ui.player.lerpF(start.width / end.rect.width, k, g)
+                    scaleX = s
+                    scaleY = s
+                    translationX = com.rubengb.kalena.ui.player.lerpF(start.left, endLeft, g) - origin.x
+                    translationY = restTop + morph.sheetOffset(p) - origin.y
                 } else if (morph.sheet) {
                     // Inmersivo's card (Rubén's reform, 26-oct): the cover grows very quickly at
                     // first (1 - (1 - p)³) almost where the mini-player is, resting on it, and then
@@ -1305,7 +1294,24 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
     noinline content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
-        Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
+        CompositionLocalProvider(LocalEntryId provides entry.id) {
+            Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
+        }
+    }
+}
+
+/** An album, artist or playlist page: like [screen], and it may open out of a card ([CardPage]). */
+private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailScreen(
+    nav: NavHostController,
+    transform: CardTransform?,
+    noinline content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry ->
+        CompositionLocalProvider(LocalEntryId provides entry.id) {
+            CardPage(entry, nav, transform) {
+                Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
+            }
+        }
     }
 }
 

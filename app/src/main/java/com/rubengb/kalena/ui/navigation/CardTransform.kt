@@ -1,0 +1,370 @@
+package com.rubengb.kalena.ui.navigation
+
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
+import androidx.navigation.toRoute
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.theme.Sonora
+
+/*
+ * Album, artist and playlist pages opening out of the card that was tapped (Rubén's follow-up of
+ * the reform of Inmersivo, 26-oct, point B), as a container transform: the page grows from the
+ * card's picture to the whole screen, its corners going from the card's to straight, the picture
+ * travelling to the page's header, the page's content fading in over the second half and the
+ * screen behind dimming a little without moving; going back (button, gesture, predictive back
+ * following the finger) it shrinks into the same card.
+ *
+ * Kalena's own, not Compose's shared elements: SharedTransitionLayout made the app crash now and
+ * then (2.38.2, «Placement happened before lookahead»). Every cover inside the pages says where it
+ * is ([LocalArtSpots]); the page opening finds, among the covers of the page it opens from, the one
+ * of the album, artist or playlist under the finger.
+ *
+ * Inmersivo only (not Galaxy, not Coche), never with «Reducir movimiento».
+ */
+
+/** Opening and going back (Rubén: ≈ 350-400 ms and 300-350 ms, without bounce). */
+internal const val CARD_OPEN_MS = 380
+internal const val CARD_CLOSE_MS = 320
+/** How much the screen behind dims while a page opens over it. */
+internal const val CARD_UNDER_ALPHA = 0.82f
+/** The page's own content comes in over the second half (and leaves over the first going back). */
+private const val CONTENT_FROM = 0.45f
+/** The travelling picture hands over to the page's own header over the last part. */
+private const val HANDOVER_FROM = 0.7f
+/** How far (dp) from the finger a cover may be to count as the one tapped, and how long ago. */
+private const val TAP_REACH_DP = 96f
+private const val TAP_FRESH_MS = 800L
+
+/** Material's emphasized curves: decelerating into the page, and into the card going back. */
+private val OpenEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val CloseEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/** The covers inside the pages, while the transformation is on (null otherwise: nothing is kept). */
+val LocalArtSpots = staticCompositionLocalOf<CardTransform?> { null }
+
+/** The page (back stack entry) a cover is in. */
+val LocalEntryId = staticCompositionLocalOf<String?> { null }
+
+/** A cover on screen: where it is, its picture and its shape. */
+internal class ArtSpot(
+    val entryId: String,
+    val ref: ArtworkRef,
+    val localPath: String?,
+    val size: ArtSize,
+    val shape: Shape,
+) {
+    var coordinates: LayoutCoordinates? = null
+
+    fun rect(): Rect? = coordinates?.takeIf { it.isAttached }?.boundsInRoot()?.takeIf { it.width > 0f && it.height > 0f }
+}
+
+/** Where a page opened from: the card's picture (root coordinates) and how it is rounded. */
+internal data class CardOrigin(
+    val fromEntry: String,
+    val itemId: String,
+    val rect: Rect,
+    val radiusPx: Float,
+    val ref: ArtworkRef,
+    val localPath: String?,
+    val size: ArtSize,
+)
+
+@Stable
+class CardTransform {
+    private val spots = LinkedHashMap<Any, ArtSpot>()
+    /** Each detail page that opened out of a card, by its back stack entry. */
+    internal val origins = HashMap<String, CardOrigin>()
+    /** Pages already open (going back to them from a page over them does not open them again). */
+    private val opened = HashSet<String>()
+    private var tap = Offset.Unspecified
+    private var tapAt = 0L
+    internal var density = 1f
+
+    internal fun put(key: Any, spot: ArtSpot) { spots[key] = spot }
+    internal fun remove(key: Any) { spots.remove(key) }
+
+    internal fun tapped(at: Offset) {
+        tap = at
+        tapAt = System.currentTimeMillis()
+    }
+
+    internal fun markOpened(entryId: String) { opened += entryId }
+    internal fun isOpened(entryId: String) = entryId in opened
+
+    /** The id of the album, artist or playlist [entry] shows; null for any other page. */
+    private fun itemOf(entry: NavBackStackEntry): String? {
+        val d = entry.destination
+        return when {
+            d.hasRoute(AlbumRoute::class) -> entry.toRoute<AlbumRoute>().id
+            d.hasRoute(ArtistRoute::class) -> entry.toRoute<ArtistRoute>().id
+            d.hasRoute(PlaylistRoute::class) -> entry.toRoute<PlaylistRoute>().id
+            else -> null
+        }
+    }
+
+    /**
+     * Whether [target] opens out of a card of [initial] (and remembers which): the cover of that
+     * album, artist or playlist on [initial] nearest the finger that has just tapped.
+     */
+    internal fun opensFromCard(initial: NavBackStackEntry, target: NavBackStackEntry): Boolean {
+        if (origins.containsKey(target.id)) return true
+        if (target.id in opened) return false
+        val item = itemOf(target) ?: return false
+        if (tap == Offset.Unspecified || System.currentTimeMillis() - tapAt > TAP_FRESH_MS) return false
+        val reach = TAP_REACH_DP * density
+        val found = spots.values
+            .filter { it.entryId == initial.id && it.ref.itemId == item }
+            .mapNotNull { s -> s.rect()?.let { s to it } }
+            .map { (s, r) -> Triple(s, r, distance(r, tap)) }
+            .filter { it.third <= reach }
+            .minByOrNull { it.third } ?: return false
+        val (spot, rect) = found
+        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size)
+        return true
+    }
+
+    /** The card [origin] came from, where it is now (it may have moved, e.g. on rotating). */
+    internal fun liveOrigin(origin: CardOrigin): Rect? = spots.values
+        .filter { it.entryId == origin.fromEntry && it.ref.itemId == origin.itemId }
+        .mapNotNull { it.rect() }
+        .minByOrNull { distance(it, origin.rect.center) }
+
+    /** The page's own header picture of [itemId] (its biggest cover of it), if laid out. */
+    internal fun heroOf(entryId: String, itemId: String): Pair<Rect, Float>? = spots.values
+        .filter { it.entryId == entryId && it.ref.itemId == itemId }
+        .mapNotNull { s -> s.rect()?.let { it to radiusOf(s.shape, it.size) } }
+        .maxByOrNull { it.first.width * it.first.height }
+
+    internal fun forget(entryId: String) {
+        origins.remove(entryId)
+        opened.remove(entryId)
+    }
+
+    private fun radiusOf(shape: Shape, size: Size): Float =
+        when (val o = shape.createOutline(size, LayoutDirection.Ltr, Density(density))) {
+            is Outline.Rounded -> o.roundRect.topLeftCornerRadius.x
+            else -> 0f
+        }
+
+    private fun distance(r: Rect, p: Offset): Float {
+        val dx = maxOf(r.left - p.x, 0f, p.x - r.right)
+        val dy = maxOf(r.top - p.y, 0f, p.y - r.bottom)
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+}
+
+/** A cover says where it is, for a page to open out of it (only while the transformation is on). */
+@Composable
+internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape): Modifier {
+    val transform = LocalArtSpots.current ?: return this
+    val entry = LocalEntryId.current ?: return this
+    if (ref == null) return this
+    val key = remember { Any() }
+    val spot = remember(entry, ref, localPath, size, shape) { ArtSpot(entry, ref, localPath, size, shape) }
+    DisposableEffect(transform, spot) {
+        transform.put(key, spot)
+        onDispose { transform.remove(key) }
+    }
+    return onGloballyPositioned { if (spot.coordinates !== it) spot.coordinates = it }
+}
+
+/** Where the finger goes down inside the pages (it picks the card a page opens from). */
+@Composable
+internal fun Modifier.cardTaps(transform: CardTransform?): Modifier {
+    if (transform == null) return this
+    transform.density = LocalDensity.current.density
+    val holder = remember { PageBounds() }
+    return onGloballyPositioned { holder.coordinates = it }.pointerInput(transform) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val down = event.changes.firstOrNull { it.changedToDown() } ?: continue
+                val c = holder.coordinates?.takeIf { it.isAttached } ?: continue
+                transform.tapped(c.localToRoot(down.position))
+            }
+        }
+    }
+}
+
+/**
+ * A detail page (album, artist, playlist) that may open out of a card: while it opens or goes
+ * back it is clipped to a box growing from the card's picture to the whole page (or shrinking into
+ * it), its content fading, and the card's picture travels to its header.
+ */
+@Composable
+internal fun AnimatedContentScope.CardPage(
+    entry: NavBackStackEntry,
+    nav: NavHostController,
+    transform: CardTransform?,
+    content: @Composable () -> Unit,
+) {
+    val origin = transform?.origins?.get(entry.id)
+    if (transform == null || origin == null) {
+        content()
+        return
+    }
+    val p by transition.animateFloat(
+        transitionSpec = {
+            if (targetState == EnterExitState.Visible) tween(CARD_OPEN_MS, easing = OpenEasing)
+            else tween(CARD_CLOSE_MS, easing = CloseEasing)
+        },
+        label = "cardPage",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    val stack by nav.currentBackStack.collectAsState()
+    // Opening: the first time it comes in. Going back: leaving while it is the page on top (the
+    // predictive gesture) or no longer in the back stack; not when another page goes over it.
+    val leaving = transition.targetState == EnterExitState.PostExit
+    val onTop = stack.lastOrNull()?.id == entry.id
+    val inStack = stack.any { it.id == entry.id }
+    val closing = leaving && (onTop || !inStack)
+    // Coming back to it from a page over it, it does not open again.
+    val firstTime = remember { !transform.isOpened(entry.id) }
+    val active = closing || (firstTime && !leaving && transition.currentState != EnterExitState.Visible)
+    LaunchedEffect(transition.currentState) {
+        if (transition.currentState == EnterExitState.Visible) transform.markOpened(entry.id)
+    }
+    DisposableEffect(entry.id) {
+        onDispose { if (nav.currentBackStack.value.none { it.id == entry.id }) transform.forget(entry.id) }
+    }
+    val holder = remember { PageBounds() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { holder.coordinates = it }
+            .graphicsLayer {
+                if (!active) return@graphicsLayer
+                val page = holder.bounds() ?: return@graphicsLayer
+                val from = (transform.liveOrigin(origin) ?: origin.rect).takeIf { it.overlaps(page) }
+                if (from == null) {
+                    // The card is no longer on screen: a soft fade towards the middle instead.
+                    alpha = p
+                    val s = 0.9f + 0.1f * p
+                    scaleX = s
+                    scaleY = s
+                    return@graphicsLayer
+                }
+                val box = lerpRect(from.translate(-page.topLeft), Rect(Offset.Zero, size), p)
+                shape = BoxShape(box, origin.radiusPx * (1f - p))
+                clip = true
+            }
+            // The card's surface growing (the page's content fades in over it).
+            .background(Sonora.colors.background),
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Sonora.colors.background)
+                .graphicsLayer { if (active) alpha = ((p - CONTENT_FROM) / (1f - CONTENT_FROM)).coerceIn(0f, 1f) },
+        ) { content() }
+        if (active) TravellingPicture(transform, entry.id, origin, holder) { p }
+    }
+}
+
+/** The card's picture on its way to the page's header (or back), handing over to the header at the end. */
+@Composable
+private fun TravellingPicture(
+    transform: CardTransform,
+    entryId: String,
+    origin: CardOrigin,
+    page: PageBounds,
+    progress: () -> Float,
+) {
+    val density = LocalDensity.current
+    val start = origin.rect
+    Box(
+        Modifier
+            .size(with(density) { start.width.toDp() }, with(density) { start.height.toDp() })
+            .graphicsLayer {
+                val p = progress()
+                val bounds = page.bounds() ?: return@graphicsLayer
+                val from = transform.liveOrigin(origin) ?: start
+                // The page's header if it is laid out already, else where a header picture
+                // usually is (the whole width at the top), handing over softly in that case.
+                val hero = transform.heroOf(entryId, origin.itemId)
+                val to = hero?.first ?: Rect(bounds.left, bounds.top, bounds.right, bounds.top + bounds.width)
+                val toRadius = hero?.second ?: 0f
+                val r = lerpRect(from, to, p)
+                transformOrigin = TransformOrigin(0f, 0f)
+                translationX = r.left - bounds.left
+                translationY = r.top - bounds.top
+                scaleX = r.width / start.width
+                scaleY = r.height / start.height
+                val radius = origin.radiusPx + (toRadius * start.width / to.width.coerceAtLeast(1f) - origin.radiusPx) * p
+                shape = RoundedCornerShape(radius.coerceAtLeast(0f))
+                clip = true
+                alpha = 1f - ((p - HANDOVER_FROM) / (1f - HANDOVER_FROM)).coerceIn(0f, 1f)
+            },
+    ) {
+        // Not a cover of the page (it must not be taken for its header).
+        androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
+            Artwork(
+                origin.ref,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                size = origin.size,
+                shape = RectangleShape,
+                localPath = origin.localPath,
+            )
+        }
+    }
+}
+
+private class PageBounds {
+    var coordinates: LayoutCoordinates? = null
+    fun bounds(): Rect? = coordinates?.takeIf { it.isAttached }?.let { Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+}
+
+/** A rounded box inside the page (local coordinates). */
+private class BoxShape(private val box: Rect, private val radius: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(RoundRect(box, CornerRadius(radius)))
+}
+
+private fun lerpRect(a: Rect, b: Rect, t: Float) = Rect(
+    a.left + (b.left - a.left) * t,
+    a.top + (b.top - a.top) * t,
+    a.right + (b.right - a.right) * t,
+    a.bottom + (b.bottom - a.bottom) * t,
+)

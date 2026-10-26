@@ -254,10 +254,11 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.stepAside(
     val held = rows.indexOfFirst { rowKey(it) == reorder.dragging }
     val gap = if (held < 0) 0 else kotlin.math.abs(rows.indexOf(entry) - held).coerceAtMost(6)
     return Modifier.animateItem(
-        fadeInSpec = null,
-        fadeOutSpec = null,
+        // Added or removed rows fade in their place while the others make room.
+        fadeInSpec = androidx.compose.animation.core.tween(220),
+        fadeOutSpec = androidx.compose.animation.core.tween(160),
         placementSpec = androidx.compose.animation.core.spring(
-            dampingRatio = 0.55f,
+            dampingRatio = 0.8f,
             // Staggered: a little softer for each row further from the one held.
             stiffness = 520f - 50f * gap,
             visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1),
@@ -356,13 +357,23 @@ private fun MovableRow(
     // Picked up: a rounded card lifted over the others (Rubén, 20-oct: the bare shadow of the
     // whole-width row looked like a window cut off at its edges).
     val lifted = reorder.dragging == key
-    // Lifted with a little bounce, set down softly (at once with «Reducir movimiento»).
+    // Lifted and set down softly, without an exaggerated bounce (at once with «Reducir movimiento»).
+    val calm = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val lift by androidx.compose.animation.core.animateFloatAsState(
         if (lifted) 1f else 0f,
-        animationSpec = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap()
-        else androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f),
+        animationSpec = if (calm) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 420f),
         label = "lift",
     )
+    // Let go, it settles into its place from where the finger left it (not a jump to it).
+    val settle = remember { androidx.compose.animation.core.Animatable(0f) }
+    // Where it was last drawn while held (kept from the drawing, so the drag does not recompose).
+    val lastOffset = remember { floatArrayOf(0f) }
+    LaunchedEffect(lifted) {
+        if (lifted || calm) { settle.snapTo(0f); return@LaunchedEffect }
+        settle.snapTo(lastOffset[0])
+        settle.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 520f))
+    }
     // The others step back a little while one is moved, so it stands out.
     // (Inmersivo: they step aside instead, see stepAside.)
     val others by androidx.compose.animation.core.animateFloatAsState(
@@ -378,13 +389,11 @@ private fun MovableRow(
         modifier = modifier
             .zIndex(if (lifted || lift > 0f) 1f else 0f)
             .graphicsLayer {
-                if (lifted) translationY = reorder.offset
-                // Inmersivo: lifted a little more (≈ 1.06), lighter and with a shadow.
+                translationY = if (lifted) reorder.offset.also { lastOffset[0] = it } else settle.value
+                // Inmersivo: lifted a little more (≈ 1.06) and lighter. No shadow: the row's is as
+                // wide as the row, not the card (set in from the edges), and it flashed as lines
+                // at the card's edges (Rubén, 26-oct); the glow of its colour stands for it.
                 val scale = 1f + (if (reform) 0.06f else 0.04f) * lift
-                if (reform) {
-                    shadowElevation = 18.dp.toPx() * lift
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-                }
                 scaleX = scale
                 scaleY = scale
                 alpha = others
@@ -406,6 +415,9 @@ private fun MovableRow(
         },
     )
 }
+
+/** The lifted card's glass, dark like the player behind it. */
+private val GlassBase = Color(0xFF26262C)
 
 /**
  * A song of the queue: cover, title and artist; swiped to the left it leaves the queue (a red
@@ -469,6 +481,9 @@ private fun QueueRow(
                         .padding(horizontal = 10.dp * lift.coerceIn(0f, 1f))
                         .outerGlow(tint, lift.coerceIn(0f, 1f), card = 18.dp, reach = 16.dp)
                         .clip(card)
+                        // Almost solid glass under its colour: the rows it passes over no longer
+                        // show through it (Rubén, 26-oct).
+                        .background(GlassBase.copy(alpha = 0.92f * lift.coerceIn(0f, 1f)))
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
                                 listOf(tint.copy(alpha = 0.55f * lift.coerceIn(0f, 1f)), Color.White.copy(alpha = (if (lighter) 0.3f else 0.16f) * lift.coerceIn(0f, 1f))),

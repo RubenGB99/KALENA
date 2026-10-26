@@ -27,30 +27,31 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.domain.model.ArtworkRef
-import com.rubengb.kalena.ui.theme.ArtworkColors
 import com.rubengb.kalena.ui.theme.DarkSonoraColors
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import com.rubengb.kalena.ui.theme.LocalSonoraColors
 import com.rubengb.kalena.ui.theme.Sonora
-import com.rubengb.kalena.ui.theme.deepTone
-import com.rubengb.kalena.ui.theme.rememberArtworkColors
 
 /*
  * Kalena's menus (Rubén's reform of Inmersivo, 26-oct): one sheet for every menu of the app. With
- * Inmersivo it is tinted with the colour of what it opens on (a dark tone of it with its vivid
- * colour over it, ≈ 28 %) and has a header with its picture, title and a second line; menus with
- * no picture take a fixed blue and an icon in a see-through square. With Galaxy every menu stays
- * exactly as it was (the frosted sheet, or the drop-down menu).
+ * Inmersivo it is of frosted glass (dark and see-through over the screen behind, blurred) and has
+ * a header with its picture, title and a second line; menus with no picture an icon in a
+ * see-through square. With Galaxy and in Coche every menu stays exactly as it was (the frosted
+ * sheet, or the drop-down menu).
  */
 
 /** What a menu's header shows (Inmersivo). */
@@ -76,11 +77,31 @@ val LocalSheetTinted = staticCompositionLocalOf { false }
 /** Inside a [KalenaMenu] shown as a sheet: its items are the sheet's rows. */
 internal val LocalMenuAsSheet = staticCompositionLocalOf { false }
 
-/** The tint of the menus with no picture. */
-private val PlainSheetBlue = Color(0xFF3D7BFF)
+/**
+ * Inmersivo's menus are of frosted glass (Rubén, 26-oct: «cristal esmerilado… difuminado a lo que
+ * tenga detrás en vez de colores»): a dark, see-through sheet over the screen behind it blurred.
+ * Where Android cannot blur behind a window (before Android 12, or with it switched off, e.g. to
+ * save battery) the glass is almost solid, so the menu still reads well.
+ */
+private val GlassTint = Color(0xFF15151C)
+private const val GLASS_ALPHA = 0.55f
+private const val GLASS_SOLID_ALPHA = 0.94f
+private val GLASS_BLUR = 40.dp
 
-/** How much of the vivid colour lies over the dark tone. */
-private const val SHEET_VIVID = 0.28f
+/** Whether Android blurs what lies behind a dialog's window right now. */
+@Composable
+private fun rememberCrossWindowBlur(): Boolean {
+    if (android.os.Build.VERSION.SDK_INT < 31) return false
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val wm = remember(context) { context.getSystemService(android.view.WindowManager::class.java) }
+    var enabled by remember { mutableStateOf(wm?.isCrossWindowBlurEnabled == true) }
+    DisposableEffect(wm) {
+        val listener = java.util.function.Consumer<Boolean> { enabled = it }
+        wm?.addCrossWindowBlurEnabledListener(listener)
+        onDispose { wm?.removeCrossWindowBlurEnabledListener(listener) }
+    }
+    return enabled
+}
 
 /**
  * Whether menus are Inmersivo's tinted sheets: the Inmersivo style, and not in Coche (which, like
@@ -94,7 +115,7 @@ private fun tintedMenus(): Boolean {
     return settings.effectiveScreenMode(large) != com.rubengb.kalena.data.settings.ScreenMode.CAR
 }
 
-/** A bottom sheet for a menu: tinted, with [header], in Inmersivo; Kalena's frosted one in Galaxy and Coche. */
+/** A bottom sheet for a menu: of frosted glass, with [header], in Inmersivo; Kalena's frosted one in Galaxy and Coche. */
 @Composable
 fun KalenaSheet(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
     if (!tintedMenus()) {
@@ -104,18 +125,17 @@ fun KalenaSheet(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Co
         }
         return
     }
-    val vivid = when (header) {
-        is SheetHeader.Picture -> rememberArtworkColors(
-            header.ref,
-            localPath = header.localPath,
-            fallback = ArtworkColors.Default.copy(bars = List(4) { PlainSheetBlue }, signature = PlainSheetBlue),
-        ).signature
-        else -> PlainSheetBlue
-    }
-    val surface = lerp(deepTone(vivid), vivid, SHEET_VIVID)
+    val blur = rememberCrossWindowBlur()
     val accent = Sonora.colors.accent
-    ModalBottomSheet(onDismissRequest = onDismissRequest, containerColor = surface, contentColor = Color.White) {
-        // Always dark, whatever the theme: its texts and icons light.
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        containerColor = GlassTint.copy(alpha = if (blur) GLASS_ALPHA else GLASS_SOLID_ALPHA),
+        contentColor = Color.White,
+        // Little dark over the screen behind: it is its blur that sets the menu apart.
+        scrimColor = Color.Black.copy(alpha = if (blur) 0.12f else 0.32f),
+    ) {
+        com.rubengb.kalena.ui.theme.FrostedBackdrop(GLASS_BLUR)
+        // Always dark glass, whatever the theme: its texts and icons light.
         CompositionLocalProvider(
             LocalSonoraColors provides DarkSonoraColors.copy(accent = accent),
             LocalContentColor provides Color.White,
