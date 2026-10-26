@@ -15,7 +15,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 
 ## Estado actual
 - Última versión al escribir esto: 2.40.5 (reloj 1.12.1; actualizador propio desde la 1.10.0).
-- Kalena para Windows (módulo `desktop`, Compose Desktop + mpv): 1.2.0 (1.2.0: solo la actualización de herramientas y librerías; lista 1 de fallos de Jorge arreglada en 1.0.1; 1.1.0 trae su propio actualizador con aspecto de Windows 11, no del móvil: ui/Fluent.kt + data/Updater.kt, lee kalena-windows.json de la release «windows»; la estética, lista 2, va después), versión propia en `desktop/build.gradle.kts` (kalenaWindowsVersion). Se publica como MSI en la release fija «windows» de kalena-releases (workflow windows.yml, solo cuando cambia desktop/). La numeración se reinició en 1.0.0 tras la 2.2.3.
+- Kalena para Windows (módulo `desktop`, Compose Desktop + mpv): 1.2.0 (1.2.0: solo la actualización de herramientas y librerías; lista 1 de fallos de Jorge arreglada en 1.0.1; 1.1.0 trae su propio actualizador con aspecto de Windows 11, no del móvil: ui/Fluent.kt + data/Updater.kt, lee kalena-windows.json de la release «windows»; la estética, lista 2, va después), versión propia en `desktop/build.gradle.kts` (kalenaWindowsVersion). Se publica como MSI en la release fija «windows» de kalena-releases (workflow windows.yml lanzado a mano con publish_release; compila solo cuando cambia desktop/). La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Letras (2.14.0, decidido por Rubén el 10-oct, agobiado con el lío: «elimina todo lo que hemos hecho sobre la letra estos días y empezamos de nuevo y nos administramos mejor»): vuelta a como estaban antes de la 2.8.0. Kalena solo muestra la letra de Jellyfin (y la de LRCLIB si se activa) con su karaoke; se quitaron el editor de letras, la IA en el móvil, «Karaoke para toda la biblioteca», LiriQo y la búsqueda de versiones (el código sigue en el historial de git: 2.8.0–2.13.6 y la rama de la 2.14.0 sin publicar). Se mantienen «Editar información» (solo administradores), los arreglos del karaoke del reproductor (2.13.x) y la fuente en tres títulos. Si se retoma: por fases pequeñas, una cosa cada vez, y gastando pocos minutos de GitHub Actions (el 10-oct se agotaron los 3000 del mes, sobre todo con las pruebas de la IA de 25–45 min por canción). Lo aprendido: los tiempos de Apple Music vía LiriQo coincidían al 99 % con la letra buena; la IA del móvil tardaba 17–35 min y con el umbral 0,30 colocaba muy pocas líneas.
 - Proveedores de letras (11-oct, Rubén; hecho en 2.16.0): al poner una canción Kalena busca la mejor letra (sílabas > palabras > líneas > texto) y, si es mejor que la de Jellyfin, la GUARDA en Jellyfin sola (decisión de Rubén), una vez, solo si es de un nivel mejor, mismo título y duración, y la misma letra. Medido el 11-oct desde la sesión (con la red del entorno abierta por Rubén en «Full»; recordarle que puede volver a «Trusted»): LyricsPlus encontró 13 de 13 (las 7 internacionales y 2 de 6 españolas poco conocidas palabra a palabra o por sílabas, el resto por líneas; < 1,5 s); KuGou tenía palabra a palabra 2 de esas 4 por líneas; LRCLIB por líneas y corta si se le pregunta seguido (503); Unison (letras de usuarios) 0 de 13: no se usa. Descartados: BetterLyrics/BiniLyrics/Musixmatch-Portato (protección Cloudflare Turnstile), PaxSenix (su autor lo cerró todo salvo Apple Music), lrc.red (lo mismo que Apple), NetEase (nada palabra a palabra en español), Spotify/Musixmatch directos (piden cuenta). Rubén: el brillo de notas largas solo con letras por sílabas (karaoke); desde 2.16.1 todo lo de Apple Music cuenta como karaoke y el brillo va por palabra entera (las sílabas juntas), de 0,25 s a 0,85 s; desde 2.20.0 se calca de las grabaciones de Apple Music de Rubén.
 - Editor de letra (2.16.2, Rubén 11-oct: «me meten los nombres de los compositores en la letra»; ejemplo «Bass Persuades» de Miley Cyrus con «Produced by：…»): los créditos se quitan solos y el editor solo borra líneas y corrige texto, SIN tocar tiempos (Rubén no quiere sincronizar a mano). Lo editado se marca en Jellyfin y nunca lo pisa internet.
@@ -39,14 +39,21 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   rama asignada a cada sesión de Claude Code: trabajar en esa rama y llevarla a `main` con un
   push «fast-forward». Los cambios solo de documentación llevan `[skip ci]` para no publicar una
   versión vacía.
-- Publicación automática (Rubén, 10-oct: «¿Publico todo automáticamente?» → «Sí»): cada versión va
-  en un PR; cuando su CI sale en verde, Claude lo acepta sin preguntar (eso la publica) y espera a
-  que Rubén la pruebe antes de empezar la siguiente.
-- Cada push a `main` compila, pasa los tests, firma la APK y la publica en `kalena-releases` como
-  «Kalena X.Y.Z» (etiqueta `vX.Y.Z`), borrando la versión anterior. `[skip ci]` en el commit evita
-  compilar.
+- Publicación (desde el 26-oct, PR #64 de Codex y Claude): nada se publica solo. Cada versión va en
+  un PR; fusionarlo y publicarlo necesita el OK expreso de Rubén (también AGENTS.md). Para publicar:
+  Actions → «Android build» → Run workflow en `main` con `publish_release` marcado. El job
+  `release` firma la APK (rotación) y la publica en `kalena-releases` como «Kalena X.Y.Z»
+  (etiqueta `vX.Y.Z`) con el APK del reloj; si `vX.Y.Z` ya existe, falla sin tocar nada (sube la
+  versión). Ya no se borran versiones antiguas. Windows igual: «Windows build» con
+  `publish_release`, solo si su versión es más nueva y con mpv fijado (`MPV_RELEASE`/`MPV_SHA256`).
+- Push y PR solo compilan y prueban, sin secretos (APK de release sin firmar, para las
+  comprobaciones). Registros y resultados de pruebas: artifacts de cada ejecución (`ci-logs-N`,
+  14 días; `release-logs-N` con el mapa de R8 de lo publicado, 90 días). La rama `ci-logs` ya no
+  se actualiza.
 - La prueba en emulador con Jellyfin real (workflow «End-to-end») se lanza solo cuando hace falta;
-  capturas en la rama `e2e-logs`, registros de compilación en `ci-logs`.
+  capturas en la rama `e2e-logs`.
+- Pendiente de Rubén (ajustes de GitHub): Environment «release» con su aprobación y limitado a
+  `main` para `RELEASES_TOKEN` y los secretos de firma, y proteger `main`.
 - Firma: clave privada solo en los secretos de GitHub (`SONORA_KEYSTORE_BASE64`,
   `SONORA_KEYSTORE_PASSWORD`, `SONORA_KEY_ALIAS` = `kalena`, `SONORA_KEY_PASSWORD`,
   `SONORA_OLD_KEYSTORE_BASE64`) con rotación de firma (`keystore/kalena-signing.lineage`). Nunca
