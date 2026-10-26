@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
@@ -222,6 +223,10 @@ fun TransportControls(
     // circle lights up when pressed and goes back in about 200 ms; the bar swallows the arrows.
     val galaxy = LocalGalaxyPlayer.current
     val calm = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    // G6 of 24-oct is for Móvil only (Tablet and Coche keep their own rows).
+    val look by com.rubengb.kalena.ui.navigation.LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
+    val phoneMode = look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.MOBILE
     // Galaxy (20-oct, G1): the arrow starts moving as soon as it is touched, with the light.
     if (galaxy) {
         LaunchedEffect(prevSource) { prevSource.interactions.collect { if (it is androidx.compose.foundation.interaction.PressInteraction.Press) prevTaps++ } }
@@ -237,7 +242,8 @@ fun TransportControls(
     val repeatTint by animateColorAsState(if (state.repeatMode != Player.REPEAT_MODE_OFF) Color.White else Color.White.copy(alpha = 0.5f), label = "repeatTint")
     Row(
         modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        // Galaxy, Móvil (Jorge's list of 24-oct, G6): a clear gap between previous, play and next.
+        horizontalArrangement = if (galaxy && phoneMode) GalaxyTransportArrangement else Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(
@@ -489,4 +495,40 @@ private fun rememberPressFlash(source: MutableInteractionSource): () -> Float {
 private fun Modifier.flashCircle(alpha: () -> Float): Modifier = drawBehind {
     val a = alpha()
     if (a > 0f) drawCircle(Color.White.copy(alpha = a), radius = size.minDimension / 2f)
+}
+
+/**
+ * Galaxy (Jorge's list of 24-oct, G6): shuffle and repeat go to the ends of the row (lined up with
+ * the progress bar's ends) and previous, play and next stay together in the middle with a clear
+ * gap between their circles (about 22 dp), instead of almost touching. When the row is too narrow
+ * for that, it falls back to the even spacing used before.
+ */
+private object GalaxyTransportArrangement : Arrangement.Horizontal {
+    private val gap = 22.dp
+
+    override fun androidx.compose.ui.unit.Density.arrange(
+        totalSize: Int,
+        sizes: IntArray,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        outPositions: IntArray,
+    ) {
+        val g = gap.roundToPx()
+        val middle = sizes.getOrElse(1) { 0 } + sizes.getOrElse(2) { 0 } + sizes.getOrElse(3) { 0 } + 2 * g
+        if (sizes.size != 5 || sizes[0] + sizes[4] + middle + 2 * g > totalSize) {
+            with(Arrangement.SpaceEvenly) { arrange(totalSize, sizes, layoutDirection, outPositions) }
+            return
+        }
+        val start = (totalSize - middle) / 2
+        val ltr = intArrayOf(
+            0,
+            start,
+            start + sizes[1] + g,
+            start + sizes[1] + g + sizes[2] + g,
+            totalSize - sizes[4],
+        )
+        for (i in 0 until 5) {
+            outPositions[i] = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Ltr) ltr[i]
+            else totalSize - ltr[i] - sizes[i]
+        }
+    }
 }
