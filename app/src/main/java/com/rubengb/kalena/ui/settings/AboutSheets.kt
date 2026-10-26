@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.settings
 
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,10 +43,9 @@ const val ABOUT_DESCRIPTION =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreditsSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.Info, "Créditos")) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-            SheetTitle("Créditos")
+            if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) SheetTitle("Créditos")
             Credit("Autores", "RubenGB y JorgeLion")
             Credit("Ilustraciones de «Según tu estado de ánimo»", "RubenGB")
             Credit("Jellyfin", "El servidor multimedia libre donde vive tu música (jellyfin.org).")
@@ -77,11 +78,11 @@ fun LicensesSheet(onDismiss: () -> Unit) {
             }.getOrDefault(emptyList())
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.Description, "Licencias")) {
+        val tinted = com.rubengb.kalena.ui.components.LocalSheetTinted.current
         LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             item {
-                SheetTitle("Licencias")
+                if (!tinted) SheetTitle("Licencias")
                 Text(
                     "Kalena usa estas bibliotecas de código abierto. Gracias a quienes las hacen.",
                     style = MaterialTheme.typography.bodyMedium,

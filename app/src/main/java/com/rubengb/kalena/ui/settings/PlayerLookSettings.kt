@@ -35,13 +35,26 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     SettingSwitch("Sombra de la portada", "Una sombra suave bajo la portada.", s.artworkShadow, { v -> update { it.copy(artworkShadow = v) } }); div()
     SettingClick("Animación de la portada", s.artworkMotion.label, onClick = { dialog = PlayerDialog.MOTION }, subtitle = "Cómo se mueve mientras suena."); div()
     SettingClick("Tamaño de los controles", s.controlsSize.label, onClick = { dialog = PlayerDialog.CONTROLS }, subtitle = "Reproducir, siguiente y anterior."); div()
+    val carMode = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR
+    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode) {
+        SettingSwitch(
+            "Controles con el color de la portada",
+            "Reproducir, los demás botones y la barra con el color más característico de la portada.",
+            s.coverColorControls,
+            { v -> update { it.copy(coverColorControls = v) } },
+        ); div()
+    }
     SettingSwitch("Botones aleatorio y repetir", "Junto a los controles del reproductor.", s.showShuffleRepeat, { v -> update { it.copy(showShuffleRepeat = v) } }); div()
     SettingSwitch("Botón de favorito", "El corazón junto al nombre de la canción.", s.showFavoriteButton, { v -> update { it.copy(showFavoriteButton = v) } }); div()
     SettingSwitch("Salida de audio", "Por dónde suena: altavoz, auriculares, Bluetooth o USB.", s.showOutputChip, { v -> update { it.copy(showOutputChip = v) } }); div()
     SettingSwitch("Información técnica", "Formato y calidad de lo que suena (p. ej. FLAC • 24-bit/96 kHz).", s.showTechInfo, { v -> update { it.copy(showTechInfo = v) } }); div()
     SettingSwitch("Barra de progreso", "Por dónde va la canción y cuánto le queda.", s.showProgressBar, { v -> update { it.copy(showProgressBar = v) } })
-    // Galaxy always has its own bar (Jorge's note of 16-oct, point 5); the choice is kept for Inmersivo.
-    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+    // Galaxy always has its own bar (Jorge's note of 16-oct, point 5) and Inmersivo its one bar,
+    // «punta difuminada» (Rubén's reform, 26-oct): the choice of style stays only for Coche.
+    val car = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR
+    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && car) {
         div()
         SettingClick(
             "Estilo de la barra de progreso",

@@ -58,6 +58,16 @@ jobs:
           SONORA_KEY_PASSWORD: ${{ secrets.SONORA_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease :app:bundleRelease 2>&1 | tee build-release.log
 
+      # The phone and the watch find each other by this array, which Wear OS reads by name: the
+      # resource shrinker must not remove it (AGP 9 did, in 2.39.0, and the watch lost the phone).
+      - name: Check Wear capability kept (phone)
+        shell: bash
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$AAPT2" dump resources "$APK" | grep -A3 "array/android_wear_capabilities" | grep -q kalena_phone \
+            || { echo "::error::android_wear_capabilities (kalena_phone) missing from the release APK"; exit 1; }
+
       # The release APK is signed with the private key plus the key-rotation proof
       # (keystore/kalena-signing.lineage): installs signed with the old, retired key update in
       # place, and APKs signed only with the old key are refused by Android. Without the key or
@@ -102,6 +112,9 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew :wear:assembleRelease 2>&1 | tee build-watch.log
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT2" dump resources "$(ls wear/build/outputs/apk/release/*.apk | head -1)" | grep -A3 "array/android_wear_capabilities" | grep -q kalena_watch \
+            || { echo "::error::android_wear_capabilities (kalena_watch) missing from the watch APK"; exit 1; }
 
       # Same keys and rotation proof as the phone's: the watch and the phone only talk to each
       # other when both carry the same signature.

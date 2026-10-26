@@ -143,6 +143,15 @@ fun QualityTag(
     QualityPill(lead, text, modifier, onClick, content)
 }
 
+/**
+ * Inmersivo's player (Rubén's reform, 26-oct): its pills of glass, a more visible frosted fill
+ * (white ≈ 20 %) and no edge. The logos inside stay the official ones, whole and of one colour.
+ */
+val LocalGlassPills = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** The glass pill's fill. */
+internal const val GLASS_FILL = 0.2f
+
 @Composable
 private fun PillFrame(
     modifier: Modifier,
@@ -152,11 +161,12 @@ private fun PillFrame(
     inside: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(50)
+    val glass = LocalGlassPills.current
     Row(
         modifier = modifier
             .clip(shape)
-            .background(content.copy(alpha = TAG_FILL))
-            .border(1.dp, content.copy(alpha = TAG_EDGE), shape)
+            .background(content.copy(alpha = if (glass) GLASS_FILL else TAG_FILL))
+            .then(if (glass) Modifier else Modifier.border(1.dp, content.copy(alpha = TAG_EDGE), shape))
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver detalles de calidad", onClick = onClick) else Modifier)
             .height(TAG_HEIGHT)
             // Far enough in that the square sits clear of the pill's rounded end.

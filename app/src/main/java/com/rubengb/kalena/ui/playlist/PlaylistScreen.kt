@@ -312,7 +312,18 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                 IconButton(onClick = { menu = true }, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
                                     Icon(Icons.Rounded.MoreHoriz, contentDescription = "Opciones de la playlist", tint = Color.White)
                                 }
-                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                com.rubengb.kalena.ui.components.KalenaMenu(
+                                    expanded = menu,
+                                    onDismissRequest = { menu = false },
+                                    header = com.rubengb.kalena.ui.components.SheetHeader.Picture(
+                                        playlist.artwork,
+                                        playlist.name,
+                                        "Playlist · " + com.rubengb.kalena.core.pluralEs(detail.songs.size, "canción", "canciones"),
+                                        localPath = playlist.localCoverPath,
+                                        placeholder = Icons.AutoMirrored.Rounded.QueueMusic,
+                                        mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name),
+                                    ),
+                                ) {
                                     DropdownMenuItem(
                                         text = { Text(if (editing) "Terminar edición" else "Editar orden y canciones") },
                                         leadingIcon = { Icon(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, null) },
@@ -378,7 +389,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                     Spacer(Modifier.width(8.dp))
                                     Text(currentSort.label, color = Sonora.colors.textSecondary, style = MaterialTheme.typography.labelLarge)
                                 }
-                                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                com.rubengb.kalena.ui.components.KalenaMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.AutoMirrored.Rounded.Sort, "Ordenar", playlist.name)) {
                                     PlaylistSort.entries.forEach { option ->
                                         DropdownMenuItem(
                                             text = { Text(option.label) },

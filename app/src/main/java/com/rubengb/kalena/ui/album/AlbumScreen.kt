@@ -256,7 +256,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 IconButton(onClick = { menu = true }, modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f)) {
                                     Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del álbum", tint = Color.White)
                                 }
-                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                com.rubengb.kalena.ui.components.KalenaMenu(expanded = menu, onDismissRequest = { menu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Picture(album.artwork, album.title, album.artistLine)) {
                                     DropdownMenuItem(
                                         text = { Text("Añadir a la cola") },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },

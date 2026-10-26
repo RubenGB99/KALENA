@@ -66,10 +66,9 @@ fun LyricsVersionsSheet(song: Song, onDismiss: () -> Unit) {
             null
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, "Versión de la letra", song.title)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp).verticalScroll(rememberScrollState())) {
-            Text("Versión de la letra", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+            if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) Text("Versión de la letra", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
             Text(
                 "Elige la que te convenza para esta canción; se queda así. «Automática» deja que Kalena elija (siempre la de Apple Music si existe).",
                 style = MaterialTheme.typography.bodySmall,

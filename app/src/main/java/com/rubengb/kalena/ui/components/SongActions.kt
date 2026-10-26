@@ -124,10 +124,10 @@ fun SongActionsSheet(
         return
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    KalenaSheet(onDismiss, SheetHeader.Picture(song.artwork, song.title, listOfNotNull(song.artistLine, song.album).joinToString(" — "))) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Galaxy: its own header, as before (Inmersivo's is the sheet's).
+            if (!LocalSheetTinted.current) Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -146,7 +146,7 @@ fun SongActionsSheet(
                     }
                 }
             }
-            HorizontalDivider(color = Sonora.colors.divider, modifier = Modifier.padding(vertical = 6.dp))
+            if (!LocalSheetTinted.current) HorizontalDivider(color = Sonora.colors.divider, modifier = Modifier.padding(vertical = 6.dp))
             SheetAction(Icons.AutoMirrored.Rounded.PlaylistPlay, "Reproducir a continuación") {
                 container.player.playNext(listOf(song))
                 onDismiss()
@@ -301,10 +301,9 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
         )
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
-        com.rubengb.kalena.ui.theme.FrostedBackdrop()
+    KalenaSheet(onDismiss, SheetHeader.Plain(Icons.AutoMirrored.Rounded.PlaylistAdd, "Añadir a una playlist")) {
         Column(Modifier.navigationBarsPadding()) {
-            Text(
+            if (!LocalSheetTinted.current) Text(
                 "Añadir a una playlist",
                 style = MaterialTheme.typography.titleLarge,
                 color = Sonora.colors.textPrimary,

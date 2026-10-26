@@ -6,6 +6,20 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.40.0 — Inmersivo renovado (y reloj 1.12.1; Galaxy, Coche y el aspecto del reloj no cambian)
+- El reproductor del móvil sube desde el mini apareciendo poco a poco, sin oscurecer lo de detrás y
+  más rápido; la portada crece al momento y sube con él.
+- Reproducir es una píldora del color de la portada (ancha sonando, casi cuadrada en pausa) y los
+  demás botones y la barra van de ese color (se puede quitar en Ajustes → Reproductor).
+- Barra nueva «punta difuminada», portada que se inclina en 3D al deslizarla, título que cambia
+  como una cinta, corazón que late, aleatorio y repetir como gelatina.
+- Menús nuevos en toda la app, teñidos con el color de lo que se abre y con su imagen arriba.
+- Tablet: el mini se despliega hasta la vista integrada y esta hasta la pantalla completa igual;
+  pestañas Letra y Cola que se deslizan; tarjeta «Sonando» en la cola.
+- Arreglado: el reloj decía «No encuentro el móvil» aunque estuviera conectado (reloj 1.12.1).
+- Cola, píldoras de calidad y de salida con animaciones nuevas. El nombre del artista vuelve a
+  verse como antes.
+
 ### 2.39.0 — Todo actualizado (y reloj 1.12.0, Windows 1.2.0)
 - Kalena, la del reloj y la de Windows están hechas con las herramientas y piezas más nuevas de
   Android. A la vista no cambia nada: es la base para mejorar las animaciones después.

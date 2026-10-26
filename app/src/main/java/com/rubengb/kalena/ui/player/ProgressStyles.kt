@@ -40,6 +40,8 @@ fun ProgressTrack(
     modifier: Modifier = Modifier,
     /** Galaxy (Jorge's notes of 16-oct, G3, and 20-oct, G2): its own bar with waves, in these colours of the cover (the bar's first). */
     galaxy: List<Color>? = null,
+    /** Inmersivo (Rubén's reform, 26-oct): its one bar, «punta difuminada», in this colour (the cover's, or white). */
+    fadedTip: Color? = null,
 ) {
     val reduceMotion = Sonora.visual.reduceMotion
     val grow by animateFloatAsState(if (dragging) 1f else 0f, KalenaMotion.change(KalenaMotion.SHORT), label = "trackGrow")
@@ -65,6 +67,10 @@ fun ProgressTrack(
         val f = fraction.coerceIn(0f, 1f)
         if (galaxy != null) {
             drawGalaxyWaves(f, galaxy, grow, waveAmp, phase.floatValue)
+            return@Canvas
+        }
+        if (fadedTip != null) {
+            drawFadedTip(f, fadedTip, grow)
             return@Canvas
         }
         when (style) {
@@ -111,6 +117,46 @@ private fun DrawScope.drawGlow(w: Float, y: Float, h: Float, color: Color, grow:
             CornerRadius(gh / 2, gh / 2),
         )
     }
+}
+
+/**
+ * Inmersivo's bar, «punta difuminada» (Rubén's reform, 26-oct): the played part a gradient of
+ * [color] that starts almost see-through and grows stronger towards its tip, which ends almost
+ * white and luminous; the rest see-through white. As thin and thick as the classic one.
+ */
+private fun DrawScope.drawFadedTip(f: Float, color: Color, grow: Float) {
+    val h = (CLASSIC_THIN + (CLASSIC_THICK - CLASSIC_THIN) * grow).dp.toPx()
+    val y = (size.height - h) / 2
+    drawRoundRect(Color.White.copy(alpha = 0.25f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2, h / 2))
+    val w = maxOf(size.width * f, h)
+    if (f <= 0f) return
+    val tip = androidx.compose.ui.graphics.lerp(color, Color.White, 0.85f)
+    drawRoundRect(
+        androidx.compose.ui.graphics.Brush.horizontalGradient(
+            0f to color.copy(alpha = 0.08f),
+            0.75f to color.copy(alpha = 0.85f),
+            1f to tip,
+            startX = 0f,
+            endX = w,
+        ),
+        Offset(0f, y),
+        Size(w, h),
+        CornerRadius(h / 2, h / 2),
+    )
+    // The luminous tip: a soft glow of near white and the colour around the end.
+    val c = Offset(w - h / 2, y + h / 2)
+    val r = h * 2.2f
+    drawCircle(
+        androidx.compose.ui.graphics.Brush.radialGradient(
+            0f to tip.copy(alpha = 0.7f),
+            0.45f to color.copy(alpha = 0.35f),
+            1f to color.copy(alpha = 0f),
+            center = c,
+            radius = r,
+        ),
+        radius = r,
+        center = c,
+    )
 }
 
 /** The classic bar: its thickness, thin and while dragging, and its glow (dp, from the video). */

@@ -18,11 +18,15 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import com.rubengb.kalena.ui.components.pressScale
 import com.rubengb.kalena.ui.components.FavoriteIcon
+import com.rubengb.kalena.ui.components.pillEntrance
 import androidx.activity.compose.BackHandler
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -248,11 +252,21 @@ fun FullPlayer(
     // background of slowly moving glows of its colours (Móvil and Tablet; Coche keeps its own).
     val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY &&
         look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
-    // Inmersivo's card (as BitChord, Rubén 23-oct): its background lets the screen behind show
-    // through at first and is solid once it is up; the cover, texts and buttons are solid throughout.
-    // Measured on BitChord's video (23-oct): about p^1.6.
-    val backdropAlpha: () -> Float = { if (morph.sheet && docked == null) Math.pow(morph.progress.value.coerceIn(0f, 1f).toDouble(), 1.6).toFloat() else 1f }
-    androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPlayer provides galaxy) {
+    // Inmersivo's card fades in as a whole (MainScaffold's PlayerOverlay, ≈ p²). Coche, as before
+    // (BitChord's video, 23-oct): only its background, ≈ p^1.6.
+    val backdropAlpha: () -> Float = {
+        if (morph.sheet && !morph.reform && docked == null) Math.pow(morph.progress.value.coerceIn(0f, 1f).toDouble(), 1.6).toFloat() else 1f
+    }
+    // Rubén's reform of Inmersivo (26-oct): Móvil and Tablet with the Inmersivo style, never Coche.
+    val reform = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE &&
+        look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalGalaxyPlayer provides galaxy,
+        LocalReform provides reform,
+        LocalPlayerAccent provides colors.signature.takeIf { reform && look.coverColorControls },
+        LocalCoverSignature provides colors.signature,
+        com.rubengb.kalena.ui.components.LocalGlassPills provides reform,
+    ) {
     Box(modifier.fillMaxSize()) {
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
     val wide = docked == null && LocalLayoutClass.current == LayoutClass.EXPANDED
@@ -310,9 +324,28 @@ fun FullPlayer(
         ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
             if (wide || landscape) {
+                // Tablet, Inmersivo (Rubén's reform, 26-oct): unfolding from the integrated view, the
+                // cover and the controls travel from the panel to their half, and the lyrics or the
+                // queue come in last, sliding in a little.
+                val unfolding = reform && morph.fromPanel && docked == null && !galaxy
+                var controlsX by remember { mutableFloatStateOf(Float.NaN) }
+                val travelIn = Modifier
+                    .onGloballyPositioned { controlsX = it.positionInRoot().x + it.size.width / 2f }
+                    .graphicsLayer {
+                        if (!unfolding) return@graphicsLayer
+                        val from = morph.panelBounds?.center?.x ?: return@graphicsLayer
+                        if (controlsX.isNaN()) return@graphicsLayer
+                        translationX = (from - controlsX) * (1f - unfoldAcross(morph.progress.value))
+                    }
+                val sideIn = Modifier.graphicsLayer {
+                    if (!unfolding) return@graphicsLayer
+                    val a = ((morph.progress.value - 0.65f) / 0.35f).coerceIn(0f, 1f)
+                    alpha = a
+                    translationX = (1f - a) * 48.dp.toPx() * (if (look.lyricsPosition == LyricsPosition.LEFT) -1f else 1f)
+                }
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
                     val controls: @Composable (Modifier) -> Unit = { m ->
-                        Column(m.fillMaxSize().then(dragModifier), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(m.fillMaxSize().then(travelIn).then(dragModifier), horizontalAlignment = Alignment.CenterHorizontally) {
                             TopBar(state, onCollapse, onMore = { showActions = true }, onToggleView = onShowAsPanel, toPanel = true)
                             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                                 // Fit the square cover inside the free space, leaving air around it.
@@ -324,7 +357,7 @@ fun FullPlayer(
                             BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showDevices = true }, showPanelToggles = false)
                         }
                     }
-                    val side: @Composable (Modifier) -> Unit = { m -> SidePanel(state, song, m.fillMaxSize(), look.showLyrics) }
+                    val side: @Composable (Modifier) -> Unit = { m -> SidePanel(state, song, m.fillMaxSize().then(sideIn), look.showLyrics) }
                     if (look.lyricsPosition == LyricsPosition.LEFT) {
                         side(Modifier.weight(1f))
                         Spacer(Modifier.width(24.dp))
@@ -396,7 +429,7 @@ fun FullPlayer(
                         label = "topBar",
                     ) {
                         if (docked != null) {
-                            TopBar(state, onCollapse, onMore = { showActions = true }, onToggleView = docked.onFullScreen, toPanel = false)
+                            TopBar(state, onCollapse, onMore = { showActions = true }, onToggleView = docked.onFullScreen, toPanel = false, modifier = Modifier.dockedBlock(0))
                         } else {
                             TopBar(state, onCollapse, onMore = { showActions = true }, modifier = dragModifier)
                         }
@@ -424,6 +457,9 @@ fun FullPlayer(
                             travel.active = false
                         }
                     }
+                    // Inmersivo's card: with the lyrics or the queue, the small header travels from the
+                    // mini-player instead of the big cover (Rubén, 26-oct).
+                    if (docked == null) androidx.compose.runtime.SideEffect { morph.smallHeader = panel != PlayerPanel.NONE }
                     Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { travel.origin = it.positionInRoot() }) {
                     AnimatedContent(
                         targetState = panel,
@@ -549,6 +585,31 @@ fun FullPlayer(
     }
 }
 
+/** Inmersivo's ribbon of the title and the artist: how long, and how much later the artist goes. */
+private const val RIBBON_MS = 360
+private const val RIBBON_ARTIST_DELAY = 70
+
+/**
+ * Which way the last change of song went: 1 forwards (next, or round to the first), -1 back. Kept
+ * by the song, so it is read in the very composition the song changes in.
+ */
+@Composable
+internal fun rememberSongDirection(state: PlayerUiState): Int {
+    val pos = state.queue.indexOfFirst { it.index == state.currentIndex }
+    val last = remember { intArrayOf(pos) }
+    return remember(state.current?.id) {
+        val before = last[0]
+        last[0] = pos
+        when {
+            before < 0 || pos < 0 -> 1
+            // From the last back round to the first (repeat): forwards.
+            pos == 0 && before == state.queue.lastIndex && before > 1 -> 1
+            pos < before -> -1
+            else -> 1
+        }
+    }
+}
+
 /** Galaxy: the extra room between the player's parts (G2), 0 elsewhere. */
 internal val LocalPlayerGap = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 
@@ -626,6 +687,15 @@ private fun TravellingCover(travel: PanelCoverTravel, song: Song) {
         Artwork(ref = song.artwork, contentDescription = null, size = ArtSize.XL, shape = androidx.compose.ui.graphics.RectangleShape, modifier = Modifier.fillMaxSize())
     }
 }
+
+/** Rubén's reform of Inmersivo (26-oct): true in Inmersivo's player in Móvil and Tablet (not Coche). */
+internal val LocalReform = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Inmersivo: the cover's colour for the controls and the bar, or null (white, as before; the setting off). */
+internal val LocalPlayerAccent = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
+/** The cover's most characteristic colour (the favourite's ring, the bar's glow). */
+internal val LocalCoverSignature = androidx.compose.runtime.compositionLocalOf { Color.White }
 
 /** Galaxy's player (Jorge's note of 16-oct): what only it has (the bar with waves…) reads this. */
 internal val LocalGalaxyPlayer = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -740,11 +810,71 @@ private fun ArtworkView(
     }
     val swipe = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    // Inmersivo (Rubén's reform, 26-oct): cover flow without neighbours at rest (CoverFlow below).
+    val reform = LocalReform.current && look.artworkMotion != ArtworkMotion.SPIN
+    val flow = remember { CoverFlowState() }
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val pos = state.queue.indexOfFirst { it.index == state.currentIndex }
+    val nextSong = state.queue.getOrNull(pos + 1)?.song
+        ?: state.queue.firstOrNull()?.song?.takeIf { state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL && pos == state.queue.lastIndex }
+    val prevSong = state.queue.getOrNull(pos - 1)?.song
+    // The song it was swiped to has come: the cover stands in the middle again, at once.
+    LaunchedEffect(song.id) {
+        if (flow.landing != null) {
+            swipe.snapTo(0f)
+            flow.landing = null
+        }
+    }
+    val flowGesture = Modifier.pointerInput(Unit) {
+        val velocity = VelocityTracker()
+        detectHorizontalDragGestures(
+            onDragStart = { velocity.resetTracking() },
+            onDragEnd = {
+                val w = size.width.toFloat()
+                val v = velocity.calculateVelocity().x
+                val off = swipe.value
+                val goNext = (off < -w * FLOW_THRESHOLD || v < -FLOW_FLING) && flow.next != null
+                val goPrev = (off > w * FLOW_THRESHOLD || v > FLOW_FLING) && flow.prev != null
+                scope.launch {
+                    if (goNext || goPrev) {
+                        val target = flow.travel(w) * if (goNext) -1f else 1f
+                        swipe.animateTo(target, tween(FLOW_LAND_MS, easing = KalenaMotion.Decelerate), initialVelocity = v)
+                        flow.landing = if (goNext) flow.next?.id else flow.prev?.id
+                        flow.instant = true
+                        if (goNext) container.player.next() else container.player.previousSong()
+                        // If it never comes (an error, the end of the queue), back to its place.
+                        delay(1_500)
+                        if (flow.landing != null) {
+                            flow.landing = null
+                            swipe.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f))
+                        }
+                    } else {
+                        // Not far enough: back with a soft spring.
+                        swipe.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f), initialVelocity = v)
+                    }
+                }
+            },
+            onDragCancel = { scope.launch { swipe.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f)) } },
+            onHorizontalDrag = { change, dx ->
+                change.consume()
+                velocity.addPointerInputChange(change)
+                val w = size.width.toFloat()
+                // Only as far as there is a song that way (a little give otherwise).
+                val min = if (flow.next != null) -flow.travel(w) else -w * 0.12f
+                val max = if (flow.prev != null) flow.travel(w) else w * 0.12f
+                scope.launch { swipe.snapTo((swipe.value + dx).coerceIn(min, max)) }
+            },
+        )
+    }
+    androidx.compose.runtime.SideEffect {
+        flow.next = nextSong
+        flow.prev = prevSong
+    }
     val gestures = Modifier
         .clickable(role = Role.Button, onClickLabel = "Ir al álbum") {
             song.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(song.id)
         }
-        .pointerInput(Unit) {
+        .then(if (reform) flowGesture else Modifier.pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragEnd = {
                     when {
@@ -759,16 +889,25 @@ private fun ArtworkView(
                     scope.launch { swipe.snapTo((swipe.value + dx).coerceIn(-300f, 300f)) }
                 },
             )
-        }
+        })
     // Horizontal drag: the cover follows the finger and fades a little. While the player is
     // opening/closing the travelling copy drawn by the morph stands in for it.
     val morph = LocalPlayerMorph.current
     val docked = LocalDockedPanel.current
+    // The song swiped to has come: in the middle at once (before the swipe is put back to 0).
+    val offset: () -> Float = { if (flow.landing != null && flow.landing == song.id) 0f else swipe.value }
     val swipeLayer = Modifier.graphicsLayer {
-        translationX = swipe.value
+        translationX = offset()
+        if (reform) {
+            // Leaning in 3D towards where it goes, following the finger.
+            rotationY = FLOW_TILT * (offset() / size.width.coerceAtLeast(1f)).coerceIn(-1f, 1f)
+            cameraDistance = 14f * this.density
+        }
         // Docked: hidden while the full player opens or closes, or while the cover travels to it.
-        val away = if (docked != null) morph.progress.value > 0f || docked.coverHidden() else morph.progress.value < 1f
-        alpha = if (away) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
+        // Inmersivo's card with «Reducir movimiento»: nothing travels, the card brings its own cover.
+        val away = if (docked != null) morph.progress.value > 0f || docked.coverHidden()
+            else morph.progress.value < 1f && !(morph.sheet && morph.reform && morph.reduceMotion)
+        alpha = if (away) 0f else if (reform) 1f else 1f - (kotlin.math.abs(swipe.value) / 900f)
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val vinyl = look.artworkMotion == ArtworkMotion.SPIN
@@ -812,30 +951,102 @@ private fun ArtworkView(
         )
         return
     }
-    Box(
-        modifier
-            .aspectRatio(1f)
-            .sharedCover(shape, small = false)
-            .then(report)
-            .scale(scale)
-            .then(swipeLayer)
-            .then(if (look.artworkShadow) Modifier.shadow(32.dp, shape) else Modifier)
-            .clip(shape)
-            .semantics { contentDescription = "Portada de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
-            .then(gestures),
-    ) {
-        // The new cover dissolves over the previous one instead of popping in.
-        Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(KalenaMotion.LONG), label = "cover") { ref ->
-            Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
+    val cover: @Composable (Modifier) -> Unit = { m ->
+        Box(
+            m
+                .aspectRatio(1f)
+                .sharedCover(shape, small = false)
+                .then(report)
+                .scale(scale)
+                .then(swipeLayer)
+                .then(if (look.artworkShadow) Modifier.shadow(32.dp, shape) else Modifier)
+                .clip(shape)
+                .semantics { contentDescription = "Portada de ${song.album ?: song.title}. Pulsa para ir al álbum; desliza para cambiar de canción" }
+                .then(gestures),
+        ) {
+            // The new cover dissolves over the previous one instead of popping in (at once when it
+            // was swiped in: it is already in the middle).
+            val instant = flow.instant
+            if (instant) androidx.compose.runtime.SideEffect { flow.instant = false }
+            Crossfade(
+                targetState = song.artwork,
+                animationSpec = if (instant) tween(0) else KalenaMotion.change(KalenaMotion.LONG),
+                label = "cover",
+            ) { ref ->
+                Artwork(ref = ref, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
+            }
         }
+    }
+    if (!reform) {
+        cover(modifier)
+        return
+    }
+    Box(modifier.aspectRatio(1f)) {
+        // The song coming in: only while the cover is swiped (none at rest), from the edge it is
+        // swiped towards, leaning too, until it faces the front in the middle.
+        val off = offset()
+        val incoming = when {
+            off < 0f -> flow.next
+            off > 0f -> flow.prev
+            else -> null
+        }
+        if (incoming != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val w = size.width.coerceAtLeast(1f)
+                        val o = offset()
+                        val x = o + if (o < 0f) flow.travel(w) else -flow.travel(w)
+                        translationX = x
+                        rotationY = FLOW_TILT * (x / w).coerceIn(-1f, 1f)
+                        cameraDistance = 14f * this.density
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(shape),
+            ) {
+                Artwork(ref = incoming.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
+            }
+        }
+        cover(Modifier.fillMaxSize())
     }
 }
 
+/** Inmersivo's cover flow (Rubén's reform, 26-oct): the songs either side, and the one swiped to. */
+@androidx.compose.runtime.Stable
+private class CoverFlowState {
+    var next by mutableStateOf<Song?>(null)
+    var prev by mutableStateOf<Song?>(null)
+    /** The song swiped to, until it is the current one. */
+    var landing by mutableStateOf<String?>(null)
+    /** The next change of cover is the swiped one: no dissolve. */
+    var instant by mutableStateOf(false)
+    /** How far a cover goes to leave the middle: its width and a gap. */
+    fun travel(w: Float) = w * 1.08f
+}
+
+/** How far (share of the cover) or how fast (px/s) a swipe has to go to change the song. */
+private const val FLOW_THRESHOLD = 0.28f
+private const val FLOW_FLING = 1400f
+/** How much a cover leans (degrees) when it is a whole cover away from the middle. */
+private const val FLOW_TILT = 48f
+/** The rest of the way once let go. */
+private const val FLOW_LAND_MS = 260
+
 @Composable
 private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null, onCover: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        val morph = LocalPlayerMorph.current
-        val docked = LocalDockedPanel.current
+    val morph = LocalPlayerMorph.current
+    val docked = LocalDockedPanel.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            // Inmersivo's card: where the travelling header lands, and hidden while it travels.
+            .onGloballyPositioned { c -> if (docked == null && morph.sheet && morph.reform) morph.headerRest = morph.restRectOf(c) }
+            .graphicsLayer { if (docked == null && morph.sheet && morph.reform && !morph.reduceMotion && morph.progress.value < 1f) alpha = 0f }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         Artwork(
             song.artwork,
@@ -916,18 +1127,34 @@ private fun NowPlayingInfo(
     var showGoTo by remember { mutableStateOf(false) }
     if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
     Column(modifier.fillMaxWidth().padding(top = 16.dp + LocalPlayerGap.current)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Only title and artists; the change of song slides the new text in softly.
+        Row(Modifier.dockedBlock(1), verticalAlignment = Alignment.CenterVertically) {
+            // Inmersivo (Rubén's reform, 26-oct): a ribbon. Going to the next song the old text slides
+            // up and fades while the new one comes from below (the other way going back), the
+            // artist 70 ms after the title, ≈ 360 ms in all, without bounce.
+            val reform = LocalReform.current
+            val calm = Sonora.visual.reduceMotion
+            val dir = rememberSongDirection(state)
             AnimatedContent(
                 targetState = song,
                 contentKey = { it.id },
                 transitionSpec = {
-                    (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + slideInVertically(KalenaMotion.enter()) { it / 3 }) togetherWith
-                        fadeOut(KalenaMotion.exit(140))
+                    if (reform) {
+                        (EnterTransition.None togetherWith ExitTransition.None).using(androidx.compose.animation.SizeTransform(clip = true))
+                    } else {
+                        (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + slideInVertically(KalenaMotion.enter()) { it / 3 }) togetherWith
+                            fadeOut(KalenaMotion.exit(140))
+                    }
                 },
                 modifier = Modifier.weight(1f),
                 label = "nowPlayingText",
             ) { s ->
+                // Each line of the ribbon: in from one side, out to the other ([delay] for the artist).
+                fun Modifier.ribbon(delay: Int): Modifier = if (!reform) this else animateEnterExit(
+                    enter = if (calm) fadeIn(tween(160)) else slideInVertically(tween(RIBBON_MS, delay, KalenaMotion.Decelerate)) { h -> dir * h } +
+                        fadeIn(tween(RIBBON_MS - 60, delay, KalenaMotion.Decelerate)),
+                    exit = if (calm) fadeOut(tween(120)) else slideOutVertically(tween(RIBBON_MS - 40, delay, KalenaMotion.Accelerate)) { h -> -dir * h } +
+                        fadeOut(tween(RIBBON_MS - 120, delay)),
+                )
                 Column {
                     // Galaxy (Jorge's note of 22-oct, G8): long texts move to the left in a loop, faded at the edges.
                     if (LocalGalaxyPlayer.current) com.rubengb.kalena.ui.components.MarqueeText(
@@ -941,6 +1168,7 @@ private fun NowPlayingInfo(
                         color = Color.White,
                         maxLines = 1,
                         modifier = Modifier
+                            .ribbon(0)
                             .basicMarquee()
                             .clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true },
                     )
@@ -952,6 +1180,7 @@ private fun NowPlayingInfo(
                         color = Color.White.copy(alpha = 0.75f),
                         onArtist = { navigator.openArtist(it) },
                         marquee = LocalGalaxyPlayer.current,
+                        modifier = Modifier.ribbon(RIBBON_ARTIST_DELAY),
                     )
                 }
             }
@@ -966,6 +1195,7 @@ private fun NowPlayingInfo(
                     contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
                     tint = Color.White,
                     activeTint = Sonora.colors.accent,
+                    burst = if (LocalReform.current) LocalCoverSignature.current else null,
                 )
             }
         }
@@ -988,10 +1218,17 @@ private fun PlaybackBlock(
     Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp + gap * 0.7f))
         val badge: @Composable () -> Unit = {
-            com.rubengb.kalena.ui.components.QualityTag(file, state.delivery, onClick = onQuality)
+            com.rubengb.kalena.ui.components.QualityTag(
+                file,
+                state.delivery,
+                onClick = onQuality,
+                // Inmersivo: the pills come in one after the other when the song changes.
+                modifier = if (LocalReform.current) Modifier.pillEntrance(song.id, 0) else Modifier,
+            )
         }
         if (look.showProgressBar) {
             SeekBar(
+                modifier = Modifier.dockedBlock(2),
                 positionMs = position,
                 durationMs = state.durationMs.takeIf { it > 0 } ?: song.durationMs,
                 onSeek = container.player::seekTo,
@@ -999,12 +1236,15 @@ private fun PlaybackBlock(
                 style = look.progressStyle,
                 playing = state.isPlaying,
                 galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).bars else null,
+                // Inmersivo: one bar only (reform of 26-oct), in the cover's colour (white with the setting off).
+                fadedTip = if (LocalReform.current) LocalPlayerAccent.current ?: Color.White else null,
             )
         } else if (look.showTechInfo && !LocalGalaxyPlayer.current) {
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
         }
         Spacer(Modifier.height(14.dp + gap))
         TransportControls(
+            modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
             showShuffleRepeat = look.showShuffleRepeat,
             state = state,
@@ -1013,6 +1253,7 @@ private fun PlaybackBlock(
             onPlayPause = container.player::togglePlayPause,
             onNext = container.player::next,
             onRepeat = container.player::cycleRepeat,
+            accent = LocalPlayerAccent.current,
         )
     }
 }
@@ -1031,7 +1272,7 @@ private fun BottomActions(
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp + LocalPlayerGap.current),
+        Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1050,7 +1291,19 @@ private fun BottomActions(
         val controlling by container.connect.controlling.collectAsStateWithLifecycle()
         val (icon, label) = controlling?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
         val chipColor = if (controlling != null) Sonora.colors.accent else Color.White.copy(alpha = 0.8f)
-        if (look.showOutputChip || controlling != null) Row(
+        val reform = LocalReform.current
+        if ((look.showOutputChip || controlling != null) && reform) {
+            OutputPill(
+                icon = icon,
+                label = label,
+                color = if (controlling != null) Sonora.colors.accent else Color.White,
+                kind = if (controlling != null) null else device?.kind,
+                remote = controlling != null,
+                songKey = LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current?.id,
+                onClick = onQuality,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        } else if (look.showOutputChip || controlling != null) Row(
             Modifier
                 .weight(1f, fill = false)
                 .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onQuality)
@@ -1080,6 +1333,84 @@ private fun BottomActions(
     }
 }
 
+/**
+ * Inmersivo's audio output (Rubén's reform, 26-oct): a glass pill (white ≈ 20 %, no edge). A new
+ * output turns its icon into the new one while the text changes; plugging in headphones or a
+ * Bluetooth device makes it beat once and let go a soft wave. It comes in after the quality pill
+ * when the song changes.
+ */
+@Composable
+private fun OutputPill(
+    icon: ImageVector,
+    label: String,
+    color: Color,
+    kind: OutputKind?,
+    remote: Boolean,
+    songKey: Any?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val calm = Sonora.visual.reduceMotion
+    val beat = remember { Animatable(1f) }
+    var lastKind by remember { mutableStateOf(kind) }
+    LaunchedEffect(kind) {
+        val before = lastKind
+        lastKind = kind
+        val plugged = kind == OutputKind.WIRED || kind == OutputKind.BLUETOOTH || kind == OutputKind.USB
+        if (calm || before == kind || !plugged) return@LaunchedEffect
+        beat.snapTo(0f)
+        beat.animateTo(1f, tween(700, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier
+            .pillEntrance(songKey, 1)
+            .drawBehind {
+                // The soft wave: the pill's outline growing and fading.
+                val t = beat.value
+                if (t < 1f) {
+                    val grow = 14.dp.toPx() * t
+                    drawRoundRect(
+                        color.copy(alpha = 0.45f * (1f - t)),
+                        topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow),
+                        size = androidx.compose.ui.geometry.Size(size.width + grow * 2, size.height + grow * 2),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2 + grow),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
+                    )
+                }
+            }
+            .graphicsLayer {
+                // One beat: up to 1.1 and back in the first third.
+                val t = beat.value
+                val k = if (t < 0.3f) 1f + 0.1f * kotlin.math.sin(t / 0.3f * Math.PI.toFloat()) else 1f
+                scaleX = k
+                scaleY = k
+            }
+            .clip(shape)
+            .background(Color.White.copy(alpha = com.rubengb.kalena.ui.components.GLASS_FILL))
+            .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.rubengb.kalena.ui.components.SwapIcon(icon, tint = color, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        AnimatedContent(
+            targetState = label,
+            transitionSpec = { if (calm) fadeIn(tween(0)) togetherWith fadeOut(tween(0)) else fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+            label = "outputLabel",
+        ) { text ->
+            Text(
+                text,
+                style = MaterialTheme.typography.labelMedium,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { contentDescription = if (remote) "Sonando en $text" else text },
+            )
+        }
+    }
+}
+
 private fun outputChip(kind: OutputKind?, name: String?): Pair<ImageVector, String> = when (kind) {
     OutputKind.BLUETOOTH -> Icons.Rounded.Bluetooth to (name ?: "Bluetooth")
     OutputKind.USB -> Icons.Rounded.Usb to (name ?: "USB")
@@ -1096,6 +1427,8 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
         QueuePanel(state, modifier, showCurrent = true)
         return
     }
+    val reform = LocalReform.current
+    val calm = Sonora.visual.reduceMotion
     Column(modifier) {
         TabRow(
             selectedTabIndex = tab,
@@ -1103,14 +1436,27 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
             contentColor = Color.White,
             divider = {},
             indicator = { positions ->
-                TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = Sonora.colors.accent, width = 32.dp)
+                if (reform && !calm) {
+                    // Inmersivo (Rubén's reform, 26-oct): the indicator slides to the new tab with a small bounce.
+                    val target = positions[tab]
+                    val left by androidx.compose.animation.core.animateDpAsState(
+                        target.left + (target.width - 32.dp) / 2,
+                        spring(dampingRatio = 0.55f, stiffness = 420f),
+                        label = "tabIndicator",
+                    )
+                    Box(Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start).offset(x = left)) {
+                        TabRowDefaults.PrimaryIndicator(color = Sonora.colors.accent, width = 32.dp)
+                    }
+                } else {
+                    TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = Sonora.colors.accent, width = 32.dp)
+                }
             },
         ) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Letra") }, selectedContentColor = Color.White, unselectedContentColor = Color.White.copy(alpha = 0.5f))
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Cola") }, selectedContentColor = Color.White, unselectedContentColor = Color.White.copy(alpha = 0.5f))
         }
-        Box(Modifier.weight(1f)) {
-            if (tab == 0) {
+        val content: @Composable (Int) -> Unit = { t ->
+            if (t == 0) {
                 // Down to the bottom edge of the screen (below the margin and the navigation bar).
                 LyricsPanel(
                     song,
@@ -1121,8 +1467,26 @@ private fun SidePanel(state: PlayerUiState, song: Song, modifier: Modifier, show
                 )
             } else QueuePanel(state, Modifier.fillMaxSize(), showCurrent = true)
         }
+        if (reform) {
+            // Inmersivo: the old page leaves to one side and the new one comes from the other, the
+            // way of the change (≈ 380 ms).
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    if (calm) fadeIn(tween(160)) togetherWith fadeOut(tween(120))
+                    else (androidx.compose.animation.slideInHorizontally(tween(TAB_MS, easing = KalenaMotion.Decelerate)) { w -> dir * w / 3 } + fadeIn(tween(TAB_MS))) togetherWith
+                        (androidx.compose.animation.slideOutHorizontally(tween(TAB_MS, easing = KalenaMotion.Decelerate)) { w -> -dir * w / 3 } + fadeOut(tween(TAB_MS / 2)))
+                },
+                modifier = Modifier.weight(1f),
+                label = "sideTab",
+            ) { t -> content(t) }
+        } else Box(Modifier.weight(1f)) { content(tab) }
     }
 }
+
+/** Inmersivo's tabs Letra / Cola: how long the change of page takes. */
+private const val TAB_MS = 380
 
 /** Tablet: what the side panel gives the player ([FullPlayer] with [FullPlayer]'s `docked`). */
 class DockedPanel(
@@ -1131,7 +1495,20 @@ class DockedPanel(
     val contentAlpha: () -> Float,
     /** While the cover travels from the mini-player, the panel's own cover is hidden. */
     val coverHidden: () -> Boolean,
+    /** Inmersivo: each block (0 top bar, 1 title, 2 bar, 3 controls, 4 bottom row) comes in on its own. */
+    val blockAlpha: ((Int) -> Float)? = null,
 )
+
+/** The docked panel's block [i] fading in on its own as the panel unfolds (Inmersivo); nothing elsewhere. */
+@Composable
+internal fun Modifier.dockedBlock(i: Int): Modifier {
+    val block = LocalDockedPanel.current?.blockAlpha ?: return this
+    return this.graphicsLayer {
+        val a = block(i)
+        alpha = a
+        translationY = (1f - a) * 10.dp.toPx()
+    }
+}
 
 /** Inside the docked player: its covers report to the panel, not to the full-screen player. */
 val LocalDockedPanel = androidx.compose.runtime.staticCompositionLocalOf<DockedPanel?> { null }
@@ -1151,9 +1528,11 @@ fun PlayerSidePanel(
     contentAlpha: () -> Float = { 1f },
     /** While the cover travels from the mini-player, the panel's own cover is hidden. */
     coverHidden: () -> Boolean = { false },
+    /** Inmersivo: its blocks come in one after the other (see [DockedPanel.blockAlpha]). */
+    blockAlpha: ((Int) -> Float)? = null,
 ) {
     val morph = LocalPlayerMorph.current
-    val docked = remember(onFullScreen, contentAlpha, coverHidden) { DockedPanel(onFullScreen, contentAlpha, coverHidden) }
+    val docked = remember(onFullScreen, contentAlpha, coverHidden, blockAlpha) { DockedPanel(onFullScreen, contentAlpha, coverHidden, blockAlpha) }
     val colors = rememberArtworkColors(LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current?.artwork)
     // Inside, a phone's layout (lyrics, queue…), as in Móvil.
     androidx.compose.runtime.CompositionLocalProvider(LocalDockedPanel provides docked, LocalLayoutClass provides LayoutClass.COMPACT) {

@@ -121,6 +121,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             controlsSize = enumOr(this[CONTROLS_SIZE], d.controlsSize),
             showShuffleRepeat = this[SHOW_SHUFFLE_REPEAT] ?: d.showShuffleRepeat,
             showFavoriteButton = this[SHOW_FAVORITE] ?: d.showFavoriteButton,
+            coverColorControls = this[COVER_COLOR_CONTROLS] ?: d.coverColorControls,
             showOutputChip = this[SHOW_OUTPUT] ?: d.showOutputChip,
             showTechInfo = this[SHOW_TECH] ?: d.showTechInfo,
             showProgressBar = this[SHOW_PROGRESS] ?: d.showProgressBar,
@@ -204,6 +205,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[CONTROLS_SIZE] = s.controlsSize.name
         this[SHOW_SHUFFLE_REPEAT] = s.showShuffleRepeat
         this[SHOW_FAVORITE] = s.showFavoriteButton
+        this[COVER_COLOR_CONTROLS] = s.coverColorControls
         this[SHOW_OUTPUT] = s.showOutputChip
         this[SHOW_TECH] = s.showTechInfo
         this[SHOW_PROGRESS] = s.showProgressBar
@@ -293,6 +295,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val CONTROLS_SIZE = stringPreferencesKey("controls_size")
         val SHOW_SHUFFLE_REPEAT = booleanPreferencesKey("show_shuffle_repeat")
         val SHOW_FAVORITE = booleanPreferencesKey("show_favorite")
+        val COVER_COLOR_CONTROLS = booleanPreferencesKey("cover_color_controls")
         val SHOW_OUTPUT = booleanPreferencesKey("show_output")
         val SHOW_TECH = booleanPreferencesKey("show_tech")
         val SHOW_PROGRESS = booleanPreferencesKey("show_progress")

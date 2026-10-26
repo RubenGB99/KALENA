@@ -393,6 +393,15 @@ class PlayerConnection(
         remoteOrNull()?.let { it.previous(); return }
         withController { it.seekToPrevious() }
     }
+
+    /**
+     * The song before, always (swiping the cover back: never «the start of this one», which
+     * [previous] does a few seconds into a song).
+     */
+    fun previousSong() {
+        remoteOrNull()?.let { it.previous(); return }
+        withController { it.seekToPreviousMediaItem() }
+    }
     /**
      * Seeks within the current song. Uses "seek to item + position" because it is accepted in
      * every state: while paused after the queue was restored (player not prepared yet) the
