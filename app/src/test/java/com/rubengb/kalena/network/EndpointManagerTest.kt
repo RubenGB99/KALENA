@@ -196,6 +196,31 @@ class EndpointManagerTest {
     }
 
     @Test
+    fun resumeRefreshKeepsConnectionDuringTransientProbeFailureAndRecovers() = runTest {
+        val network = FakeNetwork(NetworkType.WIFI)
+        val prober = FakeProber().apply { up(lan); up(wan) }
+        val m = manager(network, prober)
+        settle()
+        assertEquals(EndpointKind.LAN, m.connectedKind())
+
+        // The network is waking up after backgrounding: neither probe answers briefly.
+        prober.down(lan)
+        prober.down(wan)
+        m.refreshPreservingCurrent()
+        settle(500)
+        assertEquals(
+            "a transient resume probe failure must not flash the app into Unreachable",
+            EndpointKind.LAN,
+            m.connectedKind(),
+        )
+
+        // The WAN recovers while the LAN remains unreachable; resolution must switch normally.
+        prober.up(wan)
+        settle(6_000)
+        assertEquals(EndpointKind.WAN, m.connectedKind())
+    }
+
+    @Test
     fun refreshWhenLanIsStillHealthyKeepsTheSameEndpoint() = runTest {
         val network = FakeNetwork(NetworkType.WIFI)
         val prober = FakeProber().apply { up(lan); up(wan) }
