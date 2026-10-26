@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.domain.LyricsTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.707Z" hostname="runnervmtai0g" time="0.009">
+  <properties/>
+  <testcase name="lineSyncedLyrics" classname="com.rubengb.kalena.domain.LyricsTest" time="0.001"/>
+  <testcase name="singleCuePerLineIsStillLineSync" classname="com.rubengb.kalena.domain.LyricsTest" time="0.0"/>
+  <testcase name="wordSyncOnlyWithRealWordCues" classname="com.rubengb.kalena.domain.LyricsTest" time="0.003"/>
+  <testcase name="lrcLineParsing" classname="com.rubengb.kalena.domain.LyricsTest" time="0.001"/>
+  <testcase name="enhancedLrcWordParsing" classname="com.rubengb.kalena.domain.LyricsTest" time="0.0"/>
+  <testcase name="cjkLyricsAreNotRespaced" classname="com.rubengb.kalena.domain.LyricsTest" time="0.0"/>
+  <testcase name="plainLyricsAreNotSynced" classname="com.rubengb.kalena.domain.LyricsTest" time="0.002"/>
+  <testcase name="gluedWordCuesAreRespaced" classname="com.rubengb.kalena.domain.LyricsTest" time="0.0"/>
+  <testcase name="emptyLyricsAreNull" classname="com.rubengb.kalena.domain.LyricsTest" time="0.001"/>
+  <testcase name="properlySpacedCuesAreUntouched" classname="com.rubengb.kalena.domain.LyricsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

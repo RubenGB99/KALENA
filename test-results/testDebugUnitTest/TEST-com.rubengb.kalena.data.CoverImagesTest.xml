@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.CoverImagesTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:16.296Z" hostname="runnervmtai0g" time="0.007">
+  <properties/>
+  <testcase name="jpegIsStill" classname="com.rubengb.kalena.data.CoverImagesTest" time="0.003"/>
+  <testcase name="gifWithTwoFrames" classname="com.rubengb.kalena.data.CoverImagesTest" time="0.0"/>
+  <testcase name="stillWebp" classname="com.rubengb.kalena.data.CoverImagesTest" time="0.0"/>
+  <testcase name="gifWithOneFrameIsStill" classname="com.rubengb.kalena.data.CoverImagesTest" time="0.0"/>
+  <testcase name="animatedWebp" classname="com.rubengb.kalena.data.CoverImagesTest" time="0.001"/>
+  <testcase name="loopingGif" classname="com.rubengb.kalena.data.CoverImagesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

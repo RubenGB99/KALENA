@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.artwork.AppleLooksTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:15.958Z" hostname="runnervmtai0g" time="0.227">
+  <properties/>
+  <testcase name="readsTheWideMovingPicture" classname="com.rubengb.kalena.artwork.AppleLooksTest" time="0.123"/>
+  <testcase name="namesMatchWithoutAccentsOrCase" classname="com.rubengb.kalena.artwork.AppleLooksTest" time="0.013"/>
+  <testcase name="buttonsOnlyWithABrightEnoughColour" classname="com.rubengb.kalena.artwork.AppleLooksTest" time="0.046"/>
+  <testcase name="pageColourIsDarkWithTheSameHue" classname="com.rubengb.kalena.artwork.AppleLooksTest" time="0.005"/>
+  <testcase name="readsTheArtistHeaderFromThePage" classname="com.rubengb.kalena.artwork.AppleLooksTest" time="0.012"/>
+  <testcase name="backgroundVocalsHaveTheirOwnWords" classname="com.rubengb.kalena.artwork.AppleLooksTest" time="0.019"/>
+  <testcase name="picturesKeepTheirShapeAndNeverGrow" classname="com.rubengb.kalena.artwork.AppleLooksTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

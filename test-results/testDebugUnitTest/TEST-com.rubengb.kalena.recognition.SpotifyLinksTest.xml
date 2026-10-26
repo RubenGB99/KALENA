@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.recognition.SpotifyLinksTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.753Z" hostname="runnervmtai0g" time="0.011">
+  <properties/>
+  <testcase name="noSpotifyMeansNothingOffered" classname="com.rubengb.kalena.recognition.SpotifyLinksTest" time="0.0"/>
+  <testcase name="withoutIsrcTitleAndArtistMustMatch" classname="com.rubengb.kalena.recognition.SpotifyLinksTest" time="0.006"/>
+  <testcase name="acceptsOnlyRealSpotifyTrackUrls" classname="com.rubengb.kalena.recognition.SpotifyLinksTest" time="0.001"/>
+  <testcase name="linksAreNeverBuiltOrRepaired" classname="com.rubengb.kalena.recognition.SpotifyLinksTest" time="0.0"/>
+  <testcase name="titleNormalisation" classname="com.rubengb.kalena.recognition.SpotifyLinksTest" time="0.001"/>
+  <testcase name="isrcDecidesWhenBothAreKnown" classname="com.rubengb.kalena.recognition.SpotifyLinksTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

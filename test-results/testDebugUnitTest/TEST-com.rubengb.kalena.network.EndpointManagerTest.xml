@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.network.EndpointManagerTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.873Z" hostname="runnervmtai0g" time="0.341">
+  <properties/>
+  <testcase name="resumeRefreshKeepsConnectionDuringTransientProbeFailureAndRecovers" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.138"/>
+  <testcase name="forcedWanIgnoresLan" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.017"/>
+  <testcase name="lossAndRecoveryOfConnectivity" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.017"/>
+  <testcase name="slowRequestKeepsTheConnection" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.016"/>
+  <testcase name="wifiAtHomeUsesLan" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.014"/>
+  <testcase name="wifiWithoutServerFallsBackToWan" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.017"/>
+  <testcase name="refreshReprobesEndpointsWithoutANetworkChange" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.014"/>
+  <testcase name="unreachableServerIsRetriedUntilItComesBack" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.009"/>
+  <testcase name="refreshWhenLanIsStillHealthyKeepsTheSameEndpoint" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.018"/>
+  <testcase name="momentaryFailureIsNotReportedAsUnreachable" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.017"/>
+  <testcase name="mobileDataToWifiSwitchesToLan" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.017"/>
+  <testcase name="wifiToMobileDataSwitchesToWan" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.008"/>
+  <testcase name="backOnLanWhenItBecomesReachableAgain" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.009"/>
+  <testcase name="requestFailureTriggersReResolution" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.009"/>
+  <testcase name="anotherServerAtTheSameLanAddressIsRejected" classname="com.rubengb.kalena.network.EndpointManagerTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

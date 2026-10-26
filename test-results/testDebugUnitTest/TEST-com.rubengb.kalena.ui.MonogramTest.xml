@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.ui.MonogramTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.934Z" hostname="runnervmtai0g" time="0.018">
+  <properties/>
+  <testcase name="oneWordGivesOneLetter" classname="com.rubengb.kalena.ui.MonogramTest" time="0.016"/>
+  <testcase name="symbolsAreSkipped" classname="com.rubengb.kalena.ui.MonogramTest" time="0.001"/>
+  <testcase name="twoWordsGiveTwoLetters" classname="com.rubengb.kalena.ui.MonogramTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.JellyfinApiContractTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:16.451Z" hostname="runnervmtai0g" time="1.01">
+  <properties/>
+  <testcase name="songsQueryAndParsing" classname="com.rubengb.kalena.data.JellyfinApiContractTest" time="0.831"/>
+  <testcase name="playbackReportingRoutes" classname="com.rubengb.kalena.data.JellyfinApiContractTest" time="0.021"/>
+  <testcase name="missingLyricsIs404" classname="com.rubengb.kalena.data.JellyfinApiContractTest" time="0.025"/>
+  <testcase name="playlistEditing" classname="com.rubengb.kalena.data.JellyfinApiContractTest" time="0.037"/>
+  <testcase name="favoritesUseUserFavoriteItemsRoute" classname="com.rubengb.kalena.data.JellyfinApiContractTest" time="0.059"/>
+  <testcase name="lyricsWithCues" classname="com.rubengb.kalena.data.JellyfinApiContractTest" time="0.033"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

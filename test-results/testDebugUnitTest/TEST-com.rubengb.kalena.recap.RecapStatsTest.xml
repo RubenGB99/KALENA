@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.recap.RecapStatsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.362Z" hostname="runnervmtai0g" time="0.118">
+  <properties/>
+  <testcase name="emptyYear" classname="com.rubengb.kalena.recap.RecapStatsTest" time="0.01"/>
+  <testcase name="theSameListenFromTwoSourcesCountsOnce" classname="com.rubengb.kalena.recap.RecapStatsTest" time="0.018"/>
+  <testcase name="logKeepsMonthsAndIgnoresSkips" classname="com.rubengb.kalena.recap.RecapStatsTest" time="0.029"/>
+  <testcase name="onlyTheYearCountsAndRankingsFollowListens" classname="com.rubengb.kalena.recap.RecapStatsTest" time="0.009"/>
+  <testcase name="resetForgetsWhatCameBefore" classname="com.rubengb.kalena.recap.RecapStatsTest" time="0.021"/>
+  <testcase name="yearPlaylistAndEachArtistsSong" classname="com.rubengb.kalena.recap.RecapStatsTest" time="0.02"/>
+  <testcase name="soundAgeFollowsHowOldTheMusicIs" classname="com.rubengb.kalena.recap.RecapStatsTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

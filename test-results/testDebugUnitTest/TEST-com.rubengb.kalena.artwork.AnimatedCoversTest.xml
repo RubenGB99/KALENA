@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.artwork.AnimatedCoversTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:15.875Z" hostname="runnervmtai0g" time="0.062">
+  <properties/>
+  <testcase name="animatedWebpAndGifAreSpotted" classname="com.rubengb.kalena.artwork.AnimatedCoversTest" time="0.05"/>
+  <testcase name="sizesAreReadFromTheFirstBytes" classname="com.rubengb.kalena.artwork.AnimatedCoversTest" time="0.0"/>
+  <testcase name="stillPicturesAreNot" classname="com.rubengb.kalena.artwork.AnimatedCoversTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

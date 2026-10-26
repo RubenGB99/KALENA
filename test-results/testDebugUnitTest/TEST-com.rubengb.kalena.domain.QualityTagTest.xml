@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.domain.QualityTagTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.821Z" hostname="runnervmtai0g" time="0.008">
+  <properties/>
+  <testcase name="lossyAndTranscodedAreShort" classname="com.rubengb.kalena.domain.QualityTagTest" time="0.001"/>
+  <testcase name="atmosStaysItsLogo" classname="com.rubengb.kalena.domain.QualityTagTest" time="0.0"/>
+  <testcase name="galaxyMenuLineNamesTheFormatOnce" classname="com.rubengb.kalena.domain.QualityTagTest" time="0.0"/>
+  <testcase name="hiResFlacIsTheLogoAndItsResolution" classname="com.rubengb.kalena.domain.QualityTagTest" time="0.006"/>
+  <testcase name="cdQualityHasItsResolutionButNoLogo" classname="com.rubengb.kalena.domain.QualityTagTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

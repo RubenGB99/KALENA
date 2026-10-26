@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.library.CollaborationSplitterTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:17.742Z" hostname="runnervmtai0g" time="0.736">
+  <properties/>
+  <testcase name="findsTheJoinedArtistsAndSplitsThemInJellyfin" classname="com.rubengb.kalena.data.library.CollaborationSplitterTest" time="0.736"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

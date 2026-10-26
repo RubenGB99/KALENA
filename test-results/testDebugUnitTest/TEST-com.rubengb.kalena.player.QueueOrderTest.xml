@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.player.QueueOrderTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.354Z" hostname="runnervmtai0g" time="0.002">
+  <properties/>
+  <testcase name="nothingToMove" classname="com.rubengb.kalena.player.QueueOrderTest" time="0.0"/>
+  <testcase name="aSongMovesDownInTheShuffledOrder" classname="com.rubengb.kalena.player.QueueOrderTest" time="0.0"/>
+  <testcase name="aSongMovesUpInTheShuffledOrder" classname="com.rubengb.kalena.player.QueueOrderTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

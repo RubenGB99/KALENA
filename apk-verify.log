@@ -1,0 +1,18 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Kalena, O=Kalena, C=ES
+V3.0 Signer: certificate SHA-256 digest: 7a6ade36a7fee5f94d4bd0339a71f9d2db6678a88e8d99c99e9375da63466e06
+V3.0 Signer: certificate SHA-1 digest: 57ed57d4e68852841f90626d5407637cc8af49c2
+V3.0 Signer: certificate MD5 digest: aba5696138db0388f65b26e42ea76f72
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 4096
+V3.0 Signer: public key SHA-256 digest: 15fa3db33b3cabc5484dfe9d947f914e60faf0f41c26396ec51b8ed87917305e
+V3.0 Signer: public key SHA-1 digest: 1dccd7c9eb97dd3d49630ebfd875c0c882b65cd7
+V3.0 Signer: public key MD5 digest: f4956768a57e1511acbb1d70580e9091

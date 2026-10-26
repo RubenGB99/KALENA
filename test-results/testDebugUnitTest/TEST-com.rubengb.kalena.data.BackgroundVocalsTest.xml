@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.BackgroundVocalsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:16.214Z" hostname="runnervmtai0g" time="0.075">
+  <properties/>
+  <testcase name="theFirstLineAndSectionNamesStayLines" classname="com.rubengb.kalena.data.BackgroundVocalsTest" time="0.027"/>
+  <testcase name="theEditorMarksAndUnmarksBackgroundVocals" classname="com.rubengb.kalena.data.BackgroundVocalsTest" time="0.019"/>
+  <testcase name="backgroundVocalsAreSavedAndReadBack" classname="com.rubengb.kalena.data.BackgroundVocalsTest" time="0.02"/>
+  <testcase name="backgroundVocalsWithoutTimesGoRightAfterTheirLine" classname="com.rubengb.kalena.data.BackgroundVocalsTest" time="0.002"/>
+  <testcase name="aLineInParenthesesGoesUnderTheLineAbove" classname="com.rubengb.kalena.data.BackgroundVocalsTest" time="0.003"/>
+  <testcase name="onlyLinesWhollyInParenthesesAreBackgroundVocals" classname="com.rubengb.kalena.data.BackgroundVocalsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

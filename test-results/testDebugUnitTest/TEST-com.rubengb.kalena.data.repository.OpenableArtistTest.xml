@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.repository.OpenableArtistTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.536Z" hostname="runnervmtai0g" time="0.116">
+  <properties/>
+  <testcase name="a different artist whose name only contains it is not taken" classname="com.rubengb.kalena.data.repository.OpenableArtistTest" time="0.074"/>
+  <testcase name="a card not even in the lists stays not found" classname="com.rubengb.kalena.data.repository.OpenableArtistTest" time="0.007"/>
+  <testcase name="its own card opens as always" classname="com.rubengb.kalena.data.repository.OpenableArtistTest" time="0.007"/>
+  <testcase name="with no card the person can open, the card as lists show it" classname="com.rubengb.kalena.data.repository.OpenableArtistTest" time="0.011"/>
+  <testcase name="other server errors are not hidden" classname="com.rubengb.kalena.data.repository.OpenableArtistTest" time="0.004"/>
+  <testcase name="a card of another library leads to the person's card with the same name" classname="com.rubengb.kalena.data.repository.OpenableArtistTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

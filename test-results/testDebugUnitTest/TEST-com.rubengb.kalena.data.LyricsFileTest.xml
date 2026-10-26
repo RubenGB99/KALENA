@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.LyricsFileTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:17.464Z" hostname="runnervmtai0g" time="0.005">
+  <properties/>
+  <testcase name="plainTextIsLyricsWithoutTimes" classname="com.rubengb.kalena.data.LyricsFileTest" time="0.001"/>
+  <testcase name="anLrcKeepsItsTimesAndIgnoresItsHeader" classname="com.rubengb.kalena.data.LyricsFileTest" time="0.0"/>
+  <testcase name="wordTimesSurviveTheWayToJellyfin" classname="com.rubengb.kalena.data.LyricsFileTest" time="0.004"/>
+  <testcase name="anEmptyFileIsNoLyrics" classname="com.rubengb.kalena.data.LyricsFileTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

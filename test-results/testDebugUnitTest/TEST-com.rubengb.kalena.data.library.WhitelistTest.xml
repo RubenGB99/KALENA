@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.library.WhitelistTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.503Z" hostname="runnervmtai0g" time="0.001">
+  <properties/>
+  <testcase name="untickingANameTakesItOutOfTheWhitelist" classname="com.rubengb.kalena.data.library.WhitelistTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

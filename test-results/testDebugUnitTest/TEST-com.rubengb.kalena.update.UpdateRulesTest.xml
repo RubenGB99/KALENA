@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.update.UpdateRulesTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:20.159Z" hostname="runnervmtai0g" time="0.015">
+  <properties/>
+  <testcase name="versionsFromTwoZeroShowNovedadesAndArreglos" classname="com.rubengb.kalena.update.UpdateRulesTest" time="0.009"/>
+  <testcase name="onlyTheNormalApkOfANewerVersionIsOffered" classname="com.rubengb.kalena.update.UpdateRulesTest" time="0.006"/>
+  <testcase name="versionsCompareNumerically" classname="com.rubengb.kalena.update.UpdateRulesTest" time="0.0"/>
+  <testcase name="notesAreReadFromTheirBlock" classname="com.rubengb.kalena.update.UpdateRulesTest" time="0.0"/>
+  <testcase name="theBuildNumberDecidesSoTheVersionCanRestart" classname="com.rubengb.kalena.update.UpdateRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

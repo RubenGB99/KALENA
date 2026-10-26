@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.domain.MappersAndAudioTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.730Z" hostname="runnervmtai0g" time="0.085">
+  <properties/>
+  <testcase name="queuePersistenceRoundTrip" classname="com.rubengb.kalena.domain.MappersAndAudioTest" time="0.055"/>
+  <testcase name="smartNormalizationUsesAlbumGainOnlyForContinuousAlbums" classname="com.rubengb.kalena.domain.MappersAndAudioTest" time="0.005"/>
+  <testcase name="crossfadeRespectsContinuousAlbums" classname="com.rubengb.kalena.domain.MappersAndAudioTest" time="0.003"/>
+  <testcase name="normalizationNeverBoosts" classname="com.rubengb.kalena.domain.MappersAndAudioTest" time="0.002"/>
+  <testcase name="releaseKindInference" classname="com.rubengb.kalena.domain.MappersAndAudioTest" time="0.01"/>
+  <testcase name="songMappingPrefersAlbumArtworkAndKeepsArtists" classname="com.rubengb.kalena.domain.MappersAndAudioTest" time="0.004"/>
+  <testcase name="stillCoverIsTheAlbumsOwnMiniatura" classname="com.rubengb.kalena.domain.MappersAndAudioTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

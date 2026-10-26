@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.network.VirtualHostTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.347Z" hostname="runnervmtai0g" time="0.004">
+  <properties/>
+  <testcase name="rewriteKeepsPathQueryAndAddsPrefix" classname="com.rubengb.kalena.network.VirtualHostTest" time="0.001"/>
+  <testcase name="rewriteWithoutPrefix" classname="com.rubengb.kalena.network.VirtualHostTest" time="0.0"/>
+  <testcase name="normalizeAddsSchemeAndTrimsSlashes" classname="com.rubengb.kalena.network.VirtualHostTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

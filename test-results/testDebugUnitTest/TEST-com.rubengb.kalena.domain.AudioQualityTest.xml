@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.domain.AudioQualityTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.659Z" hostname="runnervmtai0g" time="0.026">
+  <properties/>
+  <testcase name="atmosOnlyWhenJellyfinDetectsIt" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.006"/>
+  <testcase name="streamDecision" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.001"/>
+  <testcase name="unknownCodecShowsNothing" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.0"/>
+  <testcase name="unknownBitDepthNeverClaimsHiRes" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.001"/>
+  <testcase name="albumWithSomeSongsInAtmosIsMarked" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.008"/>
+  <testcase name="transcodedStreamIsLabelledAsSuch" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.003"/>
+  <testcase name="wavIsLossless" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.0"/>
+  <testcase name="lossyShowsBitrateOnly" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.0"/>
+  <testcase name="parsesJellyfinMediaStreams" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.005"/>
+  <testcase name="cdQualityFlacIsLosslessNotHiRes" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.001"/>
+  <testcase name="hiResFlac" classname="com.rubengb.kalena.domain.AudioQualityTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

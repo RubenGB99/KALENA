@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.PlaylistOrderTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:17.654Z" hostname="runnervmtai0g" time="0.064">
+  <properties/>
+  <testcase name="customKeepsTheHandOrderAndNewOnesGoLast" classname="com.rubengb.kalena.data.PlaylistOrderTest" time="0.059"/>
+  <testcase name="eachCriterion" classname="com.rubengb.kalena.data.PlaylistOrderTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

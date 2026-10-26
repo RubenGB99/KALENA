@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.488Z" hostname="runnervmtai0g" time="0.106">
+  <properties/>
+  <testcase name="documentedErrorCodesAreMapped" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.003"/>
+  <testcase name="withoutTokenNothingIsSent" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.006"/>
+  <testcase name="wavHeaderDescribesTheClip" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.006"/>
+  <testcase name="tooManyRequestsIsRateLimited" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.014"/>
+  <testcase name="nullResultIsNoMatch" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.003"/>
+  <testcase name="targetNeverPrintsTheToken" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.002"/>
+  <testcase name="quotaErrorIsRememberedSoNothingMoreIsSent" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.017"/>
+  <testcase name="sendsOneMultipartRequestWithTheDocumentedFields" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.027"/>
+  <testcase name="invalidAnswerIsReported" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.001"/>
+  <testcase name="readsTheOfficialResponseFields" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.006"/>
+  <testcase name="httpErrorsAreNotRetried" classname="com.rubengb.kalena.recognition.AuddRecognitionProviderTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

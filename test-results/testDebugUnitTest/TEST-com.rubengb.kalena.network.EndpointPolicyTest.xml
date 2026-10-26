@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.network.EndpointPolicyTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.218Z" hostname="runnervmtai0g" time="0.004">
+  <properties/>
+  <testcase name="upgradeToLanOnlyWhenItMakesSense" classname="com.rubengb.kalena.network.EndpointPolicyTest" time="0.003"/>
+  <testcase name="noNetworkMeansNoCandidates" classname="com.rubengb.kalena.network.EndpointPolicyTest" time="0.0"/>
+  <testcase name="mobileDataPrefersWanThenLan" classname="com.rubengb.kalena.network.EndpointPolicyTest" time="0.0"/>
+  <testcase name="serverIdComparisonIgnoresDashesAndCase" classname="com.rubengb.kalena.network.EndpointPolicyTest" time="0.0"/>
+  <testcase name="onlyLanConfigured" classname="com.rubengb.kalena.network.EndpointPolicyTest" time="0.001"/>
+  <testcase name="forcedModesUseOnlyThatEndpoint" classname="com.rubengb.kalena.network.EndpointPolicyTest" time="0.0"/>
+  <testcase name="availableModesHideImpossibleOptions" classname="com.rubengb.kalena.network.EndpointPolicyTest" time="0.0"/>
+  <testcase name="wifiPrefersLanThenWan" classname="com.rubengb.kalena.network.EndpointPolicyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.OnlineLyricsTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:17.517Z" hostname="runnervmtai0g" time="0.11">
+  <properties/>
+  <testcase name="theAppleMusicSongIsTheSameSong" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.006"/>
+  <testcase name="appleMusicTimedByWholeWordsIsStillKaraoke" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.003"/>
+  <testcase name="kugouFileWordByWordWithoutCredits" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.001"/>
+  <testcase name="betterLyricsMustBeTheSameWords" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.001"/>
+  <testcase name="syllablesFirstThenApple" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.003"/>
+  <testcase name="kugouFileIsUnscrambled" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.004"/>
+  <testcase name="onlyTheSameSongIsTaken" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.001"/>
+  <testcase name="aCorrectedLineKeepsItsWordTimesWhenItCan" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.001"/>
+  <testcase name="ttmlBySyllablesWithBackgroundVocals" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.073"/>
+  <testcase name="applesLyricsFromPaxSenix" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.001"/>
+  <testcase name="lyricsPlusKeepsSyllablesAndBackgroundVocals" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.003"/>
+  <testcase name="theOtherApostropheIsTriedToo" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.001"/>
+  <testcase name="syllablesAreSavedAsWholeWords" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.004"/>
+  <testcase name="creditLinesAreLeftOut" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.003"/>
+  <testcase name="editedLyricsAreMarkedInTheFile" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.0"/>
+  <testcase name="lyricsPlusIsAlsoAskedWithoutTheDuration" classname="com.rubengb.kalena.data.OnlineLyricsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.MoodTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:17.475Z" hostname="runnervmtai0g" time="0.033">
+  <properties/>
+  <testcase name="wordsMatchWhole" classname="com.rubengb.kalena.data.MoodTest" time="0.011"/>
+  <testcase name="aPopBalladIsStillRomanticButNotADanceSong" classname="com.rubengb.kalena.data.MoodTest" time="0.012"/>
+  <testcase name="aPopSongIsNotForRelaxEvenIfItIsAlsoAcoustic" classname="com.rubengb.kalena.data.MoodTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

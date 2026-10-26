@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.network.InterceptorFailoverTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.230Z" hostname="runnervmtai0g" time="0.116">
+  <properties/>
+  <testcase name="failedLanRequestIsRetriedOnWan" classname="com.rubengb.kalena.network.InterceptorFailoverTest" time="0.057"/>
+  <testcase name="tokenIsNeverSentToOtherHosts" classname="com.rubengb.kalena.network.InterceptorFailoverTest" time="0.021"/>
+  <testcase name="unauthorizedResponseIsReported" classname="com.rubengb.kalena.network.InterceptorFailoverTest" time="0.038"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

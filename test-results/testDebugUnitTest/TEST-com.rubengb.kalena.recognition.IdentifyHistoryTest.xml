@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.recognition.IdentifyHistoryTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:19.603Z" hostname="runnervmtai0g" time="0.063">
+  <properties/>
+  <testcase name="mergeWithStoresTheJoinedHistoryAndReadsTheOldFormat" classname="com.rubengb.kalena.recognition.IdentifyHistoryTest" time="0.02"/>
+  <testcase name="identifyingAgainMovesItToTheTopInsteadOfRepeating" classname="com.rubengb.kalena.recognition.IdentifyHistoryTest" time="0.013"/>
+  <testcase name="mergeJoinsBothDevicesWithoutRepeating" classname="com.rubengb.kalena.recognition.IdentifyHistoryTest" time="0.0"/>
+  <testcase name="removalOnOneDeviceReachesTheOther" classname="com.rubengb.kalena.recognition.IdentifyHistoryTest" time="0.002"/>
+  <testcase name="newestFirstAndSurvivesRestart" classname="com.rubengb.kalena.recognition.IdentifyHistoryTest" time="0.01"/>
+  <testcase name="clearOnOneDeviceEmptiesBothButKeepsLaterSongs" classname="com.rubengb.kalena.recognition.IdentifyHistoryTest" time="0.002"/>
+  <testcase name="songIdentifiedAgainAfterRemovalComesBack" classname="com.rubengb.kalena.recognition.IdentifyHistoryTest" time="0.0"/>
+  <testcase name="removeAndClear" classname="com.rubengb.kalena.recognition.IdentifyHistoryTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

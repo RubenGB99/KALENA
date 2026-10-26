@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.data.library.CollaborationsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.481Z" hostname="runnervmtai0g" time="0.013">
+  <properties/>
+  <testcase name="theCommaIsAddedToJellyfinsOwnDelimiters" classname="com.rubengb.kalena.data.library.CollaborationsTest" time="0.001"/>
+  <testcase name="aCollaborationBecomesOneArtistPerName" classname="com.rubengb.kalena.data.library.CollaborationsTest" time="0.0"/>
+  <testcase name="wellKnownNamesWithACommaAreOfferedWhole" classname="com.rubengb.kalena.data.library.CollaborationsTest" time="0.0"/>
+  <testcase name="repeatedNamesCountOnce" classname="com.rubengb.kalena.data.library.CollaborationsTest" time="0.0"/>
+  <testcase name="aNameInTheWhitelistStaysWholeAndGoesFirst" classname="com.rubengb.kalena.data.library.CollaborationsTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

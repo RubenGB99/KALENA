@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.domain.KaraokeTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-10-26T16:00:18.690Z" hostname="runnervmtai0g" time="0.004">
+  <properties/>
+  <testcase name="pausesAreFoundBeforeTheFirstLineAtEmptyLinesAndInKnownSilences" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.001"/>
+  <testcase name="estimatedWordsFollowSyllablesAndBreatheAtCommas" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.0"/>
+  <testcase name="unsyncedLyricsHaveNoKaraoke" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.0"/>
+  <testcase name="backgroundVocalsShowWithoutParentheses" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.002"/>
+  <testcase name="lastWordWithoutEndTimeIsNotTakenAsHeld" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.001"/>
+  <testcase name="realWordCuesAreUsedAsIs" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.0"/>
+  <testcase name="lineSyncIsSpreadOverTheLineAndNeverPastTheNextOne" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.0"/>
+  <testcase name="aHeldWordKeepsItsLineLitWithTheNextOne" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.0"/>
+  <testcase name="jellyfinsMadeUpEndOfTheLastWordIsNotTakenAsReal" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.0"/>
+  <testcase name="lastWordIsNeverStretchedOverAPauseNorPastTheNextLine" classname="com.rubengb.kalena.domain.KaraokeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
