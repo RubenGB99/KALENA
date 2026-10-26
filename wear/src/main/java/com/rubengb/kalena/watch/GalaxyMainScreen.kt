@@ -37,7 +37,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -345,7 +344,11 @@ private fun GalaxyControls(
     onOutput: () -> Unit,
 ) {
     val on = c > 0.6f
-    val tone = state.artColor?.let { Color(it) } ?: WatchColors.Accent
+    // Jorge's list of 24-oct, G1: the ring in the cover's own colour. The watch works it out from
+    // the cover it shows (the phone's colour is an average and could be missing, which gave the
+    // default teal with a purple cover); the phone's, and then the default, only without one.
+    val tone = ui.clock?.vivid?.takeIf { ui.art != null && ui.artKey == state.artKey }?.let { Color(it) }
+        ?: state.artColor?.let { Color(it) } ?: WatchColors.Accent
     // G3 (20-oct): the movements start on touch, before the phone answers.
     val context = LocalContext.current
     val still = remember { reduceMotion(context) }
@@ -419,13 +422,16 @@ private fun GalaxyControls(
     // 44 mm), placed on the round face: previous and next against its edge, the bottom row
     // following its curve (the side buttons a little higher). G9: the ring is the play button's
     // own outline, no dark gap. G1: «where it plays» in place of the heart, no pill under it.
-    // Sizes in dp of a 200 dp watch (the canvas is 240 units), then 12 % bigger.
-    val k = u * (240f / 200f) * G4_SCALE
-    val skipSize = k * 46f
-    val playSize = k * 68f
-    val ringStroke = k * 4f
-    val ringSize = playSize + ringStroke * 2
-    val rowSize = k * 42f
+    // Jorge's list of 24-oct, G1 (corrects G4 of 22-oct, which went too far): everything a share
+    // of the face's diameter (240 units), the same on 40 and 44 mm. Play with its ring about 30 %
+    // of the width, the ring thin (6 px of 480) and hugging the button; previous and next about
+    // 18 %, whole inside the face with room to its edge; the bottom row all the same size (an
+    // icon of about 28 px of 480 on a 48 px touch).
+    val ringSize = u * RING_OF_FACE
+    val ringStroke = u * RING_STROKE
+    val playSize = ringSize - ringStroke * 2
+    val skipSize = u * SKIP_OF_FACE
+    val rowSize = u * ROW_OF_FACE
     Box(
         Modifier.fillMaxSize().graphicsLayer {
             alpha = c
@@ -486,26 +492,35 @@ private fun GalaxyControls(
         ) { onControl(WearAction.NEXT) }
         // The bottom row on the curve: volume and «where it plays» a little higher than the queue.
         val rowSideX = u * 62f
+        // G5 (24-oct): the three drawn as one set, all the same size and line.
+        val muted = ui.state?.let { it.volumeMax != null && it.volumeMax!! > 0 && (it.volumeStep ?: 1) <= 0 } == true
         GalaxyButton(
-            volumeIcon(ui.state), "Volumen", rowSize, Color.Transparent, enabled = on,
+            label = "Volumen", size = rowSize, background = Color.Transparent, enabled = on,
+            content = { m -> GalaxyRowIcon(if (muted) GalaxyRowGlyph.VOLUME_OFF else GalaxyRowGlyph.VOLUME, m) },
             modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_SIDE_Y - rowSize / 2).offset(x = -rowSideX),
         ) { onVolume() }
         GalaxyButton(
-            Icons.AutoMirrored.Rounded.QueueMusic, "Cola y opciones", rowSize, Color.Transparent, enabled = on && !resume,
+            label = "Cola y opciones", size = rowSize, background = Color.Transparent, enabled = on && !resume,
+            content = { m -> GalaxyRowIcon(GalaxyRowGlyph.QUEUE, m) },
             modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_MIDDLE_Y - rowSize / 2),
         ) { onQueue() }
-        // G1: the device it plays on (phone, watch, speaker, TV…), and a touch to choose another.
+        // G1 (22-oct): where it plays, and a touch to choose another; G5 (24-oct): always the same
+        // icon (a play triangle with two arcs), no longer the device's.
         GalaxyButton(
-            outputIcon(outputOf(state)), "Suena en ${outputName(state)}. Conectar un dispositivo", rowSize, Color.Transparent, enabled = on,
+            label = "Suena en ${outputName(state)}. Conectar un dispositivo", size = rowSize, background = Color.Transparent, enabled = on,
+            content = { m -> GalaxyRowIcon(GalaxyRowGlyph.OUTPUT, m) },
             modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_SIDE_Y - rowSize / 2).offset(x = rowSideX),
         ) { onOutput() }
     }
 }
 
-/** G4 (22-oct): the controls this much bigger than on the 240-unit canvas they were drawn for. */
-private const val G4_SCALE = 1.12f
-/** Previous and next: this far from the round edge (canvas units). */
-private const val EDGE_GAP = 6f
+/** G1 (24-oct): sizes in units of the 240-unit face: play with its ring, its ring's line, previous / next, the bottom row. */
+private const val RING_OF_FACE = 72f
+private const val RING_STROKE = 3f
+private const val SKIP_OF_FACE = 43f
+private const val ROW_OF_FACE = 24f
+/** Previous and next: this far from the round edge (canvas units), whole inside the face. */
+private const val EDGE_GAP = 10f
 /** The bottom row's centres: the side buttons higher, on the curve. */
 private const val ROW_SIDE_Y = 180f
 private const val ROW_MIDDLE_Y = 194f

@@ -274,12 +274,20 @@ fun DownloadAskOverlay(ask: DownloadAsk, onConfirm: () -> Unit, onClose: () -> U
 
 /** The download button of a playlist or album: «Descargar», how it goes, or done (✓). */
 @Composable
-fun DownloadButton(ui: WatchUi, kind: String, id: String, onDownload: () -> Unit, onRemove: () -> Unit) {
+fun DownloadButton(
+    ui: WatchUi,
+    kind: String,
+    id: String,
+    onDownload: () -> Unit,
+    onRemove: () -> Unit,
+    /** Galaxy's playlist page (24-oct, G2): the size of the play button next to it. */
+    size: androidx.compose.ui.unit.Dp = 52.dp,
+) {
     val kept = ui.downloads.list(kind, id)
     val done = kept != null && kept.songIds.isNotEmpty() && ui.downloads.ready(kept) == kept.songIds.size
     var confirm by remember(kind, id) { mutableStateOf(false) }
     Box(
-        Modifier.size(52.dp).clip(CircleShape).background(if (kept != null) WatchColors.Accent.copy(alpha = 0.25f) else WatchColors.Surface)
+        Modifier.size(size).clip(CircleShape).background(if (kept != null) WatchColors.Accent.copy(alpha = 0.25f) else WatchColors.Surface)
             .clickable(role = Role.Button, onClickLabel = if (kept == null) "Descargar en el reloj" else "Quitar del reloj") {
                 when {
                     kept == null -> onDownload()
@@ -294,9 +302,9 @@ fun DownloadButton(ui: WatchUi, kind: String, id: String, onDownload: () -> Unit
         contentAlignment = Alignment.Center,
     ) {
         when {
-            confirm -> Icon(Icons.Rounded.Close, contentDescription = null, tint = Color(0xFFFF8A80), modifier = Modifier.size(24.dp))
-            kept == null -> Icon(Icons.Rounded.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
-            else -> Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(24.dp))
+            confirm -> Icon(Icons.Rounded.Close, contentDescription = null, tint = Color(0xFFFF8A80), modifier = Modifier.size(size * 0.46f))
+            kept == null -> Icon(Icons.Rounded.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.46f))
+            else -> Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(size * 0.46f))
         }
     }
 }
