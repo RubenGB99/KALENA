@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.data.settings.GridSpacing
 import com.rubengb.kalena.data.settings.ViewConfig
 import com.rubengb.kalena.data.settings.ViewMode
@@ -114,6 +116,9 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val artShape = if (item.round) CircleShape else KalenaShapes.art
     // Playlists (the items with Kalena's mark) follow «Nombre de las playlists» in the views with
     // text under the cover; when the name is not written there, TalkBack still reads it.
+    // Galaxy (Jorge's list of 24-oct, G8): its own wide overlay cards for playlists.
+    val galaxy = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.settings.settings
+        .collectAsState().value.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
     val names = Sonora.visual.playlistNames
     val titleBelow = item.mark == null || names.nameBelow
     val countBelow = item.mark == null || names.countBelow
@@ -219,7 +224,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             }
             OfflineMark()
         }
-        ViewMode.OVERLAY_WIDE -> Box(
+        ViewMode.OVERLAY_WIDE -> if (galaxy && item.mark != null) GalaxyOverlayWide(item, countBelow, clickable, modifier) { m, mark -> Art(m, KalenaShapes.art, mark = mark) } else Box(
             modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(KalenaShapes.art).then(clickable)
                 .semantics(mergeDescendants = true) {},
         ) {
@@ -234,6 +239,53 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             if (item.offline) {
                 Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(18.dp))
             }
+        }
+    }
+}
+
+/**
+ * Galaxy (Jorge's list of 24-oct, G8), «Superposición apaisada» of playlists: the name on the
+ * cover about twice as big as before (in proportion to the card, as the big view), with room to
+ * the edge and the outline; a long name goes on two lines before getting smaller. A soft dark
+ * shade at the bottom so it reads on light covers. The song count never goes over the cover: it
+ * is written under the card (when «Nombre de las playlists» shows it).
+ */
+@Composable
+private fun GalaxyOverlayWide(
+    item: LibItem,
+    countBelow: Boolean,
+    clickable: Modifier,
+    modifier: Modifier,
+    art: @Composable (Modifier, com.rubengb.kalena.ui.components.CoverMark?) -> Unit,
+) {
+    Column(modifier.fillMaxWidth().then(clickable).semantics(mergeDescendants = true) {}) {
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(KalenaShapes.art),
+        ) {
+            val w = maxWidth
+            val inset = (w * 0.065f).coerceIn(10.dp, 18.dp)
+            // The name is written here: the mark keeps only the logo (and the outline).
+            art(Modifier.fillMaxSize(), item.mark?.copy(title = null))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))))
+            Text(
+                item.title,
+                style = com.rubengb.kalena.ui.theme.overCoverStyle(MaterialTheme.typography.titleMedium).copy(
+                    fontSize = (w.value * 0.075f).coerceIn(22f, 32f).sp,
+                    lineHeight = 1.12.em,
+                    shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(0f, 1f), 6f),
+                ),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = inset, end = inset, bottom = inset),
+            )
+            if (item.offline) {
+                Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopStart).padding(10.dp).size(18.dp))
+            }
+        }
+        item.subtitle?.takeIf { countBelow }?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
 }
