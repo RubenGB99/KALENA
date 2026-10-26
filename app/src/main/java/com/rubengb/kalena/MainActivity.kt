@@ -81,6 +81,10 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         if (showingCrash) return
+        // Returning from the background can leave a previously selected endpoint stale even
+        // when Android still reports the same default network. Re-probe LAN/WAN on every resume;
+        // EndpointManager coalesces this with network and request-failure-triggered resolutions.
+        container.endpoints.refresh()
         container.player.connect()
         container.offline.resumeIfPending()
     }
