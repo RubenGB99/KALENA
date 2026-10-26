@@ -27,11 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,21 +83,6 @@ private const val GLASS_ALPHA = 0.55f
 private const val GLASS_SOLID_ALPHA = 0.94f
 private val GLASS_BLUR = 40.dp
 
-/** Whether Android blurs what lies behind a dialog's window right now. */
-@Composable
-private fun rememberCrossWindowBlur(): Boolean {
-    if (android.os.Build.VERSION.SDK_INT < 31) return false
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val wm = remember(context) { context.getSystemService(android.view.WindowManager::class.java) }
-    var enabled by remember { mutableStateOf(wm?.isCrossWindowBlurEnabled == true) }
-    DisposableEffect(wm) {
-        val listener = java.util.function.Consumer<Boolean> { enabled = it }
-        wm?.addCrossWindowBlurEnabledListener(listener)
-        onDispose { wm?.removeCrossWindowBlurEnabledListener(listener) }
-    }
-    return enabled
-}
-
 /**
  * Whether menus are Inmersivo's tinted sheets: the Inmersivo style, and not in Coche (which, like
  * Galaxy, keeps its menus as they were).
@@ -133,7 +113,8 @@ private fun SheetWindow(onDismissRequest: () -> Unit, header: SheetHeader?, cont
         }
         return
     }
-    val blur = rememberCrossWindowBlur()
+    // The same live check as FrostedBackdrop's: the glass and its blur change together.
+    val blur = com.rubengb.kalena.ui.theme.rememberCrossWindowBlurEnabled()
     val accent = Sonora.colors.accent
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,

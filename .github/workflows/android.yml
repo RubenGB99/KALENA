@@ -1,6 +1,6 @@
 name: Android build
 
-# Two jobs (Codex/Claude security review of PR #64, 26-oct):
+# Two jobs (security review of PR #64, 26-oct):
 #  - build: every push, pull request and manual run. Debug and release builds, unit tests and the
 #    Wear capability checks, with no secrets at all and read-only access: code under review never
 #    sees the signing key or the releases token. The release APKs it builds are unsigned.

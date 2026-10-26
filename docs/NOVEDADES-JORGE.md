@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.40.7 — Menús de cristal más fiables
+- Si se activa o quita el ahorro de batería con un menú abierto, el menú ya no se queda
+  transparente sin desenfoque.
+
 ### 2.40.6 — Menos desconexiones al volver a la app
 - Al volver a Kalena tras un rato en segundo plano (30 s o más), vuelve a comprobar el servidor
   (casa o fuera) sin cortar la conexión que ya funciona. Es el arreglo de las desconexiones de tu
