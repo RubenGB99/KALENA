@@ -4,6 +4,12 @@
       "version": "2.40.7",
       "date": "2026-10-26",
       "changes": [
+        {"type": "cambio", "text": "«Cambiar carátula» sale de los menús de canción y álbum; «Editar información» pasa a llamarse «Editar canción»"},
+        {"type": "mejora", "text": "Galaxy (móvil): más aire entre anterior, reproducir y siguiente"},
+        {"type": "mejora", "text": "Galaxy: la letra deja de subir al final de la canción y la última línea se queda abajo"},
+        {"type": "mejora", "text": "Galaxy: nombre más grande en las portadas apaisadas de las playlists"},
+        {"type": "mejora", "text": "Galaxy: ondas de la barra más claras y que nacen sin esquina"},
+        {"type": "mejora", "text": "Reloj 1.13.0 (Galaxy): controles en proporción a la esfera, iconos a juego, «Reproducir en» más claro y página de playlist retocada"},
         {"type": "corrección", "text": "Los menús de cristal ya no se quedan transparentes sin desenfoque si se activa o quita el ahorro de batería con un menú abierto"}
       ]
     },

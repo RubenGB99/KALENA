@@ -6,9 +6,25 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.40.7 — Menús de cristal más fiables
+### 2.40.7 — Tu lista del 24-oct (y reloj 1.13.0, Windows 1.3.0)
+- «Cambiar carátula» ya no sale en los menús de canción y álbum; «Editar información» se
+  llama ahora «Editar canción».
+- Galaxy (móvil): más aire entre anterior, reproducir y siguiente.
+- Galaxy: al final de la canción la letra deja de subir; la última línea se queda abajo.
+- Galaxy: el nombre de las playlists, más grande en «Superposición apaisada».
+- Galaxy: las ondas de la barra, más claras y sin esquina al empezar.
+- Reloj 1.13.0 (Galaxy): controles en proporción a la esfera, iconos de volumen, cola y
+  dispositivos a juego, «Reproducir en» más claro y la página de playlist retocada.
 - Si se activa o quita el ahorro de batería con un menú abierto, el menú ya no se queda
   transparente sin desenfoque.
+
+### Kalena para Windows 1.3.0 — Lista 2 (Galaxy como Windows 11)
+- Galaxy con el aspecto de Windows 11: tu color de acento, cristal sobre el fondo de pantalla,
+  barra de secciones arriba y el reproductor abajo a lo ancho. Inmersivo no cambia.
+- Ajustes → Inicio y barra (qué sale en cada sitio y el nombre de las playlists) y
+  Minirreproductor (dónde sale y si va siempre encima).
+- El minirreproductor es la misma ventana encogida; perfil como en el móvil.
+- Se actualiza sola desde la 1.1.0.
 
 ### 2.40.6 — Menos desconexiones al volver a la app
 - Al volver a Kalena tras un rato en segundo plano (30 s o más), vuelve a comprobar el servidor
