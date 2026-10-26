@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,8 +60,9 @@ fun ArtistLinksText(
                 if (id == null) {
                     append(artist.name)
                 } else {
-                    // No underline when pressed (Rubén, 15-oct).
-                    val link = LinkAnnotation.Clickable(tag = id) { onArtist(id) }
+                    // No underline when pressed (Rubén, 15-oct). Its own plain style: without one,
+                    // Material (since Compose 1.12) paints links in the accent colour and underlined.
+                    val link = LinkAnnotation.Clickable(tag = id, styles = PlainLink) { onArtist(id) }
                     withLink(link) { append(artist.name) }
                 }
             }
@@ -68,6 +71,9 @@ fun ArtistLinksText(
     if (marquee) MarqueeText(text, style, color, modifier)
     else Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }
+
+/** A link that looks like the text around it, also when focused, hovered or pressed. */
+private val PlainLink = TextLinkStyles(style = SpanStyle(), focusedStyle = SpanStyle(), hoveredStyle = SpanStyle(), pressedStyle = SpanStyle())
 
 /** The artists of a song (or album) that have a page in Jellyfin. */
 fun List<ArtistRef>.withPages(): List<ArtistRef> = filter { it.id != null }.distinctBy { it.id }

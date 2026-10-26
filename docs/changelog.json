@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.39.1",
+      "date": "2026-10-26",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "El nombre del artista en el reproductor y en las listas vuelve a verse como el resto del texto: desde la 2.39.0 salía de color y subrayado"
+        }
+      ]
+    },
+    {
       "version": "2.39.0",
       "date": "2026-10-26",
       "changes": [

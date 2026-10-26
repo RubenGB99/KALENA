@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.39.1 — Nombre del artista como antes
+- El nombre del artista volvía a salir de color y subrayado desde la 2.39.0. Arreglado: se ve
+  como el resto del texto.
+
 ### 2.39.0 — Todo actualizado (y reloj 1.12.0, Windows 1.2.0)
 - Kalena, la del reloj y la de Windows están hechas con las herramientas y piezas más nuevas de
   Android. A la vista no cambia nada: es la base para mejorar las animaciones después.
