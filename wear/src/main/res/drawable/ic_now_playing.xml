@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kalena's icon on the watch face while music plays (Jorge's list of 26-oct, point 3): as Samsung
+  Music's, a full circle of Kalena's colour with the official logo in white in the middle, and no
+  light ring around it (the launcher icon brought one).
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/kalena_icon_background" />
+            <size android:width="48dp" android:height="48dp" />
+        </shape>
+    </item>
+    <item
+        android:width="22dp"
+        android:height="24dp"
+        android:gravity="center"
+        android:drawable="@drawable/kalena_logo_white" />
+</layer-list>
