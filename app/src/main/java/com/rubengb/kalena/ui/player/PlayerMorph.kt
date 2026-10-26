@@ -59,13 +59,24 @@ class PlayerMorph {
     val startArt: Rect? get() = if (fromPanel) panelArt else miniArt
 
     /**
-     * Inmersivo on the phone (Rubén, 22-oct and 23-oct, as BitChord): the player is a solid card
-     * the size of the screen that slides up from the bottom edge with everything on it, over the
-     * screen behind darkening a little, and goes down following the finger; the cover grows from
-     * the mini-player's as the card carries it.
+     * Inmersivo on the phone (Rubén's reform of 26-oct, as BitChord): the player is a card the size
+     * of the screen that rises from the mini-player's height with everything on it, fading in as it
+     * rises (≈ p²), over the screen behind without darkening it, and goes down following the
+     * finger; the cover grows at once on the mini-player and then rises with the card.
      * Off (Galaxy, Tablet): the panel grows out of the mini-player capsule, as before.
      */
     var sheet by mutableStateOf(false)
+
+    /** «Reducir movimiento»: the card only fades in its place (no travel, no travelling cover). */
+    var reduceMotion by mutableStateOf(false)
+
+    /**
+     * Inmersivo with the lyrics or the queue open: there is no big cover; the small header (cover,
+     * title and artist) travels between the mini-player and its place instead. [headerRest] is
+     * where it is with the card all the way up (root).
+     */
+    var smallHeader by mutableStateOf(false)
+    var headerRest by mutableStateOf<Rect?>(null)
 
     /** Height of the screen the card moves over (px). */
     var sheetHeight by mutableFloatStateOf(0f)
@@ -83,7 +94,14 @@ class PlayerMorph {
     /** How far down the card is now (0 when open): it moves exactly as the finger does. */
     val sheetOffsetNow: Float get() = sheetOffset(progress.value)
 
-    fun sheetOffset(p: Float): Float = if (sheet) (1f - p.coerceIn(0f, 1f)) * travelPx else 0f
+    fun sheetOffset(p: Float): Float = if (sheet && !reduceMotion) (1f - p.coerceIn(0f, 1f)) * travelPx else 0f
+
+    /** The card's fade: see-through at first, solid at the top (Rubén, 26-oct: ≈ progress²). */
+    fun sheetAlpha(p: Float): Float = p.coerceIn(0f, 1f).let { it * it }
+
+    /** How far the card travels: from the mini-player's top (not the screen's bottom edge) to the top. */
+    private val sheetTravel: Float
+        get() = miniBounds?.top?.minus(sheetOrigin.y)?.takeIf { it > 0f } ?: sheetHeight
 
     /** False in Tablet: swiping the mini-player up opens the integrated view, not the full player. */
     var swipeOpens by mutableStateOf(true)
@@ -99,15 +117,20 @@ class PlayerMorph {
     /** Distance (px) a full swipe covers: Inmersivo's card the whole screen, so it follows the finger 1:1. */
     private var swipeTravelPx by mutableFloatStateOf(1600f)
     var travelPx: Float
-        get() = if (sheet && sheetHeight > 0f) sheetHeight else swipeTravelPx
+        get() = if (sheet && sheetHeight > 0f) sheetTravel else swipeTravelPx
         set(value) { swipeTravelPx = value }
 
     /**
-     * How it opens ([expand]) and closes: Inmersivo's card as BitChord, measured frame by frame on
-     * Rubén's video (23-oct): critically damped, opening a little quicker than closing; the
-     * panel of Galaxy and Tablet as before.
+     * How it opens ([expand]) and closes: Inmersivo's card quick and without bounce (≈ 300 ms
+     * opening, 350 ms closing: Rubén, 26-oct); a short fade with «Reducir movimiento»; the panel of
+     * Galaxy and Tablet as before.
      */
-    fun specFor(expand: Boolean) = if (!sheet) Spec else if (expand) SheetOpenSpec else SheetCloseSpec
+    fun specFor(expand: Boolean): androidx.compose.animation.core.AnimationSpec<Float> = when {
+        !sheet -> Spec
+        reduceMotion -> androidx.compose.animation.core.tween(160)
+        expand -> SheetOpenSpec
+        else -> SheetCloseSpec
+    }
 
     /** Opens / closes from wherever it is, keeping the release velocity (progress units per second). */
     var settle: (expand: Boolean, velocity: Float) -> Unit = { _, _ -> }
@@ -126,11 +149,16 @@ class PlayerMorph {
         val Spec = spring<Float>(dampingRatio = 1f, stiffness = 320f)
 
         /**
-         * The card, as BitChord's (measured on Rubén's video, 120 frames a second): opening follows
-         * 1 - (1 + ωt)·e^(-ωt) with ω ≈ 15/s (stiffness 225), closing with ω ≈ 12/s (144).
+         * The card, critically damped (no bounce, and it carries on from a released swipe): 95 % of
+         * the way in ≈ 210 ms opening (ω ≈ 23/s) and ≈ 245 ms closing (ω ≈ 19.5/s), all done in
+         * ≈ 300 and 350 ms. The springs measured on BitChord's video (225 / 144) came from a slow,
+         * deliberate swipe and felt sluggish on a tap (Rubén, 26-oct).
          */
-        val SheetOpenSpec = spring<Float>(dampingRatio = 1f, stiffness = 225f, visibilityThreshold = 0.002f)
-        val SheetCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 144f, visibilityThreshold = 0.002f)
+        val SheetOpenSpec = spring<Float>(dampingRatio = 1f, stiffness = 540f, visibilityThreshold = 0.002f)
+        val SheetCloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = 0.002f)
+
+        /** The cover's size while the card opens: very quick at first (ease-out, 1 - (1 - p)³). */
+        fun coverGrowth(p: Float): Float { val q = 1f - p.coerceIn(0f, 1f); return 1f - q * q * q }
     }
 }
 

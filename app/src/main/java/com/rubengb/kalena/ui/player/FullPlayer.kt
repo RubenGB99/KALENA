@@ -248,10 +248,8 @@ fun FullPlayer(
     // background of slowly moving glows of its colours (Móvil and Tablet; Coche keeps its own).
     val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY &&
         look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
-    // Inmersivo's card (as BitChord, Rubén 23-oct): its background lets the screen behind show
-    // through at first and is solid once it is up; the cover, texts and buttons are solid throughout.
-    // Measured on BitChord's video (23-oct): about p^1.6.
-    val backdropAlpha: () -> Float = { if (morph.sheet && docked == null) Math.pow(morph.progress.value.coerceIn(0f, 1f).toDouble(), 1.6).toFloat() else 1f }
+    // Inmersivo's card fades in as a whole (MainScaffold's PlayerOverlay, ≈ p²): nothing of its own here.
+    val backdropAlpha: () -> Float = { 1f }
     androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPlayer provides galaxy) {
     Box(modifier.fillMaxSize()) {
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
@@ -424,6 +422,9 @@ fun FullPlayer(
                             travel.active = false
                         }
                     }
+                    // Inmersivo's card: with the lyrics or the queue, the small header travels from the
+                    // mini-player instead of the big cover (Rubén, 26-oct).
+                    if (docked == null) androidx.compose.runtime.SideEffect { morph.smallHeader = panel != PlayerPanel.NONE }
                     Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { travel.origin = it.positionInRoot() }) {
                     AnimatedContent(
                         targetState = panel,
@@ -767,7 +768,9 @@ private fun ArtworkView(
     val swipeLayer = Modifier.graphicsLayer {
         translationX = swipe.value
         // Docked: hidden while the full player opens or closes, or while the cover travels to it.
-        val away = if (docked != null) morph.progress.value > 0f || docked.coverHidden() else morph.progress.value < 1f
+        // Inmersivo's card with «Reducir movimiento»: nothing travels, the card brings its own cover.
+        val away = if (docked != null) morph.progress.value > 0f || docked.coverHidden()
+            else morph.progress.value < 1f && !(morph.sheet && morph.reduceMotion)
         alpha = if (away) 0f else 1f - (kotlin.math.abs(swipe.value) / 900f)
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -833,9 +836,17 @@ private fun ArtworkView(
 
 @Composable
 private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null, onCover: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        val morph = LocalPlayerMorph.current
-        val docked = LocalDockedPanel.current
+    val morph = LocalPlayerMorph.current
+    val docked = LocalDockedPanel.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            // Inmersivo's card: where the travelling header lands, and hidden while it travels.
+            .onGloballyPositioned { c -> if (docked == null && morph.sheet) morph.headerRest = morph.restRectOf(c) }
+            .graphicsLayer { if (docked == null && morph.sheet && !morph.reduceMotion && morph.progress.value < 1f) alpha = 0f }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         Artwork(
             song.artwork,
