@@ -335,14 +335,16 @@ fun ScrollGrid(
     columns: androidx.compose.foundation.lazy.grid.GridCells,
     modifier: Modifier = Modifier,
     state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    /** Between the cards (Galaxy's «Espaciado», Windows list 2, G6). */
+    spacing: Dp = 12.dp,
     content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     KeyScroll(app, state)
     Box(modifier) {
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             columns, Modifier.fillMaxSize(), state = state,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing),
             content = content,
         )
         ListScrollbar(androidx.compose.foundation.rememberScrollbarAdapter(state))

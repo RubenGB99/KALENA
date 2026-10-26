@@ -34,14 +34,22 @@ data class Look(
     val playIcon: Color get() = if (galaxy) Color.White else Color(0xFF111111)
     val sideButton: Color get() = if (galaxy) Color.White.copy(alpha = 0.12f) else Color.Transparent
 
-    /** The colour things take from the cover: its own in Galaxy, white in Inmersivo. */
-    fun accent(cover: Color?): Color = if (galaxy) vivid(cover ?: DefaultAccent) else Color.White
+    /**
+     * The colour things take: in Galaxy, Windows' own accent colour (Jorge's Windows list 2, G1:
+     * Kalena speaks Windows 11 there, so what stands out follows the system, not the cover);
+     * white in Inmersivo.
+     */
+    fun accent(@Suppress("UNUSED_PARAMETER") cover: Color?): Color = if (galaxy) Fluent.accent else Color.White
+
+    /** The selected tab, the song playing…: Windows' accent in Galaxy, white in Inmersivo. */
+    val highlight: Color get() = if (galaxy) Fluent.accent else Color.White
 
     companion object {
         val DefaultAccent = Color(0xFFE8492A)
 
         fun of(galaxy: Boolean, reduceMotion: Boolean = false) = if (galaxy) {
-            Look(true, Color(0xFF0B0C0F), Color(0xFF08090B), Color(0xFF111216), reduceMotion = reduceMotion)
+            // Windows list 2, G2: Windows 11's dark (its title bar the same grey as the glass).
+            Look(true, Color(0xFF202020), Color(0xFF1F1F1F), Color(0xFF2B2B2B), reduceMotion = reduceMotion)
         } else {
             Look(false, Color(0xFF0E0E10), Color(0xFF0A0A0C), Color(0xFF3A1A14), reduceMotion = reduceMotion)
         }
