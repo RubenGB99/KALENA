@@ -55,6 +55,17 @@ data class SearchResults(
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
 }
 
+/** The profile (Windows list 2, point 5): who is signed in, the server and how much music there is. */
+data class Profile(
+    val name: String,
+    val picture: Art?,
+    val serverName: String?,
+    val serverVersion: String?,
+    val songs: Int?,
+    val albums: Int?,
+    val artists: Int?,
+)
+
 /** A signed-in session: server, user and the token Jellyfin gave (kept encrypted, never shown). */
 data class Session(val server: String, val userId: String, val userName: String, val token: String)
 

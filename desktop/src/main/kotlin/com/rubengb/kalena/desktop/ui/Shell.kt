@@ -84,6 +84,11 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
     val state by (app.player?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(PlayerState()) }).collectAsState()
     KalenaTheme(look) {
         CompositionLocalProvider(LocalPlayerState provides state) {
+            // Galaxy speaks Windows 11 (Jorge's Windows list 2): its own window, below.
+            if (look.galaxy) {
+                GalaxyWindow(app, controls)
+                return@CompositionLocalProvider
+            }
             Column(Modifier.fillMaxSize().background(look.background)) {
                 // Windows draws the window's bar (in Kalena's colour), so it moves, snaps and resizes
                 // as any window; Kalena's own bar only where there is no system one (the tests).
@@ -148,6 +153,7 @@ private fun MainArea(app: AppState) {
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
+                    Route.Profile -> ProfileScreen(app)
                 }
             }
             AnimatedVisibility(
@@ -184,7 +190,9 @@ private fun SideBar(app: AppState) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             NavItem(Icons.Rounded.Settings, "Ajustes", r == Route.Settings) { app.go(Route.Settings) }
             val name = app.session?.userName.orEmpty()
-            Row(Modifier.height(52.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // The profile, as on the phone (Windows list 2, point 5): a click on the name opens it.
+            Row(Modifier.height(52.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Tu perfil") { app.go(Route.Profile) }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(32.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFD9A441), Color(0xFF7A4A18)))), contentAlignment = Alignment.Center) {
                     Text(name.take(1).uppercase(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
@@ -249,5 +257,49 @@ private fun BoxScope.Toast(app: AppState) {
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
         Text(text, color = Color.White, fontSize = 14.sp)
+    }
+}
+
+/**
+ * Galaxy's window on Windows (Jorge's Windows list 2): the glass behind everything (G2); under
+ * Windows' own title bar, the bar of sections (G3); the page; and the player all along the bottom
+ * (G4). The full player takes the whole window above nothing else (G5).
+ */
+@Composable
+private fun GalaxyWindow(app: AppState, controls: WindowControls) {
+    var fullTab by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize()) {
+        GlassBackdrop(app)
+        Column(Modifier.fillMaxSize()) {
+            if (controls.ownTitleBar) TitleBar(controls, translucent = true)
+            if (app.session == null) {
+                Box(Modifier.weight(1f).fillMaxWidth()) { LoginScreen(app); Toast(app) }
+                return@Column
+            }
+            if (app.fullPlayer && LocalPlayerState.current.current != null) {
+                Box(Modifier.weight(1f).fillMaxWidth()) { GalaxyFullPlayer(app, fullTab); Toast(app) }
+                return@Column
+            }
+            SectionBar(app)
+            if (app.route != Route.Settings) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+            Box(
+                Modifier.weight(1f).fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 8.dp))
+                    .background(Color.White.copy(alpha = 0.035f)),
+            ) {
+                when (val r = app.route) {
+                    is Route.Library -> LibraryScreen(app, r.tab)
+                    Route.Playlists -> PlaylistsScreen(app)
+                    Route.Search -> SearchScreen(app)
+                    Route.Settings -> SettingsScreen(app)
+                    is Route.Album -> AlbumScreen(app, r.id)
+                    is Route.Artist -> ArtistScreen(app, r.id, r.name)
+                    is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
+                    Route.Profile -> ProfileScreen(app)
+                }
+                Toast(app)
+            }
+            PlayerBar(app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true })
+        }
     }
 }

@@ -113,7 +113,10 @@ class ScreensRenderTest {
         render(scene, file, t)
     }
 
-    /** Jorge's list 1, point 1: the mouse wheel moves the lists. */
+    /**
+     * Jorge's list 1, point 1: the mouse wheel moves the lists. Over the list itself: in Galaxy
+     * the player runs along the bottom of the window (Windows list 2, G4), so a little higher.
+     */
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     @Test
     fun theWheelScrollsTheList() {
@@ -124,10 +127,10 @@ class ScreensRenderTest {
         repeat(30) { scene.render(t * 1_000_000); t += 50; Thread.sleep(40) }
         val before = scene.render(t * 1_000_000).let { listPixels(it) }
         repeat(6) {
-            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(600f, 400f))
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(600f, 300f))
             scene.sendPointerEvent(
                 androidx.compose.ui.input.pointer.PointerEventType.Scroll,
-                androidx.compose.ui.geometry.Offset(600f, 400f),
+                androidx.compose.ui.geometry.Offset(600f, 300f),
                 scrollDelta = androidx.compose.ui.geometry.Offset(0f, 3f),
             )
             t += 50

@@ -27,6 +27,8 @@ sealed interface Route {
     data class Album(val id: String) : Route
     data class Artist(val id: String, val name: String) : Route
     data class Playlist(val id: String, val name: String) : Route
+    /** The profile, as on the phone (Windows list 2, point 5). */
+    data object Profile : Route
 }
 
 /** Where Kalena's own updater is (Ajustes → Actualizaciones and the bar at the top). */
@@ -68,8 +70,44 @@ class AppState(
     var panelShown by mutableStateOf(true)
     /** The player over the whole window, with lyrics and queue beside it. */
     var fullPlayer by mutableStateOf(false)
-    /** The small player always on top (when Kalena is minimised while playing). */
+    /**
+     * The mini player (Windows list 2, point 3): Kalena's own window, shrunk; never a second
+     * window next to it (the big one hides while it shows, one icon on the taskbar).
+     */
     var miniShown by mutableStateOf(false)
+
+    /** Each playlist's own cover, once the list of playlists has been read (its page shows it). */
+    val playlistArt = mutableMapOf<String, com.rubengb.kalena.desktop.data.Art>()
+
+    /** What is typed in «Buscar» (the box in the bar of sections, Galaxy). */
+    var searchTerm by mutableStateOf("")
+
+    /** The window has the focus (the glass of Galaxy goes solid when it has not, as Windows'). */
+    var windowFocused by mutableStateOf(true)
+    /** Where the window's inside is on the screen (pixels), so the glass shows the right part of the wallpaper. */
+    var windowOrigin by mutableStateOf(androidx.compose.ui.unit.IntOffset.Zero)
+
+    /** The profile, once read (null meanwhile). */
+    var profile by mutableStateOf<com.rubengb.kalena.desktop.data.Profile?>(null)
+        private set
+
+    /** Reads the profile again (opening it, and after signing in). */
+    fun loadProfile() {
+        scope.launch { profile = runCatching { jellyfin.profile() }.getOrNull() ?: profile }
+    }
+
+    /** The three places of the bar of sections (Ajustes → Inicio y barra), without the empty ones. */
+    val navSections: List<com.rubengb.kalena.desktop.data.NavSection>
+        get() = prefs.navPositions.mapNotNull { n -> com.rubengb.kalena.desktop.data.NavSection.entries.firstOrNull { it.name == n } }
+            .filter { it != com.rubengb.kalena.desktop.data.NavSection.NADA }
+
+    val playlistNames: com.rubengb.kalena.desktop.data.PlaylistNames
+        get() = com.rubengb.kalena.desktop.data.PlaylistNames.entries.firstOrNull { it.name == prefs.playlistNames }
+            ?: com.rubengb.kalena.desktop.data.PlaylistNames.COVER_COUNT_BELOW
+
+    val miniCorner: com.rubengb.kalena.desktop.data.MiniCorner
+        get() = com.rubengb.kalena.desktop.data.MiniCorner.entries.firstOrNull { it.name == prefs.miniCorner }
+            ?: com.rubengb.kalena.desktop.data.MiniCorner.BOTTOM_RIGHT
     /** A sentence to show for a moment (errors, «Añadida a la cola»…). */
     var message by mutableStateOf<String?>(null)
 
@@ -120,7 +158,8 @@ class AppState(
     fun go(r: Route) {
         fullPlayer = false
         // The sections of the side bar start their own history.
-        if (r is Route.Library || r == Route.Playlists || r == Route.Search || r == Route.Settings) stack.clear()
+        if (r is Route.Library || r == Route.Playlists || r == Route.Search || r == Route.Settings || r == Route.Profile) stack.clear()
+        if (r == Route.Profile) loadProfile()
         stack.add(r)
     }
 

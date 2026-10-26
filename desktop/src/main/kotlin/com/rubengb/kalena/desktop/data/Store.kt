@@ -21,7 +21,55 @@ data class Prefs(
     val maximized: Boolean = true,
     /** When Kalena last asked whether there is a newer version (ms), for «Última comprobación». */
     val lastUpdateCheck: Long = 0,
+    /**
+     * Ajustes → Inicio y barra (Jorge's Windows list 2, point 1): what each of the three places of
+     * the bar of sections shows ([NavSection] names; «NADA» leaves it empty), as on the phone.
+     */
+    val navPositions: List<String> = listOf("PLAYLISTS", "ARTISTAS", "ALBUMES"),
+    /** «Nombre de las playlists» (point 2), as on the phone: a [PlaylistNames] name. */
+    val playlistNames: String = "COVER_COUNT_BELOW",
+    /** Ajustes → Minirreproductor (point 4): where it comes out, a [MiniCorner] name. */
+    val miniCorner: String = "BOTTOM_RIGHT",
+    /** «Siempre encima» of the mini player (point 3). */
+    val miniOnTop: Boolean = true,
+    /** Where the mini player was left (screen pixels), for «Donde lo dejé». */
+    val miniPlace: WindowBounds? = null,
+    /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */
+    val views: Map<String, ViewPref> = emptyMap(),
 )
+
+/** How a section shows its things (Windows list 2, G6, as the phone's «Visualización»). */
+@Serializable
+data class ViewPref(
+    /** «GRID» or «LIST». */
+    val mode: String = "GRID",
+    /** 0 = automatic. */
+    val columns: Int = 0,
+    /** «COMPACT», «NORMAL» or «WIDE». */
+    val spacing: String = "NORMAL",
+    /** Playlists only: «NAME», «NAME_DESC» or «SONGS». */
+    val order: String = "NAME",
+)
+
+/** What a place of the bar of sections can show (Windows list 2, point 1). */
+enum class NavSection(val label: String) { PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes"), CANCIONES("Canciones"), NADA("Nada") }
+
+/** «Nombre de las playlists» (Windows list 2, point 2), the phone's four options. */
+enum class PlaylistNames(val label: String, val description: String, val onCover: Boolean, val nameBelow: Boolean, val countBelow: Boolean) {
+    COVER_AND_BELOW("En la portada y debajo", "El nombre sobre la portada y, debajo, el nombre y el número de canciones.", true, true, true),
+    COVER_COUNT_BELOW("En la portada, con las canciones debajo", "El nombre sobre la portada y, debajo, solo el número de canciones.", true, false, true),
+    COVER_ONLY("Solo en la portada", "El nombre sobre la portada y nada debajo.", true, false, false),
+    BELOW_ONLY("Solo debajo", "La portada sin nombre y, debajo, el nombre y el número de canciones.", false, true, true),
+}
+
+/** Where the mini player comes out (Windows list 2, point 4). */
+enum class MiniCorner(val label: String, val description: String?) {
+    BOTTOM_RIGHT("Abajo a la derecha", "Justo encima de la barra de tareas, junto al reloj."),
+    BOTTOM_LEFT("Abajo a la izquierda", null),
+    TOP_RIGHT("Arriba a la derecha", null),
+    TOP_LEFT("Arriba a la izquierda", null),
+    LAST("Donde lo dejé", "Si lo mueves, la próxima vez sale en ese mismo sitio."),
+}
 
 @Serializable
 data class WindowBounds(val x: Int, val y: Int, val width: Int, val height: Int)
