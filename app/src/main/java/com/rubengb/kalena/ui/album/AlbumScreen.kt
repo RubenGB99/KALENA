@@ -187,6 +187,10 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             val withPages = album.artists.withPages()
             // Phones: the cover across the page as Apple Music's album page (2.17.3).
             val appleHero = !galaxy && settings.appleLooks && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+            // As Apple Music since iOS 26.4 (Rubén, 27-oct): the cover centred on the page's colour;
+            // an animated one still across the page, as Apple's moving covers.
+            val movingCover = album.artwork?.let { com.rubengb.kalena.domain.model.AnimatedPrimaries.isAnimated(it) } == true
+            val centeredHero = appleHero && !movingCover
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
@@ -226,7 +230,8 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             },
                             placeholderIcon = Icons.Rounded.Album,
                             animateCover = true,
-                            fullBleed = appleHero,
+                            fullBleed = appleHero && movingCover,
+                            centered = centeredHero,
                             galaxy = galaxy,
                             description = album.overview.takeIf { appleHero },
                             badges = {
@@ -338,21 +343,24 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         ) {
                             if (appleHero) {
                                 // As Apple Music: shuffle round on the left, «Reproducir» in the middle, the heart on the right.
+                                val d = com.rubengb.kalena.ui.theme.ImmersiveDetail
+                                val round = if (centeredHero) d.ROUND else 52.dp
                                 com.rubengb.kalena.ui.components.RoundAction(
                                     Icons.Rounded.Shuffle,
                                     "Aleatorio",
                                     onClick = { container.player.play(detail.songs, 0, context, shuffle = true) },
                                     enabled = detail.songs.isNotEmpty(),
+                                    size = round,
                                 )
                                 PlayButton(
                                     onClick = { container.player.play(detail.songs, 0, context) },
                                     enabled = detail.songs.isNotEmpty(),
-                                    modifier = Modifier.widthIn(min = 168.dp),
+                                    modifier = if (centeredHero) Modifier.size(d.PLAY_WIDTH, d.PLAY_HEIGHT) else Modifier.widthIn(min = 168.dp),
                                 )
                                 if (Sonora.visual.favorites) {
-                                    FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) }, modifier = Modifier.size(52.dp))
+                                    FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) }, modifier = Modifier.size(round))
                                 } else {
-                                    Spacer(Modifier.size(52.dp))
+                                    Spacer(Modifier.size(round))
                                 }
                             } else {
                                 PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())

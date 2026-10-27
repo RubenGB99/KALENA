@@ -214,14 +214,17 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                 immersive = immersive,
                                 galaxy = galaxy,
                             ) {
-                                // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
-                                HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
+                                // Shuffle, play and the heart, under the logo (Rubén, 13-oct); Inmersivo's phone at
+                                // Apple Music's iOS 27 sizes (play 68, the others 44, 80 apart: Rubén, 27-oct).
+                                val ios27 = immersive && !galaxy && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+                                val side = if (ios27) com.rubengb.kalena.ui.theme.ImmersiveArtist.SIDE else 48.dp
+                                HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }, size = side) {
                                     Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                                 }
                                 // White with a black triangle, as Apple Music's (Rubén, 13-oct).
-                                HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                                HeroPlayButton(size = if (ios27) com.rubengb.kalena.ui.theme.ImmersiveArtist.PLAY else 72.dp, onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                                 if (Sonora.visual.favorites) {
-                                    HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
+                                    HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }, size = side) {
                                         com.rubengb.kalena.ui.components.FavoriteIcon(
                                             isFavorite = isFav,
                                             contentDescription = if (isFav) "En favoritos" else "No está en favoritos",
@@ -268,6 +271,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                     onPlaySong = { latest?.let { s -> container.player.play(listOf(s), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) } },
                                     onOpenAlbum = { album?.let { navigator.openAlbum(it.id) } },
                                     onPlayAlbum = { album?.let { vm.playAlbum(it, messenger::show) } },
+                                    ios27 = settings.immersiveMode && !galaxy,
                                 )
                             }
                         }

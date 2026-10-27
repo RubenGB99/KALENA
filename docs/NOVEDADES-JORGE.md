@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.47.0 — Páginas de álbum, playlist y artista renovadas (Inmersivo en el móvil; Galaxy no cambia)
+- Al abrir un álbum o una playlist, la portada sale centrada y con sombra, como en Apple Music, y
+  debajo el título, el artista, los datos y los botones Aleatorio, Reproducir y uno más
+  (favorito en los álbumes, descargar en las playlists).
+- Si el álbum tiene portada animada, se sigue viendo a todo lo ancho.
+- En los artistas, el nombre, los botones y la tarjeta de lo último añadido tienen ahora las
+  medidas de Apple Music: el botón de reproducir más grande y los otros dos más pequeños.
+- En tablet todo sigue como estaba.
+
 ### 2.46.0 — Buscar renovado en Inmersivo (Galaxy no cambia)
 - Buscar se parece ahora al de Apple Music: título grande y tarjetas de colores con los géneros de
   la biblioteca. Al tocar una salen sus álbumes y un botón para escucharlos en aleatorio.

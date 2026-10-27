@@ -500,6 +500,63 @@ object ImmersiveSearch {
     val ROW_ART = 52.dp
 }
 
+/**
+ * Inmersivo's album and playlist pages (design A, Rubén 27-oct, as Apple Music since iOS 26.4): the
+ * whole page in the cover's colour, the cover centred. Measured on 9to5Mac's straight-on picture of
+ * a playlist page (ios-26-4-music-playlist.jpg, 402 pt = 413 px, screen from x 792.5 and y 51.5) and,
+ * for the cover, on its album picture (apple-music-ios-26-4-design.jpg, 156 / 234 px of the width).
+ */
+object ImmersiveDetail {
+    /** The cover: two thirds of the width (156 / 234 = 0.667), its top 17.5 pt under the back button. */
+    const val COVER_SHARE = 0.667f
+    val COVER_MAX = 300.dp
+    val COVER_TOP = 17.5.dp
+    val COVER_RADIUS = 10.dp
+
+    /** From the cover to the title's capitals ≈ 26 pt; title and artist at 20.5 pt (capitals 14.6). */
+    val COVER_TO_TITLE_CAPS = 26.dp
+    val TITLE = 20.5.sp
+
+    /** Capitals to capitals: title → artist 28.3 pt, artist → details 25.3 pt; details at 12 pt (8.7). */
+    val TITLE_TO_SUBTITLE = 28.3.dp
+    val SUBTITLE_TO_META = 25.3.dp
+    val META = 12.sp
+
+    /** From the details' capitals to the buttons: 24.3 pt. Play 153 × 46 pt, the round ones 48, 10 apart. */
+    val META_TO_BUTTONS = 24.3.dp
+    val PLAY_WIDTH = 153.dp
+    val PLAY_HEIGHT = 46.dp
+    val ROUND = 48.dp
+    val BUTTON_GAP = 10.dp
+
+    /** From the buttons to the notes' capitals 18.5 pt; under the buttons, the list starts 20 pt down. */
+    val BUTTONS_TO_NOTES = 18.5.dp
+    val BUTTONS_TO_LIST = 20.dp
+}
+
+/**
+ * Inmersivo's artist page (design A, as Apple Music on iOS 27), measured on 9to5Mac's straight-on
+ * picture (apple-music-ios-27-artist-pages-new.jpg, 402 pt = 413 px).
+ */
+object ImmersiveArtist {
+    /** The name at 32 pt bold (capitals 22.3 pt), centred. */
+    val NAME = 32.sp
+
+    /** Play: a white circle of 68 pt, 22.4 pt under the name's capitals; the others 44 pt, 80 pt from its centre. */
+    val PLAY = 68.dp
+    val NAME_TO_BUTTONS = 22.4.dp
+    val SIDE = 44.dp
+    val SIDE_FROM_CENTRE = 80.dp
+
+    /** The latest release's card: 364 pt wide (19 pt margins), 116 high, its cover 92 pt 11.7 in; 22.4 pt under the buttons. */
+    val CARD_MARGIN = 19.dp
+    val CARD_HEIGHT = 116.dp
+    val CARD_COVER = 92.dp
+    val CARD_INSET = 11.7.dp
+    val CARD_RADIUS = 20.dp
+    val BUTTONS_TO_CARD = 22.4.dp
+}
+
 /** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
 object ImmersiveLayout {
     /**
