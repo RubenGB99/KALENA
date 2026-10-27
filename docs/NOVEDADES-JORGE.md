@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.44.0 — Biblioteca renovada en Inmersivo (Galaxy no cambia)
+- Biblioteca se parece ahora a la de Apple Music: título grande, una lista con Playlists, Artistas,
+  Álbumes, Canciones y Descargadas, y debajo «Añadido recientemente».
+- Fijados: arriba puedes fijar lo que quieras, mezclando álbumes, playlists y artistas, sin límite.
+  Se fija desde el botón «⋯» de su página («Fijar en Biblioteca»). Manteniendo pulsado un fijado
+  se puede mover o dejar de fijar.
+- Al entrar en una sección, arriba hay píldoras para pasar a otra sin volver atrás. Ordenar y los
+  filtros (favoritos, año) están en el botón de arriba a la derecha.
+- En tablet salen más columnas según el ancho de la pantalla.
+
 ### 2.43.0 — Inicio renovado en Inmersivo (Galaxy no cambia)
 - Inicio se parece ahora al de Apple Music, con las medidas de su captura oficial.
 - «Tus mezclas» va en tarjetas grandes, con sus portadas y el logo de Kalena.

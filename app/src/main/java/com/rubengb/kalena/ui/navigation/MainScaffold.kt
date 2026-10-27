@@ -1095,8 +1095,35 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<SearchRoute> { SearchScreen(padding) }
         screen<LibraryRoute> { entry ->
             // Full screen in every mode; opening an item navigates to its own screen.
-            LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
+            val search = entry.toRoute<LibraryRoute>().search
+            if (!com.rubengb.kalena.ui.theme.Sonora.visual.galaxy && search == null) {
+                // Inmersivo (Rubén, 27-oct): Apple Music's Biblioteca, its sections pushed over it.
+                com.rubengb.kalena.ui.library.ImmersiveLibraryHome(
+                    padding,
+                    onShelf = navigator::openShelf,
+                    onPin = navigator::openPin,
+                    onAlbum = navigator::openAlbum,
+                )
+            } else {
+                LibraryScreen(padding, search, onOpen = navigator::open)
+            }
         }
+        screen<LibrarySectionRoute> { entry ->
+            val shelf = runCatching { com.rubengb.kalena.ui.library.LibraryShelf.valueOf(entry.toRoute<LibrarySectionRoute>().shelf) }
+                .getOrDefault(com.rubengb.kalena.ui.library.LibraryShelf.ALBUMS)
+            if (shelf == com.rubengb.kalena.ui.library.LibraryShelf.FAVORITES) {
+                LibraryScreen(
+                    padding, null, onOpen = navigator::open, title = "Favoritos",
+                    tabs = listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true, onBack = navigator::back,
+                )
+            } else {
+                LibraryScreen(
+                    padding, null, onOpen = navigator::open, title = "Sección",
+                    initialTab = shelf.tab, titleFollowsTab = true, onBack = navigator::back,
+                )
+            }
+        }
+        screen<DownloadsRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding, onBack = navigator::back) }
         screen<ProfileRoute> { ProfileScreen(padding) }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }

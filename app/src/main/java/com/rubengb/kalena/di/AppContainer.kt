@@ -237,6 +237,8 @@ class AppContainer(private val app: Application) {
     }
     /** Order chosen for each playlist (kept until another is chosen). */
     val playlistSort by lazy { com.rubengb.kalena.data.settings.PlaylistSortStore(app) }
+    /** Biblioteca's pins (Inmersivo). */
+    val pins by lazy { com.rubengb.kalena.data.settings.PinStore(app) }
     val identifyHistory by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistory(File(app.filesDir, "recognition/history.json"), json)
     }

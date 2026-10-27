@@ -260,7 +260,14 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             title = "Eliminar playlist",
             message = "Se eliminará «${detail.playlist.name}» de Jellyfin para todos tus dispositivos.",
             confirmLabel = "Eliminar",
-            onConfirm = { vm.delete(onDone = { navigator.back() }, onMessage = messenger::show) },
+            onConfirm = {
+                val id = detail.playlist.id
+                // Deleted from Jellyfin: it leaves Biblioteca's pins too.
+                vm.delete(onDone = {
+                    container.appScope.launch { container.pins.remove(com.rubengb.kalena.data.settings.Pin.Kind.PLAYLIST, id) }
+                    navigator.back()
+                }, onMessage = messenger::show)
+            },
             onDismiss = { confirmDelete = false },
         )
     }
@@ -270,6 +277,10 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val playlist = detail.playlist
+            val playlistPin = com.rubengb.kalena.data.settings.Pin(
+                com.rubengb.kalena.data.settings.Pin.Kind.PLAYLIST, playlist.id, playlist.name, "Playlist", playlist.artwork, playlist.localCoverPath,
+            )
+            com.rubengb.kalena.ui.components.KeepPinFresh(playlistPin)
             val colors = rememberArtworkColors(playlist.artwork)
             val context = PlaybackContext(ContextType.PLAYLIST, playlist.id, playlist.name)
             // What is shown (and played from the list) follows the chosen order; editing always
@@ -364,6 +375,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                         ),
                                         detail.songs,
                                     ) { menu = false }
+                                    com.rubengb.kalena.ui.components.PinMenuItem(playlistPin) { menu = false }
                                     DropdownMenuItem(
                                         text = { Text("Eliminar playlist", color = Sonora.colors.danger) },
                                         leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Sonora.colors.danger) },

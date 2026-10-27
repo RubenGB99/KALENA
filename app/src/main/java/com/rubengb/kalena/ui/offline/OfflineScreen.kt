@@ -66,7 +66,11 @@ private enum class OfflineTab(val label: String) { SONGS("Canciones"), ALBUMS("�
  * The list comes from the local download index, so it works in airplane mode too.
  */
 @Composable
-fun OfflineScreen(contentPadding: PaddingValues) {
+fun OfflineScreen(
+    contentPadding: PaddingValues,
+    /** Opened from Inmersivo's Biblioteca («Descargadas»): its back button. */
+    onBack: (() -> Unit)? = null,
+) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val all by container.offline.songs.collectAsStateWithLifecycle()
@@ -85,7 +89,12 @@ fun OfflineScreen(contentPadding: PaddingValues) {
     val context = PlaybackContext(ContextType.LIBRARY, title = "Sin conexión")
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
+        Column(Modifier.statusBarsPadding().padding(top = if (onBack != null) com.rubengb.kalena.ui.theme.ImmersiveLibrary.HEADER_TOP else 8.dp)) {
+            if (onBack != null) {
+                Row(Modifier.height(com.rubengb.kalena.ui.theme.ImmersiveLibrary.HEADER_HEIGHT).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.rubengb.kalena.ui.library.ImmersiveBackButton(onBack)
+                }
+            }
             val connection by container.endpoints.state.collectAsStateWithLifecycle()
             val online = connection is com.rubengb.kalena.data.network.ConnectionState.Connected
             // Contextual screen: "Sin conexión" when Jellyfin is unreachable, "Descargas" when opened from the library.

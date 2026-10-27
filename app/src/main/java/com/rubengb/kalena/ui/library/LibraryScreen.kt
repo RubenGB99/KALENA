@@ -100,6 +100,12 @@ import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.glass
+import com.rubengb.kalena.ui.components.pressScale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CalendarMonth
 
 /** Something the library can open (in the same pane on phones, in the detail pane on tablets). */
 sealed interface LibraryTarget {
@@ -119,12 +125,16 @@ fun LibraryScreen(
     tabs: List<LibraryTab> = LibraryTab.entries,
     initialTab: LibraryTab? = null,
     lockFavorites: Boolean = false,
+    /** Inmersivo's section pages: their back button (opened from Biblioteca). */
+    onBack: (() -> Unit)? = null,
+    /** Inmersivo's section pages: the large title is the chosen pill's («Álbumes», «Artistas»…). */
+    titleFollowsTab: Boolean = false,
 ) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val navigator = com.rubengb.kalena.ui.navigation.LocalNavigator.current
     val scope = rememberCoroutineScope()
-    val vmKey = "library_" + title + "_" + initialSearch.orEmpty()
+    val vmKey = "library_" + title + "_" + initialSearch.orEmpty() + (if (titleFollowsTab) "_section" else "")
     val vm: LibraryViewModel = viewModel(key = vmKey) {
         LibraryViewModel(
             container.library, container.playlists, container.sync, container.player, initialSearch,
@@ -184,6 +194,18 @@ fun LibraryScreen(
                         Icon(Icons.Rounded.Close, contentDescription = "Cerrar búsqueda", tint = Sonora.colors.textSecondary)
                     }
                 }
+            } else if (!Sonora.visual.galaxy) {
+                ImmersiveSectionHeader(
+                    title = if (titleFollowsTab) tab.label else title,
+                    onBack = onBack,
+                    tabs = tabs,
+                    tab = tab,
+                    state = state.copy(tab = tab),
+                    vm = vm,
+                    onSearch = { searching = true },
+                    onCreate = { creatingPlaylist = true },
+                    onView = { viewSheet = true },
+                )
             } else {
                 Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -212,6 +234,13 @@ fun LibraryScreen(
                     }
                 }
             }
+            if (!Sonora.visual.galaxy) {
+                // Inmersivo: its pills and active filters are in its header; searching, the pills stay.
+                if (searching && tabs.size > 1) {
+                    SectionPills(PILL_ORDER.filter { it in tabs }, tab, vm::selectTab, Modifier.padding(top = com.rubengb.kalena.ui.theme.ImmersiveLibrary.PILLS_TOP))
+                }
+                Spacer(Modifier.height(8.dp))
+            } else {
             Spacer(Modifier.height(6.dp))
             if (tabs.size > 1) {
                 val selectedIndex = tabs.indexOf(tab)
@@ -244,6 +273,7 @@ fun LibraryScreen(
             }
             if (tab != LibraryTab.PLAYLISTS) {
                 FilterBar(state.copy(tab = tab), vm)
+            }
             }
         }
         Box(Modifier.weight(1f)) {
@@ -381,29 +411,33 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
         }
     }
 
-    if (yearDialog) {
-        var text by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { yearDialog = false },
-            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Filtrar por año") },
-            text = {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) },
-                    singleLine = true,
-                    label = { Text("Año (p. ej. 1997)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
-            },
-            confirmButton = {
-                TextButton(enabled = text.length == 4, onClick = {
-                    vm.setYear(text.toIntOrNull())
-                    yearDialog = false
-                }) { Text("Aplicar") }
-            },
-            dismissButton = { TextButton(onClick = { yearDialog = false }) { Text("Cancelar") } },
-        )
-    }
+    if (yearDialog) YearDialog(onYear = vm::setYear, onDismiss = { yearDialog = false })
+}
+
+/** «Filtrar por año»: four digits, then «Aplicar». */
+@Composable
+private fun YearDialog(onYear: (Int?) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Filtrar por año") },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) },
+                singleLine = true,
+                label = { Text("Año (p. ej. 1997)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = text.length == 4, onClick = {
+                onYear(text.toIntOrNull())
+                onDismiss()
+            }) { Text("Aplicar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
 }
 
 @Composable
@@ -616,4 +650,136 @@ private fun PlaylistsTab(
             }
         }
     }
+}
+
+/**
+ * Inmersivo's header of a library section (design A + B, Rubén 27-oct): back and the toolbar on
+ * the first line, the large title under them, then the section pills. Sorting and the filters
+ * (favourites, year) go in the toolbar's menu; the active ones show as chips to take them off.
+ */
+@Composable
+private fun ImmersiveSectionHeader(
+    title: String,
+    onBack: (() -> Unit)?,
+    tabs: List<LibraryTab>,
+    tab: LibraryTab,
+    state: LibraryUiState,
+    vm: LibraryViewModel,
+    onSearch: () -> Unit,
+    onCreate: () -> Unit,
+    onView: () -> Unit,
+) {
+    var sortMenu by remember { mutableStateOf(false) }
+    var yearDialog by remember { mutableStateOf(false) }
+    if (yearDialog) YearDialog(onYear = vm::setYear, onDismiss = { yearDialog = false })
+    LargeTitleHeader(
+        title = title,
+        leading = onBack?.let { back -> { ImmersiveBackButton(back) } },
+        animateTitle = true,
+    ) {
+        GlassActions {
+            GlassActionIcon(Icons.Rounded.Search, "Buscar en ${tab.label.lowercase()}", onSearch)
+            if (tab == LibraryTab.PLAYLISTS) {
+                GlassActionIcon(Icons.Rounded.Add, "Nueva playlist", onCreate)
+            } else {
+                Box {
+                    GlassActionIcon(Icons.AutoMirrored.Rounded.Sort, "Ordenar y filtrar") { sortMenu = true }
+                    SortMenu(state, vm, sortMenu, onDismiss = { sortMenu = false }, onYear = { yearDialog = true })
+                }
+            }
+            GlassActionIcon(Icons.Rounded.GridView, "Visualización de ${tab.viewSection.label.lowercase()}", onView)
+        }
+    }
+    if (tabs.size > 1) {
+        SectionPills(PILL_ORDER.filter { it in tabs }, tab, vm::selectTab, Modifier.padding(top = com.rubengb.kalena.ui.theme.ImmersiveLibrary.PILLS_TOP))
+    }
+    ActiveFilters(state, vm)
+}
+
+/** «Ordenar»: the section's orders (the chosen one ticked), then «Solo favoritos» and the year. */
+@Composable
+private fun SortMenu(state: LibraryUiState, vm: LibraryViewModel, expanded: Boolean, onDismiss: () -> Unit, onYear: () -> Unit) {
+    val tick: @Composable (Boolean) -> (@Composable () -> Unit)? = { on -> if (on) ({ Icon(Icons.Rounded.Check, contentDescription = "Elegido") }) else null }
+    com.rubengb.kalena.ui.components.KalenaMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.AutoMirrored.Rounded.Sort, "Ordenar y filtrar"),
+    ) {
+        when (state.tab) {
+            LibraryTab.SONGS -> com.rubengb.kalena.data.repository.SongSort.entries.forEach { s ->
+                DropdownMenuItem(text = { Text(s.label) }, trailingIcon = tick(s == state.songSort), onClick = { vm.setSongSort(s); onDismiss() })
+            }
+            LibraryTab.ALBUMS -> com.rubengb.kalena.data.repository.AlbumSort.entries.forEach { s ->
+                DropdownMenuItem(text = { Text(s.label) }, trailingIcon = tick(s == state.albumSort), onClick = { vm.setAlbumSort(s); onDismiss() })
+            }
+            else -> com.rubengb.kalena.data.repository.ArtistSort.entries.forEach { s ->
+                DropdownMenuItem(text = { Text(s.label) }, trailingIcon = tick(s == state.artistSort), onClick = { vm.setArtistSort(s); onDismiss() })
+            }
+        }
+        if (!state.favoritesLocked && Sonora.visual.favorites) DropdownMenuItem(
+            text = { Text("Solo favoritos") },
+            leadingIcon = { Icon(Icons.Rounded.Favorite, null) },
+            trailingIcon = tick(state.filter.favoritesOnly),
+            onClick = { vm.toggleFavoritesOnly(); onDismiss() },
+        )
+        if (state.tab != LibraryTab.ARTISTS) DropdownMenuItem(
+            text = { Text(state.filter.year?.let { "Quitar el año $it" } ?: "Filtrar por año") },
+            leadingIcon = { Icon(Icons.Rounded.CalendarMonth, null) },
+            onClick = {
+                onDismiss()
+                if (state.filter.year != null) vm.setYear(null) else onYear()
+            },
+        )
+    }
+}
+
+/** The filters on («Favoritos», a year) as chips under the pills; tapping one takes it off. */
+@Composable
+private fun ActiveFilters(state: LibraryUiState, vm: LibraryViewModel) {
+    val favorites = state.filter.favoritesOnly && !state.favoritesLocked
+    val year = state.filter.year.takeIf { state.tab != LibraryTab.ARTISTS && state.tab != LibraryTab.PLAYLISTS }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = favorites || year != null,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
+        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (favorites) FilterOnChip("Favoritos", "Quitar el filtro de favoritos", vm::toggleFavoritesOnly)
+            if (year != null) FilterOnChip(year.toString(), "Quitar el filtro de año") { vm.setYear(null) }
+        }
+    }
+}
+
+@Composable
+private fun FilterOnChip(label: String, description: String, onRemove: () -> Unit) {
+    Row(
+        Modifier
+            .height(32.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(Sonora.colors.accent.copy(alpha = 0.22f))
+            .clickable(onClickLabel = description, onClick = onRemove)
+            .padding(start = 12.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary)
+        Spacer(Modifier.width(4.dp))
+        Icon(Icons.Rounded.Close, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** The pages' round glass back button (as the album's and artist's). */
+@Composable
+internal fun ImmersiveBackButton(onBack: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.IconButton(
+        onClick = onBack,
+        modifier = Modifier
+            .size(44.dp)
+            .pressScale(source, pressedScale = 0.92f)
+            .glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f),
+        interactionSource = source,
+    ) { com.rubengb.kalena.ui.components.BackArrowIcon(source, tint = Sonora.colors.textPrimary) }
 }
