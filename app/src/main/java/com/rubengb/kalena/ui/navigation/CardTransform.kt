@@ -76,6 +76,8 @@ private const val PICTURE_UNTIL = 0.35f
 /** How far (dp) from the finger a cover may be to count as the one tapped, and how long ago. */
 private const val TAP_REACH_DP = 96f
 private const val TAP_FRESH_MS = 800L
+/** A tap this far (dp) above or below a cover still counts as on its row, however far to the side. */
+private const val TAP_ROW_SLACK_DP = 8f
 
 /**
  * Material's standard curve both ways (0.2, 0, 0, 1). The emphasized-decelerate one used before
@@ -169,11 +171,15 @@ class CardTransform {
         val item = itemOf(target) ?: return false
         if (tap == Offset.Unspecified || System.currentTimeMillis() - tapAt > TAP_FRESH_MS) return false
         val reach = TAP_REACH_DP * density
+        val band = TAP_ROW_SLACK_DP * density
         val found = spots.values
             .filter { it.entryId == initial.id && it.ref.itemId == item }
             .mapNotNull { s -> s.rect()?.let { s to it } }
             .map { (s, r) -> Triple(s, r, distance(r, tap)) }
-            .filter { it.third <= reach }
+            // Near the cover, or anywhere along its row: a chip or a list row has its cover at one
+            // end and is tapped as often on its title, far from it (Rubén's tablet video, 27-oct:
+            // «Romance» tapped on its name slid in from the side instead of opening out of it).
+            .filter { (_, r, d) -> d <= reach || tap.y in (r.top - band)..(r.bottom + band) }
             .minByOrNull { it.third } ?: return false
         val (spot, rect) = found
         origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size)
@@ -344,13 +350,11 @@ internal fun AnimatedContentScope.CardPage(
                 transformOrigin = TransformOrigin(0f, 0f)
                 scaleX = frame.scale
                 scaleY = frame.scale
-                translationX = frame.box.left
-                translationY = frame.box.top
+                // The part of the page that shows (frame.window) lands on the box.
+                translationX = frame.box.left - frame.window.left * frame.scale
+                translationY = frame.box.top - frame.window.top * frame.scale
                 // Clipped to the growing box (in the page's own, unscaled size), rounded as the card.
-                shape = BoxShape(
-                    Rect(0f, 0f, frame.box.width / frame.scale, frame.box.height / frame.scale),
-                    origin!!.radiusPx * (1f - p) / frame.scale,
-                )
+                shape = BoxShape(frame.window, origin!!.radiusPx * (1f - p) / frame.scale)
                 clip = true
             },
     ) {
@@ -364,13 +368,28 @@ internal fun AnimatedContentScope.CardPage(
                     // Laid out at the size it covers (not scaled by a layer): a square as big as the
                     // box's longer side in the page's own size, centred across it, as the card's
                     // picture covers its place.
-                    .layout { measurable, _ ->
+                    .layout { measurable, constraints ->
                         val frame = holder.bounds()?.let { page -> card()?.let { cardFrame(it.translate(-page.topLeft), holder.size(), p) } }
-                        val w = frame?.let { it.box.width / it.scale } ?: start.width
-                        val h = frame?.let { it.box.height / it.scale } ?: start.height
-                        val side = maxOf(w, h).toInt().coerceAtLeast(1)
+                        // Its very first frame (the page not placed yet): the window it will have at the
+                        // start, the card's shape across the page, never the card's own size in pixels
+                        // (laid out that small first, the picture stayed drawn that small while the page
+                        // opened: CardTransformRenderTest, 27-oct).
+                        val window = frame?.window ?: cardFrame(
+                            start.translate(-start.topLeft),
+                            Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                            0f,
+                        ).let { Rect(it.window.left, 0f, it.window.right, it.window.height) }
+                        val side = maxOf(window.width, window.height).toInt().coerceAtLeast(1)
                         val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(side, side))
-                        layout(placeable.width, placeable.height) { placeable.place(((w - side) / 2f).toInt(), 0) }
+                        // Its own size is the page's: a child reporting more than its constraints is
+                        // re-centred by Compose, which on a page wider than tall moved the picture up
+                        // (Rubén's tablet videos, 27-oct). Centred on the window, as Artwork crops.
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(
+                                (window.left + (window.width - side) / 2f).toInt(),
+                                (window.top + (window.height - side) / 2f).toInt(),
+                            )
+                        }
                     }
                     .graphicsLayer {
                         // (The progress first, for the same reason as the page's.)
@@ -397,18 +416,28 @@ private fun CardPicture(origin: CardOrigin) {
     }
 }
 
-/** Where the page is at [p] (0: in the card [from], 1: the whole page of [size]): its box and scale. */
-internal class CardFrame(val box: Rect, val scale: Float)
+/**
+ * Where the page is at [p] (0: in the card [from], 1: the whole page of [size]): its box on screen,
+ * its scale, and [window], the part of the page (in its own, unscaled size) that shows in the box.
+ */
+internal class CardFrame(val box: Rect, val scale: Float, val window: Rect)
 
 /**
  * The page's box at [p], from the card [from] to the whole page, and the page's scale in it: the
- * page fits the box's width (as iOS's zoom: the page as wide as the card at the start), so its
- * content keeps its proportions and only shows as far down as the box reaches.
+ * page covers the box (as iOS's zoom), keeping its proportions; from its top, and centred across
+ * when it is wider than the box. On a phone upright that is the box's width, as before. On a page
+ * wider than tall (a tablet sideways) fitting the width left the page shorter than the box near
+ * the card, its bottom cut straight and the card showing under it (Rubén's videos, 27-oct).
  */
 internal fun cardFrame(from: Rect, size: Size, p: Float): CardFrame {
     val box = lerpRect(from, Rect(Offset.Zero, size), p)
-    val scale = (box.width / size.width.coerceAtLeast(1f)).coerceIn(0.01f, 1f)
-    return CardFrame(box, scale)
+    val w = size.width.coerceAtLeast(1f)
+    val h = size.height.coerceAtLeast(1f)
+    val scale = maxOf(box.width / w, box.height / h).coerceIn(0.01f, 1f)
+    val windowWidth = (box.width / scale).coerceAtMost(w)
+    val windowHeight = (box.height / scale).coerceAtMost(h)
+    val left = (w - windowWidth) / 2f
+    return CardFrame(box, scale, Rect(left, 0f, left + windowWidth, windowHeight))
 }
 
 private fun smoothstep(x: Float): Float {

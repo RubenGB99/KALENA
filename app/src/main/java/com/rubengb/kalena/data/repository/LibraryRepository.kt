@@ -38,6 +38,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import retrofit2.HttpException
 
+/** Inicio's «Un día como hoy»: the library's dated albums, as asked for on [date] (ISO). */
+@Serializable
+internal data class DatedAlbumsCache(val date: String, val items: List<BaseItemDto>)
+
 @Serializable
 internal data class HomeCache(
     val recent: List<BaseItemDto> = emptyList(),
@@ -101,6 +105,9 @@ class LibraryRepository(
     fun keptAlbum(albumId: String): AlbumDetail? = kept("album:$albumId")
     fun keptArtist(artistId: String): ArtistDetail? = kept("artist:$artistId")
     fun keptPlaylist(playlistId: String): PlaylistDetail? = kept("playlist:$playlistId")
+
+    /** Each album's genre as Apple Music has it (set by the app: [com.rubengb.kalena.data.artwork.AppleGenres]). */
+    var albumGenres: () -> Map<String, String> = { emptyMap() }
 
     private fun uid(): String = session.activeSession()?.userId ?: throw AppException(AppError.SessionExpired)
     private fun query() = ItemQuery(uid())
@@ -239,7 +246,20 @@ class LibraryRepository(
             }
         }
 
-        val moods = Mood.entries.mapNotNull { mood ->
+        // The moods from the albums' genres as Apple Music has them (2.46.0, Rubén: many songs have
+        // the wrong genre in Jellyfin) once enough albums are known; before, from Jellyfin's genres.
+        val appleGenres = albumGenres()
+        val moods = if (appleGenres.size >= APPLE_MOODS_MIN) Mood.entries.mapNotNull { mood ->
+            val ids = appleGenres.filterValues(mood::matches).keys.toList()
+            if (ids.size < 2) null
+            else SmartMix(
+                key = "mood_${mood.name}",
+                title = mood.title,
+                subtitle = "",
+                source = MixSource.Albums(ids, mood),
+                mood = mood,
+            )
+        } else Mood.entries.mapNotNull { mood ->
             val matched = genres.filter { g -> g.name?.let(mood::matches) == true }
             if (matched.isEmpty()) null
             else SmartMix(
@@ -302,7 +322,51 @@ class LibraryRepository(
             )
         }.toList()
 
+    /**
+     * Inicio's «Porque escuchaste…» (Inmersivo): albums Jellyfin finds similar to [albumId], without
+     * that album itself.
+     */
+    suspend fun similarAlbums(albumId: String, limit: Int = 12): List<Album> =
+        api.similar(albumId, query().types(ItemQuery.MUSIC_ALBUM).limit(limit + 1).images().build()).items
+            .filter { it.id != albumId }
+            .take(limit)
+            .map { it.toAlbum() }
+
+    /**
+     * Every album of the library with its release date, for Inicio's «Un día como hoy» (Inmersivo).
+     * Jellyfin cannot filter by day and month in any year, so they are asked for once a day and kept
+     * on disk (only albums that have a release date are kept).
+     */
+    suspend fun datedAlbums(today: java.time.LocalDate): List<Album> {
+        // One file, overwritten each day (not one per day piling up on the phone).
+        cache.get(DATED_ALBUMS_KEY, DatedAlbumsCache.serializer())
+            ?.takeIf { it.date == today.toString() }
+            ?.let { return it.items.map { dto -> dto.toAlbum() } }
+        val items = api.items(
+            query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.PREMIERE_DATE)
+                .userData(false).limit(DATED_ALBUMS_MAX).images().build(),
+        ).items.filter { it.premiereDate != null }
+        cache.put(DATED_ALBUMS_KEY, DatedAlbumsCache.serializer(), DatedAlbumsCache(today.toString(), items))
+        return items.map { it.toAlbum() }
+    }
+
     /** Songs of a Sonora mix; Jellyfin does the random selection server-side. */
+    /** These albums (Buscar's genres), in the order given; the ones gone from Jellyfin are left out. */
+    suspend fun albumsByIds(ids: List<String>): List<Album> {
+        if (ids.isEmpty()) return emptyList()
+        val found = ids.chunked(IDS_PER_QUERY).flatMap { chunk ->
+            api.items(query().ids(chunk).types(ItemQuery.MUSIC_ALBUM).recursive().images().build()).items.map { it.toAlbum() }
+        }.associateBy { it.id }
+        return ids.mapNotNull(found::get)
+    }
+
+    /** Songs of these albums at random (a genre of Buscar played shuffled). */
+    suspend fun albumsSongsShuffled(albumIds: List<String>, limit: Int = MIX_SIZE * 2): List<Song> {
+        if (albumIds.isEmpty()) return emptyList()
+        val picked = albumIds.shuffled().take(IDS_PER_QUERY)
+        return api.items(songQuery().albumIds(*picked.toTypedArray()).sort(ItemQuery.RANDOM).limit(limit).build()).items.map { it.toSong() }
+    }
+
     suspend fun mixSongs(source: MixSource): List<Song> = when (source) {
         MixSource.Daily -> api.items(songQuery().sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
         MixSource.Favorites -> favoriteSongs(shuffle = true)
@@ -317,6 +381,7 @@ class LibraryRepository(
             (if (mood == null) picked else picked.filter { mood.fits(it.genres.orEmpty()) })
                 .take(MIX_SIZE).map { it.toSong() }
         }
+        is MixSource.Albums -> albumsSongsShuffled(source.ids, MIX_SIZE)
         is MixSource.Decade -> api.items(
             songQuery().years(*(source.startYear until source.startYear + 10).toList().toIntArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()
         ).items.map { it.toSong() }
@@ -827,7 +892,15 @@ class LibraryRepository(
     companion object {
         const val MAX_QUEUE = 500
         const val MIX_SIZE = 100
+        /** Albums with a known Apple Music genre needed before the moods use them. */
+        private const val APPLE_MOODS_MIN = 20
+        /** Ids in one question to Jellyfin (its address stays short). */
+        private const val IDS_PER_QUERY = 80
         private const val HOME_KEY = "home"
+        private const val DATED_ALBUMS_KEY = "dated_albums"
+
+        /** At most this many albums for «Un día como hoy» (one request a day). */
+        private const val DATED_ALBUMS_MAX = 5_000
         private const val PLAYLISTS_KEY = "playlists"
         private const val MORE_MARKER = "__more__"
         /** How many opened pages stay ready in memory (a few hundred KB at most). */

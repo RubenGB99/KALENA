@@ -1,6 +1,73 @@
 {
   "versions": [
     {
+      "version": "2.51.1",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "arreglo", "text": "Inmersivo (tablet en horizontal): al volver de un álbum, artista o playlist a su portada ya no se corta por abajo ni da un salto al final: la página cubre siempre la caja entera y la portada encaja en su sitio"},
+        {"type": "arreglo", "text": "Inmersivo: al abrir desde una portada, la portada se ve al principio a su tamaño y se funde en la página (antes se quedaba pequeña en una esquina o no se veía)"},
+        {"type": "arreglo", "text": "Inmersivo: tocar el nombre de un chip o de una fila (lejos de su portada) también abre la página desde la portada, en vez de entrar deslizando desde un lado"}
+      ]
+    },
+    {
+      "version": "2.51.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo (móvil): las páginas de álbum y playlist como Apple Music de iOS 26.4: la portada centrada con sombra, el título, el artista y los datos debajo, y Aleatorio, Reproducir y el tercer botón en una fila"},
+        {"type": "mejora", "text": "Inmersivo (móvil): los álbumes con portada animada siguen mostrándola a todo lo ancho"},
+        {"type": "mejora", "text": "Inmersivo (móvil): la playlist tiene ahora Aleatorio, Reproducir y Descargar bajo su portada, con el color de la portada de fondo"},
+        {"type": "mejora", "text": "Inmersivo (móvil): en la página del artista, el nombre, los botones (reproducir más grande, los otros dos más pequeños) y la tarjeta de lo último añadido con las medidas de Apple Music de iOS 27"}
+      ]
+    },
+    {
+      "version": "2.50.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: Buscar renovado como Apple Music: título grande y tarjetas de los géneros de tu biblioteca; al tocar una, sus álbumes y un botón para escucharlos en aleatorio"},
+        {"type": "novedad", "text": "Inmersivo: los géneros salen de Apple Music (Kalena busca el de cada álbum, solo con nombres, y lo guarda en el móvil sin tocar Jellyfin), así no importa que tus canciones tengan el género mal"},
+        {"type": "novedad", "text": "Inmersivo (móvil): en Buscar la barra de abajo se convierte en el campo de búsqueda, con Inicio a su izquierda, y sube con el teclado"},
+        {"type": "novedad", "text": "Inmersivo: los resultados se filtran con píldoras (Todo, Canciones, Álbumes, Artistas, Playlists) y «Todo» muestra los mejores resultados juntos"},
+        {"type": "mejora", "text": "Inmersivo: los estados de ánimo de Inicio usan también los géneros de Apple Music, en cuanto Kalena los conoce"}
+      ]
+    },
+    {
+      "version": "2.49.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: el menú «⋯» sale del propio botón y crece hasta ser un panel de cristal en su esquina, como en Apple Music de iOS 26, con el mismo muelle medido fotograma a fotograma"},
+        {"type": "novedad", "text": "Inmersivo: acciones rápidas arriba del menú (álbum: Favorito, Descargar y Fijar; playlist: Descargar, Fijar y Renombrar) y el resto de opciones en grupos"},
+        {"type": "mejora", "text": "Inmersivo: al elegir una opción o tocar fuera, el panel vuelve a encogerse dentro del botón; con Reducir movimiento aparece y desaparece con un fundido"}
+      ]
+    },
+    {
+      "version": "2.48.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: Biblioteca renovada como Apple Music: título grande, la lista de Playlists, Artistas, Álbumes, Canciones y Descargadas, y «Añadido recientemente», medido en la captura oficial de Apple"},
+        {"type": "novedad", "text": "Inmersivo: Fijados en Biblioteca. Fija lo que quieras (álbumes, playlists y artistas, mezclados y sin límite) desde el menú «⋯» de su página; mantén pulsado uno para moverlo o dejar de fijarlo"},
+        {"type": "novedad", "text": "Inmersivo: cada sección se abre en su página, con píldoras para pasar a otra sin volver atrás; ordenar y filtrar van en el botón de arriba"},
+        {"type": "mejora", "text": "Inmersivo: en tablet, los Fijados y «Añadido recientemente» usan más columnas según el ancho"}
+      ]
+    },
+    {
+      "version": "2.47.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: Inicio renovado como Apple Music, con «Tus mezclas» en tarjetas grandes y estanterías de portadas, medido en la captura oficial de Apple"},
+        {"type": "novedad", "text": "Inmersivo: las secciones de Inicio cambian de orden cada vez que abres Kalena (o al volver tras 30 minutos); mientras la usas, se quedan quietas"},
+        {"type": "novedad", "text": "Inmersivo: cuatro secciones nuevas en Inicio: «Un día como hoy», «Para esta hora», «Artista a fondo» y «Porque escuchaste…» (se pueden ocultar en Ajustes)"},
+        {"type": "mejora", "text": "Inmersivo: las secciones que tardan en llegar aparecen con un fundido y las de debajo se apartan con suavidad, sin saltos"}
+      ]
+    },
+    {
+      "version": "2.46.1",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "mejora", "text": "Inmersivo en el móvil: con la barra plegada, el play va dentro del minirreproductor, como en Apple Music, y a la derecha está Buscar; al plegarse, «siguiente» se desvanece y el play se desliza a su sitio"},
+        {"type": "corrección", "text": "Al cerrar el reproductor con la barra plegada ya no aparecen un momento los botones de play y siguiente en el minirreproductor"}
+      ]
+    },
+    {
       "version": "2.46.0",
       "date": "2026-10-27",
       "changes": [

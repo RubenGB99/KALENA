@@ -26,6 +26,13 @@ import kotlinx.serialization.Serializable
 /** Radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */
 @Serializable data object RadioRoute
 
+/** Inmersivo's Biblioteca → one of its sections ([com.rubengb.kalena.ui.library.LibraryShelf]'s name), pushed over it. */
+@Serializable data class LibrarySectionRoute(val shelf: String)
+/** Inmersivo's Biblioteca → «Descargadas», pushed over it (the downloads page with a back button). */
+@Serializable data object DownloadsRoute
+/** Inmersivo's Buscar → a genre (its name as Apple Music has it), pushed over it. */
+@Serializable data class GenreRoute(val genre: String)
+
 /** "Identificar canción" (song identification), opened as a page from its fixed tab. */
 @Serializable data object IdentifyRoute
 

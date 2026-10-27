@@ -93,6 +93,12 @@ fun DetailHero(
      * over its bottom, and [description] (the album's notes) follows, folded to three lines.
      */
     fullBleed: Boolean = false,
+    /**
+     * Albums and playlists as Apple Music since iOS 26.4 (Rubén, 27-oct, design A): on phones the
+     * whole page in the cover's colour ([fadeTo]) and the cover centred over it; [description] under
+     * the buttons. An animated cover keeps [fullBleed], as Apple's.
+     */
+    centered: Boolean = false,
     description: String? = null,
     /**
      * «Galaxia» (Jorge's note of 14-oct): the cover in its card, never across the page, and behind
@@ -104,6 +110,10 @@ fun DetailHero(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
+    if (centered && !fullBleed && !wide && !galaxy) {
+        CenteredHero(artwork, title, subtitle, meta, description, onBack, localCover, placeholderIcon, onSubtitleClick, animateCover, titleOnCover, badges, topActions, actions)
+        return
+    }
     if (fullBleed && !wide && !galaxy) {
         FullBleedHero(artwork, title, subtitle, meta, description, onBack, localCover, placeholderIcon, onSubtitleClick, animateCover, badges, topActions, fadeTo, actions)
         return
@@ -211,6 +221,127 @@ fun DetailHero(
         }
     }
 }
+
+/** [DetailHero] with [centered]: Apple Music's album and playlist page since iOS 26.4, measured ([ImmersiveDetail]). */
+@Composable
+private fun CenteredHero(
+    artwork: ArtworkRef?,
+    title: String,
+    subtitle: String?,
+    meta: String?,
+    description: String?,
+    onBack: (() -> Unit)?,
+    localCover: String?,
+    placeholderIcon: ImageVector,
+    onSubtitleClick: (() -> Unit)?,
+    animateCover: Boolean,
+    titleOnCover: Boolean,
+    badges: @Composable RowScope.() -> Unit,
+    topActions: @Composable RowScope.() -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    val d = com.rubengb.kalena.ui.theme.ImmersiveDetail
+    val nameOnCover = titleOnCover && Sonora.visual.playlistNames.onCover
+    Column(Modifier.fillMaxWidth().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                androidx.compose.material3.IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
+                    interactionSource = backSource,
+                ) { BackArrowIcon(backSource, tint = Color.White) }
+            } else {
+                Spacer(Modifier.height(48.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            topActions()
+        }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = d.COVER_TOP - COVER_ROW_EXTRA)) {
+            val side = (maxWidth * d.COVER_SHARE).coerceAtMost(d.COVER_MAX)
+            val shape = RoundedCornerShape(d.COVER_RADIUS)
+            Artwork(
+                ref = artwork,
+                localPath = localCover,
+                contentDescription = "Portada de $title",
+                modifier = Modifier.align(Alignment.Center).size(side).shadow(28.dp, shape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f)),
+                size = ArtSize.LARGE,
+                shape = shape,
+                placeholderIcon = placeholderIcon,
+                mark = if (titleOnCover) CoverMark(if (nameOnCover) title else null, outline = false) else null,
+                animate = animateCover,
+            )
+        }
+        val titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = d.TITLE, lineHeight = d.TITLE * LINE, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        val subtitleStyle = titleStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal)
+        val metaStyle = MaterialTheme.typography.labelMedium.copy(fontSize = d.META, lineHeight = d.META * LINE)
+        // Each gap goes from capitals to capitals, as measured: less what the lines hold above them.
+        Spacer(Modifier.height(d.COVER_TO_TITLE_CAPS - TITLE_ABOVE_CAPS))
+        if (nameOnCover) {
+            Box(Modifier.semantics { heading(); text = AnnotatedString(title) })
+        } else {
+            Text(
+                title, style = titleStyle, color = Color.White, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
+            )
+        }
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                subtitle, style = subtitleStyle, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(top = (d.TITLE_TO_SUBTITLE - line(d.TITLE)).coerceAtLeast(0.dp))
+                    .padding(horizontal = 24.dp)
+                    .then(if (onSubtitleClick != null) Modifier.clickable(role = Role.Button, onClick = onSubtitleClick) else Modifier),
+            )
+        }
+        if (!meta.isNullOrBlank()) {
+            Text(
+                meta, style = metaStyle, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center, maxLines = 2,
+                modifier = Modifier
+                    .padding(top = (d.SUBTITLE_TO_META - line(d.TITLE) + above(d.TITLE) - above(d.META) + META_CORRECTION).coerceAtLeast(0.dp))
+                    .padding(horizontal = 24.dp),
+            )
+        }
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = badges)
+        Spacer(Modifier.height((d.META_TO_BUTTONS - (line(d.META) - above(d.META)) - 6.dp).coerceAtLeast(4.dp)))
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(d.BUTTON_GAP, Alignment.CenterHorizontally),
+            content = actions,
+        )
+        if (!description.isNullOrBlank()) {
+            var open by remember(description) { androidx.compose.runtime.mutableStateOf(false) }
+            Text(
+                description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.8f),
+                maxLines = if (open) Int.MAX_VALUE else 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = d.BUTTONS_TO_NOTES - 6.dp)
+                    .clickable(role = Role.Button, onClickLabel = if (open) "Mostrar menos" else "Mostrar más") { open = !open }
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
+            )
+        }
+        Spacer(Modifier.height(d.BUTTONS_TO_LIST))
+    }
+}
+
+/** The texts' line height, as a share of their size. */
+private const val LINE = 1.25f
+private fun line(size: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.unit.Dp = (size.value * LINE).dp
+/** Over a line's capitals: half the line less half the capitals (Figtree's are 0.7 of the size). */
+private fun above(size: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.unit.Dp = ((size.value * LINE - size.value * 0.7f) / 2f).dp
+/**
+ * Measured in DetailRenderTest (27-oct): a 20.5 sp line starts its capitals 3.6 dp down (not the
+ * 5.6 the halves give), and the details came 1 dp high.
+ */
+private val TITLE_ABOVE_CAPS = 3.6.dp
+private val META_CORRECTION = 1.dp
+/** Our back button's row ends this much lower than Apple's (48 dp button, 4 dp padding: 6 dp more). */
+private val COVER_ROW_EXTRA = 6.dp
 
 @Composable
 private fun FullBleedHero(
@@ -333,12 +464,12 @@ private fun FullBleedHero(
 
 /** Apple Music's round button beside «Reproducir» (shuffle, favourite…): an icon on frosted glass. */
 @Composable
-fun RoundAction(icon: ImageVector, contentDescription: String, onClick: () -> Unit, enabled: Boolean = true, tint: Color = Color.White) {
+fun RoundAction(icon: ImageVector, contentDescription: String, onClick: () -> Unit, enabled: Boolean = true, tint: Color = Color.White, size: androidx.compose.ui.unit.Dp = 52.dp) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     androidx.compose.material3.IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(52.dp).pressScale(source).glass(CircleShape, strength = 0.8f),
+        modifier = Modifier.size(size).pressScale(source).glass(CircleShape, strength = 0.8f),
         interactionSource = source,
     ) { Icon(icon, contentDescription = contentDescription, tint = tint) }
 }

@@ -24,6 +24,8 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.rounded.MoreHoriz
+import com.rubengb.kalena.ui.theme.glass
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -144,6 +146,10 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 val artist = detail.artist
                 val colors = rememberArtworkColors(artist.backdrop ?: artist.artwork)
                 val isFav = rememberIsFavorite(artist.id, artist.isFavorite)
+                val artistPin = com.rubengb.kalena.data.settings.Pin(
+                    com.rubengb.kalena.data.settings.Pin.Kind.ARTIST, artist.id, artist.name, "Artista", artist.artwork,
+                )
+                com.rubengb.kalena.ui.components.KeepPinFresh(artistPin)
                 val settings by container.settings.settings.collectAsStateWithLifecycle()
                 // As Apple Music shows it (2.17.0): its picture, logo and colours when it has the artist.
                 var look by remember(artist.id) { mutableStateOf(container.appleLooks.keptArtist(artist.id)) }
@@ -203,19 +209,22 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                 page = page,
                                 meta = meta,
                                 onBack = if (showBack) navigator::back else null,
-                                topActions = {},
+                                topActions = { if (!galaxy) ArtistMoreMenu(artistPin) },
                                 phoneVideo = phoneVideo,
                                 immersive = immersive,
                                 galaxy = galaxy,
                             ) {
-                                // Shuffle, play and the heart, under the logo (Rubén, 13-oct).
-                                HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }) {
+                                // Shuffle, play and the heart, under the logo (Rubén, 13-oct); Inmersivo's phone at
+                                // Apple Music's iOS 27 sizes (play 68, the others 44, 80 apart: Rubén, 27-oct).
+                                val ios27 = immersive && !galaxy && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+                                val side = if (ios27) com.rubengb.kalena.ui.theme.ImmersiveArtist.SIDE else 48.dp
+                                HeroRoundButton("Aleatorio", onClick = { vm.playCatalogue(true, artist.name, messenger::show) }, size = side) {
                                     Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                                 }
                                 // White with a black triangle, as Apple Music's (Rubén, 13-oct).
-                                HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                                HeroPlayButton(size = if (ios27) com.rubengb.kalena.ui.theme.ImmersiveArtist.PLAY else 72.dp, onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                                 if (Sonora.visual.favorites) {
-                                    HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
+                                    HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }, size = side) {
                                         com.rubengb.kalena.ui.components.FavoriteIcon(
                                             isFavorite = isFav,
                                             contentDescription = if (isFav) "En favoritos" else "No está en favoritos",
@@ -237,7 +246,13 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                 placeholderIcon = Icons.Rounded.Person,
                                 monogram = artist.name,
                                 galaxy = galaxy,
-                                topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
+                                topActions = {
+                                    FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) })
+                                    if (!galaxy) {
+                                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                                        ArtistMoreMenu(artistPin)
+                                    }
+                                },
                             ) {
                                 PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                                 ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
@@ -256,6 +271,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                     onPlaySong = { latest?.let { s -> container.player.play(listOf(s), 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) } },
                                     onOpenAlbum = { album?.let { navigator.openAlbum(it.id) } },
                                     onPlayAlbum = { album?.let { vm.playAlbum(it, messenger::show) } },
+                                    ios27 = settings.immersiveMode && !galaxy,
                                 )
                             }
                         }
@@ -384,3 +400,24 @@ private val NEXT_COLUMN_PEEK = 56.dp
 
 /** Widest column of songs (about a phone's width). */
 private val MAX_COLUMN_WIDTH = 420.dp
+
+/** The artist's «⋯» (Inmersivo): for now, «Fijar en Biblioteca». */
+@Composable
+private fun ArtistMoreMenu(pin: com.rubengb.kalena.data.settings.Pin) {
+    var menu by remember { mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box {
+        com.rubengb.kalena.ui.components.IconButton(
+            onClick = { menu = true },
+            modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f),
+        ) {
+            Icon(androidx.compose.material.icons.Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del artista", tint = Color.White)
+        }
+        com.rubengb.kalena.ui.components.KalenaMenu(
+            expanded = menu,
+            onDismissRequest = { menu = false },
+            header = com.rubengb.kalena.ui.components.SheetHeader.Picture(pin.artwork, pin.title, "Artista"),
+        ) {
+            com.rubengb.kalena.ui.components.PinMenuItem(pin) { menu = false }
+        }
+    }
+}

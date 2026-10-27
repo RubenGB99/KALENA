@@ -67,6 +67,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -179,7 +181,7 @@ internal fun TabIcon(item: TopLevel, selected: Boolean, tint: Color) {
 }
 
 /** Tab for a configurable slot. Every section maps to a real screen. */
-private fun tabFor(section: NavSection): TopLevel = when (section) {
+internal fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.HOME -> TopLevel(HomeRoute, section.label, NavIcons.Home, NavIcons.HomeFilled) { it.hasRoute(HomeRoute::class) }
     NavSection.SEARCH -> TopLevel(SearchRoute, section.label, Icons.Rounded.Search) { it.hasRoute(SearchRoute::class) }
     NavSection.LIBRARY -> TopLevel(LibraryRoute(), section.label, NavIcons.Library, NavIcons.LibraryFilled) { it.hasRoute(LibraryRoute::class) }
@@ -401,6 +403,8 @@ fun MainScaffold(
 
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
     val hazeState = remember { HazeState() }
+    val menuHost = remember { com.rubengb.kalena.ui.components.MenuHost() }
+    val searchBar = remember { com.rubengb.kalena.ui.search.SearchBarState() }
     // Inmersivo's mini-player is Apple Music's (reform of 27-oct, §9): 48 dp on the phone, 64 in Tablet.
     val miniStyle = when {
         Sonora.visual.galaxy || mode == com.rubengb.kalena.data.settings.ScreenMode.CAR -> com.rubengb.kalena.ui.player.MiniStyle.CLASSIC
@@ -461,6 +465,8 @@ fun MainScaffold(
         LocalNavigator provides navigator,
         LocalLayoutClass provides layout,
         LocalHazeState provides hazeState,
+        com.rubengb.kalena.ui.components.LocalMenuHost provides menuHost,
+        com.rubengb.kalena.ui.search.LocalSearchBar provides searchBar,
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
         com.rubengb.kalena.ui.player.LocalMiniStyle provides miniStyle,
@@ -698,6 +704,14 @@ fun MainScaffold(
                 }
             } else if (layout == LayoutClass.COMPACT) {
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + barSpace + miniSpace + 16.dp)
+                // Inmersivo's phone in Buscar: the bar is its search field (CollapsingTabBar), which
+                // rises over the keyboard; the mini-player steps aside while typing.
+                val inSearchBar = miniStyle == com.rubengb.kalena.ui.player.MiniStyle.PHONE &&
+                    destination?.hierarchy?.any { it.hasRoute(SearchRoute::class) } == true
+                val typing = inSearchBar && searchBar.focused && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+                // Leaving Buscar while typing: the keyboard goes with its field.
+                val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                LaunchedEffect(inSearchBar) { if (!inSearchBar && searchBar.focused) focusManager.clearFocus() }
                 // The tab bar folds into Inicio + Buscar while the content scrolls (Móvil only).
                 val collapseScope = androidx.compose.runtime.rememberCoroutineScope()
                 val barCollapse = remember { TabBarCollapse(collapseScope) }
@@ -708,8 +722,9 @@ fun MainScaffold(
                     barCollapse.distancePx = collapseDistance
                     barCollapse.reduceMotion = reduceMotion
                     // While offline the bar only has "Sin conexión" + Perfil: it stays as it is. Nor
-                    // with «Compactar barras al desplazar» off (Jorge's list of 26-oct, point 2).
-                    barCollapse.enabled = !offlineMode && collapseBars
+                    // with «Compactar barras al desplazar» off (Jorge's list of 26-oct, point 2). In
+                    // Buscar the bar is the search field: it stays too (Inmersivo).
+                    barCollapse.enabled = !offlineMode && collapseBars && !inSearchBar
                 }
                 // A new screen (or going back), or the setting turned off, starts with the whole bar.
                 LaunchedEffect(entry?.id, offlineMode, collapseBars) { barCollapse.expand() }
@@ -721,6 +736,7 @@ fun MainScaffold(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding()
+                        .then(if (inSearchBar) Modifier.imePadding() else Modifier)
                         .padding(start = 14.dp, end = 14.dp, bottom = BAR_MARGIN),
                 ) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
@@ -729,7 +745,7 @@ fun MainScaffold(
                         enter = barEnter,
                         exit = barExit,
                     ) {
-                        CollapsingTabBar(barCollapse, miniVisible, destination, navigator, onExpandPlayer = { playerExpanded = true })
+                        CollapsingTabBar(barCollapse, miniVisible && !typing, destination, navigator, onExpandPlayer = { playerExpanded = true })
                     }
                 }
             } else {
@@ -779,6 +795,8 @@ fun MainScaffold(
                     } else null,
                 )
             }
+            // Inmersivo's «⋯» menus grow out of their button over everything (Rubén, 27-oct).
+            com.rubengb.kalena.ui.components.MenuOverlay(menuHost)
         }
     }
 }
@@ -1102,8 +1120,36 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<SearchRoute> { SearchScreen(padding) }
         screen<LibraryRoute> { entry ->
             // Full screen in every mode; opening an item navigates to its own screen.
-            LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
+            val search = entry.toRoute<LibraryRoute>().search
+            if (!com.rubengb.kalena.ui.theme.Sonora.visual.galaxy && search == null) {
+                // Inmersivo (Rubén, 27-oct): Apple Music's Biblioteca, its sections pushed over it.
+                com.rubengb.kalena.ui.library.ImmersiveLibraryHome(
+                    padding,
+                    onShelf = navigator::openShelf,
+                    onPin = navigator::openPin,
+                    onAlbum = navigator::openAlbum,
+                )
+            } else {
+                LibraryScreen(padding, search, onOpen = navigator::open)
+            }
         }
+        screen<LibrarySectionRoute> { entry ->
+            val shelf = runCatching { com.rubengb.kalena.ui.library.LibraryShelf.valueOf(entry.toRoute<LibrarySectionRoute>().shelf) }
+                .getOrDefault(com.rubengb.kalena.ui.library.LibraryShelf.ALBUMS)
+            if (shelf == com.rubengb.kalena.ui.library.LibraryShelf.FAVORITES) {
+                LibraryScreen(
+                    padding, null, onOpen = navigator::open, title = "Favoritos",
+                    tabs = listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true, onBack = navigator::back,
+                )
+            } else {
+                LibraryScreen(
+                    padding, null, onOpen = navigator::open, title = "Sección",
+                    initialTab = shelf.tab, titleFollowsTab = true, onBack = navigator::back,
+                )
+            }
+        }
+        screen<DownloadsRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding, onBack = navigator::back) }
+        screen<GenreRoute> { com.rubengb.kalena.ui.search.GenreScreen(it.toRoute<GenreRoute>().genre, padding) }
         screen<ProfileRoute> { ProfileScreen(padding) }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
