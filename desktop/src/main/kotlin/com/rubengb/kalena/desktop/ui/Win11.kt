@@ -548,16 +548,17 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
     val state = LocalPlayerState.current
     val song = state.current
     val p = app.player
-    // Windows list 3, point 6: everything some 15–20 % bigger (132 tall, before 120).
-    Column(Modifier.fillMaxWidth().height(132.dp).background(Color.White.copy(alpha = 0.025f))) {
+    // Windows list 3, point 6: what is in it some 15–20 % bigger; the bar itself as it was, 120 tall
+    // (Jorge, 27-oct: «las dimensiones de la barra no cambian»).
+    Column(Modifier.fillMaxWidth().height(120.dp).background(Color.White.copy(alpha = 0.025f))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
-        Row(Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(longClock(state.positionMs), style = Fluent.style(14, color = Fluent.textSecondary))
             val f = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
             FluentSlider(f, { x -> if (state.durationMs > 0) p?.seek((x * state.durationMs).toLong()) }, Modifier.weight(1f))
             Text(longClock(state.durationMs), style = Fluent.style(14, color = Fluent.textSecondary))
         }
-        Row(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 24.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Windows list 3, point 5: with the full player open, what plays is already there, big.
                 if (full) {
