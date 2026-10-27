@@ -101,8 +101,16 @@ fun PlaylistCover(app: AppState, art: Art?, name: String, modifier: Modifier = M
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.66f))))
             Text(
                 name,
-                style = Fluent.style((w.value * 0.11f).coerceIn(14f, 30f).toInt(), FontWeight.Bold)
-                    .copy(lineHeight = ((w.value * 0.11f).coerceIn(14f, 30f) * 1.12f).sp, shadow = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 6f)),
+                // Windows list 3, point 4: bigger (16 % of the width, up to 48, before 11 % and 30) and in
+                // ZunekiKalena, as on the phone (one weight: no bold).
+                style = androidx.compose.ui.text.TextStyle(
+                    fontFamily = KalenaFont,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = nameSize(w).sp,
+                    lineHeight = (nameSize(w) * 1.08f).sp,
+                    color = Color.White,
+                    shadow = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 6f),
+                ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = inset, end = inset, bottom = inset),
@@ -117,6 +125,9 @@ fun PlaylistCover(app: AppState, art: Art?, name: String, modifier: Modifier = M
         }
     }
 }
+
+/** The size of a playlist's name over its cover [w] wide (Windows list 3, point 4). */
+internal fun nameSize(w: Dp): Float = (w.value * 0.16f).coerceIn(14f, 48f)
 
 // -------------------------------------------------------------------------- Visualización
 
@@ -213,11 +224,15 @@ fun GalaxyCollectionHeader(
     onArtist: (() -> Unit)?,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
+    /** False when the cover is already big at the right (Windows list 3, point 3). */
+    showCover: Boolean = true,
 ) {
     Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 24.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
-        if (playlist) PlaylistCover(app, art, title, Modifier.size(200.dp), big = true)
-        else Cover(app.images, art, 600, Modifier.size(200.dp).shadow(8.dp, RoundedCornerShape(8.dp)), shape = RoundedCornerShape(8.dp), description = "Carátula de $title")
-        Spacer(Modifier.width(28.dp))
+        if (showCover) {
+            if (playlist) PlaylistCover(app, art, title, Modifier.size(200.dp), big = true)
+            else Cover(app.images, art, 600, Modifier.size(200.dp).shadow(8.dp, RoundedCornerShape(8.dp)), shape = RoundedCornerShape(8.dp), description = "Carátula de $title")
+            Spacer(Modifier.width(28.dp))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(kind, style = Fluent.style(12, color = Fluent.textSecondary))
             val nameOnCover = playlist && app.playlistNames.onCover
@@ -238,6 +253,31 @@ fun GalaxyCollectionHeader(
         }
     }
 }
+
+/**
+ * An album's or an artist's page with its picture big and fixed at the right (Windows list 3,
+ * point 3): the page scrolls at the left and the picture stays. In a narrow window there is no
+ * room for both: [content] gets false and shows the picture at its top, as before.
+ */
+@Composable
+fun WithSidePicture(app: AppState, art: Art?, description: String, content: @Composable (pictureAtSide: Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth < SIDE_PICTURE_FROM) {
+            content(false)
+            return@BoxWithConstraints
+        }
+        val size = minOf(maxWidth * 0.36f, 560.dp, maxHeight - 48.dp).coerceAtLeast(240.dp)
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxHeight()) { content(true) }
+            Box(Modifier.padding(start = 8.dp, top = 24.dp, end = 48.dp)) {
+                Cover(app.images, art, 900, Modifier.size(size).shadow(16.dp, RoundedCornerShape(12.dp)), shape = RoundedCornerShape(12.dp), description = description)
+            }
+        }
+    }
+}
+
+/** From this width the picture goes at the side (below it, at the top). */
+private val SIDE_PICTURE_FROM = 1100.dp
 
 /** A Windows button with an icon and its text ([accent]: the main one, filled). */
 @Composable

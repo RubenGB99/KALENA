@@ -44,4 +44,12 @@ class ListThreeTest {
         WindowChrome.interactive.clear()
         WindowChrome.maximizeButton = null
     }
+
+    /** Point 4: the playlist's name over its cover, bigger (16 % of the width, from 14 up to 48). */
+    @Test
+    fun playlistNamesAreBigger() {
+        assertEquals(45.6f, com.rubengb.kalena.desktop.ui.nameSize(androidx.compose.ui.unit.Dp(285f)), 0.01f)
+        assertEquals(48f, com.rubengb.kalena.desktop.ui.nameSize(androidx.compose.ui.unit.Dp(400f)), 0.01f)
+        assertEquals(14f, com.rubengb.kalena.desktop.ui.nameSize(androidx.compose.ui.unit.Dp(60f)), 0.01f)
+    }
 }

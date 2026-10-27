@@ -104,6 +104,10 @@ class Jellyfin(
             "sortBy" to "ProductionYear,SortName", "sortOrder" to "Descending", "fields" to "ChildCount,CumulativeRunTimeTicks") + images())
             .map(::album)
 
+    /** The artist's own photo in Jellyfin (Windows list 3, point 3), if it has one. */
+    suspend fun artistArt(artistId: String): Art? =
+        items(mapOf("userId" to uid(), "ids" to artistId) + images()).firstOrNull()?.let(::artist)?.art
+
     suspend fun artistSongs(artistId: String): List<Song> =
         items(mapOf("userId" to uid(), "artistIds" to artistId, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "PlayCount,SortName",
             "sortOrder" to "Descending", "limit" to "100") + images()).map(::song)
