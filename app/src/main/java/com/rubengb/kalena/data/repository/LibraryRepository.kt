@@ -55,6 +55,19 @@ internal data class HomeCache(
     val undiscovered: List<BaseItemDto> = emptyList(),
 )
 
+/** An artist's page as Jellyfin gave it, kept on the phone like albums and playlists (27-oct). */
+@Serializable
+internal data class ArtistItems(
+    val artist: BaseItemDto,
+    val top: List<BaseItemDto> = emptyList(),
+    val latest: BaseItemDto? = null,
+    /** Their newest releases (the first full album among them is the one shown). */
+    val newest: List<BaseItemDto> = emptyList(),
+    val own: List<BaseItemDto> = emptyList(),
+    val appears: List<BaseItemDto> = emptyList(),
+    val similar: List<BaseItemDto> = emptyList(),
+)
+
 /**
  * Read access to the music library. Everything comes from Jellyfin; the disk cache only makes
  * screens appear instantly (stale-while-revalidate) and is invalidated by sync events.
@@ -68,6 +81,26 @@ class LibraryRepository(
 ) {
     private val fileInfoCache = LruCache<String, FileAudioInfo>(200)
     private val itemListSerializer = ListSerializer(BaseItemDto.serializer())
+
+    /**
+     * The album, artist and playlist pages last shown, ready to draw: opening one again shows it
+     * from the first frame, with no loading page in between (Rubén, 27-oct: «si una página ya está
+     * cargada una vez no debería cargar cada vez que entras»), while Jellyfin is asked again. Each
+     * goes with the disk cache's [JsonDiskCache.generation]: after an edit or a change in Jellyfin
+     * clears it, the copies made before are not shown.
+     */
+    private val shown = LruCache<String, Pair<Int, Any>>(SHOWN_PAGES)
+
+    private fun show(key: String, page: Any) {
+        shown.put(key, cache.generation to page)
+    }
+
+    private inline fun <reified T> kept(key: String): T? =
+        shown.get(key)?.takeIf { it.first == cache.generation }?.second as? T
+
+    fun keptAlbum(albumId: String): AlbumDetail? = kept("album:$albumId")
+    fun keptArtist(artistId: String): ArtistDetail? = kept("artist:$artistId")
+    fun keptPlaylist(playlistId: String): PlaylistDetail? = kept("playlist:$playlistId")
 
     private fun uid(): String = session.activeSession()?.userId ?: throw AppException(AppError.SessionExpired)
     private fun query() = ItemQuery(uid())
@@ -414,76 +447,96 @@ class LibraryRepository(
     )
 
     fun artist(artistId: String): Flow<Outcome<ArtistDetail>> = flow {
-        emit(outcome {
-            coroutineScope {
-                val artist = async { artistItem(artistId) }
-                val top = async {
-                    api.items(songQuery().artistIds(artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(TOP_SONGS).build()).items
-                }
-                // The song of theirs added last (Rubén, 13-oct: shown like Apple Music's latest release).
-                val latest = async {
-                    try {
-                        api.items(songQuery().artistIds(artistId).sort(ItemQuery.DATE_CREATED, descending = true).limit(1).build()).items.firstOrNull()
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        null
-                    }
-                }
-                // Their album added last (Rubén, 13-oct: beside the latest song). A few, as the
-                // newest may be a single or an EP.
-                val latestAlbum = async {
-                    try {
-                        api.items(
-                            query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
-                                .sort(ItemQuery.DATE_CREATED, descending = true)
-                                .fields(ItemQuery.F_DATE_CREATED).limit(20).images().build()
-                        ).items.map { it.toAlbum() }.firstOrNull { it.releaseKind() == ReleaseKind.ALBUM }
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        null
-                    }
-                }
-                val own = async {
-                    api.items(
-                        query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
-                            .sort(ItemQuery.PRODUCTION_YEAR, ItemQuery.SORT_NAME, descending = true)
-                            .fields(ItemQuery.F_CHILD_COUNT, ItemQuery.F_CUMULATIVE_RUNTIME)
-                            .limit(300).images().build()
-                    ).items
-                }
-                val appears = async {
-                    try {
-                        api.items(
-                            query().set("contributingArtistIds", artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
-                                .sort(ItemQuery.PRODUCTION_YEAR, ItemQuery.SORT_NAME, descending = true).limit(30).images().build()
-                        ).items
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        emptyList()
-                    }
-                }
-                val similar = async {
-                    try {
-                        api.similar(artist.await().id, query().limit(12).images().build()).items
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        emptyList()
-                    }
-                }
-                val ownAlbums = own.await().map { it.toAlbum() }
-                val ownIds = ownAlbums.map { it.id }.toSet()
-                ArtistDetail(
-                    artist = artist.await().toArtist(),
-                    topSongs = top.await().map { it.toSong() },
-                    albums = ownAlbums.filter { it.releaseKind() == ReleaseKind.ALBUM },
-                    singlesAndEps = ownAlbums.filter { it.releaseKind() != ReleaseKind.ALBUM },
-                    appearsOn = appears.await().map { it.toAlbum() }.filter { it.id !in ownIds },
-                    similar = similar.await().map { it.toArtist() },
-                    latest = latest.await()?.toSong(),
-                    latestAlbum = latestAlbum.await(),
-                )
+        val key = "artist:$artistId"
+        cache.get(key, ArtistItems.serializer())?.let { items -> emit(Outcome.Success(items.toDetail().also { show(key, it) })) }
+        when (val fresh = outcome { artistItems(artistId) }) {
+            is Outcome.Success -> {
+                cache.put(key, ArtistItems.serializer(), fresh.value)
+                emit(Outcome.Success(fresh.value.toDetail().also { show(key, it) }))
             }
-        })
+            is Outcome.Failure -> emit(fresh)
+        }
+    }
+
+    private suspend fun artistItems(artistId: String): ArtistItems = coroutineScope {
+        val artist = async { artistItem(artistId) }
+        val top = async {
+            api.items(songQuery().artistIds(artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(TOP_SONGS).build()).items
+        }
+        // The song of theirs added last (Rubén, 13-oct: shown like Apple Music's latest release).
+        val latest = async {
+            try {
+                api.items(songQuery().artistIds(artistId).sort(ItemQuery.DATE_CREATED, descending = true).limit(1).build()).items.firstOrNull()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+        }
+        // Their album added last (Rubén, 13-oct: beside the latest song). A few, as the
+        // newest may be a single or an EP.
+        val newest = async {
+            try {
+                api.items(
+                    query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
+                        .sort(ItemQuery.DATE_CREATED, descending = true)
+                        .fields(ItemQuery.F_DATE_CREATED).limit(20).images().build()
+                ).items
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
+        }
+        val own = async {
+            api.items(
+                query().albumArtistIds(artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
+                    .sort(ItemQuery.PRODUCTION_YEAR, ItemQuery.SORT_NAME, descending = true)
+                    .fields(ItemQuery.F_CHILD_COUNT, ItemQuery.F_CUMULATIVE_RUNTIME)
+                    .limit(300).images().build()
+            ).items
+        }
+        val appears = async {
+            try {
+                api.items(
+                    query().set("contributingArtistIds", artistId).types(ItemQuery.MUSIC_ALBUM).recursive()
+                        .sort(ItemQuery.PRODUCTION_YEAR, ItemQuery.SORT_NAME, descending = true).limit(30).images().build()
+                ).items
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
+        }
+        val similar = async {
+            try {
+                api.similar(artist.await().id, query().limit(12).images().build()).items
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
+        }
+        ArtistItems(
+            artist = artist.await(),
+            top = top.await(),
+            latest = latest.await(),
+            newest = newest.await(),
+            own = own.await(),
+            appears = appears.await(),
+            similar = similar.await(),
+        )
+    }
+
+    private fun ArtistItems.toDetail(): ArtistDetail {
+        val ownAlbums = own.map { it.toAlbum() }
+        val ownIds = ownAlbums.map { it.id }.toSet()
+        return ArtistDetail(
+            artist = artist.toArtist(),
+            topSongs = top.map { it.toSong() },
+            albums = ownAlbums.filter { it.releaseKind() == ReleaseKind.ALBUM },
+            singlesAndEps = ownAlbums.filter { it.releaseKind() != ReleaseKind.ALBUM },
+            appearsOn = appears.map { it.toAlbum() }.filter { it.id !in ownIds },
+            similar = similar.map { it.toArtist() },
+            latest = latest?.toSong(),
+            latestAlbum = newest.map { it.toAlbum() }.firstOrNull { it.releaseKind() == ReleaseKind.ALBUM },
+        )
     }
 
     /**
@@ -748,23 +801,24 @@ class LibraryRepository(
 
     suspend fun invalidate() {
         cache.clear()
+        shown.evictAll()
         fileInfoCache.evictAll()
     }
 
     // ---------------------------------------------------------------- Helpers
 
-    private fun <T> cachedDetail(
+    private fun <T : Any> cachedDetail(
         key: String,
         load: suspend () -> List<BaseItemDto>,
         map: (List<BaseItemDto>) -> T,
     ): Flow<Outcome<T>> = flow {
         val cached = cache.get(key, itemListSerializer)
-        if (!cached.isNullOrEmpty()) emit(Outcome.Success(map(cached)))
+        if (!cached.isNullOrEmpty()) emit(Outcome.Success(map(cached).also { show(key, it) }))
         val fresh = outcome { load() }
         when (fresh) {
             is Outcome.Success -> {
                 cache.put(key, itemListSerializer, fresh.value)
-                emit(Outcome.Success(map(fresh.value)))
+                emit(Outcome.Success(map(fresh.value).also { show(key, it) }))
             }
             is Outcome.Failure -> emit(fresh)
         }
@@ -776,6 +830,8 @@ class LibraryRepository(
         private const val HOME_KEY = "home"
         private const val PLAYLISTS_KEY = "playlists"
         private const val MORE_MARKER = "__more__"
+        /** How many opened pages stay ready in memory (a few hundred KB at most). */
+        private const val SHOWN_PAGES = 40
 
         fun summarizeQuality(files: List<FileAudioInfo?>): AlbumQuality? {
             val known = files.filterNotNull()
