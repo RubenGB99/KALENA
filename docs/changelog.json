@@ -9,6 +9,7 @@
         {"type": "mejora", "text": "Inmersivo: «A continuación · De «…»» en una línea, y lo que añade la reproducción automática va aparte y atenuado"},
         {"type": "mejora", "text": "Apagar la reproducción automática quita de la cola las canciones que había añadido; encenderla en la última canción busca más al momento"},
         {"type": "mejora", "text": "Inmersivo: con la letra abierta, los controles se esconden y vuelven con un fundido suave sin que se mueva ninguna línea, y la letra se desvanece por encima de ellos"},
+        {"type": "corrección", "text": "Al mover una canción de la cola ya no salen líneas finas en el brillo que la rodea"},
         {"type": "corrección", "text": "Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin pantalla de carga; se actualiza por detrás con Jellyfin"},
         {"type": "mejora", "text": "Los artistas se guardan en el móvil como los álbumes y las playlists: también salen al momento tras cerrar Kalena o sin conexión"},
         {"type": "mejora", "text": "La foto y los colores de Apple Music de un artista o álbum ya abierto salen desde el principio, sin cambiar un momento después"},

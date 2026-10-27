@@ -47,6 +47,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
@@ -648,25 +653,30 @@ internal fun QueueRow(
 /**
  * A soft glow of [color] around a card with [card] rounded corners, reaching [reach] out from its
  * edge and fading away; nothing is drawn inside the card, so a see-through card stays clean.
+ *
+ * One blur, not rings: the 12 rings drawn before left a fine line wherever two met, every 1.3 dp
+ * (Rubén, 27-oct: «que no aparezcan líneas» moving a song). Android 9+ blurs while drawing; before,
+ * there is no glow (the card keeps its border).
  */
-private fun Modifier.outerGlow(color: Color, strength: Float, card: androidx.compose.ui.unit.Dp, reach: androidx.compose.ui.unit.Dp): Modifier = drawBehind {
-    if (strength <= 0f || color.alpha == 0f) return@drawBehind
-    val out = reach.toPx()
-    val step = out / GLOW_RINGS
-    for (i in 1..GLOW_RINGS) {
-        val d = (i - 0.5f) * step
-        val fade = 1f - (i - 1f) / GLOW_RINGS
-        drawRoundRect(
-            color = color.copy(alpha = 0.28f * strength * fade * fade),
-            topLeft = androidx.compose.ui.geometry.Offset(-d, -d),
-            size = androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(card.toPx() + d),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = step + 0.5f),
-        )
+private fun Modifier.outerGlow(color: Color, strength: Float, card: androidx.compose.ui.unit.Dp, reach: androidx.compose.ui.unit.Dp): Modifier = drawWithCache {
+    val radius = card.toPx()
+    val outline = androidx.compose.ui.graphics.Path().apply {
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(radius)))
+    }
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        maskFilter = android.graphics.BlurMaskFilter(reach.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL)
+    }
+    onDrawBehind {
+        if (strength <= 0f || color.alpha == 0f || android.os.Build.VERSION.SDK_INT < 28) return@onDrawBehind
+        paint.color = color.copy(alpha = color.alpha * GLOW_ALPHA * strength).toArgb()
+        clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
+            drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, radius, radius, paint) }
+        }
     }
 }
 
-private const val GLOW_RINGS = 12
+/** The glow's colour at the card's edge is about half this (the blur fades it out from there). */
+private const val GLOW_ALPHA = 0.55f
 
 /** Music's handle: three lines, centred in the area drawn (ImmersiveShapes, measured). */
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHandle() {

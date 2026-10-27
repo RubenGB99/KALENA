@@ -51,7 +51,16 @@ class QueueRenderTest {
         playCount = 0, container = null, trackGainDb = null, albumGainDb = null, hasLyrics = null,
     )
 
-    @Test fun queue() {
+    private var lift = 0f
+
+    @Test fun lifted() {
+        lift = 1f
+        queue("cola-levantada")
+    }
+
+    @Test fun queue() = queue("cola")
+
+    private fun queue(name: String) {
         assumeTrue("KALENA_RENDER not set", System.getenv("KALENA_RENDER") != null)
         val inset = ImmersiveShapes.SIDE_MARGIN - 24.dp
         // The covers ask the app's container for animated covers (none here: no cover is set).
@@ -71,7 +80,7 @@ class QueueRenderTest {
                         SectionTitle("A continuación", inset = inset, subtitle = "De «Una playlist con un nombre muy largo»", action = "Vaciar")
                         QueueRow(QueueEntry(1, song("1", "Oooh", "Kehlani"), null), inset = inset, onClick = {}, onMore = {}, onRemove = {},
                             handle = { Box(Modifier.size(48.dp).drawBehind { drawHandle() }) })
-                        QueueRow(QueueEntry(2, song("2", "Choosin' Texas", "Ella Langley"), null), inset = inset, onClick = {}, onMore = {}, onRemove = {},
+                        QueueRow(QueueEntry(2, song("2", "Choosin' Texas", "Ella Langley"), null), inset = inset, lift = lift, lighter = true, onClick = {}, onMore = {}, onRemove = {},
                             handle = { Box(Modifier.size(48.dp).drawBehind { drawHandle() }) })
                         SectionTitle("Reproducción automática", inset = inset, icon = Icons.Rounded.AllInclusive, note = "Seguirá sonando música parecida de tu biblioteca")
                         QueueRow(QueueEntry(3, song("3", "Close To You", "Gracie Abrams"), PlaybackContext.Autoplay), inset = inset, autoplay = true, onClick = {}, onMore = {}, onRemove = {},
@@ -85,6 +94,6 @@ class QueueRenderTest {
         val view = compose.activity.window.decorView
         val bmp = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { view.draw(android.graphics.Canvas(bmp)) }
-        File(out, "cola.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

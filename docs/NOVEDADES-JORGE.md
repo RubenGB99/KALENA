@@ -15,6 +15,8 @@ versión y lo que cambia, sin detalles técnicos.
   reproducción automática van aparte, bajo «∞ Reproducción automática», más apagadas.
 - Si apagas la reproducción automática, se quitan de la cola las canciones que había añadido. Si la
   enciendes en la última canción, busca más al momento.
+- Arreglado: al mover una canción de la cola salían líneas finas en el brillo de color que la
+  rodea. Ahora el brillo es continuo, sin rayas (en Android 8 la tarjeta va sin brillo).
 - Con la letra abierta, los controles se esconden y vuelven con un fundido suave, sin que se mueva
   ninguna línea de la letra. La letra se difumina justo encima de los controles en lugar de cortarse.
 - Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin la
