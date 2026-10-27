@@ -159,7 +159,16 @@ fun Modifier.draggedRow(reorder: ListReorder, key: Any): Modifier {
  * dropped. [immediate]: it moves at once, without holding first (the queue's ☰, as Apple Music).
  */
 @Composable
-fun Modifier.reorderHandle(reorder: ListReorder, key: Any, immediate: Boolean = false): Modifier {
+fun Modifier.reorderHandle(
+    reorder: ListReorder,
+    key: Any,
+    immediate: Boolean = false,
+    /**
+     * Held and let go without moving (only when not [immediate]): what a long press does elsewhere,
+     * e.g. the song's options, as iOS's lists (Inmersivo's queue, reform of 27-oct).
+     */
+    onHold: (() -> Unit)? = null,
+): Modifier {
     val haptics = LocalHapticFeedback.current
     if (immediate) return pointerInput(key) {
         detectDragGestures(
@@ -178,19 +187,23 @@ fun Modifier.reorderHandle(reorder: ListReorder, key: Any, immediate: Boolean = 
             onDragCancel = { reorder.end() },
         )
     }
-    return pointerInput(key) {
+    return pointerInput(key, onHold) {
+        var moved = false
         detectDragGesturesAfterLongPress(
             onDragStart = {
+                moved = false
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 reorder.start(key)
             },
             onDrag = { change, amount ->
                 change.consume()
+                if (amount.y != 0f) moved = true
                 reorder.drag(amount.y)
             },
             onDragEnd = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 reorder.end()
+                if (moved || onHold == null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                else onHold()
             },
             onDragCancel = { reorder.end() },
         )

@@ -66,7 +66,16 @@ import com.rubengb.kalena.ui.theme.Sonora
  * only used when Jellyfin returned real per-word cues. Tapping a synced line seeks to it.
  */
 @Composable
-fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
+fun LyricsPanel(
+    song: Song,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    /**
+     * Inmersivo (reform of 27-oct, §7): how much of the lyrics' bottom the controls cover now, in
+     * px (read while drawing): the lyrics fade out just above them instead of being cut.
+     */
+    coveredBelow: (() -> Float)? = null,
+) {
     val container = LocalAppContainer.current
     var result by remember(song.id) { mutableStateOf<LyricsResult?>(null) }
     // The lyrics are as they stay (Jellyfin's, or better ones from the internet): only then is a
@@ -142,6 +151,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             modifier = modifier,
             contentPadding = contentPadding,
             translation = translation,
+            coveredBelow = coveredBelow,
         )
     }
 }
@@ -159,7 +169,7 @@ private const val BACKGROUND_LIT = 0.47f
 /** Height of the fade at the top of the lyrics. */
 private val TOP_FADE = 40.dp
 
-/** Galaxy: height of the fade where the lyrics meet the controls. */
+/** Galaxy and Inmersivo: height of the fade where the lyrics meet the controls. */
 private val BOTTOM_FADE = 56.dp
 
 /**
@@ -197,7 +207,7 @@ private sealed interface LyricEntry {
 }
 
 @Composable
-private fun SyncedLyrics(
+internal fun SyncedLyrics(
     lyrics: Lyrics,
     textScale: Float,
     reduceMotion: Boolean,
@@ -210,6 +220,7 @@ private fun SyncedLyrics(
     contentPadding: PaddingValues,
     /** «Traducir letras»: the Spanish of each line (by index), or null. */
     translation: List<String?>? = null,
+    coveredBelow: (() -> Float)? = null,
 ) {
     val listState = rememberLazyListState()
     // Frame-accurate position only while this panel is visible.
@@ -296,6 +307,21 @@ private fun SyncedLyrics(
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
+                    // Inmersivo: the controls over the lyrics' bottom; the lyrics fade out above them.
+                    if (coveredBelow != null) {
+                        val h = size.height.coerceAtLeast(1f)
+                        val end = ((h - coveredBelow()) / h).coerceIn(0f, 1f)
+                        val start = (end - BOTTOM_FADE.toPx() / h).coerceIn(0f, end)
+                        drawRect(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to Color.Black,
+                                start to Color.Black,
+                                end to Color.Transparent,
+                                1f to Color.Transparent,
+                            ),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    }
                     if (lyrics.sync == LyricsSync.NONE) return@drawWithContent
                     val fade = (TOP_FADE.toPx() / size.height).coerceIn(0f, 0.5f)
                     // Galaxy (Jorge's note of 22-oct, G5): the controls stay, so the lyrics also fade into them.

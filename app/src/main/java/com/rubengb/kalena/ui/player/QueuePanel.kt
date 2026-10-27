@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
@@ -73,6 +74,8 @@ import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.rememberListReorder
 import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.theme.ImmersiveMotion
+import com.rubengb.kalena.ui.theme.ImmersiveShapes
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -92,6 +95,8 @@ fun QueuePanel(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     showCurrent: Boolean = false,
+    /** Inmersivo: from the panel's edge to the pills, covers and headings (so they sit 32 dp from the screen's). */
+    sideInset: androidx.compose.ui.unit.Dp = 20.dp,
 ) {
     val container = LocalAppContainer.current
     val player = container.player
@@ -161,10 +166,12 @@ fun QueuePanel(
     // The queue the player has now replaces the moved one, once no song is held.
     LaunchedEffect(state.queue) { if (reorder.dragging == null) dragged = null }
 
+    // Inmersivo (reform of 27-oct, §7): as Music's queue, measured (ImmersiveShapes).
+    val inset = if (reform) sideInset else 20.dp
     Column(modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (reform) ImmersiveShapes.QUEUE_PILL_GAP else 10.dp),
         ) {
             ModeButton(
                 Icons.Rounded.Shuffle,
@@ -184,7 +191,7 @@ fun QueuePanel(
                 Icons.Rounded.AllInclusive,
                 "Reproducción automática",
                 on = settings.continueWithInstantMix,
-            ) { scope.launch { container.settings.update { it.copy(continueWithInstantMix = !it.continueWithInstantMix) } } }
+            ) { player.setContinuous(!settings.continueWithInstantMix) }
         }
         LazyColumn(
             state = listState,
@@ -193,10 +200,10 @@ fun QueuePanel(
         ) {
             if (history.isNotEmpty()) {
                 item(key = "h:title") {
-                    SectionTitle("Historial", action = "Borrar", onAction = { player.clearPlayed() })
+                    SectionTitle("Historial", inset = inset, action = "Borrar", onAction = { player.clearPlayed() })
                 }
                 items(history, key = ::rowKey) { entry ->
-                    QueueRow(entry, past = true, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
+                    QueueRow(entry, past = true, inset = inset, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
                 }
             }
             if (showCurrent && current != null && reform) {
@@ -204,15 +211,18 @@ fun QueuePanel(
                 // «Sonando» card on top, «A continuación» under it.
                 item(key = rowKey(current)) { NowPlayingCard(current, state.isPlaying, onMore = { sheetSong = current.song }) }
             } else if (showCurrent && current != null) {
-                item(key = "c:title") { SectionTitle("Sonando") }
+                item(key = "c:title") { SectionTitle("Sonando", inset = inset) }
                 item(key = rowKey(current)) {
-                    QueueRow(current, playing = true, isPlaying = state.isPlaying, immersive = settings.immersiveMode, onClick = {}, onMore = { sheetSong = current.song }, onRemove = null)
+                    QueueRow(current, playing = true, inset = inset, isPlaying = state.isPlaying, immersive = settings.immersiveMode, onClick = {}, onMore = { sheetSong = current.song }, onRemove = null)
                 }
             }
             item(key = "n:title") {
+                val from = state.currentContext?.title?.takeUnless { state.currentContext.isAutoplay }
                 SectionTitle(
                     "A continuación",
-                    subtitle = state.currentContext?.title?.takeUnless { state.currentContext.isAutoplay }?.let { "De $it" },
+                    inset = inset,
+                    // Inmersivo: on the same line, «A continuación · De «…»» (reform, §7).
+                    subtitle = from?.let { if (reform) "De «$it»" else "De $it" },
                     action = if (next.isNotEmpty() || auto.isNotEmpty()) "Vaciar" else null,
                     onAction = { confirmClear = true },
                 )
@@ -223,17 +233,24 @@ fun QueuePanel(
                         "No hay más canciones en la cola.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.55f),
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = inset, vertical = 8.dp),
                     )
                 }
             }
             items(next, key = ::rowKey) { entry ->
-                MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) }, modifier = if (reform) stepAside(reorder, entry, next) else Modifier)
+                MovableRow(entry, reorder, upcoming, player::move, inset = inset, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) }, modifier = if (reform) stepAside(reorder, entry, next) else Modifier)
             }
             if (auto.isNotEmpty()) {
-                item(key = "a:title") { SectionTitle("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca") }
+                item(key = "a:title") {
+                    if (reform) {
+                        // As Music's «∞ AutoPlay · Similar music will keep playing».
+                        SectionTitle("Reproducción automática", inset = inset, icon = Icons.Rounded.AllInclusive, note = "Seguirá sonando música parecida de tu biblioteca")
+                    } else {
+                        SectionTitle("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca")
+                    }
+                }
                 items(auto, key = ::rowKey) { entry ->
-                    MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) }, modifier = if (reform) stepAside(reorder, entry, auto) else Modifier)
+                    MovableRow(entry, reorder, upcoming, player::move, inset = inset, autoplay = reform, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) }, modifier = if (reform) stepAside(reorder, entry, auto) else Modifier)
                 }
             }
         }
@@ -299,13 +316,33 @@ private fun rowKey(entry: QueueEntry): String = "q:${entry.index}_${entry.song.i
 
 /** One of the three round buttons over the queue: light when on, as the lyrics' translate button. */
 @Composable
-private fun RowScope.ModeButton(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+internal fun RowScope.ModeButton(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    val reform = LocalReform.current
+    // Inmersivo: Music's glass pills, the light of being on fading in and out.
+    val glass by androidx.compose.animation.animateColorAsState(
+        when {
+            !reform -> if (on) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.14f)
+            on -> Color.White.copy(alpha = ImmersiveShapes.QUEUE_PILL_ON)
+            else -> Color.White.copy(alpha = ImmersiveShapes.QUEUE_PILL_OFF)
+        },
+        androidx.compose.animation.core.tween(if (reform) ImmersiveMotion.OUTPUT_NAME_MS else 0),
+        label = "pill",
+    )
+    val tint by androidx.compose.animation.animateColorAsState(
+        when {
+            !on -> Color.White
+            reform -> Color.Black.copy(alpha = ImmersiveShapes.QUEUE_PILL_ON_ICON)
+            else -> Color.Black
+        },
+        androidx.compose.animation.core.tween(if (reform) ImmersiveMotion.OUTPUT_NAME_MS else 0),
+        label = "pillIcon",
+    )
     Box(
         Modifier
             .weight(1f)
-            .height(36.dp)
+            .height(if (reform) ImmersiveShapes.QUEUE_PILL_HEIGHT else 36.dp)
             .clip(CircleShape)
-            .background(if (on) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.14f))
+            .background(glass)
             .clickable(role = Role.Switch, onClickLabel = label, onClick = onClick)
             .semantics {
                 contentDescription = label
@@ -313,24 +350,57 @@ private fun RowScope.ModeButton(icon: ImageVector, label: String, on: Boolean, o
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = if (on) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(if (reform) ImmersiveShapes.QUEUE_PILL_ICON else 20.dp))
     }
 }
 
 @Composable
-private fun SectionTitle(title: String, subtitle: String? = null, action: String? = null, onAction: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun SectionTitle(
+    title: String,
+    inset: androidx.compose.ui.unit.Dp = 20.dp,
+    subtitle: String? = null,
+    action: String? = null,
+    onAction: () -> Unit = {},
+    /** Inmersivo: an icon before the title, and a line under it (Music's «∞ AutoPlay»). */
+    icon: ImageVector? = null,
+    note: String? = null,
+) {
+    val reform = LocalReform.current
+    val heading = MaterialTheme.typography.titleMedium.let { if (reform) it.copy(fontSize = ImmersiveShapes.QUEUE_HEADING_SIZE, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) else it }
+    Row(Modifier.fillMaxWidth().padding(start = inset, end = 8.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-            subtitle?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (reform) {
+                // «A continuación · De «…»» on one line: the heading white, where it plays from fainter.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    icon?.let { Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp).padding(end = 4.dp)) }
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            append(title)
+                            subtitle?.let {
+                                withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = ImmersiveShapes.QUEUE_ACTION_ALPHA), fontWeight = androidx.compose.ui.text.font.FontWeight.Normal)) { append(" · $it") }
+                            }
+                        },
+                        style = heading,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                note?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = ImmersiveShapes.QUEUE_ARTIST_SIZE), color = Color.White.copy(alpha = ImmersiveShapes.QUEUE_NOTE_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            } else {
+                Text(title, style = heading, color = Color.White)
+                subtitle?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
         if (action != null) {
             Text(
                 action,
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.7f),
+                style = if (reform) heading.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal) else MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = if (reform) ImmersiveShapes.QUEUE_ACTION_ALPHA else 0.7f),
                 modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
@@ -349,6 +419,9 @@ private fun MovableRow(
     onMore: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    inset: androidx.compose.ui.unit.Dp = 20.dp,
+    /** Inmersivo: brought by autoplay, so fainter. */
+    autoplay: Boolean = false,
 ) {
     val key = rowKey(entry)
     val reform = LocalReform.current
@@ -387,6 +460,10 @@ private fun MovableRow(
         entry,
         lift = lift,
         lighter = reform,
+        inset = inset,
+        autoplay = autoplay,
+        // Inmersivo: held, the row moves too (as with its handle); held and let go, its options.
+        hold = if (reform) Modifier.reorderHandle(reorder, key, onHold = onMore) else null,
         modifier = modifier
             .zIndex(if (lifted || lift > 0f) 1f else 0f)
             .graphicsLayer {
@@ -407,12 +484,17 @@ private fun MovableRow(
             below?.let { b -> CustomAccessibilityAction("Bajar") { move(entry.index, b.index); true } },
         ),
         handle = {
-            Icon(
-                Icons.Rounded.DragHandle,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
-                modifier = Modifier.size(48.dp).reorderHandle(reorder, key, immediate = true).padding(12.dp),
-            )
+            if (reform) {
+                // Music's handle: three thin lines (measured), in a 48 dp touch area.
+                Box(Modifier.size(48.dp).reorderHandle(reorder, key, immediate = true).drawBehind { drawHandle() })
+            } else {
+                Icon(
+                    Icons.Rounded.DragHandle,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.5f),
+                    modifier = Modifier.size(48.dp).reorderHandle(reorder, key, immediate = true).padding(12.dp),
+                )
+            }
         },
     )
 }
@@ -426,7 +508,7 @@ private val GlassBase = Color(0xFF26262C)
  * bars, which cannot be removed.
  */
 @Composable
-private fun QueueRow(
+internal fun QueueRow(
     entry: QueueEntry,
     modifier: Modifier = Modifier,
     past: Boolean = false,
@@ -443,7 +525,14 @@ private fun QueueRow(
     immersive: Boolean = false,
     /** Inmersivo's reform: the lifted card lighter. */
     lighter: Boolean = false,
+    /** Inmersivo: from the panel's edge to the cover. */
+    inset: androidx.compose.ui.unit.Dp = 20.dp,
+    /** Inmersivo: brought by autoplay, so fainter (Music's 43 %). */
+    autoplay: Boolean = false,
+    /** Holding the row moves it ([onMore] when let go without moving): no long press of its own. */
+    hold: Modifier? = null,
 ) {
+    val reform = LocalReform.current
     var width by remember { mutableIntStateOf(0) }
     val dismiss = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -467,7 +556,14 @@ private fun QueueRow(
             }
         },
     ) {
-        val alpha = if (past) 0.5f else 1f
+        val alpha = when {
+            past -> 0.5f
+            autoplay -> ImmersiveShapes.QUEUE_AUTOPLAY_ALPHA
+            else -> 1f
+        }
+        // Inmersivo: the handle's touch area reaches the panel's edge (its lines sit ≈ 36 dp from the screen's).
+        val endPad = if (reform) (inset - (48.dp - ImmersiveShapes.HANDLE_WIDTH) / 2).coerceAtLeast(0.dp) else 4.dp
+        val vPad = if (reform && !playing) ImmersiveShapes.QUEUE_ROW_PAD else 6.dp
         val card = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
         // The colour of its cover: the lifted card glows with it.
         val tint = if (lift > 0f) com.rubengb.kalena.ui.theme.rememberArtworkColors(entry.song.artwork).vibrant else Color.Transparent
@@ -501,11 +597,13 @@ private fun QueueRow(
                     else if (boxed) Modifier else Modifier.clip(card),
                 )
                 .background(if (boxed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
-                .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = "Más opciones")
-                .padding(start = 20.dp, end = 4.dp, top = if (playing && immersive) 10.dp else 6.dp, bottom = if (playing && immersive) 10.dp else 6.dp)
+                .then(hold ?: Modifier)
+                .combinedClickable(onClick = onClick, onLongClick = if (hold == null) onMore else null, onLongClickLabel = if (hold == null) "Más opciones" else null)
+                .padding(start = inset, end = endPad, top = if (playing && immersive) 10.dp else vPad, bottom = if (playing && immersive) 10.dp else vPad)
                 .semantics(mergeDescendants = true) {
                     customActions = listOfNotNull(
                         onRemove?.let { r -> CustomAccessibilityAction("Quitar de la cola") { r(); true } },
+                        hold?.let { CustomAccessibilityAction("Más opciones") { onMore(); true } },
                     ) + actions
                 },
             verticalAlignment = Alignment.CenterVertically,
@@ -524,12 +622,22 @@ private fun QueueRow(
                     shape = KalenaShapes.art,
                 )
             } else {
-                Artwork(entry.song.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = KalenaShapes.art)
+                Artwork(
+                    entry.song.artwork,
+                    contentDescription = null,
+                    modifier = Modifier.size(if (reform) ImmersiveShapes.QUEUE_ART else 48.dp).graphicsLayer { this.alpha = if (autoplay) ImmersiveShapes.QUEUE_AUTOPLAY_ALPHA else 1f },
+                    size = ArtSize.SMALL,
+                    shape = KalenaShapes.art,
+                )
             }
-            Spacer(Modifier.width(if (playing && immersive) 14.dp else 12.dp))
+            Spacer(Modifier.width(if (playing && immersive) 14.dp else if (reform) ImmersiveShapes.QUEUE_TEXT_GAP else 12.dp))
             Column(Modifier.weight(1f)) {
-                Text(entry.song.title, style = if (playing && immersive) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(entry.song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f * alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val titleStyle = if (playing && immersive) MaterialTheme.typography.titleMedium
+                else if (reform) MaterialTheme.typography.bodyLarge.copy(fontSize = ImmersiveShapes.QUEUE_TITLE_SIZE)
+                else MaterialTheme.typography.bodyLarge
+                val artistStyle = if (reform && !playing) MaterialTheme.typography.bodySmall.copy(fontSize = ImmersiveShapes.QUEUE_ARTIST_SIZE) else MaterialTheme.typography.bodySmall
+                Text(entry.song.title, style = titleStyle, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.song.artistLine, style = artistStyle, color = Color.White.copy(alpha = (if (reform) ImmersiveShapes.QUEUE_ARTIST_ALPHA else 0.65f) * alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (playing) PlayingIndicator(isPlaying, color = Color.White, modifier = Modifier.padding(horizontal = 16.dp))
             else handle()
@@ -559,3 +667,21 @@ private fun Modifier.outerGlow(color: Color, strength: Float, card: androidx.com
 }
 
 private const val GLOW_RINGS = 12
+
+/** Music's handle: three lines, centred in the area drawn (ImmersiveShapes, measured). */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHandle() {
+    val w = ImmersiveShapes.HANDLE_WIDTH.toPx()
+    val line = ImmersiveShapes.HANDLE_LINE.toPx()
+    val gap = ImmersiveShapes.HANDLE_GAP.toPx()
+    val left = (size.width - w) / 2
+    for (i in -1..1) {
+        val y = size.height / 2 + i * gap
+        drawLine(
+            Color.White.copy(alpha = ImmersiveShapes.HANDLE_ALPHA),
+            androidx.compose.ui.geometry.Offset(left, y),
+            androidx.compose.ui.geometry.Offset(left + w, y),
+            strokeWidth = line,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+    }
+}

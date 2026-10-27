@@ -429,6 +429,9 @@ fun FullPlayer(
                     }
                 }
                 val showControls = !(lyricsImmersive && controlsHidden)
+                // Inmersivo (reform of 27-oct, §7): the controls fade away in a room that stays (LyricsChrome).
+                val chrome = rememberLyricsChrome(showControls, calm = Sonora.visual.reduceMotion)
+                val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 // Galaxy (Jorge's note of 16-oct, G2): more air between the cover, the title, the bar,
                 // the controls and the bottom row, in proportion to the screen's height (on a short
                 // phone the cover gives way first, so everything still fits).
@@ -574,29 +577,36 @@ fun FullPlayer(
                             }
                             PlayerPanel.LYRICS -> Column {
                                 MiniHeader(song, modifier = dragModifier.padding(top = 8.dp), onMore = { showActions = true }, onCover = { panel = PlayerPanel.NONE })
-                                LyricsPanel(
-                                    song,
-                                    Modifier.weight(1f).then(
-                                        if (galaxy) Modifier
-                                        else Modifier.extendLyricsBelow(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-                                    ),
-                                )
+                                if (reform) {
+                                    val room = with(LocalDensity.current) { chrome.room.toDp() }
+                                    val navPx = with(LocalDensity.current) { navBottom.toPx() }
+                                    LyricsPanel(
+                                        song,
+                                        Modifier.weight(1f).extendLyricsBelow(room + navBottom),
+                                        // The last lines can still rise above the controls.
+                                        contentPadding = PaddingValues(bottom = room),
+                                        coveredBelow = { chrome.covered(below = navPx) },
+                                    )
+                                } else {
+                                    LyricsPanel(
+                                        song,
+                                        Modifier.weight(1f).then(
+                                            if (galaxy) Modifier
+                                            else Modifier.extendLyricsBelow(navBottom),
+                                        ),
+                                    )
+                                }
                             }
                             PlayerPanel.QUEUE -> Column {
                                 MiniHeader(song, onCover = { panel = PlayerPanel.NONE })
-                                QueuePanel(state, Modifier.weight(1f))
+                                QueuePanel(state, Modifier.weight(1f), sideInset = com.rubengb.kalena.ui.theme.ImmersiveShapes.SIDE_MARGIN - 24.dp)
                             }
                         }
                         }
                     }
                     if (travels && travel.active) TravellingCover(travel, song)
                     }
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = showControls,
-                        enter = expandVertically(KalenaMotion.enter(KalenaMotion.LONG), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
-                        exit = shrinkVertically(KalenaMotion.exit(KalenaMotion.MEDIUM), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit(KalenaMotion.SHORT)),
-                        label = "playbackControls",
-                    ) {
+                    val controls: @Composable () -> Unit = {
                         // Inmersivo: title, bar and controls 32 dp from the screen's edges, as Music's (measured).
                         Column(if (reform) Modifier.padding(horizontal = com.rubengb.kalena.ui.theme.ImmersiveShapes.SIDE_MARGIN - 24.dp) else Modifier) {
                             if (panel == PlayerPanel.NONE) {
@@ -616,6 +626,16 @@ fun FullPlayer(
                             // below it), so nothing moves when headphones connect.
                             Spacer(Modifier.height(if (reform) com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_ROOM else 8.dp))
                         }
+                    }
+                    if (reform) {
+                        LyricsChromeBox(chrome, showControls, calm = Sonora.visual.reduceMotion, content = controls)
+                    } else {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showControls,
+                            enter = expandVertically(KalenaMotion.enter(KalenaMotion.LONG), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
+                            exit = shrinkVertically(KalenaMotion.exit(KalenaMotion.MEDIUM), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit(KalenaMotion.SHORT)),
+                            label = "playbackControls",
+                        ) { controls() }
                     }
                 }
                 }

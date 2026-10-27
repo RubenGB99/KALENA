@@ -6,7 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.41.6 — Páginas que no vuelven a cargar
+### 2.42.0 — Inmersivo renovado, 3.ª parte: letra y cola (Galaxy no cambia)
+- La cola es como la de Apple Music, medida en sus capturas oficiales. Arriba, aleatorio, repetir y
+  reproducción automática son tres píldoras de cristal; la encendida se ve clara con el icono oscuro.
+- Cada canción tiene a la derecha un asa de tres rayas para moverla. También se mueve manteniéndola
+  pulsada y arrastrando; si la mantienes y la sueltas sin moverla, salen sus opciones como siempre.
+- El título dice «A continuación · De «…»» en una sola línea. Las canciones que añade la
+  reproducción automática van aparte, bajo «∞ Reproducción automática», más apagadas.
+- Si apagas la reproducción automática, se quitan de la cola las canciones que había añadido. Si la
+  enciendes en la última canción, busca más al momento.
+- Con la letra abierta, los controles se esconden y vuelven con un fundido suave, sin que se mueva
+  ninguna línea de la letra. La letra se difumina justo encima de los controles en lugar de cortarse.
 - Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin la
   pantalla de carga. Kalena lo comprueba con Jellyfin por detrás y lo actualiza si algo cambió.
 - Los artistas se guardan en el móvil como ya pasaba con álbumes y playlists, así que salen al

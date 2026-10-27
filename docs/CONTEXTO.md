@@ -14,7 +14,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   la referencia antes de tocar nada.
 
 ## Estado actual
-- Última versión al escribir esto: 2.41.6 (reloj 1.13.0, Windows 1.3.0; actualizador propio desde la 1.10.0).
+- Última versión al escribir esto: 2.42.0 (reloj 1.13.0, Windows 1.3.0; actualizador propio desde la 1.10.0).
 - Kalena para Windows (módulo `desktop`, Compose Desktop + mpv): 1.2.0 (1.2.0: solo la actualización de herramientas y librerías; lista 1 de fallos de Jorge arreglada en 1.0.1; 1.1.0 trae su propio actualizador con aspecto de Windows 11, no del móvil: ui/Fluent.kt + data/Updater.kt, lee kalena-windows.json de la release «windows»; la estética, lista 2, va después), versión propia en `desktop/build.gradle.kts` (kalenaWindowsVersion). Se publica como MSI en la release fija «windows» de kalena-releases (workflow windows.yml lanzado a mano con publish_release; compila solo cuando cambia desktop/). La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Letras (2.14.0, decidido por Rubén el 10-oct, agobiado con el lío: «elimina todo lo que hemos hecho sobre la letra estos días y empezamos de nuevo y nos administramos mejor»): vuelta a como estaban antes de la 2.8.0. Kalena solo muestra la letra de Jellyfin (y la de LRCLIB si se activa) con su karaoke; se quitaron el editor de letras, la IA en el móvil, «Karaoke para toda la biblioteca», LiriQo y la búsqueda de versiones (el código sigue en el historial de git: 2.8.0–2.13.6 y la rama de la 2.14.0 sin publicar). Se mantienen «Editar información» (solo administradores), los arreglos del karaoke del reproductor (2.13.x) y la fuente en tres títulos. Si se retoma: por fases pequeñas, una cosa cada vez, y gastando pocos minutos de GitHub Actions (el 10-oct se agotaron los 3000 del mes, sobre todo con las pruebas de la IA de 25–45 min por canción). Lo aprendido: los tiempos de Apple Music vía LiriQo coincidían al 99 % con la letra buena; la IA del móvil tardaba 17–35 min y con el umbral 0,30 colocaba muy pocas líneas.
 - Proveedores de letras (11-oct, Rubén; hecho en 2.16.0): al poner una canción Kalena busca la mejor letra (sílabas > palabras > líneas > texto) y, si es mejor que la de Jellyfin, la GUARDA en Jellyfin sola (decisión de Rubén), una vez, solo si es de un nivel mejor, mismo título y duración, y la misma letra. Medido el 11-oct desde la sesión (con la red del entorno abierta por Rubén en «Full»; recordarle que puede volver a «Trusted»): LyricsPlus encontró 13 de 13 (las 7 internacionales y 2 de 6 españolas poco conocidas palabra a palabra o por sílabas, el resto por líneas; < 1,5 s); KuGou tenía palabra a palabra 2 de esas 4 por líneas; LRCLIB por líneas y corta si se le pregunta seguido (503); Unison (letras de usuarios) 0 de 13: no se usa. Descartados: BetterLyrics/BiniLyrics/Musixmatch-Portato (protección Cloudflare Turnstile), PaxSenix (su autor lo cerró todo salvo Apple Music), lrc.red (lo mismo que Apple), NetEase (nada palabra a palabra en español), Spotify/Musixmatch directos (piden cuenta). Rubén: el brillo de notas largas solo con letras por sílabas (karaoke); desde 2.16.1 todo lo de Apple Music cuenta como karaoke y el brillo va por palabra entera (las sílabas juntas), de 0,25 s a 0,85 s; desde 2.20.0 se calca de las grabaciones de Apple Music de Rubén.
@@ -141,7 +141,15 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
      Se quitaron la píldora de play, los colores de la portada (el ajuste se oculta, no se borra), la
      gelatina y el giro del play. No medido (no hay grabación): cuánto se estira la barra y cuánto
      tardan las animaciones; si Rubén graba un iPhone, se miden con tools/medir_animacion.py.
-  3. Letra y cola, con la reproducción continua.
+  3. 2.42.0, letra y cola (hecho). La cola está medida en la captura oficial de Apple («Queue up your
+     music»): píldoras de 38 dp, 13 dp entre ellas, a 32 dp de los bordes; filas de 58 dp con carátula
+     de 48; asa de tres rayas; lo de la reproducción continua, atenuado al 43 % en su sección
+     «∞ Reproducción automática». Una fila se mueve con el asa o manteniéndola pulsada; mantener y
+     soltar sin mover abre sus opciones (como iOS). Apagar la reproducción continua quita lo que había
+     añadido; encenderla en la última canción busca más al momento. Con la letra, los controles se
+     funden y bajan 16 dp en 350 ms sin cambiar el sitio de la letra (LyricsChrome), y la letra se
+     desvanece por encima de ellos. Comprobado fotograma a fotograma (LyricsChromeRenderTest) y la cola
+     medida (QueueRenderTest). Apple tiene una cuarta píldora (Automix); Kalena, las tres pedidas.
   4. Abrir/cerrar y mini-reproductor.
   5. Páginas de álbum, artista y playlist.
   6. Menús contextuales.
