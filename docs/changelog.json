@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.44.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: Biblioteca renovada como Apple Music: título grande, la lista de Playlists, Artistas, Álbumes, Canciones y Descargadas, y «Añadido recientemente», medido en la captura oficial de Apple"},
+        {"type": "novedad", "text": "Inmersivo: Fijados en Biblioteca. Fija lo que quieras (álbumes, playlists y artistas, mezclados y sin límite) desde el menú «⋯» de su página; mantén pulsado uno para moverlo o dejar de fijarlo"},
+        {"type": "novedad", "text": "Inmersivo: cada sección se abre en su página, con píldoras para pasar a otra sin volver atrás; ordenar y filtrar van en el botón de arriba"},
+        {"type": "mejora", "text": "Inmersivo: en tablet, los Fijados y «Añadido recientemente» usan más columnas según el ancho"}
+      ]
+    },
+    {
       "version": "2.43.0",
       "date": "2026-10-27",
       "changes": [

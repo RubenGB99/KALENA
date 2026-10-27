@@ -140,6 +140,10 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val album = detail.album
+            val albumPin = com.rubengb.kalena.data.settings.Pin(
+                com.rubengb.kalena.data.settings.Pin.Kind.ALBUM, album.id, album.title, album.artistLine.ifBlank { null }, album.artwork,
+            )
+            com.rubengb.kalena.ui.components.KeepPinFresh(albumPin)
             // The cover as it shows standing still (its «Miniatura» if it has one).
             val ownColors = rememberArtworkColors(album.artwork?.still())
             // As Apple Music shows it (2.17.0): the cover fades into the album's colour, the page too.
@@ -285,6 +289,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                         ),
                                         detail.songs,
                                     ) { menu = false }
+                                    com.rubengb.kalena.ui.components.PinMenuItem(albumPin) { menu = false }
                                 }
                             }
                             },

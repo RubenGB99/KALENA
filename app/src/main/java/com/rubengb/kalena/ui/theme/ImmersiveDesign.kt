@@ -342,6 +342,77 @@ object ImmersiveHome {
     val SHELF_TEXT_GAP = 7.dp
 }
 
+/**
+ * Inmersivo's Biblioteca (design A + B, Rubén 27-oct), measured on Apple's iPhone Library
+ * (support.apple.com, 393 pt wide; tools/medir_animacion.py style, pixel by pixel).
+ */
+object ImmersiveLibrary {
+    /** Large title: 34 pt bold («Library»'s L: 23.8 pt of capital). */
+    val TITLE = 34.sp
+
+    /** The title row is the toolbar's height: the title's capitals centre on its 44 pt pill (79.8 / 79.4 pt). */
+    val HEADER_HEIGHT = 44.dp
+
+    /** The header starts this far under the status bar (the pill at 57.3 pt, the safe area at 59). */
+    val HEADER_TOP = 2.dp
+
+    /** From the title's capitals to the pins: 29.6 pt (91.7 → 121.3). */
+    val TITLE_TO_PINS = 29.6.dp
+
+    /**
+     * Pins: as many columns as fit tiles of at least 110 pt, 11.5 pt apart, between the 20 pt margins
+     * (Apple: three of 110 pt on 393 pt), with ≈ 7 pt corners; an artist's is round.
+     */
+    val PIN_MIN = 110.dp
+    val PIN_GAP = 11.5.dp
+    val PIN_RADIUS = 7.dp
+
+    /** A pin's name, centred, its capitals 6.7 pt under the tile (13 pt, as the shelves). */
+    val PIN_TEXT_GAP = 4.dp
+
+    /** From a row of pins' names to the next tiles: 22.9 pt (capitals 247.0 → 269.9). */
+    val PIN_ROW_GAP = 22.9.dp
+
+    /** From the last pins' names (capitals) to the first section's capitals: 47.6 pt. */
+    val PINS_TO_LIST = 47.6.dp
+
+    /** The list of sections: rows of 52.06 pt, icon centred at 31.7 pt, label and separator from 61.3 pt. */
+    val ROW_HEIGHT = 52.06.dp
+    /** Apple's glyphs are ≈ 22 pt; Material's leave ≈ 2 dp around theirs in the box. */
+    val ROW_ICON = 26.dp
+    val ROW_ICON_CENTRE = 31.7.dp
+    val ROW_TEXT_START = 61.3.dp
+
+    /** Label 17 pt («Playlists»' P: 11.5 pt of capital, Figtree's 0.7 gives 11.9 at 17, 11.55 at 16.5). */
+    val ROW_TEXT = 16.5.sp
+
+    /** The separator and the chevron end 16.8 and 22.9 pt from the right edge. */
+    val ROW_SEPARATOR_END = 16.8.dp
+    val ROW_CHEVRON_END = 22.9.dp
+    /** The chevron's arrow: 10.6 pt high, 6.2 wide. */
+    val ROW_CHEVRON = 10.6.dp
+
+    /** From the last separator to «Añadido recientemente»'s capitals: 31 pt (681.9 → 712.9). */
+    val LIST_TO_RECENT = 31.dp
+
+    /** «Añadido recientemente»: as many columns as fit 160 pt, 11.5 pt apart (Apple: two on 393 pt). */
+    val RECENT_MIN = 160.dp
+    const val RECENT_ROWS = 4
+
+    /** The section pages' pills (design B): 36 pt high, 8 pt apart, 14 pt under the title's line. */
+    val PILL_HEIGHT = 36.dp
+    val PILL_GAP = 8.dp
+    val PILL_PADDING = 16.dp
+    val PILLS_TOP = 10.dp
+    val PILL_TEXT = 15.sp
+
+    /** How many columns of at least [min] fit in [width] between the margins, [gap] apart (at least [least]). */
+    fun columns(width: androidx.compose.ui.unit.Dp, min: androidx.compose.ui.unit.Dp, gap: androidx.compose.ui.unit.Dp, least: Int): Int {
+        val room = width - ImmersiveHome.MARGIN * 2
+        return maxOf(least, ((room + gap) / (min + gap)).toInt())
+    }
+}
+
 /** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
 object ImmersiveLayout {
     /**
