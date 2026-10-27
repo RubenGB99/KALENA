@@ -62,6 +62,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -80,6 +81,7 @@ import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -595,7 +597,8 @@ fun FullPlayer(
                         exit = shrinkVertically(KalenaMotion.exit(KalenaMotion.MEDIUM), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit(KalenaMotion.SHORT)),
                         label = "playbackControls",
                     ) {
-                        Column {
+                        // Inmersivo: title, bar and controls 32 dp from the screen's edges, as Music's (measured).
+                        Column(if (reform) Modifier.padding(horizontal = com.rubengb.kalena.ui.theme.ImmersiveShapes.SIDE_MARGIN - 24.dp) else Modifier) {
                             if (panel == PlayerPanel.NONE) {
                                 NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                             } else {
@@ -609,7 +612,9 @@ fun FullPlayer(
                                 showQueue = docked == null,
                                 showLyricsButton = panelLyrics,
                             )
-                            Spacer(Modifier.height(8.dp))
+                            // Inmersivo: always room for the output's name under the row (it hangs 18 dp
+                            // below it), so nothing moves when headphones connect.
+                            Spacer(Modifier.height(if (reform) com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_ROOM else 8.dp))
                         }
                     }
                 }
@@ -1326,13 +1331,10 @@ private fun PlaybackBlock(
         if (LocalReform.current) ImmersiveTransport(
             modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
-            showShuffleRepeat = look.showShuffleRepeat,
             state = state,
-            onShuffle = { container.player.setShuffle(!state.shuffle) },
             onPrevious = container.player::previous,
             onPlayPause = container.player::togglePlayPause,
             onNext = container.player::next,
-            onRepeat = container.player::cycleRepeat,
         ) else TransportControls(
             modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
@@ -1438,99 +1440,88 @@ private fun ImmersiveBottomRow(
     val controlling by container.connect.controlling.collectAsStateWithLifecycle()
     Row(
         Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current),
+        // Music's three icons: the middle one centred, the others 114.5 pt either side (measured).
+        horizontalArrangement = remember { CentredArrangement(floatArrayOf(-com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_OFFSET, 0f, com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_OFFSET)) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showPanelToggles && showLyricsButton && look.showLyrics) {
             val open = panel == PlayerPanel.LYRICS
-            GlassToggle(open, if (open) "Ocultar letra" else "Mostrar letra", if (open) "Letra abierta" else "Letra cerrada", onClick = { onPanel(PlayerPanel.LYRICS) }) {
-                Icon(Icons.Rounded.FormatQuote, contentDescription = null, tint = Color.White, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
+            OnToggle(open, if (open) "Ocultar letra" else "Mostrar letra", if (open) "Letra abierta" else "Letra cerrada", onClick = { onPanel(PlayerPanel.LYRICS) }) { tint ->
+                Icon(Icons.Rounded.Lyrics, contentDescription = null, tint = tint, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
             }
         } else Spacer(Modifier.size(48.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            val device = diagnostics.device
-            if (look.showOutputChip || controlling != null) {
-                val remote = controlling
-                val (icon, label) = remote?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
-                val named = outputShowsName(device?.kind, remote = remote != null)
-                OutputButton(
-                    icon = icon,
-                    name = label.takeIf { named },
-                    label = label,
-                    color = if (remote != null) Sonora.colors.accent else Color.White,
-                    remote = remote != null,
-                    onClick = onOutput,
-                )
-            }
-        }
+        val device = diagnostics.device
+        if (look.showOutputChip || controlling != null) {
+            val remote = controlling
+            val (icon, label) = remote?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
+            OutputButton(
+                icon = icon,
+                name = label.takeIf { outputShowsName(device?.kind, remote = remote != null) },
+                label = label,
+                nameColor = if (remote != null) Sonora.colors.accent else Color.White.copy(alpha = com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_ALPHA),
+                iconColor = if (remote != null) Sonora.colors.accent else Color.White,
+                remote = remote != null,
+                onClick = onOutput,
+            )
+        } else Spacer(Modifier.size(48.dp))
         if (showQueue) {
             val open = panel == PlayerPanel.QUEUE
-            GlassToggle(open, if (open) "Ocultar cola" else "Mostrar cola", if (open) "Cola abierta" else "Cola cerrada", onClick = { onPanel(PlayerPanel.QUEUE) }) {
-                Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = Color.White, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
+            OnToggle(open, if (open) "Ocultar cola" else "Mostrar cola", if (open) "Cola abierta" else "Cola cerrada", onClick = { onPanel(PlayerPanel.QUEUE) }) { tint ->
+                Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = tint, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
             }
         } else Spacer(Modifier.size(48.dp))
     }
 }
 
-/** The audio output: its icon, and the glass pill with the device's [name] beside it while there is one. */
+/**
+ * The audio output, as Music's: its icon (turning into the new one when the output changes) and,
+ * with headphones, a cable, USB or another device, the device's [name] small under it, centred and
+ * hanging below the row without moving it (measured: 11 pt, 9 pt under the button's circle).
+ */
 @Composable
-private fun OutputButton(
+internal fun OutputButton(
     icon: ImageVector,
     name: String?,
     label: String,
-    color: Color,
+    nameColor: Color,
+    iconColor: Color,
     remote: Boolean,
     onClick: () -> Unit,
 ) {
     val calm = Sonora.visual.reduceMotion
-    // The name stays while the pill closes.
+    // The name stays while it fades out.
     val lastName = remember { mutableStateOf(name) }
     if (name != null) lastName.value = name
-    val glass = animateFloatAsState(
+    val shown = animateFloatAsState(
         if (name != null) 1f else 0f,
-        if (calm) tween(ImmersiveMotion.CALM_FADE_MS) else ImmersiveMotion.smooth(),
-        label = "outputGlass",
+        tween(if (calm) ImmersiveMotion.CALM_FADE_MS else ImmersiveMotion.OUTPUT_NAME_MS, easing = ImmersiveMotion.EaseInOut),
+        label = "outputName",
     )
-    Row(
+    Box(
         Modifier
-            .drawBehind {
-                val a = glass.value
-                if (a <= 0f) return@drawBehind
-                val h = com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_PILL_HEIGHT.toPx()
-                drawRoundRect(
-                    Color.White.copy(alpha = com.rubengb.kalena.ui.theme.ImmersiveShapes.GLASS_FILL * a),
-                    topLeft = androidx.compose.ui.geometry.Offset(0f, (size.height - h) / 2f),
-                    size = androidx.compose.ui.geometry.Size(size.width, h),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f),
-                )
-            }
+            .size(48.dp)
             .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onClick)
             .semantics { contentDescription = if (remote) "Sonando en $label" else "Salida de audio: $label" },
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            com.rubengb.kalena.ui.components.SwapIcon(icon, tint = color, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
-        }
-        androidx.compose.animation.AnimatedVisibility(
-            visible = name != null,
-            enter = if (calm) fadeIn(tween(ImmersiveMotion.CALM_FADE_MS)) else androidx.compose.animation.expandHorizontally(ImmersiveMotion.smooth(), expandFrom = Alignment.Start),
-            exit = if (calm) fadeOut(tween(ImmersiveMotion.CALM_FADE_MS)) else androidx.compose.animation.shrinkHorizontally(ImmersiveMotion.smooth(), shrinkTowards = Alignment.Start),
-            label = "outputName",
-        ) {
-            val shift = with(LocalDensity.current) { ImmersiveMotion.OUTPUT_NAME_SHIFT.dp.roundToPx() }
+        com.rubengb.kalena.ui.components.SwapIcon(icon, tint = iconColor, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
+        val n = lastName.value
+        if (n != null) {
             Text(
-                lastName.value.orEmpty(),
-                style = MaterialTheme.typography.labelMedium,
-                color = color,
+                n,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_SIZE),
+                color = nameColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .animateEnterExit(
-                        enter = if (calm) androidx.compose.animation.EnterTransition.None
-                        else fadeIn(tween(ImmersiveMotion.OUTPUT_NAME_MS, easing = ImmersiveMotion.EaseOut)) +
-                            androidx.compose.animation.slideInHorizontally(tween(ImmersiveMotion.OUTPUT_NAME_MS, easing = ImmersiveMotion.EaseOut)) { -shift },
-                        exit = if (calm) androidx.compose.animation.ExitTransition.None else fadeOut(tween(ImmersiveMotion.TEXT_OUT_MS)),
-                    )
-                    .padding(end = 14.dp),
+                    // Outside the row's layout (it never moves the row): centred under the icon,
+                    // its top under the button's circle, at most a third of the screen wide.
+                    .layout { measurable, _ ->
+                        val p = measurable.measure(androidx.compose.ui.unit.Constraints(maxWidth = com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_MAX.roundToPx()))
+                        val top = (com.rubengb.kalena.ui.theme.ImmersiveShapes.ON_CIRCLE / 2 + com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_GAP).roundToPx()
+                        layout(0, 0) { p.placeRelative(-p.width / 2, top) }
+                    }
+                    .graphicsLayer { alpha = shown.value },
             )
         }
     }

@@ -125,14 +125,17 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
      fundido (sale a 1,08 y entra desde 0,94) en lugar del cover flow 3D, y al pausar se hunde
      (0,97, casi sin sombra). Título y artista cambian con un fundido. En el móvil, la línea de
      letra tiene siempre su hueco y los huecos son proporcionales a la altura.
-  2. 2.41.5, barra, controles y fila de abajo (hecho). Barra fina y sin punto (4 dp) que al tocarla
-     engorda a 12 dp y se estira 6 dp por lado; los tiempos se apartan y se aclaran, y vibra un poco
-     al empezar a arrastrar. Anterior, play y siguiente son blancos y sin fondo; al pulsar se
-     encogen (0,9) con un círculo translúcido detrás. Aleatorio y repetir son blancos, con un
-     recuadro de cristal si están activados. La fila de abajo tiene tres iconos iguales, y con
-     Bluetooth, cable o USB sale la píldora con el nombre del dispositivo. Se quitaron la píldora de
-     play, los colores de la portada (el ajuste se oculta, no se borra), la gelatina y el giro del
-     play.
+  2. 2.41.5, barra, controles y fila de abajo (hecho). Todo medido en las capturas oficiales de Apple
+     del reproductor (detalle en TECNICO.md) y dibujado en el ordenador para comprobarlo con números
+     (ImmersiveRenderTest). Rubén eligió el 27-oct, a la vista de las medidas, hacerlo como Apple y no
+     como decía su documento:
+     - el nombre del dispositivo va debajo del icono, no en una píldora al lado;
+     - lo activado lleva un círculo claro con el icono oscuro, no un recuadro de cristal;
+     - los iconos son los de Apple (dos triángulos y su pausa);
+     - aleatorio y repetir están solo arriba de la cola, no en la fila de reproducir.
+     Se quitaron la píldora de play, los colores de la portada (el ajuste se oculta, no se borra), la
+     gelatina y el giro del play. No medido (no hay grabación): cuánto se estira la barra y cuánto
+     tardan las animaciones; si Rubén graba un iPhone, se miden con tools/medir_animacion.py.
   3. Letra y cola, con la reproducción continua.
   4. Abrir/cerrar y mini-reproductor.
   5. Páginas de álbum, artista y playlist.
@@ -143,6 +146,12 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 - Sin vídeos de Apple Music de Rubén: su Apple Music para Android está desactualizado. Las
   referencias son del Apple Music actual de iOS (iPhone para Móvil, iPad para Tablet) y se buscan
   en la red; cada número medido se anota en TECNICO.md con su enlace y su segundo.
+- Rubén, 27-oct: «No me hagas nada raro ni a ojo, investiga bien antes». Antes de programar cada
+  parte, buscar referencias de Apple y medirlas. Las mejores son las capturas oficiales de las
+  guías de soporte de Apple (support.apple.com/guide/iphone): se sacan con un navegador, porque las
+  imágenes cargan por JavaScript, y se miden con OpenCV. Después hay que dibujar lo hecho con
+  ImmersiveRenderTest (KALENA_RENDER=1) y comparar con números. Si lo medido contradice el
+  documento de Rubén, preguntarle antes.
 
 ## Plan siguiente (24-oct, acordado con Rubén; retomar cuando haya uso)
 1. Hecho en 2.39.0 / reloj 1.12.0 / Windows 1.2.0 («Actualiza todo», 26-oct): todo a lo último

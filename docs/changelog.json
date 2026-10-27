@@ -4,10 +4,10 @@
       "version": "2.41.5",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo renovado (2.ª parte): barra de progreso como la de Apple Music, fina y sin punto; al tocarla engorda y los tiempos se apartan"},
-        {"type": "novedad", "text": "Inmersivo: anterior, reproducir y siguiente grandes, blancos y sin fondo; al pulsarlos se encogen con un círculo translúcido detrás"},
-        {"type": "mejora", "text": "Inmersivo: aleatorio y repetir activados llevan un recuadro de cristal detrás"},
-        {"type": "mejora", "text": "Inmersivo: la fila de abajo tiene tres iconos iguales (letra, salida de audio y cola); con Bluetooth, cable o USB se abre al lado una píldora con el nombre del dispositivo"}
+        {"type": "novedad", "text": "Inmersivo renovado (2.ª parte): la barra de progreso, los controles y la fila de abajo, medidos en el Apple Music de iPhone"},
+        {"type": "mejora", "text": "Inmersivo: barra fina y sin punto que engorda al tocarla; anterior y siguiente con dos triángulos y reproducir/pausa como en Apple Music, grandes, blancos y sin fondo"},
+        {"type": "mejora", "text": "Inmersivo: lo activado (letra o cola abiertas) lleva un círculo claro con el icono oscuro, y el nombre de los auriculares o del dispositivo sale debajo de su icono"},
+        {"type": "cambio", "text": "Inmersivo: aleatorio y repetir pasan a estar solo arriba de la cola, como en Apple Music"}
       ]
     },
     {

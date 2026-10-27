@@ -120,10 +120,15 @@ fun SeekBar(
     // Inmersivo: the finger on the bar (also before it moves, and for a tap) makes it grow.
     var touched by remember { mutableStateOf(false) }
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // Grows quickly (0.25 s) and settles back slower (0.5 s), never bouncing (see ImmersiveMotion).
+    val growing = immersive && (dragging || touched)
     val growState = animateFloatAsState(
-        if (immersive && (dragging || touched)) 1f else 0f,
-        if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) tween(com.rubengb.kalena.ui.theme.ImmersiveMotion.CALM_FADE_MS)
-        else com.rubengb.kalena.ui.theme.ImmersiveMotion.smooth(),
+        if (growing) 1f else 0f,
+        when {
+            com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion -> tween(com.rubengb.kalena.ui.theme.ImmersiveMotion.CALM_FADE_MS)
+            growing -> androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = com.rubengb.kalena.ui.theme.ImmersiveMotion.BAR_GROW_STIFFNESS)
+            else -> com.rubengb.kalena.ui.theme.ImmersiveMotion.smooth()
+        },
         label = "barGrow",
     )
     val basePosition = pending ?: positionMs
@@ -188,7 +193,9 @@ fun SeekBar(
         }
         // The badge stays in the middle of the bar, whatever the width of the times beside it
         // (centred between them, it moved a little every second); digits all of the same width.
-        val timeStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
+        val timeStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum").let {
+            if (immersive) it.copy(fontSize = com.rubengb.kalena.ui.theme.ImmersiveShapes.TIMES_SIZE) else it
+        }
         // While dragging the times light up, as the bar does (Rubén's video of 15-oct).
         val timeColor by androidx.compose.animation.animateColorAsState(
             color.copy(alpha = if (dragging) 1f else 0.7f),

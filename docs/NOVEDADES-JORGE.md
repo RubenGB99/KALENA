@@ -7,13 +7,14 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 2.41.5 — Inmersivo renovado, 2.ª parte (Galaxy no cambia)
-- La barra de progreso es como la de Apple Music: fina y sin punto. Al tocarla engorda, se
-  estira un poco y los tiempos se apartan; al soltarla vuelve suave.
-- Anterior, reproducir y siguiente son grandes, blancos y sin fondo. Al pulsarlos se encogen
-  un poco y sale un círculo translúcido detrás.
-- Aleatorio y repetir son blancos; activados, llevan un recuadro de cristal detrás.
-- La fila de abajo tiene tres iconos del mismo tamaño: letra, salida de audio y cola. Con
-  Bluetooth, cable o USB, al lado del icono se abre una píldora con el nombre del dispositivo.
+- Medido en las capturas oficiales del Apple Music de iPhone.
+- La barra de progreso es fina y sin punto. Al tocarla engorda y los tiempos se apartan.
+- Anterior y siguiente son dos triángulos, y reproducir/pausa como en Apple Music: grandes,
+  blancos y sin fondo. Al pulsarlos se encogen un poco y sale un círculo translúcido detrás.
+- Lo que está activado (letra o cola abiertas) lleva un círculo claro detrás con el icono
+  oscuro.
+- Con auriculares, Bluetooth o USB, el nombre del dispositivo sale en pequeño debajo de su icono.
+- Aleatorio y repetir están ahora solo arriba de la cola, como en Apple Music.
 
 ### 2.41.0 — Inmersivo renovado, 1.ª parte (Galaxy no cambia)
 - Detrás del reproductor está la propia portada muy difuminada y moviéndose, con los bordes
