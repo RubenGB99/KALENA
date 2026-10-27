@@ -15,6 +15,8 @@ data class Song(
     val art: Art?,
     val favorite: Boolean,
     val year: Int?,
+    /** Its place in a playlist (Jellyfin's PlaylistItemId), to move it there (Windows list 3, point 10). */
+    val entryId: String? = null,
 ) {
     val artistLine: String get() = artists.joinToString(", ")
 }
@@ -33,7 +35,7 @@ data class Album(
 
 data class Artist(val id: String, val name: String, val art: Art?)
 
-data class Playlist(val id: String, val name: String, val songCount: Int?, val art: Art?)
+data class Playlist(val id: String, val name: String, val songCount: Int?, val art: Art?, val created: String? = null)
 
 /** One line of lyrics; [startMs] null when they are not synced. */
 data class LyricLine(val text: String, val startMs: Long?)

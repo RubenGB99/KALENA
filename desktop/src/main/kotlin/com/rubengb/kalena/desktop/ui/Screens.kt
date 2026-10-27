@@ -401,16 +401,40 @@ fun PlaylistScreen(app: AppState, id: String, name: String) {
     val ctx = PlayContext(PlayContext.Kind.PLAYLIST, name)
     val galaxy = LocalLook.current.galaxy
     val art = artOf ?: list.firstOrNull { it.art != null }?.art
+    // Played from here: «Última escuchada» (Windows list 3, point 10, as on the phone).
+    fun play(i: Int, shuffle: Boolean = false) {
+        app.markPlaylistPlayed(id)
+        app.player?.play(list, i, ctx, shuffle = shuffle)
+    }
+    // Windows list 3, point 10: the songs placed by dragging them (Galaxy), changing the playlist in
+    // Jellyfin (as on the phone); if Jellyfin does not let, it goes back as it was.
+    val scope = rememberCoroutineScope()
+    val keys = list.mapIndexed { i, s -> s.entryId ?: "$i:${s.id}" }
+    val drag = remember(id) { DragOrder(keys) }
+    LaunchedEffect(keys) { drag.reset(keys) }
+    val bySong = keys.zip(list).toMap()
+    val shown = drag.items.mapNotNull(bySong::get)
+    val canDrag = galaxy && list.all { it.entryId != null }
+    val dropped: (List<String>) -> Unit = { order ->
+        songs = order.mapNotNull(bySong::get)
+        scope.launch {
+            val ok = runCatching { app.reorderPlaylist(id, order) }.getOrDefault(false)
+            if (!ok) {
+                app.say("Jellyfin no ha dejado cambiar el orden de esta playlist.")
+                attempt++
+            }
+        }
+    }
     ScrollList(app, Modifier.fillMaxSize()) {
         item {
-            CollectionHeader(app, art, "PLAYLIST", name, null, listOf(songsText(list.size), lengthText(list.sumOf { it.durationMs })).joinToString(" · "),
-                null, {}, null, { app.player?.play(list, 0, ctx) }, { app.player?.play(list, -1, ctx, shuffle = true) })
+            CollectionHeader(app, art, "PLAYLIST", name, null, listOf(songsText(shown.size), lengthText(shown.sumOf { it.durationMs })).joinToString(" · "),
+                null, {}, null, { play(0) }, { play(-1, shuffle = true) })
         }
         // Galaxy (Windows list 2, G8): Windows 11's list, with its columns.
         if (galaxy) item { Box(Modifier.padding(start = 48.dp, end = 48.dp, top = 16.dp)) { Column { SongTableHead() } } }
-        itemsIndexed(list, key = { i, s -> "$i:${s.id}" }) { i, s ->
-            if (galaxy) Box(Modifier.padding(horizontal = 48.dp)) { SongTableRow(app, i + 1, s) { app.player?.play(list, i, ctx) } }
-            else Box(Modifier.padding(horizontal = 32.dp)) { SongRow(app, s, onPlay = { app.player?.play(list, i, ctx) }, accent = LocalLook.current.highlight) }
+        itemsIndexed(shown, key = { i, s -> s.entryId ?: "$i:${s.id}" }) { i, s ->
+            if (galaxy) Box(Modifier.padding(horizontal = 48.dp).dragToOrder(drag, s.entryId ?: "$i:${s.id}", canDrag, dropped)) { SongTableRow(app, i + 1, s) { play(i) } }
+            else Box(Modifier.padding(horizontal = 32.dp)) { SongRow(app, s, onPlay = { play(i) }, accent = LocalLook.current.highlight) }
         }
         item { Spacer(Modifier.height(32.dp)) }
     }
@@ -528,6 +552,8 @@ fun PlaylistsScreen(app: AppState) {
     var problem by remember { mutableStateOf<String?>(null) }
     val look = LocalLook.current
     LaunchedEffect(Unit) {
+        // The order chosen on the phone too (Windows list 3, point 10).
+        app.syncPlaylistOrder()
         try {
             lists = app.jellyfin.playlists().also { l -> l.forEach { p -> p.art?.let { app.playlistArt[p.id] = it } } }
         } catch (e: Exception) {
@@ -538,28 +564,38 @@ fun PlaylistsScreen(app: AppState) {
         // Galaxy (Windows list 2): the name of the section only in its bar; «Visualización» here.
         val view = app.view("PLAYLISTS")
         if (look.galaxy) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ViewButton(app, "PLAYLISTS", "Playlists", orders = true) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ViewButton(app, "PLAYLISTS", "Playlists", orders = true, shown = { lists?.let { app.playlistOrder.apply(it) }.orEmpty().map { it.id } })
+            }
         } else {
             ScreenTitle("Playlists")
         }
         Spacer(Modifier.height(16.dp))
         val all = lists ?: run { if (problem != null) Problem(problem!!) else Loading(); return@Column }
         if (all.isEmpty()) Problem("Todavía no tienes playlists.")
-        val l = if (!look.galaxy) all else when (view.order) {
-            "NAME_DESC" -> all.sortedByDescending { it.name.lowercase() }
-            "SONGS" -> all.sortedByDescending { it.songCount ?: 0 }
-            else -> all.sortedBy { it.name.lowercase() }
-        }
+        // Windows list 3, point 10: the phone's order (shared through Jellyfin); with «Personalizado»,
+        // the playlists are placed by dragging them (Galaxy).
+        val ordered = remember(all, app.playlistOrder) { app.playlistOrder.apply(all) }
+        val byId = remember(all) { all.associateBy { it.id } }
+        val drag = remember { DragOrder(ordered.map { it.id }) }
+        LaunchedEffect(ordered) { drag.reset(ordered.map { it.id }) }
+        val l = drag.items.mapNotNull(byId::get)
+        val canDrag = look.galaxy && app.playlistOrder.sort == com.rubengb.kalena.desktop.data.PlaylistSort.CUSTOM
+        val dropped: (List<String>) -> Unit = { ids -> app.setPlaylistCustom(ids) }
         if (look.galaxy && view.mode == "LIST") {
             ScrollList(app, Modifier.fillMaxSize()) {
-                items(l, key = { it.id }) { p -> ListItem(app, p.art, p.name, p.songCount?.let(::songsText), round = false) { app.go(Route.Playlist(p.id, p.name)) } }
+                items(l, key = { it.id }) { p ->
+                    Box(Modifier.dragToOrder(drag, p.id, canDrag, dropped)) {
+                        ListItem(app, p.art, p.name, p.songCount?.let(::songsText), round = false) { app.go(Route.Playlist(p.id, p.name)) }
+                    }
+                }
             }
             return@Column
         }
         val cells = if (look.galaxy && view.columns > 0) GridCells.Fixed(view.columns) else GridCells.Adaptive(180.dp)
         ScrollGrid(app, cells, Modifier.fillMaxSize(), spacing = if (look.galaxy) view.gap() else 12.dp) {
             items(l, key = { it.id }) { p ->
-                if (look.galaxy) PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) }
+                if (look.galaxy) Box(Modifier.dragToOrder(drag, p.id, canDrag, dropped)) { PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) } }
                 else Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) }
             }
         }

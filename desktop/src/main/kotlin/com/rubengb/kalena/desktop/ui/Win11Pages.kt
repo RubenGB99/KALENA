@@ -145,7 +145,7 @@ fun ViewPref.gap(): Dp = when (spacing) { "COMPACT" -> 8.dp; "WIDE" -> 28.dp; el
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ViewButton(app: AppState, section: String, label: String, orders: Boolean) {
+fun ViewButton(app: AppState, section: String, label: String, orders: Boolean, shown: () -> List<String> = { emptyList() }) {
     var open by remember { mutableStateOf(false) }
     val v = app.view(section)
     Box {
@@ -163,8 +163,14 @@ fun ViewButton(app: AppState, section: String, label: String, orders: Boolean) {
             Column(Modifier.width(380.dp).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("Visualización · $label", style = Fluent.style(18, FontWeight.SemiBold))
                 Group("Modo", listOf("GRID" to "Cuadrícula", "LIST" to "Lista"), v.mode) { app.setView(section, v.copy(mode = it)) }
+                // The phone's six orders, shared with it (Windows list 3, point 10).
                 if (orders) {
-                    Group("Orden", listOf("NAME" to "Nombre (A-Z)", "NAME_DESC" to "Nombre (Z-A)", "SONGS" to "Número de canciones"), v.order) { app.setView(section, v.copy(order = it)) }
+                    Group("Orden", com.rubengb.kalena.desktop.data.PlaylistSort.entries.map { it.name to it.label }, app.playlistOrder.sort.name) { picked ->
+                        app.setPlaylistSort(com.rubengb.kalena.desktop.data.PlaylistSort.valueOf(picked), shown())
+                    }
+                    if (app.playlistOrder.sort == com.rubengb.kalena.desktop.data.PlaylistSort.CUSTOM) {
+                        Text("Arrastra las playlists para ordenarlas.", style = Fluent.style(12, color = Fluent.textSecondary))
+                    }
                 }
                 if (v.mode == "GRID") {
                     Group("Columnas", listOf(0, 3, 4, 5, 6, 8).map { it.toString() to if (it == 0) "Automático" else it.toString() }, v.columns.toString()) {
@@ -172,7 +178,8 @@ fun ViewButton(app: AppState, section: String, label: String, orders: Boolean) {
                     }
                     Group("Espaciado", listOf("COMPACT" to "Compacto", "NORMAL" to "Normal", "WIDE" to "Amplio"), v.spacing) { app.setView(section, v.copy(spacing = it)) }
                 }
-                Text("Se guarda solo para ${label.lowercase()}.", style = Fluent.style(12, color = Fluent.textSecondary))
+                Text(if (orders) "El orden es el mismo que en el móvil; lo demás se guarda solo para ${label.lowercase()}." else "Se guarda solo para ${label.lowercase()}.",
+                    style = Fluent.style(12, color = Fluent.textSecondary))
             }
         }
     }
