@@ -1,0 +1,207 @@
+package com.rubengb.kalena.data.radio
+
+import android.content.Context
+import com.rubengb.kalena.domain.model.ArtistRef
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.domain.model.Song
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+/**
+ * Live radio (Jorge's list of 26-oct, point 1): real stations from Radio Browser
+ * (radio-browser.info, an open database kept by its community, so their addresses stay up to
+ * date by themselves). They play in Kalena's own player as a queue of special «songs» whose id
+ * starts with [Radio.PREFIX]: previous and next change station, and everything that belongs to
+ * Jellyfin (reports, listening history, Recap, lyrics, favourites, Instant Mix) leaves them out.
+ */
+@Serializable
+data class RadioStation(
+    /** Radio Browser's «stationuuid». */
+    val uuid: String,
+    val name: String,
+    /** Where it sounds («url_resolved»: playlists already opened). */
+    val url: String,
+    /** Its logo, when it has one. */
+    val favicon: String? = null,
+    val country: String? = null,
+    val tags: String? = null,
+)
+
+object Radio {
+    /** Id of a station's «song»: this, then its uuid. */
+    const val PREFIX = "radio:"
+    /** [ArtworkRef.type] of a picture given as a whole address (a station's logo). */
+    const val URL_PICTURE = "Url"
+
+    fun isRadio(id: String?): Boolean = id?.startsWith(PREFIX) == true
+
+    fun uuidOf(id: String): String = id.removePrefix(PREFIX)
+
+    /** The station as a «song» of the player: its name as title, «En directo» as artist. */
+    fun song(station: RadioStation): Song = Song(
+        id = PREFIX + station.uuid,
+        title = station.name,
+        artists = listOf(ArtistRef(null, LIVE)),
+        albumArtist = null,
+        album = station.country,
+        albumId = null,
+        durationMs = 0L,
+        trackNumber = null,
+        discNumber = null,
+        year = null,
+        artwork = station.favicon?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+            ?.let { ArtworkRef(PREFIX + station.uuid, it, URL_PICTURE) },
+        isFavorite = false,
+        playCount = 0,
+        container = null,
+        trackGainDb = null,
+        albumGainDb = null,
+        hasLyrics = false,
+    )
+
+    const val LIVE = "En directo"
+
+    /**
+     * How a station is shown while it plays: what it says is on («Canción», «Artista · Emisora»)
+     * when it says it, its name and «En directo» otherwise. Songs stay as they are.
+     */
+    fun shown(song: Song, live: String?): Song {
+        if (!isRadio(song.id) || live.isNullOrBlank()) return song
+        val (artist, title) = RadioLive.split(live)
+        return song.copy(title = title, artists = listOf(ArtistRef(null, listOfNotNull(artist, song.title).joinToString(" · "))))
+    }
+}
+
+/** A station playing in Kalena: its «song» is one of Radio Browser's. */
+val Song.isRadio: Boolean get() = Radio.isRadio(id)
+
+/**
+ * Radio Browser's public API (no key, no account). Its servers are mirrors of each other: if one
+ * does not answer, the next one is asked. Only the station's name, country and the words typed
+ * are sent; nothing of Jellyfin's.
+ */
+class RadioBrowser(
+    private val client: OkHttpClient,
+    private val userAgent: String,
+    /** Its mirrors, asked in this order. */
+    private val servers: List<String> = SERVERS,
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /**
+     * Stations whose name contains [term] (all, if blank), in [countryCode] if given, the most
+     * voted first. Broken ones left out.
+     */
+    suspend fun search(term: String, countryCode: String? = null, limit: Int = 40): List<RadioStation> = withContext(Dispatchers.IO) {
+        var last: Exception? = null
+        for (server in servers) {
+            try {
+                val url = "${server.trimEnd('/')}/json/stations/search".toHttpUrl().newBuilder()
+                    .apply { if (term.isNotBlank()) addQueryParameter("name", term.trim()) }
+                    .apply { if (countryCode != null) addQueryParameter("countrycode", countryCode) }
+                    .addQueryParameter("hidebroken", "true")
+                    .addQueryParameter("order", "votes")
+                    .addQueryParameter("reverse", "true")
+                    .addQueryParameter("limit", limit.toString())
+                    .build()
+                val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
+                client.newCall(request).execute().use { r ->
+                    if (!r.isSuccessful) throw java.io.IOException("Radio Browser ${r.code}")
+                    val body = r.body?.string().orEmpty()
+                    return@withContext (json.parseToJsonElement(body) as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::station) }
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                last = e
+            }
+        }
+        throw last ?: java.io.IOException("Radio Browser no contesta")
+    }
+
+    private fun station(o: JsonObject): RadioStation? {
+        fun str(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        val uuid = str("stationuuid") ?: return null
+        val url = str("url_resolved") ?: str("url") ?: return null
+        if ((o["lastcheckok"] as? JsonPrimitive)?.intOrNull == 0) return null
+        return RadioStation(uuid, str("name")?.trim() ?: return null, url, str("favicon"), str("countrycode"), str("tags"))
+    }
+
+    companion object {
+        val SERVERS = listOf("de1", "de2", "fi1", "nl1").map { "https://$it.api.radio-browser.info" }
+    }
+}
+
+/**
+ * The stations added in Ajustes → Radio, in their order, kept on the phone. The first time,
+ * Jorge's four («LOS40», «LOS40 Classic», «Europa FM», «Melodía FM») are looked for in Radio
+ * Browser and added; if it cannot be reached then, it tries again the next time.
+ */
+class RadioStore(context: Context, private val browser: RadioBrowser) {
+    private val prefs = context.getSharedPreferences("radio", Context.MODE_PRIVATE)
+    private val json = Json { ignoreUnknownKeys = true }
+    private val _stations = MutableStateFlow(read())
+    val stations: StateFlow<List<RadioStation>> = _stations.asStateFlow()
+
+    fun find(uuid: String): RadioStation? = _stations.value.firstOrNull { it.uuid == uuid }
+
+    fun add(station: RadioStation) {
+        if (_stations.value.any { it.uuid == station.uuid }) return
+        save(_stations.value + station)
+    }
+
+    fun remove(uuid: String) = save(_stations.value.filterNot { it.uuid == uuid })
+
+    /** The stations in the order they were left after dragging them (Ajustes → Radio). */
+    fun setOrder(uuids: List<String>) {
+        val byId = _stations.value.associateBy { it.uuid }
+        val ordered = uuids.mapNotNull(byId::get)
+        save(ordered + _stations.value.filterNot { it.uuid in uuids })
+    }
+
+    /** Adds the four of the start once (Jorge's list of 26-oct). Quiet if Radio Browser does not answer. */
+    suspend fun seedDefaults() {
+        if (prefs.getBoolean(SEEDED, false)) return
+        val found = DEFAULTS.mapNotNull { name ->
+            try {
+                browser.search(name, countryCode = "ES", limit = 10).let { list ->
+                    list.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: list.firstOrNull()
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+        }
+        if (found.isEmpty()) return
+        found.forEach(::add)
+        prefs.edit().putBoolean(SEEDED, true).apply()
+    }
+
+    private fun read(): List<RadioStation> = runCatching {
+        json.decodeFromString(ListSerializer(RadioStation.serializer()), prefs.getString(KEY, null) ?: return emptyList())
+    }.getOrDefault(emptyList())
+
+    private fun save(list: List<RadioStation>) {
+        _stations.value = list
+        prefs.edit().putString(KEY, json.encodeToString(ListSerializer(RadioStation.serializer()), list)).apply()
+    }
+
+    private companion object {
+        const val KEY = "stations"
+        const val SEEDED = "seeded"
+        val DEFAULTS = listOf("LOS40", "LOS40 Classic", "Europa FM", "Melodía FM")
+    }
+}

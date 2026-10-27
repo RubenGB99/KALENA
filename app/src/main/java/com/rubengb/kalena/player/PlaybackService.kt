@@ -30,6 +30,8 @@ import com.rubengb.kalena.KalenaApp
 import com.rubengb.kalena.di.AppContainer
 import com.rubengb.kalena.core.AppException
 import com.rubengb.kalena.data.jellyfin.JellyfinJson
+import com.rubengb.kalena.data.radio.Radio
+import com.rubengb.kalena.data.radio.RadioLive
 import com.rubengb.kalena.data.session.SessionState
 import com.rubengb.kalena.domain.model.DeliveryMethod
 import com.rubengb.kalena.domain.model.PlaybackContext
@@ -80,6 +82,7 @@ class PlaybackService : MediaLibraryService() {
     private var persistJob: Job? = null
     private var recoveryJob: Job? = null
     private var recoveryAttempts = 0
+    private var radioRetries = 0
     private var lastRecoveryAt = 0L
     private lateinit var preloader: com.rubengb.kalena.player.cache.Preloader
     /** Times of recent automatic skips: guards against a cascade of skipped songs. */
@@ -95,7 +98,7 @@ class PlaybackService : MediaLibraryService() {
         player = container.playerFactory.createMain(floatOutput)
         mixer = VolumeMixer(player)
         persistence = container.queuePersistence
-        browseTree = BrowseTree(container.library) { container.settings.current.favorites }
+        browseTree = BrowseTree(container.library, { container.settings.current.favorites }) { container.radio.stations.value }
         equalizer = EqualizerController(container.playerState)
         inspector = AudioOutputInspector(this, container.playerState)
         container.playerState.updateDiagnostics { it.copy(floatOutput = floatOutput) }
@@ -342,6 +345,12 @@ class PlaybackService : MediaLibraryService() {
         inspector.onDeliveryChanged(delivery?.method)
         inspector.currentFile = null
         val id = item?.mediaId ?: return
+        if (Radio.isRadio(id)) {
+            // A station is not a file of Jellyfin's. What was on the last time it played is old now.
+            val index = player.currentMediaItemIndex
+            if (index != C.INDEX_UNSET) RadioLive.withLiveTitle(item, "")?.let { player.replaceMediaItem(index, it) }
+            return
+        }
         scope.launch {
             val info = try {
                 container.library.fileInfo(id)
@@ -362,6 +371,11 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         val song = MediaItems.song(player.currentMediaItem)
+        // A radio station cannot be a favourite of Jellyfin's.
+        if (song != null && Radio.isRadio(song.id)) {
+            session.setCustomLayout(ImmutableList.of())
+            return
+        }
         val favorite = song?.let { container.favorites.isFavorite(it.id, it.isFavorite) } ?: false
         val button = CommandButton.Builder()
             .setDisplayName(if (favorite) "Quitar de favoritos" else "Añadir a favoritos")
@@ -373,6 +387,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun toggleFavorite() {
         val song = MediaItems.song(player.currentMediaItem) ?: return
+        if (Radio.isRadio(song.id)) return
         val current = container.favorites.isFavorite(song.id, song.isFavorite)
         scope.launch {
             container.library.setFavorite(song.id, !current)
@@ -501,6 +516,10 @@ class PlaybackService : MediaLibraryService() {
         val http = generateSequence(error.cause) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
         val item = player.currentMediaItem
         val title = MediaItems.song(item)?.title ?: "la canción"
+        if (item != null && Radio.isRadio(item.mediaId)) {
+            handleRadioError(error, http?.responseCode, title)
+            return
+        }
         when {
             http?.responseCode == 401 -> {
                 container.sessionManager.onUnauthorized()
@@ -525,6 +544,40 @@ class PlaybackService : MediaLibraryService() {
                 container.playerState.notify("Error al reproducir «$title».")
                 skipAfterError()
             }
+        }
+    }
+
+    /**
+     * A radio station that fails (Jorge's list of 26-oct): it is never skipped, not even in the
+     * car; it says so clearly and stays on it. A dropped connection (a tunnel, Wi-Fi to mobile
+     * data) is retried by itself a few times, more slowly each time, without asking Jellyfin
+     * anything: «Sin conexión» of Jellyfin does not touch the radio.
+     */
+    private fun handleRadioError(error: PlaybackException, httpCode: Int?, station: String) {
+        if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+            player.seekToDefaultPosition()
+            player.prepare()
+            return
+        }
+        val network = error.errorCode in NETWORK_ERRORS && (httpCode == null || httpCode >= 500)
+        if (!network || radioRetries >= RADIO_RETRIES) {
+            radioRetries = 0
+            container.playerState.notify(
+                if (network) "No se puede conectar con «$station». Comprueba la conexión y vuelve a darle a reproducir."
+                else "No se puede cargar «$station»: la emisora no responde o ha cambiado de dirección. Prueba más tarde o búscala de nuevo en Ajustes → Radio.",
+            )
+            return
+        }
+        val resume = player.playWhenReady
+        radioRetries++
+        if (radioRetries == 1) container.playerState.notify("Se ha cortado «$station». Reconectando…")
+        recoveryJob?.cancel()
+        recoveryJob = scope.launch {
+            delay(2_000L shl (radioRetries - 1)) // 2, 4, 8, 16, 32 s
+            if (!Radio.isRadio(player.currentMediaItem?.mediaId)) return@launch
+            player.seekToDefaultPosition()
+            player.prepare()
+            if (resume) player.play()
         }
     }
 
@@ -674,6 +727,7 @@ class PlaybackService : MediaLibraryService() {
         if (current == C.INDEX_UNSET) return
         val indices = listOf(current, player.nextMediaItemIndex).filter { it != C.INDEX_UNSET && it < player.mediaItemCount }.distinct()
         val songs = indices.mapNotNull { i -> MediaItems.song(player.getMediaItemAt(i))?.let { i to it } }
+            .filterNot { Radio.isRadio(it.second.id) }
         if (songs.isEmpty()) return
         scope.launch {
             val fresh = try {
@@ -732,6 +786,7 @@ class PlaybackService : MediaLibraryService() {
             container.widgetUpdater.fromService(player.currentMediaItem, isPlaying)
             if (isPlaying) {
                 recoveryAttempts = 0
+                radioRetries = 0
                 preloader.update()
             }
         }
@@ -749,6 +804,16 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlayerError(error: PlaybackException) = handleError(error)
+
+        /** What a radio station says is on now (ICY «StreamTitle», or ID3 in HLS): shown live. */
+        override fun onMetadata(metadata: androidx.media3.common.Metadata) {
+            val item = player.currentMediaItem ?: return
+            if (!Radio.isRadio(item.mediaId)) return
+            val live = RadioLive.titleOf(metadata) ?: return
+            val index = player.currentMediaItemIndex
+            if (index == C.INDEX_UNSET) return
+            RadioLive.withLiveTitle(item, live)?.let { player.replaceMediaItem(index, it) }
+        }
     }
 
     private inner class LibraryCallback : MediaLibrarySession.Callback {
@@ -942,6 +1007,8 @@ class PlaybackService : MediaLibraryService() {
         const val ARG_SONGS = "songs"
         const val ARG_CONTEXT = "context"
         const val ARG_NEXT = "next"
+
+        private const val RADIO_RETRIES = 5
 
         private val NETWORK_ERRORS = setOf(
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,

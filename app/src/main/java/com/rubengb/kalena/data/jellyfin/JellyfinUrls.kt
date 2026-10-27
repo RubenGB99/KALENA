@@ -9,14 +9,17 @@ import com.rubengb.kalena.data.network.VirtualHost
  */
 object JellyfinUrls {
 
-    fun image(itemId: String, tag: String?, maxSize: Int, type: String = "Primary"): String = buildString {
+    /** A picture that is not Jellyfin's (a radio station's logo): its whole address is the tag. */
+    private const val URL_PICTURE = com.rubengb.kalena.data.radio.Radio.URL_PICTURE
+
+    fun image(itemId: String, tag: String?, maxSize: Int, type: String = "Primary"): String = if (type == URL_PICTURE && tag != null) tag else buildString {
         append(VirtualHost.BASE_URL).append("Items/").append(itemId).append("/Images/").append(type)
         append("?maxWidth=").append(maxSize).append("&maxHeight=").append(maxSize).append("&quality=90")
         if (tag != null) append("&tag=").append(tag)
     }
 
     /** The picture exactly as it was uploaded (no resizing: an animated cover keeps moving). */
-    fun originalImage(itemId: String, tag: String?, type: String = "Primary"): String = buildString {
+    fun originalImage(itemId: String, tag: String?, type: String = "Primary"): String = if (type == URL_PICTURE && tag != null) tag else buildString {
         append(VirtualHost.BASE_URL).append("Items/").append(itemId).append("/Images/").append(type)
         if (tag != null) append("?tag=").append(tag)
     }

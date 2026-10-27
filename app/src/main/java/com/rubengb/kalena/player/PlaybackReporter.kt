@@ -1,5 +1,6 @@
 package com.rubengb.kalena.player
 
+import com.rubengb.kalena.data.radio.Radio
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.rubengb.kalena.domain.model.DeliveryMethod
@@ -86,6 +87,11 @@ class PlaybackReporter(
 
     private fun begin(item: MediaItem) {
         val song = MediaItems.song(item) ?: return
+        // A radio station is not Jellyfin's: neither reported nor kept in the listening history (Recap).
+        if (Radio.isRadio(song.id)) {
+            current = null
+            return
+        }
         val transcoded = MediaItems.delivery(item)?.method == DeliveryMethod.TRANSCODED
         current = Tracked(song, UUID.randomUUID().toString().replace("-", ""), transcoded)
         report { sink, event -> sink.onStart(event) }

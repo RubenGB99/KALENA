@@ -55,6 +55,8 @@ data class PlayerUiState(
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
     val delivery: StreamDelivery? = null,
+    /** A radio station playing: what it says is on now («Artista - Canción»), when it says it. */
+    val liveTitle: String? = null,
 ) {
     val hasMedia: Boolean get() = current != null
     val upcoming: List<QueueEntry>
@@ -164,6 +166,8 @@ class PlayerConnection(
         if (!settings.current.continueWithInstantMix) return
         if (player.repeatMode != Player.REPEAT_MODE_OFF || player.hasNextMediaItem()) return
         val item = player.currentMediaItem ?: return
+        // Instant Mix is Jellyfin's: after a radio station there is nothing to continue with.
+        if (com.rubengb.kalena.data.radio.Radio.isRadio(item.mediaId)) return
         val seedKey = "${player.currentMediaItemIndex}:${item.mediaId}"
         if (seedKey == autoplaySeed) return
         autoplaySeed = seedKey
@@ -280,8 +284,10 @@ class PlayerConnection(
             repeatMode = player.repeatMode,
             queue = queue,
             hasNext = player.hasNextMediaItem(),
-            hasPrevious = player.hasPreviousMediaItem() || player.currentPosition > 3_000,
+            // A radio station has no start to go back to: «anterior» only when there is a station before.
+            hasPrevious = player.hasPreviousMediaItem() || (player.currentPosition > 3_000 && !com.rubengb.kalena.data.radio.Radio.isRadio(item?.mediaId)),
             delivery = MediaItems.delivery(item),
+            liveTitle = com.rubengb.kalena.data.radio.RadioLive.liveTitle(item),
         )
         _position.value = player.currentPosition.coerceAtLeast(0)
     }
@@ -332,6 +338,22 @@ class PlayerConnection(
             c.shuffleModeEnabled = false
             c.setMediaItems(items, start, startPositionMs.coerceAtLeast(0))
             if (shuffle) c.shuffleModeEnabled = true
+            c.prepare()
+            c.play()
+        }
+    }
+
+    /**
+     * Radio (Jorge's list of 26-oct): the stations added, in their order, starting at [startIndex];
+     * previous and next change station. Always on this device: a station is not something
+     * another device (Kalena Connect) knows about.
+     */
+    fun playRadio(stations: List<com.rubengb.kalena.data.radio.RadioStation>, startIndex: Int) {
+        if (stations.isEmpty()) return
+        clearRemote()
+        withController { c ->
+            c.shuffleModeEnabled = false
+            c.setMediaItems(stations.map { MediaItems.fromSong(com.rubengb.kalena.data.radio.Radio.song(it), RADIO_CONTEXT) }, startIndex.coerceIn(0, stations.size - 1), 0L)
             c.prepare()
             c.play()
         }
@@ -520,3 +542,6 @@ private const val AUTOPLAY_BATCH = 25
 
 /** How many autoplayed songs are remembered so they are not offered again soon. */
 private const val AUTOPLAY_MEMORY = 300
+
+/** Where the radio stations of the queue come from (the player says «Radio»). */
+private val RADIO_CONTEXT = PlaybackContext(com.rubengb.kalena.domain.model.ContextType.QUEUE, null, "Radio")

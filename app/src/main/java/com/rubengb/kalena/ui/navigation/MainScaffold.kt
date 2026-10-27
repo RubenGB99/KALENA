@@ -121,6 +121,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.MusicNote
 import com.rubengb.kalena.ui.player.FullPlayer
 import com.rubengb.kalena.ui.player.MiniPlayer
@@ -185,6 +186,7 @@ private fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.ARTISTS -> TopLevel(ArtistsRoute, section.label, Icons.Rounded.Mic) { it.hasRoute(ArtistsRoute::class) }
     NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, NavIcons.Playlists, NavIcons.PlaylistsFilled) { it.hasRoute(PlaylistsRoute::class) }
     NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
+    NavSection.RADIO -> TopLevel(RadioRoute, section.label, Icons.Rounded.Radio) { it.hasRoute(RadioRoute::class) }
     NavSection.OFFLINE, NavSection.NONE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
 }
 
@@ -205,7 +207,8 @@ internal fun rememberTopLevels(): List<TopLevel> {
     val offline = LocalOfflineMode.current
     return remember(settings.navSlots, offline, settings.favorites) {
         // «Favoritos» off: its tab leaves the bar (the others close up).
-        if (offline) listOf(OfflineTab, ProfileTab)
+        // Radio does not need Jellyfin: its tab stays while Jellyfin cannot be reached.
+        if (offline) listOfNotNull(OfflineTab, tabFor(NavSection.RADIO).takeIf { NavSection.RADIO in NavSection.shown(settings.navSlots) }, ProfileTab)
         else NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor) + IdentifyTab + ProfileTab
     }
 }
@@ -380,7 +383,9 @@ fun MainScaffold(
     LaunchedEffect(offlineMode) {
         runCatching {
             val onOffline = nav.currentDestination?.hierarchy?.any { it.hasRoute(OfflineRoute::class) } == true
-            if (offlineMode && !onOffline) {
+            // Radio does not need Jellyfin: whoever is listening to it there stays there.
+            val onRadio = nav.currentDestination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
+            if (offlineMode && !onOffline && !onRadio) {
                 tabBeforeOffline = navigator.currentTabRoute()
                 navigator.openTab(OfflineRoute, collapsePlayer = false)
             } else if (!offlineMode && onOffline) {
@@ -1069,6 +1074,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
         screen<OfflineRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
+        screen<RadioRoute> { com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
     }
     }

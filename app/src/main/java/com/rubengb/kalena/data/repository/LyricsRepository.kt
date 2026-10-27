@@ -106,6 +106,8 @@ class LyricsRepository(
      * connection, the copy on the device. Better ones from the internet: [better].
      */
     suspend fun lyricsFor(song: Song): LyricsResult {
+        // A radio station has no lyrics (and Jellyfin knows nothing about it).
+        if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) return LyricsResult.NotFound
         recent(song.id)?.let { return it }
         val stored = stored(song.id)
         checked += song.id
@@ -175,6 +177,7 @@ class LyricsRepository(
      * saved in Jellyfin, before the lyrics are opened.
      */
     suspend fun improve(song: Song) {
+        if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) return
         if (!settings.current.onlineLyrics) return
         val current = when (val r = lyricsFor(song)) {
             is LyricsResult.Found -> r.lyrics
