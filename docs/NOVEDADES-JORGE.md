@@ -6,6 +6,21 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.43.0 — Inicio renovado en Inmersivo (Galaxy no cambia)
+- Inicio se parece ahora al de Apple Music, con las medidas de su captura oficial.
+- «Tus mezclas» va en tarjetas grandes, con sus portadas y el logo de Kalena.
+- El resto son filas de portadas más grandes, con títulos de sección más claros.
+- Cada vez que abres Kalena, o vuelves tras media hora, las secciones cambian de orden para que
+  Inicio no sea siempre igual. Mientras la usas no se mueve nada.
+- Cuatro secciones nuevas:
+  - «Un día como hoy»: álbumes tuyos que salieron esta semana en otros años.
+  - «Para esta hora»: estados de ánimo según sea mañana, tarde o noche.
+  - «Artista a fondo»: un artista distinto cada vez, con sus canciones y álbumes.
+  - «Porque escuchaste…»: álbumes parecidos a uno que pusiste hace poco.
+- Las secciones nuevas se pueden ocultar en Ajustes, como las demás.
+- Las secciones que tardan un poco en llegar aparecen con un fundido suave. Las de debajo se
+  apartan sin saltos.
+
 ### 2.42.6 — Barra plegada como Apple Music (Inmersivo, móvil)
 - Con la barra de abajo plegada, el botón de play ya no es un círculo blanco aparte: va dentro del
   minirreproductor, como en Apple Music, y a la derecha está ahora el botón de Buscar.

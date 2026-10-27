@@ -14,7 +14,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   la referencia antes de tocar nada.
 
 ## Estado actual
-- Última versión al escribir esto: 2.42.6, en su PR y sin publicar hasta el OK de Rubén (publicada: 2.42.5, el 27-oct; reloj 1.13.0, Windows 1.3.0; actualizador propio desde la 1.10.0).
+- Última versión al escribir esto: 2.43.0 (PR sobre la 2.42.6, las dos sin publicar hasta el OK de Rubén; publicada: 2.42.5, el 27-oct; reloj 1.13.0, Windows 1.3.0; actualizador propio desde la 1.10.0).
 - Kalena para Windows (módulo `desktop`, Compose Desktop + mpv): 1.2.0 (1.2.0: solo la actualización de herramientas y librerías; lista 1 de fallos de Jorge arreglada en 1.0.1; 1.1.0 trae su propio actualizador con aspecto de Windows 11, no del móvil: ui/Fluent.kt + data/Updater.kt, lee kalena-windows.json de la release «windows»; la estética, lista 2, va después), versión propia en `desktop/build.gradle.kts` (kalenaWindowsVersion). Se publica como MSI en la release fija «windows» de kalena-releases (workflow windows.yml lanzado a mano con publish_release; compila solo cuando cambia desktop/). La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Letras (2.14.0, decidido por Rubén el 10-oct, agobiado con el lío: «elimina todo lo que hemos hecho sobre la letra estos días y empezamos de nuevo y nos administramos mejor»): vuelta a como estaban antes de la 2.8.0. Kalena solo muestra la letra de Jellyfin (y la de LRCLIB si se activa) con su karaoke; se quitaron el editor de letras, la IA en el móvil, «Karaoke para toda la biblioteca», LiriQo y la búsqueda de versiones (el código sigue en el historial de git: 2.8.0–2.13.6 y la rama de la 2.14.0 sin publicar). Se mantienen «Editar información» (solo administradores), los arreglos del karaoke del reproductor (2.13.x) y la fuente en tres títulos. Si se retoma: por fases pequeñas, una cosa cada vez, y gastando pocos minutos de GitHub Actions (el 10-oct se agotaron los 3000 del mes, sobre todo con las pruebas de la IA de 25–45 min por canción). Lo aprendido: los tiempos de Apple Music vía LiriQo coincidían al 99 % con la letra buena; la IA del móvil tardaba 17–35 min y con el umbral 0,30 colocaba muy pocas líneas.
 - Proveedores de letras (11-oct, Rubén; hecho en 2.16.0): al poner una canción Kalena busca la mejor letra (sílabas > palabras > líneas > texto) y, si es mejor que la de Jellyfin, la GUARDA en Jellyfin sola (decisión de Rubén), una vez, solo si es de un nivel mejor, mismo título y duración, y la misma letra. Medido el 11-oct desde la sesión (con la red del entorno abierta por Rubén en «Full»; recordarle que puede volver a «Trusted»): LyricsPlus encontró 13 de 13 (las 7 internacionales y 2 de 6 españolas poco conocidas palabra a palabra o por sílabas, el resto por líneas; < 1,5 s); KuGou tenía palabra a palabra 2 de esas 4 por líneas; LRCLIB por líneas y corta si se le pregunta seguido (503); Unison (letras de usuarios) 0 de 13: no se usa. Descartados: BetterLyrics/BiniLyrics/Musixmatch-Portato (protección Cloudflare Turnstile), PaxSenix (su autor lo cerró todo salvo Apple Music), lrc.red (lo mismo que Apple), NetEase (nada palabra a palabra en español), Spotify/Musixmatch directos (piden cuenta). Rubén: el brillo de notas largas solo con letras por sílabas (karaoke); desde 2.16.1 todo lo de Apple Music cuenta como karaoke y el brillo va por palabra entera (las sílabas juntas), de 0,25 s a 0,85 s; desde 2.20.0 se calca de las grabaciones de Apple Music de Rubén.
@@ -170,9 +170,18 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
      cerrar el reproductor enseñaba play y siguiente con la barra plegada.
   5. Páginas de álbum, artista y playlist.
   6. Menús contextuales.
-- Fase 2 del lenguaje (pendiente, no empezar sin Rubén): llevarlo al resto de Inmersivo (Inicio,
-  Biblioteca, Búsqueda, Ajustes, barra de pestañas). Rubén lo elegirá parte por parte; en lo
-  compartido con Galaxy, consultar a Jorge.
+- Fase 2 del lenguaje: llevarlo al resto de Inmersivo. Rubén lo elige pestaña por pestaña, con
+  opciones con imágenes en el lienzo de diseño («Kalena · Inicio en Inmersivo»). En lo compartido
+  con Galaxy, consultar a Jorge.
+  - Inicio: hecho en la 2.43.0. Rubén eligió el diseño A, como Apple Music: «Tus mezclas» en
+    tarjetas grandes y estanterías, medido en la captura oficial de Apple. Pidió además que las
+    secciones cambien al entrar. Decidido con él:
+    - el orden cambia al abrir Kalena o al volver tras 30 min fuera, no al pasar de una pestaña a
+      otra;
+    - cuatro secciones nuevas, solo en Inmersivo: «Un día como hoy», «Para esta hora», «Artista a
+      fondo» y «Porque escuchaste…».
+    Galaxy deja su Inicio como estaba.
+  - Siguientes: Biblioteca, Buscar, Identificar canción y Perfil, en ese orden y con opciones.
 - Sin vídeos de Apple Music de Rubén: su Apple Music para Android está desactualizado. Las
   referencias son del Apple Music actual de iOS (iPhone para Móvil, iPad para Tablet) y se buscan
   en la red; cada número medido se anota en TECNICO.md con su enlace y su segundo.

@@ -38,6 +38,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import retrofit2.HttpException
 
+/** Inicio's «Un día como hoy»: the library's dated albums, as asked for on [date] (ISO). */
+@Serializable
+internal data class DatedAlbumsCache(val date: String, val items: List<BaseItemDto>)
+
 @Serializable
 internal data class HomeCache(
     val recent: List<BaseItemDto> = emptyList(),
@@ -301,6 +305,34 @@ class LibraryRepository(
                 dateAdded = null,
             )
         }.toList()
+
+    /**
+     * Inicio's «Porque escuchaste…» (Inmersivo): albums Jellyfin finds similar to [albumId], without
+     * that album itself.
+     */
+    suspend fun similarAlbums(albumId: String, limit: Int = 12): List<Album> =
+        api.similar(albumId, query().types(ItemQuery.MUSIC_ALBUM).limit(limit + 1).images().build()).items
+            .filter { it.id != albumId }
+            .take(limit)
+            .map { it.toAlbum() }
+
+    /**
+     * Every album of the library with its release date, for Inicio's «Un día como hoy» (Inmersivo).
+     * Jellyfin cannot filter by day and month in any year, so they are asked for once a day and kept
+     * on disk (only albums that have a release date are kept).
+     */
+    suspend fun datedAlbums(today: java.time.LocalDate): List<Album> {
+        // One file, overwritten each day (not one per day piling up on the phone).
+        cache.get(DATED_ALBUMS_KEY, DatedAlbumsCache.serializer())
+            ?.takeIf { it.date == today.toString() }
+            ?.let { return it.items.map { dto -> dto.toAlbum() } }
+        val items = api.items(
+            query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.PREMIERE_DATE)
+                .userData(false).limit(DATED_ALBUMS_MAX).images().build(),
+        ).items.filter { it.premiereDate != null }
+        cache.put(DATED_ALBUMS_KEY, DatedAlbumsCache.serializer(), DatedAlbumsCache(today.toString(), items))
+        return items.map { it.toAlbum() }
+    }
 
     /** Songs of a Sonora mix; Jellyfin does the random selection server-side. */
     suspend fun mixSongs(source: MixSource): List<Song> = when (source) {
@@ -828,6 +860,10 @@ class LibraryRepository(
         const val MAX_QUEUE = 500
         const val MIX_SIZE = 100
         private const val HOME_KEY = "home"
+        private const val DATED_ALBUMS_KEY = "dated_albums"
+
+        /** At most this many albums for «Un día como hoy» (one request a day). */
+        private const val DATED_ALBUMS_MAX = 5_000
         private const val PLAYLISTS_KEY = "playlists"
         private const val MORE_MARKER = "__more__"
         /** How many opened pages stay ready in memory (a few hundred KB at most). */

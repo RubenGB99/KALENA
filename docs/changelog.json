@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.43.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: Inicio renovado como Apple Music, con «Tus mezclas» en tarjetas grandes y estanterías de portadas, medido en la captura oficial de Apple"},
+        {"type": "novedad", "text": "Inmersivo: las secciones de Inicio cambian de orden cada vez que abres Kalena (o al volver tras 30 minutos); mientras la usas, se quedan quietas"},
+        {"type": "novedad", "text": "Inmersivo: cuatro secciones nuevas en Inicio: «Un día como hoy», «Para esta hora», «Artista a fondo» y «Porque escuchaste…» (se pueden ocultar en Ajustes)"},
+        {"type": "mejora", "text": "Inmersivo: las secciones que tardan en llegar aparecen con un fundido y las de debajo se apartan con suavidad, sin saltos"}
+      ]
+    },
+    {
       "version": "2.42.6",
       "date": "2026-10-27",
       "changes": [
