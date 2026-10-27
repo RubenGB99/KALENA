@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.47.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo (móvil): las páginas de álbum y playlist como Apple Music de iOS 26.4: la portada centrada con sombra, el título, el artista y los datos debajo, y Aleatorio, Reproducir y el tercer botón en una fila"},
+        {"type": "mejora", "text": "Inmersivo (móvil): los álbumes con portada animada siguen mostrándola a todo lo ancho"},
+        {"type": "mejora", "text": "Inmersivo (móvil): la playlist tiene ahora Aleatorio, Reproducir y Descargar bajo su portada, con el color de la portada de fondo"},
+        {"type": "mejora", "text": "Inmersivo (móvil): en la página del artista, el nombre, los botones (reproducir más grande, los otros dos más pequeños) y la tarjeta de lo último añadido con las medidas de Apple Music de iOS 27"}
+      ]
+    },
+    {
       "version": "2.46.0",
       "date": "2026-10-27",
       "changes": [
