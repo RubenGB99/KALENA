@@ -15,6 +15,11 @@ versión y lo que cambia, sin detalles técnicos.
   oscuro.
 - Con auriculares, Bluetooth o USB, el nombre del dispositivo sale en pequeño debajo de su icono.
 - Aleatorio y repetir están ahora solo arriba de la cola, como en Apple Music.
+- Arreglado: los álbumes, artistas y playlists salían de golpe. Ahora se abren desde la portada
+  tocada, creciendo toda la página a la vez, y al volver se encogen hasta la misma portada.
+- Arreglado: el gesto de atrás (deslizar desde el borde) usaba desde la 2.39.0 una animación de
+  Android que encogía la página hacia el centro. Ahora sigue al dedo con las animaciones de Kalena
+  en todas las pantallas.
 
 ### 2.41.0 — Inmersivo renovado, 1.ª parte (Galaxy no cambia)
 - Detrás del reproductor está la propia portada muy difuminada y moviéndose, con los bordes

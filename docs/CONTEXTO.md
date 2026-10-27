@@ -102,7 +102,12 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   (ui/navigation/CardTransform.kt), no con SharedTransitionLayout/sharedBounds, que en la 2.38.2
   tiraba la app («Placement happened before lookahead»). Cada portada de las páginas dice dónde
   está (Artwork → artSpot); la página que se abre busca la del elemento tocado cerca del dedo.
-  Solo Inmersivo, ni Galaxy ni Coche, nunca con «Reducir movimiento». Sin probar aún en el móvil.
+  Solo Inmersivo, ni Galaxy ni Coche, nunca con «Reducir movimiento».
+- Rubén, 27-oct: «se ve todo mal hecho». En la 2.41.5 se rehízo como el zoom de iOS (la página
+  entera crece desde la tarjeta) y se probó fotograma a fotograma con CardTransformRenderTest
+  (KALENA_RENDER=1; imágenes en app/build/card-frames). Esa prueba encontró por qué no se abría
+  animada y por qué el gesto de atrás no usaba las transiciones de Kalena (detalle en TECNICO).
+  Cualquier cambio en esas transiciones se comprueba con esa prueba antes de publicar.
 - Los tiempos y curvas son los que dio Rubén en su encargo (≈ 300/350 ms al abrir/cerrar, tarjeta
   ≈ p², portada 1-(1-p)³, cinta 350-400 ms, gelatina, latidos…), no medidos de vídeo. Si pide
   copiar otra app, se mide con `tools/medir_animacion.py` como siempre.
