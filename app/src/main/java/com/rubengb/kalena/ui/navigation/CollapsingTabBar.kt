@@ -148,6 +148,7 @@ internal fun CollapsingTabBar(
     val narrow: () -> Float = remember(shown) { { step(shown(), NARROW_START, NARROW_END) } }
     val reveal: () -> Float = remember(shown) { { step(shown(), REVEAL_START, 1f) } }
     val collapsed by remember { derivedStateOf { collapse.progress.floatValue >= 0.5f } }
+    val immersive = com.rubengb.kalena.ui.player.LocalMiniStyle.current == com.rubengb.kalena.ui.player.MiniStyle.PHONE
     Layout(
         contents = listOf<@Composable () -> Unit>(
             {
@@ -160,8 +161,13 @@ internal fun CollapsingTabBar(
                 }
             },
             { HidingBar(hide, collapsed, destination, navigator) },
-            { SectionPill(reveal, collapsed, destination, navigator, collapse) },
-            { PlayPausePill(reveal, collapsed) },
+            { SectionPill(reveal, collapsed, destination, navigator, collapse, immersive) },
+            {
+                // Inmersivo (Rubén, 27-oct, as Apple Music): play goes inside the mini-player and the
+                // right button is Buscar. Galaxy keeps its play button.
+                if (immersive) SearchPill(reveal, collapsed, destination, navigator)
+                else PlayPausePill(reveal, collapsed)
+            },
         ),
         modifier = Modifier.fillMaxWidth(),
     ) { (miniMeasurables, barMeasurables, homeMeasurables, searchMeasurables), constraints ->
@@ -224,19 +230,43 @@ private fun HidingBar(hide: () -> Float, collapsed: Boolean, destination: NavDes
  * unfolds the bar.
  */
 @Composable
-private fun SectionPill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator, collapse: TabBarCollapse) {
+private fun SectionPill(
+    reveal: () -> Float,
+    collapsed: Boolean,
+    destination: NavDestination?,
+    navigator: AppNavigator,
+    collapse: TabBarCollapse,
+    immersive: Boolean,
+) {
     val topLevels = rememberTopLevels()
     val tabRoute = navigator.currentTabRoute()
-    val section = topLevels.firstOrNull { item -> item.openPage == null && destination?.hierarchy?.any { item.matches(it) } == true }
+    val current = topLevels.firstOrNull { item -> item.openPage == null && destination?.hierarchy?.any { item.matches(it) } == true }
         ?: topLevels.firstOrNull { item -> item.openPage == null && tabRoute != null && item.route::class == tabRoute::class }
         ?: topLevels.firstOrNull { it.openPage == null }
         ?: return
-    RoundPill(reveal, collapsed, selected = true, section.label, onClick = {
+    // Inmersivo: Buscar has its own button on the right, so on Buscar this one is Inicio (never two
+    // buttons alike: Rubén, 27-oct).
+    val onSearch = immersive && current.route is SearchRoute
+    val section = if (onSearch) tabFor(com.rubengb.kalena.data.settings.NavSection.HOME) else current
+    RoundPill(reveal, collapsed, selected = !onSearch, section.label, onClick = {
         navigator.openTab(section.route)
         ScrollToTop.request()
         collapse.expand()
     }) { tint ->
-        Icon(section.selectedIcon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+        Icon(if (onSearch) section.icon else section.selectedIcon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+    }
+}
+
+/** Inmersivo, right of the folded bar: Buscar, as Apple Music's (marked while you are in it). */
+@Composable
+private fun SearchPill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator) {
+    val search = remember { tabFor(com.rubengb.kalena.data.settings.NavSection.SEARCH) }
+    val selected = destination?.hierarchy?.any { search.matches(it) } == true
+    RoundPill(reveal, collapsed, selected = selected, search.label, onClick = {
+        navigator.openTab(search.route)
+        if (selected) ScrollToTop.request()
+    }) { tint ->
+        Icon(search.selectedIcon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
     }
 }
 

@@ -113,6 +113,16 @@ object ImmersiveMotion {
      * the lyrics' room never changes, so no line moves. Not measured: iOS's usual 0.35 s.
      */
     const val LYRICS_CHROME_MS = 350
+
+    // ── Mini-player (§9) ────────────────────────────────────────────────────────────────────────
+    /**
+     * Móvil's folded tab bar keeps play in the mini-player and «next» goes: it is gone by this share
+     * of the fold (fading, ease-out, and shrinking to [MINI_NEXT_GONE_SCALE] from its centre), before
+     * its room has narrowed much, so it is never seen cut by an edge. Not measured (no recording of
+     * Apple's folding): a quick fade, as the rest of the reform's.
+     */
+    const val MINI_NEXT_GONE_AT = 0.35f
+    const val MINI_NEXT_GONE_SCALE = 0.85f
 }
 
 /** Inmersivo's shapes and sizes (the reform's radii; [KalenaShapes] keeps the rest of Kalena's). */

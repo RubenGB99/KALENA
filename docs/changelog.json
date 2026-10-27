@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "2.42.6",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "mejora", "text": "Inmersivo en el móvil: con la barra plegada, el play va dentro del minirreproductor, como en Apple Music, y a la derecha está Buscar; al plegarse, «siguiente» se desvanece y el play se desliza a su sitio"},
+        {"type": "corrección", "text": "Al cerrar el reproductor con la barra plegada ya no aparecen un momento los botones de play y siguiente en el minirreproductor"}
+      ]
+    },
+    {
       "version": "2.42.5",
       "date": "2026-10-27",
       "changes": [

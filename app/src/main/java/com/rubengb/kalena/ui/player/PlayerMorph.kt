@@ -45,6 +45,12 @@ class PlayerMorph {
     var miniBounds by mutableStateOf<Rect?>(null)
     var miniArt by mutableStateOf<Rect?>(null)
 
+    /**
+     * How folded Móvil's tab bar is (0 whole, 1 folded) as the real mini-player sees it, so the copy
+     * fading inside the opening/closing player hides the same buttons (read while laying out/drawing).
+     */
+    var miniCompact: () -> Float = { 0f }
+
     /** The mini-player cover's corners (px): round in Galaxy and Coche, a rounded square in Inmersivo. */
     var miniArtCornerPx by mutableFloatStateOf(0f)
     var fullArt by mutableStateOf<FullArtTarget?>(null)

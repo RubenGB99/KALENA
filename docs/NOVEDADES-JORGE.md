@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.42.6 — Barra plegada como Apple Music (Inmersivo, móvil)
+- Con la barra de abajo plegada, el botón de play ya no es un círculo blanco aparte: va dentro del
+  minirreproductor, como en Apple Music, y a la derecha está ahora el botón de Buscar.
+- Si estás en Buscar, el botón de la izquierda es Inicio, para que no haya dos iguales.
+- Al plegarse la barra, el botón de «siguiente» se desvanece con suavidad y el de play se desliza a
+  su sitio.
+- Arreglado: al cerrar el reproductor con la barra plegada aparecían un momento los botones de play
+  y siguiente en el minirreproductor.
+
 ### 2.42.5 — Inmersivo renovado, 4.ª parte: minirreproductor y abrir/cerrar (Galaxy no cambia)
 - El minirreproductor es como el de Apple Music, medido en sus capturas oficiales: el del iPhone en
   el móvil y el del iPad en la tablet.
