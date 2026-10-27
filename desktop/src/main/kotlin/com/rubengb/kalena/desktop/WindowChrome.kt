@@ -47,7 +47,15 @@ object WindowChrome {
     /** Maximise or restore (set by the window). */
     @Volatile var onToggleMaximize: () -> Unit = {}
 
-    private var hwnd: WinDef.HWND? = null
+    /** The window, once [install]ed. */
+    var hwnd: WinDef.HWND? = null
+        private set
+
+    /**
+     * Messages for others (the taskbar's thumbnail, list 3 point 8): called first for each one, on
+     * Windows' own thread; a value back means it was handled (that is the answer to Windows).
+     */
+    @Volatile var extra: ((hwnd: WinDef.HWND, msg: Int, wParam: Long, lParam: Long) -> Long?)? = null
     private var previous: Pointer? = null
     // Kept here: Windows calls it for as long as the window lives.
     private var proc: WndProc? = null
@@ -117,6 +125,10 @@ object WindowChrome {
 
     private fun handle(api: User32, hwnd: WinDef.HWND, msg: Int, wParam: WinDef.WPARAM, lParam: WinDef.LPARAM): WinDef.LRESULT {
         val prev = previous!!
+        extra?.let { hook ->
+            val handled = runCatching { hook(hwnd, msg, wParam.toLong(), lParam.toLong()) }.getOrNull()
+            if (handled != null) return WinDef.LRESULT(handled)
+        }
         if (!enabled) return api.CallWindowProcW(prev, hwnd, msg, wParam, lParam)
         when (msg) {
             WM_NCCALCSIZE -> if (wParam.toLong() != 0L) {

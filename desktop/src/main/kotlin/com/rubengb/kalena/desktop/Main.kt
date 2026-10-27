@@ -12,6 +12,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -119,6 +120,23 @@ fun main() {
             LaunchedEffect(app.look.galaxy) {
                 WindowsBar.paint(window, app.look.chrome)
                 merged = mergeBar(window, app.look.galaxy)
+                // Windows list 3, point 8: ⏮ ⏯ ⏭ under the taskbar's thumbnail.
+                WindowsTaskbar.onButton = { id ->
+                    when (id) {
+                        1 -> app.player?.previous()
+                        2 -> app.player?.togglePause()
+                        3 -> app.player?.next()
+                    }
+                }
+                WindowsTaskbar.install()
+            }
+            val playing by (app.player?.state ?: androidx.compose.runtime.remember { kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState()) }).collectAsState()
+            LaunchedEffect(playing.playing, playing.current?.id) { WindowsTaskbar.update(playing.playing, playing.current != null) }
+            // 8b: the cover of what plays as the thumbnail (none: Windows' picture of the window).
+            LaunchedEffect(playing.current?.art) {
+                val art = playing.current?.art
+                val image = art?.let { app.images.load(it, 400) }?.let { runCatching { it.toAwtImage() }.getOrNull() }
+                WindowsTaskbar.setCover(image)
             }
             WindowChrome.onToggleMaximize = { toggleMaximize(windowState) }
             KalenaWindow(
@@ -182,7 +200,9 @@ private fun toggleMaximize(state: androidx.compose.ui.window.WindowState) {
  * (Inmersivo, or anything that does not take: then never a window without a way to move it).
  */
 private suspend fun mergeBar(window: java.awt.Window, galaxy: Boolean): Boolean {
-    if (!galaxy || !WindowChrome.install(window)) {
+    // Installed in both styles: the taskbar's thumbnail (list 3, point 8) hears through it too.
+    val installed = WindowChrome.install(window)
+    if (!galaxy || !installed) {
         WindowChrome.setEnabled(false)
         return false
     }
