@@ -698,14 +698,16 @@ fun MainScaffold(
                 val barCollapse = remember { TabBarCollapse(collapseScope) }
                 val collapseDistance = with(androidx.compose.ui.platform.LocalDensity.current) { COLLAPSE_DISTANCE.toPx() }
                 val reduceMotion = Sonora.visual.reduceMotion
+                val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
                 androidx.compose.runtime.SideEffect {
                     barCollapse.distancePx = collapseDistance
                     barCollapse.reduceMotion = reduceMotion
-                    // While offline the bar only has "Sin conexión" + Perfil: it stays as it is.
-                    barCollapse.enabled = !offlineMode
+                    // While offline the bar only has "Sin conexión" + Perfil: it stays as it is. Nor
+                    // with «Compactar barras al desplazar» off (Jorge's list of 26-oct, point 2).
+                    barCollapse.enabled = !offlineMode && collapseBars
                 }
-                // A new screen (or going back) starts with the whole bar.
-                LaunchedEffect(entry?.id, offlineMode) { barCollapse.expand() }
+                // A new screen (or going back), or the setting turned off, starts with the whole bar.
+                LaunchedEffect(entry?.id, offlineMode, collapseBars) { barCollapse.expand() }
                 Box(Modifier.fillMaxSize().nestedScroll(barCollapse.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
