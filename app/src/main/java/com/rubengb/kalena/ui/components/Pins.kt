@@ -48,3 +48,24 @@ fun KeepPinFresh(pin: Pin) {
     val container = LocalAppContainer.current
     LaunchedEffect(pin) { container.pins.refresh(pin) }
 }
+
+/** «Fijar» / «Fijado» among a menu panel's quick actions (the same as [PinMenuItem]). */
+@Composable
+fun rememberPinQuick(pin: Pin, onDone: () -> Unit): MenuQuick {
+    val container = LocalAppContainer.current
+    val messenger = LocalMessenger.current
+    val scope = rememberCoroutineScope()
+    val pins by container.pins.pins.collectAsStateWithLifecycle(initialValue = emptyList())
+    val pinned = Pins.has(pins, pin.kind, pin.id)
+    return MenuQuick(
+        if (pinned) "Fijado" else "Fijar",
+        if (pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+        rowLabel = if (pinned) "Dejar de fijar" else "Fijar en Biblioteca",
+    ) {
+        onDone()
+        scope.launch {
+            container.pins.toggle(pin)
+            messenger.show(if (pinned) "Ya no está fijado en Biblioteca" else "Fijado en Biblioteca")
+        }
+    }
+}

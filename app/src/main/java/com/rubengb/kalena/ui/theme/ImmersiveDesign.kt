@@ -413,6 +413,60 @@ object ImmersiveLibrary {
     }
 }
 
+/**
+ * Inmersivo's «⋯» menus (design A, Rubén 27-oct): a glass panel that grows out of its button, as
+ * Apple Music's on iOS 26. Measured on Apple's support picture of an album's More menu
+ * (support.apple.com/111118, iPhone 17 Pro, 402 pt = 586 px) and, for the motion, frame by frame
+ * on WWDC25 «Build a UIKit app with the new design» (13:45–13:48, Notes' attach menu, 29.97 fps).
+ */
+object ImmersiveMenu {
+    /** 252 pt wide; its top and outer side on the button's (61.7 / 16.1 pt from the edges). */
+    val WIDTH = 252.dp
+
+    /** Corners ≈ 28 pt (fitted on the panel's lower corner). */
+    val RADIUS = 28.dp
+
+    /** Never closer to the screen's sides than this. */
+    val SCREEN_MARGIN = 16.dp
+
+    /** Rows: 44 pt, icon centred 40.4 pt in, label from 65.5 pt at 17 pt (A: 11.7 pt of capital). */
+    val ROW_HEIGHT = 44.dp
+    val ROW_ICON = 22.dp
+    val ROW_ICON_CENTRE = 40.4.dp
+    val ROW_TEXT_START = 65.5.dp
+    val ROW_TEXT = 17.sp
+    val ROW_END = 18.dp
+
+    /** A group of rows: 8.5 pt above and under it (a one-row group is 62 pt from divider to divider, the line included). */
+    val GROUP_PADDING = 8.5.dp
+
+    /** Dividers between groups: 26 pt in from both sides. */
+    val DIVIDER_INSET = 26.dp
+
+    /** The quick actions on top: 78.9 pt to the first divider, icons centred 28.5 pt down, labels' capitals at 47.4 pt. */
+    val QUICK_HEIGHT = 78.9.dp
+    val QUICK_ICON_CENTRE = 28.5.dp
+    val QUICK_TEXT = 12.7.sp
+
+    /**
+     * Opening: Apple's panel height, frame by frame from 71 to 339 px (frames 34–44), went 0.21,
+     * 0.43, 0.63, 0.79, 0.90, 0.97, 1.00, 1.01, 1.01 of the way. The best spring for those nine
+     * frames (least squares, the start free within a frame): stiffness 250 (response 0.40 s) and
+     * damping 0.78, residual 0.0002. Kalena's own render (MenuRenderTest) follows it.
+     */
+    const val OPEN_STIFFNESS = 250f
+    const val OPEN_DAMPING = 0.78f
+
+    /** Closing (no reference): the same speed, without bounce. */
+    const val CLOSE_DAMPING = 1f
+
+    /**
+     * The options appear inside once the panel is almost open: from 85 % of its growth to the end
+     * (Apple's text, from its contrast: 0.23 at 89 %, 0.62 at 96 %, 0.85 at 99 %).
+     */
+    const val CONTENT_FROM = 0.85f
+}
+
 /** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
 object ImmersiveLayout {
     /**
