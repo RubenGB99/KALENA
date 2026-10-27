@@ -95,4 +95,28 @@ class UpdaterTest {
         } catch (_: UpdateException) {
         }
     }
+
+    /** Jorge, 27-oct: an installation that did not get applied is told when Kalena opens again. */
+    @Test
+    fun aFailedInstallationIsToldOnce() {
+        val dir = Files.createTempDirectory("kalena-result").toFile()
+        val u = Updater(OkHttpClient(), "https://example.invalid", dir)
+        assertNull(u.lastResult("1.3.0")) // none
+        File(dir, Updater.RESULT).writeText("1603 1.4.0\r\n")
+        val said = u.lastResult("1.3.0")
+        assertTrue(said!!.contains("1.4.0") && said.contains("1603"))
+        assertNull(u.lastResult("1.3.0")) // only once
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun installMessages() {
+        assertNull(Updater.installMessage("0 1.4.0", "1.4.0")) // went well
+        assertNull(Updater.installMessage("1603 1.4.0", "1.4.0")) // it is there anyway
+        assertTrue(Updater.installMessage("3010 1.4.0", "1.3.0")!!.contains("reiniciar"))
+        assertTrue(Updater.installMessage("1602 1.4.0", "1.3.0")!!.contains("cancel"))
+        // Ended «well» but this is still the old one: it is said too.
+        assertTrue(Updater.installMessage("0 1.4.0", "1.3.0")!!.contains("1.4.0"))
+        assertNull(Updater.installMessage("rubbish", "1.3.0"))
+    }
 }

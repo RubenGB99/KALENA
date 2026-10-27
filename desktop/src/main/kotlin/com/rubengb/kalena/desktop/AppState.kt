@@ -177,7 +177,10 @@ class AppState(
     // ------------------------------------------------------------------ Actualizaciones
 
     val updater = com.rubengb.kalena.desktop.data.Updater(jellyfin.httpClient)
-    var update by mutableStateOf<UpdateState>(UpdateState.Idle)
+    /** If the last installation did not get applied, it says so here (Jorge, 27-oct). */
+    var update by mutableStateOf<UpdateState>(
+        updater.lastResult(BuildInfo.VERSION)?.let { UpdateState.Failed(it, null) } ?: UpdateState.Idle,
+    )
         internal set
     /** The bar at the top with «Actualización disponible», until «Más tarde». */
     var updateBarHidden by mutableStateOf(false)
@@ -188,13 +191,19 @@ class AppState(
     /** Asks the «windows» release whether there is a newer Kalena ([quiet]: no sentence if it fails). */
     fun checkForUpdate(quiet: Boolean = false) {
         if (update is UpdateState.Checking || update is UpdateState.Downloading || update is UpdateState.Ready) return
+        // A failed installation stays told until the version is offered again (with «Reintentar»).
+        val failedInstall = (update as? UpdateState.Failed)?.takeIf { it.info == null && quiet }?.message
         update = UpdateState.Checking
         updateJob = scope.launch {
             update = try {
                 val info = updater.check(BuildInfo.VERSION)
                 val now = System.currentTimeMillis()
                 prefs = store.update { it.copy(lastUpdateCheck = now) }
-                if (info == null) UpdateState.UpToDate else UpdateState.Available(info)
+                when {
+                    info == null -> UpdateState.UpToDate
+                    failedInstall != null -> UpdateState.Failed(failedInstall, info)
+                    else -> UpdateState.Available(info)
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -235,7 +244,7 @@ class AppState(
     fun installUpdate() {
         val u = update as? UpdateState.Ready ?: return
         try {
-            updater.install(u.file)
+            updater.install(u.file, u.info.version)
             quit()
         } catch (e: Exception) {
             update = UpdateState.Failed(e.message ?: "No se ha podido instalar la actualización.", u.info)

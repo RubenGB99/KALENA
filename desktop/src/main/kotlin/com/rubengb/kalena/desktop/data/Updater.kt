@@ -54,7 +54,7 @@ class Updater(
     /** The installer of [info], checked; [progress] gets 0..1 while it comes. */
     suspend fun download(info: UpdateInfo, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         dir.mkdirs()
-        dir.listFiles()?.filter { it.name != info.file }?.forEach { it.delete() }
+        dir.listFiles()?.filter { it.name != info.file && it.name != LOG && it.name != RESULT }?.forEach { it.delete() }
         val out = File(dir, info.file)
         val part = File(dir, info.file + ".part")
         val digest = MessageDigest.getInstance("SHA-256")
@@ -107,15 +107,32 @@ class Updater(
      * Windows Installer, once Kalena has closed: it replaces Kalena with [msi] (its own small
      * progress window, no questions: the installation is the user's own, no administrator) and
      * opens the new Kalena. Run by a hidden PowerShell so it outlives this process.
+     *
+     * Jorge, 27-oct: 1.2.0 and 1.3.0 never got applied on his computer (1.1.0's updater waited a
+     * fixed 2 s, Kalena was still closing, and Windows Installer left the files for a restart
+     * without saying anything). Now it waits for Kalena and for its player (mpv, a process of its
+     * own) to be really gone, keeps Windows Installer's log and leaves how it ended in
+     * [RESULT], so the Kalena that opens afterwards can say it ([lastResult]).
      */
-    fun install(msi: File) {
+    fun install(msi: File, version: String) {
         if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) throw UpdateException("Solo se puede instalar en Windows.")
         val exe = System.getProperty("jpackage.app-path")
+        val installDir = exe?.let { File(it).parentFile?.absolutePath }
         fun q(s: String) = "'" + s.replace("'", "''") + "'"
+        val log = File(dir, LOG).absolutePath
+        val result = File(dir, RESULT).absolutePath
+        File(result).delete()
         val script = buildString {
             // Until this Kalena (and its files) is really closed: a file in use would be left for a restart.
-            append("Wait-Process -Id ${ProcessHandle.current().pid()} -Timeout 60 -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; ")
-            append("\$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', '\"' + ${q(msi.absolutePath)} + '\"', '/passive', '/norestart') -Wait -PassThru; ")
+            append("Wait-Process -Id ${ProcessHandle.current().pid()} -Timeout 60 -ErrorAction SilentlyContinue; ")
+            // Its player too, if it is still there: only the mpv inside Kalena's own folder, never another one.
+            if (installDir != null) {
+                append("\$mpv = Get-Process -Name mpv -ErrorAction SilentlyContinue | Where-Object { \$_.Path -and \$_.Path.StartsWith(${q(installDir + "\\")}, [StringComparison]::OrdinalIgnoreCase) }; ")
+                append("if (\$mpv) { \$mpv | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue; \$mpv | Stop-Process -Force -ErrorAction SilentlyContinue }; ")
+            }
+            append("Start-Sleep -Seconds 1; ")
+            append("\$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', '\"' + ${q(msi.absolutePath)} + '\"', '/passive', '/norestart', '/l*v', '\"' + ${q(log)} + '\"') -Wait -PassThru; ")
+            append("Set-Content -LiteralPath ${q(result)} -Value (\"\$(\$p.ExitCode) \" + ${q(version)}) -Encoding ASCII; ")
             if (exe != null) append("Start-Process -FilePath ${q(exe)}")
         }
         val encoded = Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
@@ -123,11 +140,42 @@ class Updater(
             .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
     }
 
+    /**
+     * How the last installation ended, once (the note is removed): null if it went well or there
+     * was none; otherwise a sentence for Ajustes → Actualizaciones. [current] is this Kalena's version.
+     */
+    fun lastResult(current: String): String? {
+        val file = File(dir, RESULT)
+        val text = runCatching { file.readText().trim() }.getOrNull() ?: return null
+        file.delete()
+        return installMessage(text, current)
+    }
+
     companion object {
         const val RELEASE = "https://github.com/RubenGB99/kalena-releases/releases/download/windows"
         const val MANIFEST = "kalena-windows.json"
         private val FILE = Regex("^Kalena-Windows-\\d+\\.\\d+\\.\\d+\\.msi$")
         private val SHA = Regex("^[0-9a-fA-F]{64}$")
+        /** Windows Installer's log of the last installation, and how it ended («código versión»). */
+        const val LOG = "install.log"
+        const val RESULT = "install-result.txt"
+
+        /**
+         * The sentence for how an installation ended ([note]: «código versión», as [install]
+         * leaves it): null when this Kalena ([current]) is the version installed.
+         */
+        fun installMessage(note: String, current: String): String? {
+            val parts = note.split(' ')
+            val code = parts.getOrNull(0)?.toIntOrNull() ?: return null
+            val version = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return null
+            if (!newer(version, current)) return null // it is installed (or something newer)
+            return when (code) {
+                3010, 1641 -> "La versión $version se instalará al reiniciar el ordenador."
+                1602 -> "Se canceló la instalación de la versión $version."
+                1618 -> "Windows estaba instalando otra cosa y no ha podido instalar la versión $version. Inténtalo de nuevo."
+                else -> "No se ha podido instalar la versión $version (error $code de Windows). Inténtalo de nuevo; si vuelve a pasar, el registro está en %TEMP%\\Kalena-update\\$LOG."
+            }
+        }
 
         /** «1.10.0» is newer than «1.9.2». */
         fun newer(offered: String, current: String): Boolean {
