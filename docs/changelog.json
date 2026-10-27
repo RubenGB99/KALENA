@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "2.47.1",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "arreglo", "text": "Inmersivo (tablet en horizontal): al volver de un álbum, artista o playlist a su portada ya no se corta por abajo ni da un salto al final: la página cubre siempre la caja entera y la portada encaja en su sitio"},
+        {"type": "arreglo", "text": "Inmersivo: al abrir desde una portada, la portada se ve al principio a su tamaño y se funde en la página (antes se quedaba pequeña en una esquina o no se veía)"},
+        {"type": "arreglo", "text": "Inmersivo: tocar el nombre de un chip o de una fila (lejos de su portada) también abre la página desde la portada, en vez de entrar deslizando desde un lado"}
+      ]
+    },
+    {
       "version": "2.47.0",
       "date": "2026-10-27",
       "changes": [

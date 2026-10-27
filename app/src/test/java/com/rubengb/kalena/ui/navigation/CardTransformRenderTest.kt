@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -51,7 +53,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-xxhdpi", application = android.app.Application::class)
-class CardTransformRenderTest {
+open class CardTransformRenderTest {
     @get:Rule val compose = androidx.compose.ui.test.junit4.createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     private lateinit var nav: NavHostController
@@ -87,6 +89,23 @@ class CardTransformRenderTest {
                                     .testTag("card")
                                     .clickable { nav.navigate(AlbumRoute("album1")) },
                             )
+                            // A chip as Inicio's on a tablet: a small cover at its start, 300 dp wide.
+                            androidx.compose.foundation.layout.Row(
+                                Modifier
+                                    .offset(20.dp, 40.dp)
+                                    .size(300.dp, 48.dp)
+                                    .background(Color.DarkGray)
+                                    .testTag("chip")
+                                    .clickable { nav.navigate(AlbumRoute("album2")) },
+                            ) {
+                                Box(
+                                    Modifier
+                                        .padding(8.dp)
+                                        .size(32.dp)
+                                        .artSpot(ArtworkRef("album2", "t"), null, ArtSize.SMALL, KalenaShapes.art)
+                                        .background(CARD),
+                                )
+                            }
                         }
                     }
                 }
@@ -105,7 +124,8 @@ class CardTransformRenderTest {
         }
     }
 
-    private val out = File("build/card-frames").apply { mkdirs() }
+    protected open val outDir = "build/card-frames"
+    private val out by lazy { File(outDir).apply { mkdirs() } }
 
     private fun frame(name: String) {
         val view = compose.activity.window.decorView
@@ -114,6 +134,9 @@ class CardTransformRenderTest {
         // Small, to keep it quick: a third of the size (1 px ≈ 1 dp).
         val small = android.graphics.Bitmap.createScaledBitmap(bmp, view.width / 3, view.height / 3, true)
         File(out, "$name.png").outputStream().use { small.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        // Freed at once: a tablet's frames are large and some 250 of them ran the tests out of memory.
+        small.recycle()
+        bmp.recycle()
     }
 
     private fun frames(prefix: String, count: Int) {
@@ -155,6 +178,16 @@ class CardTransformRenderTest {
         }
         compose.runOnUiThread { back.onBackPressed() }
         frames("complete", 30)
+        // A chip tapped at its far end, on its name, 250 dp from its cover: it still opens out of it.
+        compose.onNodeWithTag("chip").performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 20f, height / 2f)) }
+        frames("chip", 34)
+        compose.runOnUiThread { nav.popBackStack() }
+        frames("chipclose", 30)
+        // Once more from the same card, after having gone back with the gesture.
+        compose.onNodeWithTag("card").performClick()
+        frames("third", 34)
+        compose.runOnUiThread { nav.popBackStack() }
+        frames("thirdclose", 30)
     }
 
     companion object {

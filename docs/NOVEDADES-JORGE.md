@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.47.1 — Arreglos al abrir y cerrar desde una portada (Inmersivo)
+- En la tablet en horizontal, al volver de un álbum la página ya no se corta por abajo ni da un
+  salto al llegar a su portada.
+- Al abrir desde una portada, se ve la portada creciendo y fundiéndose en la página.
+- Tocar el nombre de un álbum (por ejemplo en los accesos de arriba de Inicio) también lo abre
+  desde su portada, igual que tocar la portada.
+
 ### 2.47.0 — Páginas de álbum, playlist y artista renovadas (Inmersivo en el móvil; Galaxy no cambia)
 - Al abrir un álbum o una playlist, la portada sale centrada y con sombra, como en Apple Music, y
   debajo el título, el artista, los datos y los botones Aleatorio, Reproducir y uno más
