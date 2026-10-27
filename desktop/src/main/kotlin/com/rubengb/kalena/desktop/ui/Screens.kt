@@ -289,11 +289,12 @@ private fun CollectionHeader(
     onArtist: (() -> Unit)?,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
+    showCover: Boolean = true,
 ) {
     val look = LocalLook.current
     if (look.galaxy) {
         GalaxyCollectionHeader(app, art, kind.lowercase().replaceFirstChar { it.uppercase() }, title, artist, meta, playlist = kind == "PLAYLIST",
-            favorite = favorite, onFavorite = onFavorite, onArtist = onArtist, onPlay = onPlay, onShuffle = onShuffle)
+            favorite = favorite, onFavorite = onFavorite, onArtist = onArtist, onPlay = onPlay, onShuffle = onShuffle, showCover = showCover)
         return
     }
     val colour = coverColour(app.images, art)
@@ -350,14 +351,22 @@ fun AlbumScreen(app: AppState, id: String) {
     }
     val ctx = PlayContext(PlayContext.Kind.ALBUM, a.title)
     val accent = LocalLook.current.accent(coverColour(app.images, a.art))
+    // Galaxy (Windows list 3, point 3): the cover big and fixed at the right.
+    if (LocalLook.current.galaxy) WithSidePicture(app, a.art, "Carátula de ${a.title}") { atSide -> AlbumList(app, a, list, favorite, { favorite = it }, ctx, accent, showCover = !atSide) }
+    else AlbumList(app, a, list, favorite, { favorite = it }, ctx, accent, showCover = true)
+}
+
+@Composable
+private fun AlbumList(app: AppState, a: Album, list: List<Song>, favorite: Boolean, setFavorite: (Boolean) -> Unit, ctx: PlayContext, accent: Color, showCover: Boolean) {
     ScrollList(app, Modifier.fillMaxSize()) {
         item {
             CollectionHeader(
                 app, a.art, "ÁLBUM", a.title, a.artist,
                 listOfNotNull(a.year?.toString(), songsText(list.size), lengthText(list.sumOf { it.durationMs })).joinToString(" · "),
-                favorite, { app.favorite(a.id, !favorite) { favorite = it } },
+                favorite, { app.favorite(a.id, !favorite) { setFavorite(it) } },
                 a.artistId?.let { aid -> { app.go(Route.Artist(aid, a.artist)) } },
                 { app.player?.play(list, 0, ctx) }, { app.player?.play(list, -1, ctx, shuffle = true) },
+                showCover = showCover,
             )
         }
         val discs = list.mapNotNull { it.disc }.distinct().size > 1
@@ -414,6 +423,8 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
     var albums by remember(id) { mutableStateOf<List<Album>?>(null) }
     var top by remember(id) { mutableStateOf<List<Song>>(emptyList()) }
     var problem by remember(id) { mutableStateOf<String?>(null) }
+    // Windows list 3, point 3: the artist's own photo (else their first album's cover).
+    var photo by remember(id) { mutableStateOf<Art?>(null) }
     LaunchedEffect(id) {
         try {
             albums = app.jellyfin.artistAlbums(id)
@@ -421,12 +432,18 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
         } catch (e: Exception) {
             problem = failureText(e, "No se ha podido cargar.") ?: throw e
         }
+        photo = runCatching { app.jellyfin.artistArt(id) }.getOrNull()
     }
     val look = LocalLook.current
     val list = albums ?: run { if (problem != null) Problem(problem!!) else Loading(); return }
     val ctx = PlayContext(PlayContext.Kind.ARTIST, name)
     val art = list.firstOrNull()?.art
     val accent = look.accent(coverColour(app.images, art))
+    if (look.galaxy) {
+        val picture = photo ?: art
+        WithSidePicture(app, picture, "Foto de $name") { atSide -> GalaxyArtist(app, name, picture.takeUnless { atSide }, top, list, ctx, accent) }
+        return
+    }
     ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize()) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
@@ -459,6 +476,49 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
         item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(32.dp)) }
     }
 }
+
+/**
+ * An artist in Galaxy (Windows list 3, point 3): the name, «Reproducir» and «Aleatorio», the
+ * popular songs and the albums; the photo at the right (or here, at the top, when [picture] is
+ * given: a narrow window).
+ */
+@Composable
+private fun GalaxyArtist(app: AppState, name: String, picture: Art?, top: List<Song>, list: List<Album>, ctx: PlayContext, accent: Color) {
+    ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize()) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 24.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
+                if (picture != null) {
+                    Cover(app.images, picture, 600, Modifier.size(200.dp).shadow(8.dp, RoundedCornerShape(8.dp)), shape = RoundedCornerShape(8.dp), description = "Foto de $name")
+                    Spacer(Modifier.width(28.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Artista", style = Fluent.style(12, color = Fluent.textSecondary))
+                    Text(name, style = Fluent.style(40, FontWeight.SemiBold).copy(lineHeight = 52.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(albumsText(list.size), style = Fluent.style(14, color = Fluent.textSecondary))
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconTextButton(Icons.Rounded.PlayArrow, "Reproducir", { app.player?.play(top, 0, ctx) }, accent = true)
+                        IconTextButton(Icons.Rounded.Shuffle, "Aleatorio", { app.player?.play(top, -1, ctx, shuffle = true) }, accent = false)
+                    }
+                }
+            }
+        }
+        if (top.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("Canciones populares", Modifier.padding(horizontal = 48.dp)) }
+            top.take(8).forEachIndexed { i, s ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "t$i") {
+                    Box(Modifier.padding(horizontal = 48.dp)) { SongRow(app, s, onPlay = { app.player?.play(top, i, ctx) }, accent = accent) }
+                }
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("Álbumes", Modifier.padding(horizontal = 48.dp)) }
+        items(list, key = { it.id }) { a ->
+            Box(Modifier.padding(start = 42.dp, end = 42.dp)) { Card(app, a.art, a.title, a.year?.toString()) { app.go(Route.Album(a.id)) } }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(32.dp)) }
+    }
+}
+
+private fun albumsText(n: Int) = if (n == 1) "1 álbum" else "$n álbumes"
 
 // ---------------------------------------------------------------------------------- Playlists, Buscar
 
