@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.ui.graphics.TransformOrigin
@@ -394,7 +396,14 @@ fun MainScaffold(
 
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
     val hazeState = remember { HazeState() }
-    val miniSpace by animateDpAsState(if (showMini) com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT + 10.dp else 0.dp, label = "miniSpace")
+    // Inmersivo's mini-player is Apple Music's (reform of 27-oct, §9): 48 dp on the phone, 64 in Tablet.
+    val miniStyle = when {
+        Sonora.visual.galaxy || mode == com.rubengb.kalena.data.settings.ScreenMode.CAR -> com.rubengb.kalena.ui.player.MiniStyle.CLASSIC
+        mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET -> com.rubengb.kalena.ui.player.MiniStyle.TABLET
+        else -> com.rubengb.kalena.ui.player.MiniStyle.PHONE
+    }
+    val miniHeight = com.rubengb.kalena.ui.player.miniPlayerHeight(miniStyle)
+    val miniSpace by animateDpAsState(if (showMini) miniHeight + 10.dp else 0.dp, label = "miniSpace")
     val miniVisible = showMini
 
     // Tablet mode can show the player as a panel docked on the right instead of full screen.
@@ -449,6 +458,7 @@ fun MainScaffold(
         LocalHazeState provides hazeState,
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
+        com.rubengb.kalena.ui.player.LocalMiniStyle provides miniStyle,
         com.rubengb.kalena.ui.components.LocalDownloadedIds provides downloadedIds,
         com.rubengb.kalena.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
@@ -483,7 +493,7 @@ fun MainScaffold(
                 val panelMoving by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value > 0f && panelMorph.value < 1f } }
                 val miniShown = miniVisible && nearMini
                 var panelOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-                val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
+                val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (miniHeight / 2).toPx() }
                 val panelRadius = with(androidx.compose.ui.platform.LocalDensity.current) { com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx() }
                 val panelWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.3f).dp.coerceIn(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH)
                 val gutter = if (Sonora.colors.isDark) Color.Black else Color(0xFFE4E3E9)
@@ -505,17 +515,30 @@ fun MainScaffold(
                     // The bar and the mini-player float inside the content window.
                     // Inmersivo (Rubén's reform, 26-oct): the library narrows with the panel as it unfolds.
                     val tabletReform = !galaxyStyle
+                    // Inmersivo (reform of 27-oct, §8: «un solo movimiento continuo»): the window's width
+                    // follows the panel's own progress frame by frame, set while laying out (nothing
+                    // recomposes), and the end inset (a camera cut-out on that side) gives way to the
+                    // panel gradually instead of jumping when it starts to open or close.
+                    val endInsetPx = with(density) {
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.End).asPaddingValues()
+                            .calculateEndPadding(androidx.compose.ui.platform.LocalLayoutDirection.current).toPx()
+                    }
+                    val fullWidthPx = with(density) { fullWidth.toPx() }
                     Box(
                         Modifier
                             .fillMaxHeight()
-                            .width(
-                                if (tabletReform) fullWidth - panelWidth * panelMorph.value.coerceIn(0f, 1f)
-                                else if (panelOpen) fullWidth - panelWidth else fullWidth,
+                            .then(
+                                if (tabletReform) Modifier.layout { measurable, constraints ->
+                                    val p = panelMorph.value.coerceIn(0f, 1f)
+                                    val w = (fullWidthPx - panelWidthPx * p - endInsetPx * (1f - p)).roundToInt().coerceAtLeast(0)
+                                    val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
+                                    layout(w, placeable.height) { placeable.place(0, 0) }
+                                } else Modifier.width(if (panelOpen) fullWidth - panelWidth else fullWidth),
                             )
                             // The window takes the status bar (screens inside do not add it again).
                             .windowInsetsPadding(
                                 WindowInsets.safeDrawing.only(
-                                    if (panelOpen) WindowInsetsSides.Vertical + WindowInsetsSides.Start else WindowInsetsSides.Vertical + WindowInsetsSides.Horizontal,
+                                    if (tabletReform || panelOpen) WindowInsetsSides.Vertical + WindowInsetsSides.Start else WindowInsetsSides.Vertical + WindowInsetsSides.Horizontal,
                                 ),
                             )
                             .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP)
@@ -536,7 +559,29 @@ fun MainScaffold(
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
                     }
-                    Column(
+                    if (tabletReform) {
+                        TabletBottomBar(
+                            progress = { panelMorph.value.coerceIn(0f, 1f) },
+                            panelWidthPx = panelWidthPx,
+                            showOfflineChip = showOfflineChip,
+                            bar = {
+                                androidx.compose.animation.AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
+                                    FloatingTabBar(destination, navigator)
+                                }
+                            },
+                            mini = {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    // The docked panel already shows what is playing.
+                                    visible = miniShown,
+                                    enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
+                                    exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
+                                ) {
+                                    MiniPlayer(onExpand = { playerExpanded = true })
+                                }
+                            },
+                            modifier = Modifier.align(Alignment.BottomStart),
+                        )
+                    } else Column(
                         Modifier
                             .align(Alignment.BottomStart)
                             .width(fullWidth - panelWidth * reserved)
@@ -841,8 +886,8 @@ private fun PanelTravellingCover(
                 scaleY = s
                 translationX = com.rubengb.kalena.ui.player.lerpF(start.left, end.left, p) - origin.x
                 translationY = com.rubengb.kalena.ui.player.lerpF(start.top, end.top, p) - origin.y
-                // Round (mini) → the panel cover's corners; radii in the panel cover's scale.
-                shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(end.width / 2f, morph.panelArtCornerPx, p))
+                // The mini cover's corners (round, or Inmersivo's rounded square) → the panel cover's; radii in its scale.
+                shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(morph.miniCornerAt(end.width), morph.panelArtCornerPx, p))
                 clip = true
             },
     ) {
@@ -1086,7 +1131,7 @@ private fun LibrarySection(
     LibraryScreen(padding, null, onOpen = navigator::open, title = title, tabs = tabs, lockFavorites = lockFavorites)
 }
 
-/** Inmersivo's player card: corners while it is not all the way up (nothing behind it darkens: Rubén, 26-oct). */
+/** Inmersivo's player card: corners while it is not all the way up. */
 private val SHEET_CORNER = 28.dp
 /** Coche (as before the reform): how much the screen behind darkens with the card up (BitChord: a quarter). */
 private const val SHEET_SCRIM = 0.25f
@@ -1106,7 +1151,7 @@ private fun PlayerOverlay(
     val miniRadius = with(density) {
         // The panel (Tablet) has the corners of Kalena's containers; the mini-player is a capsule.
         if (morph.fromPanel) com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx()
-        else (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx()
+        else morph.miniBounds?.height?.div(2f) ?: (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx()
     }
     val sheet = morph.sheet
     val sheetCorner = with(density) { SHEET_CORNER.toPx() }
@@ -1131,11 +1176,14 @@ private fun PlayerOverlay(
             // The panel is opaque to touches: nothing behind it reacts while it is open.
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
-        if (sheet && !morph.reform) {
-            // Coche, as before: the screen behind darkens a little as the card comes up.
+        if (sheet) {
+            // The screen behind darkens as the card comes up, following the finger. Coche, as before
+            // (BitChord's quarter); Inmersivo (reform of 27-oct, §8), as iOS 26's sheets: black at 24 %,
+            // without shrinking (Rubén chose it over the brief's 0.92–0.94).
+            val dim = if (morph.reform) com.rubengb.kalena.ui.theme.ImmersiveLayout.SHEET_DIM else SHEET_SCRIM
             Box(
                 Modifier.fillMaxSize().drawBehind {
-                    drawRect(Color.Black, alpha = SHEET_SCRIM * morph.progress.value.coerceIn(0f, 1f))
+                    drawRect(Color.Black, alpha = dim * morph.progress.value.coerceIn(0f, 1f))
                 },
             )
         }
@@ -1256,9 +1304,10 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                     translationX = com.rubengb.kalena.ui.player.lerpF(start.left, endLeft, p) - origin.x
                     translationY = com.rubengb.kalena.ui.player.lerpF(start.top, restTop, p) - origin.y
                 }
-                // Round (mini) or the panel cover's corners (Tablet) → the shape of the big cover.
+                // The mini cover's corners (round, or Inmersivo's rounded square) or the panel cover's
+                // (Tablet) → the shape of the big cover.
                 // The box is drawn at the big cover's size and scaled, so radii are in that scale.
-                val startRadius = if (morph.fromPanel) morph.panelArtCornerPx * end.rect.width / start.width.coerceAtLeast(1f) else end.rect.width / 2f
+                val startRadius = if (morph.fromPanel) morph.panelArtCornerPx * end.rect.width / start.width.coerceAtLeast(1f) else morph.miniCornerAt(end.rect.width)
                 shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(startRadius, end.cornerPx, p))
                 clip = true
                 shadowElevation = end.shadowPx * morph.fullArtShadow * p
@@ -1339,3 +1388,82 @@ private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
         com.rubengb.kalena.ui.profile.UserAvatar(size = com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT - 10.dp, decorative = true)
     }
 }
+
+/**
+ * Tablet, Inmersivo (reform of 27-oct, §8 «Despliegue continuo»): the tab bar (left half) and the
+ * mini-player (right half) at the bottom of the library's window. As the integrated player unfolds
+ * ([progress] 0 → 1, the panel's own), the free room narrows with it and the bar moves to its middle,
+ * a little narrower, while the panel grows out of the mini-player, which stays in its place until
+ * the panel takes over; all of it with the panel's own progress, worked out while laying out
+ * (nothing recomposes per frame). Before, the room eased on a timer of its own (340 ms), the end
+ * margin switched at once and the bar ran under the mini-player.
+ */
+@Composable
+internal fun TabletBottomBar(
+    progress: () -> Float,
+    panelWidthPx: Float,
+    showOfflineChip: Boolean,
+    bar: @Composable () -> Unit,
+    mini: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val startPx = with(density) { TABLET_BAR_INSET.toPx() }
+    val endOpenPx = with(density) { 8.dp.toPx() }
+    val gapPx = with(density) { 20.dp.toPx() }
+    val compactMaxPx = with(density) { 520.dp.toPx() }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            // Same distance from the window's bottom edge as before from the screen's.
+            .padding(bottom = BAR_MARGIN + TABLET_TOP_GAP)
+            .layout { measurable, constraints ->
+                // The room left of the panel, less the margins (the end one shrinking to the panel's gap).
+                val p = progress()
+                val end = startPx + (endOpenPx - startPx) * p
+                val w = (constraints.maxWidth - panelWidthPx * p - startPx - end).roundToInt().coerceAtLeast(0)
+                val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
+                layout(constraints.maxWidth, placeable.height) { placeable.place(startPx.roundToInt(), 0) }
+            },
+    ) {
+        OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+        androidx.compose.ui.layout.Layout(
+            contents = listOf(bar, mini),
+            modifier = Modifier.fillMaxWidth(),
+        ) { (barMeasurables, miniMeasurables), constraints ->
+            val p = progress()
+            // The room with the panel closed (w0) and open (w1); this row is as wide as the room now.
+            val w0 = constraints.maxWidth + panelWidthPx * p + (endOpenPx - startPx) * p
+            val w1 = w0 - panelWidthPx - (endOpenPx - startPx)
+            // Closed: the bar on the left half, the mini-player on the right half.
+            val half0 = ((w0 - gapPx) / 2f).coerceAtLeast(0f)
+            // Open: the bar a little narrower in the middle of the room (the mini-player is gone).
+            val compact = minOf(w1 * 0.7f, compactMaxPx)
+            val openLeft = (w1 - compact) / 2f
+            val openRight = openLeft + compact
+            // Each edge only ever moves one way (measured in TabletUnfoldRenderTest). The left one
+            // goes with the panel from the start. The right one, if it has to move right, waits until
+            // the panel has taken over from the mini-player (PANEL_HANDOFF) and then sets off softly:
+            // until then the mini-player is still there, and the bar keeps its gap to it. Before, the
+            // bar ran under the mini-player from ≈ 10 % of the way.
+            val left = openLeft * p
+            val q = if (openRight > half0) smoothStep(((p - PANEL_HANDOFF) / (1f - PANEL_HANDOFF)).coerceIn(0f, 1f)) else p
+            val right = half0 + (openRight - half0) * q
+            // Each edge rounded on its own, so neither wobbles by a pixel while the other moves.
+            val leftPx = left.roundToInt()
+            val barWidth = (right.roundToInt() - leftPx).coerceAtLeast(0)
+            val barPlaceables = barMeasurables.map { it.measure(androidx.compose.ui.unit.Constraints(maxWidth = barWidth, minWidth = 0)) }
+            // The mini-player stays where it is while the panel grows out of it (and shrinks back into it).
+            val miniPlaceables = miniMeasurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixedWidth(half0.roundToInt())) }
+            val height = maxOf(barPlaceables.maxOfOrNull { it.height } ?: 0, miniPlaceables.maxOfOrNull { it.height } ?: 0)
+            layout(constraints.maxWidth, height) {
+                barPlaceables.forEach { it.place(leftPx, height - it.height) }
+                miniPlaceables.forEach { it.place((w0 - half0).roundToInt(), height - it.height) }
+            }
+        }
+    }
+}
+
+/** 0..1 eased at both ends (3x² − 2x³). */
+private fun smoothStep(x: Float): Float = x * x * (3f - 2f * x)

@@ -1,6 +1,18 @@
 {
   "versions": [
     {
+      "version": "2.42.5",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo renovado (4.ª parte): el minirreproductor como el de Apple Music, medido en sus capturas oficiales del iPhone (Móvil) y del iPad (Tablet)"},
+        {"type": "mejora", "text": "Inmersivo: el minirreproductor es una cápsula de cristal más baja, con la portada cuadrada de esquinas redondeadas, título y artista, y pausa y siguiente sin círculo detrás; sin línea de progreso"},
+        {"type": "mejora", "text": "Inmersivo: al cambiar de canción, la portada y los textos del minirreproductor cambian con el mismo fundido que el reproductor"},
+        {"type": "mejora", "text": "Inmersivo en el móvil: al abrir el reproductor, lo de detrás se oscurece poco a poco siguiendo el dedo, como las hojas de iOS"},
+        {"type": "mejora", "text": "Inmersivo en la tablet: el reproductor integrado se despliega en un solo movimiento; la biblioteca, la barra y el minirreproductor se mueven a la vez que el panel"},
+        {"type": "corrección", "text": "Inmersivo en la tablet: al abrir el reproductor integrado, la barra ya no se mete por debajo del minirreproductor y el margen derecho ya no salta al empezar"}
+      ]
+    },
+    {
       "version": "2.42.0",
       "date": "2026-10-27",
       "changes": [
