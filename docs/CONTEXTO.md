@@ -14,7 +14,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   la referencia antes de tocar nada.
 
 ## Estado actual
-- Última versión al escribir esto: 2.42.0 (reloj 1.13.0, Windows 1.3.0; actualizador propio desde la 1.10.0).
+- Última versión al escribir esto: 2.42.5, en su PR y sin publicar hasta el OK de Rubén (publicada: 2.42.0; reloj 1.13.0, Windows 1.3.0; actualizador propio desde la 1.10.0).
 - Kalena para Windows (módulo `desktop`, Compose Desktop + mpv): 1.2.0 (1.2.0: solo la actualización de herramientas y librerías; lista 1 de fallos de Jorge arreglada en 1.0.1; 1.1.0 trae su propio actualizador con aspecto de Windows 11, no del móvil: ui/Fluent.kt + data/Updater.kt, lee kalena-windows.json de la release «windows»; la estética, lista 2, va después), versión propia en `desktop/build.gradle.kts` (kalenaWindowsVersion). Se publica como MSI en la release fija «windows» de kalena-releases (workflow windows.yml lanzado a mano con publish_release; compila solo cuando cambia desktop/). La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Letras (2.14.0, decidido por Rubén el 10-oct, agobiado con el lío: «elimina todo lo que hemos hecho sobre la letra estos días y empezamos de nuevo y nos administramos mejor»): vuelta a como estaban antes de la 2.8.0. Kalena solo muestra la letra de Jellyfin (y la de LRCLIB si se activa) con su karaoke; se quitaron el editor de letras, la IA en el móvil, «Karaoke para toda la biblioteca», LiriQo y la búsqueda de versiones (el código sigue en el historial de git: 2.8.0–2.13.6 y la rama de la 2.14.0 sin publicar). Se mantienen «Editar información» (solo administradores), los arreglos del karaoke del reproductor (2.13.x) y la fuente en tres títulos. Si se retoma: por fases pequeñas, una cosa cada vez, y gastando pocos minutos de GitHub Actions (el 10-oct se agotaron los 3000 del mes, sobre todo con las pruebas de la IA de 25–45 min por canción). Lo aprendido: los tiempos de Apple Music vía LiriQo coincidían al 99 % con la letra buena; la IA del móvil tardaba 17–35 min y con el umbral 0,30 colocaba muy pocas líneas.
 - Proveedores de letras (11-oct, Rubén; hecho en 2.16.0): al poner una canción Kalena busca la mejor letra (sílabas > palabras > líneas > texto) y, si es mejor que la de Jellyfin, la GUARDA en Jellyfin sola (decisión de Rubén), una vez, solo si es de un nivel mejor, mismo título y duración, y la misma letra. Medido el 11-oct desde la sesión (con la red del entorno abierta por Rubén en «Full»; recordarle que puede volver a «Trusted»): LyricsPlus encontró 13 de 13 (las 7 internacionales y 2 de 6 españolas poco conocidas palabra a palabra o por sílabas, el resto por líneas; < 1,5 s); KuGou tenía palabra a palabra 2 de esas 4 por líneas; LRCLIB por líneas y corta si se le pregunta seguido (503); Unison (letras de usuarios) 0 de 13: no se usa. Descartados: BetterLyrics/BiniLyrics/Musixmatch-Portato (protección Cloudflare Turnstile), PaxSenix (su autor lo cerró todo salvo Apple Music), lrc.red (lo mismo que Apple), NetEase (nada palabra a palabra en español), Spotify/Musixmatch directos (piden cuenta). Rubén: el brillo de notas largas solo con letras por sílabas (karaoke); desde 2.16.1 todo lo de Apple Music cuenta como karaoke y el brillo va por palabra entera (las sílabas juntas), de 0,25 s a 0,85 s; desde 2.20.0 se calca de las grabaciones de Apple Music de Rubén.
@@ -93,7 +93,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 
 ## Reforma de Inmersivo (2.40.0, encargo de Rubén del 26-oct)
 - Solo con el estilo Inmersivo en Móvil y Tablet: Galaxy, Coche y el reloj quedan como estaban
-  (en código: LocalReform y PlayerMorph.reform; los menús, KalenaSheet, con tintedMenus()).
+  (en código: LocalReform y PlayerMorph.reform; los menús, KalenaSheet, con tintedMenus(); el mini,
+  LocalMiniStyle). Desde la 2.42.5 lo de detrás sí se oscurece al abrir (fase 4 del 27-oct).
 - 2.40.5 (Rubén): anterior, play/pausa y siguiente siempre blancos; menús de cristal esmerilado
   (difuminando lo de detrás), no teñidos de color. Con letra o cola, abrir/cerrar con la forma
   medida de BitChord (cabecera en la tarjeta, portada ≈ p^0.45, tarjeta ≈ √p) pero a la velocidad
@@ -150,7 +151,19 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
      funden y bajan 16 dp en 350 ms sin cambiar el sitio de la letra (LyricsChrome), y la letra se
      desvanece por encima de ellos. Comprobado fotograma a fotograma (LyricsChromeRenderTest) y la cola
      medida (QueueRenderTest). Apple tiene una cuarta píldora (Automix); Kalena, las tres pedidas.
-  4. Abrir/cerrar y mini-reproductor.
+  4. 2.42.5, abrir/cerrar y mini-reproductor (hecho, en su PR). El mini está medido en las capturas
+     oficiales de Apple: el del iPhone para Móvil y el del iPad para Tablet. Rubén eligió el 27-oct, a
+     la vista de las medidas, hacerlo como Apple y no como decía su documento:
+     - cápsula del todo redonda, no esquinas de 14 dp;
+     - sin línea de progreso;
+     - 48 dp de alto en Móvil (64 en Tablet, el iPad mide 65,8 pt);
+     - al abrir el reproductor en el móvil, lo de detrás solo se oscurece (negro al 24 %, medido en la
+       WWDC25), sin encogerse.
+     Lleva portada cuadrada redondeada, título y artista, pausa y siguiente sin círculo, y el mismo
+     fundido que el reproductor al cambiar de canción. Tablet: la biblioteca, la barra y el mini van
+     con el progreso del panel. El mini se queda en su sitio mientras el panel crece de él, y la barra
+     ya no se mete por debajo. Comprobado fotograma a fotograma (MiniRenderTest, TabletUnfoldRenderTest).
+     Sin medir: la curva del oscurecimiento (lineal con el dedo).
   5. Páginas de álbum, artista y playlist.
   6. Menús contextuales.
 - Fase 2 del lenguaje (pendiente, no empezar sin Rubén): llevarlo al resto de Inmersivo (Inicio,
@@ -165,6 +178,16 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   imágenes cargan por JavaScript, y se miden con OpenCV. Después hay que dibujar lo hecho con
   ImmersiveRenderTest (KALENA_RENDER=1) y comparar con números. Si lo medido contradice el
   documento de Rubén, preguntarle antes.
+- Referencias en vídeo (27-oct): YouTube no deja descargar desde el entorno («Sign in to confirm
+  you're not a bot»). Sí se pueden descargar los vídeos de la WWDC (enlaces `devstreaming-cdn.apple.com`
+  en la página de cada sesión) y las imágenes de las Human Interface Guidelines. El encargo original
+  de Rubén es «Prompt-Reforma-Inmersivo-Kalena-1.md» (no está en el repositorio): §8 abrir y cerrar,
+  §9 mini-reproductor.
+- Compilar y dibujar los renders en la propia sesión (27-oct): hace falta la red del entorno en «Full»
+  (recordar a Rubén que vuelva a «Trusted» al acabar). El SDK se instala con las cmdline-tools de
+  dl.google.com («platforms;android-37.0»). Si Maven Central da 429, se usa el init script de la
+  réplica de Google (ver «Plan siguiente», punto 1). Las pruebas de dibujo usan la fuente de la app,
+  Figtree, para que las letras midan como en el móvil.
 
 ## Plan siguiente (24-oct, acordado con Rubén; retomar cuando haya uso)
 1. Hecho en 2.39.0 / reloj 1.12.0 / Windows 1.2.0 («Actualiza todo», 26-oct): todo a lo último

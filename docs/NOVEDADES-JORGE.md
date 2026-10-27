@@ -6,6 +6,23 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.42.5 — Inmersivo renovado, 4.ª parte: minirreproductor y abrir/cerrar (Galaxy no cambia)
+- El minirreproductor es como el de Apple Music, medido en sus capturas oficiales: el del iPhone en
+  el móvil y el del iPad en la tablet.
+- Es una cápsula de cristal más baja que antes (en el móvil). Lleva la portada cuadrada con las
+  esquinas redondeadas (ya no redonda), el título, el artista, y pausa y siguiente sin círculo
+  detrás. Ya no lleva la línea de progreso.
+- El cristal sigue al tema: claro en Claro y oscuro en Oscuro y Negro.
+- Al cambiar de canción, la portada y los textos del minirreproductor cambian con el mismo fundido
+  suave que el reproductor.
+- En el móvil, al abrir el reproductor, lo de detrás se oscurece poco a poco siguiendo el dedo, como
+  las ventanas de iOS. Al cerrarlo, vuelve igual.
+- En la tablet, el reproductor integrado se despliega en un solo movimiento: la biblioteca, la barra
+  y el minirreproductor se mueven a la vez que el panel.
+- Arreglado en la tablet: al abrir el reproductor integrado, la barra se metía un momento por
+  debajo del minirreproductor y el margen derecho daba un salto. Ahora el panel sale del
+  minirreproductor, que se queda quieto, y la barra guarda siempre su distancia.
+
 ### 2.42.0 — Inmersivo renovado, 3.ª parte: letra y cola (Galaxy no cambia)
 - La cola es como la de Apple Music, medida en sus capturas oficiales. Arriba, aleatorio, repetir y
   reproducción automática son tres píldoras de cristal; la encendida se ve clara con el icono oscuro.
