@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Search
@@ -196,6 +197,7 @@ private fun NavSection.icon(): ImageVector = when (this) {
     NavSection.ARTISTAS -> Icons.Rounded.Person
     NavSection.ALBUMES -> Icons.Rounded.Album
     NavSection.CANCIONES, NavSection.NADA -> Icons.Rounded.MusicNote
+    NavSection.RADIO -> Icons.Rounded.Radio
 }
 
 private fun NavSection.route(): Route = when (this) {
@@ -203,6 +205,7 @@ private fun NavSection.route(): Route = when (this) {
     NavSection.ARTISTAS -> Route.Library(LibraryTab.ARTISTS)
     NavSection.ALBUMES -> Route.Library(LibraryTab.ALBUMS)
     NavSection.CANCIONES, NavSection.NADA -> Route.Library(LibraryTab.SONGS)
+    NavSection.RADIO -> Route.Radio
 }
 
 /** Whether [r] belongs to this section (a playlist's page to «Playlists», an album's to «Álbumes»…). */
@@ -211,6 +214,7 @@ private fun NavSection.owns(r: Route): Boolean = when (this) {
     NavSection.ARTISTAS -> (r is Route.Library && r.tab == LibraryTab.ARTISTS) || r is Route.Artist
     NavSection.ALBUMES -> (r is Route.Library && r.tab == LibraryTab.ALBUMS) || r is Route.Album
     NavSection.CANCIONES -> r is Route.Library && r.tab == LibraryTab.SONGS
+    NavSection.RADIO -> r == Route.Radio
     NavSection.NADA -> false
 }
 
@@ -546,16 +550,23 @@ fun FluentSlider(fraction: Float, onChange: (Float) -> Unit, modifier: Modifier 
 @Composable
 fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, onQueue: () -> Unit = {}) {
     val state = LocalPlayerState.current
-    val song = state.current
+    // A radio station: what it says is on, as title and artist (Windows list 3, point 9).
+    val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
+    val radio = com.rubengb.kalena.desktop.data.Radio.isRadio(song?.id)
     val p = app.player
     // Windows list 3, point 6: everything some 15–20 % bigger (132 tall, before 120).
     Column(Modifier.fillMaxWidth().height(132.dp).background(Color.White.copy(alpha = 0.025f))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
         Row(Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(longClock(state.positionMs), style = Fluent.style(14, color = Fluent.textSecondary))
-            val f = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
-            FluentSlider(f, { x -> if (state.durationMs > 0) p?.seek((x * state.durationMs).toLong()) }, Modifier.weight(1f))
-            Text(longClock(state.durationMs), style = Fluent.style(14, color = Fluent.textSecondary))
+            if (radio) {
+                // Live: no length, nothing to seek.
+                LiveBadge(Modifier.weight(1f))
+            } else {
+                Text(longClock(state.positionMs), style = Fluent.style(14, color = Fluent.textSecondary))
+                val f = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
+                FluentSlider(f, { x -> if (state.durationMs > 0) p?.seek((x * state.durationMs).toLong()) }, Modifier.weight(1f))
+                Text(longClock(state.durationMs), style = Fluent.style(14, color = Fluent.textSecondary))
+            }
         }
         Row(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -577,13 +588,13 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SubtleButton(Icons.Rounded.Shuffle, if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", { p?.toggleShuffle() },
-                    size = BAR_BUTTON, iconSize = BAR_ICON, tint = if (state.shuffle) Fluent.accent else Fluent.text)
+                    size = BAR_BUTTON, iconSize = BAR_ICON, tint = if (state.shuffle) Fluent.accent else Fluent.text, enabled = !radio)
                 SubtleButton(Icons.Rounded.SkipPrevious, "Anterior", { p?.previous() }, size = 48.dp, iconSize = 28.dp, enabled = song != null)
                 PlayRing(state.playing, enabled = song != null, size = if (full) 68.dp else 64.dp, ring = 4.5.dp) { p?.togglePause() }
                 SubtleButton(Icons.Rounded.SkipNext, "Siguiente", { p?.next() }, size = 48.dp, iconSize = 28.dp, enabled = song != null)
                 SubtleButton(if (state.repeat == Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                     when (state.repeat) { Repeat.OFF -> "Repetir"; Repeat.ALL -> "Repetir una"; Repeat.ONE -> "No repetir" }, { p?.cycleRepeat() },
-                    size = BAR_BUTTON, iconSize = BAR_ICON, tint = if (state.repeat != Repeat.OFF) Fluent.accent else Fluent.text)
+                    size = BAR_BUTTON, iconSize = BAR_ICON, tint = if (state.repeat != Repeat.OFF) Fluent.accent else Fluent.text, enabled = !radio)
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 VolumeButton(app, state.volume)
@@ -679,7 +690,7 @@ fun longClock(ms: Long): String {
 @Composable
 fun GalaxyFullPlayer(app: AppState, startTab: Int) {
     val state = LocalPlayerState.current
-    val song = state.current ?: run { app.fullPlayer = false; return }
+    val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) } ?: run { app.fullPlayer = false; return }
     var tab by remember(startTab) { mutableStateOf(startTab) }
     Column(Modifier.fillMaxSize()) {
         // Windows list 3, point 7: no arrow here (it closes from the bar below, or with Esc).
@@ -742,7 +753,7 @@ private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun GalaxyMini(app: AppState, onExit: () -> Unit) {
     val state = LocalPlayerState.current
-    val song = state.current
+    val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
     val p = app.player
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(GlassSolid).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp))) {
         Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {

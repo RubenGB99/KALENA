@@ -24,6 +24,11 @@ import java.util.concurrent.atomic.AtomicInteger
 interface Engine {
     /** Plays [url] now ([replace]) or puts it next in line, ready to follow without a gap. */
     fun load(url: String, replace: Boolean)
+    /**
+     * Plays [url] now without Jellyfin's header (a radio station, Windows list 3, point 9): the
+     * session's token never goes to anyone but Jellyfin.
+     */
+    fun loadOutside(url: String) = load(url, replace = true)
     fun removeFromPlaylist(index: Int)
     fun playlistCount(): Int
     fun setPause(paused: Boolean)
@@ -42,6 +47,8 @@ interface Engine {
         data class PlaylistPos(val pos: Int) : Event
         data class Idle(val idle: Boolean) : Event
         data class Failed(val message: String) : Event
+        /** What a radio station says is on now (ICY «StreamTitle»); null when it says nothing. */
+        data class LiveTitle(val text: String?) : Event
         /** Next or previous asked outside Kalena's window (media keys, Windows' media panel). */
         data object Next : Event
         data object Previous : Event
@@ -93,7 +100,7 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
         // Next and previous (keys or the media panel) are Kalena's: its queue decides.
         listOf("NEXT", "MEDIA_NEXT", "MBTN_FORWARD").forEach { runCatching { command("keybind", it, "script-message kalena-next") } }
         listOf("PREV", "MEDIA_PREV", "MBTN_BACK").forEach { runCatching { command("keybind", it, "script-message kalena-previous") } }
-        listOf("time-pos", "duration", "pause", "playlist-pos", "idle-active").forEachIndexed { i, p ->
+        listOf("time-pos", "duration", "pause", "playlist-pos", "idle-active", "metadata/by-key/icy-title").forEachIndexed { i, p ->
             events.write(buildJsonObject {
                 put("command", JsonArray(listOf(JsonPrimitive("observe_property"), JsonPrimitive(i + 1), JsonPrimitive(p))))
             }.toString())
@@ -106,6 +113,11 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
 
     override fun load(url: String, replace: Boolean) {
         command("loadfile", JsonPrimitive(url), JsonPrimitive(if (replace) "replace" else "append"))
+    }
+
+    override fun loadOutside(url: String) {
+        // Only for this file: no header at all (the session's goes to Jellyfin only).
+        command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive("http-header-fields=\"\""))
     }
 
     override fun removeFromPlaylist(index: Int) {
@@ -168,6 +180,7 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
                         "pause" -> data?.contentOrNull?.toBooleanStrictOrNull()?.let { Engine.Event.Paused(it) }
                         "playlist-pos" -> data?.contentOrNull?.toIntOrNull()?.let { Engine.Event.PlaylistPos(it) }
                         "idle-active" -> data?.contentOrNull?.toBooleanStrictOrNull()?.let { Engine.Event.Idle(it) }
+                        "metadata/by-key/icy-title" -> Engine.Event.LiveTitle(data?.contentOrNull)
                         else -> null
                     }
                 }

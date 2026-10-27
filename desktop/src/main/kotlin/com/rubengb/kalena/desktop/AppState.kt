@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import com.rubengb.kalena.desktop.data.Images
 import com.rubengb.kalena.desktop.data.Jellyfin
 import com.rubengb.kalena.desktop.data.Prefs
+import com.rubengb.kalena.desktop.data.Radio
+import com.rubengb.kalena.desktop.data.RadioStation
 import com.rubengb.kalena.desktop.data.Session
 import com.rubengb.kalena.desktop.data.Song
 import com.rubengb.kalena.desktop.data.Store
@@ -16,6 +18,8 @@ import com.rubengb.kalena.desktop.ui.Look
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Where the main window is. */
@@ -31,6 +35,8 @@ sealed interface Route {
     data object Profile : Route
     /** «Actualizaciones», its own page from the profile (Windows list 3, point 1). */
     data object Updates : Route
+    /** Radio (Windows list 3, point 9): the stations added in Ajustes → Radio. */
+    data object Radio : Route
 }
 
 /** Where Kalena's own updater is (Ajustes → Actualizaciones and the bar at the top). */
@@ -125,11 +131,18 @@ class AppState(
         playerProblem = problem
         this.engine = e
         player = e?.let { en ->
-            Player(en, scope, urlOf = { jellyfin.streamUrl(it.id) }, report = object : Player.Reporter {
-                override fun playing(song: Song) { scope.launch { jellyfin.reportPlaying(song.id) } }
-                override fun progress(song: Song, positionMs: Long, paused: Boolean) { scope.launch { jellyfin.reportProgress(song.id, positionMs, paused) } }
-                override fun stopped(song: Song, positionMs: Long) { scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
+            // A radio station sounds from its own address and is not reported to Jellyfin (Windows list 3, point 9).
+            Player(en, scope, urlOf = { s -> if (Radio.isRadio(s.id)) stationUrl(s.id) else jellyfin.streamUrl(s.id) }, report = object : Player.Reporter {
+                override fun playing(song: Song) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id) } }
+                override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused) } }
+                override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
             }, volume = prefs.volume)
+        }
+        // A station that fails or drops says so (it is never skipped).
+        player?.let { p ->
+            scope.launch {
+                p.state.map { it.error to Radio.isRadio(it.current?.id) }.distinctUntilChanged().collect { (error, radio) -> if (radio && error != null) say(error) }
+            }
         }
         store.session()?.let { signedIn(it) }
     }
@@ -161,7 +174,7 @@ class AppState(
         fullPlayer = false
         // The sections start their own history. Ajustes and Actualizaciones open over the profile
         // (Windows list 3, point 13: back takes there).
-        if (r is Route.Library || r == Route.Playlists || r == Route.Search || r == Route.Profile) stack.clear()
+        if (r is Route.Library || r == Route.Playlists || r == Route.Search || r == Route.Profile || r == Route.Radio) stack.clear()
         if (r == Route.Settings && route == Route.Settings) return
         if (r == Route.Updates && route == Route.Updates) return
         if (r == Route.Profile) loadProfile()
@@ -363,6 +376,49 @@ class AppState(
         } finally {
             moveLock.unlock()
         }
+    }
+
+    // ---------------------------------------------------- Radio (Windows list 3, point 9)
+
+    val radioBrowser by lazy { com.rubengb.kalena.desktop.data.RadioBrowser("Kalena-Windows/${BuildInfo.VERSION}") }
+    val stations: List<RadioStation> get() = prefs.radio
+
+    /** Where station [id] sounds; an address that fails if it was removed meanwhile. */
+    private fun stationUrl(id: String): String = stations.firstOrNull { it.uuid == Radio.uuidOf(id) }?.url ?: "https://radio.invalid/"
+
+    fun addStation(s: RadioStation) {
+        if (stations.any { it.uuid == s.uuid }) return
+        prefs = store.update { it.copy(radio = it.radio + s) }
+    }
+
+    fun removeStation(uuid: String) { prefs = store.update { it.copy(radio = it.radio.filterNot { s -> s.uuid == uuid }) } }
+
+    /** The stations in the order they were left after dragging them. */
+    fun orderStations(uuids: List<String>) {
+        prefs = store.update { p ->
+            val byId = p.radio.associateBy { it.uuid }
+            p.copy(radio = uuids.mapNotNull(byId::get) + p.radio.filterNot { it.uuid in uuids })
+        }
+    }
+
+    /** The first time, Jorge's four from Radio Browser (as on the phone); again next time if it could not. */
+    suspend fun seedStations() {
+        if (prefs.radioSeeded) return
+        val found = Radio.DEFAULTS.mapNotNull { name ->
+            runCatching { radioBrowser.search(name, "ES", 10) }.getOrNull()?.let { list ->
+                list.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: list.firstOrNull()
+            }
+        }
+        if (found.isEmpty()) return
+        found.forEach(::addStation)
+        prefs = store.update { it.copy(radioSeeded = true) }
+    }
+
+    /** The stations from [index] (previous and next change station). */
+    fun playRadio(index: Int) {
+        val list = stations
+        if (list.isEmpty()) return
+        player?.play(list.map(Radio::song), index, com.rubengb.kalena.desktop.data.PlayContext(com.rubengb.kalena.desktop.data.PlayContext.Kind.SEARCH, "Radio"))
     }
 
     /** Favourite on or off in Jellyfin; [done] gets the new state (or the old one if it failed). */

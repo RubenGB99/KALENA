@@ -103,13 +103,39 @@ class PlayerTest {
         assertTrue(j.streamHeaders().single().contains("Token=\"secreto\""))
     }
 
+    /** Windows list 3, point 9: stations, without Jellyfin's header, nothing waiting behind, never skipped. */
+    @Test
+    fun radioStationsPlayAlone() {
+        val stations = (1..3).map { com.rubengb.kalena.desktop.data.Radio.song(com.rubengb.kalena.desktop.data.RadioStation("u$it", "Emisora $it", "https://r$it")) }
+        player.play(stations, 1)
+        assertEquals(listOf("u:radio:u2"), engine.playlist)
+        assertEquals(listOf("u:radio:u2"), engine.outside)
+        // «Anterior»: the station before, never «the start» of a live one.
+        engine.listener(Engine.Event.Time(30.0))
+        player.previous()
+        assertEquals("radio:u1", player.state.value.current?.id)
+        assertEquals(-1.0, engine.lastSeek, 0.0)
+        // What the station says is on.
+        engine.listener(Engine.Event.LiveTitle("Aitana - Mon Amour"))
+        assertEquals("Aitana - Mon Amour", player.state.value.liveTitle)
+        assertEquals("Mon Amour", com.rubengb.kalena.desktop.data.Radio.shown(player.state.value.current!!, player.state.value.liveTitle).title)
+        // It fails: it stays on it (tries again by itself), never the next one.
+        engine.listener(Engine.Event.Failed("x"))
+        assertEquals("radio:u1", player.state.value.current?.id)
+    }
+
     private class Recorder : Engine {
         override var listener: (Engine.Event) -> Unit = {}
         val playlist = mutableListOf<String>()
         var lastSeek = -1.0
+        val outside = mutableListOf<String>()
         override fun load(url: String, replace: Boolean) {
             if (replace) playlist.clear()
             playlist += url
+        }
+        override fun loadOutside(url: String) {
+            outside += url
+            load(url, replace = true)
         }
         override fun removeFromPlaylist(index: Int) { playlist.removeAt(index) }
         override fun playlistCount() = playlist.size
