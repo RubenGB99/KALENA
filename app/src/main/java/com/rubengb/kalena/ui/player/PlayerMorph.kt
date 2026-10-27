@@ -140,6 +140,8 @@ class PlayerMorph {
      * paused) and, in vinyl mode, the current turn of the record.
      */
     var fullArtScale by mutableFloatStateOf(1f)
+    /** …and how much of its shadow it has (Inmersivo's cover keeps little of it on pause). */
+    var fullArtShadow by mutableFloatStateOf(1f)
     var vinylRotation: () -> Float = { 0f }
 
     /** Distance (px) a full swipe covers: Inmersivo's card the whole screen, so it follows the finger 1:1. */

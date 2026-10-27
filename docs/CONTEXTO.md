@@ -14,7 +14,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   la referencia antes de tocar nada.
 
 ## Estado actual
-- Última versión al escribir esto: 2.40.7 (reloj 1.13.0, Windows 1.3.0; actualizador propio desde la 1.10.0).
+- Última versión al escribir esto: 2.41.0 (reloj 1.13.0, Windows 1.3.0; actualizador propio desde la 1.10.0).
 - Kalena para Windows (módulo `desktop`, Compose Desktop + mpv): 1.2.0 (1.2.0: solo la actualización de herramientas y librerías; lista 1 de fallos de Jorge arreglada en 1.0.1; 1.1.0 trae su propio actualizador con aspecto de Windows 11, no del móvil: ui/Fluent.kt + data/Updater.kt, lee kalena-windows.json de la release «windows»; la estética, lista 2, va después), versión propia en `desktop/build.gradle.kts` (kalenaWindowsVersion). Se publica como MSI en la release fija «windows» de kalena-releases (workflow windows.yml lanzado a mano con publish_release; compila solo cuando cambia desktop/). La numeración se reinició en 1.0.0 tras la 2.2.3.
 - Letras (2.14.0, decidido por Rubén el 10-oct, agobiado con el lío: «elimina todo lo que hemos hecho sobre la letra estos días y empezamos de nuevo y nos administramos mejor»): vuelta a como estaban antes de la 2.8.0. Kalena solo muestra la letra de Jellyfin (y la de LRCLIB si se activa) con su karaoke; se quitaron el editor de letras, la IA en el móvil, «Karaoke para toda la biblioteca», LiriQo y la búsqueda de versiones (el código sigue en el historial de git: 2.8.0–2.13.6 y la rama de la 2.14.0 sin publicar). Se mantienen «Editar información» (solo administradores), los arreglos del karaoke del reproductor (2.13.x) y la fuente en tres títulos. Si se retoma: por fases pequeñas, una cosa cada vez, y gastando pocos minutos de GitHub Actions (el 10-oct se agotaron los 3000 del mes, sobre todo con las pruebas de la IA de 25–45 min por canción). Lo aprendido: los tiempos de Apple Music vía LiriQo coincidían al 99 % con la letra buena; la IA del móvil tardaba 17–35 min y con el umbral 0,30 colocaba muy pocas líneas.
 - Proveedores de letras (11-oct, Rubén; hecho en 2.16.0): al poner una canción Kalena busca la mejor letra (sílabas > palabras > líneas > texto) y, si es mejor que la de Jellyfin, la GUARDA en Jellyfin sola (decisión de Rubén), una vez, solo si es de un nivel mejor, mismo título y duración, y la misma letra. Medido el 11-oct desde la sesión (con la red del entorno abierta por Rubén en «Full»; recordarle que puede volver a «Trusted»): LyricsPlus encontró 13 de 13 (las 7 internacionales y 2 de 6 españolas poco conocidas palabra a palabra o por sílabas, el resto por líneas; < 1,5 s); KuGou tenía palabra a palabra 2 de esas 4 por líneas; LRCLIB por líneas y corta si se le pregunta seguido (503); Unison (letras de usuarios) 0 de 13: no se usa. Descartados: BetterLyrics/BiniLyrics/Musixmatch-Portato (protección Cloudflare Turnstile), PaxSenix (su autor lo cerró todo salvo Apple Music), lrc.red (lo mismo que Apple), NetEase (nada palabra a palabra en español), Spotify/Musixmatch directos (piden cuenta). Rubén: el brillo de notas largas solo con letras por sílabas (karaoke); desde 2.16.1 todo lo de Apple Music cuenta como karaoke y el brillo va por palabra entera (las sílabas juntas), de 0,25 s a 0,85 s; desde 2.20.0 se calca de las grabaciones de Apple Music de Rubén.
@@ -39,8 +39,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   rama asignada a cada sesión de Claude Code: trabajar en esa rama y llevarla a `main` con un
   push «fast-forward». Los cambios solo de documentación llevan `[skip ci]` para no publicar una
   versión vacía.
-- Publicación (desde el 26-oct, PR #64 de Codex y Claude): nada se publica solo. Cada versión va en
-  un PR; fusionarlo y publicarlo necesita el OK expreso de Rubén (también AGENTS.md). Para publicar:
+- Publicación (desde el 26-oct, PR #64): nada se publica solo. Cada versión va en
+  un PR; fusionarlo y publicarlo necesita el OK expreso de Rubén. Para publicar:
   Actions → «Android build» → Run workflow en `main` con `publish_release` marcado. El job
   `release` firma la APK (rotación) y la publica en `kalena-releases` como «Kalena X.Y.Z»
   (etiqueta `vX.Y.Z`) con el APK del reloj; si `vX.Y.Z` ya existe, falla sin tocar nada (sube la
@@ -78,7 +78,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   (1.0.1 → 1.0.5, 1.0.5 → 1.1.0); grande, siguiente «.0» de la cifra del medio (1.0.x → 1.1.0).
   Cada cifra va de 0 a 9.
 - APK con nombre `Kalena-<versión>.apk`, entregada al terminar cada cambio.
-- No tocar nada que no se pida; mantener la estética One UI.
+- No tocar nada que no se pida; mantener la estética One UI en Galaxy y en las partes que no son
+  Inmersivo. En Inmersivo manda su lenguaje propio (sección «Lenguaje de Inmersivo», más abajo).
 - Seguridad: nada de contraseñas en texto plano ni credenciales o tokens en código o registros;
   HTTPS y almacenamiento seguro.
 - Comunicación en español.
@@ -106,6 +107,35 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   ≈ p², portada 1-(1-p)³, cinta 350-400 ms, gelatina, latidos…), no medidos de vídeo. Si pide
   copiar otra app, se mide con `tools/medir_animacion.py` como siempre.
 - Comprobado solo compilando y con las pruebas: falta verlo en un móvil y una tablet de verdad.
+
+## Lenguaje de Inmersivo (reforma de Rubén del 27-oct)
+- Rubén, 27-oct: la estética One UI y la portada circular del mini «son un poco del pasado». En
+  Inmersivo, la reforma del 27-oct es el lenguaje de Kalena y sustituye a la regla «mantener la
+  estética One UI». No revertirlo. En Galaxy sigue la norma de Jorge, igual que antes.
+- Tokens en un solo sitio: `ui/theme/ImmersiveDesign.kt`, con `ImmersiveMotion` (muelles, curvas
+  y tiempos), `ImmersiveShapes` (radios) e `ImmersiveLayout` (huecos y viñeta). Nada de valores
+  sueltos por los ficheros: lo nuevo de Inmersivo sale de ahí. Galaxy no los usa.
+- Muelles como en iOS (WWDC23 «Animate with springs»): rigidez = (2π / respuesta)² y
+  amortiguación = 1 − rebote. `smooth()` es el `.smooth` de Apple (0,5 s, sin rebote, 158) y
+  `quick()` es 0,35 s (322).
+- Encargo por fases, decidido por Rubén el 27-oct. Cada fase lleva su versión y su PR, y Rubén
+  la prueba antes de seguir:
+  1. 2.41.0, estructura, fondo, portada y textos (hecho). El fondo es la portada viva con viñeta;
+     frena en pausa y pasa a la siguiente canción con un fundido largo. La portada cambia con un
+     fundido (sale a 1,08 y entra desde 0,94) en lugar del cover flow 3D, y al pausar se hunde
+     (0,97, casi sin sombra). Título y artista cambian con un fundido. En el móvil, la línea de
+     letra tiene siempre su hueco y los huecos son proporcionales a la altura.
+  2. Barra, controles y fila de abajo.
+  3. Letra y cola, con la reproducción continua.
+  4. Abrir/cerrar y mini-reproductor.
+  5. Páginas de álbum, artista y playlist.
+  6. Menús contextuales.
+- Fase 2 del lenguaje (pendiente, no empezar sin Rubén): llevarlo al resto de Inmersivo (Inicio,
+  Biblioteca, Búsqueda, Ajustes, barra de pestañas). Rubén lo elegirá parte por parte; en lo
+  compartido con Galaxy, consultar a Jorge.
+- Sin vídeos de Apple Music de Rubén: su Apple Music para Android está desactualizado. Las
+  referencias son del Apple Music actual de iOS (iPhone para Móvil, iPad para Tablet) y se buscan
+  en la red; cada número medido se anota en TECNICO.md con su enlace y su segundo.
 
 ## Plan siguiente (24-oct, acordado con Rubén; retomar cuando haya uso)
 1. Hecho en 2.39.0 / reloj 1.12.0 / Windows 1.2.0 («Actualiza todo», 26-oct): todo a lo último

@@ -1255,7 +1255,7 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
                 val startRadius = if (morph.fromPanel) morph.panelArtCornerPx * end.rect.width / start.width.coerceAtLeast(1f) else end.rect.width / 2f
                 shape = RoundedCornerShape(com.rubengb.kalena.ui.player.lerpF(startRadius, end.cornerPx, p))
                 clip = true
-                shadowElevation = end.shadowPx * p
+                shadowElevation = end.shadowPx * morph.fullArtShadow * p
             },
     ) {
         // The mini-player's image (already on the phone) shows at once; the sharp one used by

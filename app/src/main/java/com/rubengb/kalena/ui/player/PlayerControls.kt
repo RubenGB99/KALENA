@@ -46,6 +46,7 @@ import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -97,6 +98,8 @@ fun SeekBar(
     galaxy: List<Color>? = null,
     /** Inmersivo (reform of 26-oct): its one bar, «punta difuminada», in this colour. */
     fadedTip: Color? = null,
+    /** The row of times is at least this tall (Inmersivo: as the quality pills, so nothing moves when they come). */
+    timesMinHeight: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -169,7 +172,7 @@ fun SeekBar(
             com.rubengb.kalena.ui.theme.KalenaMotion.change(com.rubengb.kalena.ui.theme.KalenaMotion.SHORT),
             label = "timeColor",
         )
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().heightIn(min = timesMinHeight), contentAlignment = Alignment.Center) {
             Text(formatDuration(shownPosition), style = timeStyle, color = timeColor, modifier = Modifier.align(Alignment.CenterStart))
             Box(Modifier.padding(horizontal = 48.dp), contentAlignment = Alignment.Center) { center?.invoke() }
             Text(

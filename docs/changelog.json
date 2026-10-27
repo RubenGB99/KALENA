@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "2.41.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo renovado (1.ª parte): detrás del reproductor, la portada viva con los bordes oscurecidos; se frena despacio al pausar y pasa a la siguiente canción con un fundido largo"},
+        {"type": "novedad", "text": "Inmersivo: al cambiar de canción, la portada se disuelve con un leve zoom mientras entra la nueva, también al deslizarla"},
+        {"type": "mejora", "text": "Inmersivo: al pausar, la portada se hunde un poco y pierde la sombra"},
+        {"type": "mejora", "text": "Inmersivo: título y artista cambian con un fundido"},
+        {"type": "mejora", "text": "Inmersivo en el móvil: medidas fijas según la altura del móvil; nada se mueve al cargar la letra o al cambiar de canción"},
+        {"type": "mejora", "text": "Inmersivo en la tablet: la portada se adapta al tamaño de la pantalla"},
+        {"type": "corrección", "text": "Los menús de cristal ya no se quedan transparentes sin desenfoque si se activa o quita el ahorro de batería con un menú abierto"}
+      ]
+    },
+    {
       "version": "2.40.7",
       "date": "2026-10-26",
       "changes": [

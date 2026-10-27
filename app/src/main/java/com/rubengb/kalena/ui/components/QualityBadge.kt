@@ -178,6 +178,9 @@ private fun PillFrame(
 
 /** The tag: this tall, almost transparent inside, its edge more visible (Rubén's pictures). */
 private val TAG_HEIGHT = 24.dp
+
+/** How tall the quality pills are (the player keeps their room before they come). */
+val QUALITY_PILL_HEIGHT = TAG_HEIGHT
 private const val TAG_FILL = 0.07f
 private const val TAG_EDGE = 0.22f
 /** The square at the start of the tag, and how much it is filled. */
