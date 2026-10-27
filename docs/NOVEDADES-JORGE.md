@@ -17,6 +17,8 @@ versión y lo que cambia, sin detalles técnicos.
   enciendes en la última canción, busca más al momento.
 - Arreglado: al mover una canción de la cola salían líneas finas en el brillo de color que la
   rodea. Ahora el brillo es continuo, sin rayas (en Android 8 la tarjeta va sin brillo).
+- Arreglado: la canción que mueves daba un salto atrás cada vez que pasaba a otra y, al soltarla,
+  saltaba de golpe a su sitio. Ahora sigue al dedo todo el rato y se coloca con suavidad.
 - Con la letra abierta, los controles se esconden y vuelven con un fundido suave, sin que se mueva
   ninguna línea de la letra. La letra se difumina justo encima de los controles en lugar de cortarse.
 - Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin la

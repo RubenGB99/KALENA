@@ -37,7 +37,28 @@ data class QueueEntry(
     val index: Int,
     val song: Song,
     val context: PlaybackContext?,
+    /**
+     * What tells this entry apart in lists, kept when the queue is reordered ([withStableKeys]): its
+     * song and which of that song's copies it is. The index changes for every song between the two
+     * places of a move, and a row keyed by it was made again, losing its animation halfway (27-oct).
+     */
+    val key: String = "q:$index:${song.id}",
 )
+
+/**
+ * Each entry's [QueueEntry.key]: the song, and its copy's number in the order of the playlist
+ * (a song may be in the queue twice). Moving a song keeps every key unless it passes its own copy.
+ */
+internal fun List<QueueEntry>.withStableKeys(): List<QueueEntry> {
+    val copies = HashMap<String, Int>()
+    val keys = HashMap<Int, String>()
+    sortedBy { it.index }.forEach { e ->
+        val n = (copies[e.song.id] ?: 0) + 1
+        copies[e.song.id] = n
+        keys[e.index] = "${e.song.id}#$n"
+    }
+    return map { it.copy(key = keys.getValue(it.index)) }
+}
 
 data class PlayerUiState(
     val connected: Boolean = false,
@@ -301,7 +322,7 @@ class PlayerConnection(
             index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffle)
             guard++
         }
-        return result
+        return result.withStableKeys()
     }
 
     // ------------------------------------------------------------------------------ Commands
