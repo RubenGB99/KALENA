@@ -78,6 +78,10 @@ class LibraryViewModel(
     )
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
 
+    /** Playlists changed from Kalena (created, songs added…), and when the last one was. */
+    private val ownPlaylistIds = java.util.Collections.synchronizedSet(HashSet<String>())
+    @Volatile private var lastOwnPlaylistChange = 0L
+
     /** Bumped when Jellyfin reports library changes so paged lists reload. */
     private val refreshTick = MutableStateFlow(0)
 
@@ -99,14 +103,26 @@ class LibraryViewModel(
         loadPlaylists()
         viewModelScope.launch {
             sync.events.collect { event ->
-                if (event is LibraryEvent.Changed || event is LibraryEvent.FullRefresh) {
-                    refreshTick.value = refreshTick.value + 1
-                    loadPlaylists()
-                }
+                val reload = when (event) {
+                    is LibraryEvent.FullRefresh -> true
+                    is LibraryEvent.Changed -> LibraryReload.needed(
+                        event,
+                        playlistIds = _state.value.playlists.orEmpty().map { it.id }.toSet() + ownPlaylistIds,
+                        lastOwnPlaylistChange = lastOwnPlaylistChange,
+                        now = System.currentTimeMillis(),
+                    )
+                    else -> null
+                } ?: return@collect
+                if (reload) refreshTick.value = refreshTick.value + 1
+                loadPlaylists()
             }
         }
         viewModelScope.launch {
-            playlistRepo.changes.collect { loadPlaylists() }
+            playlistRepo.changes.collect { id ->
+                ownPlaylistIds += id
+                lastOwnPlaylistChange = System.currentTimeMillis()
+                loadPlaylists()
+            }
         }
         connected?.let { flow ->
             viewModelScope.launch {
@@ -200,4 +216,29 @@ class LibraryViewModel(
         const val PLAYLIST_ATTEMPTS = 3
         const val PLAYLIST_RETRY_MS = 1_200L
     }
+}
+
+/**
+ * Whether Jellyfin's «la biblioteca ha cambiado» has to reload the lists of songs, albums and
+ * artists from the top (Jorge, 27-oct: adding a song to a playlist from Canciones made the list
+ * jump, several times, since Jellyfin says so a few times in a row and each one started the lists
+ * again; the playlists' sheet could even close by itself). A change that only touches playlists
+ * changes nothing in those lists: then only the playlists are read again. Neither for a while
+ * after a playlist was changed from Kalena, unless something was added or removed for real.
+ */
+internal object LibraryReload {
+    /** After a playlist changed from Kalena, Jellyfin's echoes of it for this long are not a reason. */
+    const val OWN_PLAYLIST_WINDOW_MS = 20_000L
+
+    fun needed(event: LibraryEvent.Changed, playlistIds: Set<String>, lastOwnPlaylistChange: Long, now: Long): Boolean {
+        val playlists = playlistIds.mapTo(HashSet(), ::plain)
+        val ids = (event.added + event.updated + event.removed).map(::plain)
+        if (ids.isEmpty()) return false
+        if (ids.all { it in playlists }) return false
+        val addedOrRemoved = (event.added + event.removed).any { plain(it) !in playlists }
+        return addedOrRemoved || now - lastOwnPlaylistChange > OWN_PLAYLIST_WINDOW_MS
+    }
+
+    /** Jellyfin writes ids with and without dashes, in either case. */
+    private fun plain(id: String) = id.replace("-", "").lowercase()
 }
