@@ -318,9 +318,9 @@ private fun TopBarLayout(left: @Composable () -> Unit, center: @Composable (with
         }
         val middle = when { fits(full) -> full; fits(logo) -> logo; else -> null }
         layout(w, h) {
-            left0?.place(0, (h - left0.height) / 2)
-            right0?.place(w - rightW, 0)
-            middle?.place((w - middle.width) / 2, (h - middle.height) / 2)
+            if (left0 != null) left0.place(0, (h - left0.height) / 2)
+            if (right0 != null) right0.place(w - rightW, 0)
+            if (middle != null) middle.place((w - middle.width) / 2, (h - middle.height) / 2)
         }
     }
 }
