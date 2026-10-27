@@ -37,6 +37,10 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.FilterNone
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.CloseFullscreen
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.FormatQuote
@@ -80,6 +84,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -209,44 +215,205 @@ private fun NavSection.owns(r: Route): Boolean = when (this) {
     NavSection.NADA -> false
 }
 
+/** Pages with a clean bar (Windows list 3, point 13): only back, Kalena and the window's buttons. */
+private fun Route.clean(): Boolean = this == Route.Profile || this == Route.Settings || this == Route.Updates
+
 /**
- * Under Windows' title bar (Windows list 2, G3, as Amazon Music): back, the sections chosen in
- * Ajustes → Inicio y barra (text 16, icons 20, a small pill of the accent under the one open),
- * then «Buscar» and the profile's picture. The section's name is only here, not again below.
+ * The one bar at the top (Windows list 3, points 11, 12 and 13; before, under Windows' title bar,
+ * list 2 G3): back and the sections chosen in Ajustes → Inicio y barra (ZunekiKalena 18, icons 24,
+ * the accent's pill under the one open) at the left; Kalena's logo and name in the middle, as
+ * Amazon Music; «Buscar», the profile's picture and the window's buttons at the right. On the
+ * profile, Ajustes and Actualizaciones, and over the full player, only back, Kalena and the
+ * window's buttons. Where Windows still draws its own title bar (Inmersivo's fallback) the logo
+ * and the window's buttons are Windows'.
  */
 @Composable
-fun SectionBar(app: AppState) {
+fun GalaxyTopBar(app: AppState, controls: WindowControls) {
     val r = app.route
-    LaunchedEffect(app.session) { if (app.session != null && app.profile == null) app.loadProfile() }
-    Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        SubtleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", app::back, enabled = app.canGoBack, size = 40.dp, iconSize = 16.dp)
-        Spacer(Modifier.width(16.dp))
-        Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            app.navSections.forEach { s -> NavTab(s.icon(), s.label, s.owns(r)) { app.go(s.route()) } }
+    val signedIn = app.session != null
+    val full = app.fullPlayer && LocalPlayerState.current.current != null
+    val clean = !signedIn || full || r.clean()
+    val ownCaption = controls.merged || controls.ownTitleBar
+    LaunchedEffect(app.session) { if (signedIn && app.profile == null) app.loadProfile() }
+    Box(
+        Modifier.fillMaxWidth().height(TOP_BAR)
+            .onGloballyPositioned { com.rubengb.kalena.desktop.WindowChrome.barHeightPx = it.size.height.toFloat() }
+            // Moving the pointer anywhere of Kalena's: it is not on Windows' maximise button any more.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        if (com.rubengb.kalena.desktop.WindowChrome.maximizeHovered) com.rubengb.kalena.desktop.WindowChrome.maximizeHovered = false
+                    }
+                }
+            },
+    ) {
+        TopBarLayout(
+            left = {
+                Row(Modifier.fillMaxHeight().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (signedIn && !full) {
+                        SubtleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", app::back, enabled = app.canGoBack, size = 44.dp, iconSize = 18.dp,
+                            modifier = Modifier.barHit("back"))
+                    }
+                    if (!clean) {
+                        Spacer(Modifier.width(12.dp))
+                        Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            app.navSections.forEach { s -> NavTab(s.icon(), s.label, s.owns(r), Modifier.barHit("tab:" + s.name)) { app.go(s.route()) } }
+                        }
+                    }
+                }
+            },
+            center = { withName ->
+                if (ownCaption) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KalenaLogo(Modifier.size(24.dp))
+                    if (withName) Text("Kalena", style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 20.sp, color = Fluent.text))
+                }
+            },
+            right = {
+                Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                    if (!clean) {
+                        SearchBox(app, Modifier.widthIn(min = 160.dp, max = 320.dp).weight(1f, fill = false).barHit("search"))
+                        Spacer(Modifier.width(12.dp))
+                        ProfilePicture(app, 40.dp, selected = r == Route.Profile, modifier = Modifier.barHit("profile")) { app.go(Route.Profile) }
+                    }
+                    if (ownCaption) {
+                        Spacer(Modifier.width(12.dp))
+                        CaptionButtons(controls)
+                    } else Spacer(Modifier.width(16.dp))
+                }
+            },
+        )
+    }
+}
+
+/** The height of the bar at the top (list 3, point 11: 58, before 52 under Windows' own 32). */
+val TOP_BAR = 58.dp
+
+/**
+ * Left, middle and right of the bar. The middle (Kalena) goes in the very middle of the window
+ * while it fits between the two sides; with less room first the name goes, then the logo, and
+ * the right side (the search box) narrows before anything overlaps.
+ */
+@Composable
+private fun TopBarLayout(left: @Composable () -> Unit, center: @Composable (withName: Boolean) -> Unit, right: @Composable () -> Unit) {
+    val withName: @Composable () -> Unit = { center(true) }
+    val logoOnly: @Composable () -> Unit = { center(false) }
+    androidx.compose.ui.layout.Layout(
+        contents = listOf(left, withName, logoOnly, right),
+        modifier = Modifier.fillMaxSize(),
+    ) { (l, cFull, cLogo, rr), constraints ->
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val gap = 24
+        val left0 = l.firstOrNull()?.measure(loose.copy(maxHeight = h))
+        val leftW = left0?.width ?: 0
+        val right0 = rr.firstOrNull()?.measure(loose.copy(maxWidth = (w - leftW - gap).coerceAtLeast(0), minHeight = h, maxHeight = h))
+        val rightW = right0?.width ?: 0
+        val full = cFull.firstOrNull()?.measure(loose)
+        val logo = cLogo.firstOrNull()?.measure(loose)
+        fun fits(c: androidx.compose.ui.layout.Placeable?): Boolean {
+            if (c == null) return false
+            val x = (w - c.width) / 2
+            return x >= leftW + gap && x + c.width <= w - rightW - gap
         }
-        Spacer(Modifier.weight(1f))
-        SearchBox(app, Modifier.width(320.dp))
-        Spacer(Modifier.width(12.dp))
-        ProfilePicture(app, 36.dp, selected = r == Route.Profile) { app.go(Route.Profile) }
+        val middle = when { fits(full) -> full; fits(logo) -> logo; else -> null }
+        layout(w, h) {
+            left0?.place(0, (h - left0.height) / 2)
+            right0?.place(w - rightW, 0)
+            middle?.place((w - middle.width) / 2, (h - middle.height) / 2)
+        }
+    }
+}
+
+/**
+ * Minimise, maximise / restore and close, as Windows 11's. Maximise is Windows' own (its snap
+ * layouts open on it) where Kalena's bar is the window's caption: Windows says when the pointer
+ * is on it and when it is clicked.
+ */
+@Composable
+private fun CaptionButtons(controls: WindowControls) {
+    Row(Modifier.fillMaxHeight()) {
+        CaptionButton(Icons.Rounded.Remove, "Minimizar", controls.minimize, Modifier.barHit("min"))
+        val native = controls.merged
+        CaptionButton(
+            if (controls.maximized) Icons.Rounded.FilterNone else Icons.Rounded.CropSquare,
+            if (controls.maximized) "Restaurar" else "Maximizar",
+            controls.toggleMaximize,
+            Modifier.onGloballyPositioned { if (native) com.rubengb.kalena.desktop.WindowChrome.maximizeButton = it.boundsInWindow() },
+            forcedHover = native && com.rubengb.kalena.desktop.WindowChrome.maximizeHovered,
+            forcedPressed = native && com.rubengb.kalena.desktop.WindowChrome.maximizePressed,
+        )
+        CaptionButton(Icons.Rounded.Close, "Cerrar", controls.close, Modifier.barHit("close"), danger = true)
     }
 }
 
 @Composable
-private fun NavTab(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun CaptionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    danger: Boolean = false,
+    forcedHover: Boolean = false,
+    forcedPressed: Boolean = false,
+) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val on = hovered || forcedHover
+    Box(
+        modifier.width(46.dp).fillMaxHeight()
+            .background(
+                when {
+                    on && danger -> Color(0xFFC42B1C)
+                    forcedPressed -> Color.White.copy(alpha = 0.05f)
+                    on -> Color.White.copy(alpha = 0.08f)
+                    else -> Color.Transparent
+                },
+            )
+            .hoverable(hover).clickable(onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = Fluent.text.copy(alpha = if (on) 1f else 0.85f), modifier = Modifier.size(16.dp))
+    }
+}
+
+/** A part of the bar that is Kalena's own, not Windows' caption (where the window is dragged). */
+private fun Modifier.barHit(key: String): Modifier = this.then(
+    Modifier.onGloballyPositioned { c ->
+        if (c.isAttached) com.rubengb.kalena.desktop.WindowChrome.interactive[key] = c.boundsInWindow()
+    },
+).then(BarHitRemoval(key))
+
+/** Takes [key] off the list of Kalena's parts when it leaves the bar. */
+private data class BarHitRemoval(val key: String) : androidx.compose.ui.node.ModifierNodeElement<BarHitRemovalNode>() {
+    override fun create() = BarHitRemovalNode(key)
+    override fun update(node: BarHitRemovalNode) { node.key = key }
+}
+
+private class BarHitRemovalNode(var key: String) : Modifier.Node() {
+    override fun onDetach() { com.rubengb.kalena.desktop.WindowChrome.interactive.remove(key) }
+}
+
+@Composable
+private fun NavTab(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     Box(
-        Modifier.fillMaxHeight().padding(vertical = 4.dp).clip(RoundedCornerShape(4.dp))
+        modifier.fillMaxHeight().padding(vertical = 6.dp).clip(RoundedCornerShape(4.dp))
             .background(if (hovered && !selected) Fluent.control else Color.Transparent)
             .hoverable(hover).clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // List 3, point 11: bigger, in ZunekiKalena (it has one weight: the open one is told by its white and the pill).
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, null, tint = if (selected) Fluent.text else Fluent.textSecondary, modifier = Modifier.size(20.dp))
-            Text(label, style = Fluent.style(16, if (selected) FontWeight.SemiBold else FontWeight.Normal, if (selected) Fluent.text else Fluent.textSecondary))
+            Icon(icon, null, tint = if (selected) Fluent.text else Fluent.textSecondary, modifier = Modifier.size(24.dp))
+            Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 18.sp,
+                color = if (selected) Fluent.text else Fluent.textSecondary))
         }
-        if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(20.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.accent))
+        if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(24.dp, 3.5.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.accent))
     }
 }
 
@@ -279,10 +446,10 @@ private fun SearchBox(app: AppState, modifier: Modifier) {
 
 /** The profile's picture (or the name's first letter), round. */
 @Composable
-fun ProfilePicture(app: AppState, size: Dp, selected: Boolean = false, onClick: (() -> Unit)? = null) {
+fun ProfilePicture(app: AppState, size: Dp, selected: Boolean = false, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val name = app.profile?.name ?: app.session?.userName.orEmpty()
     Box(
-        Modifier.size(size).clip(CircleShape)
+        modifier.size(size).clip(CircleShape)
             .then(if (selected) Modifier.border(2.dp, Fluent.accent, CircleShape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClickLabel = "Tu perfil", onClick = onClick).pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .semantics { contentDescription = "Tu perfil: $name" },

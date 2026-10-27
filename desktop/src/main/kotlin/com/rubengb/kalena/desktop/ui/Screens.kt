@@ -173,7 +173,9 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
             if (tab != LibraryTab.SONGS) RoundButton(if (grid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, if (grid) "Cambiar a lista" else "Cambiar a cuadrícula",
                 { grid = !grid }, iconSize = 18.dp, background = Color.White.copy(alpha = 0.08f))
         }
-        Row(Modifier.fillMaxWidth().padding(top = if (look.galaxy) 0.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Galaxy (Windows list 3, point 2): each section shows only its own things; which section
+        // is open is in the bar at the top, not repeated here.
+        if (!look.galaxy) Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
             LibraryTab.entries.forEach { t ->
                 Column(Modifier.clickable { app.go(Route.Library(t)) }.pointerHoverIcon(PointerIcon.Hand)) {
                     Text(t.label, color = if (t == tab) Color.White else Color.White.copy(alpha = 0.65f), fontSize = 15.sp,
@@ -181,17 +183,18 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                     Box(Modifier.width((t.label.length * 8.6).dp).height(3.dp).background(if (t == tab) look.highlight else Color.Transparent))
                 }
             }
-            if (look.galaxy && tab != LibraryTab.SONGS) {
-                Spacer(Modifier.weight(1f))
-                ViewButton(app, tab.name, tab.label, orders = false)
-            }
+        }
+        // Galaxy: «Visualización» at the right of the section's own row (with the chips, if it has them).
+        if (look.galaxy && tab != LibraryTab.SONGS && tab != LibraryTab.ALBUMS) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ViewButton(app, tab.name, tab.label, orders = false) }
         }
         if (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS) {
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = if (look.galaxy) 0.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Chip("Título", sort == LibrarySort.TITLE) { sort = LibrarySort.TITLE }
                 Chip("Favoritos", sort == LibrarySort.FAVORITES) { sort = LibrarySort.FAVORITES }
                 Chip("Año", sort == LibrarySort.YEAR) { sort = LibrarySort.YEAR }
                 Spacer(Modifier.weight(1f))
+                if (look.galaxy && tab == LibraryTab.ALBUMS) ViewButton(app, tab.name, tab.label, orders = false)
                 if (tab == LibraryTab.SONGS) {
                     val ctx = PlayContext(PlayContext.Kind.LIBRARY, "Tu biblioteca")
                     PillButton("Reproducir", Icons.Rounded.PlayArrow, { app.player?.play(songs.toList(), 0, ctx) }, primary = true)
@@ -610,8 +613,18 @@ fun SettingsScreen(app: AppState) {
         }
         // Inicio y barra, Minirreproductor (Windows list 2, points 1, 2 and 4): general.
         item { GeneralSettings(app) }
-        // Windows' business, in Windows' own look (nothing of the phone's design).
-        item { UpdatePanel(app, Modifier.padding(top = 40.dp, bottom = 32.dp)) }
+        item { Spacer(Modifier.height(32.dp)) }
+    }
+}
+
+/**
+ * «Actualizaciones», its own page from the profile (Windows list 3, point 1; before, at the end of
+ * Ajustes): Windows' business, in Windows' own look (nothing of the phone's design).
+ */
+@Composable
+fun UpdatesScreen(app: AppState) {
+    ScrollList(app, Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 24.dp)) {
+        item { UpdatePanel(app, Modifier.padding(bottom = 32.dp)) }
     }
 }
 
