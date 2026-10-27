@@ -78,6 +78,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             theme = enumOr(this[THEME], d.theme),
             animatedCovers = this[ANIMATED_COVERS] ?: d.animatedCovers,
             favorites = this[FAVORITES_ON] ?: d.favorites,
+            collapseBars = this[COLLAPSE_BARS] ?: d.collapseBars,
             swipeRight = enumOr(this[SWIPE_RIGHT], d.swipeRight),
             swipeLeft = enumOr(this[SWIPE_LEFT], d.swipeLeft),
             recapSeen = this[RECAP_SEEN]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: d.recapSeen,
@@ -168,6 +169,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         remove(DYNAMIC_BG)
         this[ANIMATED_COVERS] = s.animatedCovers
         this[FAVORITES_ON] = s.favorites
+        this[COLLAPSE_BARS] = s.collapseBars
         this[SWIPE_RIGHT] = s.swipeRight.name
         this[SWIPE_LEFT] = s.swipeLeft.name
         this[RECAP_SEEN] = s.recapSeen.map { it.toString() }.toSet()
@@ -257,6 +259,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val DYNAMIC_BG = booleanPreferencesKey("dynamic_background")
         val ANIMATED_COVERS = booleanPreferencesKey("animated_covers")
         val FAVORITES_ON = booleanPreferencesKey("favorites_on")
+        val COLLAPSE_BARS = booleanPreferencesKey("collapse_bars")
         val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
         val SWIPE_LEFT = stringPreferencesKey("swipe_left")
         val RECAP_SEEN = stringSetPreferencesKey("recap_seen")

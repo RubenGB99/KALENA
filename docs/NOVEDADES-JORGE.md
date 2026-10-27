@@ -6,6 +6,76 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.42.5 — Inmersivo renovado, 4.ª parte: minirreproductor y abrir/cerrar (Galaxy no cambia)
+- El minirreproductor es como el de Apple Music, medido en sus capturas oficiales: el del iPhone en
+  el móvil y el del iPad en la tablet.
+- Es una cápsula de cristal más baja que antes (en el móvil). Lleva la portada cuadrada con las
+  esquinas redondeadas (ya no redonda), el título, el artista, y pausa y siguiente sin círculo
+  detrás. Ya no lleva la línea de progreso.
+- El cristal sigue al tema: claro en Claro y oscuro en Oscuro y Negro.
+- Al cambiar de canción, la portada y los textos del minirreproductor cambian con el mismo fundido
+  suave que el reproductor.
+- En el móvil, al abrir el reproductor, lo de detrás se oscurece poco a poco siguiendo el dedo, como
+  las ventanas de iOS. Al cerrarlo, vuelve igual.
+- En la tablet, el reproductor integrado se despliega en un solo movimiento: la biblioteca, la barra
+  y el minirreproductor se mueven a la vez que el panel.
+- Arreglado en la tablet: al abrir el reproductor integrado, la barra se metía un momento por
+  debajo del minirreproductor y el margen derecho daba un salto. Ahora el panel sale del
+  minirreproductor, que se queda quieto, y la barra guarda siempre su distancia.
+
+### 2.42.0 — Inmersivo renovado, 3.ª parte: letra y cola (Galaxy no cambia)
+- La cola es como la de Apple Music, medida en sus capturas oficiales. Arriba, aleatorio, repetir y
+  reproducción automática son tres píldoras de cristal; la encendida se ve clara con el icono oscuro.
+- Cada canción tiene a la derecha un asa de tres rayas para moverla. También se mueve manteniéndola
+  pulsada y arrastrando; si la mantienes y la sueltas sin moverla, salen sus opciones como siempre.
+- El título dice «A continuación · De «…»» en una sola línea. Las canciones que añade la
+  reproducción automática van aparte, bajo «∞ Reproducción automática», más apagadas.
+- Si apagas la reproducción automática, se quitan de la cola las canciones que había añadido. Si la
+  enciendes en la última canción, busca más al momento.
+- Arreglado: al mover una canción de la cola salían líneas finas en el brillo de color que la
+  rodea. Ahora el brillo es continuo, sin rayas (en Android 8 la tarjeta va sin brillo).
+- Arreglado: la canción que mueves daba un salto atrás cada vez que pasaba a otra y, al soltarla,
+  saltaba de golpe a su sitio. Ahora sigue al dedo todo el rato y se coloca con suavidad.
+- Con la letra abierta, los controles se esconden y vuelven con un fundido suave, sin que se mueva
+  ninguna línea de la letra. La letra se difumina justo encima de los controles en lugar de cortarse.
+- Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin la
+  pantalla de carga. Kalena lo comprueba con Jellyfin por detrás y lo actualiza si algo cambió.
+- Los artistas se guardan en el móvil como ya pasaba con álbumes y playlists, así que salen al
+  momento también después de cerrar Kalena o sin conexión.
+- La foto y los colores de Apple Music de lo ya abierto salen desde el principio, sin cambiar un
+  momento después.
+- La primera vez que abres un artista, la página aparece con un fundido suave en lugar del
+  destello oscuro.
+- Si editas algo o cambia en Jellyfin, lo guardado se descarta y no verás la versión vieja.
+
+### 2.41.5 — Inmersivo renovado, 2.ª parte (Galaxy no cambia)
+- Medido en las capturas oficiales del Apple Music de iPhone.
+- La barra de progreso es fina y sin punto. Al tocarla engorda y los tiempos se apartan.
+- Anterior y siguiente son dos triángulos, y reproducir/pausa como en Apple Music: grandes,
+  blancos y sin fondo. Al pulsarlos se encogen un poco y sale un círculo translúcido detrás.
+- Lo que está activado (letra o cola abiertas) lleva un círculo claro detrás con el icono
+  oscuro.
+- Con auriculares, Bluetooth o USB, el nombre del dispositivo sale en pequeño debajo de su icono.
+- Aleatorio y repetir están ahora solo arriba de la cola, como en Apple Music.
+- Arreglado: los álbumes, artistas y playlists salían de golpe. Ahora se abren desde la portada
+  tocada, creciendo toda la página a la vez, y al volver se encogen hasta la misma portada.
+- Arreglado: el gesto de atrás (deslizar desde el borde) usaba desde la 2.39.0 una animación de
+  Android que encogía la página hacia el centro. Ahora sigue al dedo con las animaciones de Kalena
+  en todas las pantallas.
+
+### 2.41.0 — Inmersivo renovado, 1.ª parte (Galaxy no cambia)
+- Detrás del reproductor está la propia portada muy difuminada y moviéndose, con los bordes
+  oscurecidos para que el texto se lea siempre. Al pausar se frena despacio y, al cambiar de
+  canción, pasa a la nueva con un fundido largo.
+- Al cambiar de canción, la portada se disuelve con un leve zoom mientras aparece la nueva, también
+  al deslizarla con el dedo. Sustituye al giro en 3D.
+- Al pausar, la portada se hunde un poco y pierde la sombra.
+- Título y artista cambian con un fundido.
+- En el móvil, las medidas son fijas según la altura del móvil: nada se mueve al cargar la letra
+  ni al cambiar de canción. En la tablet, la portada se adapta al tamaño de la pantalla.
+- Los menús de cristal ya no se quedan transparentes si se activa o quita el ahorro de batería con
+  un menú abierto.
+
 ### 2.40.7 — Tu lista del 24-oct (y reloj 1.13.0)
 - «Cambiar carátula» ya no está en los menús de canciones y álbumes: la portada se cambia desde
   «Editar canción» y «Editar álbum». «Editar información» ahora se llama «Editar canción».

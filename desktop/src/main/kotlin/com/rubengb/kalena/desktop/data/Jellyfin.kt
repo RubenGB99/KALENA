@@ -88,7 +88,7 @@ class Jellyfin(
     }
 
     suspend fun playlists(): List<Playlist> =
-        items(mapOf("userId" to uid(), "includeItemTypes" to "Playlist", "recursive" to "true", "sortBy" to "SortName", "fields" to "ChildCount") + images())
+        items(mapOf("userId" to uid(), "includeItemTypes" to "Playlist", "recursive" to "true", "sortBy" to "SortName", "fields" to "ChildCount,DateCreated") + images())
             .map(::playlist)
 
     suspend fun album(id: String): Album =
@@ -104,12 +104,40 @@ class Jellyfin(
             "sortBy" to "ProductionYear,SortName", "sortOrder" to "Descending", "fields" to "ChildCount,CumulativeRunTimeTicks") + images())
             .map(::album)
 
+    /** The artist's own photo in Jellyfin (Windows list 3, point 3), if it has one. */
+    suspend fun artistArt(artistId: String): Art? =
+        items(mapOf("userId" to uid(), "ids" to artistId) + images()).firstOrNull()?.let(::artist)?.art
+
     suspend fun artistSongs(artistId: String): List<Song> =
         items(mapOf("userId" to uid(), "artistIds" to artistId, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "PlayCount,SortName",
             "sortOrder" to "Descending", "limit" to "100") + images()).map(::song)
 
     suspend fun playlistSongs(id: String): List<Song> =
         list(get("Playlists/$id/Items", mapOf("userId" to uid()) + images())).map(::song)
+
+    // ---------------------------------------------------------- Orden (Windows list 3, point 10)
+
+    /** Kalena's display preferences [id] in the user's Jellyfin account (as the phone keeps them). */
+    suspend fun displayPreferences(id: String, client: String): JsonObject =
+        (get("DisplayPreferences/$id", mapOf("userId" to uid(), "client" to client)) as? JsonObject) ?: JsonObject(emptyMap())
+
+    suspend fun saveDisplayPreferences(id: String, client: String, prefs: JsonObject) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        call(s.server.toHttpUrlOrNull()!!, "DisplayPreferences/$id", query = mapOf("userId" to uid(), "client" to client), post = prefs)
+    }
+
+    /** The playlist's entries, in its order in Jellyfin. */
+    suspend fun playlistEntries(id: String): List<String> =
+        list(get("Playlists/$id/Items", mapOf("userId" to uid(), "enableImages" to "false", "enableUserData" to "false", "limit" to "5000")))
+            .map { it.str("PlaylistItemId") ?: it.str("Id")!! }
+
+    /** Moves [entryId] of playlist [id] to [index], as Jellyfin does it (see [PlaylistMoves]). */
+    suspend fun movePlaylistEntry(id: String, entryId: String, index: Int) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        call(s.server.toHttpUrlOrNull()!!, "Playlists/$id/Items/$entryId/Move/$index", post = JsonObject(emptyMap()))
+    }
+
+    suspend fun serverVersion(): String? = runCatching { (get("System/Info/Public", emptyMap()) as? JsonObject)?.str("Version") }.getOrNull()
 
     suspend fun search(term: String): SearchResults {
         if (term.isBlank()) return SearchResults()
@@ -301,6 +329,7 @@ class Jellyfin(
             art = o.art(),
             favorite = o.fav(),
             year = o.int("ProductionYear"),
+            entryId = o.str("PlaylistItemId"),
         )
 
         internal fun album(o: JsonObject) = Album(
@@ -330,6 +359,6 @@ class Jellyfin(
         }
 
         internal fun artist(o: JsonObject) = Artist(o.str("Id")!!, o.str("Name") ?: "Artista", o.art())
-        internal fun playlist(o: JsonObject) = Playlist(o.str("Id")!!, o.str("Name") ?: "Playlist", o.int("ChildCount"), o.art())
+        internal fun playlist(o: JsonObject) = Playlist(o.str("Id")!!, o.str("Name") ?: "Playlist", o.int("ChildCount"), o.art(), o.str("DateCreated"))
     }
 }

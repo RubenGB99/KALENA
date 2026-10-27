@@ -5,12 +5,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -87,6 +89,8 @@ fun main() {
                 }
             },
         ) {
+            // Windows list 3, point 12: in Galaxy, Kalena's bar is the window's caption.
+            var merged by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 window.minimumSize = java.awt.Dimension(1000, 640)
                 // Windows' own bar in Kalena's colours (dark, as the design's), so the window
@@ -113,8 +117,39 @@ fun main() {
                 })
                 runCatching { window.contentPane.locationOnScreen }.getOrNull()?.let { app.windowOrigin = androidx.compose.ui.unit.IntOffset(it.x, it.y) }
             }
-            LaunchedEffect(app.look.galaxy) { WindowsBar.paint(window, app.look.chrome) }
-            KalenaWindow(app, WindowControls(ownTitleBar = false))
+            LaunchedEffect(app.look.galaxy) {
+                WindowsBar.paint(window, app.look.chrome)
+                merged = mergeBar(window, app.look.galaxy)
+                // Windows list 3, point 8: ⏮ ⏯ ⏭ under the taskbar's thumbnail.
+                WindowsTaskbar.onButton = { id ->
+                    when (id) {
+                        1 -> app.player?.previous()
+                        2 -> app.player?.togglePause()
+                        3 -> app.player?.next()
+                    }
+                }
+                WindowsTaskbar.install()
+            }
+            val playing by (app.player?.state ?: androidx.compose.runtime.remember { kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState()) }).collectAsState()
+            LaunchedEffect(playing.playing, playing.current?.id) { WindowsTaskbar.update(playing.playing, playing.current != null) }
+            // 8b: the cover of what plays as the thumbnail (none: Windows' picture of the window).
+            LaunchedEffect(playing.current?.art) {
+                val art = playing.current?.art
+                val image = art?.let { app.images.load(it, 400) }?.let { runCatching { it.toAwtImage() }.getOrNull() }
+                WindowsTaskbar.setCover(image)
+            }
+            WindowChrome.onToggleMaximize = { toggleMaximize(windowState) }
+            KalenaWindow(
+                app,
+                WindowControls(
+                    minimize = { windowState.isMinimized = true },
+                    toggleMaximize = { toggleMaximize(windowState) },
+                    close = ::close,
+                    ownTitleBar = false,
+                    merged = merged,
+                    maximized = windowState.placement == WindowPlacement.Maximized,
+                ),
+            )
         }
         if (app.miniShown) {
             val galaxy = app.look.galaxy
@@ -154,6 +189,29 @@ fun main() {
             }
         }
     }
+}
+
+private fun toggleMaximize(state: androidx.compose.ui.window.WindowState) {
+    state.placement = if (state.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized
+}
+
+/**
+ * Galaxy's one bar as the window's caption (Windows list 3, point 12), or Windows' own title bar
+ * (Inmersivo, or anything that does not take: then never a window without a way to move it).
+ */
+private suspend fun mergeBar(window: java.awt.Window, galaxy: Boolean): Boolean {
+    // Installed in both styles: the taskbar's thumbnail (list 3, point 8) hears through it too.
+    val installed = WindowChrome.install(window)
+    if (!galaxy || !installed) {
+        WindowChrome.setEnabled(false)
+        return false
+    }
+    WindowChrome.setEnabled(true)
+    // Java takes the new inside of the window a moment later.
+    kotlinx.coroutines.delay(300)
+    if (WindowChrome.verify(window)) return true
+    WindowChrome.setEnabled(false)
+    return false
 }
 
 /**

@@ -22,10 +22,11 @@ data class Prefs(
     /** When Kalena last asked whether there is a newer version (ms), for «Última comprobación». */
     val lastUpdateCheck: Long = 0,
     /**
-     * Ajustes → Inicio y barra (Jorge's Windows list 2, point 1): what each of the three places of
-     * the bar of sections shows ([NavSection] names; «NADA» leaves it empty), as on the phone.
+     * Ajustes → Inicio y barra (Jorge's Windows list 2, point 1): what each of the places of the bar
+     * of sections shows ([NavSection] names; «NADA» leaves it empty), as on the phone. Four since
+     * list 3, point 2 (the fourth, «Canciones», for those who had three: see [Store.prefs]).
      */
-    val navPositions: List<String> = listOf("PLAYLISTS", "ARTISTAS", "ALBUMES"),
+    val navPositions: List<String> = listOf("PLAYLISTS", "ARTISTAS", "ALBUMES", "CANCIONES"),
     /** «Nombre de las playlists» (point 2), as on the phone: a [PlaylistNames] name. */
     val playlistNames: String = "COVER_COUNT_BELOW",
     /** Ajustes → Minirreproductor (point 4): where it comes out, a [MiniCorner] name. */
@@ -36,6 +37,12 @@ data class Prefs(
     val miniPlace: WindowBounds? = null,
     /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */
     val views: Map<String, ViewPref> = emptyMap(),
+    /** The order of the playlists (Windows list 3, point 10), shared with the phone through Jellyfin. */
+    val playlistOrder: PlaylistOrder = PlaylistOrder(),
+    /** Ajustes → Radio (Windows list 3, point 9): the stations added, in their order (this computer's own). */
+    val radio: List<RadioStation> = emptyList(),
+    /** Jorge's four were already looked for once. */
+    val radioSeeded: Boolean = false,
 )
 
 /** How a section shows its things (Windows list 2, G6, as the phone's «Visualización»). */
@@ -52,7 +59,7 @@ data class ViewPref(
 )
 
 /** What a place of the bar of sections can show (Windows list 2, point 1). */
-enum class NavSection(val label: String) { PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes"), CANCIONES("Canciones"), NADA("Nada") }
+enum class NavSection(val label: String) { PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes"), CANCIONES("Canciones"), RADIO("Radio"), NADA("Nada") }
 
 /** «Nombre de las playlists» (Windows list 2, point 2), the phone's four options. */
 enum class PlaylistNames(val label: String, val description: String, val onCover: Boolean, val nameBelow: Boolean, val countBelow: Boolean) {
@@ -86,7 +93,19 @@ class Store(private val dir: File = defaultDir()) {
     private val tokenFile get() = File(dir, "session.bin")
 
     fun prefs(): Prefs = runCatching { json.decodeFromString(Prefs.serializer(), prefsFile.readText()) }.getOrNull()
+        ?.let(::withFourPlaces)
         ?: Prefs().also(::save)
+
+    /**
+     * Windows list 3, point 2: the bar has four places. Whoever had three gets «Canciones» in the
+     * fourth (the sections no longer repeat inside, so it is how to reach it), or «Nada» if
+     * «Canciones» was already in one of the three.
+     */
+    private fun withFourPlaces(p: Prefs): Prefs {
+        if (p.navPositions.size >= NAV_PLACES) return p
+        val fill = List(NAV_PLACES - p.navPositions.size) { i -> if (i == 0 && "CANCIONES" !in p.navPositions) "CANCIONES" else "NADA" }
+        return p.copy(navPositions = p.navPositions + fill)
+    }
 
     fun save(p: Prefs) {
         dir.mkdirs()
@@ -118,6 +137,9 @@ class Store(private val dir: File = defaultDir()) {
     }
 
     companion object {
+        /** Places of the bar of sections (Windows list 3, point 2). */
+        const val NAV_PLACES = 4
+
         fun defaultDir(): File {
             val appData = System.getenv("APPDATA")
             return if (appData != null) File(appData, "Kalena") else File(System.getProperty("user.home"), ".kalena")

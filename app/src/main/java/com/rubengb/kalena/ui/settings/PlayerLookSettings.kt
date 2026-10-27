@@ -35,23 +35,20 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     SettingSwitch("Sombra de la portada", "Una sombra suave bajo la portada.", s.artworkShadow, { v -> update { it.copy(artworkShadow = v) } }); div()
     SettingClick("Animación de la portada", s.artworkMotion.label, onClick = { dialog = PlayerDialog.MOTION }, subtitle = "Cómo se mueve mientras suena."); div()
     SettingClick("Tamaño de los controles", s.controlsSize.label, onClick = { dialog = PlayerDialog.CONTROLS }, subtitle = "Reproducir, siguiente y anterior."); div()
+    // «Controles con el color de la portada» is hidden since the reform of 27-oct (§5): Inmersivo's
+    // controls are white, as Apple Music's. The setting itself is kept (coverColorControls).
     val carMode = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
         com.rubengb.kalena.data.settings.ScreenMode.CAR
-    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode) {
-        SettingSwitch(
-            "Controles con el color de la portada",
-            "Aleatorio, repetir y la barra con el color más característico de la portada.",
-            s.coverColorControls,
-            { v -> update { it.copy(coverColorControls = v) } },
-        ); div()
+    // Inmersivo has them at the top of the queue, as Music (reform of 27-oct): the switch is for the others.
+    if (!(s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode)) {
+        SettingSwitch("Botones aleatorio y repetir", "Junto a los controles del reproductor.", s.showShuffleRepeat, { v -> update { it.copy(showShuffleRepeat = v) } }); div()
     }
-    SettingSwitch("Botones aleatorio y repetir", "Junto a los controles del reproductor.", s.showShuffleRepeat, { v -> update { it.copy(showShuffleRepeat = v) } }); div()
     SettingSwitch("Botón de favorito", "El corazón junto al nombre de la canción.", s.showFavoriteButton, { v -> update { it.copy(showFavoriteButton = v) } }); div()
     SettingSwitch("Salida de audio", "Por dónde suena: altavoz, auriculares, Bluetooth o USB.", s.showOutputChip, { v -> update { it.copy(showOutputChip = v) } }); div()
     SettingSwitch("Información técnica", "Formato y calidad de lo que suena (p. ej. FLAC • 24-bit/96 kHz).", s.showTechInfo, { v -> update { it.copy(showTechInfo = v) } }); div()
     SettingSwitch("Barra de progreso", "Por dónde va la canción y cuánto le queda.", s.showProgressBar, { v -> update { it.copy(showProgressBar = v) } })
     // Galaxy always has its own bar (Jorge's note of 16-oct, point 5) and Inmersivo its one bar,
-    // «punta difuminada» (Rubén's reform, 26-oct): the choice of style stays only for Coche.
+    // as Apple Music's (reform of 27-oct, §5): the choice of style stays only for Coche.
     val car = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
         com.rubengb.kalena.data.settings.ScreenMode.CAR
     if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && car) {
@@ -71,7 +68,14 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         PlayerDialog.SHAPE -> ChoiceDialog("Bordes de la portada", ArtworkShape.entries, s.artworkShape, { it.label },
             onSelect = { v -> update { it.copy(artworkShape = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.MOTION -> ChoiceDialog("Animación de la portada", ArtworkMotion.entries, s.artworkMotion, { it.label },
-            description = { if (it == ArtworkMotion.SPIN) "La portada se convierte en la etiqueta de un vinilo que gira mientras suena." else null },
+            description = {
+                when (it) {
+                    ArtworkMotion.SPIN -> "La portada se convierte en la etiqueta de un vinilo que gira mientras suena."
+                    // Inmersivo (reform of 27-oct, §3): it sinks instead of shrinking.
+                    ArtworkMotion.PULSE -> "En Inmersivo, la portada se hunde un poco y pierde la sombra."
+                    else -> null
+                }
+            },
             onSelect = { v -> update { it.copy(artworkMotion = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.CONTROLS -> ChoiceDialog("Tamaño de los controles", ControlsSize.entries, s.controlsSize, { it.label },
             onSelect = { v -> update { it.copy(controlsSize = v) } }, onDismiss = { dialog = PlayerDialog.NONE })

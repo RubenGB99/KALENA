@@ -12,16 +12,13 @@ import com.rubengb.kalena.ui.components.PlayPauseIcon
 import com.rubengb.kalena.ui.components.ShuffleIcon
 import com.rubengb.kalena.ui.components.SkipIcon
 import com.rubengb.kalena.ui.components.popOnChange
-import com.rubengb.kalena.ui.components.jelly
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.lerp
 import com.rubengb.kalena.ui.components.pressScale
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +43,7 @@ import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,9 +59,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -95,8 +90,13 @@ fun SeekBar(
     playing: Boolean = false,
     /** Galaxy: its bar with waves (G3 of 16-oct, G2 of 20-oct), in these colours of the cover. */
     galaxy: List<Color>? = null,
-    /** Inmersivo (reform of 26-oct): its one bar, «punta difuminada», in this colour. */
-    fadedTip: Color? = null,
+    /**
+     * Inmersivo (reform of 27-oct, §5): Apple Music's bar, thin and without a dot; touched or
+     * dragged it grows thick and a little wider, while the times move aside and light up.
+     */
+    immersive: Boolean = false,
+    /** The row of times is at least this tall (Inmersivo: as the quality pills, so nothing moves when they come). */
+    timesMinHeight: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -117,6 +117,20 @@ fun SeekBar(
         pendingMs = ms
         latestOnSeek(ms)
     }
+    // Inmersivo: the finger on the bar (also before it moves, and for a tap) makes it grow.
+    var touched by remember { mutableStateOf(false) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // Grows quickly (0.25 s) and settles back slower (0.5 s), never bouncing (see ImmersiveMotion).
+    val growing = immersive && (dragging || touched)
+    val growState = animateFloatAsState(
+        if (growing) 1f else 0f,
+        when {
+            com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion -> tween(com.rubengb.kalena.ui.theme.ImmersiveMotion.CALM_FADE_MS)
+            growing -> androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = com.rubengb.kalena.ui.theme.ImmersiveMotion.BAR_GROW_STIFFNESS)
+            else -> com.rubengb.kalena.ui.theme.ImmersiveMotion.smooth()
+        },
+        label = "barGrow",
+    )
     val basePosition = pending ?: positionMs
     val fraction = if (durationMs <= 0) 0f else if (dragging) dragFraction else (basePosition.toFloat() / durationMs).coerceIn(0f, 1f)
     val shownPosition = if (dragging) (dragFraction * durationMs).toLong() else basePosition
@@ -134,6 +148,20 @@ fun SeekBar(
                         true
                     }
                 }
+                .then(if (!immersive) Modifier else Modifier.pointerInput(Unit) {
+                    // Only watches (nothing consumed): the tap and the drag below still get it.
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        touched = true
+                        try {
+                            do {
+                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            } while (event.changes.any { it.pressed })
+                        } finally {
+                            touched = false
+                        }
+                    }
+                })
                 .pointerInput(durationMs) {
                     detectTapGestures { offset ->
                         if (durationMs > 0) seekNow(((offset.x / size.width).coerceIn(0f, 1f) * durationMs).toLong())
@@ -142,6 +170,8 @@ fun SeekBar(
                 .pointerInput(durationMs) {
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
+                            // A light tick as the bar takes the finger (Inmersivo).
+                            if (immersive) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
                             dragging = true
                             dragFraction = (offset.x / size.width).coerceIn(0f, 1f)
                         },
@@ -158,25 +188,38 @@ fun SeekBar(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp), galaxy = galaxy, fadedTip = fadedTip)
+            if (immersive) ImmersiveTrack(fraction, grow = { growState.value }, Modifier.fillMaxWidth().height(20.dp))
+            else ProgressTrack(style, fraction, color, dragging, playing, Modifier.fillMaxWidth().height(20.dp), galaxy = galaxy)
         }
         // The badge stays in the middle of the bar, whatever the width of the times beside it
         // (centred between them, it moved a little every second); digits all of the same width.
-        val timeStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
+        val timeStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum").let {
+            if (immersive) it.copy(fontSize = com.rubengb.kalena.ui.theme.ImmersiveShapes.TIMES_SIZE) else it
+        }
         // While dragging the times light up, as the bar does (Rubén's video of 15-oct).
         val timeColor by androidx.compose.animation.animateColorAsState(
             color.copy(alpha = if (dragging) 1f else 0.7f),
             com.rubengb.kalena.ui.theme.KalenaMotion.change(com.rubengb.kalena.ui.theme.KalenaMotion.SHORT),
             label = "timeColor",
         )
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(formatDuration(shownPosition), style = timeStyle, color = timeColor, modifier = Modifier.align(Alignment.CenterStart))
+        // Inmersivo: the times step aside (down and out, with the bar's stretch) and light up while touched.
+        val aside: (Float) -> Modifier = { side ->
+            if (!immersive) Modifier else Modifier.graphicsLayer {
+                val g = growState.value
+                translationX = side * com.rubengb.kalena.ui.theme.ImmersiveShapes.BAR_STRETCH.toPx() * g
+                translationY = com.rubengb.kalena.ui.theme.ImmersiveShapes.TIMES_SHIFT.toPx() * g
+                alpha = com.rubengb.kalena.ui.theme.ImmersiveShapes.TIMES_ALPHA + (1f - com.rubengb.kalena.ui.theme.ImmersiveShapes.TIMES_ALPHA) * g
+            }
+        }
+        val shownTimeColor = if (immersive) Color.White else timeColor
+        Box(Modifier.fillMaxWidth().heightIn(min = timesMinHeight), contentAlignment = Alignment.Center) {
+            Text(formatDuration(shownPosition), style = timeStyle, color = shownTimeColor, modifier = Modifier.align(Alignment.CenterStart).then(aside(-1f)))
             Box(Modifier.padding(horizontal = 48.dp), contentAlignment = Alignment.Center) { center?.invoke() }
             Text(
                 "-" + formatDuration((durationMs - shownPosition).coerceAtLeast(0)),
                 style = timeStyle,
-                color = timeColor,
-                modifier = Modifier.align(Alignment.CenterEnd),
+                color = shownTimeColor,
+                modifier = Modifier.align(Alignment.CenterEnd).then(aside(1f)),
             )
         }
     }
@@ -198,18 +241,7 @@ fun TransportControls(
     /** Size setting of the player controls (1 = normal). */
     scale: Float = 1f,
     showShuffleRepeat: Boolean = true,
-    /**
-     * Inmersivo (Rubén's reform, 26-oct): the cover's most characteristic colour, for shuffle and
-     * repeat when on (they wobble like jelly when switched on). Play/pause is a white pill (wide
-     * while playing, almost square paused) and previous / next stay white (Rubén, 26-oct: always
-     * white). Null: as before (white circle, white buttons).
-     */
-    accent: Color? = null,
 ) {
-    if (accent != null) {
-        ColouredTransport(state, onShuffle, onPrevious, onPlayPause, onNext, onRepeat, modifier, large, scale, showShuffleRepeat, accent)
-        return
-    }
     val main = (if (large) 76.dp else 60.dp) * scale
     val skip = 56.dp * scale
     val skipIcon = 40.dp * scale
@@ -335,139 +367,6 @@ fun TransportControls(
             } else {
                 Icon(icon, contentDescription = label, tint = repeatTint, modifier = if (galaxy) Modifier else Modifier.popOnChange(state.repeatMode, turn = true))
             }
-        }
-    }
-}
-
-@Composable
-private fun ColouredTransport(
-    state: PlayerUiState,
-    onShuffle: () -> Unit,
-    onPrevious: () -> Unit,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
-    onRepeat: () -> Unit,
-    modifier: Modifier,
-    large: Boolean,
-    scale: Float,
-    showShuffleRepeat: Boolean,
-    accent: Color,
-) {
-    val main = (if (large) 76.dp else 60.dp) * scale
-    val skip = 56.dp * scale
-    val skipIcon = 40.dp * scale
-    var prevTaps by remember { mutableIntStateOf(0) }
-    var nextTaps by remember { mutableIntStateOf(0) }
-    val prevSource = remember { MutableInteractionSource() }
-    val nextSource = remember { MutableInteractionSource() }
-    val playSource = remember { MutableInteractionSource() }
-    val shuffleSource = remember { MutableInteractionSource() }
-    val calm = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    val light = com.rubengb.kalena.ui.theme.lighterTone(accent)
-    // Only switching on wobbles; switched off, only their colour goes back to white (always animated).
-    val shuffleTint by androidx.compose.animation.animateColorAsState(
-        if (state.shuffle) light else Color.White.copy(alpha = 0.5f),
-        com.rubengb.kalena.ui.theme.KalenaMotion.change(),
-        label = "shuffleTint",
-    )
-    val repeatOn = state.repeatMode != Player.REPEAT_MODE_OFF
-    val repeatTint by androidx.compose.animation.animateColorAsState(
-        if (repeatOn) light else Color.White.copy(alpha = 0.5f),
-        com.rubengb.kalena.ui.theme.KalenaMotion.change(),
-        label = "repeatTint",
-    )
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // The pill: wide while it plays, almost square (rounded corners) in pause; width and corners
-    // from one value, so they change together, with no exaggerated bounce.
-    val wide by animateFloatAsState(
-        if (state.isPlaying) 1f else 0f,
-        if (calm) tween(120) else androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 380f),
-        label = "playPill",
-    )
-    // A tap beats once: 1 → 0.92 → 1.
-    val beat = remember { androidx.compose.animation.core.Animatable(1f) }
-    Row(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(
-            onClick = onShuffle,
-            modifier = Modifier.pressScale(shuffleSource),
-            interactionSource = shuffleSource,
-        ) {
-            ShuffleIcon(
-                enabled = state.shuffle,
-                tint = shuffleTint,
-                modifier = Modifier
-                    .size(24.dp)
-                    .jelly(state.shuffle, run = state.shuffle)
-                    .semantics { contentDescription = if (state.shuffle) "Desactivar aleatorio" else "Activar aleatorio" },
-            )
-        }
-        androidx.compose.material3.IconButton(
-            onClick = { prevTaps++; onPrevious() },
-            modifier = Modifier.size(skip).pressScale(prevSource),
-            interactionSource = prevSource,
-        ) {
-            SkipIcon(next = false, trigger = prevTaps, tint = Color.White, modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" })
-        }
-        Box(
-            Modifier
-                .height(main)
-                .width(main + main * 0.5f * wide)
-                .graphicsLayer { scaleX = beat.value; scaleY = beat.value }
-                .clip(RoundedCornerShape(lerp(main * 0.3f, main / 2, wide)))
-                // Always white (Rubén, 26-oct): only shuffle, repeat and the bar take the colour.
-                .background(Color.White)
-                .clickable(interactionSource = playSource, indication = null, role = Role.Button) {
-                    if (!calm) scope.launch {
-                        beat.animateTo(0.92f, tween(90))
-                        beat.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f))
-                    }
-                    onPlayPause()
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            val ink = Color.Black
-            PlayPauseIcon(
-                isPlaying = state.isPlaying,
-                tint = ink,
-                modifier = Modifier
-                    .size((if (large) 42.dp else 34.dp) * scale)
-                    .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
-                spin = true,
-            )
-            if (state.isBuffering && state.playWhenReady) {
-                CircularProgressIndicator(color = ink.copy(alpha = 0.35f), strokeWidth = 2.dp, modifier = Modifier.size(main - 8.dp))
-            }
-        }
-        androidx.compose.material3.IconButton(
-            onClick = { nextTaps++; onNext() },
-            modifier = Modifier.size(skip).pressScale(nextSource),
-            enabled = state.hasNext,
-            interactionSource = nextSource,
-        ) {
-            SkipIcon(
-                next = true,
-                trigger = nextTaps,
-                tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f),
-                modifier = Modifier.size(skipIcon).semantics { contentDescription = "Siguiente" },
-            )
-        }
-        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(onClick = onRepeat) {
-            val label = when (state.repeatMode) {
-                Player.REPEAT_MODE_ONE -> "Repetir una (pulsa para desactivar)"
-                Player.REPEAT_MODE_ALL -> "Repetir todo (pulsa para repetir una)"
-                else -> "Repetir desactivado (pulsa para repetir todo)"
-            }
-            // «Repetir todo» wobbles; «repetir una» drops its «1» in (RepeatModeIcon).
-            com.rubengb.kalena.ui.components.RepeatModeIcon(
-                one = state.repeatMode == Player.REPEAT_MODE_ONE,
-                tint = repeatTint,
-                contentDescription = label,
-                modifier = Modifier.jelly(state.repeatMode, run = state.repeatMode == Player.REPEAT_MODE_ALL),
-            )
         }
     }
 }

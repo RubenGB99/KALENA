@@ -87,7 +87,9 @@ class ScreensRenderTest {
         val out = File("build/screens").apply { mkdirs() }
         val app = newApp(true)
         val info = com.rubengb.kalena.desktop.data.UpdateInfo("1.2.0", "Kalena-Windows-1.2.0.msi", "0".repeat(64), 182_000_000)
-        app.go(Route.Settings)
+        // Windows list 3, point 1: its own page, from the profile.
+        app.go(Route.Profile)
+        app.go(Route.Updates)
         val states = listOf(
             "al-dia" to UpdateState.UpToDate,
             "disponible" to UpdateState.Available(info),
@@ -104,7 +106,7 @@ class ScreensRenderTest {
         assertTrue(File(out, "actualizar-barra.png").length() > 10_000)
     }
 
-    /** Ajustes scrolled down to the updater. */
+    /** «Actualizaciones». */
     private fun settingsShot(app: AppState, file: File) {
         val scene = ImageComposeScene(1440, 900, Density(1f)) { KalenaWindow(app, WindowControls()) }
         var t = 0L

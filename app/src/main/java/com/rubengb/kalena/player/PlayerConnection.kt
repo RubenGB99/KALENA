@@ -37,7 +37,28 @@ data class QueueEntry(
     val index: Int,
     val song: Song,
     val context: PlaybackContext?,
+    /**
+     * What tells this entry apart in lists, kept when the queue is reordered ([withStableKeys]): its
+     * song and which of that song's copies it is. The index changes for every song between the two
+     * places of a move, and a row keyed by it was made again, losing its animation halfway (27-oct).
+     */
+    val key: String = "q:$index:${song.id}",
 )
+
+/**
+ * Each entry's [QueueEntry.key]: the song, and its copy's number in the order of the playlist
+ * (a song may be in the queue twice). Moving a song keeps every key unless it passes its own copy.
+ */
+internal fun List<QueueEntry>.withStableKeys(): List<QueueEntry> {
+    val copies = HashMap<String, Int>()
+    val keys = HashMap<Int, String>()
+    sortedBy { it.index }.forEach { e ->
+        val n = (copies[e.song.id] ?: 0) + 1
+        copies[e.song.id] = n
+        keys[e.index] = "${e.song.id}#$n"
+    }
+    return map { it.copy(key = keys.getValue(it.index)) }
+}
 
 data class PlayerUiState(
     val connected: Boolean = false,
@@ -160,8 +181,8 @@ class PlayerConnection(
      * song — are added after it, so the music does not stop. Fetched as soon as the last song
      * starts, so they are there before it ends.
      */
-    private fun maybeAutoplay(player: Player) {
-        if (!settings.current.continueWithInstantMix) return
+    private fun maybeAutoplay(player: Player, on: Boolean = settings.current.continueWithInstantMix) {
+        if (!on) return
         if (player.repeatMode != Player.REPEAT_MODE_OFF || player.hasNextMediaItem()) return
         val item = player.currentMediaItem ?: return
         val seedKey = "${player.currentMediaItemIndex}:${item.mediaId}"
@@ -176,6 +197,8 @@ class PlayerConnection(
                 emptyList()
             }
             val c = controller ?: return@launch
+            // Switched off meanwhile (from the queue): nothing is added.
+            if (!settings.current.continueWithInstantMix) return@launch
             // Still the end of the queue, on the same song?
             if (c.currentMediaItem?.mediaId != seedId || c.hasNextMediaItem() || c.repeatMode != Player.REPEAT_MODE_OFF) return@launch
             val inQueue = (0 until c.mediaItemCount).mapTo(HashSet()) { c.getMediaItemAt(it).mediaId }
@@ -299,7 +322,7 @@ class PlayerConnection(
             index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffle)
             guard++
         }
-        return result
+        return result.withStableKeys()
     }
 
     // ------------------------------------------------------------------------------ Commands
@@ -510,9 +533,37 @@ class PlayerConnection(
         if (current > 0) c.removeMediaItems(0, current)
     }
 
+    /**
+     * «Reproducción continua» switched from the queue (Inmersivo's reform of 27-oct, §7), done at
+     * once as in Apple Music: on at the last song, similar songs come now; off, the ones it had
+     * added and that have not played yet leave the queue. Saved for the next time either way.
+     */
+    fun setContinuous(on: Boolean) {
+        scope.launch { settings.update { it.copy(continueWithInstantMix = on) } }
+        if (isRemote) return
+        withController { c ->
+            if (on) {
+                autoplaySeed = null
+                maybeAutoplay(c, on = true)
+            } else {
+                autoplayStillToPlay(_state.value.queue, c.currentMediaItemIndex).forEach { if (it < c.mediaItemCount) c.removeMediaItem(it) }
+            }
+        }
+    }
+
     fun toggleCurrentFavorite() = withController { c ->
         c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_TOGGLE_FAVORITE, Bundle.EMPTY), Bundle.EMPTY)
     }
+}
+
+/**
+ * The songs autoplay added that come after the one playing ([current], its index) in the order the
+ * queue plays ([queue], shuffled too), highest index first so they can be removed one by one.
+ */
+internal fun autoplayStillToPlay(queue: List<QueueEntry>, current: Int): List<Int> {
+    val at = queue.indexOfFirst { it.index == current }
+    if (at < 0) return emptyList()
+    return queue.drop(at + 1).filter { it.context?.isAutoplay == true }.map { it.index }.sortedDescending()
 }
 
 /** Songs added each time the queue runs out. */

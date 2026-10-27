@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -40,8 +41,6 @@ fun ProgressTrack(
     modifier: Modifier = Modifier,
     /** Galaxy (Jorge's notes of 16-oct, G3, and 20-oct, G2): its own bar with waves, in these colours of the cover (the bar's first). */
     galaxy: List<Color>? = null,
-    /** Inmersivo (Rubén's reform, 26-oct): its one bar, «punta difuminada», in this colour (the cover's, or white). */
-    fadedTip: Color? = null,
 ) {
     val reduceMotion = Sonora.visual.reduceMotion
     val grow by animateFloatAsState(if (dragging) 1f else 0f, KalenaMotion.change(KalenaMotion.SHORT), label = "trackGrow")
@@ -67,10 +66,6 @@ fun ProgressTrack(
         val f = fraction.coerceIn(0f, 1f)
         if (galaxy != null) {
             drawGalaxyWaves(f, galaxy, grow, waveAmp, phase.floatValue)
-            return@Canvas
-        }
-        if (fadedTip != null) {
-            drawFadedTip(f, fadedTip, grow)
             return@Canvas
         }
         when (style) {
@@ -120,43 +115,30 @@ private fun DrawScope.drawGlow(w: Float, y: Float, h: Float, color: Color, grow:
 }
 
 /**
- * Inmersivo's bar, «punta difuminada» (Rubén's reform, 26-oct): the played part a gradient of
- * [color] that starts almost see-through and grows stronger towards its tip, which ends almost
- * white and luminous; the rest see-through white. As thin and thick as the classic one.
+ * Inmersivo's bar (reform of 27-oct, §5), as Apple Music's: no dot, the played part white and the
+ * rest see-through white. [grow] (read while drawing) takes it from thin to thick and stretches it
+ * a little to each side, from the middle of its height.
  */
-private fun DrawScope.drawFadedTip(f: Float, color: Color, grow: Float) {
-    val h = (CLASSIC_THIN + (CLASSIC_THICK - CLASSIC_THIN) * grow).dp.toPx()
-    val y = (size.height - h) / 2
-    drawRoundRect(Color.White.copy(alpha = 0.25f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2, h / 2))
-    val w = maxOf(size.width * f, h)
-    if (f <= 0f) return
-    val tip = androidx.compose.ui.graphics.lerp(color, Color.White, 0.85f)
-    drawRoundRect(
-        androidx.compose.ui.graphics.Brush.horizontalGradient(
-            0f to color.copy(alpha = 0.08f),
-            0.75f to color.copy(alpha = 0.85f),
-            1f to tip,
-            startX = 0f,
-            endX = w,
-        ),
-        Offset(0f, y),
-        Size(w, h),
-        CornerRadius(h / 2, h / 2),
-    )
-    // The luminous tip: a soft glow of near white and the colour around the end.
-    val c = Offset(w - h / 2, y + h / 2)
-    val r = h * 2.2f
-    drawCircle(
-        androidx.compose.ui.graphics.Brush.radialGradient(
-            0f to tip.copy(alpha = 0.7f),
-            0.45f to color.copy(alpha = 0.35f),
-            1f to color.copy(alpha = 0f),
-            center = c,
-            radius = r,
-        ),
-        radius = r,
-        center = c,
-    )
+@Composable
+fun ImmersiveTrack(fraction: Float, grow: () -> Float, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val g = grow()
+        val thin = com.rubengb.kalena.ui.theme.ImmersiveShapes.BAR_THIN.toPx()
+        val thick = com.rubengb.kalena.ui.theme.ImmersiveShapes.BAR_THICK.toPx()
+        val h = thin + (thick - thin) * g
+        val stretch = com.rubengb.kalena.ui.theme.ImmersiveShapes.BAR_STRETCH.toPx() * g
+        val y = (size.height - h) / 2f
+        val left = -stretch
+        val width = size.width + stretch * 2f
+        val r = CornerRadius(h / 2f, h / 2f)
+        drawRoundRect(Color.White.copy(alpha = com.rubengb.kalena.ui.theme.ImmersiveShapes.BAR_REST_ALPHA), Offset(left, y), Size(width, h), r)
+        val f = fraction.coerceIn(0f, 1f)
+        if (f <= 0f) return@Canvas
+        // The played part, clipped to the track's rounded end so it never pokes out of it.
+        clipPath(Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(left, y, left + width, y + h, r)) }) {
+            drawRect(Color.White, Offset(left, y), Size(width * f, h))
+        }
+    }
 }
 
 /** The classic bar: its thickness, thin and while dragging, and its glow (dp, from the video). */
@@ -309,8 +291,11 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
 private const val WAVE_RISE = 44f
 private const val WAVE_INTO_DOT = 36f
 
-/** Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»). */
-internal const val CREST_OF_BAR = 2.5f
+/**
+ * Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»; 26-oct, G4:
+ * One UI's, measured on Jorge's video with the same song, rise about twice the bar).
+ */
+internal const val CREST_OF_BAR = 2f
 
 /** 0..1 eased at both ends (smootherstep: flat start and end), so the waves rise from the bar without a kink. */
 private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
@@ -324,10 +309,13 @@ private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
  */
 private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val height: Float, val saturation: Float, val alpha: Float)
 
-// G4 of 24-oct: three see-through layers that show through each other, each lighter than the one
-// below it (the last almost white), and brighter than before (they had turned a dull grey-blue).
+// G4 of 26-oct (Jorge's video of One UI's player with the same song, measured): lower crests and
+// more of them (4-5 along the bar instead of 2 wide humps), and lively tones of the bar's colour
+// from light to almost white (24-oct's had too little saturation and looked grey). Three
+// see-through layers crossing each other; with more crests each turn of [phase] covers less of
+// the bar, so they turn faster to keep about the same forward speed as before.
 private val GALAXY_LAYERS = listOf(
-    WaveLayer(crests = 1.2f, speed = 1, shift = 0f, height = 1f, saturation = 0.55f, alpha = 0.6f),
-    WaveLayer(crests = 1.6f, speed = 1, shift = 0.45f, height = 0.8f, saturation = 0.35f, alpha = 0.5f),
-    WaveLayer(crests = 0.9f, speed = 1, shift = 0.75f, height = 0.65f, saturation = 0.18f, alpha = 0.42f),
+    WaveLayer(crests = 4.5f, speed = 3, shift = 0f, height = 1f, saturation = 0.9f, alpha = 0.55f),
+    WaveLayer(crests = 3.6f, speed = 3, shift = 0.45f, height = 0.8f, saturation = 0.65f, alpha = 0.5f),
+    WaveLayer(crests = 5.2f, speed = 4, shift = 0.75f, height = 0.65f, saturation = 0.4f, alpha = 0.48f),
 )

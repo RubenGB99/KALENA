@@ -37,10 +37,13 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.FilterNone
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.CloseFullscreen
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.OpenInFull
@@ -49,6 +52,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Search
@@ -80,6 +84,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -191,6 +197,7 @@ private fun NavSection.icon(): ImageVector = when (this) {
     NavSection.ARTISTAS -> Icons.Rounded.Person
     NavSection.ALBUMES -> Icons.Rounded.Album
     NavSection.CANCIONES, NavSection.NADA -> Icons.Rounded.MusicNote
+    NavSection.RADIO -> Icons.Rounded.Radio
 }
 
 private fun NavSection.route(): Route = when (this) {
@@ -198,6 +205,7 @@ private fun NavSection.route(): Route = when (this) {
     NavSection.ARTISTAS -> Route.Library(LibraryTab.ARTISTS)
     NavSection.ALBUMES -> Route.Library(LibraryTab.ALBUMS)
     NavSection.CANCIONES, NavSection.NADA -> Route.Library(LibraryTab.SONGS)
+    NavSection.RADIO -> Route.Radio
 }
 
 /** Whether [r] belongs to this section (a playlist's page to «Playlists», an album's to «Álbumes»…). */
@@ -206,47 +214,209 @@ private fun NavSection.owns(r: Route): Boolean = when (this) {
     NavSection.ARTISTAS -> (r is Route.Library && r.tab == LibraryTab.ARTISTS) || r is Route.Artist
     NavSection.ALBUMES -> (r is Route.Library && r.tab == LibraryTab.ALBUMS) || r is Route.Album
     NavSection.CANCIONES -> r is Route.Library && r.tab == LibraryTab.SONGS
+    NavSection.RADIO -> r == Route.Radio
     NavSection.NADA -> false
 }
 
+/** Pages with a clean bar (Windows list 3, point 13): only back, Kalena and the window's buttons. */
+private fun Route.clean(): Boolean = this == Route.Profile || this == Route.Settings || this == Route.Updates
+
 /**
- * Under Windows' title bar (Windows list 2, G3, as Amazon Music): back, the sections chosen in
- * Ajustes → Inicio y barra (text 16, icons 20, a small pill of the accent under the one open),
- * then «Buscar» and the profile's picture. The section's name is only here, not again below.
+ * The one bar at the top (Windows list 3, points 11, 12 and 13; before, under Windows' title bar,
+ * list 2 G3): back and the sections chosen in Ajustes → Inicio y barra (ZunekiKalena 18, icons 24,
+ * the accent's pill under the one open) at the left; Kalena's logo and name in the middle, as
+ * Amazon Music; «Buscar», the profile's picture and the window's buttons at the right. On the
+ * profile, Ajustes and Actualizaciones, and over the full player, only back, Kalena and the
+ * window's buttons. Where Windows still draws its own title bar (Inmersivo's fallback) the logo
+ * and the window's buttons are Windows'.
  */
 @Composable
-fun SectionBar(app: AppState) {
+fun GalaxyTopBar(app: AppState, controls: WindowControls) {
     val r = app.route
-    LaunchedEffect(app.session) { if (app.session != null && app.profile == null) app.loadProfile() }
-    Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        SubtleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", app::back, enabled = app.canGoBack, size = 40.dp, iconSize = 16.dp)
-        Spacer(Modifier.width(16.dp))
-        Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            app.navSections.forEach { s -> NavTab(s.icon(), s.label, s.owns(r)) { app.go(s.route()) } }
+    val signedIn = app.session != null
+    val full = app.fullPlayer && LocalPlayerState.current.current != null
+    val clean = !signedIn || full || r.clean()
+    val ownCaption = controls.merged || controls.ownTitleBar
+    LaunchedEffect(app.session) { if (signedIn && app.profile == null) app.loadProfile() }
+    Box(
+        Modifier.fillMaxWidth().height(TOP_BAR)
+            .onGloballyPositioned { com.rubengb.kalena.desktop.WindowChrome.barHeightPx = it.size.height.toFloat() }
+            // Moving the pointer anywhere of Kalena's: it is not on Windows' maximise button any more.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        if (com.rubengb.kalena.desktop.WindowChrome.maximizeHovered) com.rubengb.kalena.desktop.WindowChrome.maximizeHovered = false
+                    }
+                }
+            },
+    ) {
+        TopBarLayout(
+            left = {
+                Row(Modifier.fillMaxHeight().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (signedIn && !full) {
+                        SubtleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", app::back, enabled = app.canGoBack, size = 44.dp, iconSize = 18.dp,
+                            modifier = Modifier.barHit("back"))
+                    }
+                    if (!clean) {
+                        Spacer(Modifier.width(12.dp))
+                        Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            app.navSections.forEach { s -> NavTab(s.icon(), s.label, s.owns(r), Modifier.barHit("tab:" + s.name)) { app.go(s.route()) } }
+                        }
+                    }
+                }
+            },
+            center = { withName ->
+                if (ownCaption) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KalenaLogo(Modifier.size(24.dp))
+                    if (withName) Text("Kalena", style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 20.sp, color = Fluent.text))
+                }
+            },
+            right = {
+                Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                    if (!clean) {
+                        SearchBox(app, Modifier.widthIn(min = 160.dp, max = 320.dp).weight(1f, fill = false).barHit("search"))
+                        Spacer(Modifier.width(12.dp))
+                        ProfilePicture(app, 40.dp, selected = r == Route.Profile, modifier = Modifier.barHit("profile")) { app.go(Route.Profile) }
+                    }
+                    if (ownCaption) {
+                        Spacer(Modifier.width(12.dp))
+                        CaptionButtons(controls)
+                    } else Spacer(Modifier.width(16.dp))
+                }
+            },
+        )
+    }
+}
+
+/** The height of the bar at the top (list 3, point 11: 58, before 52 under Windows' own 32). */
+val TOP_BAR = 58.dp
+
+/**
+ * Left, middle and right of the bar. The middle (Kalena) goes in the very middle of the window
+ * while it fits between the two sides; with less room first the name goes, then the logo, and
+ * the right side (the search box) narrows before anything overlaps.
+ */
+@Composable
+private fun TopBarLayout(left: @Composable () -> Unit, center: @Composable (withName: Boolean) -> Unit, right: @Composable () -> Unit) {
+    val withName: @Composable () -> Unit = { center(true) }
+    val logoOnly: @Composable () -> Unit = { center(false) }
+    androidx.compose.ui.layout.Layout(
+        contents = listOf(left, withName, logoOnly, right),
+        modifier = Modifier.fillMaxSize(),
+    ) { (l, cFull, cLogo, rr), constraints ->
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val gap = 24
+        val left0 = l.firstOrNull()?.measure(loose.copy(maxHeight = h))
+        val leftW = left0?.width ?: 0
+        val right0 = rr.firstOrNull()?.measure(loose.copy(maxWidth = (w - leftW - gap).coerceAtLeast(0), minHeight = h, maxHeight = h))
+        val rightW = right0?.width ?: 0
+        val full = cFull.firstOrNull()?.measure(loose)
+        val logo = cLogo.firstOrNull()?.measure(loose)
+        fun fits(c: androidx.compose.ui.layout.Placeable?): Boolean {
+            if (c == null) return false
+            val x = (w - c.width) / 2
+            return x >= leftW + gap && x + c.width <= w - rightW - gap
         }
-        Spacer(Modifier.weight(1f))
-        SearchBox(app, Modifier.width(320.dp))
-        Spacer(Modifier.width(12.dp))
-        ProfilePicture(app, 36.dp, selected = r == Route.Profile) { app.go(Route.Profile) }
+        val middle = when { fits(full) -> full; fits(logo) -> logo; else -> null }
+        layout(w, h) {
+            if (left0 != null) left0.place(0, (h - left0.height) / 2)
+            if (right0 != null) right0.place(w - rightW, 0)
+            if (middle != null) middle.place((w - middle.width) / 2, (h - middle.height) / 2)
+        }
+    }
+}
+
+/**
+ * Minimise, maximise / restore and close, as Windows 11's. Maximise is Windows' own (its snap
+ * layouts open on it) where Kalena's bar is the window's caption: Windows says when the pointer
+ * is on it and when it is clicked.
+ */
+@Composable
+private fun CaptionButtons(controls: WindowControls) {
+    Row(Modifier.fillMaxHeight()) {
+        CaptionButton(Icons.Rounded.Remove, "Minimizar", controls.minimize, Modifier.barHit("min"))
+        val native = controls.merged
+        CaptionButton(
+            if (controls.maximized) Icons.Rounded.FilterNone else Icons.Rounded.CropSquare,
+            if (controls.maximized) "Restaurar" else "Maximizar",
+            controls.toggleMaximize,
+            Modifier.onGloballyPositioned { if (native) com.rubengb.kalena.desktop.WindowChrome.maximizeButton = it.boundsInWindow() },
+            forcedHover = native && com.rubengb.kalena.desktop.WindowChrome.maximizeHovered,
+            forcedPressed = native && com.rubengb.kalena.desktop.WindowChrome.maximizePressed,
+        )
+        CaptionButton(Icons.Rounded.Close, "Cerrar", controls.close, Modifier.barHit("close"), danger = true)
     }
 }
 
 @Composable
-private fun NavTab(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun CaptionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    danger: Boolean = false,
+    forcedHover: Boolean = false,
+    forcedPressed: Boolean = false,
+) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val on = hovered || forcedHover
+    Box(
+        modifier.width(46.dp).fillMaxHeight()
+            .background(
+                when {
+                    on && danger -> Color(0xFFC42B1C)
+                    forcedPressed -> Color.White.copy(alpha = 0.05f)
+                    on -> Color.White.copy(alpha = 0.08f)
+                    else -> Color.Transparent
+                },
+            )
+            .hoverable(hover).clickable(onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = Fluent.text.copy(alpha = if (on) 1f else 0.85f), modifier = Modifier.size(16.dp))
+    }
+}
+
+/** A part of the bar that is Kalena's own, not Windows' caption (where the window is dragged). */
+private fun Modifier.barHit(key: String): Modifier = this.then(
+    Modifier.onGloballyPositioned { c ->
+        if (c.isAttached) com.rubengb.kalena.desktop.WindowChrome.interactive[key] = c.boundsInWindow()
+    },
+).then(BarHitRemoval(key))
+
+/** Takes [key] off the list of Kalena's parts when it leaves the bar. */
+private data class BarHitRemoval(val key: String) : androidx.compose.ui.node.ModifierNodeElement<BarHitRemovalNode>() {
+    override fun create() = BarHitRemovalNode(key)
+    override fun update(node: BarHitRemovalNode) { node.key = key }
+}
+
+private class BarHitRemovalNode(var key: String) : Modifier.Node() {
+    override fun onDetach() { com.rubengb.kalena.desktop.WindowChrome.interactive.remove(key) }
+}
+
+@Composable
+private fun NavTab(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     Box(
-        Modifier.fillMaxHeight().padding(vertical = 4.dp).clip(RoundedCornerShape(4.dp))
+        modifier.fillMaxHeight().padding(vertical = 6.dp).clip(RoundedCornerShape(4.dp))
             .background(if (hovered && !selected) Fluent.control else Color.Transparent)
             .hoverable(hover).clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // List 3, point 11: bigger, in ZunekiKalena (it has one weight: the open one is told by its white and the pill).
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, null, tint = if (selected) Fluent.text else Fluent.textSecondary, modifier = Modifier.size(20.dp))
-            Text(label, style = Fluent.style(16, if (selected) FontWeight.SemiBold else FontWeight.Normal, if (selected) Fluent.text else Fluent.textSecondary))
+            Icon(icon, null, tint = if (selected) Fluent.text else Fluent.textSecondary, modifier = Modifier.size(24.dp))
+            Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 18.sp,
+                color = if (selected) Fluent.text else Fluent.textSecondary))
         }
-        if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(20.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.accent))
+        if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(24.dp, 3.5.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.accent))
     }
 }
 
@@ -279,10 +449,10 @@ private fun SearchBox(app: AppState, modifier: Modifier) {
 
 /** The profile's picture (or the name's first letter), round. */
 @Composable
-fun ProfilePicture(app: AppState, size: Dp, selected: Boolean = false, onClick: (() -> Unit)? = null) {
+fun ProfilePicture(app: AppState, size: Dp, selected: Boolean = false, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val name = app.profile?.name ?: app.session?.userName.orEmpty()
     Box(
-        Modifier.size(size).clip(CircleShape)
+        modifier.size(size).clip(CircleShape)
             .then(if (selected) Modifier.border(2.dp, Fluent.accent, CircleShape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClickLabel = "Tu perfil", onClick = onClick).pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .semantics { contentDescription = "Tu perfil: $name" },
@@ -380,20 +550,32 @@ fun FluentSlider(fraction: Float, onChange: (Float) -> Unit, modifier: Modifier 
 @Composable
 fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, onQueue: () -> Unit = {}) {
     val state = LocalPlayerState.current
-    val song = state.current
+    // A radio station: what it says is on, as title and artist (Windows list 3, point 9).
+    val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
+    val radio = com.rubengb.kalena.desktop.data.Radio.isRadio(song?.id)
     val p = app.player
+    // Windows list 3, point 6: what is in it some 15–20 % bigger; the bar itself as it was, 120 tall
+    // (Jorge, 27-oct: «las dimensiones de la barra no cambian»).
     Column(Modifier.fillMaxWidth().height(120.dp).background(Color.White.copy(alpha = 0.025f))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
-        Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(longClock(state.positionMs), style = Fluent.style(13, color = Fluent.textSecondary))
-            val f = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
-            FluentSlider(f, { x -> if (state.durationMs > 0) p?.seek((x * state.durationMs).toLong()) }, Modifier.weight(1f))
-            Text(longClock(state.durationMs), style = Fluent.style(13, color = Fluent.textSecondary))
+        Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (radio) {
+                // Live: no length, nothing to seek.
+                LiveBadge(Modifier.weight(1f))
+            } else {
+                Text(longClock(state.positionMs), style = Fluent.style(14, color = Fluent.textSecondary))
+                val f = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
+                FluentSlider(f, { x -> if (state.durationMs > 0) p?.seek((x * state.durationMs).toLong()) }, Modifier.weight(1f))
+                Text(longClock(state.durationMs), style = Fluent.style(14, color = Fluent.textSecondary))
+            }
         }
-        Row(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 24.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (song != null) {
-                    Cover(app.images, song.art, 160, Modifier.size(64.dp).border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(4.dp)), shape = RoundedCornerShape(4.dp),
+                // Windows list 3, point 5: with the full player open, what plays is already there, big.
+                if (full) {
+                    Spacer(Modifier.width(1.dp))
+                } else if (song != null) {
+                    Cover(app.images, song.art, 160, Modifier.size(72.dp).border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(4.dp)), shape = RoundedCornerShape(4.dp),
                         description = "Carátula de ${song.album ?: song.title}")
                     Column(Modifier.weight(1f)) {
                         // A title that does not fit moves, as on the phone, instead of being cut.
@@ -405,36 +587,41 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
                     Text(app.playerProblem ?: "Elige una canción para empezar", style = Fluent.style(14, color = Fluent.textSecondary))
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SubtleButton(Icons.Rounded.Shuffle, if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", { p?.toggleShuffle() },
-                    tint = if (state.shuffle) Fluent.accent else Fluent.text)
-                SubtleButton(Icons.Rounded.SkipPrevious, "Anterior", { p?.previous() }, iconSize = 24.dp, enabled = song != null)
-                PlayRing(state.playing, enabled = song != null, size = if (full) 60.dp else 56.dp) { p?.togglePause() }
-                SubtleButton(Icons.Rounded.SkipNext, "Siguiente", { p?.next() }, iconSize = 24.dp, enabled = song != null)
+                    size = BAR_BUTTON, iconSize = BAR_ICON, tint = if (state.shuffle) Fluent.accent else Fluent.text, enabled = !radio)
+                SubtleButton(Icons.Rounded.SkipPrevious, "Anterior", { p?.previous() }, size = 48.dp, iconSize = 28.dp, enabled = song != null)
+                PlayRing(state.playing, enabled = song != null, size = if (full) 68.dp else 64.dp, ring = 4.5.dp) { p?.togglePause() }
+                SubtleButton(Icons.Rounded.SkipNext, "Siguiente", { p?.next() }, size = 48.dp, iconSize = 28.dp, enabled = song != null)
                 SubtleButton(if (state.repeat == Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                     when (state.repeat) { Repeat.OFF -> "Repetir"; Repeat.ALL -> "Repetir una"; Repeat.ONE -> "No repetir" }, { p?.cycleRepeat() },
-                    tint = if (state.repeat != Repeat.OFF) Fluent.accent else Fluent.text)
+                    size = BAR_BUTTON, iconSize = BAR_ICON, tint = if (state.repeat != Repeat.OFF) Fluent.accent else Fluent.text, enabled = !radio)
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 VolumeButton(app, state.volume)
-                if (full) SubtleButton(Icons.Rounded.CloseFullscreen, "Salir del reproductor completo", { app.fullPlayer = false })
-                else SubtleButton(Icons.Rounded.OpenInFull, "Reproductor completo", { app.fullPlayer = true }, enabled = song != null)
-                SubtleButton(Icons.Rounded.PictureInPictureAlt, "Minirreproductor", { app.miniShown = true }, enabled = song != null)
+                // Windows list 3, point 7: the full player closes here (or with Esc), no arrow at its top.
+                if (full) SubtleButton(Icons.Rounded.CloseFullscreen, "Salir del reproductor completo", { app.fullPlayer = false }, size = BAR_BUTTON, iconSize = BAR_ICON)
+                else SubtleButton(Icons.Rounded.OpenInFull, "Reproductor completo", { app.fullPlayer = true }, size = BAR_BUTTON, iconSize = BAR_ICON, enabled = song != null)
+                SubtleButton(Icons.Rounded.PictureInPictureAlt, "Minirreproductor", { app.miniShown = true }, size = BAR_BUTTON, iconSize = BAR_ICON, enabled = song != null)
                 MoreMenu(onLyrics = onLyrics, onQueue = onQueue, enabled = song != null)
             }
         }
     }
 }
 
+/** The player bar's buttons and their icons (Windows list 3, point 6: 44 and 24, before 40 and 20). */
+private val BAR_BUTTON = 44.dp
+private val BAR_ICON = 24.dp
+
 /** Play / pause as Media Player's: a dark circle with a ring of Windows' accent and the icon white. */
 @Composable
-fun PlayRing(playing: Boolean, enabled: Boolean, size: Dp, onClick: () -> Unit) {
+fun PlayRing(playing: Boolean, enabled: Boolean, size: Dp, ring: Dp = 3.dp, onClick: () -> Unit) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     Box(
         Modifier.size(size).clip(CircleShape)
             .background(Color.White.copy(alpha = if (hovered && enabled) 0.1f else 0.06f))
-            .border(3.dp, if (enabled) Fluent.accent else Fluent.accent.copy(alpha = 0.4f), CircleShape)
+            .border(ring, if (enabled) Fluent.accent else Fluent.accent.copy(alpha = 0.4f), CircleShape)
             .hoverable(hover)
             .clickable(enabled = enabled, onClickLabel = if (playing) "Pausa" else "Reproducir", onClick = onClick)
             .semantics { contentDescription = if (playing) "Pausa" else "Reproducir" },
@@ -454,7 +641,7 @@ private fun VolumeButton(app: AppState, volume: Int) {
             volume < 50 -> Icons.AutoMirrored.Rounded.VolumeDown
             else -> Icons.AutoMirrored.Rounded.VolumeUp
         }
-        SubtleButton(icon, "Volumen $volume %", { open = true })
+        SubtleButton(icon, "Volumen $volume %", { open = true }, size = BAR_BUTTON, iconSize = BAR_ICON)
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Color(0xFF2C2C2C)) {
             Row(Modifier.width(260.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, tint = Fluent.text, modifier = Modifier.size(18.dp))
@@ -472,7 +659,7 @@ private fun VolumeButton(app: AppState, volume: Int) {
 private fun MoreMenu(onLyrics: () -> Unit, onQueue: () -> Unit, enabled: Boolean) {
     var open by remember { mutableStateOf(false) }
     Box {
-        SubtleButton(Icons.Rounded.MoreHoriz, "Más opciones: letra, cola y dispositivos", { open = true }, enabled = enabled)
+        SubtleButton(Icons.Rounded.MoreHoriz, "Más opciones: letra, cola y dispositivos", { open = true }, size = BAR_BUTTON, iconSize = BAR_ICON, enabled = enabled)
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Color(0xFF2C2C2C)) {
             DropdownMenuItem(text = { Text("Letra", style = Fluent.style(14)) }, leadingIcon = { Icon(Icons.Rounded.FormatQuote, null, tint = Fluent.text) },
                 onClick = { open = false; onLyrics() })
@@ -504,11 +691,11 @@ fun longClock(ms: Long): String {
 @Composable
 fun GalaxyFullPlayer(app: AppState, startTab: Int) {
     val state = LocalPlayerState.current
-    val song = state.current ?: run { app.fullPlayer = false; return }
+    val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) } ?: run { app.fullPlayer = false; return }
     var tab by remember(startTab) { mutableStateOf(startTab) }
     Column(Modifier.fillMaxSize()) {
+        // Windows list 3, point 7: no arrow here (it closes from the bar below, or with Esc).
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SubtleButton(Icons.Rounded.KeyboardArrowDown, "Cerrar reproductor", { app.fullPlayer = false })
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ToggleChip("Letra", tab == 0) { tab = 0 }
@@ -523,6 +710,15 @@ fun GalaxyFullPlayer(app: AppState, startTab: Int) {
                     Spacer(Modifier.height(20.dp))
                     Text(song.title, style = Fluent.style(32, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(song.artistLine, style = Fluent.style(18, color = Fluent.textSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Windows list 3, point 5: the album, only here now (no longer in the bar below), opening its page.
+                    song.album?.takeIf { it.isNotBlank() }?.let { album ->
+                        Text(
+                            album, style = Fluent.style(15, color = Fluent.textTertiary), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp).then(
+                                song.albumId?.let { id -> Modifier.clickable(onClickLabel = "Abrir el álbum") { app.go(Route.Album(id)) }.pointerHoverIcon(PointerIcon.Hand) } ?: Modifier,
+                            ),
+                        )
+                    }
                 }
                 Spacer(Modifier.width(64.dp))
                 Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -558,7 +754,7 @@ private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun GalaxyMini(app: AppState, onExit: () -> Unit) {
     val state = LocalPlayerState.current
-    val song = state.current
+    val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
     val p = app.player
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(GlassSolid).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp))) {
         Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {

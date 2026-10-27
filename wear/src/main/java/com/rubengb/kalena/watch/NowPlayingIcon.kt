@@ -65,7 +65,8 @@ object NowPlayingIcon {
             .setContentIntent(open)
         val status = Status.Builder().addTemplate("#title#").addPart("title", Status.TextPart(name)).build()
         OngoingActivity.Builder(context, ID, builder)
-            .setStaticIcon(R.mipmap.ic_launcher_round)
+            // A full circle of Kalena's colour with the white logo, no ring (Jorge's list of 26-oct, point 3).
+            .setStaticIcon(R.drawable.ic_now_playing)
             .setTouchIntent(open)
             .setStatus(status)
             .build()

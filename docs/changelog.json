@@ -1,6 +1,60 @@
 {
   "versions": [
     {
+      "version": "2.42.5",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo renovado (4.ª parte): el minirreproductor como el de Apple Music, medido en sus capturas oficiales del iPhone (Móvil) y del iPad (Tablet)"},
+        {"type": "mejora", "text": "Inmersivo: el minirreproductor es una cápsula de cristal más baja, con la portada cuadrada de esquinas redondeadas, título y artista, y pausa y siguiente sin círculo detrás; sin línea de progreso"},
+        {"type": "mejora", "text": "Inmersivo: al cambiar de canción, la portada y los textos del minirreproductor cambian con el mismo fundido que el reproductor"},
+        {"type": "mejora", "text": "Inmersivo en el móvil: al abrir el reproductor, lo de detrás se oscurece poco a poco siguiendo el dedo, como las hojas de iOS"},
+        {"type": "mejora", "text": "Inmersivo en la tablet: el reproductor integrado se despliega en un solo movimiento; la biblioteca, la barra y el minirreproductor se mueven a la vez que el panel"},
+        {"type": "corrección", "text": "Inmersivo en la tablet: al abrir el reproductor integrado, la barra ya no se mete por debajo del minirreproductor y el margen derecho ya no salta al empezar"}
+      ]
+    },
+    {
+      "version": "2.42.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo renovado (3.ª parte): la cola como la de Apple Music, medida en sus capturas oficiales"},
+        {"type": "mejora", "text": "Inmersivo: aleatorio, repetir y reproducción automática son tres píldoras de cristal; las canciones tienen un asa de tres rayas y se mueven también manteniéndolas pulsadas (mantener y soltar abre sus opciones)"},
+        {"type": "mejora", "text": "Inmersivo: «A continuación · De «…»» en una línea, y lo que añade la reproducción automática va aparte y atenuado"},
+        {"type": "mejora", "text": "Apagar la reproducción automática quita de la cola las canciones que había añadido; encenderla en la última canción busca más al momento"},
+        {"type": "mejora", "text": "Inmersivo: con la letra abierta, los controles se esconden y vuelven con un fundido suave sin que se mueva ninguna línea, y la letra se desvanece por encima de ellos"},
+        {"type": "corrección", "text": "Al mover una canción de la cola ya no salen líneas finas en el brillo que la rodea"},
+        {"type": "corrección", "text": "Al mover una canción de la cola, ya no da un salto atrás cada vez que pasa a otra, ni salta de golpe a su sitio al soltarla: sigue al dedo y se coloca con suavidad"},
+        {"type": "corrección", "text": "Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin pantalla de carga; se actualiza por detrás con Jellyfin"},
+        {"type": "mejora", "text": "Los artistas se guardan en el móvil como los álbumes y las playlists: también salen al momento tras cerrar Kalena o sin conexión"},
+        {"type": "mejora", "text": "La foto y los colores de Apple Music de un artista o álbum ya abierto salen desde el principio, sin cambiar un momento después"},
+        {"type": "corrección", "text": "La primera vez que se abre un artista, la página aparece con un fundido suave en lugar del destello oscuro"}
+      ]
+    },
+    {
+      "version": "2.41.5",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo renovado (2.ª parte): la barra de progreso, los controles y la fila de abajo, medidos en el Apple Music de iPhone"},
+        {"type": "mejora", "text": "Inmersivo: barra fina y sin punto que engorda al tocarla; anterior y siguiente con dos triángulos y reproducir/pausa como en Apple Music, grandes, blancos y sin fondo"},
+        {"type": "mejora", "text": "Inmersivo: lo activado (letra o cola abiertas) lleva un círculo claro con el icono oscuro, y el nombre de los auriculares o del dispositivo sale debajo de su icono"},
+        {"type": "cambio", "text": "Inmersivo: aleatorio y repetir pasan a estar solo arriba de la cola, como en Apple Music"},
+        {"type": "corrección", "text": "Inmersivo: álbumes, artistas y playlists vuelven a abrirse desde la portada tocada (salían de golpe) y se cierran en ella sin saltos; toda la página crece y encoge a la vez"},
+        {"type": "corrección", "text": "El gesto de atrás vuelve a usar las animaciones de Kalena en todas las pantallas (desde la 2.39.0 la página se encogía hacia el centro)"}
+      ]
+    },
+    {
+      "version": "2.41.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo renovado (1.ª parte): detrás del reproductor, la portada viva con los bordes oscurecidos; se frena despacio al pausar y pasa a la siguiente canción con un fundido largo"},
+        {"type": "novedad", "text": "Inmersivo: al cambiar de canción, la portada se disuelve con un leve zoom mientras entra la nueva, también al deslizarla"},
+        {"type": "mejora", "text": "Inmersivo: al pausar, la portada se hunde un poco y pierde la sombra"},
+        {"type": "mejora", "text": "Inmersivo: título y artista cambian con un fundido"},
+        {"type": "mejora", "text": "Inmersivo en el móvil: medidas fijas según la altura del móvil; nada se mueve al cargar la letra o al cambiar de canción"},
+        {"type": "mejora", "text": "Inmersivo en la tablet: la portada se adapta al tamaño de la pantalla"},
+        {"type": "corrección", "text": "Los menús de cristal ya no se quedan transparentes sin desenfoque si se activa o quita el ahorro de batería con un menú abierto"}
+      ]
+    },
+    {
       "version": "2.40.7",
       "date": "2026-10-26",
       "changes": [

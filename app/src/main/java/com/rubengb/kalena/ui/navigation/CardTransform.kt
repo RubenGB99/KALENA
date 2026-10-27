@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -70,17 +71,26 @@ internal const val CARD_OPEN_MS = 380
 internal const val CARD_CLOSE_MS = 320
 /** How much the screen behind dims while a page opens over it. */
 internal const val CARD_UNDER_ALPHA = 0.82f
-/** The page's own content comes in over the second half (and leaves over the first going back). */
-private const val CONTENT_FROM = 0.45f
-/** The travelling picture hands over to the page's own header over the last part. */
-private const val HANDOVER_FROM = 0.7f
+/** The card's picture dissolves into the page over this first part of the opening (Material's container transform: ≈ 35 %). */
+private const val PICTURE_UNTIL = 0.35f
 /** How far (dp) from the finger a cover may be to count as the one tapped, and how long ago. */
 private const val TAP_REACH_DP = 96f
 private const val TAP_FRESH_MS = 800L
 
-/** Material's emphasized curves: decelerating into the page, and into the card going back. */
-private val OpenEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private val CloseEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+/**
+ * Material's standard curve both ways (0.2, 0, 0, 1). The emphasized-decelerate one used before
+ * (0.05, 0.7, 0.1, 1) covers 40 % of the way in the first 10 % of the time, so the page's first
+ * frame drawn (it takes a frame or two to compose) was already 40 % open: a jump out of the card
+ * (measured frame by frame in CardTransformRenderTest, 27-oct).
+ */
+private val OpenEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/**
+ * Going back, the curve the other detail transitions use (0.3, 0.3, 0.5, 1): almost straight at
+ * first, so the predictive back gesture (Android plays the transition by its progress) moves the
+ * page as much as the finger, and soft at the end.
+ */
+private val CloseEasing = CubicBezierEasing(0.3f, 0.3f, 0.5f, 1f)
 
 /** The covers inside the pages, while the transformation is on (null otherwise: nothing is kept). */
 val LocalArtSpots = staticCompositionLocalOf<CardTransform?> { null }
@@ -136,6 +146,7 @@ class CardTransform {
 
     internal fun markOpened(entryId: String) { opened += entryId }
     internal fun isOpened(entryId: String) = entryId in opened
+    internal fun openedIds(): Set<String> = opened
 
     /** The id of the album, artist or playlist [entry] shows; null for any other page. */
     private fun itemOf(entry: NavBackStackEntry): String? {
@@ -185,12 +196,6 @@ class CardTransform {
         val pageBehindShown = spots.values.any { it.entryId == origin.fromEntry && it.rect() != null }
         return if (pageBehindShown) null else origin.rect
     }
-
-    /** The page's own header picture of [itemId] (its biggest cover of it), if laid out. */
-    internal fun heroOf(entryId: String, itemId: String): Pair<Rect, Float>? = spots.values
-        .filter { it.entryId == entryId && it.ref.itemId == itemId }
-        .mapNotNull { s -> s.rect()?.let { it to radiusOf(s.shape, it.size) } }
-        .maxByOrNull { it.first.width * it.first.height }
 
     internal fun forget(entryId: String) {
         origins.remove(entryId)
@@ -244,18 +249,31 @@ internal fun Modifier.cardTaps(transform: CardTransform?): Modifier {
 }
 
 /**
- * A detail page (album, artist, playlist) that may open out of a card: while it opens or goes
- * back it is clipped to a box growing from the card's picture to the whole page (or shrinking into
- * it), its content fading, and the card's picture travels to its header.
+ * A detail page (album, artist, playlist) that may open out of a card, as iOS's zoom transition
+ * (Music opens albums this way since iOS 18): the whole page, laid out as always, is scaled down
+ * into the card's place and grows from there to the screen, its corners going from the card's to
+ * straight; the card's own picture covers it at first and dissolves into it, so the start is
+ * exactly the card. Everything moves as one: nothing is revealed through a moving window and no
+ * picture travels on its own. Going back (button, gesture, predictive back following the finger)
+ * it shrinks into the same card, and the picture comes back over it as it lands.
  */
 @Composable
 internal fun AnimatedContentScope.CardPage(
     entry: NavBackStackEntry,
     nav: NavHostController,
     transform: CardTransform?,
+    /** The card's picture (the cover itself; a test draws its own). */
+    picture: @Composable (CardOrigin) -> Unit = { CardPicture(it) },
     content: @Composable () -> Unit,
 ) {
-    val origin = transform?.origins?.get(entry.id)
+    // Which card it opens from, known in its very first composition: the NavHost only asks (in its
+    // transitions) once the page is already composed, and a page composed without it drew itself
+    // whole on its first frames instead of opening out of the card.
+    val origin = transform?.let { tr ->
+        tr.origins[entry.id] ?: nav.previousBackStackEntry?.takeIf { entry.id !in tr.openedIds() }?.let { below ->
+            if (tr.opensFromCard(below, entry)) tr.origins[entry.id] else null
+        }
+    }
     val p by transition.animateFloat(
         transitionSpec = {
             if (targetState == EnterExitState.Visible) tween(CARD_OPEN_MS, easing = OpenEasing)
@@ -291,14 +309,29 @@ internal fun AnimatedContentScope.CardPage(
         onDispose { if (nav.currentBackStack.value.none { it.id == entry.id }) transform?.forget(entry.id) }
     }
     val holder = remember { PageBounds() }
+    // Where the card is for this frame (read while drawing): null when it is not on screen.
+    val card: () -> Rect? = {
+        if (!active || transform == null || origin == null) null
+        else holder.bounds()?.let { page -> transform.returnRect(origin)?.takeIf { it.overlaps(page) } }
+    }
     Box(
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { holder.coordinates = it }
             .graphicsLayer {
-                if (!active || transform == null || origin == null) return@graphicsLayer
-                val page = holder.bounds() ?: return@graphicsLayer
-                val from = transform.returnRect(origin)?.takeIf { it.overlaps(page) }
+                // Read before anything that may return early: a layer only redraws for the states it
+                // read, and one that returned before reading the progress stayed as it was for the
+                // whole opening (invisible, then the page whole at the end).
+                val p = p
+                if (!active) return@graphicsLayer
+                val page = holder.bounds()
+                if (page == null) {
+                    // Its very first frame, before it knows where it is: unseen (the card still shows)
+                    // rather than whole for an instant.
+                    alpha = 0f
+                    return@graphicsLayer
+                }
+                val from = card()
                 if (from == null) {
                     // The card is no longer on screen: a soft fade towards the middle instead.
                     alpha = p
@@ -307,79 +340,86 @@ internal fun AnimatedContentScope.CardPage(
                     scaleY = s
                     return@graphicsLayer
                 }
-                val box = lerpRect(from.translate(-page.topLeft), Rect(Offset.Zero, size), p)
-                shape = BoxShape(box, origin.radiusPx * (1f - p))
+                val frame = cardFrame(from.translate(-page.topLeft), size, p)
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = frame.scale
+                scaleY = frame.scale
+                translationX = frame.box.left
+                translationY = frame.box.top
+                // Clipped to the growing box (in the page's own, unscaled size), rounded as the card.
+                shape = BoxShape(
+                    Rect(0f, 0f, frame.box.width / frame.scale, frame.box.height / frame.scale),
+                    origin!!.radiusPx * (1f - p) / frame.scale,
+                )
                 clip = true
-            }
-            // The card's surface growing (the page's content fades in over it).
-            .then(if (active) Modifier.background(Sonora.colors.background) else Modifier),
+            },
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Sonora.colors.background)
-                .graphicsLayer { if (active) alpha = ((p - CONTENT_FROM) / (1f - CONTENT_FROM)).coerceIn(0f, 1f) },
-        ) { content() }
-        if (active && transform != null && origin != null) TravellingPicture(transform, entry.id, origin, holder) { p }
+        Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content() }
+        // The card's picture over the page at first, filling the box: the opening starts exactly as
+        // the card and dissolves into the page; going back it comes over the page as it lands.
+        if (active && origin != null) {
+            val start = origin.rect
+            Box(
+                Modifier
+                    // Laid out at the size it covers (not scaled by a layer): a square as big as the
+                    // box's longer side in the page's own size, centred across it, as the card's
+                    // picture covers its place.
+                    .layout { measurable, _ ->
+                        val frame = holder.bounds()?.let { page -> card()?.let { cardFrame(it.translate(-page.topLeft), holder.size(), p) } }
+                        val w = frame?.let { it.box.width / it.scale } ?: start.width
+                        val h = frame?.let { it.box.height / it.scale } ?: start.height
+                        val side = maxOf(w, h).toInt().coerceAtLeast(1)
+                        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(side, side))
+                        layout(placeable.width, placeable.height) { placeable.place(((w - side) / 2f).toInt(), 0) }
+                    }
+                    .graphicsLayer {
+                        // (The progress first, for the same reason as the page's.)
+                        val p = p
+                        alpha = if (card() == null) 0f else 1f - smoothstep(p / PICTURE_UNTIL)
+                    },
+            ) { picture(origin) }
+        }
     }
 }
 
-/** The card's picture on its way to the page's header (or back), handing over to the header at the end. */
+/** The card's cover, as it was on the card (not a cover of the page: it must not be taken for its header). */
 @Composable
-private fun TravellingPicture(
-    transform: CardTransform,
-    entryId: String,
-    origin: CardOrigin,
-    page: PageBounds,
-    progress: () -> Float,
-) {
-    val density = LocalDensity.current
-    val start = origin.rect
-    Box(
-        Modifier
-            .size(with(density) { start.width.toDp() }, with(density) { start.height.toDp() })
-            .graphicsLayer {
-                val p = progress()
-                val bounds = page.bounds() ?: return@graphicsLayer
-                val from = transform.returnRect(origin)?.takeIf { it.overlaps(bounds) }
-                if (from == null) {
-                    alpha = 0f
-                    return@graphicsLayer
-                }
-                // The page's header if it is laid out already, else where a header picture
-                // usually is (the whole width at the top), handing over softly in that case.
-                val hero = transform.heroOf(entryId, origin.itemId)
-                val to = hero?.first ?: Rect(bounds.left, bounds.top, bounds.right, bounds.top + bounds.width)
-                val toRadius = hero?.second ?: 0f
-                val r = lerpRect(from, to, p)
-                transformOrigin = TransformOrigin(0f, 0f)
-                translationX = r.left - bounds.left
-                translationY = r.top - bounds.top
-                scaleX = r.width / start.width
-                scaleY = r.height / start.height
-                val radius = origin.radiusPx + (toRadius * start.width / to.width.coerceAtLeast(1f) - origin.radiusPx) * p
-                shape = RoundedCornerShape(radius.coerceAtLeast(0f))
-                clip = true
-                alpha = 1f - ((p - HANDOVER_FROM) / (1f - HANDOVER_FROM)).coerceIn(0f, 1f)
-            },
-    ) {
-        // Not a cover of the page (it must not be taken for its header).
-        androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
-            Artwork(
-                origin.ref,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                size = origin.size,
-                shape = RectangleShape,
-                localPath = origin.localPath,
-            )
-        }
+private fun CardPicture(origin: CardOrigin) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
+        Artwork(
+            origin.ref,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            size = origin.size,
+            shape = RectangleShape,
+            localPath = origin.localPath,
+        )
     }
+}
+
+/** Where the page is at [p] (0: in the card [from], 1: the whole page of [size]): its box and scale. */
+internal class CardFrame(val box: Rect, val scale: Float)
+
+/**
+ * The page's box at [p], from the card [from] to the whole page, and the page's scale in it: the
+ * page fits the box's width (as iOS's zoom: the page as wide as the card at the start), so its
+ * content keeps its proportions and only shows as far down as the box reaches.
+ */
+internal fun cardFrame(from: Rect, size: Size, p: Float): CardFrame {
+    val box = lerpRect(from, Rect(Offset.Zero, size), p)
+    val scale = (box.width / size.width.coerceAtLeast(1f)).coerceIn(0.01f, 1f)
+    return CardFrame(box, scale)
+}
+
+private fun smoothstep(x: Float): Float {
+    val t = x.coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
 }
 
 private class PageBounds {
     var coordinates: LayoutCoordinates? = null
     fun bounds(): Rect? = coordinates?.takeIf { it.isAttached }?.let { Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+    fun size(): Size = coordinates?.takeIf { it.isAttached }?.let { Size(it.size.width.toFloat(), it.size.height.toFloat()) } ?: Size(1f, 1f)
 }
 
 /** A rounded box inside the page (local coordinates). */

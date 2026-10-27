@@ -44,7 +44,17 @@ class PlayerMorph {
     /** Mini-player capsule and its cover, in root coordinates (last known). */
     var miniBounds by mutableStateOf<Rect?>(null)
     var miniArt by mutableStateOf<Rect?>(null)
+
+    /** The mini-player cover's corners (px): round in Galaxy and Coche, a rounded square in Inmersivo. */
+    var miniArtCornerPx by mutableFloatStateOf(0f)
     var fullArt by mutableStateOf<FullArtTarget?>(null)
+
+    /** The travelling cover's corners when it sits on the mini-player, in the scale of a cover [width] wide. */
+    fun miniCornerAt(width: Float): Float {
+        val mini = miniArt ?: return width / 2f
+        val corner = if (miniArtCornerPx > 0f) miniArtCornerPx else mini.width / 2f
+        return corner * width / mini.width.coerceAtLeast(1f)
+    }
 
 
     /**
@@ -140,6 +150,8 @@ class PlayerMorph {
      * paused) and, in vinyl mode, the current turn of the record.
      */
     var fullArtScale by mutableFloatStateOf(1f)
+    /** …and how much of its shadow it has (Inmersivo's cover keeps little of it on pause). */
+    var fullArtShadow by mutableFloatStateOf(1f)
     var vinylRotation: () -> Float = { 0f }
 
     /** Distance (px) a full swipe covers: Inmersivo's card the whole screen, so it follows the finger 1:1. */
