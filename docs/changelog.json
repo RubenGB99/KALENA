@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.41.5",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo renovado (2.ª parte): barra de progreso como la de Apple Music, fina y sin punto; al tocarla engorda y los tiempos se apartan"},
+        {"type": "novedad", "text": "Inmersivo: anterior, reproducir y siguiente grandes, blancos y sin fondo; al pulsarlos se encogen con un círculo translúcido detrás"},
+        {"type": "mejora", "text": "Inmersivo: aleatorio y repetir activados llevan un recuadro de cristal detrás"},
+        {"type": "mejora", "text": "Inmersivo: la fila de abajo tiene tres iconos iguales (letra, salida de audio y cola); con Bluetooth, cable o USB se abre al lado una píldora con el nombre del dispositivo"}
+      ]
+    },
+    {
       "version": "2.41.0",
       "date": "2026-10-27",
       "changes": [

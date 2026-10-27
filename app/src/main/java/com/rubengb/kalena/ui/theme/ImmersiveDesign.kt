@@ -74,12 +74,67 @@ object ImmersiveMotion {
 
     /** «Reducir movimiento»: a short fade instead of anything that moves or scales. */
     const val CALM_FADE_MS = 160
+
+    // ── Progress bar and controls (§5) ──────────────────────────────────────────────────────────
+    /** A pressed button shrinks to this… */
+    const val PRESS_SCALE = 0.9f
+
+    /** …while a see-through circle lights up behind it in this and fades in [FLASH_OUT_MS] when let go. */
+    const val FLASH_IN_MS = 90
+    const val FLASH_OUT_MS = 320
+
+    /** How lit that circle is at most. */
+    const val FLASH_ALPHA = 0.16f
+
+    /** Play/pause: how long its symbol takes to morph into the other. */
+    const val PLAY_MORPH_MS = 300
+
+    /** The glass box of what is on (shuffle, repeat, lyrics, queue) comes in from this scale. */
+    const val GLASS_BOX_FROM = 0.8f
+
+    // ── Bottom row (§6) ─────────────────────────────────────────────────────────────────────────
+    /** The output's name fades in over this, sliding in this far (dp). */
+    const val OUTPUT_NAME_MS = 220
+    const val OUTPUT_NAME_SHIFT = 6
 }
 
 /** Inmersivo's shapes and sizes (the reform's radii; [KalenaShapes] keeps the rest of Kalena's). */
 object ImmersiveShapes {
     /** The mini-player's glass (§9). */
     val MINI_RADIUS = 14.dp
+
+    /** The glass box behind what is on (shuffle, repeat, lyrics, queue). */
+    val GLASS_BOX_RADIUS = 12.dp
+    val GLASS_BOX_SIZE = 40.dp
+
+    /** How white the frosted glass of the player's boxes and pills is (over the blurred cover). */
+    const val GLASS_FILL = 0.18f
+
+    /** The progress bar: thin at rest, thick while touched (§5)… */
+    val BAR_THIN = 4.dp
+    val BAR_THICK = 12.dp
+
+    /** …stretching this much to each side, while the times move aside by [TIMES_SHIFT]. */
+    val BAR_STRETCH = 6.dp
+    val TIMES_SHIFT = 4.dp
+
+    /** The part still to play: see-through white. */
+    const val BAR_REST_ALPHA = 0.28f
+
+    /** The bar's times: this see-through at rest, white while touched. */
+    const val TIMES_ALPHA = 0.6f
+
+    /** The player's buttons: the icons of previous / next and play / pause, and their touch targets. */
+    val SKIP_ICON = 40.dp
+    val SKIP_TOUCH = 64.dp
+    val PLAY_ICON = 52.dp
+    val PLAY_TOUCH = 76.dp
+
+    /** Every icon of the bottom row (§6), the same size. */
+    val ROW_ICON = 24.dp
+
+    /** The output's glass pill. */
+    val OUTPUT_PILL_HEIGHT = 32.dp
 }
 
 /** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */

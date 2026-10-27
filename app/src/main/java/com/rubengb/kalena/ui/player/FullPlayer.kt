@@ -265,7 +265,6 @@ fun FullPlayer(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalGalaxyPlayer provides galaxy,
         LocalReform provides reform,
-        LocalPlayerAccent provides colors.signature.takeIf { reform && look.coverColorControls },
         LocalCoverSignature provides colors.signature,
         com.rubengb.kalena.ui.components.LocalGlassPills provides reform,
     ) {
@@ -701,9 +700,6 @@ private fun TravellingCover(travel: PanelCoverTravel, song: Song) {
 
 /** Rubén's reform of Inmersivo (26-oct): true in Inmersivo's player in Móvil and Tablet (not Coche). */
 internal val LocalReform = androidx.compose.runtime.staticCompositionLocalOf { false }
-
-/** Inmersivo: the cover's colour for the controls and the bar, or null (white, as before; the setting off). */
-internal val LocalPlayerAccent = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 
 /** The cover's most characteristic colour (the favourite's ring, the bar's glow). */
 internal val LocalCoverSignature = androidx.compose.runtime.compositionLocalOf { Color.White }
@@ -1317,8 +1313,8 @@ private fun PlaybackBlock(
                 style = look.progressStyle,
                 playing = state.isPlaying,
                 galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).bars else null,
-                // Inmersivo: one bar only (reform of 26-oct), in the cover's colour (white with the setting off).
-                fadedTip = if (LocalReform.current) LocalPlayerAccent.current ?: Color.White else null,
+                // Inmersivo: Apple Music's bar (reform of 27-oct, §5).
+                immersive = LocalReform.current,
                 // Inmersivo: the row of times as tall as the quality pills even before they come, so
                 // the controls below never move when they do (reform of 27-oct, §1).
                 timesMinHeight = if (LocalReform.current && look.showTechInfo) com.rubengb.kalena.ui.components.QUALITY_PILL_HEIGHT else 0.dp,
@@ -1327,7 +1323,7 @@ private fun PlaybackBlock(
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
         }
         Spacer(Modifier.height(14.dp + gap))
-        TransportControls(
+        if (LocalReform.current) ImmersiveTransport(
             modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
             showShuffleRepeat = look.showShuffleRepeat,
@@ -1337,7 +1333,16 @@ private fun PlaybackBlock(
             onPlayPause = container.player::togglePlayPause,
             onNext = container.player::next,
             onRepeat = container.player::cycleRepeat,
-            accent = LocalPlayerAccent.current,
+        ) else TransportControls(
+            modifier = Modifier.dockedBlock(3),
+            scale = look.controlsSize.factor,
+            showShuffleRepeat = look.showShuffleRepeat,
+            state = state,
+            onShuffle = { container.player.setShuffle(!state.shuffle) },
+            onPrevious = container.player::previous,
+            onPlayPause = container.player::togglePlayPause,
+            onNext = container.player::next,
+            onRepeat = container.player::cycleRepeat,
         )
     }
 }
@@ -1355,6 +1360,10 @@ private fun BottomActions(
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
+    if (LocalReform.current) {
+        ImmersiveBottomRow(panel, onPanel, onQuality, showPanelToggles, showQueue, showLyricsButton)
+        return
+    }
     Row(
         Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1375,19 +1384,7 @@ private fun BottomActions(
         val controlling by container.connect.controlling.collectAsStateWithLifecycle()
         val (icon, label) = controlling?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
         val chipColor = if (controlling != null) Sonora.colors.accent else Color.White.copy(alpha = 0.8f)
-        val reform = LocalReform.current
-        if ((look.showOutputChip || controlling != null) && reform) {
-            OutputPill(
-                icon = icon,
-                label = label,
-                color = if (controlling != null) Sonora.colors.accent else Color.White,
-                kind = if (controlling != null) null else device?.kind,
-                remote = controlling != null,
-                songKey = LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current?.id,
-                onClick = onQuality,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-        } else if (look.showOutputChip || controlling != null) Row(
+        if (look.showOutputChip || controlling != null) Row(
             Modifier
                 .weight(1f, fill = false)
                 .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onQuality)
@@ -1418,82 +1415,133 @@ private fun BottomActions(
 }
 
 /**
- * Inmersivo's audio output (Rubén's reform, 26-oct): a glass pill (white ≈ 20 %, no edge). A new
- * output turns its icon into the new one while the text changes; plugging in headphones or a
- * Bluetooth device makes it beat once and let go a soft wave. It comes in after the quality pill
- * when the song changes.
+ * Inmersivo's bottom row (Rubén's reform of 27-oct, §6), as Apple Music's: lyrics, audio output
+ * and queue, three icons of the same size spread across, no pill. What is open (lyrics or queue)
+ * has the same glass box as shuffle and repeat. Connected to Bluetooth, a cable or USB, the
+ * output's icon turns into the new one and a glass pill opens beside it with the device's name,
+ * open while it stays connected; the icon never changes size, and a long name ends in «…»
+ * without pushing the other icons. Playing on another device (Kalena Connect), its name is
+ * always there, in the accent colour.
  */
 @Composable
-private fun OutputPill(
-    icon: ImageVector,
-    label: String,
-    color: Color,
-    kind: OutputKind?,
-    remote: Boolean,
-    songKey: Any?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun ImmersiveBottomRow(
+    panel: PlayerPanel,
+    onPanel: (PlayerPanel) -> Unit,
+    onOutput: () -> Unit,
+    showPanelToggles: Boolean,
+    showQueue: Boolean,
+    showLyricsButton: Boolean,
 ) {
-    val calm = Sonora.visual.reduceMotion
-    val beat = remember { Animatable(1f) }
-    var lastKind by remember { mutableStateOf(kind) }
-    LaunchedEffect(kind) {
-        val before = lastKind
-        lastKind = kind
-        val plugged = kind == OutputKind.WIRED || kind == OutputKind.BLUETOOTH || kind == OutputKind.USB
-        if (calm || before == kind || !plugged) return@LaunchedEffect
-        beat.snapTo(0f)
-        beat.animateTo(1f, tween(700, easing = androidx.compose.animation.core.LinearEasing))
-    }
-    val shape = RoundedCornerShape(50)
+    val container = LocalAppContainer.current
+    val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
+    val look by container.settings.settings.collectAsStateWithLifecycle()
+    val controlling by container.connect.controlling.collectAsStateWithLifecycle()
     Row(
-        modifier
-            .pillEntrance(songKey, 1)
-            .drawBehind {
-                // The soft wave: the pill's outline growing and fading.
-                val t = beat.value
-                if (t < 1f) {
-                    val grow = 14.dp.toPx() * t
-                    drawRoundRect(
-                        color.copy(alpha = 0.45f * (1f - t)),
-                        topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow),
-                        size = androidx.compose.ui.geometry.Size(size.width + grow * 2, size.height + grow * 2),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2 + grow),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
-                    )
-                }
-            }
-            .graphicsLayer {
-                // One beat: up to 1.1 and back in the first third.
-                val t = beat.value
-                val k = if (t < 0.3f) 1f + 0.1f * kotlin.math.sin(t / 0.3f * Math.PI.toFloat()) else 1f
-                scaleX = k
-                scaleY = k
-            }
-            .clip(shape)
-            .background(Color.White.copy(alpha = com.rubengb.kalena.ui.components.GLASS_FILL))
-            .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        com.rubengb.kalena.ui.components.SwapIcon(icon, tint = color, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        AnimatedContent(
-            targetState = label,
-            transitionSpec = { if (calm) fadeIn(tween(0)) togetherWith fadeOut(tween(0)) else fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
-            label = "outputLabel",
-        ) { text ->
+        if (showPanelToggles && showLyricsButton && look.showLyrics) {
+            val open = panel == PlayerPanel.LYRICS
+            GlassToggle(open, if (open) "Ocultar letra" else "Mostrar letra", if (open) "Letra abierta" else "Letra cerrada", onClick = { onPanel(PlayerPanel.LYRICS) }) {
+                Icon(Icons.Rounded.FormatQuote, contentDescription = null, tint = Color.White, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
+            }
+        } else Spacer(Modifier.size(48.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            val device = diagnostics.device
+            if (look.showOutputChip || controlling != null) {
+                val remote = controlling
+                val (icon, label) = remote?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
+                val named = outputShowsName(device?.kind, remote = remote != null)
+                OutputButton(
+                    icon = icon,
+                    name = label.takeIf { named },
+                    label = label,
+                    color = if (remote != null) Sonora.colors.accent else Color.White,
+                    remote = remote != null,
+                    onClick = onOutput,
+                )
+            }
+        }
+        if (showQueue) {
+            val open = panel == PlayerPanel.QUEUE
+            GlassToggle(open, if (open) "Ocultar cola" else "Mostrar cola", if (open) "Cola abierta" else "Cola cerrada", onClick = { onPanel(PlayerPanel.QUEUE) }) {
+                Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = Color.White, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
+            }
+        } else Spacer(Modifier.size(48.dp))
+    }
+}
+
+/** The audio output: its icon, and the glass pill with the device's [name] beside it while there is one. */
+@Composable
+private fun OutputButton(
+    icon: ImageVector,
+    name: String?,
+    label: String,
+    color: Color,
+    remote: Boolean,
+    onClick: () -> Unit,
+) {
+    val calm = Sonora.visual.reduceMotion
+    // The name stays while the pill closes.
+    val lastName = remember { mutableStateOf(name) }
+    if (name != null) lastName.value = name
+    val glass = animateFloatAsState(
+        if (name != null) 1f else 0f,
+        if (calm) tween(ImmersiveMotion.CALM_FADE_MS) else ImmersiveMotion.smooth(),
+        label = "outputGlass",
+    )
+    Row(
+        Modifier
+            .drawBehind {
+                val a = glass.value
+                if (a <= 0f) return@drawBehind
+                val h = com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_PILL_HEIGHT.toPx()
+                drawRoundRect(
+                    Color.White.copy(alpha = com.rubengb.kalena.ui.theme.ImmersiveShapes.GLASS_FILL * a),
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, (size.height - h) / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width, h),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f),
+                )
+            }
+            .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onClick)
+            .semantics { contentDescription = if (remote) "Sonando en $label" else "Salida de audio: $label" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            com.rubengb.kalena.ui.components.SwapIcon(icon, tint = color, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = name != null,
+            enter = if (calm) fadeIn(tween(ImmersiveMotion.CALM_FADE_MS)) else androidx.compose.animation.expandHorizontally(ImmersiveMotion.smooth(), expandFrom = Alignment.Start),
+            exit = if (calm) fadeOut(tween(ImmersiveMotion.CALM_FADE_MS)) else androidx.compose.animation.shrinkHorizontally(ImmersiveMotion.smooth(), shrinkTowards = Alignment.Start),
+            label = "outputName",
+        ) {
+            val shift = with(LocalDensity.current) { ImmersiveMotion.OUTPUT_NAME_SHIFT.dp.roundToPx() }
             Text(
-                text,
+                lastName.value.orEmpty(),
                 style = MaterialTheme.typography.labelMedium,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { contentDescription = if (remote) "Sonando en $text" else text },
+                modifier = Modifier
+                    .animateEnterExit(
+                        enter = if (calm) androidx.compose.animation.EnterTransition.None
+                        else fadeIn(tween(ImmersiveMotion.OUTPUT_NAME_MS, easing = ImmersiveMotion.EaseOut)) +
+                            androidx.compose.animation.slideInHorizontally(tween(ImmersiveMotion.OUTPUT_NAME_MS, easing = ImmersiveMotion.EaseOut)) { -shift },
+                        exit = if (calm) androidx.compose.animation.ExitTransition.None else fadeOut(tween(ImmersiveMotion.TEXT_OUT_MS)),
+                    )
+                    .padding(end = 14.dp),
             )
         }
     }
 }
+
+/**
+ * Inmersivo's output pill (§6): the device's name shows beside the icon with Bluetooth, a cable or
+ * USB, and always while playing on another device; with the phone's speaker, only the icon.
+ */
+internal fun outputShowsName(kind: OutputKind?, remote: Boolean): Boolean =
+    remote || kind == OutputKind.BLUETOOTH || kind == OutputKind.WIRED || kind == OutputKind.USB
 
 private fun outputChip(kind: OutputKind?, name: String?): Pair<ImageVector, String> = when (kind) {
     OutputKind.BLUETOOTH -> Icons.Rounded.Bluetooth to (name ?: "Bluetooth")
