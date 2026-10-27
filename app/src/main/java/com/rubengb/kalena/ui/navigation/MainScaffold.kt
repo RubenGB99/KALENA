@@ -67,6 +67,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -397,6 +399,7 @@ fun MainScaffold(
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
     val hazeState = remember { HazeState() }
     val menuHost = remember { com.rubengb.kalena.ui.components.MenuHost() }
+    val searchBar = remember { com.rubengb.kalena.ui.search.SearchBarState() }
     // Inmersivo's mini-player is Apple Music's (reform of 27-oct, §9): 48 dp on the phone, 64 in Tablet.
     val miniStyle = when {
         Sonora.visual.galaxy || mode == com.rubengb.kalena.data.settings.ScreenMode.CAR -> com.rubengb.kalena.ui.player.MiniStyle.CLASSIC
@@ -458,6 +461,7 @@ fun MainScaffold(
         LocalLayoutClass provides layout,
         LocalHazeState provides hazeState,
         com.rubengb.kalena.ui.components.LocalMenuHost provides menuHost,
+        com.rubengb.kalena.ui.search.LocalSearchBar provides searchBar,
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
         com.rubengb.kalena.ui.player.LocalMiniStyle provides miniStyle,
@@ -695,6 +699,14 @@ fun MainScaffold(
                 }
             } else if (layout == LayoutClass.COMPACT) {
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + barSpace + miniSpace + 16.dp)
+                // Inmersivo's phone in Buscar: the bar is its search field (CollapsingTabBar), which
+                // rises over the keyboard; the mini-player steps aside while typing.
+                val inSearchBar = miniStyle == com.rubengb.kalena.ui.player.MiniStyle.PHONE &&
+                    destination?.hierarchy?.any { it.hasRoute(SearchRoute::class) } == true
+                val typing = inSearchBar && searchBar.focused && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+                // Leaving Buscar while typing: the keyboard goes with its field.
+                val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                LaunchedEffect(inSearchBar) { if (!inSearchBar && searchBar.focused) focusManager.clearFocus() }
                 // The tab bar folds into Inicio + Buscar while the content scrolls (Móvil only).
                 val collapseScope = androidx.compose.runtime.rememberCoroutineScope()
                 val barCollapse = remember { TabBarCollapse(collapseScope) }
@@ -703,8 +715,9 @@ fun MainScaffold(
                 androidx.compose.runtime.SideEffect {
                     barCollapse.distancePx = collapseDistance
                     barCollapse.reduceMotion = reduceMotion
-                    // While offline the bar only has "Sin conexión" + Perfil: it stays as it is.
-                    barCollapse.enabled = !offlineMode
+                    // While offline the bar only has "Sin conexión" + Perfil: it stays as it is. In
+                    // Buscar the bar is the search field: it stays too (Inmersivo).
+                    barCollapse.enabled = !offlineMode && !inSearchBar
                 }
                 // A new screen (or going back) starts with the whole bar.
                 LaunchedEffect(entry?.id, offlineMode) { barCollapse.expand() }
@@ -716,6 +729,7 @@ fun MainScaffold(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding()
+                        .then(if (inSearchBar) Modifier.imePadding() else Modifier)
                         .padding(start = 14.dp, end = 14.dp, bottom = BAR_MARGIN),
                 ) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
@@ -724,7 +738,7 @@ fun MainScaffold(
                         enter = barEnter,
                         exit = barExit,
                     ) {
-                        CollapsingTabBar(barCollapse, miniVisible, destination, navigator, onExpandPlayer = { playerExpanded = true })
+                        CollapsingTabBar(barCollapse, miniVisible && !typing, destination, navigator, onExpandPlayer = { playerExpanded = true })
                     }
                 }
             } else {
@@ -1128,6 +1142,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             }
         }
         screen<DownloadsRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding, onBack = navigator::back) }
+        screen<GenreRoute> { com.rubengb.kalena.ui.search.GenreScreen(it.toRoute<GenreRoute>().genre, padding) }
         screen<ProfileRoute> { ProfileScreen(padding) }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }

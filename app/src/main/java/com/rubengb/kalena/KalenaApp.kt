@@ -5,6 +5,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.rubengb.kalena.di.AppContainer
+import kotlinx.coroutines.launch
 
 class KalenaApp : Application(), SingletonImageLoader.Factory {
 
@@ -21,6 +22,9 @@ class KalenaApp : Application(), SingletonImageLoader.Factory {
         com.rubengb.kalena.ui.home.HomeSession.install()
         com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
         com.rubengb.kalena.data.artwork.ArtistPhotosWorker.schedule(this)
+        // Albums' genres from Apple Music (Buscar, Inicio's moods; Rubén, 27-oct).
+        container.appScope.launch { container.appleGenres.load() }
+        com.rubengb.kalena.data.artwork.AppleGenresWorker.start(this)
         removeLyricsAi()
     }
 

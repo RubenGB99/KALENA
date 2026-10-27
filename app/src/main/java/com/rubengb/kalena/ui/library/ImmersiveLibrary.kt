@@ -503,7 +503,7 @@ private val CHEVRON_BOX = ImmersiveLibrary.ROW_CHEVRON * 2
 
 /** An album of «Añadido recientemente»: its cover across the column, title and artist under it. */
 @Composable
-private fun GridAlbum(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun GridAlbum(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = Sonora.colors
     Column(
         modifier
@@ -526,11 +526,16 @@ private fun gridText() = MaterialTheme.typography.bodySmall.copy(fontSize = Imme
  * Three layers, so the fill passes over the capsules' glass and under every name.
  */
 @Composable
-fun SectionPills(tabs: List<LibraryTab>, selected: LibraryTab, onSelect: (LibraryTab) -> Unit, modifier: Modifier = Modifier) {
+fun SectionPills(tabs: List<LibraryTab>, selected: LibraryTab, onSelect: (LibraryTab) -> Unit, modifier: Modifier = Modifier) =
+    GlassPills(tabs, selected, label = { it.label }, onSelect = onSelect, modifier = modifier)
+
+/** [SectionPills] for any choices (Buscar's kinds of result, too). */
+@Composable
+fun <T> GlassPills(tabs: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val colors = Sonora.colors
     val density = LocalDensity.current
     // Each pill's left edge and width in the row (the row starts after the margin).
-    val bounds = remember { mutableStateMapOf<LibraryTab, Pair<Dp, Dp>>() }
+    val bounds = remember { mutableStateMapOf<T, Pair<Dp, Dp>>() }
     val scroll = rememberScrollState()
     val calm = Sonora.visual.reduceMotion
     val target = bounds[selected]
@@ -564,7 +569,7 @@ fun SectionPills(tabs: List<LibraryTab>, selected: LibraryTab, onSelect: (Librar
                         .glass(CircleShape, strength = 0.8f)
                         .padding(horizontal = ImmersiveLibrary.PILL_PADDING),
                     contentAlignment = Alignment.Center,
-                ) { PillLabel(tab.label, androidx.compose.ui.graphics.Color.Transparent) }
+                ) { PillLabel(label(tab), androidx.compose.ui.graphics.Color.Transparent) }
             }
         }
         // 2 · the fill
@@ -587,7 +592,7 @@ fun SectionPills(tabs: List<LibraryTab>, selected: LibraryTab, onSelect: (Librar
                         .semantics { this.selected = chosen }
                         .padding(horizontal = ImmersiveLibrary.PILL_PADDING),
                     contentAlignment = Alignment.Center,
-                ) { PillLabel(tab.label, ink) }
+                ) { PillLabel(label(tab), ink) }
             }
         }
     }
