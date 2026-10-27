@@ -52,4 +52,31 @@ class ListThreeTest {
         assertEquals(48f, com.rubengb.kalena.desktop.ui.nameSize(androidx.compose.ui.unit.Dp(400f)), 0.01f)
         assertEquals(14f, com.rubengb.kalena.desktop.ui.nameSize(androidx.compose.ui.unit.Dp(60f)), 0.01f)
     }
+
+    /** Point 10: the order of the playlists, kept in Jellyfin as the phone keeps it. */
+    @Test
+    fun thePlaylistOrderIsThePhones() {
+        val order = com.rubengb.kalena.desktop.data.PlaylistOrder(
+            sort = com.rubengb.kalena.desktop.data.PlaylistSort.CUSTOM,
+            custom = listOf("b", "a"),
+            lastPlayed = mapOf("a" to 5L),
+            modified = 10L,
+        )
+        // Jellyfin's display preferences with other things in them: those stay.
+        val prefs = kotlinx.serialization.json.JsonObject(mapOf(
+            "Id" to kotlinx.serialization.json.JsonPrimitive("kalena-playlist-order"),
+            "CustomPrefs" to kotlinx.serialization.json.JsonObject(mapOf("otra" to kotlinx.serialization.json.JsonPrimitive("cosa"))),
+        ))
+        val written = com.rubengb.kalena.desktop.data.PlaylistOrder.write(prefs, order)
+        assertEquals(order, com.rubengb.kalena.desktop.data.PlaylistOrder.read(written))
+        assertEquals("cosa", ((written["CustomPrefs"] as kotlinx.serialization.json.JsonObject)["otra"] as kotlinx.serialization.json.JsonPrimitive).content)
+        // The phone's newer choice wins; «Última escuchada» keeps the latest of each.
+        val phone = order.copy(custom = listOf("a", "b"), lastPlayed = mapOf("a" to 3L, "c" to 7L), modified = 20L)
+        val merged = com.rubengb.kalena.desktop.data.PlaylistOrder.merge(order, phone)
+        assertEquals(listOf("a", "b"), merged.custom)
+        assertEquals(mapOf("a" to 5L, "c" to 7L), merged.lastPlayed)
+        // Placed by hand: the new ones at the end.
+        val p = { id: String -> com.rubengb.kalena.desktop.data.Playlist(id, id, 1, null) }
+        assertEquals(listOf("b", "a", "z"), order.apply(listOf(p("a"), p("z"), p("b"))).map { it.id })
+    }
 }

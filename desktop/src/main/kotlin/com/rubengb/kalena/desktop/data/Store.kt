@@ -37,6 +37,8 @@ data class Prefs(
     val miniPlace: WindowBounds? = null,
     /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */
     val views: Map<String, ViewPref> = emptyMap(),
+    /** The order of the playlists (Windows list 3, point 10), shared with the phone through Jellyfin. */
+    val playlistOrder: PlaylistOrder = PlaylistOrder(),
 )
 
 /** How a section shows its things (Windows list 2, G6, as the phone's «Visualización»). */

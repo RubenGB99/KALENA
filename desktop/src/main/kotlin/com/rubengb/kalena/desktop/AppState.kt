@@ -287,6 +287,84 @@ class AppState(
         return true
     }
 
+    // ---------------------------------------------------- Orden (Windows list 3, point 10)
+
+    /** The order of the playlists, as on the phone and shared with it. */
+    val playlistOrder: com.rubengb.kalena.desktop.data.PlaylistOrder get() = prefs.playlistOrder
+    private val orderLock = kotlinx.coroutines.sync.Mutex()
+
+    private fun setOrder(o: com.rubengb.kalena.desktop.data.PlaylistOrder, share: Boolean = true) {
+        prefs = store.update { it.copy(playlistOrder = o) }
+        if (share) syncPlaylistOrder()
+    }
+
+    /** Orden → [sort]; «Personalizado» the first time starts from the order on screen ([shown]). */
+    fun setPlaylistSort(sort: com.rubengb.kalena.desktop.data.PlaylistSort, shown: List<String>) {
+        val o = playlistOrder
+        val custom = if (sort == com.rubengb.kalena.desktop.data.PlaylistSort.CUSTOM && o.custom.isEmpty()) shown else o.custom
+        setOrder(o.copy(sort = sort, custom = custom, modified = System.currentTimeMillis()))
+    }
+
+    /** The playlists placed by hand (all of them, in order). */
+    fun setPlaylistCustom(ids: List<String>) =
+        setOrder(playlistOrder.copy(sort = com.rubengb.kalena.desktop.data.PlaylistSort.CUSTOM, custom = ids, modified = System.currentTimeMillis()))
+
+    /** A playlist started playing here («Última escuchada»). */
+    fun markPlaylistPlayed(id: String) =
+        setOrder(playlistOrder.copy(lastPlayed = playlistOrder.lastPlayed + (id to System.currentTimeMillis())))
+
+    /** Joins this computer's order with the one in Jellyfin (the phone's) and keeps both the same. Quiet if it fails. */
+    fun syncPlaylistOrder() {
+        if (session == null) return
+        scope.launch {
+            orderLock.withLockQuiet {
+                val id = com.rubengb.kalena.desktop.data.PlaylistOrder.PREFS_ID
+                val client = com.rubengb.kalena.desktop.data.PlaylistOrder.CLIENT
+                val remotePrefs = jellyfin.displayPreferences(id, client)
+                val remote = com.rubengb.kalena.desktop.data.PlaylistOrder.read(remotePrefs)
+                val merged = com.rubengb.kalena.desktop.data.PlaylistOrder.merge(playlistOrder, remote)
+                if (merged != playlistOrder) setOrder(merged, share = false)
+                if (merged != remote) jellyfin.saveDisplayPreferences(id, client, com.rubengb.kalena.desktop.data.PlaylistOrder.write(remotePrefs, merged))
+            }
+        }
+    }
+
+    private suspend fun kotlinx.coroutines.sync.Mutex.withLockQuiet(block: suspend () -> Unit) {
+        lock()
+        try { runCatching { block() }.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it } } finally { unlock() }
+    }
+
+    /** The way this server moves songs in a playlist, once seen to work. */
+    @Volatile private var moveModel: com.rubengb.kalena.desktop.data.PlaylistMoves.Model? = null
+    private val moveLock = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * The songs of playlist [id] placed by hand (Windows list 3, point 10): [wanted] is its entries
+     * in the new order. Jellyfin moves them its own way (see PlaylistMoves, the phone's); true if
+     * the playlist is now in that order.
+     */
+    suspend fun reorderPlaylist(id: String, wanted: List<String>): Boolean {
+        moveLock.lock()
+        try {
+            val version = jellyfin.serverVersion()
+            val models = (listOfNotNull(moveModel) + com.rubengb.kalena.desktop.data.PlaylistMoves.modelsFor(version)).distinct()
+            var current = jellyfin.playlistEntries(id)
+            if (current == wanted) return true
+            for (model in models) {
+                val steps = com.rubengb.kalena.desktop.data.PlaylistMoves.movesFor(model, current, wanted) ?: continue
+                for ((entry, index) in steps) jellyfin.movePlaylistEntry(id, entry, index)
+                current = jellyfin.playlistEntries(id)
+                if (current == wanted) {
+                    moveModel = model
+                    return true
+                }
+            }
+            return false
+        } finally {
+            moveLock.unlock()
+        }
+    }
+
     /** Favourite on or off in Jellyfin; [done] gets the new state (or the old one if it failed). */
     fun favorite(itemId: String, on: Boolean, done: (Boolean) -> Unit = {}) {
         scope.launch {
