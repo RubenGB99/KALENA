@@ -44,7 +44,6 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.CloseFullscreen
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.OpenInFull
@@ -549,18 +548,23 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
     val state = LocalPlayerState.current
     val song = state.current
     val p = app.player
+    // Windows list 3, point 6: what is in it some 15–20 % bigger; the bar itself as it was, 120 tall
+    // (Jorge, 27-oct: «las dimensiones de la barra no cambian»).
     Column(Modifier.fillMaxWidth().height(120.dp).background(Color.White.copy(alpha = 0.025f))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
-        Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(longClock(state.positionMs), style = Fluent.style(13, color = Fluent.textSecondary))
+        Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(longClock(state.positionMs), style = Fluent.style(14, color = Fluent.textSecondary))
             val f = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
             FluentSlider(f, { x -> if (state.durationMs > 0) p?.seek((x * state.durationMs).toLong()) }, Modifier.weight(1f))
-            Text(longClock(state.durationMs), style = Fluent.style(13, color = Fluent.textSecondary))
+            Text(longClock(state.durationMs), style = Fluent.style(14, color = Fluent.textSecondary))
         }
-        Row(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 24.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (song != null) {
-                    Cover(app.images, song.art, 160, Modifier.size(64.dp).border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(4.dp)), shape = RoundedCornerShape(4.dp),
+                // Windows list 3, point 5: with the full player open, what plays is already there, big.
+                if (full) {
+                    Spacer(Modifier.width(1.dp))
+                } else if (song != null) {
+                    Cover(app.images, song.art, 160, Modifier.size(72.dp).border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(4.dp)), shape = RoundedCornerShape(4.dp),
                         description = "Carátula de ${song.album ?: song.title}")
                     Column(Modifier.weight(1f)) {
                         // A title that does not fit moves, as on the phone, instead of being cut.
@@ -572,36 +576,41 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
                     Text(app.playerProblem ?: "Elige una canción para empezar", style = Fluent.style(14, color = Fluent.textSecondary))
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SubtleButton(Icons.Rounded.Shuffle, if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", { p?.toggleShuffle() },
-                    tint = if (state.shuffle) Fluent.accent else Fluent.text)
-                SubtleButton(Icons.Rounded.SkipPrevious, "Anterior", { p?.previous() }, iconSize = 24.dp, enabled = song != null)
-                PlayRing(state.playing, enabled = song != null, size = if (full) 60.dp else 56.dp) { p?.togglePause() }
-                SubtleButton(Icons.Rounded.SkipNext, "Siguiente", { p?.next() }, iconSize = 24.dp, enabled = song != null)
+                    size = BAR_BUTTON, iconSize = BAR_ICON, tint = if (state.shuffle) Fluent.accent else Fluent.text)
+                SubtleButton(Icons.Rounded.SkipPrevious, "Anterior", { p?.previous() }, size = 48.dp, iconSize = 28.dp, enabled = song != null)
+                PlayRing(state.playing, enabled = song != null, size = if (full) 68.dp else 64.dp, ring = 4.5.dp) { p?.togglePause() }
+                SubtleButton(Icons.Rounded.SkipNext, "Siguiente", { p?.next() }, size = 48.dp, iconSize = 28.dp, enabled = song != null)
                 SubtleButton(if (state.repeat == Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                     when (state.repeat) { Repeat.OFF -> "Repetir"; Repeat.ALL -> "Repetir una"; Repeat.ONE -> "No repetir" }, { p?.cycleRepeat() },
-                    tint = if (state.repeat != Repeat.OFF) Fluent.accent else Fluent.text)
+                    size = BAR_BUTTON, iconSize = BAR_ICON, tint = if (state.repeat != Repeat.OFF) Fluent.accent else Fluent.text)
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 VolumeButton(app, state.volume)
-                if (full) SubtleButton(Icons.Rounded.CloseFullscreen, "Salir del reproductor completo", { app.fullPlayer = false })
-                else SubtleButton(Icons.Rounded.OpenInFull, "Reproductor completo", { app.fullPlayer = true }, enabled = song != null)
-                SubtleButton(Icons.Rounded.PictureInPictureAlt, "Minirreproductor", { app.miniShown = true }, enabled = song != null)
+                // Windows list 3, point 7: the full player closes here (or with Esc), no arrow at its top.
+                if (full) SubtleButton(Icons.Rounded.CloseFullscreen, "Salir del reproductor completo", { app.fullPlayer = false }, size = BAR_BUTTON, iconSize = BAR_ICON)
+                else SubtleButton(Icons.Rounded.OpenInFull, "Reproductor completo", { app.fullPlayer = true }, size = BAR_BUTTON, iconSize = BAR_ICON, enabled = song != null)
+                SubtleButton(Icons.Rounded.PictureInPictureAlt, "Minirreproductor", { app.miniShown = true }, size = BAR_BUTTON, iconSize = BAR_ICON, enabled = song != null)
                 MoreMenu(onLyrics = onLyrics, onQueue = onQueue, enabled = song != null)
             }
         }
     }
 }
 
+/** The player bar's buttons and their icons (Windows list 3, point 6: 44 and 24, before 40 and 20). */
+private val BAR_BUTTON = 44.dp
+private val BAR_ICON = 24.dp
+
 /** Play / pause as Media Player's: a dark circle with a ring of Windows' accent and the icon white. */
 @Composable
-fun PlayRing(playing: Boolean, enabled: Boolean, size: Dp, onClick: () -> Unit) {
+fun PlayRing(playing: Boolean, enabled: Boolean, size: Dp, ring: Dp = 3.dp, onClick: () -> Unit) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     Box(
         Modifier.size(size).clip(CircleShape)
             .background(Color.White.copy(alpha = if (hovered && enabled) 0.1f else 0.06f))
-            .border(3.dp, if (enabled) Fluent.accent else Fluent.accent.copy(alpha = 0.4f), CircleShape)
+            .border(ring, if (enabled) Fluent.accent else Fluent.accent.copy(alpha = 0.4f), CircleShape)
             .hoverable(hover)
             .clickable(enabled = enabled, onClickLabel = if (playing) "Pausa" else "Reproducir", onClick = onClick)
             .semantics { contentDescription = if (playing) "Pausa" else "Reproducir" },
@@ -621,7 +630,7 @@ private fun VolumeButton(app: AppState, volume: Int) {
             volume < 50 -> Icons.AutoMirrored.Rounded.VolumeDown
             else -> Icons.AutoMirrored.Rounded.VolumeUp
         }
-        SubtleButton(icon, "Volumen $volume %", { open = true })
+        SubtleButton(icon, "Volumen $volume %", { open = true }, size = BAR_BUTTON, iconSize = BAR_ICON)
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Color(0xFF2C2C2C)) {
             Row(Modifier.width(260.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, tint = Fluent.text, modifier = Modifier.size(18.dp))
@@ -639,7 +648,7 @@ private fun VolumeButton(app: AppState, volume: Int) {
 private fun MoreMenu(onLyrics: () -> Unit, onQueue: () -> Unit, enabled: Boolean) {
     var open by remember { mutableStateOf(false) }
     Box {
-        SubtleButton(Icons.Rounded.MoreHoriz, "Más opciones: letra, cola y dispositivos", { open = true }, enabled = enabled)
+        SubtleButton(Icons.Rounded.MoreHoriz, "Más opciones: letra, cola y dispositivos", { open = true }, size = BAR_BUTTON, iconSize = BAR_ICON, enabled = enabled)
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Color(0xFF2C2C2C)) {
             DropdownMenuItem(text = { Text("Letra", style = Fluent.style(14)) }, leadingIcon = { Icon(Icons.Rounded.FormatQuote, null, tint = Fluent.text) },
                 onClick = { open = false; onLyrics() })
@@ -674,8 +683,8 @@ fun GalaxyFullPlayer(app: AppState, startTab: Int) {
     val song = state.current ?: run { app.fullPlayer = false; return }
     var tab by remember(startTab) { mutableStateOf(startTab) }
     Column(Modifier.fillMaxSize()) {
+        // Windows list 3, point 7: no arrow here (it closes from the bar below, or with Esc).
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SubtleButton(Icons.Rounded.KeyboardArrowDown, "Cerrar reproductor", { app.fullPlayer = false })
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ToggleChip("Letra", tab == 0) { tab = 0 }
@@ -690,6 +699,15 @@ fun GalaxyFullPlayer(app: AppState, startTab: Int) {
                     Spacer(Modifier.height(20.dp))
                     Text(song.title, style = Fluent.style(32, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(song.artistLine, style = Fluent.style(18, color = Fluent.textSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Windows list 3, point 5: the album, only here now (no longer in the bar below), opening its page.
+                    song.album?.takeIf { it.isNotBlank() }?.let { album ->
+                        Text(
+                            album, style = Fluent.style(15, color = Fluent.textTertiary), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp).then(
+                                song.albumId?.let { id -> Modifier.clickable(onClickLabel = "Abrir el álbum") { app.go(Route.Album(id)) }.pointerHoverIcon(PointerIcon.Hand) } ?: Modifier,
+                            ),
+                        )
+                    }
                 }
                 Spacer(Modifier.width(64.dp))
                 Box(Modifier.weight(1f).fillMaxHeight()) {
