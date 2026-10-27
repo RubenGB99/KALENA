@@ -6,6 +6,18 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.46.0 — Buscar renovado en Inmersivo (Galaxy no cambia)
+- Buscar se parece ahora al de Apple Music: título grande y tarjetas de colores con los géneros de
+  la biblioteca. Al tocar una salen sus álbumes y un botón para escucharlos en aleatorio.
+- Los géneros vienen de Apple Music, no de las etiquetas de Jellyfin: Kalena busca el de cada álbum
+  (solo envía nombres) y lo guarda en el móvil. La primera vez tarda unos minutos y se va
+  completando sola; Jellyfin no se toca.
+- En el móvil, al entrar en Buscar la barra de abajo se convierte en el campo de búsqueda, con un
+  botón de Inicio a su izquierda, y sube junto al teclado al escribir.
+- Los resultados se filtran con píldoras (Todo, Canciones, Álbumes, Artistas, Playlists); «Todo»
+  muestra los mejores resultados juntos.
+- Los estados de ánimo de Inicio también usan esos géneros, así que deberían acertar más.
+
 ### 2.45.0 — Menús «⋯» como Apple Music (Inmersivo; Galaxy no cambia)
 - Al tocar «⋯» el botón crece y se convierte en un panel de cristal en su esquina, como en Apple
   Music. Al elegir algo o tocar fuera, vuelve a encogerse dentro del botón.

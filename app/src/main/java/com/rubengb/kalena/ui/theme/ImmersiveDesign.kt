@@ -467,6 +467,39 @@ object ImmersiveMenu {
     const val CONTENT_FROM = 0.85f
 }
 
+/**
+ * Inmersivo's Buscar (design A, Rubén 27-oct), measured on Apple's iOS 26 guide picture of the
+ * Search tab (support.apple.com/guide/iphone/iph4b506b24d/26, 393 pt = 445 px, screen from x 21.5
+ * and y 20 px).
+ */
+object ImmersiveSearch {
+    /** From the title's capitals («S» 67.1–92.7 pt, so 91.7 as an L) to the cards: 21.3 pt. */
+    val TITLE_TO_CARDS = 21.3.dp
+
+    /** Cards: two columns 10.6 pt apart, rows every 109.5 pt (98.6 pt high, so 10.9 between). */
+    val CARD_GAP = 10.6.dp
+    val CARD_ROW_GAP = 10.9.dp
+    /** Height for width: 98.6 / 174.0. */
+    const val CARD_RATIO = 0.567f
+    /** Corners ≈ 14 pt (fitted on a card's top-left corner). */
+    val CARD_RADIUS = 14.dp
+    /** Tablets: as many columns as fit cards of this width. */
+    val CARD_MIN = 170.dp
+
+    /** The card's name: 17 pt bold, its capitals 14 pt in from the left and 16.8 pt over the bottom. */
+    val CARD_TEXT = 17.sp
+    val CARD_TEXT_START = 14.dp
+    val CARD_TEXT_BOTTOM = 16.8.dp
+
+    /** The bar while in Buscar: a 48 pt Inicio circle and the field, 48 pt high, 12.5 pt apart. */
+    val BAR_HEIGHT = 48.dp
+    val BAR_GAP = 12.5.dp
+    val FIELD_TEXT = 17.sp
+
+    /** Results: rows with a 52 pt picture, 12 pt to the text. */
+    val ROW_ART = 52.dp
+}
+
 /** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
 object ImmersiveLayout {
     /**

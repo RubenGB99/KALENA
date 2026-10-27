@@ -28,6 +28,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class LibrarySectionRoute(val shelf: String)
 /** Inmersivo's Biblioteca → «Descargadas», pushed over it (the downloads page with a back button). */
 @Serializable data object DownloadsRoute
+/** Inmersivo's Buscar → a genre (its name as Apple Music has it), pushed over it. */
+@Serializable data class GenreRoute(val genre: String)
 
 /** "Identificar canción" (song identification), opened as a page from its fixed tab. */
 @Serializable data object IdentifyRoute

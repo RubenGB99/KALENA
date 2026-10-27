@@ -106,6 +106,9 @@ class AppNavigator(
     fun openShelf(shelf: com.rubengb.kalena.ui.library.LibraryShelf) =
         if (shelf == com.rubengb.kalena.ui.library.LibraryShelf.DOWNLOADS) go(DownloadsRoute) else go(LibrarySectionRoute(shelf.name))
 
+    /** Inmersivo's Buscar: a genre's albums. */
+    override fun openGenre(genre: String) = go(GenreRoute(genre))
+
     /** A pin of Biblioteca: its album, playlist or artist. */
     fun openPin(pin: com.rubengb.kalena.data.settings.Pin) = when (pin.kind) {
         com.rubengb.kalena.data.settings.Pin.Kind.ALBUM -> openAlbum(pin.id)

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -160,7 +162,39 @@ internal fun CollapsingTabBar(
                     MiniPlayer(onExpand = onExpandPlayer, compact = narrow)
                 }
             },
-            { HidingBar(hide, collapsed, destination, navigator) },
+            {
+                // Inmersivo's phone in Buscar (Rubén, 27-oct, as Apple Music on iOS 26): the bar is a
+                // round Inicio button and the search field; the tabs cross-fade into it.
+                val searchBar = com.rubengb.kalena.ui.search.LocalSearchBar.current
+                val inSearch = immersive && searchBar != null && destination?.hierarchy?.any { it.hasRoute(SearchRoute::class) } == true
+                val calm = Sonora.visual.reduceMotion
+                val s by androidx.compose.animation.core.animateFloatAsState(
+                    if (inSearch) 1f else 0f,
+                    if (calm) tween(com.rubengb.kalena.ui.theme.ImmersiveMotion.CALM_FADE_MS) else com.rubengb.kalena.ui.theme.ImmersiveMotion.smooth(),
+                    label = "searchBar",
+                )
+                Box(Modifier.fillMaxSize()) {
+                    if (s < 1f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - s }) { HidingBar(hide, collapsed, destination, navigator) }
+                    if (s > 0f && searchBar != null) {
+                        val home = remember { tabFor(com.rubengb.kalena.data.settings.NavSection.HOME) }
+                        com.rubengb.kalena.ui.search.SearchModeBar(
+                            searchBar,
+                            homeIcon = home.icon,
+                            onHome = { navigator.openTab(home.route) },
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .height(com.rubengb.kalena.ui.theme.ImmersiveSearch.BAR_HEIGHT)
+                                .graphicsLayer {
+                                    alpha = s.coerceIn(0f, 1f) * (1f - KalenaMotion.Standard.transform(hide()))
+                                    // It grows a little into place, from the bar's size (64 → 48 high).
+                                    val from = 1f + (BAR_HEIGHT.toPx() / com.rubengb.kalena.ui.theme.ImmersiveSearch.BAR_HEIGHT.toPx() - 1f) * 0.25f
+                                    scaleY = from + (1f - from) * s
+                                }
+                                .then(if (inSearch && !collapsed) Modifier else Modifier.clearAndSetSemantics {}),
+                        )
+                    }
+                }
+            },
             { SectionPill(reveal, collapsed, destination, navigator, collapse, immersive) },
             {
                 // Inmersivo (Rubén, 27-oct, as Apple Music): play goes inside the mini-player and the

@@ -1,6 +1,17 @@
 {
   "versions": [
     {
+      "version": "2.46.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: Buscar renovado como Apple Music: título grande y tarjetas de los géneros de tu biblioteca; al tocar una, sus álbumes y un botón para escucharlos en aleatorio"},
+        {"type": "novedad", "text": "Inmersivo: los géneros salen de Apple Music (Kalena busca el de cada álbum, solo con nombres, y lo guarda en el móvil sin tocar Jellyfin), así no importa que tus canciones tengan el género mal"},
+        {"type": "novedad", "text": "Inmersivo (móvil): en Buscar la barra de abajo se convierte en el campo de búsqueda, con Inicio a su izquierda, y sube con el teclado"},
+        {"type": "novedad", "text": "Inmersivo: los resultados se filtran con píldoras (Todo, Canciones, Álbumes, Artistas, Playlists) y «Todo» muestra los mejores resultados juntos"},
+        {"type": "mejora", "text": "Inmersivo: los estados de ánimo de Inicio usan también los géneros de Apple Music, en cuanto Kalena los conoce"}
+      ]
+    },
+    {
       "version": "2.45.0",
       "date": "2026-10-27",
       "changes": [
