@@ -178,17 +178,7 @@ fun PlayPauseIcon(
     tint: Color,
     modifier: Modifier = Modifier,
     durationMs: Int = 360,
-    /**
-     * Inmersivo's full player (Rubén's reform, 26-oct): the old symbol shrinks turning about 90°
-     * while the new one grows turning into place with a small bounce (≈ 350 ms). Off elsewhere
-     * (the mini-player keeps its own).
-     */
-    spin: Boolean = false,
 ) {
-    if (spin) {
-        SpinningPlayPause(isPlaying, tint, modifier)
-        return
-    }
     var from by remember { mutableStateOf(isPlaying) }
     var to by remember { mutableStateOf(isPlaying) }
     val progress = remember { Animatable(1f) }
@@ -233,54 +223,6 @@ fun PlayPauseIcon(
     }
 }
 
-@Composable
-private fun SpinningPlayPause(isPlaying: Boolean, tint: Color, modifier: Modifier) {
-    var from by remember { mutableStateOf(isPlaying) }
-    var to by remember { mutableStateOf(isPlaying) }
-    val out = remember { Animatable(1f) }
-    val inn = remember { Animatable(1f) }
-    val reduceMotion = Sonora.visual.reduceMotion
-    LaunchedEffect(isPlaying) {
-        if (isPlaying == to) return@LaunchedEffect
-        from = to
-        to = isPlaying
-        if (reduceMotion) return@LaunchedEffect
-        out.snapTo(0f)
-        inn.snapTo(0f)
-        launch { out.animateTo(1f, tween(170, easing = FastOutSlowInEasing)) }
-        // The new one grows a little past its size and settles: the small bounce.
-        inn.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 420f))
-    }
-    fun iconFor(playing: Boolean) = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
-    Box(modifier) {
-        if (out.value < 1f) {
-            Icon(
-                iconFor(from),
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    val t = out.value
-                    rotationZ = 90f * t
-                    scaleX = 1f - t
-                    scaleY = 1f - t
-                    alpha = 1f - t
-                },
-            )
-        }
-        Icon(
-            iconFor(to),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                val t = inn.value
-                rotationZ = -90f * (1f - t)
-                scaleX = t.coerceAtLeast(0f)
-                scaleY = t.coerceAtLeast(0f)
-                alpha = (t * 2f).coerceIn(0f, 1f)
-            },
-        )
-    }
-}
 
 /** Heart that pops when marked as favourite and settles back when unmarked. */
 @Composable
@@ -386,39 +328,6 @@ private fun keyframes(t: Float, times: FloatArray, values: FloatArray): Float {
     val e = f * f * (3f - 2f * f)
     return values[i] + (values[i + 1] - values[i]) * e
 }
-
-/**
- * The «gelatina» of shuffle and repeat when switched on (Rubén's reform, 26-oct): the icon
- * stretches and squashes a few times and settles, 1 → 1.3×0.75 → 0.8×1.2 → 1.12×0.9 → 0.96×1.04
- * → 1 in ≈ 600 ms, every time [trigger] changes while [run] is true. Nothing when switched off.
- */
-@Composable
-fun Modifier.jelly(trigger: Any?, run: Boolean): Modifier {
-    val t = remember { Animatable(1f) }
-    var first by remember { mutableStateOf(true) }
-    val reduceMotion = Sonora.visual.reduceMotion
-    LaunchedEffect(trigger) {
-        if (first) {
-            first = false
-            return@LaunchedEffect
-        }
-        if (reduceMotion || !run) {
-            t.snapTo(1f)
-            return@LaunchedEffect
-        }
-        t.snapTo(0f)
-        t.animateTo(1f, tween(JELLY_MS, easing = androidx.compose.animation.core.LinearEasing))
-    }
-    return this.graphicsLayer {
-        scaleX = keyframes(t.value, JellyTimes, JellyX)
-        scaleY = keyframes(t.value, JellyTimes, JellyY)
-    }
-}
-
-private const val JELLY_MS = 600
-private val JellyTimes = floatArrayOf(0f, 0.18f, 0.4f, 0.6f, 0.8f, 1f)
-private val JellyX = floatArrayOf(1f, 1.3f, 0.8f, 1.12f, 0.96f, 1f)
-private val JellyY = floatArrayOf(1f, 0.75f, 1.2f, 0.9f, 1.04f, 1f)
 
 /**
  * Repeat for Inmersivo's full player (Rubén's reform, 26-oct): the arrows, with a «1» that drops

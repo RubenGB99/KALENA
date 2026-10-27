@@ -27,7 +27,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.41.0"
+        versionName = "2.41.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -87,6 +87,9 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Pictures of the player's parts drawn on the computer (ImmersiveRenderTest), to measure
+        // them against Apple's screenshots with numbers, never by eye.
+        unitTests.isIncludeAndroidResources = true
     }
     lint {
         abortOnError = false
@@ -234,6 +237,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

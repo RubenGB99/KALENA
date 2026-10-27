@@ -6,6 +6,21 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.41.5 — Inmersivo renovado, 2.ª parte (Galaxy no cambia)
+- Medido en las capturas oficiales del Apple Music de iPhone.
+- La barra de progreso es fina y sin punto. Al tocarla engorda y los tiempos se apartan.
+- Anterior y siguiente son dos triángulos, y reproducir/pausa como en Apple Music: grandes,
+  blancos y sin fondo. Al pulsarlos se encogen un poco y sale un círculo translúcido detrás.
+- Lo que está activado (letra o cola abiertas) lleva un círculo claro detrás con el icono
+  oscuro.
+- Con auriculares, Bluetooth o USB, el nombre del dispositivo sale en pequeño debajo de su icono.
+- Aleatorio y repetir están ahora solo arriba de la cola, como en Apple Music.
+- Arreglado: los álbumes, artistas y playlists salían de golpe. Ahora se abren desde la portada
+  tocada, creciendo toda la página a la vez, y al volver se encogen hasta la misma portada.
+- Arreglado: el gesto de atrás (deslizar desde el borde) usaba desde la 2.39.0 una animación de
+  Android que encogía la página hacia el centro. Ahora sigue al dedo con las animaciones de Kalena
+  en todas las pantallas.
+
 ### 2.41.0 — Inmersivo renovado, 1.ª parte (Galaxy no cambia)
 - Detrás del reproductor está la propia portada muy difuminada y moviéndose, con los bordes
   oscurecidos para que el texto se lea siempre. Al pausar se frena despacio y, al cambiar de
