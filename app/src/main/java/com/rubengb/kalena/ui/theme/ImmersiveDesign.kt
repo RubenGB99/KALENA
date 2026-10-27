@@ -306,6 +306,42 @@ object ImmersiveShapes {
     const val HANDLE_ALPHA = 0.28f
 }
 
+/**
+ * Inicio in Inmersivo (Rubén chose design A on 27-oct, «como Apple Music»). Measured on Apple's own
+ * screenshot of Music's Home (support.apple.com, «Get personalized recommendations in Music on
+ * iPhone», 490 × 1008 px, screen 445.5 px = 393 pt), see TECNICO.
+ */
+object ImmersiveHome {
+    /** Everything 20 pt from the screen's sides (titles 20.7–21.6 pt, cards 19.8 pt). */
+    val MARGIN = 20.dp
+
+    /** Section titles: 20 pt bold (cap height 14.1 pt measured). */
+    val SECTION_TITLE = 20.sp
+
+    /** From a section title's capitals to its cards: 17.6 pt (both sections measured alike). */
+    val TITLE_TO_CARDS = 17.6.dp
+
+    /** From the end of a section's cards to the next title's capitals: 37.1 pt. */
+    val SECTION_GAP = 37.1.dp
+
+    /** «Tus mezclas»: big cards 241.7 × 322.9 pt with ≈ 14 pt corners, 10.6 pt apart. */
+    val FEATURED_WIDTH = 242.dp
+    val FEATURED_HEIGHT = 323.dp
+    val FEATURED_RADIUS = 14.dp
+    val FEATURED_GAP = 10.6.dp
+
+    /** The other shelves: covers of 157 pt with ≈ 6 pt corners, 11.5 pt apart (the third one peeks in). */
+    val SHELF_WIDTH = 157.dp
+    val SHELF_RADIUS = 6.dp
+    val SHELF_GAP = 11.5.dp
+
+    /** Under each cover, title and subtitle at 13 pt (cap height 8.8 pt measured on Apple's library). */
+    val SHELF_TEXT = 13.sp
+
+    /** From the cover to its title: not measured (on Apple's screenshot the mini-player covers it). */
+    val SHELF_TEXT_GAP = 7.dp
+}
+
 /** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
 object ImmersiveLayout {
     /**

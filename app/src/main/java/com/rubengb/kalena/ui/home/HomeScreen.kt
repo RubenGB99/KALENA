@@ -119,6 +119,19 @@ fun HomeScreen(contentPadding: PaddingValues) {
     }
 
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }
+    // Inmersivo (Rubén, 27-oct): the sections change each time Kalena is opened (HomeSession); a new
+    // session starts Inicio from the top, so it never opens halfway through a section that moved.
+    val immersive = !Sonora.visual.galaxy
+    val seed by HomeSession.seed.collectAsStateWithLifecycle()
+    val extras by vm.extras.collectAsStateWithLifecycle()
+    val hour = remember(seed) { LocalTime.now().hour }
+    val firstSeed = remember { seed }
+    LaunchedEffect(seed) { if (seed != firstSeed) vm.listState.scrollToItem(0) }
+    val feedReady = state.feed != null
+    LaunchedEffect(immersive, feedReady, seed) {
+        val f = state.feed
+        if (immersive && f != null) vm.ensureExtras(f, seed)
+    }
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         val favoritesOn = Sonora.visual.favorites
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
@@ -140,7 +153,32 @@ fun HomeScreen(contentPadding: PaddingValues) {
                             )
                         }
                     }
-                    for (section in HomeSection.entries) {
+                    if (immersive) {
+                        val actions = HomeActions(
+                            playSongs = { songs, index, ctx -> container.player.play(songs, index, ctx) },
+                            songMore = { sheetSong = it },
+                            openAlbum = navigator::openAlbum,
+                            openArtist = navigator::openArtist,
+                            openPlaylist = navigator::openPlaylist,
+                            seeAllPlaylists = { navigator.openLibrary() },
+                            playMix = playMix,
+                            openQuick = { q ->
+                                when (q.kind) {
+                                    ContextType.ARTIST -> navigator.openArtist(q.id)
+                                    ContextType.PLAYLIST -> navigator.openPlaylist(q.id)
+                                    else -> navigator.openAlbum(q.id)
+                                }
+                            },
+                        )
+                        for (section in homeOrder(settings.homeSections, seed)) {
+                            immersiveHomeSection(
+                                section, feed, extras?.takeIf { it.seed == seed }, favoritesOn, actions,
+                                playingContextId = player.currentContext?.id,
+                                columns = if (compact) 2 else 4,
+                                hour = hour,
+                            )
+                        }
+                    } else for (section in HomeSection.entries) {
                         if (section !in settings.homeSections) continue
                         homeSection(section, feed, favorites = favoritesOn, onSongClick = { songs, index, ctx ->
                             container.player.play(songs, index, ctx)
@@ -329,6 +367,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 }
             }
         }
+        // Inmersivo's own sections (Galaxy keeps its Inicio as it was).
+        HomeSection.ON_THIS_DAY, HomeSection.FOR_THIS_HOUR, HomeSection.ARTIST_SPOTLIGHT, HomeSection.BECAUSE_YOU_LISTENED -> Unit
         HomeSection.REDISCOVER -> if (feed.rediscover.isNotEmpty()) {
             item(key = "rediscover") {
                 Column {
