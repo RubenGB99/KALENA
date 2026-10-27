@@ -40,7 +40,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   push «fast-forward». Los cambios solo de documentación llevan `[skip ci]` para no publicar una
   versión vacía.
 - Publicación (desde el 26-oct, PR #64): nada se publica solo. Cada versión va en
-  un PR; fusionarlo y publicarlo necesita el OK expreso de Rubén (también AGENTS.md). Para publicar:
+  un PR; fusionarlo y publicarlo necesita el OK expreso de Rubén. Para publicar:
   Actions → «Android build» → Run workflow en `main` con `publish_release` marcado. El job
   `release` firma la APK (rotación) y la publica en `kalena-releases` como «Kalena X.Y.Z»
   (etiqueta `vX.Y.Z`) con el APK del reloj; si `vX.Y.Z` ya existe, falla sin tocar nada (sube la
