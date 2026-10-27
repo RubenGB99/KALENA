@@ -6,14 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.47.1 — Arreglos al abrir y cerrar desde una portada (Inmersivo)
+### 2.51.1 — Arreglos al abrir y cerrar desde una portada (Inmersivo)
 - En la tablet en horizontal, al volver de un álbum la página ya no se corta por abajo ni da un
   salto al llegar a su portada.
 - Al abrir desde una portada, se ve la portada creciendo y fundiéndose en la página.
 - Tocar el nombre de un álbum (por ejemplo en los accesos de arriba de Inicio) también lo abre
   desde su portada, igual que tocar la portada.
 
-### 2.47.0 — Páginas de álbum, playlist y artista renovadas (Inmersivo en el móvil; Galaxy no cambia)
+### 2.51.0 — Páginas de álbum, playlist y artista renovadas (Inmersivo en el móvil; Galaxy no cambia)
 - Al abrir un álbum o una playlist, la portada sale centrada y con sombra, como en Apple Music, y
   debajo el título, el artista, los datos y los botones Aleatorio, Reproducir y uno más
   (favorito en los álbumes, descargar en las playlists).
@@ -22,7 +22,7 @@ versión y lo que cambia, sin detalles técnicos.
   medidas de Apple Music: el botón de reproducir más grande y los otros dos más pequeños.
 - En tablet todo sigue como estaba.
 
-### 2.46.0 — Buscar renovado en Inmersivo (Galaxy no cambia)
+### 2.50.0 — Buscar renovado en Inmersivo (Galaxy no cambia)
 - Buscar se parece ahora al de Apple Music: título grande y tarjetas de colores con los géneros de
   la biblioteca. Al tocar una salen sus álbumes y un botón para escucharlos en aleatorio.
 - Los géneros vienen de Apple Music, no de las etiquetas de Jellyfin: Kalena busca el de cada álbum
@@ -34,14 +34,14 @@ versión y lo que cambia, sin detalles técnicos.
   muestra los mejores resultados juntos.
 - Los estados de ánimo de Inicio también usan esos géneros, así que deberían acertar más.
 
-### 2.45.0 — Menús «⋯» como Apple Music (Inmersivo; Galaxy no cambia)
+### 2.49.0 — Menús «⋯» como Apple Music (Inmersivo; Galaxy no cambia)
 - Al tocar «⋯» el botón crece y se convierte en un panel de cristal en su esquina, como en Apple
   Music. Al elegir algo o tocar fuera, vuelve a encogerse dentro del botón.
 - Arriba hay tres acciones rápidas (en un álbum: Favorito, Descargar y Fijar; en una playlist:
   Descargar, Fijar y Renombrar) y debajo el resto de opciones, en grupos.
 - Con «Reducir movimiento» el panel solo aparece y desaparece con un fundido.
 
-### 2.44.0 — Biblioteca renovada en Inmersivo (Galaxy no cambia)
+### 2.48.0 — Biblioteca renovada en Inmersivo (Galaxy no cambia)
 - Biblioteca se parece ahora a la de Apple Music: título grande, una lista con Playlists, Artistas,
   Álbumes, Canciones y Descargadas, y debajo «Añadido recientemente».
 - Fijados: arriba puedes fijar lo que quieras, mezclando álbumes, playlists y artistas, sin límite.
@@ -51,7 +51,7 @@ versión y lo que cambia, sin detalles técnicos.
   filtros (favoritos, año) están en el botón de arriba a la derecha.
 - En tablet salen más columnas según el ancho de la pantalla.
 
-### 2.43.0 — Inicio renovado en Inmersivo (Galaxy no cambia)
+### 2.47.0 — Inicio renovado en Inmersivo (Galaxy no cambia)
 - Inicio se parece ahora al de Apple Music, con las medidas de su captura oficial.
 - «Tus mezclas» va en tarjetas grandes, con sus portadas y el logo de Kalena.
 - El resto son filas de portadas más grandes, con títulos de sección más claros.
@@ -66,7 +66,7 @@ versión y lo que cambia, sin detalles técnicos.
 - Las secciones que tardan un poco en llegar aparecen con un fundido suave. Las de debajo se
   apartan sin saltos.
 
-### 2.42.6 — Barra plegada como Apple Music (Inmersivo, móvil)
+### 2.46.1 — Barra plegada como Apple Music (Inmersivo, móvil)
 - Con la barra de abajo plegada, el botón de play ya no es un círculo blanco aparte: va dentro del
   minirreproductor, como en Apple Music, y a la derecha está ahora el botón de Buscar.
 - Si estás en Buscar, el botón de la izquierda es Inicio, para que no haya dos iguales.
@@ -74,6 +74,39 @@ versión y lo que cambia, sin detalles técnicos.
   su sitio.
 - Arreglado: al cerrar el reproductor con la barra plegada aparecían un momento los botones de play
   y siguiente en el minirreproductor.
+### 2.46.0 — Radio, carrusel Galaxy y biblioteca que no salta (reloj 1.13.1)
+- Radio en directo: una sección nueva (la puedes poner en la barra) con LOS40, LOS40 Classic,
+  Europa FM y Melodía FM de serie. En Ajustes → Radio buscas más por nombre y país, las quitas y
+  las ordenas arrastrando.
+- Al poner una emisora, el reproductor dice «En directo» y muestra lo que suena, también en la
+  notificación, la pantalla de bloqueo y el coche. Anterior y siguiente cambian de emisora. Si se
+  corta la red, vuelve a conectar sola. Está en Android Auto y en el modo Coche.
+- Galaxy: la carátula es un carrusel como en Música de Samsung. Al deslizar, la siguiente o la
+  anterior entra pegada al lado y sigue el dedo.
+- Galaxy: las ondas de la barra son como las de One UI: más bajas, con más crestas y más color.
+- Ajustes → Inicio y barra: puedes hacer que las barras de abajo no se encojan al bajar.
+- Arreglado: en Biblioteca, la lista ya no salta al añadir una canción a una playlist.
+- En Biblioteca, si cambias de pestaña y vuelves, cada una sale como la dejaste (móvil y tablet).
+- Reloj 1.13.1: el icono de Kalena en la esfera es el logo blanco sobre un círculo, como el de
+  Música de Samsung; y en Galaxy, más aire en anterior/siguiente e iconos de abajo más grandes.
+
+### Kalena para Windows 1.4.0 — Una sola barra, radio y orden como en el móvil (tu lista 3)
+- Arriba, una sola barra: el logo y «Kalena» en el centro, las secciones con la fuente de Kalena
+  y más grandes, y los botones de la ventana. Eliges 4 secciones.
+- Actualizaciones tiene su propia página (desde tu perfil). Ajustes y Actualizaciones ya no salen
+  como secciones, y Buscar y la foto ya no están en la barra.
+- El reproductor de abajo tiene los controles más grandes y el halo de play más grueso. Con el
+  reproductor completo abierto no se repiten la canción y su foto, y ya no sale la flecha de
+  arriba. Desde el reproductor puedes ir al álbum.
+- En las páginas de artista y álbum, la foto queda fija a la derecha. El nombre de la playlist es
+  más grande, y en Artistas y Álbumes ya no salen secciones repetidas.
+- Las playlists se ordenan como en el móvil (el mismo orden en los dos) y las canciones de una
+  playlist se pueden ordenar arrastrando.
+- Radio en directo, con tus propias emisoras.
+- En la vista previa de la barra de tareas salen la carátula y los botones de anterior,
+  reproducir y siguiente.
+- Arreglado: el actualizador espera de verdad a que Kalena se cierre, y si una actualización no
+  se instala, te dice por qué.
 
 ### 2.42.5 — Inmersivo renovado, 4.ª parte: minirreproductor y abrir/cerrar (Galaxy no cambia)
 - El minirreproductor es como el de Apple Music, medido en sus capturas oficiales: el del iPhone en

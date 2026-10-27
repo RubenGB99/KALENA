@@ -283,6 +283,11 @@ fun LyricsView(
     /** Galaxy on Windows (Windows list 2, G5): aligned to the right, as Amazon Music, in Windows' letters. */
     alignEnd: Boolean = false,
 ) {
+    // A radio station (Windows list 3, point 9): no lyrics, and nothing asked of Jellyfin.
+    if (com.rubengb.kalena.desktop.data.Radio.isRadio(song.id)) {
+        Text("La radio en directo no tiene letra.", color = Color.White.copy(alpha = 0.6f), fontSize = 15.sp, modifier = Modifier.padding(top = 24.dp))
+        return
+    }
     val lines by produceState<List<LyricLine>?>(null, song.id) { value = runCatching { app.jellyfin.lyrics(song.id) }.getOrDefault(emptyList()) }
     val l = lines
     when {

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -75,6 +76,13 @@ class WindowControls(
     val dragArea: @Composable (Modifier, @Composable () -> Unit) -> Unit = { m, c -> Box(m) { c() } },
     /** Kalena draws its own bar (false in the real window: Windows' own one, see Main). */
     val ownTitleBar: Boolean = true,
+    /**
+     * Galaxy's one bar is the window's caption (Windows list 3, point 12; see WindowChrome):
+     * Kalena draws the window's buttons in it and Windows moves the window by it.
+     */
+    val merged: Boolean = false,
+    /** The window is maximised (the middle button says «Restaurar»). */
+    val maximized: Boolean = false,
 )
 
 /** Everything inside Kalena's main window. */
@@ -94,7 +102,7 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
                 // as any window; Kalena's own bar only where there is no system one (the tests).
                 if (controls.ownTitleBar) TitleBar(controls, translucent = app.fullPlayer)
                 // A newer Kalena: Windows' InfoBar at the top (Ajustes has its own page for it).
-                if (app.session != null && !app.fullPlayer && app.route != Route.Settings) {
+                if (app.session != null && !app.fullPlayer && app.route != Route.Updates) {
                     UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp))
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -150,6 +158,8 @@ private fun MainArea(app: AppState) {
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
                     Route.Settings -> SettingsScreen(app)
+                    Route.Updates -> UpdatesScreen(app)
+                    Route.Radio -> RadioScreen(app)
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
@@ -186,6 +196,8 @@ private fun SideBar(app: AppState) {
             NavItem(Icons.AutoMirrored.Rounded.QueueMusic, "Playlists", r == Route.Playlists || r is Route.Playlist) { app.go(Route.Playlists) }
             NavItem(Icons.Rounded.LibraryMusic, "Biblioteca", r is Route.Library || r is Route.Album || r is Route.Artist) { app.go(Route.Library(LibraryTab.SONGS)) }
             NavItem(Icons.Rounded.Search, "Buscar", r == Route.Search) { app.go(Route.Search) }
+            // Windows list 3, point 9: the radio, in both styles.
+            NavItem(Icons.Rounded.Radio, "Radio", r == Route.Radio) { app.go(Route.Radio) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             NavItem(Icons.Rounded.Settings, "Ajustes", r == Route.Settings) { app.go(Route.Settings) }
@@ -271,7 +283,8 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
     Box(Modifier.fillMaxSize()) {
         GlassBackdrop(app)
         Column(Modifier.fillMaxSize()) {
-            if (controls.ownTitleBar) TitleBar(controls, translucent = true)
+            // One bar at the top (Windows list 3, point 12): Kalena's, also the window's caption.
+            GalaxyTopBar(app, controls)
             if (app.session == null) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { LoginScreen(app); Toast(app) }
                 return@Column
@@ -280,8 +293,7 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { GalaxyFullPlayer(app, fullTab); Toast(app) }
                 return@Column
             }
-            SectionBar(app)
-            if (app.route != Route.Settings) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+            if (app.route != Route.Updates) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
             Box(
                 Modifier.weight(1f).fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 8.dp))
@@ -292,6 +304,8 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
                     Route.Settings -> SettingsScreen(app)
+                    Route.Updates -> UpdatesScreen(app)
+                    Route.Radio -> RadioScreen(app)
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)

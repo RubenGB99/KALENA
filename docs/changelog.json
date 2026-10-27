@@ -1,7 +1,7 @@
 {
   "versions": [
     {
-      "version": "2.47.1",
+      "version": "2.51.1",
       "date": "2026-10-27",
       "changes": [
         {"type": "arreglo", "text": "Inmersivo (tablet en horizontal): al volver de un álbum, artista o playlist a su portada ya no se corta por abajo ni da un salto al final: la página cubre siempre la caja entera y la portada encaja en su sitio"},
@@ -10,7 +10,7 @@
       ]
     },
     {
-      "version": "2.47.0",
+      "version": "2.51.0",
       "date": "2026-10-27",
       "changes": [
         {"type": "novedad", "text": "Inmersivo (móvil): las páginas de álbum y playlist como Apple Music de iOS 26.4: la portada centrada con sombra, el título, el artista y los datos debajo, y Aleatorio, Reproducir y el tercer botón en una fila"},
@@ -20,7 +20,7 @@
       ]
     },
     {
-      "version": "2.46.0",
+      "version": "2.50.0",
       "date": "2026-10-27",
       "changes": [
         {"type": "novedad", "text": "Inmersivo: Buscar renovado como Apple Music: título grande y tarjetas de los géneros de tu biblioteca; al tocar una, sus álbumes y un botón para escucharlos en aleatorio"},
@@ -31,7 +31,7 @@
       ]
     },
     {
-      "version": "2.45.0",
+      "version": "2.49.0",
       "date": "2026-10-27",
       "changes": [
         {"type": "novedad", "text": "Inmersivo: el menú «⋯» sale del propio botón y crece hasta ser un panel de cristal en su esquina, como en Apple Music de iOS 26, con el mismo muelle medido fotograma a fotograma"},
@@ -40,7 +40,7 @@
       ]
     },
     {
-      "version": "2.44.0",
+      "version": "2.48.0",
       "date": "2026-10-27",
       "changes": [
         {"type": "novedad", "text": "Inmersivo: Biblioteca renovada como Apple Music: título grande, la lista de Playlists, Artistas, Álbumes, Canciones y Descargadas, y «Añadido recientemente», medido en la captura oficial de Apple"},
@@ -50,7 +50,7 @@
       ]
     },
     {
-      "version": "2.43.0",
+      "version": "2.47.0",
       "date": "2026-10-27",
       "changes": [
         {"type": "novedad", "text": "Inmersivo: Inicio renovado como Apple Music, con «Tus mezclas» en tarjetas grandes y estanterías de portadas, medido en la captura oficial de Apple"},
@@ -60,11 +60,36 @@
       ]
     },
     {
-      "version": "2.42.6",
+      "version": "2.46.1",
       "date": "2026-10-27",
       "changes": [
         {"type": "mejora", "text": "Inmersivo en el móvil: con la barra plegada, el play va dentro del minirreproductor, como en Apple Music, y a la derecha está Buscar; al plegarse, «siguiente» se desvanece y el play se desliza a su sitio"},
         {"type": "corrección", "text": "Al cerrar el reproductor con la barra plegada ya no aparecen un momento los botones de play y siguiente en el minirreproductor"}
+      ]
+    },
+    {
+      "version": "2.46.0",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "novedad", "text": "Radio en directo: emisoras de verdad (Radio Browser) en su propia sección, que puedes poner en la barra; LOS40, LOS40 Classic, Europa FM y Melodía FM de serie"},
+        {"type": "novedad", "text": "Radio: Ajustes → Radio para buscar emisoras por nombre y país, añadirlas, quitarlas y ordenarlas arrastrando"},
+        {"type": "mejora", "text": "Radio: el reproductor en modo «En directo» muestra lo que está sonando (también en la notificación, la pantalla de bloqueo y Android Auto); anterior y siguiente cambian de emisora"},
+        {"type": "mejora", "text": "Radio: carpeta «Radio» en Android Auto y botón «Radio» en el modo Coche; si se corta la red, vuelve a conectar sola y nunca salta a otra emisora"},
+        {"type": "novedad", "text": "Galaxy: carrusel de carátulas como en Música de Samsung: al deslizar, la siguiente o la anterior entra pegada al lado y sigue el dedo"},
+        {"type": "mejora", "text": "Galaxy: las ondas de la barra de progreso como las de One UI: más bajas, más crestas y con más color"},
+        {"type": "novedad", "text": "Ajustes → Inicio y barra: opción para que las barras de abajo no se compacten al bajar"},
+        {"type": "arreglo", "text": "Biblioteca: la lista ya no salta ni pierde por dónde ibas al añadir una canción a una playlist"},
+        {"type": "mejora", "text": "Biblioteca: al cambiar de pestaña (Canciones, Álbumes, Playlists…) y volver, cada una sale como la dejaste (móvil y tablet)"},
+        {"type": "mejora", "text": "Reloj 1.13.1: el icono de Kalena en la esfera es el logo blanco sobre un círculo lleno, como el de Música de Samsung"},
+        {"type": "mejora", "text": "Reloj 1.13.1 (Galaxy): más aire entre anterior/siguiente y el borde, e iconos de abajo más grandes"},
+        {"type": "novedad", "text": "Windows 1.4.0: una sola barra arriba con el logo y «Kalena» en el centro, las secciones con la fuente de Kalena y los botones de la ventana; 4 secciones a elegir"},
+        {"type": "novedad", "text": "Windows 1.4.0: Actualizaciones tiene su propia página (desde el perfil); Ajustes y Actualizaciones ya no salen como secciones"},
+        {"type": "mejora", "text": "Windows 1.4.0: reproductor de abajo con controles más grandes y el halo de play más grueso; con el reproductor completo abierto no repite la canción; sin la flecha de arriba; el álbum se puede abrir desde el reproductor"},
+        {"type": "mejora", "text": "Windows 1.4.0: en la página del artista y del álbum, la foto fija a la derecha; el nombre de la playlist más grande y sin secciones repetidas en Artistas y Álbumes"},
+        {"type": "novedad", "text": "Windows 1.4.0: playlists ordenadas como en el móvil (el mismo orden, compartido) y canciones de una playlist ordenables arrastrando"},
+        {"type": "novedad", "text": "Windows 1.4.0: radio en directo, con sus propias emisoras"},
+        {"type": "novedad", "text": "Windows 1.4.0: controles y carátula en la vista previa de la barra de tareas"},
+        {"type": "arreglo", "text": "Windows 1.4.0: el actualizador espera de verdad a que Kalena se cierre y, si una actualización no se instala, lo dice con el motivo"}
       ]
     },
     {

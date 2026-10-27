@@ -173,7 +173,9 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
             if (tab != LibraryTab.SONGS) RoundButton(if (grid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, if (grid) "Cambiar a lista" else "Cambiar a cuadrícula",
                 { grid = !grid }, iconSize = 18.dp, background = Color.White.copy(alpha = 0.08f))
         }
-        Row(Modifier.fillMaxWidth().padding(top = if (look.galaxy) 0.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Galaxy (Windows list 3, point 2): each section shows only its own things; which section
+        // is open is in the bar at the top, not repeated here.
+        if (!look.galaxy) Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
             LibraryTab.entries.forEach { t ->
                 Column(Modifier.clickable { app.go(Route.Library(t)) }.pointerHoverIcon(PointerIcon.Hand)) {
                     Text(t.label, color = if (t == tab) Color.White else Color.White.copy(alpha = 0.65f), fontSize = 15.sp,
@@ -181,17 +183,18 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                     Box(Modifier.width((t.label.length * 8.6).dp).height(3.dp).background(if (t == tab) look.highlight else Color.Transparent))
                 }
             }
-            if (look.galaxy && tab != LibraryTab.SONGS) {
-                Spacer(Modifier.weight(1f))
-                ViewButton(app, tab.name, tab.label, orders = false)
-            }
+        }
+        // Galaxy: «Visualización» at the right of the section's own row (with the chips, if it has them).
+        if (look.galaxy && tab != LibraryTab.SONGS && tab != LibraryTab.ALBUMS) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ViewButton(app, tab.name, tab.label, orders = false) }
         }
         if (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS) {
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = if (look.galaxy) 0.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Chip("Título", sort == LibrarySort.TITLE) { sort = LibrarySort.TITLE }
                 Chip("Favoritos", sort == LibrarySort.FAVORITES) { sort = LibrarySort.FAVORITES }
                 Chip("Año", sort == LibrarySort.YEAR) { sort = LibrarySort.YEAR }
                 Spacer(Modifier.weight(1f))
+                if (look.galaxy && tab == LibraryTab.ALBUMS) ViewButton(app, tab.name, tab.label, orders = false)
                 if (tab == LibraryTab.SONGS) {
                     val ctx = PlayContext(PlayContext.Kind.LIBRARY, "Tu biblioteca")
                     PillButton("Reproducir", Icons.Rounded.PlayArrow, { app.player?.play(songs.toList(), 0, ctx) }, primary = true)
@@ -286,11 +289,12 @@ private fun CollectionHeader(
     onArtist: (() -> Unit)?,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
+    showCover: Boolean = true,
 ) {
     val look = LocalLook.current
     if (look.galaxy) {
         GalaxyCollectionHeader(app, art, kind.lowercase().replaceFirstChar { it.uppercase() }, title, artist, meta, playlist = kind == "PLAYLIST",
-            favorite = favorite, onFavorite = onFavorite, onArtist = onArtist, onPlay = onPlay, onShuffle = onShuffle)
+            favorite = favorite, onFavorite = onFavorite, onArtist = onArtist, onPlay = onPlay, onShuffle = onShuffle, showCover = showCover)
         return
     }
     val colour = coverColour(app.images, art)
@@ -347,14 +351,22 @@ fun AlbumScreen(app: AppState, id: String) {
     }
     val ctx = PlayContext(PlayContext.Kind.ALBUM, a.title)
     val accent = LocalLook.current.accent(coverColour(app.images, a.art))
+    // Galaxy (Windows list 3, point 3): the cover big and fixed at the right.
+    if (LocalLook.current.galaxy) WithSidePicture(app, a.art, "Carátula de ${a.title}") { atSide -> AlbumList(app, a, list, favorite, { favorite = it }, ctx, accent, showCover = !atSide) }
+    else AlbumList(app, a, list, favorite, { favorite = it }, ctx, accent, showCover = true)
+}
+
+@Composable
+private fun AlbumList(app: AppState, a: Album, list: List<Song>, favorite: Boolean, setFavorite: (Boolean) -> Unit, ctx: PlayContext, accent: Color, showCover: Boolean) {
     ScrollList(app, Modifier.fillMaxSize()) {
         item {
             CollectionHeader(
                 app, a.art, "ÁLBUM", a.title, a.artist,
                 listOfNotNull(a.year?.toString(), songsText(list.size), lengthText(list.sumOf { it.durationMs })).joinToString(" · "),
-                favorite, { app.favorite(a.id, !favorite) { favorite = it } },
+                favorite, { app.favorite(a.id, !favorite) { setFavorite(it) } },
                 a.artistId?.let { aid -> { app.go(Route.Artist(aid, a.artist)) } },
                 { app.player?.play(list, 0, ctx) }, { app.player?.play(list, -1, ctx, shuffle = true) },
+                showCover = showCover,
             )
         }
         val discs = list.mapNotNull { it.disc }.distinct().size > 1
@@ -389,16 +401,40 @@ fun PlaylistScreen(app: AppState, id: String, name: String) {
     val ctx = PlayContext(PlayContext.Kind.PLAYLIST, name)
     val galaxy = LocalLook.current.galaxy
     val art = artOf ?: list.firstOrNull { it.art != null }?.art
+    // Played from here: «Última escuchada» (Windows list 3, point 10, as on the phone).
+    fun play(i: Int, shuffle: Boolean = false) {
+        app.markPlaylistPlayed(id)
+        app.player?.play(list, i, ctx, shuffle = shuffle)
+    }
+    // Windows list 3, point 10: the songs placed by dragging them (Galaxy), changing the playlist in
+    // Jellyfin (as on the phone); if Jellyfin does not let, it goes back as it was.
+    val scope = rememberCoroutineScope()
+    val keys = list.mapIndexed { i, s -> s.entryId ?: "$i:${s.id}" }
+    val drag = remember(id) { DragOrder(keys) }
+    LaunchedEffect(keys) { drag.reset(keys) }
+    val bySong = keys.zip(list).toMap()
+    val shown = drag.items.mapNotNull(bySong::get)
+    val canDrag = galaxy && list.all { it.entryId != null }
+    val dropped: (List<String>) -> Unit = { order ->
+        songs = order.mapNotNull(bySong::get)
+        scope.launch {
+            val ok = runCatching { app.reorderPlaylist(id, order) }.getOrDefault(false)
+            if (!ok) {
+                app.say("Jellyfin no ha dejado cambiar el orden de esta playlist.")
+                attempt++
+            }
+        }
+    }
     ScrollList(app, Modifier.fillMaxSize()) {
         item {
-            CollectionHeader(app, art, "PLAYLIST", name, null, listOf(songsText(list.size), lengthText(list.sumOf { it.durationMs })).joinToString(" · "),
-                null, {}, null, { app.player?.play(list, 0, ctx) }, { app.player?.play(list, -1, ctx, shuffle = true) })
+            CollectionHeader(app, art, "PLAYLIST", name, null, listOf(songsText(shown.size), lengthText(shown.sumOf { it.durationMs })).joinToString(" · "),
+                null, {}, null, { play(0) }, { play(-1, shuffle = true) })
         }
         // Galaxy (Windows list 2, G8): Windows 11's list, with its columns.
         if (galaxy) item { Box(Modifier.padding(start = 48.dp, end = 48.dp, top = 16.dp)) { Column { SongTableHead() } } }
-        itemsIndexed(list, key = { i, s -> "$i:${s.id}" }) { i, s ->
-            if (galaxy) Box(Modifier.padding(horizontal = 48.dp)) { SongTableRow(app, i + 1, s) { app.player?.play(list, i, ctx) } }
-            else Box(Modifier.padding(horizontal = 32.dp)) { SongRow(app, s, onPlay = { app.player?.play(list, i, ctx) }, accent = LocalLook.current.highlight) }
+        itemsIndexed(shown, key = { i, s -> s.entryId ?: "$i:${s.id}" }) { i, s ->
+            if (galaxy) Box(Modifier.padding(horizontal = 48.dp).dragToOrder(drag, s.entryId ?: "$i:${s.id}", canDrag, dropped)) { SongTableRow(app, i + 1, s) { play(i) } }
+            else Box(Modifier.padding(horizontal = 32.dp)) { SongRow(app, s, onPlay = { play(i) }, accent = LocalLook.current.highlight) }
         }
         item { Spacer(Modifier.height(32.dp)) }
     }
@@ -411,6 +447,8 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
     var albums by remember(id) { mutableStateOf<List<Album>?>(null) }
     var top by remember(id) { mutableStateOf<List<Song>>(emptyList()) }
     var problem by remember(id) { mutableStateOf<String?>(null) }
+    // Windows list 3, point 3: the artist's own photo (else their first album's cover).
+    var photo by remember(id) { mutableStateOf<Art?>(null) }
     LaunchedEffect(id) {
         try {
             albums = app.jellyfin.artistAlbums(id)
@@ -418,12 +456,18 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
         } catch (e: Exception) {
             problem = failureText(e, "No se ha podido cargar.") ?: throw e
         }
+        photo = runCatching { app.jellyfin.artistArt(id) }.getOrNull()
     }
     val look = LocalLook.current
     val list = albums ?: run { if (problem != null) Problem(problem!!) else Loading(); return }
     val ctx = PlayContext(PlayContext.Kind.ARTIST, name)
     val art = list.firstOrNull()?.art
     val accent = look.accent(coverColour(app.images, art))
+    if (look.galaxy) {
+        val picture = photo ?: art
+        WithSidePicture(app, picture, "Foto de $name") { atSide -> GalaxyArtist(app, name, picture.takeUnless { atSide }, top, list, ctx, accent) }
+        return
+    }
     ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize()) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
@@ -457,6 +501,49 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
     }
 }
 
+/**
+ * An artist in Galaxy (Windows list 3, point 3): the name, «Reproducir» and «Aleatorio», the
+ * popular songs and the albums; the photo at the right (or here, at the top, when [picture] is
+ * given: a narrow window).
+ */
+@Composable
+private fun GalaxyArtist(app: AppState, name: String, picture: Art?, top: List<Song>, list: List<Album>, ctx: PlayContext, accent: Color) {
+    ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize()) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 24.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
+                if (picture != null) {
+                    Cover(app.images, picture, 600, Modifier.size(200.dp).shadow(8.dp, RoundedCornerShape(8.dp)), shape = RoundedCornerShape(8.dp), description = "Foto de $name")
+                    Spacer(Modifier.width(28.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Artista", style = Fluent.style(12, color = Fluent.textSecondary))
+                    Text(name, style = Fluent.style(40, FontWeight.SemiBold).copy(lineHeight = 52.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(albumsText(list.size), style = Fluent.style(14, color = Fluent.textSecondary))
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconTextButton(Icons.Rounded.PlayArrow, "Reproducir", { app.player?.play(top, 0, ctx) }, accent = true)
+                        IconTextButton(Icons.Rounded.Shuffle, "Aleatorio", { app.player?.play(top, -1, ctx, shuffle = true) }, accent = false)
+                    }
+                }
+            }
+        }
+        if (top.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("Canciones populares", Modifier.padding(horizontal = 48.dp)) }
+            top.take(8).forEachIndexed { i, s ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "t$i") {
+                    Box(Modifier.padding(horizontal = 48.dp)) { SongRow(app, s, onPlay = { app.player?.play(top, i, ctx) }, accent = accent) }
+                }
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("Álbumes", Modifier.padding(horizontal = 48.dp)) }
+        items(list, key = { it.id }) { a ->
+            Box(Modifier.padding(start = 42.dp, end = 42.dp)) { Card(app, a.art, a.title, a.year?.toString()) { app.go(Route.Album(a.id)) } }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(32.dp)) }
+    }
+}
+
+private fun albumsText(n: Int) = if (n == 1) "1 álbum" else "$n álbumes"
+
 // ---------------------------------------------------------------------------------- Playlists, Buscar
 
 @Composable
@@ -465,6 +552,8 @@ fun PlaylistsScreen(app: AppState) {
     var problem by remember { mutableStateOf<String?>(null) }
     val look = LocalLook.current
     LaunchedEffect(Unit) {
+        // The order chosen on the phone too (Windows list 3, point 10).
+        app.syncPlaylistOrder()
         try {
             lists = app.jellyfin.playlists().also { l -> l.forEach { p -> p.art?.let { app.playlistArt[p.id] = it } } }
         } catch (e: Exception) {
@@ -475,28 +564,38 @@ fun PlaylistsScreen(app: AppState) {
         // Galaxy (Windows list 2): the name of the section only in its bar; «Visualización» here.
         val view = app.view("PLAYLISTS")
         if (look.galaxy) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ViewButton(app, "PLAYLISTS", "Playlists", orders = true) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ViewButton(app, "PLAYLISTS", "Playlists", orders = true, shown = { lists?.let { app.playlistOrder.apply(it) }.orEmpty().map { it.id } })
+            }
         } else {
             ScreenTitle("Playlists")
         }
         Spacer(Modifier.height(16.dp))
         val all = lists ?: run { if (problem != null) Problem(problem!!) else Loading(); return@Column }
         if (all.isEmpty()) Problem("Todavía no tienes playlists.")
-        val l = if (!look.galaxy) all else when (view.order) {
-            "NAME_DESC" -> all.sortedByDescending { it.name.lowercase() }
-            "SONGS" -> all.sortedByDescending { it.songCount ?: 0 }
-            else -> all.sortedBy { it.name.lowercase() }
-        }
+        // Windows list 3, point 10: the phone's order (shared through Jellyfin); with «Personalizado»,
+        // the playlists are placed by dragging them (Galaxy).
+        val ordered = remember(all, app.playlistOrder) { app.playlistOrder.apply(all) }
+        val byId = remember(all) { all.associateBy { it.id } }
+        val drag = remember { DragOrder(ordered.map { it.id }) }
+        LaunchedEffect(ordered) { drag.reset(ordered.map { it.id }) }
+        val l = drag.items.mapNotNull(byId::get)
+        val canDrag = look.galaxy && app.playlistOrder.sort == com.rubengb.kalena.desktop.data.PlaylistSort.CUSTOM
+        val dropped: (List<String>) -> Unit = { ids -> app.setPlaylistCustom(ids) }
         if (look.galaxy && view.mode == "LIST") {
             ScrollList(app, Modifier.fillMaxSize()) {
-                items(l, key = { it.id }) { p -> ListItem(app, p.art, p.name, p.songCount?.let(::songsText), round = false) { app.go(Route.Playlist(p.id, p.name)) } }
+                items(l, key = { it.id }) { p ->
+                    Box(Modifier.dragToOrder(drag, p.id, canDrag, dropped)) {
+                        ListItem(app, p.art, p.name, p.songCount?.let(::songsText), round = false) { app.go(Route.Playlist(p.id, p.name)) }
+                    }
+                }
             }
             return@Column
         }
         val cells = if (look.galaxy && view.columns > 0) GridCells.Fixed(view.columns) else GridCells.Adaptive(180.dp)
         ScrollGrid(app, cells, Modifier.fillMaxSize(), spacing = if (look.galaxy) view.gap() else 12.dp) {
             items(l, key = { it.id }) { p ->
-                if (look.galaxy) PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) }
+                if (look.galaxy) Box(Modifier.dragToOrder(drag, p.id, canDrag, dropped)) { PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) } }
                 else Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) }
             }
         }
@@ -610,8 +709,20 @@ fun SettingsScreen(app: AppState) {
         }
         // Inicio y barra, Minirreproductor (Windows list 2, points 1, 2 and 4): general.
         item { GeneralSettings(app) }
-        // Windows' business, in Windows' own look (nothing of the phone's design).
-        item { UpdatePanel(app, Modifier.padding(top = 40.dp, bottom = 32.dp)) }
+        // Windows list 3, point 9: the stations of Radio.
+        item { RadioSettings(app) }
+        item { Spacer(Modifier.height(32.dp)) }
+    }
+}
+
+/**
+ * «Actualizaciones», its own page from the profile (Windows list 3, point 1; before, at the end of
+ * Ajustes): Windows' business, in Windows' own look (nothing of the phone's design).
+ */
+@Composable
+fun UpdatesScreen(app: AppState) {
+    ScrollList(app, Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 24.dp)) {
+        item { UpdatePanel(app, Modifier.padding(bottom = 32.dp)) }
     }
 }
 

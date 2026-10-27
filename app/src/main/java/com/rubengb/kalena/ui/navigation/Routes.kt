@@ -23,6 +23,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object PlaylistsRoute
 @Serializable data object FavoritesRoute
 @Serializable data object OfflineRoute
+/** Radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */
+@Serializable data object RadioRoute
 
 /** Inmersivo's Biblioteca → one of its sections ([com.rubengb.kalena.ui.library.LibraryShelf]'s name), pushed over it. */
 @Serializable data class LibrarySectionRoute(val shelf: String)

@@ -276,7 +276,11 @@ fun LibraryScreen(
             }
             }
         }
+        // Each tab keeps where it was (Jorge, 27-oct): Canciones → Álbumes → back to Canciones shows
+        // the list as it was left, not from the top.
+        val tabsState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         Box(Modifier.weight(1f)) {
+            tabsState.SaveableStateProvider(tab) {
             when (tab) {
                 LibraryTab.SONGS -> SongsTab(vm, contentPadding, config, onError = messenger::show)
                 LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, config, onOpen)
@@ -293,6 +297,7 @@ fun LibraryScreen(
                     vm::loadPlaylists,
                     searching = state.filter.search.isNotBlank(),
                 )
+            }
             }
         }
     }
@@ -444,7 +449,9 @@ private fun YearDialog(onYear: (Int?) -> Unit, onDismiss: () -> Unit) {
 private fun <T : Any> PagedState(paged: LazyPagingItems<T>, emptyTitle: String, emptyMessage: String): Boolean {
     val refresh = paged.loadState.refresh
     return when {
-        refresh is LoadState.Loading && paged.itemCount == 0 -> {
+        // Also the moment before a list kept in memory shows its items again (coming back to a
+        // tab): the list waits for them, so it opens where it was left instead of at the top.
+        paged.itemCount == 0 && (refresh is LoadState.Loading || (refresh is LoadState.NotLoading && !paged.loadState.append.endOfPaginationReached)) -> {
             ListSkeleton()
             true
         }

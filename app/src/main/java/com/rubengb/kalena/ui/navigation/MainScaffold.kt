@@ -125,6 +125,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.MusicNote
 import com.rubengb.kalena.ui.player.FullPlayer
 import com.rubengb.kalena.ui.player.MiniPlayer
@@ -189,6 +190,7 @@ internal fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.ARTISTS -> TopLevel(ArtistsRoute, section.label, Icons.Rounded.Mic) { it.hasRoute(ArtistsRoute::class) }
     NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, NavIcons.Playlists, NavIcons.PlaylistsFilled) { it.hasRoute(PlaylistsRoute::class) }
     NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
+    NavSection.RADIO -> TopLevel(RadioRoute, section.label, Icons.Rounded.Radio) { it.hasRoute(RadioRoute::class) }
     NavSection.OFFLINE, NavSection.NONE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
 }
 
@@ -209,7 +211,8 @@ internal fun rememberTopLevels(): List<TopLevel> {
     val offline = LocalOfflineMode.current
     return remember(settings.navSlots, offline, settings.favorites) {
         // «Favoritos» off: its tab leaves the bar (the others close up).
-        if (offline) listOf(OfflineTab, ProfileTab)
+        // Radio does not need Jellyfin: its tab stays while Jellyfin cannot be reached.
+        if (offline) listOfNotNull(OfflineTab, tabFor(NavSection.RADIO).takeIf { NavSection.RADIO in NavSection.shown(settings.navSlots) }, ProfileTab)
         else NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor) + IdentifyTab + ProfileTab
     }
 }
@@ -384,7 +387,9 @@ fun MainScaffold(
     LaunchedEffect(offlineMode) {
         runCatching {
             val onOffline = nav.currentDestination?.hierarchy?.any { it.hasRoute(OfflineRoute::class) } == true
-            if (offlineMode && !onOffline) {
+            // Radio does not need Jellyfin: whoever is listening to it there stays there.
+            val onRadio = nav.currentDestination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
+            if (offlineMode && !onOffline && !onRadio) {
                 tabBeforeOffline = navigator.currentTabRoute()
                 navigator.openTab(OfflineRoute, collapsePlayer = false)
             } else if (!offlineMode && onOffline) {
@@ -712,15 +717,17 @@ fun MainScaffold(
                 val barCollapse = remember { TabBarCollapse(collapseScope) }
                 val collapseDistance = with(androidx.compose.ui.platform.LocalDensity.current) { COLLAPSE_DISTANCE.toPx() }
                 val reduceMotion = Sonora.visual.reduceMotion
+                val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
                 androidx.compose.runtime.SideEffect {
                     barCollapse.distancePx = collapseDistance
                     barCollapse.reduceMotion = reduceMotion
-                    // While offline the bar only has "Sin conexión" + Perfil: it stays as it is. In
+                    // While offline the bar only has "Sin conexión" + Perfil: it stays as it is. Nor
+                    // with «Compactar barras al desplazar» off (Jorge's list of 26-oct, point 2). In
                     // Buscar the bar is the search field: it stays too (Inmersivo).
-                    barCollapse.enabled = !offlineMode && !inSearchBar
+                    barCollapse.enabled = !offlineMode && collapseBars && !inSearchBar
                 }
-                // A new screen (or going back) starts with the whole bar.
-                LaunchedEffect(entry?.id, offlineMode) { barCollapse.expand() }
+                // A new screen (or going back), or the setting turned off, starts with the whole bar.
+                LaunchedEffect(entry?.id, offlineMode, collapseBars) { barCollapse.expand() }
                 Box(Modifier.fillMaxSize().nestedScroll(barCollapse.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
@@ -1160,6 +1167,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
         screen<OfflineRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
+        screen<RadioRoute> { com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
     }
     }

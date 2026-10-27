@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.FormatQuote
@@ -91,6 +92,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     APPEARANCE("Estilo y tema", Icons.Rounded.Palette),
     PLAYER("Reproductor", Icons.Rounded.Album),
     HOME("Inicio y barra", Icons.Rounded.Home),
+    RADIO("Radio", Icons.Rounded.Radio),
     CONNECTION("Servidor y biblioteca", Icons.Rounded.Wifi),
     ABOUT("Acerca de Kalena", Icons.Rounded.Info);
 
@@ -104,7 +106,14 @@ private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
     val cat = SettingsCategory.from(category)
-    if (cat == null) SettingsHome(contentPadding) else SettingsCategoryScreen(cat, contentPadding)
+    when (cat) {
+        null -> SettingsHome(contentPadding)
+        // A list that is dragged and searched: its own page, not the usual groups of options.
+        SettingsCategory.RADIO -> androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().statusBarsPadding()) {
+            com.rubengb.kalena.ui.radio.RadioSettings(contentPadding) { SettingsHeader(SettingsCategory.RADIO.title) }
+        }
+        else -> SettingsCategoryScreen(cat, contentPadding)
+    }
 }
 
 /** Header with back arrow, shared by the main screen and every category. */
@@ -141,6 +150,12 @@ private fun SettingsHome(contentPadding: PaddingValues) {
             CategoryRow(
                 SettingsCategory.CACHE,
                 if (s.autoCacheEnabled) "Descargas · caché de ${cacheLabel(s.autoCacheLimitMb)}" else "Descargas · caché desactivada",
+                open,
+            ); Divider()
+            val stations by container.radio.stations.collectAsStateWithLifecycle()
+            CategoryRow(
+                SettingsCategory.RADIO,
+                if (stations.isEmpty()) "Emisoras en directo de Radio Browser" else stations.joinToString(" · ") { it.name },
                 open,
             )
         }
@@ -527,6 +542,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                 }
 
+                SettingsCategory.RADIO -> Unit // its own page (SettingsScreen)
+
                 SettingsCategory.PLAYER -> SettingsGroup("Aspecto del reproductor") {
                     PlayerLookSettings(s) { t -> update(t) }
                 }
@@ -543,6 +560,11 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                     SettingsGroup("Barra de abajo") {
                         NavBarSetting(s) { t -> update(t) }
+                        Divider()
+                        // Jorge's list of 26-oct, point 2.
+                        SettingSwitch("Compactar barras al desplazar", "Al bajar por una lista, las barras de abajo se encogen. Desactivado, se quedan siempre enteras.", s.collapseBars, { on ->
+                            update { it.copy(collapseBars = on) }
+                        })
                     }
                     SettingsGroup("Playlists") {
                         SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios.")

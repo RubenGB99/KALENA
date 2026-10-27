@@ -514,13 +514,19 @@ private fun GalaxyControls(
     }
 }
 
-/** G1 (24-oct): sizes in units of the 240-unit face: play with its ring, its ring's line, previous / next, the bottom row. */
+/**
+ * G1 (24-oct): sizes in units of the 240-unit face: play with its ring, its ring's line, previous / next,
+ * the bottom row (30: Jorge, 27-oct, found 24 too small on the watch; its icon is 60 % of it).
+ */
 private const val RING_OF_FACE = 72f
 private const val RING_STROKE = 3f
 private const val SKIP_OF_FACE = 43f
-private const val ROW_OF_FACE = 24f
-/** Previous and next: this far from the round edge (canvas units), whole inside the face. */
-private const val EDGE_GAP = 10f
+private const val ROW_OF_FACE = 30f
+/**
+ * Previous and next: this far from the round edge (canvas units), whole inside the face with room
+ * to it (Jorge, 27-oct, on 1.13.0: 10 left them too close to the edge).
+ */
+private const val EDGE_GAP = 18f
 /** The bottom row's centres: the side buttons higher, on the curve. */
 private const val ROW_SIDE_Y = 180f
 private const val ROW_MIDDLE_Y = 194f

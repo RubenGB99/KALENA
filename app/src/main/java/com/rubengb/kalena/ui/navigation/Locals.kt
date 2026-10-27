@@ -25,6 +25,8 @@ interface Navigator {
     fun openOffline()
     /** Inmersivo's Buscar: a genre's albums. */
     fun openGenre(genre: String) {}
+    /** Radio, from where it is not a tab (car mode). */
+    fun openRadio() {}
     fun back()
 }
 
