@@ -6,6 +6,40 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.46.0 — Radio, carrusel Galaxy y biblioteca que no salta (reloj 1.13.1)
+- Radio en directo: una sección nueva (la puedes poner en la barra) con LOS40, LOS40 Classic,
+  Europa FM y Melodía FM de serie. En Ajustes → Radio buscas más por nombre y país, las quitas y
+  las ordenas arrastrando.
+- Al poner una emisora, el reproductor dice «En directo» y muestra lo que suena, también en la
+  notificación, la pantalla de bloqueo y el coche. Anterior y siguiente cambian de emisora. Si se
+  corta la red, vuelve a conectar sola. Está en Android Auto y en el modo Coche.
+- Galaxy: la carátula es un carrusel como en Música de Samsung. Al deslizar, la siguiente o la
+  anterior entra pegada al lado y sigue el dedo.
+- Galaxy: las ondas de la barra son como las de One UI: más bajas, con más crestas y más color.
+- Ajustes → Inicio y barra: puedes hacer que las barras de abajo no se encojan al bajar.
+- Arreglado: en Biblioteca, la lista ya no salta al añadir una canción a una playlist.
+- En Biblioteca, si cambias de pestaña y vuelves, cada una sale como la dejaste (móvil y tablet).
+- Reloj 1.13.1: el icono de Kalena en la esfera es el logo blanco sobre un círculo, como el de
+  Música de Samsung; y en Galaxy, más aire en anterior/siguiente e iconos de abajo más grandes.
+
+### Kalena para Windows 1.4.0 — Una sola barra, radio y orden como en el móvil (tu lista 3)
+- Arriba, una sola barra: el logo y «Kalena» en el centro, las secciones con la fuente de Kalena
+  y más grandes, y los botones de la ventana. Eliges 4 secciones.
+- Actualizaciones tiene su propia página (desde tu perfil). Ajustes y Actualizaciones ya no salen
+  como secciones, y Buscar y la foto ya no están en la barra.
+- El reproductor de abajo tiene los controles más grandes y el halo de play más grueso. Con el
+  reproductor completo abierto no se repiten la canción y su foto, y ya no sale la flecha de
+  arriba. Desde el reproductor puedes ir al álbum.
+- En las páginas de artista y álbum, la foto queda fija a la derecha. El nombre de la playlist es
+  más grande, y en Artistas y Álbumes ya no salen secciones repetidas.
+- Las playlists se ordenan como en el móvil (el mismo orden en los dos) y las canciones de una
+  playlist se pueden ordenar arrastrando.
+- Radio en directo, con tus propias emisoras.
+- En la vista previa de la barra de tareas salen la carátula y los botones de anterior,
+  reproducir y siguiente.
+- Arreglado: el actualizador espera de verdad a que Kalena se cierre, y si una actualización no
+  se instala, te dice por qué.
+
 ### 2.42.5 — Inmersivo renovado, 4.ª parte: minirreproductor y abrir/cerrar (Galaxy no cambia)
 - El minirreproductor es como el de Apple Music, medido en sus capturas oficiales: el del iPhone en
   el móvil y el del iPad en la tablet.
