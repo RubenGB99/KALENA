@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -130,7 +133,17 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
                 Box(Modifier.statusBarsPadding().height(HEADER_HEIGHT - GAP), contentAlignment = Alignment.CenterStart) {
                     SonoraWordmark(Modifier, home = true)
                     // How the playlists are ordered, with big touch targets for the car.
-                    Box(Modifier.align(Alignment.CenterEnd)) {
+                    Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+                    // Radio (Jorge's list of 26-oct): the stations, also in the car.
+                    com.rubengb.kalena.ui.components.TextButton(
+                        onClick = { navigator.openRadio() },
+                        modifier = Modifier.height(52.dp),
+                    ) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Radio, contentDescription = null, tint = Sonora.colors.accent)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Radio", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.accent)
+                    }
+                    Box {
                         com.rubengb.kalena.ui.components.TextButton(
                             onClick = { sortMenu = true },
                             modifier = Modifier.height(52.dp),
@@ -146,6 +159,7 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
                                 )
                             }
                         }
+                    }
                     }
                 }
             }

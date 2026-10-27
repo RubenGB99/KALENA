@@ -20,6 +20,8 @@ class BrowseTree(
     private val library: LibraryRepository,
     /** «Favoritos» on (off: no favourites folder in the car). */
     private val favorites: () -> Boolean = { true },
+    /** The radio stations added in Ajustes → Radio (none: no «Radio» folder in the car). */
+    private val stations: () -> List<com.rubengb.kalena.data.radio.RadioStation> = { emptyList() },
 ) {
 
     fun root(): MediaItem = folder(ROOT, "Kalena", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -27,12 +29,14 @@ class BrowseTree(
     suspend fun children(parentId: String): List<MediaItem> = when {
         parentId == ROOT -> listOfNotNull(
             folder(RECENT, "Escuchado recientemente", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+            folder(RADIO, "Radio", MediaMetadata.MEDIA_TYPE_FOLDER_RADIO_STATIONS).takeIf { stations().isNotEmpty() },
             folder(FAVORITES, "Canciones favoritas", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED).takeIf { favorites() },
             folder(PLAYLISTS, "Playlists", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS),
             folder(ALBUMS, "Álbumes recientes", MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS),
             folder(ARTISTS, "Artistas", MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
         )
         parentId == RECENT -> songsIn(RECENT, recentSongs())
+        parentId == RADIO -> songsIn(RADIO, stations().map(com.rubengb.kalena.data.radio.Radio::song))
         parentId == FAVORITES -> songsIn(FAVORITES, library.favoriteSongs(shuffle = false).take(200))
         parentId == PLAYLISTS -> library.playlists().map {
             folder("$PLAYLIST_PREFIX${it.id}", it.name, MediaMetadata.MEDIA_TYPE_PLAYLIST, it.artwork, subtitle = it.songCount?.let { n -> com.rubengb.kalena.core.pluralEs(n, "canción", "canciones") })
@@ -65,6 +69,7 @@ class BrowseTree(
         val folderId = parts[1]
         val songId = parts[2]
         val (songs, context) = when {
+            folderId == RADIO -> stations().map(com.rubengb.kalena.data.radio.Radio::song) to PlaybackContext(ContextType.QUEUE, title = "Radio")
             folderId == RECENT -> recentSongs() to PlaybackContext(ContextType.QUEUE, title = "Escuchado recientemente")
             folderId == FAVORITES -> library.favoriteSongs(false) to PlaybackContext(ContextType.FAVORITES, title = "Favoritos")
             folderId.startsWith(PLAYLIST_PREFIX) -> {
@@ -121,6 +126,7 @@ class BrowseTree(
     companion object {
         const val ROOT = "root"
         const val RECENT = "recent"
+        const val RADIO = "radio"
         const val FAVORITES = "favorites"
         const val PLAYLISTS = "playlists"
         const val ALBUMS = "albums"

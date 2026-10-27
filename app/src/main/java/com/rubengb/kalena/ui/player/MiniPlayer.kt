@@ -101,13 +101,14 @@ fun MiniPlayer(
     // Held while the opening animation moves (see heldDuringIntro).
     val state = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
     val position by container.player.position.collectAsStateWithLifecycle()
-    val song = state.current ?: return
+    val song = state.current?.let { com.rubengb.kalena.data.radio.Radio.shown(it, state.liveTitle) } ?: return
+    val radio = com.rubengb.kalena.data.radio.Radio.isRadio(song.id)
     // Galaxy (Jorge's note of 22-oct, G8): see-through play, «previous» too, and texts that move.
     val galaxy = Sonora.visual.galaxy
     val colors = rememberArtworkColors(song.artwork)
     var showActions by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf(Offset.Zero) }
-    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false })
+    if (showActions && !radio) SongActionsSheet(song, onDismiss = { showActions = false })
 
     val shape = KalenaShapes.pill
     val scope = rememberCoroutineScope()
@@ -130,7 +131,7 @@ fun MiniPlayer(
                         vertical && !morph.swipeOpens -> onExpand()
                         vertical -> morph.settle(morph.progress.value > 0.15f, 0f)
                         drag.x < -90f -> container.player.next()
-                        drag.x > 90f -> container.player.previous()
+                        drag.x > 90f -> (if (radio) container.player.previousSong() else container.player.previous())
                     }
                     drag = Offset.Zero
                     scope.launch { slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
@@ -247,7 +248,7 @@ fun MiniPlayer(
             val prevSource = remember { MutableInteractionSource() }
             var prevTaps by remember { mutableIntStateOf(0) }
             if (galaxy && !playFolded) IconButton(
-                onClick = { prevTaps++; container.player.previous() },
+                onClick = { prevTaps++; (if (radio) container.player.previousSong() else container.player.previous()) },
                 interactionSource = prevSource,
                 modifier = Modifier
                     .clipToBounds()
@@ -323,7 +324,8 @@ fun MiniPlayer(
         // Thin straight progress line right on the capsule's bottom edge (Rubén, 15-oct: lower).
         val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
         val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-        Box(
+        // A radio station has no length: no line.
+        if (!radio) Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 // Goes away as the mini-player narrows (Móvil's folded bar), like «next».

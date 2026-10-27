@@ -26,6 +26,7 @@ class ArtworkProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") throw SecurityException("read-only")
         val segments = uri.pathSegments
+        if (segments.size == 2 && segments[0] == "radio") return radioLogo(segments[1])
         if (segments.size != 2 || segments[0] != "item") throw FileNotFoundException(uri.toString())
         val itemId = segments[1].filter { it.isLetterOrDigit() || it == '-' }
         val tag = uri.getQueryParameter("tag")?.filter { it.isLetterOrDigit() }
@@ -37,12 +38,31 @@ class ArtworkProvider : ContentProvider() {
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
+    /**
+     * A radio station's logo (notification, lock screen, Android Auto). Only of a station added in
+     * Ajustes → Radio, looked up by its uuid: the address is never taken from whoever asks.
+     */
+    private fun radioLogo(rawUuid: String): ParcelFileDescriptor {
+        val uuid = rawUuid.filter { it.isLetterOrDigit() || it == '-' }
+        val context = context ?: throw FileNotFoundException()
+        val app = context.applicationContext as? KalenaApp ?: throw FileNotFoundException()
+        val logo = app.container.radio.find(uuid)?.favicon ?: throw FileNotFoundException()
+        val dir = File(context.cacheDir, "artwork").apply { mkdirs() }
+        val file = File(dir, "radio_${uuid}_${logo.hashCode().toUInt()}.img")
+        if (!file.exists() || file.length() == 0L) fetch(app.container.bareClient, logo, file)
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
     private fun download(itemId: String, tag: String?, type: String, target: File) {
         val app = context?.applicationContext as? KalenaApp ?: throw FileNotFoundException()
         val url = JellyfinUrls.image(itemId, tag, SIZE, type)
-        val request = Request.Builder().url(url).build()
+        fetch(app.container.httpClient, url, target)
+    }
+
+    private fun fetch(client: okhttp3.OkHttpClient, url: String, target: File) {
+        val request = try { Request.Builder().url(url).build() } catch (e: IllegalArgumentException) { throw FileNotFoundException("URL") }
         try {
-            app.container.httpClient.newCall(request).execute().use { response ->
+            client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw FileNotFoundException("HTTP ${response.code}")
                 val body = response.body ?: throw FileNotFoundException()
                 val tmp = File(target.parentFile, target.name + ".tmp")
@@ -68,6 +88,10 @@ class ArtworkProvider : ContentProvider() {
 
         /** The cover standing still: the album's «Miniatura» if it has one. */
         fun uriFor(cover: ArtworkRef): Uri {
+            if (cover.type == com.rubengb.kalena.data.radio.Radio.URL_PICTURE) {
+                return Uri.Builder().scheme("content").authority(AUTHORITY).appendPath("radio")
+                    .appendPath(com.rubengb.kalena.data.radio.Radio.uuidOf(cover.itemId)).build()
+            }
             val ref = cover.still()
             return Uri.Builder()
                 .scheme("content")

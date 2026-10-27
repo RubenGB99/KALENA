@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import com.rubengb.kalena.data.jellyfin.DeviceIdentity
+import com.rubengb.kalena.data.radio.Radio
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.data.network.NetworkStatusSource
 import com.rubengb.kalena.data.network.NetworkType
@@ -32,6 +33,8 @@ class StreamResolver(
     private val identity: DeviceIdentity,
     private val offline: () -> com.rubengb.kalena.offline.OfflineManager? = { null },
     private val caches: com.rubengb.kalena.player.cache.MediaCaches? = null,
+    /** A radio station added in Ajustes → Radio, by its uuid. */
+    private val station: (String) -> com.rubengb.kalena.data.radio.RadioStation? = { null },
 ) {
 
     fun currentQuality(): StreamQuality {
@@ -40,6 +43,13 @@ class StreamResolver(
     }
 
     suspend fun resolve(items: List<MediaItem>, forceTranscode: Boolean = false): List<MediaItem> {
+        // Radio stations sound straight from their own address: nothing of Jellyfin's is asked.
+        if (items.any { Radio.isRadio(it.mediaId) }) {
+            val songs = items.filterNot { Radio.isRadio(it.mediaId) }
+            val resolved = if (songs.isEmpty()) emptyList() else resolve(songs, forceTranscode)
+            val byId = songs.map { it.mediaId }.zip(resolved).toMap()
+            return items.map { item -> if (Radio.isRadio(item.mediaId)) radioItem(item) else byId.getValue(item.mediaId) }
+        }
         val quality = currentQuality()
         // Songs on the device are played from there, whatever the streaming quality: no data used.
         val local = if (forceTranscode) emptyMap() else items.mapNotNull { item -> localItem(item)?.let { item.mediaId to it } }.toMap()
@@ -73,6 +83,19 @@ class StreamResolver(
                 .buildUpon().setUri(JellyfinUrls.staticStream(id)).setMimeType(null).setCustomCacheKey(key).build()
         }
         return null
+    }
+
+    /**
+     * A station: its own address, never kept in the cache (a live broadcast has no end), and HLS
+     * when its address is a playlist of that kind. If it was removed meanwhile, an address that
+     * fails so the player says it cannot be loaded.
+     */
+    private fun radioItem(item: MediaItem): MediaItem {
+        val url = station(Radio.uuidOf(item.mediaId))?.url ?: "https://radio.invalid/"
+        val hls = url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+        return withDelivery(item, DeliveryMethod.ORIGINAL, null, "Emisora de radio en directo")
+            .buildUpon().setUri(url).setMimeType(if (hls) MimeTypes.APPLICATION_M3U8 else null)
+            .setCustomCacheKey(item.mediaId).build()
     }
 
     private fun withDelivery(item: MediaItem, method: DeliveryMethod, bitrate: Int?, reason: String?): MediaItem {

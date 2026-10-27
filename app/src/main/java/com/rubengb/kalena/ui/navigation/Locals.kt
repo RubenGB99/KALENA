@@ -23,6 +23,8 @@ interface Navigator {
     fun openPlayer()
     fun openLibrary(search: String? = null)
     fun openOffline()
+    /** Radio, from where it is not a tab (car mode). */
+    fun openRadio() {}
     fun back()
 }
 

@@ -48,7 +48,7 @@ object MediaItems {
         .setArtworkUri(song.artwork?.let { ArtworkProvider.uriFor(it) })
         .setIsBrowsable(false)
         .setIsPlayable(true)
-        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+        .setMediaType(if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) MediaMetadata.MEDIA_TYPE_RADIO_STATION else MediaMetadata.MEDIA_TYPE_MUSIC)
         .setExtras(extras)
         .build()
 

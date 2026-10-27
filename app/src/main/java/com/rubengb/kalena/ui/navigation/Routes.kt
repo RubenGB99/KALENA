@@ -23,6 +23,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object PlaylistsRoute
 @Serializable data object FavoritesRoute
 @Serializable data object OfflineRoute
+/** Radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */
+@Serializable data object RadioRoute
 
 /** "Identificar canción" (song identification), opened as a page from its fixed tab. */
 @Serializable data object IdentifyRoute

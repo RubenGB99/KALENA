@@ -151,6 +151,8 @@ enum class NavSection(val label: String) {
     ARTISTS("Artistas"),
     PLAYLISTS("Playlists"),
     FAVORITES("Favoritos"),
+    /** Live radio stations (Jorge's list of 26-oct): they play also without Jellyfin. */
+    RADIO("Radio"),
     /** «Nada» (Jorge's note of 16-oct, point 15): the position stays empty, the bar has fewer buttons. */
     NONE("Nada"),
     /**

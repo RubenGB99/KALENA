@@ -36,6 +36,7 @@ import com.rubengb.kalena.ui.theme.ImmersiveMotion
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -146,6 +147,7 @@ import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.ArtworkBackdrop
 import com.rubengb.kalena.ui.components.SongActionsSheet
+import com.rubengb.kalena.data.radio.isRadio
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
@@ -175,7 +177,8 @@ fun FullPlayer(
 ) {
     val container = LocalAppContainer.current
     val state by container.player.state.collectAsStateWithLifecycle()
-    val song = state.current
+    // A radio station: what it says is on, as title and artist (Jorge's list of 26-oct).
+    val song = state.current?.let { com.rubengb.kalena.data.radio.Radio.shown(it, state.liveTitle) }
     if (docked == null) BackHandler(onBack = onCollapse)
     if (song == null) {
         LaunchedEffect(Unit) { onCollapse() }
@@ -194,6 +197,7 @@ fun FullPlayer(
 
     var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
     LaunchedEffect(song.id) {
+        if (song.isRadio) return@LaunchedEffect // not a file of Jellyfin's
         fileInfo = try {
             container.library.fileInfo(song.id)
         } catch (e: Exception) {
@@ -209,7 +213,9 @@ fun FullPlayer(
     val menuQuality = if (look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY && look.showTechInfo) {
         com.rubengb.kalena.domain.model.AudioQualityFormatter.menuLine(fileInfo, state.delivery)
     } else null
-    if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true }, quality = menuQuality)
+    // A station has nothing of Jellyfin's to do with it: «⋮» is the sleep timer.
+    if (showActions && song.isRadio) LaunchedEffect(Unit) { showActions = false; showTimer = true }
+    else if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true }, quality = menuQuality)
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
 
     // Swipe down: the player shrinks back into the mini-player while the finger moves
@@ -394,6 +400,7 @@ fun FullPlayer(
                 // Galaxy on a tablet (G6): no lyrics in the side panel, only in the full-screen player.
                 val panelLyrics = !(galaxy && docked != null)
                 if (!panelLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
+                if (song.isRadio && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
                 var controlsHidden by remember { mutableStateOf(false) }
                 var touching by remember { mutableStateOf(false) }
                 var lastTouch by remember { mutableIntStateOf(0) }
@@ -620,7 +627,7 @@ fun FullPlayer(
                                 onQuality = { showDevices = true },
                                 // Docked on a tablet: no queue in the panel (Rubén, 15-oct).
                                 showQueue = docked == null,
-                                showLyricsButton = panelLyrics,
+                                showLyricsButton = panelLyrics && !song.isRadio,
                             )
                             // Inmersivo: always room for the output's name under the row (it hangs 18 dp
                             // below it), so nothing moves when headphones connect.
@@ -1271,7 +1278,7 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
         )
         Spacer(Modifier.width(12.dp))
         var showGoTo by remember { mutableStateOf(false) }
-        if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
+        if (showGoTo && !song.isRadio) GoToSheet(song, onDismiss = { showGoTo = false })
         Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true }) {
             Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1327,10 +1334,10 @@ private fun NowPlayingInfo(
     val navigator = LocalNavigator.current
     val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
     val toggleFavorite = rememberFavoriteToggler()
-    val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton && Sonora.visual.favorites
-    // The title opens «Ir al artista» / «Ir al álbum» (as in Apple Music).
+    val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton && Sonora.visual.favorites && !song.isRadio
+    // The title opens «Ir al artista» / «Ir al álbum» (as in Apple Music); a station has neither.
     var showGoTo by remember { mutableStateOf(false) }
-    if (showGoTo) GoToSheet(song, onDismiss = { showGoTo = false })
+    if (showGoTo && !song.isRadio) GoToSheet(song, onDismiss = { showGoTo = false })
     Column(modifier.fillMaxWidth().padding(top = 16.dp + LocalPlayerGap.current)) {
         Row(Modifier.dockedBlock(1), verticalAlignment = Alignment.CenterVertically) {
             // Inmersivo (reform of 27-oct, §4): a fade, to match the cover's. The old texts fade out
@@ -1427,7 +1434,10 @@ private fun PlaybackBlock(
                 modifier = if (LocalReform.current) Modifier.pillEntrance(song.id, 0) else Modifier,
             )
         }
-        if (look.showProgressBar) {
+        if (song.isRadio) {
+            // A live broadcast has no length: «EN DIRECTO» where the bar goes.
+            LiveBadge(Modifier.dockedBlock(2), state.isPlaying)
+        } else if (look.showProgressBar) {
             SeekBar(
                 modifier = Modifier.dockedBlock(2),
                 positionMs = position,
@@ -1451,16 +1461,17 @@ private fun PlaybackBlock(
             modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
             state = state,
-            onPrevious = container.player::previous,
+            // A station: «anterior» is always the station before (a live one has no start to go back to).
+            onPrevious = if (song.isRadio) container.player::previousSong else container.player::previous,
             onPlayPause = container.player::togglePlayPause,
             onNext = container.player::next,
         ) else TransportControls(
             modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
-            showShuffleRepeat = look.showShuffleRepeat,
+            showShuffleRepeat = look.showShuffleRepeat && !song.isRadio,
             state = state,
             onShuffle = { container.player.setShuffle(!state.shuffle) },
-            onPrevious = container.player::previous,
+            onPrevious = if (song.isRadio) container.player::previousSong else container.player::previous,
             onPlayPause = container.player::togglePlayPause,
             onNext = container.player::next,
             onRepeat = container.player::cycleRepeat,
@@ -1788,5 +1799,31 @@ fun PlayerSidePanel(
                 .clip(com.rubengb.kalena.ui.navigation.TabletWindowShape)
                 .background(colors.dark),
         )
+    }
+}
+
+/**
+ * A radio station's «bar» (Jorge's list of 26-oct): no length and nothing to seek, so a red dot
+ * and «EN DIRECTO», the dot beating while it sounds.
+ */
+@Composable
+private fun LiveBadge(modifier: Modifier, playing: Boolean) {
+    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
+    val alpha by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = if (playing && !Sonora.visual.reduceMotion) 0.3f else 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(900), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "liveDot",
+    )
+    Box(modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 14.dp, vertical = 6.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "En directo" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(8.dp).graphicsLayer { this.alpha = alpha }.clip(CircleShape).background(Color(0xFFFF4D4D)))
+            Spacer(Modifier.width(8.dp))
+            Text("EN DIRECTO", style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Color.White)
+        }
     }
 }
