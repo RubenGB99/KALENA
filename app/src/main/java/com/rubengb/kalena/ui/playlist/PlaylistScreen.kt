@@ -324,9 +324,24 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                 IconButton(onClick = { menu = true }, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
                                     Icon(Icons.Rounded.MoreHoriz, contentDescription = "Opciones de la playlist", tint = Color.White)
                                 }
+                                val playlistCollection = com.rubengb.kalena.offline.OfflineCollection(
+                                    id = playlist.id,
+                                    type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
+                                    title = playlist.name,
+                                    subtitle = "Playlist",
+                                    artwork = playlist.artwork,
+                                    localCover = playlist.localCoverPath,
+                                )
+                                // Inmersivo's panel (Rubén, 27-oct): download, pin and rename on top.
+                                val playlistQuick = listOf(
+                                    com.rubengb.kalena.ui.components.rememberOfflineQuick(playlistCollection, detail.songs) { menu = false },
+                                    com.rubengb.kalena.ui.components.rememberPinQuick(playlistPin) { menu = false },
+                                    com.rubengb.kalena.ui.components.MenuQuick("Renombrar", Icons.Rounded.Edit) { renaming = true; menu = false },
+                                )
                                 com.rubengb.kalena.ui.components.KalenaMenu(
                                     expanded = menu,
                                     onDismissRequest = { menu = false },
+                                    quick = playlistQuick,
                                     header = com.rubengb.kalena.ui.components.SheetHeader.Picture(
                                         playlist.artwork,
                                         playlist.name,
@@ -336,12 +351,22 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                         mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name),
                                     ),
                                 ) {
+                                    val panel = com.rubengb.kalena.ui.components.isMenuPanel
+                                    if (panel) {
+                                        DropdownMenuItem(
+                                            text = { Text("Reproducir a continuación") },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
+                                            enabled = songs.isNotEmpty(),
+                                            onClick = { container.player.playNext(songs, context); menu = false },
+                                        )
+                                        com.rubengb.kalena.ui.components.KalenaMenuDivider()
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(if (editing) "Terminar edición" else "Editar orden y canciones") },
                                         leadingIcon = { Icon(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, null) },
                                         onClick = { editing = !editing; menu = false },
                                     )
-                                    DropdownMenuItem(
+                                    if (!panel) DropdownMenuItem(
                                         text = { Text("Renombrar") },
                                         leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                                         onClick = { renaming = true; menu = false },
@@ -364,18 +389,13 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                             },
                                         )
                                     }
-                                    com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
-                                        com.rubengb.kalena.offline.OfflineCollection(
-                                            id = playlist.id,
-                                            type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
-                                            title = playlist.name,
-                                            subtitle = "Playlist",
-                                            artwork = playlist.artwork,
-                                            localCover = playlist.localCoverPath,
-                                        ),
-                                        detail.songs,
-                                    ) { menu = false }
-                                    com.rubengb.kalena.ui.components.PinMenuItem(playlistPin) { menu = false }
+                                    if (panel) {
+                                        // Download and pin are on top; deleting goes apart, as Apple's.
+                                        com.rubengb.kalena.ui.components.KalenaMenuDivider()
+                                    } else {
+                                        com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(playlistCollection, detail.songs) { menu = false }
+                                        com.rubengb.kalena.ui.components.PinMenuItem(playlistPin) { menu = false }
+                                    }
                                     DropdownMenuItem(
                                         text = { Text("Eliminar playlist", color = Sonora.colors.danger) },
                                         leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Sonora.colors.danger) },

@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -258,7 +261,52 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 IconButton(onClick = { menu = true }, modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f)) {
                                     Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del álbum", tint = Color.White)
                                 }
-                                com.rubengb.kalena.ui.components.KalenaMenu(expanded = menu, onDismissRequest = { menu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Picture(album.artwork, album.title, album.artistLine)) {
+                                val albumCollection = com.rubengb.kalena.offline.OfflineCollection(
+                                    id = album.id,
+                                    type = com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM,
+                                    title = album.title,
+                                    subtitle = album.artistLine,
+                                    artwork = album.artwork,
+                                )
+                                // Inmersivo's panel (Rubén, 27-oct): favourite, download and pin on top, as Apple
+                                // Music's Favorite · Add · Share; playing next goes with the queue, as its Play Next.
+                                val albumQuick = listOfNotNull(
+                                    if (Sonora.visual.favorites) com.rubengb.kalena.ui.components.MenuQuick(
+                                        "Favorito",
+                                        if (albumFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                        rowLabel = if (albumFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+                                    ) { toggleFavorite(album.id, albumFavorite); menu = false } else null,
+                                    com.rubengb.kalena.ui.components.rememberOfflineQuick(albumCollection, detail.songs) { menu = false },
+                                    com.rubengb.kalena.ui.components.rememberPinQuick(albumPin) { menu = false },
+                                )
+                                com.rubengb.kalena.ui.components.KalenaMenu(expanded = menu, onDismissRequest = { menu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Picture(album.artwork, album.title, album.artistLine), quick = albumQuick) {
+                                    if (com.rubengb.kalena.ui.components.isMenuPanel) {
+                                        DropdownMenuItem(
+                                            text = { Text("Añadir a una playlist") },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
+                                            onClick = { addAllToPlaylist = true; menu = false },
+                                        )
+                                        com.rubengb.kalena.ui.components.KalenaMenuDivider()
+                                        DropdownMenuItem(
+                                            text = { Text("Reproducir a continuación") },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
+                                            onClick = { container.player.playNext(detail.songs, context); menu = false },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Añadir a la cola") },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null) },
+                                            onClick = { container.player.addToQueue(detail.songs, context); menu = false },
+                                        )
+                                        if (profile?.isAdministrator == true) {
+                                            com.rubengb.kalena.ui.components.KalenaMenuDivider()
+                                            DropdownMenuItem(
+                                                text = { Text("Editar álbum") },
+                                                leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                                                onClick = { editAlbum = true; menu = false },
+                                            )
+                                        }
+                                        return@KalenaMenu
+                                    }
                                     DropdownMenuItem(
                                         text = { Text("Añadir a la cola") },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
@@ -280,13 +328,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                         onClick = { editAlbum = true; menu = false },
                                     )
                                     com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
-                                        com.rubengb.kalena.offline.OfflineCollection(
-                                            id = album.id,
-                                            type = com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM,
-                                            title = album.title,
-                                            subtitle = album.artistLine,
-                                            artwork = album.artwork,
-                                        ),
+                                        albumCollection,
                                         detail.songs,
                                     ) { menu = false }
                                     com.rubengb.kalena.ui.components.PinMenuItem(albumPin) { menu = false }

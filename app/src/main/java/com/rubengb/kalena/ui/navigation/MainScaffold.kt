@@ -396,6 +396,7 @@ fun MainScaffold(
 
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
     val hazeState = remember { HazeState() }
+    val menuHost = remember { com.rubengb.kalena.ui.components.MenuHost() }
     // Inmersivo's mini-player is Apple Music's (reform of 27-oct, §9): 48 dp on the phone, 64 in Tablet.
     val miniStyle = when {
         Sonora.visual.galaxy || mode == com.rubengb.kalena.data.settings.ScreenMode.CAR -> com.rubengb.kalena.ui.player.MiniStyle.CLASSIC
@@ -456,6 +457,7 @@ fun MainScaffold(
         LocalNavigator provides navigator,
         LocalLayoutClass provides layout,
         LocalHazeState provides hazeState,
+        com.rubengb.kalena.ui.components.LocalMenuHost provides menuHost,
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
         com.rubengb.kalena.ui.player.LocalMiniStyle provides miniStyle,
@@ -772,6 +774,8 @@ fun MainScaffold(
                     } else null,
                 )
             }
+            // Inmersivo's «⋯» menus grow out of their button over everything (Rubén, 27-oct).
+            com.rubengb.kalena.ui.components.MenuOverlay(menuHost)
         }
     }
 }

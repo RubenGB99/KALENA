@@ -130,6 +130,11 @@ fun DropdownMenuItem(
     contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    // Inside Inmersivo's menu panel (KalenaMenu): one of its rows.
+    if (LocalMenuAsPopup.current) {
+        PopupMenuRow(text, onClick, leadingIcon, trailingIcon, enabled)
+        return
+    }
     // Inside Inmersivo's menu sheet (KalenaMenu): one of its rows.
     if (LocalMenuAsSheet.current) {
         SheetMenuRow(text, onClick, leadingIcon, trailingIcon, enabled)

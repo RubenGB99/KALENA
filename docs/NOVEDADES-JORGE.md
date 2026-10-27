@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.45.0 — Menús «⋯» como Apple Music (Inmersivo; Galaxy no cambia)
+- Al tocar «⋯» el botón crece y se convierte en un panel de cristal en su esquina, como en Apple
+  Music. Al elegir algo o tocar fuera, vuelve a encogerse dentro del botón.
+- Arriba hay tres acciones rápidas (en un álbum: Favorito, Descargar y Fijar; en una playlist:
+  Descargar, Fijar y Renombrar) y debajo el resto de opciones, en grupos.
+- Con «Reducir movimiento» el panel solo aparece y desaparece con un fundido.
+
 ### 2.44.0 — Biblioteca renovada en Inmersivo (Galaxy no cambia)
 - Biblioteca se parece ahora a la de Apple Music: título grande, una lista con Playlists, Artistas,
   Álbumes, Canciones y Descargadas, y debajo «Añadido recientemente».
