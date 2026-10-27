@@ -22,6 +22,11 @@ class JsonDiskCache(
 ) {
 
     private val memory = LruCache<String, String>(64)
+
+    /** Goes up each time something is removed or all is cleared: copies made before are stale. */
+    @Volatile
+    var generation: Int = 0
+        private set
     private var writesSinceTrim = TRIM_EVERY
 
     init {
@@ -79,12 +84,14 @@ class JsonDiskCache(
     }
 
     suspend fun remove(key: String): Unit = withContext(Dispatchers.IO) {
+        generation++
         memory.remove(key)
         fileFor(key).delete()
         Unit
     }
 
     suspend fun clear(): Unit = withContext(Dispatchers.IO) {
+        generation++
         memory.evictAll()
         dir.listFiles()?.forEach { it.delete() }
         Unit

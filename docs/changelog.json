@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.41.6",
+      "date": "2026-10-27",
+      "changes": [
+        {"type": "corrección", "text": "Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin pantalla de carga; se actualiza por detrás con Jellyfin"},
+        {"type": "mejora", "text": "Los artistas se guardan en el móvil como los álbumes y las playlists: también salen al momento tras cerrar Kalena o sin conexión"},
+        {"type": "mejora", "text": "La foto y los colores de Apple Music de un artista o álbum ya abierto salen desde el principio, sin cambiar un momento después"},
+        {"type": "corrección", "text": "La primera vez que se abre un artista, la página aparece con un fundido suave en lugar del destello oscuro"}
+      ]
+    },
+    {
       "version": "2.41.5",
       "date": "2026-10-27",
       "changes": [

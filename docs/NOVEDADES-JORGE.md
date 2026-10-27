@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.41.6 — Páginas que no vuelven a cargar
+- Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin la
+  pantalla de carga. Kalena lo comprueba con Jellyfin por detrás y lo actualiza si algo cambió.
+- Los artistas se guardan en el móvil como ya pasaba con álbumes y playlists, así que salen al
+  momento también después de cerrar Kalena o sin conexión.
+- La foto y los colores de Apple Music de lo ya abierto salen desde el principio, sin cambiar un
+  momento después.
+- La primera vez que abres un artista, la página aparece con un fundido suave en lugar del
+  destello oscuro.
+- Si editas algo o cambia en Jellyfin, lo guardado se descarta y no verás la versión vieja.
+
 ### 2.41.5 — Inmersivo renovado, 2.ª parte (Galaxy no cambia)
 - Medido en las capturas oficiales del Apple Music de iPhone.
 - La barra de progreso es fina y sin punto. Al tocarla engorda y los tiempos se apartan.
