@@ -6,6 +6,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.41.0 — Inmersivo renovado, 1.ª parte (Galaxy no cambia)
+- Detrás del reproductor está la propia portada muy difuminada y moviéndose, con los bordes
+  oscurecidos para que el texto se lea siempre. Al pausar se frena despacio y, al cambiar de
+  canción, pasa a la nueva con un fundido largo.
+- Al cambiar de canción, la portada se disuelve con un leve zoom mientras aparece la nueva, también
+  al deslizarla con el dedo. Sustituye al giro en 3D.
+- Al pausar, la portada se hunde un poco y pierde la sombra.
+- Título y artista cambian con un fundido.
+- En el móvil, las medidas son fijas según la altura del móvil: nada se mueve al cargar la letra
+  ni al cambiar de canción. En la tablet, la portada se adapta al tamaño de la pantalla.
+- Los menús de cristal ya no se quedan transparentes si se activa o quita el ahorro de batería con
+  un menú abierto.
+
 ### 2.40.7 — Tu lista del 24-oct (y reloj 1.13.0)
 - «Cambiar carátula» ya no está en los menús de canciones y álbumes: la portada se cambia desde
   «Editar canción» y «Editar álbum». «Editar información» ahora se llama «Editar canción».
