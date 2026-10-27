@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -87,6 +88,8 @@ fun main() {
                 }
             },
         ) {
+            // Windows list 3, point 12: in Galaxy, Kalena's bar is the window's caption.
+            var merged by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 window.minimumSize = java.awt.Dimension(1000, 640)
                 // Windows' own bar in Kalena's colours (dark, as the design's), so the window
@@ -113,8 +116,22 @@ fun main() {
                 })
                 runCatching { window.contentPane.locationOnScreen }.getOrNull()?.let { app.windowOrigin = androidx.compose.ui.unit.IntOffset(it.x, it.y) }
             }
-            LaunchedEffect(app.look.galaxy) { WindowsBar.paint(window, app.look.chrome) }
-            KalenaWindow(app, WindowControls(ownTitleBar = false))
+            LaunchedEffect(app.look.galaxy) {
+                WindowsBar.paint(window, app.look.chrome)
+                merged = mergeBar(window, app.look.galaxy)
+            }
+            WindowChrome.onToggleMaximize = { toggleMaximize(windowState) }
+            KalenaWindow(
+                app,
+                WindowControls(
+                    minimize = { windowState.isMinimized = true },
+                    toggleMaximize = { toggleMaximize(windowState) },
+                    close = ::close,
+                    ownTitleBar = false,
+                    merged = merged,
+                    maximized = windowState.placement == WindowPlacement.Maximized,
+                ),
+            )
         }
         if (app.miniShown) {
             val galaxy = app.look.galaxy
@@ -154,6 +171,27 @@ fun main() {
             }
         }
     }
+}
+
+private fun toggleMaximize(state: androidx.compose.ui.window.WindowState) {
+    state.placement = if (state.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized
+}
+
+/**
+ * Galaxy's one bar as the window's caption (Windows list 3, point 12), or Windows' own title bar
+ * (Inmersivo, or anything that does not take: then never a window without a way to move it).
+ */
+private suspend fun mergeBar(window: java.awt.Window, galaxy: Boolean): Boolean {
+    if (!galaxy || !WindowChrome.install(window)) {
+        WindowChrome.setEnabled(false)
+        return false
+    }
+    WindowChrome.setEnabled(true)
+    // Java takes the new inside of the window a moment later.
+    kotlinx.coroutines.delay(300)
+    if (WindowChrome.verify(window)) return true
+    WindowChrome.setEnabled(false)
+    return false
 }
 
 /**

@@ -29,6 +29,8 @@ sealed interface Route {
     data class Playlist(val id: String, val name: String) : Route
     /** The profile, as on the phone (Windows list 2, point 5). */
     data object Profile : Route
+    /** «Actualizaciones», its own page from the profile (Windows list 3, point 1). */
+    data object Updates : Route
 }
 
 /** Where Kalena's own updater is (Ajustes → Actualizaciones and the bar at the top). */
@@ -96,7 +98,7 @@ class AppState(
         scope.launch { profile = runCatching { jellyfin.profile() }.getOrNull() ?: profile }
     }
 
-    /** The three places of the bar of sections (Ajustes → Inicio y barra), without the empty ones. */
+    /** The places of the bar of sections (Ajustes → Inicio y barra), without the empty ones. */
     val navSections: List<com.rubengb.kalena.desktop.data.NavSection>
         get() = prefs.navPositions.mapNotNull { n -> com.rubengb.kalena.desktop.data.NavSection.entries.firstOrNull { it.name == n } }
             .filter { it != com.rubengb.kalena.desktop.data.NavSection.NADA }
@@ -157,8 +159,11 @@ class AppState(
 
     fun go(r: Route) {
         fullPlayer = false
-        // The sections of the side bar start their own history.
-        if (r is Route.Library || r == Route.Playlists || r == Route.Search || r == Route.Settings || r == Route.Profile) stack.clear()
+        // The sections start their own history. Ajustes and Actualizaciones open over the profile
+        // (Windows list 3, point 13: back takes there).
+        if (r is Route.Library || r == Route.Playlists || r == Route.Search || r == Route.Profile) stack.clear()
+        if (r == Route.Settings && route == Route.Settings) return
+        if (r == Route.Updates && route == Route.Updates) return
         if (r == Route.Profile) loadProfile()
         stack.add(r)
     }

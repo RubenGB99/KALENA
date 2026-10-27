@@ -362,7 +362,7 @@ fun ProfileScreen(app: AppState) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Cuenta", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
                     ActionRow(Icons.Rounded.Edit, "Cambiar nombre visible", "Desde Jellyfin, por ahora") { app.say("Se cambia desde Jellyfin, por ahora.") }
-                    ActionRow(Icons.Rounded.Download, "Actualizaciones", "Kalena para Windows ${BuildInfo.VERSION}") { app.go(com.rubengb.kalena.desktop.Route.Settings) }
+                    ActionRow(Icons.Rounded.Download, "Actualizaciones", "Kalena para Windows ${BuildInfo.VERSION}") { app.go(com.rubengb.kalena.desktop.Route.Updates) }
                     ActionRow(Icons.Rounded.Settings, "Ajustes", "Inicio y barra, minirreproductor…") { app.go(com.rubengb.kalena.desktop.Route.Settings) }
                     ActionRow(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión", null, danger = true) { app.signOut() }
                 }
@@ -424,14 +424,15 @@ fun GeneralSettings(app: AppState) {
     Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Inicio y barra", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
         Text("Barra de secciones", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        (0 until 3).forEach { i ->
+        (0 until com.rubengb.kalena.desktop.data.Store.NAV_PLACES).forEach { i ->
             val current = app.prefs.navPositions.getOrNull(i) ?: NavSection.NADA.name
             SettingsCard {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Posición ${i + 1}", style = Fluent.style(14), modifier = Modifier.weight(1f))
                     Dropdown(NavSection.entries.map { it.name to it.label }, current) { picked ->
                         app.updatePrefs { p ->
-                            val list = (p.navPositions + List(3) { NavSection.NADA.name }).take(3).toMutableList()
+                            val n = com.rubengb.kalena.desktop.data.Store.NAV_PLACES
+                            val list = (p.navPositions + List(n) { NavSection.NADA.name }).take(n).toMutableList()
                             list[i] = picked
                             p.copy(navPositions = list)
                         }

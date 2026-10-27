@@ -222,6 +222,7 @@ fun UpdateInfoBar(app: AppState, modifier: Modifier = Modifier) {
             Text(if (failed) "!" else "i", style = Fluent.style(11, FontWeight.SemiBold, Color.Black).copy(lineHeight = 12.sp))
         }
         Spacer(Modifier.width(12.dp))
+        // Its name opens «Actualizaciones» (Windows list 3, point 1).
         Text(
             when (u) {
                 is UpdateState.Downloading -> "Descargando la actualización"
@@ -230,9 +231,10 @@ fun UpdateInfoBar(app: AppState, modifier: Modifier = Modifier) {
                 else -> "Actualización disponible"
             },
             style = Fluent.style(14, FontWeight.SemiBold),
+            modifier = Modifier.clickable(onClickLabel = "Abrir Actualizaciones") { app.go(com.rubengb.kalena.desktop.Route.Updates) }.pointerHoverIcon(PointerIcon.Hand),
         )
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).clickable(onClickLabel = "Abrir Actualizaciones") { app.go(com.rubengb.kalena.desktop.Route.Updates) }) {
             Text(
                 when (u) {
                     is UpdateState.Downloading -> "Kalena ${info.version}: ${(u.fraction * 100).toInt()} %"
