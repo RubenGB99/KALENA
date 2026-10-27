@@ -39,6 +39,10 @@ data class Prefs(
     val views: Map<String, ViewPref> = emptyMap(),
     /** The order of the playlists (Windows list 3, point 10), shared with the phone through Jellyfin. */
     val playlistOrder: PlaylistOrder = PlaylistOrder(),
+    /** Ajustes → Radio (Windows list 3, point 9): the stations added, in their order (this computer's own). */
+    val radio: List<RadioStation> = emptyList(),
+    /** Jorge's four were already looked for once. */
+    val radioSeeded: Boolean = false,
 )
 
 /** How a section shows its things (Windows list 2, G6, as the phone's «Visualización»). */
@@ -55,7 +59,7 @@ data class ViewPref(
 )
 
 /** What a place of the bar of sections can show (Windows list 2, point 1). */
-enum class NavSection(val label: String) { PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes"), CANCIONES("Canciones"), NADA("Nada") }
+enum class NavSection(val label: String) { PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes"), CANCIONES("Canciones"), RADIO("Radio"), NADA("Nada") }
 
 /** «Nombre de las playlists» (Windows list 2, point 2), the phone's four options. */
 enum class PlaylistNames(val label: String, val description: String, val onCover: Boolean, val nameBelow: Boolean, val countBelow: Boolean) {

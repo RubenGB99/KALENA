@@ -709,6 +709,8 @@ fun SettingsScreen(app: AppState) {
         }
         // Inicio y barra, Minirreproductor (Windows list 2, points 1, 2 and 4): general.
         item { GeneralSettings(app) }
+        // Windows list 3, point 9: the stations of Radio.
+        item { RadioSettings(app) }
         item { Spacer(Modifier.height(32.dp)) }
     }
 }

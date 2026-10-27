@@ -20,6 +20,8 @@ class Images(private val jellyfin: Jellyfin, private val dir: File = defaultDir(
     }
     private val colours = HashMap<String, Color>()
     private val slots = Semaphore(6)
+    /** For pictures that are not Jellyfin's: a client of its own, without Jellyfin's anything. */
+    private val outside by lazy { okhttp3.OkHttpClient() }
 
     fun cached(art: Art, size: Int): ImageBitmap? = synchronized(memory) { memory[key(art, size)] }
 
@@ -30,7 +32,12 @@ class Images(private val jellyfin: Jellyfin, private val dir: File = defaultDir(
             val file = File(dir, k)
             if (file.exists()) file.readBytes() else slots.withPermit {
                 runCatching {
-                    jellyfin.httpClient.newCall(jellyfin.request(jellyfin.imageUrl(art, size))).execute().use { r ->
+                    // A radio station's logo (Windows list 3, point 9): from its own address, with
+                    // nothing of Jellyfin's (no header: the session's token only goes to Jellyfin).
+                    val request = if (Radio.isRadio(art.itemId)) okhttp3.Request.Builder().url(art.tag).build()
+                    else jellyfin.request(jellyfin.imageUrl(art, size))
+                    val client = if (Radio.isRadio(art.itemId)) outside else jellyfin.httpClient
+                    client.newCall(request).execute().use { r ->
                         if (!r.isSuccessful) null else r.body?.bytes()
                     }
                 }.getOrNull()?.also { b -> runCatching { dir.mkdirs(); file.writeBytes(b) } }

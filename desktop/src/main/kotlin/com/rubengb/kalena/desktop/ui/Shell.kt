@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -158,6 +159,7 @@ private fun MainArea(app: AppState) {
                     Route.Search -> SearchScreen(app)
                     Route.Settings -> SettingsScreen(app)
                     Route.Updates -> UpdatesScreen(app)
+                    Route.Radio -> RadioScreen(app)
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
@@ -194,6 +196,8 @@ private fun SideBar(app: AppState) {
             NavItem(Icons.AutoMirrored.Rounded.QueueMusic, "Playlists", r == Route.Playlists || r is Route.Playlist) { app.go(Route.Playlists) }
             NavItem(Icons.Rounded.LibraryMusic, "Biblioteca", r is Route.Library || r is Route.Album || r is Route.Artist) { app.go(Route.Library(LibraryTab.SONGS)) }
             NavItem(Icons.Rounded.Search, "Buscar", r == Route.Search) { app.go(Route.Search) }
+            // Windows list 3, point 9: the radio, in both styles.
+            NavItem(Icons.Rounded.Radio, "Radio", r == Route.Radio) { app.go(Route.Radio) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             NavItem(Icons.Rounded.Settings, "Ajustes", r == Route.Settings) { app.go(Route.Settings) }
@@ -301,6 +305,7 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                     Route.Search -> SearchScreen(app)
                     Route.Settings -> SettingsScreen(app)
                     Route.Updates -> UpdatesScreen(app)
+                    Route.Radio -> RadioScreen(app)
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)

@@ -25,6 +25,8 @@ data class PlayerState(
     val repeat: Repeat = Repeat.OFF,
     val volume: Int = 100,
     val error: String? = null,
+    /** A radio station playing: what it says is on now («Artista - Canción»), when it says it. */
+    val liveTitle: String? = null,
 ) {
     val current: Song? get() = queue.getOrNull(index)
     val upcoming: List<Song> get() = if (index < 0) queue else queue.drop(index + 1)
@@ -57,6 +59,11 @@ class Player(
     /** Index (in the queue) of the song waiting behind the current one in the engine, if any. */
     private var preparedNext: Int? = null
     private var progressJob: Job? = null
+    /** A station that dropped: tries so far and the wait before the next (Windows list 3, point 9). */
+    private var radioRetries = 0
+    private var radioJob: Job? = null
+
+    private val Song.isRadio: Boolean get() = com.rubengb.kalena.desktop.data.Radio.isRadio(id)
 
     init {
         engine.listener = ::onEvent
@@ -84,6 +91,12 @@ class Player(
     fun togglePause() {
         val s = _state.value
         if (s.current == null) return
+        // A station is live: playing again picks it up as it is now (and after it was given up).
+        if (s.current?.isRadio == true && !s.playing) {
+            _state.update { it.copy(error = null, liveTitle = null) }
+            startCurrent()
+            return
+        }
         engine.setPause(s.playing)
         _state.update { it.copy(playing = !s.playing) }
     }
@@ -97,6 +110,11 @@ class Player(
     /** Back to the start of the song, or to the one before if it has just started (as Android). */
     fun previous() {
         val s = _state.value
+        // A radio station has no start to go back to: the station before, if there is one.
+        if (s.current?.isRadio == true) {
+            if (s.index > 0) skipTo(s.index - 1)
+            return
+        }
         if (s.positionMs > 3_000 || s.index <= 0) {
             seek(0)
             return
@@ -108,12 +126,12 @@ class Player(
         val s = _state.value
         if (index !in s.queue.indices) return
         stopReport()
-        _state.update { it.copy(index = index, positionMs = 0, durationMs = s.queue[index].durationMs) }
+        _state.update { it.copy(index = index, positionMs = 0, durationMs = s.queue[index].durationMs, liveTitle = null, error = null) }
         startCurrent()
     }
 
     fun seek(ms: Long) {
-        if (_state.value.current == null) return
+        if (_state.value.current?.isRadio != false) return
         engine.seek(ms / 1000.0)
         _state.update { it.copy(positionMs = ms) }
     }
@@ -188,7 +206,9 @@ class Player(
     private fun startCurrent() {
         val s = _state.value
         val song = s.current ?: return
-        engine.load(urlOf(song), replace = true)
+        radioJob?.cancel()
+        if (song.isRadio) radioRetries = 0
+        if (song.isRadio) engine.loadOutside(urlOf(song)) else engine.load(urlOf(song), replace = true)
         engine.setPause(false)
         preparedNext = null
         _state.update { it.copy(playing = true) }
@@ -199,7 +219,10 @@ class Player(
     /** The song after the current one goes behind it in the engine, so it follows without a gap. */
     private fun prepareNext() {
         val s = _state.value
+        // A live station never ends: nothing waits behind it (nor is a station opened before its turn).
+        if (s.current?.isRadio == true) return
         val n = nextIndex(s, manual = false) ?: return
+        if (s.queue[n].isRadio) return
         engine.load(urlOf(s.queue[n]), replace = false)
         preparedNext = n
     }
@@ -235,14 +258,50 @@ class Player(
                 _state.value.current?.let(report::playing)
                 prepareNext()
             }
-            is Engine.Event.Idle -> if (e.idle && _state.value.playing && preparedNext == null) {
+            is Engine.Event.LiveTitle -> if (_state.value.current?.isRadio == true) {
+                _state.update { it.copy(liveTitle = com.rubengb.kalena.desktop.data.Radio.liveText(e.text)) }
+                radioRetries = 0
+            }
+            is Engine.Event.Idle -> if (e.idle && _state.value.playing && _state.value.current?.isRadio == true) {
+                radioDropped(failed = false)
+            } else if (e.idle && _state.value.playing && preparedNext == null) {
                 // The last song ended.
                 stopReport()
                 _state.update { it.copy(playing = false, positionMs = 0) }
             }
-            is Engine.Event.Failed -> _state.update { it.copy(error = e.message) }
+            is Engine.Event.Failed -> if (_state.value.current?.isRadio == true) radioDropped(failed = true) else _state.update { it.copy(error = e.message) }
             Engine.Event.Next -> scope.launch { next() }
             Engine.Event.Previous -> scope.launch { previous() }
+        }
+    }
+
+    /**
+     * A radio station stopped or did not open (Windows list 3, point 9, as on the phone): it is never
+     * skipped. A few tries by itself, more slowly each time (2, 4, 8, 16, 32 s), without asking
+     * Jellyfin anything; then it says so clearly and stays on it.
+     */
+    private fun radioDropped(failed: Boolean) {
+        val song = _state.value.current ?: return
+        if (radioJob?.isActive == true) return
+        if (radioRetries >= RADIO_RETRIES) {
+            radioRetries = 0
+            _state.update {
+                it.copy(
+                    playing = false,
+                    error = if (failed) "No se puede cargar «${song.title}»: la emisora no responde o ha cambiado de dirección. Prueba más tarde o búscala de nuevo en Ajustes → Radio."
+                    else "Se ha cortado «${song.title}». Comprueba la conexión y vuelve a darle a reproducir.",
+                )
+            }
+            return
+        }
+        radioRetries++
+        if (radioRetries == 1) _state.update { it.copy(error = "Se ha cortado «${song.title}». Reconectando…") }
+        radioJob = scope.launch {
+            delay(2_000L shl (radioRetries - 1))
+            val now = _state.value
+            if (now.current?.id != song.id || !now.playing) return@launch
+            engine.loadOutside(urlOf(song))
+            engine.setPause(false)
         }
     }
 
@@ -251,3 +310,6 @@ class Player(
         s.current?.let { report.stopped(it, s.positionMs) }
     }
 }
+
+/** Tries before a dropped station is given up (Windows list 3, point 9). */
+private const val RADIO_RETRIES = 5
