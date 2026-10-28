@@ -68,6 +68,8 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val saved by container.radio.stations.collectAsStateWithLifecycle()
+    val kalena by container.radio.kalena.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { container.radio.refresh() }
     // While dragging, the order lives here; it is saved when the row is let go.
     var shown by remember(saved) { mutableStateOf(saved) }
     val listState = rememberLazyListState()
@@ -158,6 +160,17 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
             }
         }
 
+        // «Emisoras de Kalena» (point 15): official addresses and good logos, kept by Rubén and Jorge.
+        if (kalena.isNotEmpty()) {
+            item(key = "kalena-title") { Caption("Emisoras de Kalena") }
+            items(kalena, key = { "k" + it.uuid }) { station ->
+                AddableStation(station, added = saved.any { it.uuid == station.uuid }) {
+                    container.radio.add(station)
+                    messenger.show("«${station.name}» añadida a Radio")
+                }
+            }
+        }
+
         item(key = "search-title") { Caption("Añadir emisoras") }
         item(key = "by-address") {
             TextButton(onClick = { addingByAddress = true }, modifier = Modifier.padding(horizontal = 20.dp)) {
@@ -209,28 +222,33 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
                 )
             }
             else -> items(results.orEmpty(), key = { "r" + it.uuid }) { station ->
-                val added = saved.any { it.uuid == station.uuid }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StationLogo(station, Modifier.size(48.dp))
-                    Spacer(Modifier.width(12.dp))
-                    StationText(station, Modifier.weight(1f))
-                    IconButton(enabled = !added, onClick = {
-                        container.radio.add(station)
-                        messenger.show("«${station.name}» añadida a Radio")
-                    }) {
-                        Icon(
-                            if (added) Icons.Rounded.Check else Icons.Rounded.Add,
-                            contentDescription = if (added) "Ya está en Radio" else "Añadir ${station.name}",
-                            tint = if (added) Sonora.colors.accent else Sonora.colors.textPrimary,
-                        )
-                    }
+                AddableStation(station, added = saved.any { it.uuid == station.uuid }) {
+                    container.radio.add(station)
+                    messenger.show("«${station.name}» añadida a Radio")
                 }
             }
+        }
+    }
+}
+
+/** A station that can be added: logo, name and ＋ (✓ once it is in Radio). */
+@Composable
+private fun AddableStation(station: RadioStation, added: Boolean, onAdd: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StationLogo(station, Modifier.size(48.dp))
+        Spacer(Modifier.width(12.dp))
+        StationText(station, Modifier.weight(1f))
+        IconButton(enabled = !added, onClick = onAdd) {
+            Icon(
+                if (added) Icons.Rounded.Check else Icons.Rounded.Add,
+                contentDescription = if (added) "Ya está en Radio" else "Añadir ${station.name}",
+                tint = if (added) Sonora.colors.accent else Sonora.colors.textPrimary,
+            )
         }
     }
 }

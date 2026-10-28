@@ -63,10 +63,10 @@ fun RadioScreen(contentPadding: PaddingValues) {
     val navigator = LocalNavigator.current
     val stations by container.radio.stations.collectAsStateWithLifecycle()
     val player by container.player.localState.collectAsStateWithLifecycle()
-    // The first time, the four of the start are looked for in Radio Browser.
+    // The list of Kalena's stations; the first time, the ones of the start are added.
     var seeding by remember { mutableStateOf(stations.isEmpty()) }
     LaunchedEffect(Unit) {
-        container.radio.seedDefaults()
+        container.radio.refresh()
         seeding = false
     }
     val openSettings = { navigator.openSettings(SettingsCategory.RADIO.name) }

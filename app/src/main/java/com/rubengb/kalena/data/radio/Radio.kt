@@ -222,15 +222,23 @@ class RadioBrowser(
 }
 
 /**
- * The stations added in Ajustes → Radio, in their order, kept on the phone. The first time,
- * Jorge's four («LOS40», «LOS40 Classic», «Europa FM», «Melodía FM») are looked for in Radio
- * Browser and added; if it cannot be reached then, it tries again the next time.
+ * The stations added in Ajustes → Radio, in their order, kept on the phone. The first time, the
+ * ones marked as of the start in «Emisoras de Kalena» ([KalenaStations]) are added.
  */
-class RadioStore(context: Context, private val browser: RadioBrowser) {
+class RadioStore(
+    private val context: Context,
+    /** Without Jellyfin's session: only the public list of Kalena's stations is asked with it. */
+    private val client: okhttp3.OkHttpClient,
+    private val userAgent: String,
+) {
     private val prefs = context.getSharedPreferences("radio", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
     private val _stations = MutableStateFlow(read())
     val stations: StateFlow<List<RadioStation>> = _stations.asStateFlow()
+
+    private val _kalena = MutableStateFlow((KalenaStations.kept(context) ?: KalenaStations.bundled(context))?.stations.orEmpty())
+    /** «Emisoras de Kalena»: the list kept by Rubén and Jorge, in its order. */
+    val kalena: StateFlow<List<RadioStation>> = _kalena.asStateFlow()
 
     fun find(uuid: String): RadioStation? = _stations.value.firstOrNull { it.uuid == uuid }
 
@@ -287,22 +295,27 @@ class RadioStore(context: Context, private val browser: RadioBrowser) {
         save(ordered + _stations.value.filterNot { it.uuid in uuids })
     }
 
-    /** Adds the four of the start once (Jorge's list of 26-oct). Quiet if Radio Browser does not answer. */
-    suspend fun seedDefaults() {
-        if (prefs.getBoolean(SEEDED, false)) return
-        val found = DEFAULTS.mapNotNull { name ->
-            try {
-                browser.search(name, countryCode = "ES", limit = 10).let { list ->
-                    list.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: list.firstOrNull()
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                null
-            }
+    /**
+     * When Radio or Ajustes → Radio is opened: the current list of Kalena's stations (asked at
+     * most every 12 h), the ones of the start added the first time, and the ones added brought up
+     * to date ([KalenaStations.merge]). The stations from Radio Browser that are in the list are
+     * changed for the list's only once, and only with the published list (the one whose addresses
+     * the «Radio» workflow checked), never with the app's own copy. Quiet without connection.
+     */
+    suspend fun refresh(force: Boolean = false) {
+        val fetched = KalenaStations.fetch(context, client, userAgent, force)
+        val published = fetched ?: KalenaStations.kept(context)
+        val list = published ?: KalenaStations.bundled(context) ?: return
+        _kalena.value = list.stations
+        if (!prefs.getBoolean(SEEDED, false)) {
+            val byId = list.stations.associateBy { it.uuid }
+            list.defaults.mapNotNull(byId::get).forEach(::add)
+            prefs.edit().putBoolean(SEEDED, true).apply()
         }
-        if (found.isEmpty()) return
-        found.forEach(::add)
-        prefs.edit().putBoolean(SEEDED, true).apply()
+        val migrate = published != null && !prefs.getBoolean(MIGRATED, false)
+        val merged = KalenaStations.merge(_stations.value, list, migrate)
+        if (merged != _stations.value) save(merged)
+        if (migrate) prefs.edit().putBoolean(MIGRATED, true).apply()
     }
 
     private fun read(): List<RadioStation> = runCatching {
@@ -317,6 +330,7 @@ class RadioStore(context: Context, private val browser: RadioBrowser) {
     private companion object {
         const val KEY = "stations"
         const val SEEDED = "seeded"
-        val DEFAULTS = listOf("LOS40", "LOS40 Classic", "Europa FM", "Melodía FM")
+        /** Radio Browser's stations already changed for Kalena's (once). */
+        const val MIGRATED = "kalena_migrated"
     }
 }
