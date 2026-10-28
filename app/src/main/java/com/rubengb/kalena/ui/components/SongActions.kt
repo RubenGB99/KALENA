@@ -122,6 +122,27 @@ fun SongActionsSheet(
         return
     }
 
+    // Inmersivo: the «⋯» panel growing out of the button tapped or the card pressed, as the
+    // album's (Rubén's video of 27-oct: «esos menús por toda la aplicación, a los nuevos»).
+    val host = LocalMenuHost.current
+    if (host != null && tintedMenus()) {
+        SongMenuPanel(
+            host = host,
+            song = song,
+            onDismiss = onDismiss,
+            extraActions = extraActions,
+            canEdit = canEdit,
+            canEditLyrics = canEditLyrics,
+            lyricsVersions = settings.onlineLyrics && settings.showLyrics && notInCar,
+            onPlaylist = { showPlaylistPicker = true },
+            onArtists = { showArtists = true },
+            onEdit = { showEditor = true },
+            onLyricsEditor = { showLyricsEditor = true },
+            onLyricsVersions = { showLyricsVersions = true },
+        )
+        return
+    }
+
     KalenaSheet(onDismiss, SheetHeader.Picture(song.artwork, song.title, listOfNotNull(song.artistLine, song.album).joinToString(" — "))) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             // Galaxy: its own header, as before (Inmersivo's is the sheet's).
@@ -212,6 +233,105 @@ fun SongActionsSheet(
             }
         }
     }
+}
+
+/**
+ * A song's actions in Inmersivo's panel: the three for the queue and playlists across the top (as
+ * Apple's quick actions), then downloading, going to its album or artists, and the rest, in groups.
+ */
+@Composable
+private fun SongMenuPanel(
+    host: MenuHost,
+    song: Song,
+    onDismiss: () -> Unit,
+    extraActions: List<ExtraSongAction>,
+    canEdit: Boolean,
+    canEditLyrics: Boolean,
+    lyricsVersions: Boolean,
+    onPlaylist: () -> Unit,
+    onArtists: () -> Unit,
+    onEdit: () -> Unit,
+    onLyricsEditor: () -> Unit,
+    onLyricsVersions: () -> Unit,
+) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val messenger = LocalMessenger.current
+    val scope = rememberCoroutineScope()
+    val offlineSongs by container.offline.songs.collectAsStateWithLifecycle()
+    val offlineState = offlineSongs[song.id]
+    val spots = com.rubengb.kalena.ui.navigation.LocalArtSpots.current
+    val quick = listOf(
+        MenuQuick("Siguiente", Icons.AutoMirrored.Rounded.PlaylistPlay, rowLabel = "Reproducir a continuación") {
+            container.player.playNext(listOf(song))
+            onDismiss()
+        },
+        MenuQuick("Al final", Icons.AutoMirrored.Rounded.QueueMusic, rowLabel = "Añadir a la cola") {
+            container.player.addToQueue(listOf(song))
+            onDismiss()
+        },
+        MenuQuick("Playlist", Icons.AutoMirrored.Rounded.PlaylistAdd, rowLabel = "Añadir a una playlist", onClick = onPlaylist),
+    )
+    AnchoredMenu(host, onDismiss, quick, cover = { p -> spots?.coverAt(p) }) {
+        if (offlineState != null) {
+            PanelAction(Icons.Rounded.DeleteOutline, if (offlineState.completed) "Eliminar descarga" else "Cancelar descarga") {
+                scope.launch {
+                    container.offline.removeSong(song.id)
+                    messenger.show("Descarga eliminada")
+                }
+                onDismiss()
+            }
+        } else {
+            PanelAction(Icons.Rounded.Download, "Descargar") {
+                scope.launch {
+                    container.offline.downloadSongs(listOf(song))
+                    messenger.show(downloadStartedMessage(container.settings.current.downloadWifiOnly))
+                }
+                onDismiss()
+            }
+        }
+        val withPages = song.artists.withPages()
+        if (song.albumId != null || withPages.isNotEmpty()) KalenaMenuDivider()
+        song.albumId?.let { albumId ->
+            PanelAction(Icons.Rounded.Album, "Ir al álbum") {
+                onDismiss()
+                navigator.openAlbum(albumId)
+            }
+        }
+        when {
+            withPages.size > 1 -> PanelAction(Icons.Rounded.Person, "Ir a los artistas", onArtists)
+            withPages.size == 1 -> PanelAction(Icons.Rounded.Person, "Ir al artista") {
+                onDismiss()
+                navigator.openArtist(withPages.first().id!!)
+            }
+        }
+        KalenaMenuDivider()
+        if (canEdit) PanelAction(Icons.Rounded.Edit, "Editar canción", onEdit)
+        if (lyricsVersions) PanelAction(Icons.Rounded.SwapHoriz, "Versión de la letra", onLyricsVersions)
+        if (canEditLyrics) PanelAction(Icons.Rounded.FormatQuote, "Editar letra", onLyricsEditor)
+        PanelAction(Icons.Rounded.Info, "Información") {
+            onDismiss()
+            navigator.openSong(song.id)
+        }
+        if (extraActions.isNotEmpty()) KalenaMenuDivider()
+        extraActions.forEach { extra ->
+            PanelAction(extra.icon, extra.label) {
+                extra.action()
+                onDismiss()
+            }
+        }
+    }
+}
+
+@Composable
+private fun PanelAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    PopupMenuRow(
+        text = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        onClick = onClick,
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        trailingIcon = null,
+        enabled = true,
+    )
 }
 
 @Composable

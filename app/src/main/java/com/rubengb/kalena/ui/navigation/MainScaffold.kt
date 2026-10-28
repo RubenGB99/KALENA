@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.navigation
 
+import com.rubengb.kalena.ui.components.menuTouches
 import androidx.compose.animation.AnimatedVisibility
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.offset
@@ -477,7 +478,9 @@ fun MainScaffold(
             Modifier
                 .fillMaxSize()
                 .background(Sonora.colors.background)
-                .onSizeChanged { morph.travelPx = it.height * 0.72f },
+                .onSizeChanged { morph.travelPx = it.height * 0.72f }
+                // Where the finger goes down: a song's menu grows from there (Rubén, 27-oct).
+                .menuTouches(menuHost),
         ) {
             if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET) {
                 // Tablet: content across the whole width; tab bar (left) and mini-player (right) at
