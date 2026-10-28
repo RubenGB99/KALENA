@@ -420,8 +420,6 @@ object ImmersiveLibrary {
  * on WWDC25 «Build a UIKit app with the new design» (13:45–13:48, Notes' attach menu, 29.97 fps).
  */
 object ImmersiveMenu {
-    /** A menu with no button of its own grows from a circle this big under the finger (a «⋯» button's). */
-    val TOUCH_ANCHOR = 36.dp
     /** 252 pt wide; its top and outer side on the button's (61.7 / 16.1 pt from the edges). */
     val WIDTH = 252.dp
 

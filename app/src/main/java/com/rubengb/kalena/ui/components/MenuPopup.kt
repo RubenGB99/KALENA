@@ -58,8 +58,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.changedToDown
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -107,24 +105,9 @@ data class MenuQuick(
 @Stable
 class MenuHost {
     internal var request by mutableStateOf<MenuRequest?>(null)
-    /** Where the finger last went down on the app (root coordinates) and when: song menus grow from there. */
-    internal var touch: Offset = Offset.Unspecified
-    internal var touchAt = 0L
 }
 
-/** Notes where the finger goes down anywhere in the app, for [AnchoredMenu] (on the root box). */
-fun Modifier.menuTouches(host: MenuHost): Modifier = pointerInput(host) {
-    awaitPointerEventScope {
-        while (true) {
-            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-            val down = event.changes.firstOrNull { it.changedToDown() } ?: continue
-            host.touch = down.position
-            host.touchAt = System.currentTimeMillis()
-        }
-    }
-}
-
-internal class MenuRequest(anchor: Rect, onDismiss: () -> Unit, val anchorRadius: Float? = null) {
+internal class MenuRequest(anchor: Rect, onDismiss: () -> Unit) {
     var anchor by mutableStateOf(anchor)
     var open by mutableStateOf(true)
     var onDismiss by mutableStateOf(onDismiss)
@@ -174,45 +157,6 @@ internal fun PopupMenu(
         onDispose { request?.let { r -> if (host.request === r) host.request = null } }
     }
 }
-
-/**
- * A menu opened by a screen with no button of its own to hold it (a song's «⋯» in a list, a long
- * press on a card: Rubén's video of 27-oct): the same panel, growing from where the finger was:
- * out of the cover pressed when it was one ([cover]), else out of a button-sized circle under the
- * finger (the «⋯» it tapped). Shown while composed; leaving, it shrinks back there.
- */
-@Composable
-internal fun AnchoredMenu(
-    host: MenuHost,
-    onDismissRequest: () -> Unit,
-    quick: List<MenuQuick>,
-    /** The cover under a point and its corner radius, if there is one. */
-    cover: (Offset) -> Pair<Rect, Float>?,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val density = LocalDensity.current
-    val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
-    val request = remember {
-        val fresh = host.touch != Offset.Unspecified && System.currentTimeMillis() - host.touchAt < TOUCH_FRESH_MS
-        val at = if (fresh) host.touch else Offset(window.width / 2f, window.height * 0.75f)
-        val r = with(density) { ImmersiveMenu.TOUCH_ANCHOR.toPx() } / 2f
-        val card = if (fresh) cover(at) else null
-        if (card != null) MenuRequest(card.first, onDismissRequest, anchorRadius = card.second)
-        else MenuRequest(Rect(at.x - r, at.y - r, at.x + r, at.y + r), onDismissRequest)
-    }
-    SideEffect {
-        request.onDismiss = onDismissRequest
-        request.quick = quick
-        request.content = content
-        request.open = true
-        if (host.request !== request) host.request = request
-    }
-    // Gone from the screen (an option chosen, tapped outside, back): it shrinks into where it came from.
-    DisposableEffect(host) { onDispose { request.open = false } }
-}
-
-/** A touch older than this did not open the menu (TalkBack, a key): it then grows from low in the middle. */
-private const val TOUCH_FRESH_MS = 1500L
 
 /** Draws the open menu over the app (put last in the root box). */
 @Composable
@@ -305,7 +249,7 @@ private fun MenuPanel(request: MenuRequest, onGone: () -> Unit) {
                     lerp(anchor.left, full.left, p), lerp(anchor.top, full.top, p),
                     lerp(anchor.right, full.right, p), lerp(anchor.bottom, full.bottom, p),
                 )
-                val radius = lerp(request.anchorRadius ?: (anchor.height / 2f), ImmersiveMenu.RADIUS.toPx(), p.coerceIn(0f, 1f))
+                val radius = lerp(anchor.height / 2f, ImmersiveMenu.RADIUS.toPx(), p.coerceIn(0f, 1f))
                 geometry.update(shown, full, radius)
                 val glass = measurables[0].measure(Constraints.fixed(shown.width.roundToInt().coerceAtLeast(1), shown.height.roundToInt().coerceAtLeast(1)))
                 layout(constraints.maxWidth, constraints.maxHeight) {

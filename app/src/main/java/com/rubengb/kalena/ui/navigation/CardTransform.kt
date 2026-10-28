@@ -186,15 +186,6 @@ class CardTransform {
         return true
     }
 
-    /**
-     * The cover under [point] (root coordinates) on screen now, with its corner radius: a card
-     * long-pressed, which its menu grows out of (Rubén, 27-oct). The smallest, if several overlap.
-     */
-    internal fun coverAt(point: Offset): Pair<Rect, Float>? = spots.values
-        .mapNotNull { s -> s.rect()?.takeIf { it.contains(point) }?.let { r -> Triple(s, r, r.width * r.height) } }
-        .minByOrNull { it.third }
-        ?.let { (s, r, _) -> r to radiusOf(s.shape, r.size) }
-
     /** The card [origin] came from, where it is now (it may have moved, e.g. on rotating). */
     internal fun liveOrigin(origin: CardOrigin): Rect? = spots.values
         .filter { it.entryId == origin.fromEntry && it.ref.itemId == origin.itemId }

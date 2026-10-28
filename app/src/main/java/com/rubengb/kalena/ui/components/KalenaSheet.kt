@@ -88,7 +88,7 @@ private val GLASS_BLUR = 40.dp
  * Galaxy, keeps its menus as they were).
  */
 @Composable
-internal fun tintedMenus(): Boolean {
+private fun tintedMenus(): Boolean {
     if (Sonora.visual.galaxy) return false
     val settings = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.settings.current
     val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600

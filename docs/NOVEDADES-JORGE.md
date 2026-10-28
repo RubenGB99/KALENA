@@ -6,13 +6,6 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.52.0 — Menús de canción como Apple Music (Inmersivo; Galaxy no cambia)
-- El menú de una canción (los tres puntos de cualquier lista, el del reproductor o mantener
-  pulsada una tarjeta) ya no sube desde abajo: es el mismo panel de cristal que el de los álbumes,
-  que sale del botón o de la portada que pulsas y vuelve a ella al cerrarse.
-- Arriba tiene tres botones: Siguiente, Al final y Playlist. Debajo, Descargar, Ir al álbum o al
-  artista y el resto de opciones.
-
 ### 2.51.1 — Arreglos al abrir y cerrar desde una portada (Inmersivo)
 - En la tablet en horizontal, al volver de un álbum la página ya no se corta por abajo ni da un
   salto al llegar a su portada.
