@@ -344,7 +344,21 @@ fun FullPlayer(
                 .navigationBarsPadding()
         ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
-            if (wide || landscape) {
+            if (galaxy && song.isRadio) {
+                // Galaxy: the radio has its own, quieter player (Jorge's review of 2.46.0, point 2),
+                // the whole player also on a tablet.
+                RadioPlayer(
+                    state = state,
+                    station = state.current ?: song,
+                    onCollapse = onCollapse,
+                    dragModifier = dragModifier,
+                    onTimer = { showTimer = true },
+                    onOutput = { showDevices = true },
+                    onToggleView = docked?.onFullScreen ?: onShowAsPanel,
+                    toPanel = docked == null,
+                    docked = docked,
+                )
+            } else if (wide || landscape) {
                 // Tablet, Inmersivo (Rubén's reform, 26-oct): unfolding from the integrated view, the
                 // cover and the controls travel from the panel to their half, and the lyrics or the
                 // queue come in last, sliding in a little.
@@ -1748,7 +1762,7 @@ fun PlayerSidePanel(
  * and «EN DIRECTO», the dot beating while it sounds.
  */
 @Composable
-private fun LiveBadge(modifier: Modifier, playing: Boolean) {
+internal fun LiveBadge(modifier: Modifier, playing: Boolean) {
     val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
     val alpha by pulse.animateFloat(
         initialValue = 1f,
