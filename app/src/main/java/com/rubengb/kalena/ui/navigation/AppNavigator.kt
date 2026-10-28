@@ -15,29 +15,7 @@ class AppNavigator(
 
     private fun go(route: Any) {
         setPlayerExpanded(false)
-        // An album, artist, playlist or song is a page of its own, also over one of the same kind
-        // (Rubén's video of 27-oct: a similar artist reused the artist's page, without coming in,
-        // scrolled to its bottom, and «back» skipped it). Only the very same page is not opened twice.
-        if (route is AlbumRoute || route is ArtistRoute || route is PlaylistRoute || route is SongRoute) {
-            if (!isShowing(route)) nav.navigate(route)
-            return
-        }
         nav.navigate(route) { launchSingleTop = true }
-    }
-
-    /** Whether [route] (an album, artist, playlist or song) is the page on top already. */
-    private fun isShowing(route: Any): Boolean {
-        val entry = nav.currentBackStackEntry ?: return false
-        if (!entry.destination.hasRoute(route::class)) return false
-        return runCatching {
-            when (route) {
-                is AlbumRoute -> entry.toRoute<AlbumRoute>() == route
-                is ArtistRoute -> entry.toRoute<ArtistRoute>() == route
-                is PlaylistRoute -> entry.toRoute<PlaylistRoute>() == route
-                is SongRoute -> entry.toRoute<SongRoute>() == route
-                else -> false
-            }
-        }.getOrDefault(false)
     }
 
     fun openTab(route: Any, collapsePlayer: Boolean = true) {
