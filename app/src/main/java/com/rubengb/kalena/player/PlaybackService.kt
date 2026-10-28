@@ -83,6 +83,8 @@ class PlaybackService : MediaLibraryService() {
     private var recoveryJob: Job? = null
     private var recoveryAttempts = 0
     private var radioRetries = 0
+    /** When a radio station was paused (0: not paused): play goes back to the live (Jorge, point 4). */
+    private var radioPausedAt = 0L
     private var lastRecoveryAt = 0L
     private lateinit var preloader: com.rubengb.kalena.player.cache.Preloader
     /** Times of recent automatic skips: guards against a cascade of skipped songs. */
@@ -581,6 +583,27 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /**
+     * Radio is live (Jorge's review of 2.46.0, point 4): after a pause, play goes back to what is on
+     * now instead of carrying on from where it stopped (minutes behind, or cut off when the
+     * station dropped the paused connection). It drops what was kept and connects again, from any
+     * control: the app, the notification, headphones, the watch, Android Auto.
+     */
+    private fun radioAfterPause(playWhenReady: Boolean) {
+        if (!Radio.isRadio(player.currentMediaItem?.mediaId)) {
+            radioPausedAt = 0L
+            return
+        }
+        if (!playWhenReady) {
+            radioPausedAt = System.currentTimeMillis()
+            return
+        }
+        if (radioPausedAt == 0L) return
+        radioPausedAt = 0L
+        player.seekToDefaultPosition()
+        if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) player.prepare()
+    }
+
     /** Waits for the endpoint manager to find a working LAN/WAN endpoint and resumes in place. */
     private fun recoverAfterNetworkLoss() {
         val now = System.currentTimeMillis()
@@ -792,6 +815,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            radioAfterPause(playWhenReady)
             pausedByNoisy = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
             if (pausedByNoisy) pausedByNoisyAt = System.currentTimeMillis()
             // Kalena Connect: the device the headphones go to may carry on with this music.
