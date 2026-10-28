@@ -37,8 +37,7 @@ import java.util.concurrent.TimeUnit
 @Serializable
 data class AlbumGenre(val genre: String, val source: Source) {
     @Serializable
-    /** USER: chosen by Rubén in Kalena (28-oct); never replaced by a look-up. */
-    enum class Source { APPLE_ALBUM, APPLE_ARTIST, JELLYFIN, USER }
+    enum class Source { APPLE_ALBUM, APPLE_ARTIST, JELLYFIN }
 }
 
 /** What is known: each album's genre, and when each artist was last looked up. */
@@ -119,9 +118,7 @@ class AppleGenres(
                 _progress.value = _progress.value.copy(running = false)
                 return@withLock false
             }
-            // A genre chosen by hand stays.
-            val kept = found.filterKeys { index.albums[it]?.source != AlbumGenre.Source.USER }
-            index = index.copy(albums = index.albums + kept, artists = index.artists + (key to now))
+            index = index.copy(albums = index.albums + found, artists = index.artists + (key to now))
             _index.value = index
             _progress.value = _progress.value.copy(done = _progress.value.done + 1)
             if (++sinceSave >= SAVE_EVERY) {
@@ -133,22 +130,6 @@ class AppleGenres(
         _progress.value = _progress.value.copy(running = false)
         true
     }
-
-    /**
-     * Sets [albumIds]' genre by hand (Rubén, 28-oct: «permite editar los géneros»), kept on the phone
-     * over Apple's; null gives them back to the look-up (found again on its next pass).
-     */
-    suspend fun setGenre(albumIds: Collection<String>, genre: String?) = lock.withLock {
-        val index = load()
-        val name = genre?.trim()?.takeIf { it.isNotEmpty() }
-        val albums = if (name == null) index.albums - albumIds.toSet()
-        else index.albums + albumIds.associateWith { AlbumGenre(name, AlbumGenre.Source.USER) }
-        save(index.copy(albums = albums))
-    }
-
-    /** Every genre known, most albums first: the ones to pick from. */
-    fun knownGenres(): List<String> = _index.value?.albums?.values?.groupingBy { it.genre }?.eachCount()
-        ?.entries?.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })?.map { it.key }.orEmpty()
 
     private suspend fun save(index: GenreIndex) {
         _index.value = index
@@ -274,8 +255,7 @@ class AppleGenres(
         /** Buscar's genres: those with at least [minAlbums] albums, most albums first («Otros» last). */
         fun shelves(index: GenreIndex, minAlbums: Int = 2): List<GenreShelf> =
             index.albums.entries.groupBy({ it.value.genre }, { it.key })
-                // A genre chosen by hand shows even with one album.
-                .filter { (genre, ids) -> genre != "Otros" && (ids.size >= minAlbums || ids.any { index.albums[it]?.source == AlbumGenre.Source.USER }) }
+                .filter { (genre, ids) -> ids.size >= minAlbums && genre != "Otros" }
                 .map { (genre, ids) -> GenreShelf(genre, ids) }
                 .sortedWith(compareByDescending<GenreShelf> { it.albumIds.size }.thenBy { it.genre })
 

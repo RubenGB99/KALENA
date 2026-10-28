@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -91,7 +90,6 @@ fun SongActionsSheet(
     var showLyricsEditor by remember { mutableStateOf(false) }
     var showLyricsVersions by remember { mutableStateOf(false) }
     var showArtists by remember { mutableStateOf(false) }
-    var showGenre by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
@@ -105,10 +103,6 @@ fun SongActionsSheet(
 
     if (showPlaylistPicker) {
         AddToPlaylistSheet(songIds = listOf(song.id), onDismiss = { showPlaylistPicker = false; onDismiss() })
-        return
-    }
-    if (showGenre && song.albumId != null) {
-        com.rubengb.kalena.ui.search.AlbumGenreSheet(song.albumId, song.album.orEmpty(), onDismiss = { showGenre = false; onDismiss() })
         return
     }
     if (showArtists) {
@@ -145,7 +139,6 @@ fun SongActionsSheet(
             onEdit = { showEditor = true },
             onLyricsEditor = { showLyricsEditor = true },
             onLyricsVersions = { showLyricsVersions = true },
-            onGenre = { showGenre = true },
         )
         return
     }
@@ -260,7 +253,6 @@ private fun SongMenuPanel(
     onEdit: () -> Unit,
     onLyricsEditor: () -> Unit,
     onLyricsVersions: () -> Unit,
-    onGenre: () -> Unit,
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
@@ -314,8 +306,6 @@ private fun SongMenuPanel(
             }
         }
         KalenaMenuDivider()
-        // Its album's genre in Buscar (Rubén, 28-oct).
-        if (song.albumId != null) PanelAction(Icons.Rounded.Sell, "Género del álbum", onGenre)
         if (canEdit) PanelAction(Icons.Rounded.Edit, "Editar canción", onEdit)
         if (lyricsVersions) PanelAction(Icons.Rounded.SwapHoriz, "Versión de la letra", onLyricsVersions)
         if (canEditLyrics) PanelAction(Icons.Rounded.FormatQuote, "Editar letra", onLyricsEditor)

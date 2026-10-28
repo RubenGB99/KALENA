@@ -6,15 +6,6 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.55.0 — Géneros a mano, Inicio sin estados de ánimo y últimos desplegables (Inmersivo)
-- Puedes cambiar el género de un álbum para Buscar: desde su «⋯», manteniéndolo pulsado o desde
-  el menú de una de sus canciones («Género del álbum»). Eliges uno de los que ya hay o escribes uno
-  nuevo; se guarda en el móvil y manda sobre el de Apple Music. Jellyfin no se toca.
-- En Buscar sale también un género que hayas elegido tú aunque solo tenga un álbum.
-- Inicio ya no tiene «Según tu estado de ánimo» (Galaxy sí lo mantiene).
-- El «⋯» de los resultados de Identificar canción y el país en Ajustes → Radio salen ya como el
-  panel de cristal de los demás menús. En Galaxy y en Coche siguen como estaban.
-
 ### 2.54.0 — Mantener pulsado un álbum, playlist o artista (Inmersivo)
 - En cualquier sitio, mantener pulsada la portada de un álbum, una playlist o un artista abre su
   menú de cristal, que sale de la portada: Reproducir, Aleatorio y Fijar arriba, y debajo

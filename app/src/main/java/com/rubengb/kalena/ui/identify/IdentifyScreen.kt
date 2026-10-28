@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.SearchOff
 import com.rubengb.kalena.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import com.rubengb.kalena.ui.components.DropdownMenuItem
 import androidx.compose.material3.Icon
 import com.rubengb.kalena.ui.components.IconButton
@@ -937,8 +938,7 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
             IconButton(onClick = { menu = true }) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones", tint = colors.textSecondary)
             }
-            // Inmersivo: the glass panel out of the button, as every «⋯» (Rubén, 28-oct); Galaxy, the drop-down.
-            com.rubengb.kalena.ui.components.KalenaMenu(expanded = menu, onDismissRequest = { menu = false }, header = null) {
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 if (url != null && phone && !isNew) {
                     DropdownMenuItem(
                         text = { Text("Abrir en Spotify") },

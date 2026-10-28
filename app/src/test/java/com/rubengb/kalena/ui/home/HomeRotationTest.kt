@@ -18,7 +18,7 @@ class HomeRotationTest {
     @Test fun mixesThenQuickAccessFirstThenTheRest() {
         val order = homeOrder(all, seed = 42)
         assertEquals(listOf(HomeSection.QUICK_ACCESS, HomeSection.SMART_MIXES), order.take(2))
-        assertEquals(all - HomeSection.MOODS, order.toSet())
+        assertEquals(all, order.toSet())
         assertEquals(order.size, order.distinct().size)
     }
 
@@ -31,7 +31,7 @@ class HomeRotationTest {
     @Test fun onlyTheSectionsTurnedOn() {
         val on = setOf(HomeSection.MOODS, HomeSection.FORGOTTEN, HomeSection.ON_THIS_DAY)
         val order = homeOrder(on, 3)
-        assertEquals(on - HomeSection.MOODS, order.toSet())
+        assertEquals(on, order.toSet())
         assertFalse(HomeSection.SMART_MIXES in order)
     }
 
@@ -96,11 +96,5 @@ class HomeRotationTest {
         assertTrue(bySalt.size > 3)
         assertEquals(null, pickFor(emptyList<Int>(), 9, 1))
         assertNotEquals(null, pickFor(items, 9, 1))
-    }
-
-    @Test
-    fun noMoodsInInmersivo() {
-        val order = homeOrder(HomeSection.entries, seed = 7L)
-        assertFalse(HomeSection.MOODS in order)
     }
 }
