@@ -6,11 +6,6 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.54.0 — Mantener pulsado un álbum, playlist o artista (Inmersivo)
-- En cualquier sitio, mantener pulsada la portada de un álbum, una playlist o un artista abre su
-  menú de cristal, que sale de la portada: Reproducir, Aleatorio y Fijar arriba, y debajo
-  reproducir a continuación, añadir a la cola, descargar e ir al artista.
-
 ### 2.53.1 — «Tus mezclas» bajo las píldoras de Inicio (Inmersivo)
 - En Inicio, arriba del todo las 8 píldoras de lo último que has escuchado y justo debajo «Tus
   mezclas»; el resto de secciones sigue cambiando de orden en cada visita.

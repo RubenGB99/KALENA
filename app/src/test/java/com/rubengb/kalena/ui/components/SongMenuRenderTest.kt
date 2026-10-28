@@ -9,12 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -71,30 +65,9 @@ class SongMenuRenderTest {
         override fun back() {}
     }
 
-    /** A long press on an album card (phase 6): the panel grows out of its cover. */
-    @Test fun cardLongPress() {
-        assumeTrue("KALENA_RENDER not set", System.getenv("KALENA_RENDER") != null)
-        val album = com.rubengb.kalena.domain.model.Album("al1", "C,XOXO", listOf(ArtistRef("a1", "Camila Cabello")), 2024, 3, null, null, false, null)
-        lateinit var host: MenuHost
-        compose.setContent {
-            host = remember { MenuHost() }
-            CompositionLocalProvider(LocalAppContainer provides container, LocalMenuHost provides host, LocalNavigator provides navigator) {
-                SonoraTheme(themeMode = ThemeMode.DARK, fontFamily = fontFamilyFor(FontChoice.FIGTREE, emptyList())) {
-                    Box(Modifier.fillMaxSize().background(Color(0xFF10141A)).menuTouches(host)) {
-                        AlbumCard(album, onClick = {}, modifier = Modifier.padding(start = 24.dp, top = 300.dp).testTag("card"))
-                    }
-                    MenuOverlay(host)
-                }
-            }
-        }
-        compose.waitForIdle()
-        compose.onNodeWithTag("card").performTouchInput { longClick() }
-        compose.mainClock.autoAdvance = false
-        for (i in 0 until 30) { snap("card_%03d".format(i)); compose.mainClock.advanceTimeBy(16); compose.waitForIdle() }
-    }
-
     @Test fun openAndClose() {
         assumeTrue("KALENA_RENDER not set", System.getenv("KALENA_RENDER") != null)
+        out.listFiles()?.forEach { it.delete() }
         val song = Song("s1", "I LUV IT (feat. Playboi Carti)", listOf(ArtistRef("a1", "Camila Cabello")), null, "C,XOXO", "al1", 180_000, 1, 1, 2024, null, false, 0, null, null, null, null)
         var open by mutableStateOf(false)
         lateinit var host: MenuHost

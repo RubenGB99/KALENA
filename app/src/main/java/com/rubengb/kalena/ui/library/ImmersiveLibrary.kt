@@ -516,7 +516,7 @@ internal fun GridAlbum(album: Album, onClick: () -> Unit, modifier: Modifier = M
     val colors = Sonora.colors
     Column(
         modifier
-            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = com.rubengb.kalena.ui.components.rememberCardMenu(com.rubengb.kalena.ui.components.MenuTarget.OfAlbum(album)), onLongClickLabel = "Más opciones")
+            .combinedClickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "${album.title}, de ${album.artistLine}" },
     ) {
         Artwork(album.artwork, contentDescription = null, modifier = Modifier.fillMaxWidth().aspectRatio(1f), size = ArtSize.MEDIUM, shape = RoundedCornerShape(ImmersiveHome.SHELF_RADIUS))

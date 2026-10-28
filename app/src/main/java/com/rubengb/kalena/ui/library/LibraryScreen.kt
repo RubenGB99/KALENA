@@ -521,7 +521,7 @@ private fun <T : Any> ModeGrid(
     key: (T) -> String,
     /** Animated covers move here (albums), standing still while scrolling and with battery saver on. */
     animatedCovers: Boolean = false,
-    toItem: @Composable (T) -> LibItem,
+    toItem: (T) -> LibItem,
 ) {
     val m = gridMetrics(config)
     val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
@@ -561,8 +561,6 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
             onClick = { onOpen(LibraryTarget.Album(album.id)) },
             offline = album.id in offline,
             titleFont = galaxy,
-            // Inmersivo: its context menu (phase 6, Rubén 28-oct).
-            onLongClick = com.rubengb.kalena.ui.components.rememberCardMenu(com.rubengb.kalena.ui.components.MenuTarget.OfAlbum(album)),
         )
     }
 }
@@ -580,7 +578,6 @@ private fun ArtistsTab(vm: LibraryViewModel, contentPadding: PaddingValues, conf
             monogram = artist.name,
             onClick = { onOpen(LibraryTarget.Artist(artist.id)) },
             round = true,
-            onLongClick = com.rubengb.kalena.ui.components.rememberCardMenu(com.rubengb.kalena.ui.components.MenuTarget.OfArtist(artist)),
         )
     }
 }
@@ -650,7 +647,6 @@ private fun PlaylistsTab(
                             onClick = { onOpen(LibraryTarget.Playlist(playlist.id)) },
                             offline = playlist.id in offline,
                             mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name, outline = true),
-                            onLongClick = if (dragging) null else com.rubengb.kalena.ui.components.rememberCardMenu(com.rubengb.kalena.ui.components.MenuTarget.OfPlaylist(playlist)),
                         ),
                         config.mode,
                         modifier = Modifier
