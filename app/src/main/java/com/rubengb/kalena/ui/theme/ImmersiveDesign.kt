@@ -419,6 +419,24 @@ object ImmersiveLibrary {
  * (support.apple.com/111118, iPhone 17 Pro, 402 pt = 586 px) and, for the motion, frame by frame
  * on WWDC25 «Build a UIKit app with the new design» (13:45–13:48, Notes' attach menu, 29.97 fps).
  */
+/**
+ * Inmersivo's sheets as iOS 26's (Apple Music, Rubén 28-oct): floating 8 pt inside the screen's
+ * edges and rounded all round; the 36 × 5 grabber 5 pt from its top; a 52 pt bar with a 44 pt glass
+ * X and the title (17 pt semibold) in its middle.
+ */
+object ImmersiveSheet {
+    val INSET = 8.dp
+    val RADIUS = 34.dp
+    val GRABBER_TOP = 5.dp
+    val GRABBER_WIDTH = 36.dp
+    val GRABBER_HEIGHT = 5.dp
+    val BAR_HEIGHT = 52.dp
+    val BAR_SIDE = 12.dp
+    val BAR_BELOW = 6.dp
+    val CLOSE = 44.dp
+    val TITLE = 17.sp
+}
+
 object ImmersiveMenu {
     /** A menu with no button of its own grows from a circle this big under the finger (a «⋯» button's). */
     val TOUCH_ANCHOR = 36.dp
