@@ -265,9 +265,10 @@ fun FullPlayer(
     val backdropAlpha: () -> Float = {
         if (morph.sheet && !morph.reform && docked == null) Math.pow(morph.progress.value.coerceIn(0f, 1f).toDouble(), 1.6).toFloat() else 1f
     }
-    // Rubén's reform of Inmersivo (26-oct): Móvil and Tablet with the Inmersivo style, never Coche.
-    val reform = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE &&
-        look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    // The reform of Inmersivo as Apple Music (26-oct, 2.41.0) is switched off: Rubén left Apple Music
+    // behind on 28-oct («no me convence») for a new design, Material Galaxy. Its code stays only
+    // because Galaxy's carousel (Jorge's G1) was built on top of it.
+    val reform = false
     androidx.compose.runtime.CompositionLocalProvider(
         LocalGalaxyPlayer provides galaxy,
         LocalReform provides reform,
