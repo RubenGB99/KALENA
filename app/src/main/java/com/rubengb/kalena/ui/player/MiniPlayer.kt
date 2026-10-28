@@ -15,7 +15,6 @@ import com.rubengb.kalena.ui.theme.ImmersiveShapes
 import com.rubengb.kalena.ui.theme.KalenaMotion
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -114,10 +113,6 @@ fun MiniPlayer(
     val shape = KalenaShapes.pill
     val scope = rememberCoroutineScope()
     val morph = LocalPlayerMorph.current
-    // How folded Móvil's tab bar is. The copy fading inside the closing player takes the real
-    // mini-player's (Rubén's video of 27-oct: folded, the copy showed play and next for a moment).
-    if (!ghost) androidx.compose.runtime.SideEffect { morph.miniCompact = compact }
-    val fold: () -> Float = if (ghost) morph.miniCompact else compact
     // Horizontal drag offset of the content (follows the finger, springs back).
     val slide = remember { Animatable(0f) }
     val interactive = if (ghost) {
@@ -180,7 +175,7 @@ fun MiniPlayer(
                 .then(interactive),
         ) {
             ImmersiveMiniContent(
-                song, state, style, ghost, fold,
+                song, state, style, ghost, compact,
                 slide = { slide.value },
                 onPlayPause = container.player::togglePlayPause,
                 onNext = { container.player.next() },
@@ -249,7 +244,7 @@ fun MiniPlayer(
             val playSource = remember { MutableInteractionSource() }
             val nextSource = remember { MutableInteractionSource() }
             var nextTaps by remember { mutableIntStateOf(0) }
-            val playFolded by remember(fold) { androidx.compose.runtime.derivedStateOf { fold() >= 1f } }
+            val playFolded by remember(compact) { androidx.compose.runtime.derivedStateOf { compact() >= 1f } }
             val prevSource = remember { MutableInteractionSource() }
             var prevTaps by remember { mutableIntStateOf(0) }
             if (galaxy && !playFolded) IconButton(
@@ -259,10 +254,10 @@ fun MiniPlayer(
                     .clipToBounds()
                     .layout { measurable, constraints ->
                         val p = measurable.measure(constraints)
-                        val w = (p.width * (1f - fold().coerceIn(0f, 1f))).toInt()
+                        val w = (p.width * (1f - compact().coerceIn(0f, 1f))).toInt()
                         layout(w, p.height) { p.place(0, 0) }
                     }
-                    .graphicsLayer { alpha = (1f - fold() * 2f).coerceIn(0f, 1f) }
+                    .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
                     .pressScale(prevSource),
             ) {
                 SkipIcon(
@@ -278,10 +273,10 @@ fun MiniPlayer(
                     .clipToBounds()
                     .layout { measurable, constraints ->
                         val p = measurable.measure(constraints)
-                        val w = (p.width * (1f - fold().coerceIn(0f, 1f))).toInt()
+                        val w = (p.width * (1f - compact().coerceIn(0f, 1f))).toInt()
                         layout(w, p.height) { p.place(0, 0) }
                     }
-                    .graphicsLayer { alpha = (1f - fold() * 2f).coerceIn(0f, 1f) }
+                    .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
                     .size(42.dp)
                     .pressScale(playSource, pressedScale = 0.9f)
                     .clip(CircleShape)
@@ -303,7 +298,7 @@ fun MiniPlayer(
                         .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
                 )
             }
-            val nextFolded by remember(fold) { androidx.compose.runtime.derivedStateOf { fold() >= 1f } }
+            val nextFolded by remember(compact) { androidx.compose.runtime.derivedStateOf { compact() >= 1f } }
             if (!nextFolded) IconButton(
                 onClick = { nextTaps++; container.player.next() },
                 enabled = state.hasNext,
@@ -312,10 +307,10 @@ fun MiniPlayer(
                     .clipToBounds()
                     .layout { measurable, constraints ->
                         val p = measurable.measure(constraints)
-                        val w = (p.width * (1f - fold().coerceIn(0f, 1f))).toInt()
+                        val w = (p.width * (1f - compact().coerceIn(0f, 1f))).toInt()
                         layout(w, p.height) { p.place(0, 0) }
                     }
-                    .graphicsLayer { alpha = (1f - fold() * 2f).coerceIn(0f, 1f) }
+                    .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
                     .pressScale(nextSource),
             ) {
                 SkipIcon(
@@ -334,7 +329,7 @@ fun MiniPlayer(
             Modifier
                 .align(Alignment.BottomCenter)
                 // Goes away as the mini-player narrows (Móvil's folded bar), like «next».
-                .graphicsLayer { alpha = (1f - fold() * 2f).coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
                 .padding(horizontal = 32.dp)
                 .fillMaxWidth()
                 .height(2.dp)
@@ -399,7 +394,7 @@ private val TabletMetrics = MiniMetrics(
  * Inmersivo's mini-player inside its glass capsule, as Apple Music's: a rounded square cover, title
  * and artist, play/pause and next as plain glyphs (no circle, no progress line: Rubén, 27-oct). A new
  * song changes with the player's own dissolve (cover) and fade (texts). In Móvil's folded tab bar
- * ([compact] → 1) «next» folds away and play stays, as in Apple Music's. [slide]: the sideways swipe.
+ * ([compact] → 1) the buttons fold away, so the title keeps its room. [slide]: the sideways swipe.
  */
 @Composable
 internal fun ImmersiveMiniContent(
@@ -491,46 +486,33 @@ internal fun ImmersiveMiniContent(
                 }
             }
         }
-        // Play always stays (Apple Music's folded bar keeps it in the song's pill: Rubén, 27-oct).
-        // «Next» and its gap fold away as the bar folds: their room shrinks while laying out and
-        // they fade in the first half, so play glides to where next was, nothing recomposing.
-        Row(
-            Modifier.padding(start = 8.dp, end = buttonsEnd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MiniGlyphButton(
-                label = if (state.isPlaying) "Pausar" else "Reproducir",
-                enabled = !ghost,
-                onClick = onPlayPause,
-            ) {
-                ApplePlayPauseIcon(
-                    isPlaying = state.isPlaying,
-                    tint = ink,
-                    modifier = Modifier.size(m.play),
-                    barShare = ImmersiveShapes.MINI_PAUSE_BAR,
-                    gapShare = ImmersiveShapes.MINI_PAUSE_GAP,
-                )
-            }
-            if (!folded) Row(
+        if (!folded) {
+            // Both buttons fold away together as the bar folds (their room shrinks, they fade first).
+            Row(
                 Modifier
+                    .clipToBounds()
                     .layout { measurable, constraints ->
-                        // Its room shrinks with the fold; the button stays centred in it, never cut
-                        // by an edge (a clipped «next» looked like another symbol for a moment).
                         val p = measurable.measure(constraints)
-                        val w = (p.width * (1f - folding())).roundToInt()
-                        layout(w, p.height) { p.place((w - p.width) / 2, 0) }
+                        val w = (p.width * (1f - folding())).toInt()
+                        layout(w, p.height) { p.place(0, 0) }
                     }
-                    .graphicsLayer {
-                        // Gone (fading and shrinking a little from its centre) by NEXT_GONE_AT of the
-                        // fold, before its room has narrowed much.
-                        val t = (folding() / ImmersiveMotion.MINI_NEXT_GONE_AT).coerceIn(0f, 1f)
-                        alpha = 1f - ImmersiveMotion.EaseOut.transform(t)
-                        val k = 1f - (1f - ImmersiveMotion.MINI_NEXT_GONE_SCALE) * t
-                        scaleX = k
-                        scaleY = k
-                    },
+                    .graphicsLayer { alpha = (1f - folding() * 2f).coerceIn(0f, 1f) }
+                    .padding(start = 8.dp, end = buttonsEnd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                MiniGlyphButton(
+                    label = if (state.isPlaying) "Pausar" else "Reproducir",
+                    enabled = !ghost,
+                    onClick = onPlayPause,
+                ) {
+                    ApplePlayPauseIcon(
+                        isPlaying = state.isPlaying,
+                        tint = ink,
+                        modifier = Modifier.size(m.play),
+                        barShare = ImmersiveShapes.MINI_PAUSE_BAR,
+                        gapShare = ImmersiveShapes.MINI_PAUSE_GAP,
+                    )
+                }
                 Spacer(Modifier.width(buttonsGap))
                 var nextTaps by remember { mutableIntStateOf(0) }
                 MiniGlyphButton(

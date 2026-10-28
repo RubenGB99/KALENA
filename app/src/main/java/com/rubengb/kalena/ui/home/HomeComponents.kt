@@ -63,16 +63,9 @@ import com.rubengb.kalena.ui.theme.Sonora
 
 /** Spotify-style grid of shortcuts to what was played last. */
 @Composable
-fun QuickAccessGrid(
-    items: List<QuickItem>,
-    columns: Int,
-    playingContextId: String?,
-    onClick: (QuickItem) -> Unit,
-    /** From the screen's sides (Inmersivo: 20 dp, as the rest of its Inicio). */
-    horizontal: androidx.compose.ui.unit.Dp = 16.dp,
-) {
+fun QuickAccessGrid(items: List<QuickItem>, columns: Int, playingContextId: String?, onClick: (QuickItem) -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = horizontal),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items.chunked(columns).forEach { row ->

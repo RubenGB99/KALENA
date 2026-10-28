@@ -99,8 +99,7 @@ private fun tintedMenus(): Boolean {
 @Composable
 fun KalenaSheet(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
     // A sheet is its own window: its covers are not cards of the page (CardTransform).
-    // A sheet is another window: menus opened inside it stay sheets ([LocalMenuHost] draws in the app's).
-    CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null, LocalMenuHost provides null) {
+    CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
         SheetWindow(onDismissRequest, header, content)
     }
 }
@@ -183,28 +182,13 @@ private fun SheetHeaderRow(header: SheetHeader) {
 }
 
 /**
- * A screen's «⋯» or sort menu. In Inmersivo, a glass panel that grows out of its button (Apple
- * Music's on iOS 26, Rubén 27-oct; [PopupMenu]) with [quick] actions across its top; inside another
- * window (a sheet) still Inmersivo's frosted sheet with [header]. In Galaxy and Coche the
- * drop-down menu, as it was. [quick] only shows in the panel: a menu's [content] gives the same
- * actions as rows elsewhere (check [isMenuPanel]).
- * Call it inside the box that holds its button: the panel is anchored on that box.
+ * A screen's «⋯» or sort menu: in Inmersivo a [KalenaSheet] with [header] whose rows are the
+ * [DropdownMenuItem]s inside; in Galaxy the drop-down menu, as it was.
  */
 @Composable
-fun KalenaMenu(
-    expanded: Boolean,
-    onDismissRequest: () -> Unit,
-    header: SheetHeader?,
-    quick: List<MenuQuick> = emptyList(),
-    content: @Composable ColumnScope.() -> Unit,
-) {
+fun KalenaMenu(expanded: Boolean, onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
     if (!tintedMenus()) {
         androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
-        return
-    }
-    val host = LocalMenuHost.current
-    if (host != null) {
-        PopupMenu(host, expanded, onDismissRequest, quick, content)
         return
     }
     if (!expanded) return
@@ -242,7 +226,3 @@ internal fun SheetMenuRow(
         if (trailingIcon != null) trailingIcon()
     }
 }
-
-/** True inside Inmersivo's menu panel: its quick actions are on top, so they are not repeated as rows. */
-val isMenuPanel: Boolean
-    @Composable get() = LocalMenuAsPopup.current

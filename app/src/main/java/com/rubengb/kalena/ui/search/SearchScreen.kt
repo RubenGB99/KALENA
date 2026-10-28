@@ -103,11 +103,6 @@ class SearchViewModel(private val library: LibraryRepository) : ViewModel() {
 
 @Composable
 fun SearchScreen(contentPadding: PaddingValues) {
-    // Inmersivo: Apple Music's Buscar (Rubén, 27-oct). Galaxy keeps its own, as it was.
-    if (!Sonora.visual.galaxy) {
-        ImmersiveSearchScreen(contentPadding)
-        return
-    }
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }

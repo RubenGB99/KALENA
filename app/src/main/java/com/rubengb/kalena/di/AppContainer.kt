@@ -152,22 +152,6 @@ class AppContainer(private val app: Application) {
     }
     /** Artist and album pages as Apple Music shows them (logo, header picture, colours). */
     val appleLooks = com.rubengb.kalena.data.artwork.AppleLooks(bareClient, json, JsonDiskCache(File(app.filesDir, "apple-looks"), json, maxEntries = LYRICS_CACHE_MAX))
-    /** Every album's genre as Apple Music has it (Buscar's cards, Inicio's moods), kept on the phone. */
-    val appleGenres by lazy {
-        com.rubengb.kalena.data.artwork.AppleGenres(
-            bareClient, json, JsonDiskCache(File(app.filesDir, "apple-genres"), json), api,
-            userId = { sessionManager.activeSession()?.userId },
-        ).also { genres ->
-            // Inmersivo's Inicio moods take them (only Apple's, never the Jellyfin fallback); Galaxy
-            // keeps its moods as they were.
-            library.albumGenres = {
-                if (settings.current.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY) emptyMap()
-                else genres.index.value?.albums.orEmpty()
-                    .filterValues { it.source != com.rubengb.kalena.data.artwork.AlbumGenre.Source.JELLYFIN }
-                    .mapValues { it.value.genre }
-            }
-        }
-    }
     /** «Fotos y logos de Apple Music»: every artist's photo, background and logo saved in Jellyfin. */
     val artistPhotos = com.rubengb.kalena.data.artwork.ArtistPhotos(
         api, library, appleLooks, bareClient, sessionManager,
@@ -253,8 +237,6 @@ class AppContainer(private val app: Application) {
     }
     /** Order chosen for each playlist (kept until another is chosen). */
     val playlistSort by lazy { com.rubengb.kalena.data.settings.PlaylistSortStore(app) }
-    /** Biblioteca's pins (Inmersivo). */
-    val pins by lazy { com.rubengb.kalena.data.settings.PinStore(app) }
     val identifyHistory by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistory(File(app.filesDir, "recognition/history.json"), json)
     }

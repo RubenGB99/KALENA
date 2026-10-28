@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
@@ -261,14 +260,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             title = "Eliminar playlist",
             message = "Se eliminará «${detail.playlist.name}» de Jellyfin para todos tus dispositivos.",
             confirmLabel = "Eliminar",
-            onConfirm = {
-                val id = detail.playlist.id
-                // Deleted from Jellyfin: it leaves Biblioteca's pins too.
-                vm.delete(onDone = {
-                    container.appScope.launch { container.pins.remove(com.rubengb.kalena.data.settings.Pin.Kind.PLAYLIST, id) }
-                    navigator.back()
-                }, onMessage = messenger::show)
-            },
+            onConfirm = { vm.delete(onDone = { navigator.back() }, onMessage = messenger::show) },
             onDismiss = { confirmDelete = false },
         )
     }
@@ -278,18 +270,6 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val playlist = detail.playlist
-            val playlistPin = com.rubengb.kalena.data.settings.Pin(
-                com.rubengb.kalena.data.settings.Pin.Kind.PLAYLIST, playlist.id, playlist.name, "Playlist", playlist.artwork, playlist.localCoverPath,
-            )
-            com.rubengb.kalena.ui.components.KeepPinFresh(playlistPin)
-            val playlistCollection = com.rubengb.kalena.offline.OfflineCollection(
-                id = playlist.id,
-                type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
-                title = playlist.name,
-                subtitle = "Playlist",
-                artwork = playlist.artwork,
-                localCover = playlist.localCoverPath,
-            )
             val colors = rememberArtworkColors(playlist.artwork)
             val context = PlaybackContext(ContextType.PLAYLIST, playlist.id, playlist.name)
             // What is shown (and played from the list) follows the chosen order; editing always
@@ -298,12 +278,6 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             val songs = remember(detail.songs, currentSort, editing) { if (editing) detail.songs else currentSort.apply(detail.songs) }
             // «Galaxia» (Jorge's note of 14-oct): only the background changes, the cover stays as it is.
             val galaxy = container.settings.settings.collectAsStateWithLifecycle().value.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
-            // Inmersivo's phone, as Apple Music since iOS 26.4 (Rubén, 27-oct): the page in the cover's
-            // colour, the cover centred.
-            val appleSettings = container.settings.settings.collectAsStateWithLifecycle().value
-            val centeredHero = !galaxy && appleSettings.appleLooks &&
-                com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
-            val page = com.rubengb.kalena.ui.artist.pageTone(colors.tone)
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             val reorder = com.rubengb.kalena.ui.components.rememberListReorder(
                 listState,
@@ -314,21 +288,13 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
             PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
                 LazyColumn(
-                    Modifier.fillMaxSize().then(
-                        when {
-                            galaxy -> Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack)
-                            centeredHero -> Modifier.background(page)
-                            else -> Modifier
-                        },
-                    ),
+                    Modifier.fillMaxSize().then(if (galaxy) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
                     state = listState,
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
                 ) {
                     item(key = "hero") {
                         DetailHero(
                             galaxy = galaxy,
-                            centered = centeredHero,
-                            fadeTo = if (centeredHero) page else Sonora.colors.background,
                             titleOnCover = true,
                             artwork = playlist.artwork,
                             localCover = playlist.localCoverPath,
@@ -347,16 +313,9 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                 IconButton(onClick = { menu = true }, modifier = Modifier.glass(CircleShape, strength = 0.8f)) {
                                     Icon(Icons.Rounded.MoreHoriz, contentDescription = "Opciones de la playlist", tint = Color.White)
                                 }
-                                // Inmersivo's panel (Rubén, 27-oct): download, pin and rename on top.
-                                val playlistQuick = listOf(
-                                    com.rubengb.kalena.ui.components.rememberOfflineQuick(playlistCollection, detail.songs) { menu = false },
-                                    com.rubengb.kalena.ui.components.rememberPinQuick(playlistPin) { menu = false },
-                                    com.rubengb.kalena.ui.components.MenuQuick("Renombrar", Icons.Rounded.Edit) { renaming = true; menu = false },
-                                )
                                 com.rubengb.kalena.ui.components.KalenaMenu(
                                     expanded = menu,
                                     onDismissRequest = { menu = false },
-                                    quick = playlistQuick,
                                     header = com.rubengb.kalena.ui.components.SheetHeader.Picture(
                                         playlist.artwork,
                                         playlist.name,
@@ -366,22 +325,12 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                         mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name),
                                     ),
                                 ) {
-                                    val panel = com.rubengb.kalena.ui.components.isMenuPanel
-                                    if (panel) {
-                                        DropdownMenuItem(
-                                            text = { Text("Reproducir a continuación") },
-                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
-                                            enabled = songs.isNotEmpty(),
-                                            onClick = { container.player.playNext(songs, context); menu = false },
-                                        )
-                                        com.rubengb.kalena.ui.components.KalenaMenuDivider()
-                                    }
                                     DropdownMenuItem(
                                         text = { Text(if (editing) "Terminar edición" else "Editar orden y canciones") },
                                         leadingIcon = { Icon(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, null) },
                                         onClick = { editing = !editing; menu = false },
                                     )
-                                    if (!panel) DropdownMenuItem(
+                                    DropdownMenuItem(
                                         text = { Text("Renombrar") },
                                         leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                                         onClick = { renaming = true; menu = false },
@@ -404,13 +353,17 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                             },
                                         )
                                     }
-                                    if (panel) {
-                                        // Download and pin are on top; deleting goes apart, as Apple's.
-                                        com.rubengb.kalena.ui.components.KalenaMenuDivider()
-                                    } else {
-                                        com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(playlistCollection, detail.songs) { menu = false }
-                                        com.rubengb.kalena.ui.components.PinMenuItem(playlistPin) { menu = false }
-                                    }
+                                    com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
+                                        com.rubengb.kalena.offline.OfflineCollection(
+                                            id = playlist.id,
+                                            type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
+                                            title = playlist.name,
+                                            subtitle = "Playlist",
+                                            artwork = playlist.artwork,
+                                            localCover = playlist.localCoverPath,
+                                        ),
+                                        detail.songs,
+                                    ) { menu = false }
                                     DropdownMenuItem(
                                         text = { Text("Eliminar playlist", color = Sonora.colors.danger) },
                                         leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Sonora.colors.danger) },
@@ -420,21 +373,8 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                             }
                             },
                         ) {
-                            if (centeredHero) {
-                                // As Apple Music: shuffle, «Reproducir» and download.
-                                val d = com.rubengb.kalena.ui.theme.ImmersiveDetail
-                                com.rubengb.kalena.ui.components.RoundAction(
-                                    androidx.compose.material.icons.Icons.Rounded.Shuffle, "Aleatorio",
-                                    onClick = { container.player.play(songs, 0, context, shuffle = true) },
-                                    enabled = songs.isNotEmpty(), size = d.ROUND,
-                                )
-                                PlayButton(onClick = { container.player.play(songs, 0, context) }, enabled = songs.isNotEmpty(), modifier = Modifier.size(d.PLAY_WIDTH, d.PLAY_HEIGHT))
-                                val download = com.rubengb.kalena.ui.components.rememberOfflineQuick(playlistCollection, detail.songs) {}
-                                com.rubengb.kalena.ui.components.RoundAction(download.icon, download.rowLabel, onClick = download.onClick, enabled = download.enabled, size = d.ROUND)
-                            } else {
-                                PlayButton(onClick = { container.player.play(songs, 0, context) }, enabled = songs.isNotEmpty())
-                                ShuffleButton(onClick = { container.player.play(songs, 0, context, shuffle = true) }, enabled = songs.isNotEmpty())
-                            }
+                            PlayButton(onClick = { container.player.play(songs, 0, context) }, enabled = songs.isNotEmpty())
+                            ShuffleButton(onClick = { container.player.play(songs, 0, context, shuffle = true) }, enabled = songs.isNotEmpty())
                         }
                     }
                     if (detail.songs.isEmpty()) {

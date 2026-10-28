@@ -22,32 +22,6 @@ val LocalDownloadedIds = compositionLocalOf<Set<String>> { emptySet() }
 /** Ids of albums / playlists the user marked for offline listening. */
 val LocalDownloadedCollections = compositionLocalOf<Set<String>> { emptySet() }
 
-/** «Descargar» / «Descargado» among a menu panel's quick actions (the same as [OfflineCollectionMenuItem]). */
-@Composable
-fun rememberOfflineQuick(collection: OfflineCollection, songs: List<Song>, onDone: () -> Unit): MenuQuick {
-    val container = LocalAppContainer.current
-    val messenger = LocalMessenger.current
-    val scope = rememberCoroutineScope()
-    val downloaded = collection.id in LocalDownloadedCollections.current
-    return if (downloaded) {
-        MenuQuick("Descargado", Icons.Rounded.DownloadDone, rowLabel = "Eliminar descarga") {
-            onDone()
-            scope.launch {
-                container.offline.removeCollection(collection.id)
-                messenger.show("Descarga eliminada")
-            }
-        }
-    } else {
-        MenuQuick("Descargar", Icons.Rounded.Download, rowLabel = "Descargar para escuchar sin conexión", enabled = songs.isNotEmpty()) {
-            onDone()
-            scope.launch {
-                container.offline.downloadCollection(collection, songs)
-                messenger.show(downloadStartedMessage(container.settings.current.downloadWifiOnly))
-            }
-        }
-    }
-}
-
 /** "Descargar para escuchar sin conexión" / "Eliminar descarga" entry for an album or playlist menu. */
 @Composable
 fun OfflineCollectionMenuItem(collection: OfflineCollection, songs: List<Song>, onDone: () -> Unit) {

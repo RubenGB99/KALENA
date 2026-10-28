@@ -149,13 +149,12 @@ fun ArtistHero(
                     Box(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = PHONE_LOGO_BOTTOM),
                         contentAlignment = Alignment.Center,
-                    ) { ArtistName(artist, look, size = com.rubengb.kalena.ui.theme.ImmersiveArtist.NAME) }
+                    ) { ArtistName(artist, look) }
                 }
             }
             if (footLogo) {
-                // As Apple Music on iOS 27 (Rubén, 27-oct): the buttons 22.4 pt under the name's capitals.
                 Row(
-                    Modifier.fillMaxWidth().padding(top = NAME_TO_BUTTONS_PAD, bottom = BUTTONS_TO_CARD_PAD),
+                    Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
                     content = actions,
@@ -571,7 +570,7 @@ private fun smoothFrom(from: Float, colour: Color): Array<Pair<Float, Color>> =
 
 /** The artist's logo (Apple Music's, else Jellyfin's) or, without one, its name. */
 @Composable
-private fun ArtistName(artist: Artist, look: ArtistLook?, size: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified) {
+private fun ArtistName(artist: Artist, look: ArtistLook?) {
     val context = LocalContext.current
     val logo: String? = artistLogoUrl(artist, look)
     var failed by remember(logo) { mutableStateOf(false) }
@@ -592,8 +591,6 @@ private fun ArtistName(artist: Artist, look: ArtistLook?, size: androidx.compose
         Text(
             artist.name,
             style = MaterialTheme.typography.displaySmall.copy(
-                fontSize = if (size != androidx.compose.ui.unit.TextUnit.Unspecified) size else MaterialTheme.typography.displaySmall.fontSize,
-                lineHeight = if (size != androidx.compose.ui.unit.TextUnit.Unspecified) size * 1.2f else MaterialTheme.typography.displaySmall.lineHeight,
                 fontWeight = FontWeight.Bold,
                 shadow = Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 16f),
             ),
@@ -649,11 +646,11 @@ internal fun logoColor(bitmap: android.graphics.Bitmap): Color? {
 
 /** A round glass button beside play under the artist's logo (shuffle, the heart). */
 @Composable
-fun HeroRoundButton(label: String, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 48.dp, content: @Composable () -> Unit) {
+fun HeroRoundButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         Modifier
-            .size(size)
+            .size(48.dp)
             .pressScale(source)
             .glass(CircleShape, strength = 0.8f)
             .clip(CircleShape)
@@ -664,11 +661,11 @@ fun HeroRoundButton(label: String, onClick: () -> Unit, size: androidx.compose.u
 
 /** The big play button under the artist's logo: white with a black triangle, as Apple Music's. */
 @Composable
-fun HeroPlayButton(color: Color = Color.White, size: androidx.compose.ui.unit.Dp = 72.dp, onClick: () -> Unit) {
+fun HeroPlayButton(color: Color = Color.White, onClick: () -> Unit) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         Modifier
-            .size(size)
+            .size(72.dp)
             .pressScale(source)
             .clip(CircleShape)
             .background(color)
@@ -677,7 +674,7 @@ fun HeroPlayButton(color: Color = Color.White, size: androidx.compose.ui.unit.Dp
     ) {
         // Black on a light colour, white on a dark one.
         val light = 0.2126f * color.red + 0.7152f * color.green + 0.0722f * color.blue > 0.45f
-        Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = if (light) Color.Black else Color.White, modifier = Modifier.size(size * (44f / 72f)))
+        Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = if (light) Color.Black else Color.White, modifier = Modifier.size(44.dp))
     }
 }
 
@@ -756,12 +753,6 @@ private const val WIDE_KEEP_TOP = -0.6f
 /** Móvil: space between the logo and the bottom edge of the photo (the buttons go under the photo). */
 private val PHONE_LOGO_BOTTOM = 8.dp
 
-/** Under the name's box to the buttons, so they sit 22.4 pt under its capitals (measured in ArtistRenderTest). */
-private val NAME_TO_BUTTONS_PAD = 6.1.dp
-
-/** Under the buttons, so the latest card (4 dp of its own) sits 22.4 pt under them, as iOS 27. */
-private val BUTTONS_TO_CARD_PAD = 18.4.dp
-
 /** Móvil: the artist's photo is this many times as tall as wide (Apple Music: about 1.24). */
 private const val HERO_TALL = 1.24f
 
@@ -780,13 +771,8 @@ fun LatestCards(
     onPlaySong: () -> Unit,
     onOpenAlbum: () -> Unit,
     onPlayAlbum: () -> Unit,
-    ios27: Boolean = false,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
-    // Inmersivo's phone at Apple Music's iOS 27 card (Rubén, 27-oct); Galaxy and the tablet as before.
-    val apple = ios27 && !wide
-    val margin = if (apple) com.rubengb.kalena.ui.theme.ImmersiveArtist.CARD_MARGIN else 20.dp
-    val cardHeight = if (apple) com.rubengb.kalena.ui.theme.ImmersiveArtist.CARD_HEIGHT else LATEST_CARD_HEIGHT
     val songCard: (@Composable (Modifier) -> Unit)? = song?.let { s ->
         { m ->
             LatestCard(
@@ -797,7 +783,6 @@ fun LatestCards(
                 onOpen = onOpenSong,
                 onPlay = onPlaySong,
                 modifier = m,
-                apple = apple,
             )
         }
     }
@@ -811,7 +796,6 @@ fun LatestCards(
                 onOpen = onOpenAlbum,
                 onPlay = onPlayAlbum,
                 modifier = m,
-                apple = apple,
             )
         }
     }
@@ -825,22 +809,22 @@ fun LatestCards(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) { cards.forEach { it(Modifier.weight(1f).fillMaxHeight()) } }
     } else if (cards.size == 1) {
-        cards.single()(Modifier.padding(horizontal = margin, vertical = 4.dp).fillMaxWidth().then(if (apple) Modifier.height(cardHeight) else Modifier))
+        cards.single()(Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth())
     } else {
         // One card per swipe (a pager), the next peeking in at the right edge, as «Canciones».
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-            val cardWidth = maxWidth - margin - LATEST_NEXT_PEEK
+            val cardWidth = maxWidth - 20.dp - LATEST_NEXT_PEEK
             val pager = androidx.compose.foundation.pager.rememberPagerState { cards.size }
             androidx.compose.foundation.pager.HorizontalPager(
                 state = pager,
                 pageSize = androidx.compose.foundation.pager.PageSize.Fixed(cardWidth),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = margin),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
                 pageSpacing = 10.dp,
                 beyondViewportPageCount = 1,
                 key = { it },
             ) { i ->
                 // The same height for both, whatever their titles.
-                cards[i](Modifier.width(cardWidth).height(cardHeight))
+                cards[i](Modifier.width(cardWidth).height(LATEST_CARD_HEIGHT))
             }
         }
     }
@@ -864,22 +848,21 @@ private fun LatestCard(
     onOpen: () -> Unit,
     onPlay: () -> Unit,
     modifier: Modifier,
-    apple: Boolean = false,
 ) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (apple) com.rubengb.kalena.ui.theme.ImmersiveArtist.CARD_RADIUS else 20.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
     Row(
         modifier
             .clip(shape)
             .background(Color.White.copy(alpha = 0.08f))
             .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
             .clickable(role = Role.Button, onClickLabel = "Abrir", onClick = onOpen)
-            .padding(if (apple) com.rubengb.kalena.ui.theme.ImmersiveArtist.CARD_INSET else 12.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(
             artwork,
             contentDescription = null,
-            modifier = Modifier.size(if (apple) com.rubengb.kalena.ui.theme.ImmersiveArtist.CARD_COVER else 88.dp),
+            modifier = Modifier.size(88.dp),
             size = ArtSize.MEDIUM,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
         )

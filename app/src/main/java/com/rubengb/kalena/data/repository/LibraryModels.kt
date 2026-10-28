@@ -63,8 +63,6 @@ sealed interface MixSource {
     data class Genres(val ids: List<String>, val mood: Mood? = null) : MixSource
     /** Random songs released in a decade. */
     data class Decade(val startYear: Int) : MixSource
-    /** Random songs of these albums (a mood from the albums' Apple Music genres, 2.46.0). */
-    data class Albums(val ids: List<String>, val mood: Mood? = null) : MixSource
 }
 
 /** A mix built on the fly from the user's own library (no invented recommendations). */
@@ -85,12 +83,12 @@ data class SmartMix(
  * [opposites] mood stays out (a «Pop» song tagged «Acoustic» too is not for «Relax»).
  */
 enum class Mood(val title: String, val keywords: List<String>) {
-    ENERGY("Con energía", listOf("rock", "metal", "punk", "hardcore", "grunge", "drum and bass", "drum & bass", "dnb", "techno", "trance", "edm", "electro", "electrónica", "electronica", "dubstep", "hip hop", "rap", "trap", "hard rock", "hardstyle")),
-    PARTY("Fiesta", listOf("dance", "pop", "house", "disco", "reggaeton", "reggaetón", "latin", "latino", "latina", "urbano", "funk", "salsa", "cumbia", "bachata", "merengue", "dembow", "k-pop", "eurodance", "electropop")),
+    ENERGY("Con energía", listOf("rock", "metal", "punk", "hardcore", "grunge", "drum and bass", "drum & bass", "dnb", "techno", "trance", "edm", "electro", "dubstep", "hip hop", "rap", "trap", "hard rock", "hardstyle")),
+    PARTY("Fiesta", listOf("dance", "pop", "house", "disco", "reggaeton", "reggaetón", "latin", "latino", "urbano", "funk", "salsa", "cumbia", "bachata", "merengue", "dembow", "k-pop", "eurodance", "electropop")),
     CHILL("Relax", listOf("ambient", "chill", "chillout", "chill out", "lo-fi", "lofi", "downtempo", "acoustic", "acústico", "acústica", "new age", "bossa nova", "bossa", "easy listening", "trip hop", "meditation", "relaxing")),
     FOCUS("Concentración", listOf("classical", "clásica", "clasica", "instrumental", "soundtrack", "banda sonora", "score", "piano", "post-rock", "post rock", "minimal", "neoclassical", "neoclásica")),
     NOSTALGIA("Nostalgia", listOf("oldies", "60s", "70s", "80s", "90s", "classic rock", "rock clásico", "motown", "doo wop", "rock and roll", "rock & roll", "retro", "synthpop", "synth-pop", "new wave")),
-    MELANCHOLY("Melancolía", listOf("blues", "folk", "singer-songwriter", "singer/songwriter", "cantautor", "cantautores", "emo", "slowcore", "shoegaze", "dream pop", "sadcore", "sad")),
+    MELANCHOLY("Melancolía", listOf("blues", "folk", "singer-songwriter", "singer/songwriter", "cantautor", "emo", "slowcore", "shoegaze", "dream pop", "sadcore", "sad")),
     ROMANTIC("Romántico", listOf("r&b", "rnb", "soul", "romantic", "romántica", "romántico", "balada", "ballad", "baladas", "ballads", "bolero", "love songs")),
     NIGHT("De noche", listOf("jazz", "lounge", "neo soul", "synthwave", "darkwave", "deep house", "nu jazz", "trip hop"));
 

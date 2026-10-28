@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.domain.model.ArtistRef
@@ -57,14 +56,14 @@ class MiniRenderTest {
     private val container by lazy { com.rubengb.kalena.di.AppContainer(compose.activity.application) }
 
     @Composable
-    private fun Mini(theme: ThemeMode, style: MiniStyle, width: Dp, left: Dp, reduce: Boolean = false, folded: Boolean = false) {
+    private fun Mini(theme: ThemeMode, style: MiniStyle, width: Dp, left: Dp, reduce: Boolean = false) {
         androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalAppContainer provides container) {
-            MiniOnScreen(theme, style, width, left, reduce, folded)
+            MiniOnScreen(theme, style, width, left, reduce)
         }
     }
 
     @Composable
-    private fun MiniOnScreen(theme: ThemeMode, style: MiniStyle, width: Dp, left: Dp, reduce: Boolean, folded: Boolean) {
+    private fun MiniOnScreen(theme: ThemeMode, style: MiniStyle, width: Dp, left: Dp, reduce: Boolean) {
         // The app's own font by default (Figtree), so the letters measure as on the phone.
         val font = com.rubengb.kalena.ui.theme.fontFamilyFor(com.rubengb.kalena.data.settings.FontChoice.FIGTREE, emptyList())
         SonoraTheme(themeMode = theme, visual = VisualPrefs(reduceMotion = reduce), fontFamily = font) {
@@ -82,7 +81,7 @@ class MiniRenderTest {
                         state = PlayerUiState(isPlaying = true, hasNext = true, current = current),
                         style = style,
                         ghost = false,
-                        compact = { if (folded) 1f else 0f },
+                        compact = { 0f },
                         slide = { 0f },
                         onPlayPause = {},
                         onNext = {},
@@ -118,64 +117,8 @@ class MiniRenderTest {
         still("phone_long") { Mini(ThemeMode.LIGHT, MiniStyle.PHONE, 351.6.dp, 20.7.dp) }
     }
 
-    /** Móvil's folded tab bar: the mini-player narrowed between the two round buttons, without its buttons. */
-    @Test fun phoneFolded() = still("phone_folded") { Mini(ThemeMode.DARK, MiniStyle.PHONE, 239.dp, 77.dp, folded = true) }
-
     @Test @Config(qualifiers = "w820dp-h400dp-xhdpi") fun tabletLight() =
         still("tablet_light") { Mini(ThemeMode.LIGHT, MiniStyle.TABLET, 451.dp, 184.5.dp) }
-
-    /**
-     * Folding Móvil's tab bar, frame by frame (16 ms): the capsule narrows from 351.6 to 233 dp (the
-     * room between the two round buttons) with the bar's own curve and time while «next» folds away;
-     * play has to glide to where next was, without a jump.
-     */
-    @Test fun foldFrames() {
-        assumeTrue("KALENA_RENDER not set", System.getenv("KALENA_RENDER") != null)
-        out.listFiles { f -> f.name.startsWith("fold_") }?.forEach { it.delete() }
-        var folding by mutableStateOf(false)
-        compose.setContent {
-            val f = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
-            androidx.compose.runtime.LaunchedEffect(folding) {
-                f.animateTo(if (folding) 1f else 0f, androidx.compose.animation.core.tween(560, easing = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.2f, 1f)))
-            }
-            androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalAppContainer provides container) {
-                val font = com.rubengb.kalena.ui.theme.fontFamilyFor(com.rubengb.kalena.data.settings.FontChoice.FIGTREE, emptyList())
-                SonoraTheme(themeMode = ThemeMode.LIGHT, fontFamily = font) {
-                    Box(Modifier.fillMaxSize().background(Color.White)) {
-                        Box(
-                            Modifier
-                                .offset(y = 100.dp)
-                                .layoutWidth { 351.6f + (233f - 351.6f) * f.value }
-                                .height(miniPlayerHeight(MiniStyle.PHONE))
-                                .liquidGlass(KalenaShapes.pill, state = null),
-                        ) {
-                            ImmersiveMiniContent(
-                                song = current, state = PlayerUiState(isPlaying = true, hasNext = true, current = current),
-                                style = MiniStyle.PHONE, ghost = false, compact = { f.value }, slide = { 0f },
-                                onPlayPause = {}, onNext = {},
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
-        compose.mainClock.autoAdvance = false
-        shot("fold_000")
-        folding = true
-        for (i in 1..44) {
-            compose.mainClock.advanceTimeBy(16)
-            compose.waitForIdle()
-            shot("fold_%03d".format(i))
-        }
-    }
-
-    /** Width in dp read while laying out (the bar sets the mini-player's width the same way). */
-    private fun Modifier.layoutWidth(widthDp: () -> Float): Modifier = layout { measurable, constraints ->
-        val w = (widthDp() * density).toInt()
-        val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
-        layout(w, placeable.height) { placeable.place(0, 0) }
-    }
 
     /** A change of song, frame by frame (16 ms): the texts fade out and in, never both whole at once. */
     @Test fun songChange() {

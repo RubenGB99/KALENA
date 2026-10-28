@@ -95,12 +95,6 @@ enum class HomeSection(val title: String, val description: String? = null) {
     PLAYLISTS("Tus playlists"),
     REDISCOVER("Álbumes al azar"),
     RECENT_PLAYED("Canciones recientes"),
-    // Inmersivo only (Rubén, 27-oct: «que cada vez que entres cambien las secciones»). Hidden sections
-    // are saved by name, so these appear by themselves for whoever already has Kalena.
-    ON_THIS_DAY("Un día como hoy", "Álbumes tuyos que salieron esta semana en otros años (Inmersivo)"),
-    FOR_THIS_HOUR("Para esta hora", "Música con el ánimo de la mañana, la tarde o la noche (Inmersivo)"),
-    ARTIST_SPOTLIGHT("Artista a fondo", "Un artista distinto cada vez que abres Kalena (Inmersivo)"),
-    BECAUSE_YOU_LISTENED("Porque escuchaste…", "Álbumes parecidos a uno que pusiste hace poco (Inmersivo)"),
 }
 
 /** Accent palettes. Each one has three colours used for accents, gradients and backgrounds. */
