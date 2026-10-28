@@ -17,7 +17,7 @@ class HomeRotationTest {
 
     @Test fun mixesThenQuickAccessFirstThenTheRest() {
         val order = homeOrder(all, seed = 42)
-        assertEquals(listOf(HomeSection.SMART_MIXES, HomeSection.QUICK_ACCESS), order.take(2))
+        assertEquals(listOf(HomeSection.QUICK_ACCESS, HomeSection.SMART_MIXES), order.take(2))
         assertEquals(all, order.toSet())
         assertEquals(order.size, order.distinct().size)
     }

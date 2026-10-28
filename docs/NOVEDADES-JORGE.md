@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.53.1 — «Tus mezclas» bajo las píldoras de Inicio (Inmersivo)
+- En Inicio, arriba del todo las 8 píldoras de lo último que has escuchado y justo debajo «Tus
+  mezclas»; el resto de secciones sigue cambiando de orden en cada visita.
+
 ### 2.53.0 — Hojas como iOS 26 y arreglos de los vídeos de Rubén
 - Las ventanas que suben desde abajo (elegir playlist, Kalena Connect, calidad…) flotan un poco
   separadas de los bordes, redondeadas, con la barrita arriba, el título centrado y una X.
