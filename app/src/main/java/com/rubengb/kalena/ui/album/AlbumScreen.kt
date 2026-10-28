@@ -81,8 +81,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AlbumViewModel(private val library: LibraryRepository, sync: SyncManager, private val albumId: String) : ViewModel() {
-    // A page opened before shows at once, while Jellyfin is asked again (27-oct).
-    private val _state = MutableStateFlow(library.keptAlbum(albumId).let { DetailState(it, loading = it == null) })
+    private val _state = MutableStateFlow(DetailState<AlbumDetail>())
     val state: StateFlow<DetailState<AlbumDetail>> = _state.asStateFlow()
     private var job: Job? = null
 
@@ -146,7 +145,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             val settings by container.settings.settings.collectAsStateWithLifecycle()
             // «Modo inmersivo» (Rubén, 15-oct): that colour from the cover itself; without it, Apple
             // Music's colour for the album, as before.
-            var look by remember(album.id) { mutableStateOf(container.appleLooks.keptAlbum(album.id)) }
+            var look by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumLook?>(null) }
             // «Galaxia» (Jorge's note of 14-oct): the cover in its card, glows behind, black below.
             val galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
             if (settings.appleLooks && !settings.immersiveMode && !galaxy) {
@@ -155,7 +154,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                 }
             }
             // The end of the page as Apple Music's (Rubén, 23-oct): date, ℗ and label from Apple.
-            var footer by remember(album.id) { mutableStateOf(container.appleLooks.keptAlbumFooter(album.id)) }
+            var footer by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumFooter?>(null) }
             if (settings.appleLooks && !galaxy) {
                 androidx.compose.runtime.LaunchedEffect(album.id) {
                     footer = container.appleLooks.albumFooter(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)

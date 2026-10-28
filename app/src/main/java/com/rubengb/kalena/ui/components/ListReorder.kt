@@ -41,42 +41,12 @@ class ListReorder internal constructor(
         private set
     var offset by mutableFloatStateOf(0f)
         private set
-
-    /**
-     * The row let go last, while it glides from where the finger left it into its place ([offset]
-     * goes back to 0 meanwhile). Rows that follow it use [offsetOf]; [draggedRow] does not.
-     */
-    var settling by mutableStateOf<Any?>(null)
-        private set
-
-    /** «Reducir movimiento»: let go, the row is in its place at once. */
-    var calm = false
-
     private var scrolling: Job? = null
-    private var settle: Job? = null
     private var speed = 0f
 
-    /**
-     * Where (in the list, px) the place [offset] is counted from: the held row's own place, which
-     * changes as it takes others'. The list may lay the rows out in their new order a frame after
-     * (Rubén, 27-oct: on the first row passed the song fell back a row for one frame), so the row
-     * is drawn against where the list has it now ([offsetOf]), never against where it should be.
-     */
-    private var place = 0f
-
-    /** How far the row [key] is drawn from where the list has it: held, or gliding back after being let go. */
-    fun offsetOf(key: Any): Float {
-        if (key != dragging && key != settling) return 0f
-        val laid = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: return offset
-        return offset + place - laid
-    }
-
     internal fun start(key: Any) {
-        settle?.cancel()
-        settling = null
         dragging = key
         offset = 0f
-        place = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset?.toFloat() ?: 0f
     }
 
     internal fun drag(amount: Float) {
@@ -84,7 +54,7 @@ class ListReorder internal constructor(
         offset += amount
         follow()
         val me = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == dragging } ?: return
-        val centre = place + me.size / 2f + offset
+        val centre = me.offset + me.size / 2f + offset
         val top = state.layoutInfo.viewportStartOffset + EDGE
         val bottom = state.layoutInfo.viewportEndOffset - EDGE
         speed = when {
@@ -98,7 +68,6 @@ class ListReorder internal constructor(
                     val moved = state.scrollBy(speed)
                     if (moved == 0f) break
                     offset += moved
-                    place -= moved
                     follow()
                     delay(16)
                 }
@@ -115,48 +84,26 @@ class ListReorder internal constructor(
     private fun follow() {
         val key = dragging ?: return
         val items = state.layoutInfo.visibleItemsInfo
-        if (items.none { it.key == key }) return
-        // The held row where it is now taken to be (the list may not have laid it out there yet).
-        val rows = items.filter { it.key == key || canMoveOver(it.key) }
-            .map { ReorderRow(it.key, it.index, if (it.key == key) place.toInt() else it.offset, it.size) }
+        val me = items.firstOrNull { it.key == key } ?: return
+        val rows = items.filter { it.key == key || canMoveOver(it.key) }.map { ReorderRow(it.key, it.index, it.offset, it.size) }
         val target = items.firstOrNull { it.key == reorderTarget(rows, key, offset) } ?: return
         // What is left of the finger's movement stays the same.
-        offset += place - target.offset
-        place = target.offset.toFloat()
+        offset += (me.offset - target.offset).toFloat()
         onMove(key, target.key)
     }
 
     internal fun end() {
-        val key = dragging ?: return
+        if (dragging == null) return
         speed = 0f
         scrolling?.cancel()
         dragging = null
+        offset = 0f
         onEnd()
-        // From where it was let go into its place, in one movement (the offset is never reset
-        // first: that made the row jump to its place for a frame, Rubén 27-oct).
-        if (calm || offset == 0f) {
-            offset = 0f
-            return
-        }
-        settling = key
-        settle = scope.launch {
-            try {
-                androidx.compose.animation.core.animate(offset, 0f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = SETTLE_STIFFNESS)) { v, _ -> offset = v }
-            } finally {
-                if (settling == key) {
-                    settling = null
-                    offset = 0f
-                }
-            }
-        }
     }
 
     private companion object {
         const val EDGE = 160f
         const val SCROLL_STEP = 18f
-
-        /** Let go, the row settles without a bounce (as it did before, from MovableRow). */
-        const val SETTLE_STIFFNESS = 520f
     }
 }
 
@@ -212,16 +159,7 @@ fun Modifier.draggedRow(reorder: ListReorder, key: Any): Modifier {
  * dropped. [immediate]: it moves at once, without holding first (the queue's ☰, as Apple Music).
  */
 @Composable
-fun Modifier.reorderHandle(
-    reorder: ListReorder,
-    key: Any,
-    immediate: Boolean = false,
-    /**
-     * Held and let go without moving (only when not [immediate]): what a long press does elsewhere,
-     * e.g. the song's options, as iOS's lists (Inmersivo's queue, reform of 27-oct).
-     */
-    onHold: (() -> Unit)? = null,
-): Modifier {
+fun Modifier.reorderHandle(reorder: ListReorder, key: Any, immediate: Boolean = false): Modifier {
     val haptics = LocalHapticFeedback.current
     if (immediate) return pointerInput(key) {
         detectDragGestures(
@@ -240,23 +178,19 @@ fun Modifier.reorderHandle(
             onDragCancel = { reorder.end() },
         )
     }
-    return pointerInput(key, onHold) {
-        var moved = false
+    return pointerInput(key) {
         detectDragGesturesAfterLongPress(
             onDragStart = {
-                moved = false
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 reorder.start(key)
             },
             onDrag = { change, amount ->
                 change.consume()
-                if (amount.y != 0f) moved = true
                 reorder.drag(amount.y)
             },
             onDragEnd = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 reorder.end()
-                if (moved || onHold == null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                else onHold()
             },
             onDragCancel = { reorder.end() },
         )

@@ -98,8 +98,7 @@ class PlaylistViewModel(
     sync: SyncManager,
     private val playlistId: String,
 ) : ViewModel() {
-    // A page opened before shows at once, while Jellyfin is asked again (27-oct).
-    private val _state = MutableStateFlow(library.keptPlaylist(playlistId).let { DetailState(it, loading = it == null) })
+    private val _state = MutableStateFlow(DetailState<PlaylistDetail>())
     val state: StateFlow<DetailState<PlaylistDetail>> = _state.asStateFlow()
     private var job: Job? = null
 

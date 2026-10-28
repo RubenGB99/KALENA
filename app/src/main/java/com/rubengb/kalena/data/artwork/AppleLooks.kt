@@ -91,17 +91,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
 
     private val client = client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
     private val lock = Mutex()
-    // Read without the lock by the kept* functions, from the main thread: a synchronized map.
-    private val memory: MutableMap<String, Any?> = java.util.Collections.synchronizedMap(HashMap())
-
-    /**
-     * What was found for a page already opened in this session, at once (null: not yet known), so
-     * opening it again shows Apple Music's picture and colours from the first frame instead of
-     * switching to them a moment later (Rubén, 27-oct). The suspend functions still check it.
-     */
-    fun keptArtist(key: String): ArtistLook? = memory["artist$MATCHING.$FIELDS:$key"] as? ArtistLook
-    fun keptAlbum(key: String): AlbumLook? = memory["album:$key"] as? AlbumLook
-    fun keptAlbumFooter(key: String): AlbumFooter? = memory["albumfooter:$key"] as? AlbumFooter
+    private val memory = HashMap<String, Any?>()
 
     /** Apple Music's country: the device's, or the US one. */
     private val country: String = Locale.getDefault().country.lowercase().takeIf { it.length == 2 } ?: "us"

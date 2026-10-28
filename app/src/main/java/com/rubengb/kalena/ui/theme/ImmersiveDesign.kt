@@ -106,13 +106,6 @@ object ImmersiveMotion {
     // ── Bottom row (§6) ─────────────────────────────────────────────────────────────────────────
     /** The output's name fades in and out over this (not measured: a short fade). */
     const val OUTPUT_NAME_MS = 220
-
-    // ── Lyrics and queue (§7) ───────────────────────────────────────────────────────────────────
-    /**
-     * With the lyrics open, the controls fade and slide away (and back) over this, with [EaseInOut];
-     * the lyrics' room never changes, so no line moves. Not measured: iOS's usual 0.35 s.
-     */
-    const val LYRICS_CHROME_MS = 350
 }
 
 /** Inmersivo's shapes and sizes (the reform's radii; [KalenaShapes] keeps the rest of Kalena's). */
@@ -176,48 +169,6 @@ object ImmersiveShapes {
 
     /** Room kept under the bottom row for that name: it ends 4 dp + its line (≈ 14 dp) below the row. */
     val OUTPUT_NAME_ROOM = 18.dp
-
-    /** With the lyrics open, how far the controls slide down as they fade away (not measured). */
-    val LYRICS_CHROME_SLIDE = 16.dp
-
-    // ── Queue (§7) ──────────────────────────────────────────────────────────────────────────────
-    // Measured on Apple's screenshot of Music's queue (support.apple.com, «Queue up your music»,
-    // 490 × 1008 px, screen 445 px = 393 pt), see TECNICO.
-    /** Shuffle, repeat and autoplay: pills 38 pt tall, 13 pt apart, filling the row between the margins. */
-    val QUEUE_PILL_HEIGHT = 38.dp
-    val QUEUE_PILL_GAP = 13.dp
-
-    /** A pill's glass: white at 11 % off; on, white at 62 % with its icon black at 65 %. */
-    const val QUEUE_PILL_OFF = 0.11f
-    const val QUEUE_PILL_ON = 0.62f
-    const val QUEUE_PILL_ON_ICON = 0.65f
-
-    /** The pill's icon: its drawing ≈ 19 pt wide (a 26 dp Material icon draws it so). */
-    val QUEUE_PILL_ICON = 26.dp
-
-    /** Each song: cover 48 pt, 13 pt to its text, 58 pt from one row to the next. */
-    val QUEUE_ART = 48.dp
-    val QUEUE_TEXT_GAP = 13.dp
-    val QUEUE_ROW_PAD = 5.dp
-
-    /** Title 17 pt in white, artist 13 pt in white at 68 % (measured from their letters' height). */
-    val QUEUE_TITLE_SIZE = 17.sp
-    val QUEUE_ARTIST_SIZE = 13.sp
-    const val QUEUE_ARTIST_ALPHA = 0.68f
-
-    /** «Queue» and «AutoPlay» headings 17 pt; «Clear» and AutoPlay's line under it at ≈ 55–70 %. */
-    val QUEUE_HEADING_SIZE = 17.sp
-    const val QUEUE_ACTION_ALPHA = 0.55f
-    const val QUEUE_NOTE_ALPHA = 0.7f
-
-    /** The songs autoplay brings show at 43 % (they are not in the queue yet). */
-    const val QUEUE_AUTOPLAY_ALPHA = 0.43f
-
-    /** The handle: three lines 21 pt wide and 1.3 pt thick, 4.9 pt apart, white at 28 %. */
-    val HANDLE_WIDTH = 21.dp
-    val HANDLE_LINE = 1.3.dp
-    val HANDLE_GAP = 4.9.dp
-    const val HANDLE_ALPHA = 0.28f
 }
 
 /** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
