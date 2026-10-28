@@ -89,7 +89,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     PLAYBACK("Reproducción", Icons.Rounded.PlayArrow),
     LYRICS("Letras", Icons.Rounded.FormatQuote),
     CACHE("Descargas y espacio", Icons.Rounded.DownloadDone),
-    APPEARANCE("Estilo y tema", Icons.Rounded.Palette),
+    APPEARANCE("Diseño", Icons.Rounded.Palette),
     PLAYER("Reproductor", Icons.Rounded.Album),
     HOME("Inicio y barra", Icons.Rounded.Home),
     RADIO("Radio", Icons.Rounded.Radio),
@@ -509,7 +509,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 }
 
                 SettingsCategory.APPEARANCE -> {
-                    SettingsGroup("Estilo") {
+                    SettingsGroup("Apariencia") {
                         PlayerStyleSetting(s) { t -> update(t) }
                         Divider()
                         SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
@@ -544,7 +544,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
                 SettingsCategory.RADIO -> Unit // its own page (SettingsScreen)
 
-                SettingsCategory.PLAYER -> SettingsGroup("Aspecto del reproductor") {
+                SettingsCategory.PLAYER -> SettingsGroup("Opciones del reproductor") {
                     PlayerLookSettings(s) { t -> update(t) }
                 }
 
