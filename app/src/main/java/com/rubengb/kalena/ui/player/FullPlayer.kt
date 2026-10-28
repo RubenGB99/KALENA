@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -896,10 +897,42 @@ private fun ArtworkView(
         swap.landing = null
     }
     val settle = ImmersiveMotion.smooth<Float>()
+    // Galaxy's carousel (Jorge's review of 2.46.0, point 10): while the cover is dragged, the song
+    // playing goes down with the finger (to 20 % a whole width away) and comes back when let go;
+    // the next one comes in rising. About 20 times a second, and every second while held still
+    // (the player puts it back by itself if it hears nothing: Kalena closed mid-drag).
+    val carouselWidth = remember { floatArrayOf(0f) }
+    LaunchedEffect(carousel) {
+        if (!carousel) return@LaunchedEffect
+        var sent = 1f
+        try {
+            coroutineScope {
+                launch {
+                    while (true) {
+                        delay(1_000)
+                        if (sent < 1f) container.player.dipVolume(sent)
+                    }
+                }
+                snapshotFlow { com.rubengb.kalena.player.audio.CarouselDip.level(swipe.value, carouselWidth[0]) }
+                    .collect { level ->
+                        if (kotlin.math.abs(level - sent) >= 0.02f || (level == 1f && sent != 1f)) {
+                            container.player.dipVolume(level)
+                            sent = level
+                            delay(com.rubengb.kalena.player.audio.CarouselDip.SEND_EVERY_MS)
+                        }
+                    }
+            }
+        } finally {
+            if (sent < 1f) container.player.dipVolume(1f)
+        }
+    }
     val carouselGesture = Modifier.pointerInput(Unit) {
         val velocity = VelocityTracker()
         detectHorizontalDragGestures(
-            onDragStart = { velocity.resetTracking() },
+            onDragStart = {
+                velocity.resetTracking()
+                carouselWidth[0] = size.width.toFloat()
+            },
             onDragEnd = {
                 val w = size.width.toFloat()
                 val v = velocity.calculateVelocity().x

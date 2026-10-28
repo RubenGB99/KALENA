@@ -62,7 +62,38 @@ class VolumeMixer(private val player: Player) {
             apply()
         }
 
+    /** Galaxy's carousel (Jorge's review of 2.46.0, point 10): lower while a cover is dragged. */
+    var dip: Float = 1f
+        set(value) {
+            field = value.coerceIn(CarouselDip.FLOOR, 1f)
+            apply()
+        }
+
     private fun apply() {
-        player.volume = (normalization * fade).coerceIn(0f, 1f)
+        player.volume = (normalization * fade * dip).coerceIn(0f, 1f)
+    }
+}
+
+/**
+ * Galaxy's carousel (Jorge's review of 2.46.0, point 10): while the cover is dragged towards the
+ * next or previous song, the one playing goes down with the finger, to [FLOOR] with the cover
+ * dragged a whole width; let go, it comes back. Only the volume of Kalena's own player, never the
+ * phone's nor another device's.
+ */
+object CarouselDip {
+    /** The lowest it goes (20 %). */
+    const val FLOOR = 0.2f
+    /** How often the screen sends it while dragging (about 20 a second). */
+    const val SEND_EVERY_MS = 50L
+    /** Back up when let go, in this long. */
+    const val RISE_MS = 350L
+    /** With no word from the screen for this long (Kalena closed mid-drag), it comes back by itself. */
+    const val WATCHDOG_MS = 2_000L
+
+    /** The level for a cover dragged [offset] pixels of [width]. */
+    fun level(offset: Float, width: Float): Float {
+        if (width <= 0f) return 1f
+        val share = (kotlin.math.abs(offset) / width).coerceIn(0f, 1f)
+        return 1f - (1f - FLOOR) * share
     }
 }
