@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.53.0",
+      "date": "2026-10-28",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: las hojas que suben desde abajo (elegir playlist, Kalena Connect, calidad, ir a…, visualización…) son ahora como las de iOS 26: flotan un poco separadas de los bordes, redondeadas por todos lados, con la barrita arriba, el título en el centro y una X para cerrar"},
+        {"type": "arreglo", "text": "Al tocar un artista similar (o un álbum de «Más de…») se abre su página entrando como las demás y desde arriba; antes reutilizaba la página anterior, aparecía de golpe abajo del todo y «atrás» se la saltaba"},
+        {"type": "arreglo", "text": "Inmersivo: al volver a Biblioteca, sus fijados y «Añadido recientemente» están desde el primer momento, así la página vuelve a su portada en vez de saltar"},
+        {"type": "arreglo", "text": "Inmersivo: al volver de un álbum a un género de Buscar, la lista sigue donde la dejaste y el álbum vuelve a su portada"}
+      ]
+    },
+    {
       "version": "2.52.0",
       "date": "2026-10-27",
       "changes": [

@@ -143,6 +143,12 @@ internal val PILL_ORDER = listOf(LibraryTab.PLAYLISTS, LibraryTab.ARTISTS, Libra
  * Inmersivo's Biblioteca (design A, Rubén 27-oct): the large title, the pins, the list of sections
  * and «Añadido recientemente», all measured on Apple Music's (see [ImmersiveLibrary]).
  */
+/** What Biblioteca last showed, while the app is open. */
+private object LibraryHomeCache {
+    @Volatile var pins: List<Pin> = emptyList()
+    @Volatile var recent: List<Album>? = null
+}
+
 @Composable
 fun ImmersiveLibraryHome(
     contentPadding: PaddingValues,
@@ -152,13 +158,16 @@ fun ImmersiveLibraryHome(
 ) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
-    val pins by container.pins.pins.collectAsStateWithLifecycle(initialValue = emptyList())
+    // Both shown at once when coming back to Biblioteca (kept in memory): empty for its first frames,
+    // a page going back found no card to go into and jumped (Rubén's video of 27-oct).
+    val pins by container.pins.pins.collectAsStateWithLifecycle(initialValue = LibraryHomeCache.pins)
+    LaunchedEffect(pins) { LibraryHomeCache.pins = pins }
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     // «Añadido recientemente»: Inicio's own list (kept on the phone, so it shows at once).
-    val recent by produceState<List<Album>?>(null) {
+    val recent by produceState(LibraryHomeCache.recent) {
         container.library.homeFeed().filterIsInstance<Outcome.Success<com.rubengb.kalena.data.repository.HomeFeed>>()
             .map { it.value.recentlyAdded }
-            .collect { value = it }
+            .collect { value = it; LibraryHomeCache.recent = it }
     }
     var creating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

@@ -406,6 +406,9 @@ private fun ResultRow(item: ResultItem, onClick: () -> Unit, onMore: (() -> Unit
  * A genre of Buscar: its albums (their genre from Apple Music), with a button to play them
  * shuffled. The title is the genre's name.
  */
+/** The last albums shown of each genre, while the app is open. */
+private val GenreAlbumsCache = java.util.concurrent.ConcurrentHashMap<String, List<Album>>()
+
 @Composable
 fun GenreScreen(genre: String, contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
@@ -415,9 +418,12 @@ fun GenreScreen(genre: String, contentPadding: PaddingValues) {
     val index by container.appleGenres.index.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { container.appleGenres.load() }
     val ids = remember(index, genre) { index?.let { AppleGenres.shelves(it, minAlbums = 1) }?.firstOrNull { it.genre == genre }?.albumIds.orEmpty() }
-    val albums by produceState<List<Album>?>(null, ids) {
-        value = runCatching { container.library.albumsByIds(ids) }.getOrNull()
+    // Shown at once coming back from an album (kept in memory): with the list empty for a moment it
+    // came back at its top, and the album went back into nothing (Rubén's video of 27-oct).
+    val albums by produceState(GenreAlbumsCache[genre], ids) {
+        runCatching { container.library.albumsByIds(ids) }.getOrNull()
             ?.sortedWith(compareBy<Album>({ it.artistLine.lowercase() }, { it.year ?: 0 }))
+            ?.let { value = it; GenreAlbumsCache[genre] = it }
     }
     val list = rememberLazyListState()
     ScrollToTopOnRequest { list.animateScrollToItem(0) }

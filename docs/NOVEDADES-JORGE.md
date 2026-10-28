@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.53.0 — Hojas como iOS 26 y arreglos de los vídeos de Rubén
+- Las ventanas que suben desde abajo (elegir playlist, Kalena Connect, calidad…) flotan un poco
+  separadas de los bordes, redondeadas, con la barrita arriba, el título centrado y una X.
+- Al tocar un artista similar se abre su página como las demás (antes aparecía de golpe, abajo
+  del todo, y «atrás» se la saltaba). Lo mismo con «Más de…» en un álbum.
+- Al volver a Biblioteca o a un género de Buscar, todo está en su sitio desde el primer momento y
+  la página vuelve a su portada sin saltos.
+
 ### 2.52.0 — Menús de canción como Apple Music (Inmersivo; Galaxy no cambia)
 - El menú de una canción (los tres puntos de cualquier lista, el del reproductor o mantener
   pulsada una tarjeta) ya no sube desde abajo: es el mismo panel de cristal que el de los álbumes,
