@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
@@ -125,11 +126,15 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
     // «Editar álbum» (Rubén, 20-oct): administrators only, as songs.
     val profile by container.users.profile.collectAsStateWithLifecycle()
     var editAlbum by remember { mutableStateOf(false) }
+    var editGenre by remember { mutableStateOf(false) }
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val detail = state.data
     if (editAlbum && detail != null) {
         com.rubengb.kalena.ui.edit.AlbumEditDialog(detail.album, detail.songs, onDismiss = { editAlbum = false; vm.load() })
+    }
+    if (editGenre && detail != null) {
+        com.rubengb.kalena.ui.search.AlbumGenreSheet(detail.album.id, detail.album.title, onDismiss = { editGenre = false })
     }
     if (showMixed && detail != null) {
         com.rubengb.kalena.ui.components.MixedQualitySheet(detail.songs, detail.songFiles, onDismiss = { showMixed = false })
@@ -301,6 +306,13 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                             text = { Text("Añadir a la cola") },
                                             leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null) },
                                             onClick = { container.player.addToQueue(detail.songs, context); menu = false },
+                                        )
+                                        // Its genre in Buscar, chosen by hand (Rubén, 28-oct).
+                                        com.rubengb.kalena.ui.components.KalenaMenuDivider()
+                                        DropdownMenuItem(
+                                            text = { Text("Género") },
+                                            leadingIcon = { Icon(Icons.Rounded.Sell, null) },
+                                            onClick = { editGenre = true; menu = false },
                                         )
                                         if (profile?.isAdministrator == true) {
                                             com.rubengb.kalena.ui.components.KalenaMenuDivider()

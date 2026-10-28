@@ -59,11 +59,15 @@ object HomeSession {
  */
 fun homeOrder(enabled: Collection<HomeSection>, seed: Long): List<HomeSection> {
     val pinned = PINNED.filter { it in enabled }
-    val rest = HomeSection.entries.filter { it in enabled && it !in pinned }.shuffled(Random(seed))
+    // «Según tu estado de ánimo» is gone from Inmersivo's Inicio (Rubén, 28-oct: «apenas lo uso»).
+    val rest = HomeSection.entries.filter { it in enabled && it !in pinned && it !in HIDDEN }.shuffled(Random(seed))
     return pinned + rest
 }
 
 private val PINNED = listOf(HomeSection.QUICK_ACCESS, HomeSection.SMART_MIXES)
+
+/** Sections Inmersivo's Inicio no longer shows (Galaxy keeps its own Inicio). */
+private val HIDDEN = setOf(HomeSection.MOODS)
 
 /** The part of the day «Para esta hora» speaks of, with the moods that fit it best. */
 enum class DayPeriod(val title: String, val moods: List<Mood>) {
