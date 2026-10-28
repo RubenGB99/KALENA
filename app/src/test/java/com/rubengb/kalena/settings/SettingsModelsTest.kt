@@ -43,6 +43,9 @@ class SettingsModelsTest {
         assertFalse(NavSection.OFFLINE in slots)
         assertEquals(3, slots.size)
         assertFalse(NavSection.OFFLINE in NavSection.selectable)
+        // Radio is fixed on the bar's second page since the review of 2.46.0 (point 3).
+        assertFalse(NavSection.RADIO in NavSection.selectable)
+        assertEquals(listOf(NavSection.HOME, NavSection.SEARCH, NavSection.LIBRARY), NavSection.sanitize(listOf(NavSection.RADIO, NavSection.HOME, NavSection.SEARCH)))
     }
 
     @Test
