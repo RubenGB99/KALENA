@@ -19,7 +19,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.ui.graphics.TransformOrigin
 import com.rubengb.kalena.ui.theme.KalenaMotion
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.snap
@@ -1001,22 +1000,6 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     fun intoCard(leaving: androidx.navigation.NavBackStackEntry, back: androidx.navigation.NavBackStackEntry) =
         cardTransform?.origins?.get(leaving.id)?.fromEntry == back.id
 
-    fun AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.popEnter(): EnterTransition = when {
-        reduceMotion -> simpleIn
-        tab(initialState.destination) -> tabIn
-        detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
-        detail(initialState.destination) -> underIn
-        else -> popIn
-    }
-    fun AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.popExit(): ExitTransition = when {
-        reduceMotion -> simpleOut
-        tab(initialState.destination) -> tabOut
-        // Back into its card: the page draws its own closing (CardPage).
-        detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
-        detail(initialState.destination) -> detailOut
-        else -> popOut
-    }
-
     val startSettings = LocalAppContainer.current.settings.current
     CompositionLocalProvider(LocalArtSpots provides cardTransform) {
     NavHost(
@@ -1044,14 +1027,25 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 else -> pushOut
             }
         },
-        popEnterTransition = { popEnter() },
-        popExitTransition = { popExit() },
-        // The predictive back gesture plays the same going back, following the finger. Navigation
-        // 2.9+ has its own for it otherwise (the page shrinking to 70 % towards the middle, the one
-        // behind only fading in), which every screen showed since 2.39.0, and it went over
-        // CardPage's own closing (measured frame by frame in CardTransformRenderTest, 27-oct).
-        predictivePopEnterTransition = { _ -> popEnter() },
-        predictivePopExitTransition = { _ -> popExit() },
+        popEnterTransition = {
+            when {
+                reduceMotion -> simpleIn
+                tab(initialState.destination) -> tabIn
+                detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
+                detail(initialState.destination) -> underIn
+                else -> popIn
+            }
+        },
+        popExitTransition = {
+            when {
+                reduceMotion -> simpleOut
+                tab(initialState.destination) -> tabOut
+                // Back into its card: the page draws its own closing (CardPage).
+                detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
+                detail(initialState.destination) -> detailOut
+                else -> popOut
+            }
+        },
     ) {
         screen<HomeRoute> { HomeScreen(contentPadding = padding) }
         screen<SearchRoute> { SearchScreen(padding) }

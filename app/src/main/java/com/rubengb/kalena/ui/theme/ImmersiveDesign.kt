@@ -4,7 +4,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * Inmersivo's design language (Rubén's reform of 27-oct: «la estética One UI y la portada circular
@@ -75,100 +74,12 @@ object ImmersiveMotion {
 
     /** «Reducir movimiento»: a short fade instead of anything that moves or scales. */
     const val CALM_FADE_MS = 160
-
-    // ── Progress bar and controls (§5) ──────────────────────────────────────────────────────────
-    // Measured on Apple's own screenshots of Music's Now Playing (support.apple.com, «Use the music
-    // player controls» and «Queue up your music», 490 × 1008 px, screen 445 px = 393 pt), see TECNICO.
-    /** A pressed button shrinks to this… */
-    const val PRESS_SCALE = 0.9f
-
-    /** …while a see-through circle lights up behind it in this and fades in [FLASH_OUT_MS] when let go. */
-    const val FLASH_IN_MS = 90
-    const val FLASH_OUT_MS = 320
-
-    /** How lit that circle is at most. */
-    const val FLASH_ALPHA = 0.16f
-
-    /** Play/pause: how long its symbol takes to morph into the other (not measured). */
-    const val PLAY_MORPH_MS = 300
-
-    /** What is on: its light circle fades in growing from this (asked for in the brief; not measured). */
-    const val GLASS_BOX_FROM = 0.8f
-
-    /** Previous / next: how long the triangles take to move one step the way of the jump (not measured). */
-    const val SKIP_MOVE_MS = 300
-
-    /**
-     * The bar grows with UIKit's spring of 0.25 s and shrinks back with one of 0.5 s, both without
-     * bounce (as SliderControl, an open recreation of Music's slider): (2π / 0.25)² ≈ 632.
-     */
-    const val BAR_GROW_STIFFNESS = 632f
-    // ── Bottom row (§6) ─────────────────────────────────────────────────────────────────────────
-    /** The output's name fades in and out over this (not measured: a short fade). */
-    const val OUTPUT_NAME_MS = 220
 }
 
 /** Inmersivo's shapes and sizes (the reform's radii; [KalenaShapes] keeps the rest of Kalena's). */
 object ImmersiveShapes {
     /** The mini-player's glass (§9). */
     val MINI_RADIUS = 14.dp
-
-    /**
-     * What is on (shuffle, repeat, lyrics, queue): a light circle behind it and the icon dark, as
-     * Music's Playing Next button when open (measured: 38.5 pt across, white at ≈ 54 % over the
-     * background, the icon black at ≈ 78 %).
-     */
-    val ON_CIRCLE = 38.5.dp
-    const val ON_FILL = 0.54f
-    const val ON_ICON_ALPHA = 0.78f
-
-    /** The progress bar: 7 pt at rest (measured) and 12 pt while touched (SliderControl)… */
-    val BAR_THIN = 7.dp
-    val BAR_THICK = 12.dp
-
-    /**
-     * …stretching this much to each side while the times move aside by [TIMES_SHIFT] (asked for in
-     * the brief; not measured: no recording of it was found).
-     */
-    val BAR_STRETCH = 4.dp
-    val TIMES_SHIFT = 4.dp
-
-    /** The part still to play: white at 27 % (measured). */
-    const val BAR_REST_ALPHA = 0.27f
-
-    /** The bar's times: 12 sp (cap height 8.8 pt measured), white at ≈ 50 % at rest, white while touched. */
-    const val TIMES_ALPHA = 0.5f
-    val TIMES_SIZE = 12.sp
-
-    /** Bar, title and controls: 32 pt from the screen's edges (measured; Kalena's player uses 24 dp). */
-    val SIDE_MARGIN = 32.dp
-
-    /** Previous / next: two rounded triangles, 39 × 22 pt; play / pause 40 pt tall (pause 29 pt wide). */
-    val SKIP_GLYPH_W = 39.dp
-    val SKIP_GLYPH_H = 22.dp
-    val PLAY_GLYPH_H = 40.dp
-    val SKIP_TOUCH = 64.dp
-    val PLAY_TOUCH = 76.dp
-
-    /** Previous and next sit this share of the row's width from its middle (107 of 329 pt). */
-    const val SKIP_OFFSET = 0.325f
-
-    /** The bottom row's icons sit this share of the row's width from its middle (114.5 of 329 pt). */
-    const val ROW_OFFSET = 0.348f
-
-    /** Every icon of the bottom row (§6), the same size. */
-    val ROW_ICON = 24.dp
-
-    /** The output's name under its icon: 11 sp, white at ≈ 80 %, 9 pt under the button's circle (measured). */
-    val OUTPUT_NAME_SIZE = 11.sp
-    const val OUTPUT_NAME_ALPHA = 0.8f
-    val OUTPUT_NAME_GAP = 9.dp
-
-    /** …at most this wide (Music's «Danny's AirPods Pro» is 117 pt; a third of a 393 pt screen). */
-    val OUTPUT_NAME_MAX = 131.dp
-
-    /** Room kept under the bottom row for that name: it ends 4 dp + its line (≈ 14 dp) below the row. */
-    val OUTPUT_NAME_ROOM = 18.dp
 }
 
 /** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
