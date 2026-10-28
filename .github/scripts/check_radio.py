@@ -9,12 +9,14 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 
 LIST = "app/src/main/assets/kalena-radio.json"
 LOGOS = "docs/radio"
 UA = "Kalena-radio-check/1.0"
 ID = re.compile(r"^[a-z0-9_-]+$")
+GEO_BLOCKED = 451  # «Unavailable For Legal Reasons»: the station only sounds in Spain
 FILE = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
 
 
@@ -55,6 +57,7 @@ def main():
         doc = json.load(f)
     stations = doc.get("stations")
     errors = []
+    warnings = []
     if not isinstance(stations, list) or not stations:
         print("::error::La lista no tiene emisoras")
         return 1
@@ -82,6 +85,14 @@ def main():
                 why = sounds(url)
                 if why:
                     problems.append(f"no suena: {why}")
+            except urllib.error.HTTPError as e:
+                if e.code == GEO_BLOCKED:
+                    # GitHub's machines are not in Spain: only the phone can tell whether it sounds.
+                    warnings.append(name)
+                    print(f"⚠ {name}: bloqueada fuera de España (HTTP 451), hay que probarla desde España")
+                    print(f"::warning::{name}: bloqueada fuera de España (HTTP 451); probarla desde España")
+                    continue
+                problems.append(f"no suena: HTTP {e.code}")
             except Exception as e:  # noqa: BLE001 — any failure is a station that does not sound
                 problems.append(f"no suena: {e}")
             if logo.startswith("https://"):
@@ -97,7 +108,8 @@ def main():
             print(f"::error::{name or sid}: {'; '.join(problems)}")
         else:
             print(f"✓ {name}")
-    print(f"\n{len(stations) - len(errors)} de {len(stations)} bien")
+    good = len(stations) - len(errors) - len(warnings)
+    print(f"\n{good} de {len(stations)} suenan; {len(warnings)} solo desde España; {len(errors)} mal")
     return 1 if errors else 0
 
 
