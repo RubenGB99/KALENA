@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2.55.0",
+      "date": "2026-10-28",
+      "changes": [
+        {"type": "novedad", "text": "Inmersivo: puedes cambiar el género de un álbum para Buscar desde su «⋯», al mantenerlo pulsado o desde el menú de una de sus canciones («Género del álbum»): elige uno de los que hay o escribe uno nuevo; se guarda en el móvil y manda sobre el de Apple Music (Jellyfin no se toca)"},
+        {"type": "mejora", "text": "Inmersivo: en Buscar sale también un género elegido a mano aunque solo tenga un álbum"},
+        {"type": "mejora", "text": "Inmersivo: Inicio ya no tiene «Según tu estado de ánimo» (ni su ajuste); Galaxy lo mantiene"},
+        {"type": "mejora", "text": "Inmersivo: los dos menús desplegables que quedaban (el «⋯» de cada resultado de Identificar canción y el país en Ajustes → Radio) son ya el panel de cristal que sale del botón"}
+      ]
+    },
+    {
       "version": "2.54.0",
       "date": "2026-10-28",
       "changes": [

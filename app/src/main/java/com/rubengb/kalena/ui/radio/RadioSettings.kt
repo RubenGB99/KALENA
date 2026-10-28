@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -159,7 +158,8 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
                             Spacer(Modifier.width(6.dp))
                             Text(COUNTRIES.first { it.first == country }.second)
                         }
-                        DropdownMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }) {
+                        // Inmersivo: the glass panel out of the button (Rubén, 28-oct); Galaxy, the drop-down.
+                        com.rubengb.kalena.ui.components.KalenaMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }, header = null) {
                             COUNTRIES.forEach { (code, label) ->
                                 DropdownMenuItem(text = { Text(label) }, onClick = { country = code; countryMenu = false })
                             }

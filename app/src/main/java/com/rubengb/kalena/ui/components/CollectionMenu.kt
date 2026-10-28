@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
@@ -54,12 +55,16 @@ fun rememberCardMenu(target: MenuTarget): (() -> Unit)? {
     val host = LocalMenuHost.current
     if (host == null || !tintedMenus()) return null
     var open by remember { mutableStateOf(false) }
-    if (open) CardMenu(host, target, onDismiss = { open = false })
+    var genre by remember { mutableStateOf(false) }
+    if (open) CardMenu(host, target, onDismiss = { open = false }, onGenre = { genre = true })
+    if (genre && target is MenuTarget.OfAlbum) {
+        com.rubengb.kalena.ui.search.AlbumGenreSheet(target.album.id, target.album.title, onDismiss = { genre = false })
+    }
     return remember { { open = true } }
 }
 
 @Composable
-private fun CardMenu(host: MenuHost, target: MenuTarget, onDismiss: () -> Unit) {
+private fun CardMenu(host: MenuHost, target: MenuTarget, onDismiss: () -> Unit, onGenre: () -> Unit) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
@@ -127,12 +132,17 @@ private fun CardMenu(host: MenuHost, target: MenuTarget, onDismiss: () -> Unit) 
             }
         }
         if (target is MenuTarget.OfAlbum) {
+            KalenaMenuDivider()
             target.album.artists.firstOrNull { it.id != null }?.let { artist ->
-                KalenaMenuDivider()
                 Row(Icons.Rounded.Person, "Ir al artista") {
                     onDismiss()
                     navigator.openArtist(artist.id!!)
                 }
+            }
+            // Its genre in Buscar, chosen by hand (Rubén, 28-oct).
+            Row(androidx.compose.material.icons.Icons.Rounded.Sell, "Género") {
+                onDismiss()
+                onGenre()
             }
         }
     }

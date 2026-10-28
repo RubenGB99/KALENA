@@ -49,4 +49,19 @@ class AppleGenresTest {
         assertEquals(listOf("Pop", "Rock"), shelves.map { it.genre })
         assertEquals(3, shelves[0].albumIds.size)
     }
+
+    /** A genre chosen by hand shows in Buscar even with a single album (Rubén, 28-oct). */
+    @org.junit.Test
+    fun aGenreChosenByHandShowsAlone() {
+        val index = GenreIndex(
+            albums = mapOf(
+                "a" to AlbumGenre("Pop", AlbumGenre.Source.APPLE_ALBUM),
+                "b" to AlbumGenre("Pop", AlbumGenre.Source.APPLE_ALBUM),
+                "c" to AlbumGenre("Rock", AlbumGenre.Source.APPLE_ALBUM),
+                "d" to AlbumGenre("Bachata", AlbumGenre.Source.USER),
+            ),
+        )
+        val genres = AppleGenres.shelves(index).map { it.genre }
+        org.junit.Assert.assertEquals(listOf("Pop", "Bachata"), genres)
+    }
 }
