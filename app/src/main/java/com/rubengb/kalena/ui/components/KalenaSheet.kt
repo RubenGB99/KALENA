@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,8 +35,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.rounded.Close
-import kotlinx.coroutines.launch
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.theme.DarkSonoraColors
 import com.rubengb.kalena.ui.theme.KalenaShapes
@@ -91,7 +88,7 @@ private val GLASS_BLUR = 40.dp
  * Galaxy, keeps its menus as they were).
  */
 @Composable
-internal fun tintedMenus(): Boolean {
+private fun tintedMenus(): Boolean {
     if (Sonora.visual.galaxy) return false
     val settings = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.settings.current
     val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
@@ -102,8 +99,7 @@ internal fun tintedMenus(): Boolean {
 @Composable
 fun KalenaSheet(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
     // A sheet is its own window: its covers are not cards of the page (CardTransform).
-    // A sheet is another window: menus opened inside it stay sheets ([LocalMenuHost] draws in the app's).
-    CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null, LocalMenuHost provides null) {
+    CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
         SheetWindow(onDismissRequest, header, content)
     }
 }
@@ -120,26 +116,12 @@ private fun SheetWindow(onDismissRequest: () -> Unit, header: SheetHeader?, cont
     // The same live check as FrostedBackdrop's: the glass and its blur change together.
     val blur = com.rubengb.kalena.ui.theme.rememberCrossWindowBlurEnabled()
     val accent = Sonora.colors.accent
-    val state = androidx.compose.material3.rememberModalBottomSheetState()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // Its X slides it down first, as dragging it does (dismissed at once, it vanished).
-    val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismissRequest() } }
-    // As iOS 26's sheets (Apple Music, Rubén 28-oct): floating a little inside the screen's edges,
-    // rounded all round, with the grabber, and a bar with its title in the middle and an X.
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = state,
-        modifier = Modifier
-            .padding(horizontal = com.rubengb.kalena.ui.theme.ImmersiveSheet.INSET)
-            .navigationBarsPadding()
-            .padding(bottom = com.rubengb.kalena.ui.theme.ImmersiveSheet.INSET),
-        shape = RoundedCornerShape(com.rubengb.kalena.ui.theme.ImmersiveSheet.RADIUS),
         containerColor = GlassTint.copy(alpha = if (blur) GLASS_ALPHA else GLASS_SOLID_ALPHA),
         contentColor = Color.White,
         // Little dark over the screen behind: it is its blur that sets the menu apart.
         scrimColor = Color.Black.copy(alpha = if (blur) 0.12f else 0.32f),
-        dragHandle = { Grabber() },
-        contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) },
     ) {
         com.rubengb.kalena.ui.theme.FrostedBackdrop(GLASS_BLUR)
         // Always dark glass, whatever the theme: its texts and icons light.
@@ -148,95 +130,65 @@ private fun SheetWindow(onDismissRequest: () -> Unit, header: SheetHeader?, cont
             LocalContentColor provides Color.White,
             LocalSheetTinted provides true,
         ) {
-            if (header != null) SheetBar(header, close)
+            if (header != null) {
+                SheetHeaderRow(header)
+                HorizontalDivider(color = Color.White.copy(alpha = 0.12f), modifier = Modifier.padding(vertical = 6.dp))
+            }
             content()
         }
     }
 }
 
-/** iOS's grabber: a short rounded bar at the sheet's top. */
 @Composable
-private fun Grabber() {
-    Box(
-        Modifier
-            .padding(top = com.rubengb.kalena.ui.theme.ImmersiveSheet.GRABBER_TOP)
-            .size(com.rubengb.kalena.ui.theme.ImmersiveSheet.GRABBER_WIDTH, com.rubengb.kalena.ui.theme.ImmersiveSheet.GRABBER_HEIGHT)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.3f)),
-    )
-}
-
-/**
- * The sheet's bar, as iOS 26's: a round glass X on the left, the title (and a second line) in the
- * middle, as wide on both sides so it stays centred.
- */
-@Composable
-private fun SheetBar(header: SheetHeader, close: () -> Unit) {
-    val title = when (header) { is SheetHeader.Picture -> header.title; is SheetHeader.Plain -> header.title }
-    val subtitle = when (header) { is SheetHeader.Picture -> header.subtitle; is SheetHeader.Plain -> header.subtitle }
-    val bar = com.rubengb.kalena.ui.theme.ImmersiveSheet
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = bar.BAR_HEIGHT).padding(horizontal = bar.BAR_SIDE),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(bar.CLOSE)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.14f))
-                .clickable(role = Role.Button, onClickLabel = "Cerrar", onClick = close),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(androidx.compose.material.icons.Icons.Rounded.Close, contentDescription = "Cerrar", tint = Color.White, modifier = Modifier.size(20.dp))
-        }
-        Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = bar.TITLE, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.6f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+private fun SheetHeaderRow(header: SheetHeader) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val title: String
+        val subtitle: String?
+        when (header) {
+            is SheetHeader.Picture -> {
+                Artwork(
+                    header.ref,
+                    localPath = header.localPath,
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp),
+                    size = ArtSize.SMALL,
+                    shape = if (header.circle) CircleShape else KalenaShapes.art,
+                    placeholderIcon = header.placeholder,
+                    mark = header.mark,
+                    monogram = if (header.circle) header.title else null,
                 )
+                title = header.title
+                subtitle = header.subtitle
+            }
+            is SheetHeader.Plain -> {
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(header.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+                title = header.title
+                subtitle = header.subtitle
             }
         }
-        Spacer(Modifier.size(bar.CLOSE))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
-    Spacer(Modifier.height(bar.BAR_BELOW))
 }
 
 /**
- * A screen's «⋯» or sort menu. In Inmersivo, a glass panel that grows out of its button (Apple
- * Music's on iOS 26, Rubén 27-oct; [PopupMenu]) with [quick] actions across its top; inside another
- * window (a sheet) still Inmersivo's frosted sheet with [header]. In Galaxy and Coche the
- * drop-down menu, as it was. [quick] only shows in the panel: a menu's [content] gives the same
- * actions as rows elsewhere (check [isMenuPanel]).
- * Call it inside the box that holds its button: the panel is anchored on that box.
+ * A screen's «⋯» or sort menu: in Inmersivo a [KalenaSheet] with [header] whose rows are the
+ * [DropdownMenuItem]s inside; in Galaxy the drop-down menu, as it was.
  */
 @Composable
-fun KalenaMenu(
-    expanded: Boolean,
-    onDismissRequest: () -> Unit,
-    header: SheetHeader?,
-    quick: List<MenuQuick> = emptyList(),
-    content: @Composable ColumnScope.() -> Unit,
-) {
+fun KalenaMenu(expanded: Boolean, onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
     if (!tintedMenus()) {
         androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
-        return
-    }
-    val host = LocalMenuHost.current
-    if (host != null) {
-        PopupMenu(host, expanded, onDismissRequest, quick, content)
         return
     }
     if (!expanded) return
@@ -274,7 +226,3 @@ internal fun SheetMenuRow(
         if (trailingIcon != null) trailingIcon()
     }
 }
-
-/** True inside Inmersivo's menu panel: its quick actions are on top, so they are not repeated as rows. */
-val isMenuPanel: Boolean
-    @Composable get() = LocalMenuAsPopup.current

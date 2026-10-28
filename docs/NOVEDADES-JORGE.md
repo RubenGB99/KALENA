@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.56.0 — Fuera lo de Apple Music: Inmersivo vuelve a como estaba
+- Rubén ha decidido dejar atrás el estilo de Apple Music. Inmersivo vuelve a como estaba en la
+  2.40.7: reproductor, minirreproductor, Inicio, Biblioteca, Buscar, páginas, menús y hojas.
+- Todo lo tuyo y de Leo de la 2.46.0 sigue igual (radio, carrusel y ondas de Galaxy, reloj,
+  Windows, arreglos de Biblioteca). Galaxy no cambia.
+- Lo siguiente es un diseño nuevo para Inmersivo, que se llamará Material Galaxy, con elementos de
+  Material de Google.
+
 ### 2.55.0 — Géneros a mano, Inicio sin estados de ánimo y últimos desplegables (Inmersivo)
 - Puedes cambiar el género de un álbum para Buscar: desde su «⋯», manteniéndolo pulsado o desde
   el menú de una de sus canciones («Género del álbum»). Eliges uno de los que ya hay o escribes uno

@@ -5,7 +5,6 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.rubengb.kalena.di.AppContainer
-import kotlinx.coroutines.launch
 
 class KalenaApp : Application(), SingletonImageLoader.Factory {
 
@@ -18,13 +17,8 @@ class KalenaApp : Application(), SingletonImageLoader.Factory {
         // Closed by an error a moment ago: nothing starts until its screen is seen (MainActivity).
         if (com.rubengb.kalena.core.CrashLog.recent(this) != null) return
         container // eager init: starts network monitoring, session restore and sync
-        // Inicio's sections change each time Kalena is opened (Inmersivo, 27-oct).
-        com.rubengb.kalena.ui.home.HomeSession.install()
         com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
         com.rubengb.kalena.data.artwork.ArtistPhotosWorker.schedule(this)
-        // Albums' genres from Apple Music (Buscar, Inicio's moods; Rubén, 27-oct).
-        container.appScope.launch { container.appleGenres.load() }
-        com.rubengb.kalena.data.artwork.AppleGenresWorker.start(this)
         removeLyricsAi()
     }
 

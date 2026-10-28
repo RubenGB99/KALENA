@@ -15,29 +15,7 @@ class AppNavigator(
 
     private fun go(route: Any) {
         setPlayerExpanded(false)
-        // An album, artist, playlist or song is a page of its own, also over one of the same kind
-        // (Rubén's video of 27-oct: a similar artist reused the artist's page, without coming in,
-        // scrolled to its bottom, and «back» skipped it). Only the very same page is not opened twice.
-        if (route is AlbumRoute || route is ArtistRoute || route is PlaylistRoute || route is SongRoute) {
-            if (!isShowing(route)) nav.navigate(route)
-            return
-        }
         nav.navigate(route) { launchSingleTop = true }
-    }
-
-    /** Whether [route] (an album, artist, playlist or song) is the page on top already. */
-    private fun isShowing(route: Any): Boolean {
-        val entry = nav.currentBackStackEntry ?: return false
-        if (!entry.destination.hasRoute(route::class)) return false
-        return runCatching {
-            when (route) {
-                is AlbumRoute -> entry.toRoute<AlbumRoute>() == route
-                is ArtistRoute -> entry.toRoute<ArtistRoute>() == route
-                is PlaylistRoute -> entry.toRoute<PlaylistRoute>() == route
-                is SongRoute -> entry.toRoute<SongRoute>() == route
-                else -> false
-            }
-        }.getOrDefault(false)
     }
 
     fun openTab(route: Any, collapsePlayer: Boolean = true) {
@@ -124,20 +102,6 @@ class AppNavigator(
     override fun openLibrary(search: String?) = openTab(LibraryRoute(search))
     override fun openOffline() = go(OfflineRoute)
     override fun openRadio() = go(RadioRoute)
-
-    /** Inmersivo's Biblioteca: a section of its list, pushed over it. */
-    fun openShelf(shelf: com.rubengb.kalena.ui.library.LibraryShelf) =
-        if (shelf == com.rubengb.kalena.ui.library.LibraryShelf.DOWNLOADS) go(DownloadsRoute) else go(LibrarySectionRoute(shelf.name))
-
-    /** Inmersivo's Buscar: a genre's albums. */
-    override fun openGenre(genre: String) = go(GenreRoute(genre))
-
-    /** A pin of Biblioteca: its album, playlist or artist. */
-    fun openPin(pin: com.rubengb.kalena.data.settings.Pin) = when (pin.kind) {
-        com.rubengb.kalena.data.settings.Pin.Kind.ALBUM -> openAlbum(pin.id)
-        com.rubengb.kalena.data.settings.Pin.Kind.PLAYLIST -> openPlaylist(pin.id)
-        com.rubengb.kalena.data.settings.Pin.Kind.ARTIST -> openArtist(pin.id)
-    }
 
     override fun back() {
         nav.popBackStack()

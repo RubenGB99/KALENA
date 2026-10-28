@@ -44,23 +44,7 @@ class PlayerMorph {
     /** Mini-player capsule and its cover, in root coordinates (last known). */
     var miniBounds by mutableStateOf<Rect?>(null)
     var miniArt by mutableStateOf<Rect?>(null)
-
-    /**
-     * How folded Móvil's tab bar is (0 whole, 1 folded) as the real mini-player sees it, so the copy
-     * fading inside the opening/closing player hides the same buttons (read while laying out/drawing).
-     */
-    var miniCompact: () -> Float = { 0f }
-
-    /** The mini-player cover's corners (px): round in Galaxy and Coche, a rounded square in Inmersivo. */
-    var miniArtCornerPx by mutableFloatStateOf(0f)
     var fullArt by mutableStateOf<FullArtTarget?>(null)
-
-    /** The travelling cover's corners when it sits on the mini-player, in the scale of a cover [width] wide. */
-    fun miniCornerAt(width: Float): Float {
-        val mini = miniArt ?: return width / 2f
-        val corner = if (miniArtCornerPx > 0f) miniArtCornerPx else mini.width / 2f
-        return corner * width / mini.width.coerceAtLeast(1f)
-    }
 
 
     /**

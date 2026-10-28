@@ -63,7 +63,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -82,7 +81,6 @@ import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -267,12 +265,14 @@ fun FullPlayer(
     val backdropAlpha: () -> Float = {
         if (morph.sheet && !morph.reform && docked == null) Math.pow(morph.progress.value.coerceIn(0f, 1f).toDouble(), 1.6).toFloat() else 1f
     }
-    // Rubén's reform of Inmersivo (26-oct): Móvil and Tablet with the Inmersivo style, never Coche.
-    val reform = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE &&
-        look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    // The reform of Inmersivo as Apple Music (26-oct, 2.41.0) is switched off: Rubén left Apple Music
+    // behind on 28-oct («no me convence») for a new design, Material Galaxy. Its code stays only
+    // because Galaxy's carousel (Jorge's G1) was built on top of it.
+    val reform = false
     androidx.compose.runtime.CompositionLocalProvider(
         LocalGalaxyPlayer provides galaxy,
         LocalReform provides reform,
+        LocalPlayerAccent provides colors.signature.takeIf { reform && look.coverColorControls },
         LocalCoverSignature provides colors.signature,
         com.rubengb.kalena.ui.components.LocalGlassPills provides reform,
     ) {
@@ -436,9 +436,6 @@ fun FullPlayer(
                     }
                 }
                 val showControls = !(lyricsImmersive && controlsHidden)
-                // Inmersivo (reform of 27-oct, §7): the controls fade away in a room that stays (LyricsChrome).
-                val chrome = rememberLyricsChrome(showControls, calm = Sonora.visual.reduceMotion)
-                val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 // Galaxy (Jorge's note of 16-oct, G2): more air between the cover, the title, the bar,
                 // the controls and the bottom row, in proportion to the screen's height (on a short
                 // phone the cover gives way first, so everything still fits).
@@ -584,38 +581,30 @@ fun FullPlayer(
                             }
                             PlayerPanel.LYRICS -> Column {
                                 MiniHeader(song, modifier = dragModifier.padding(top = 8.dp), onMore = { showActions = true }, onCover = { panel = PlayerPanel.NONE })
-                                if (reform) {
-                                    val room = with(LocalDensity.current) { chrome.room.toDp() }
-                                    val navPx = with(LocalDensity.current) { navBottom.toPx() }
-                                    LyricsPanel(
-                                        song,
-                                        Modifier.weight(1f).extendLyricsBelow(room + navBottom),
-                                        // The last lines can still rise above the controls.
-                                        contentPadding = PaddingValues(bottom = room),
-                                        coveredBelow = { chrome.covered(below = navPx) },
-                                    )
-                                } else {
-                                    LyricsPanel(
-                                        song,
-                                        Modifier.weight(1f).then(
-                                            if (galaxy) Modifier
-                                            else Modifier.extendLyricsBelow(navBottom),
-                                        ),
-                                    )
-                                }
+                                LyricsPanel(
+                                    song,
+                                    Modifier.weight(1f).then(
+                                        if (galaxy) Modifier
+                                        else Modifier.extendLyricsBelow(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                                    ),
+                                )
                             }
                             PlayerPanel.QUEUE -> Column {
                                 MiniHeader(song, onCover = { panel = PlayerPanel.NONE })
-                                QueuePanel(state, Modifier.weight(1f), sideInset = com.rubengb.kalena.ui.theme.ImmersiveShapes.SIDE_MARGIN - 24.dp)
+                                QueuePanel(state, Modifier.weight(1f))
                             }
                         }
                         }
                     }
                     if (travels && travel.active) TravellingCover(travel, song)
                     }
-                    val controls: @Composable () -> Unit = {
-                        // Inmersivo: title, bar and controls 32 dp from the screen's edges, as Music's (measured).
-                        Column(if (reform) Modifier.padding(horizontal = com.rubengb.kalena.ui.theme.ImmersiveShapes.SIDE_MARGIN - 24.dp) else Modifier) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showControls,
+                        enter = expandVertically(KalenaMotion.enter(KalenaMotion.LONG), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
+                        exit = shrinkVertically(KalenaMotion.exit(KalenaMotion.MEDIUM), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit(KalenaMotion.SHORT)),
+                        label = "playbackControls",
+                    ) {
+                        Column {
                             if (panel == PlayerPanel.NONE) {
                                 NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                             } else {
@@ -629,20 +618,8 @@ fun FullPlayer(
                                 showQueue = docked == null,
                                 showLyricsButton = panelLyrics && !song.isRadio,
                             )
-                            // Inmersivo: always room for the output's name under the row (it hangs 18 dp
-                            // below it), so nothing moves when headphones connect.
-                            Spacer(Modifier.height(if (reform) com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_ROOM else 8.dp))
+                            Spacer(Modifier.height(8.dp))
                         }
-                    }
-                    if (reform) {
-                        LyricsChromeBox(chrome, showControls, calm = Sonora.visual.reduceMotion, content = controls)
-                    } else {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = showControls,
-                            enter = expandVertically(KalenaMotion.enter(KalenaMotion.LONG), expandFrom = Alignment.Top) + fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
-                            exit = shrinkVertically(KalenaMotion.exit(KalenaMotion.MEDIUM), shrinkTowards = Alignment.Top) + fadeOut(KalenaMotion.exit(KalenaMotion.SHORT)),
-                            label = "playbackControls",
-                        ) { controls() }
                     }
                 }
                 }
@@ -732,6 +709,9 @@ private fun TravellingCover(travel: PanelCoverTravel, song: Song) {
 
 /** Rubén's reform of Inmersivo (26-oct): true in Inmersivo's player in Móvil and Tablet (not Coche). */
 internal val LocalReform = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Inmersivo: the cover's colour for the controls and the bar, or null (white, as before; the setting off). */
+internal val LocalPlayerAccent = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 
 /** The cover's most characteristic colour (the favourite's ring, the bar's glow). */
 internal val LocalCoverSignature = androidx.compose.runtime.compositionLocalOf { Color.White }
@@ -1447,8 +1427,8 @@ private fun PlaybackBlock(
                 style = look.progressStyle,
                 playing = state.isPlaying,
                 galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).bars else null,
-                // Inmersivo: Apple Music's bar (reform of 27-oct, §5).
-                immersive = LocalReform.current,
+                // Inmersivo: one bar only (reform of 26-oct), in the cover's colour (white with the setting off).
+                fadedTip = if (LocalReform.current) LocalPlayerAccent.current ?: Color.White else null,
                 // Inmersivo: the row of times as tall as the quality pills even before they come, so
                 // the controls below never move when they do (reform of 27-oct, §1).
                 timesMinHeight = if (LocalReform.current && look.showTechInfo) com.rubengb.kalena.ui.components.QUALITY_PILL_HEIGHT else 0.dp,
@@ -1457,15 +1437,7 @@ private fun PlaybackBlock(
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
         }
         Spacer(Modifier.height(14.dp + gap))
-        if (LocalReform.current) ImmersiveTransport(
-            modifier = Modifier.dockedBlock(3),
-            scale = look.controlsSize.factor,
-            state = state,
-            // A station: «anterior» is always the station before (a live one has no start to go back to).
-            onPrevious = if (song.isRadio) container.player::previousSong else container.player::previous,
-            onPlayPause = container.player::togglePlayPause,
-            onNext = container.player::next,
-        ) else TransportControls(
+        TransportControls(
             modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
             showShuffleRepeat = look.showShuffleRepeat && !song.isRadio,
@@ -1475,6 +1447,7 @@ private fun PlaybackBlock(
             onPlayPause = container.player::togglePlayPause,
             onNext = container.player::next,
             onRepeat = container.player::cycleRepeat,
+            accent = LocalPlayerAccent.current,
         )
     }
 }
@@ -1492,10 +1465,6 @@ private fun BottomActions(
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
-    if (LocalReform.current) {
-        ImmersiveBottomRow(panel, onPanel, onQuality, showPanelToggles, showQueue, showLyricsButton)
-        return
-    }
     Row(
         Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1516,7 +1485,19 @@ private fun BottomActions(
         val controlling by container.connect.controlling.collectAsStateWithLifecycle()
         val (icon, label) = controlling?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
         val chipColor = if (controlling != null) Sonora.colors.accent else Color.White.copy(alpha = 0.8f)
-        if (look.showOutputChip || controlling != null) Row(
+        val reform = LocalReform.current
+        if ((look.showOutputChip || controlling != null) && reform) {
+            OutputPill(
+                icon = icon,
+                label = label,
+                color = if (controlling != null) Sonora.colors.accent else Color.White,
+                kind = if (controlling != null) null else device?.kind,
+                remote = controlling != null,
+                songKey = LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current?.id,
+                onClick = onQuality,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        } else if (look.showOutputChip || controlling != null) Row(
             Modifier
                 .weight(1f, fill = false)
                 .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onQuality)
@@ -1547,122 +1528,82 @@ private fun BottomActions(
 }
 
 /**
- * Inmersivo's bottom row (Rubén's reform of 27-oct, §6), as Apple Music's: lyrics, audio output
- * and queue, three icons of the same size spread across, no pill. What is open (lyrics or queue)
- * has the same glass box as shuffle and repeat. Connected to Bluetooth, a cable or USB, the
- * output's icon turns into the new one and a glass pill opens beside it with the device's name,
- * open while it stays connected; the icon never changes size, and a long name ends in «…»
- * without pushing the other icons. Playing on another device (Kalena Connect), its name is
- * always there, in the accent colour.
+ * Inmersivo's audio output (Rubén's reform, 26-oct): a glass pill (white ≈ 20 %, no edge). A new
+ * output turns its icon into the new one while the text changes; plugging in headphones or a
+ * Bluetooth device makes it beat once and let go a soft wave. It comes in after the quality pill
+ * when the song changes.
  */
 @Composable
-private fun ImmersiveBottomRow(
-    panel: PlayerPanel,
-    onPanel: (PlayerPanel) -> Unit,
-    onOutput: () -> Unit,
-    showPanelToggles: Boolean,
-    showQueue: Boolean,
-    showLyricsButton: Boolean,
-) {
-    val container = LocalAppContainer.current
-    val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
-    val look by container.settings.settings.collectAsStateWithLifecycle()
-    val controlling by container.connect.controlling.collectAsStateWithLifecycle()
-    Row(
-        Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current),
-        // Music's three icons: the middle one centred, the others 114.5 pt either side (measured).
-        horizontalArrangement = remember { CentredArrangement(floatArrayOf(-com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_OFFSET, 0f, com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_OFFSET)) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (showPanelToggles && showLyricsButton && look.showLyrics) {
-            val open = panel == PlayerPanel.LYRICS
-            OnToggle(open, if (open) "Ocultar letra" else "Mostrar letra", if (open) "Letra abierta" else "Letra cerrada", onClick = { onPanel(PlayerPanel.LYRICS) }) { tint ->
-                Icon(Icons.Rounded.Lyrics, contentDescription = null, tint = tint, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
-            }
-        } else Spacer(Modifier.size(48.dp))
-        val device = diagnostics.device
-        if (look.showOutputChip || controlling != null) {
-            val remote = controlling
-            val (icon, label) = remote?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
-            OutputButton(
-                icon = icon,
-                name = label.takeIf { outputShowsName(device?.kind, remote = remote != null) },
-                label = label,
-                nameColor = if (remote != null) Sonora.colors.accent else Color.White.copy(alpha = com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_ALPHA),
-                iconColor = if (remote != null) Sonora.colors.accent else Color.White,
-                remote = remote != null,
-                onClick = onOutput,
-            )
-        } else Spacer(Modifier.size(48.dp))
-        if (showQueue) {
-            val open = panel == PlayerPanel.QUEUE
-            OnToggle(open, if (open) "Ocultar cola" else "Mostrar cola", if (open) "Cola abierta" else "Cola cerrada", onClick = { onPanel(PlayerPanel.QUEUE) }) { tint ->
-                Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = tint, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
-            }
-        } else Spacer(Modifier.size(48.dp))
-    }
-}
-
-/**
- * The audio output, as Music's: its icon (turning into the new one when the output changes) and,
- * with headphones, a cable, USB or another device, the device's [name] small under it, centred and
- * hanging below the row without moving it (measured: 11 pt, 9 pt under the button's circle).
- */
-@Composable
-internal fun OutputButton(
+private fun OutputPill(
     icon: ImageVector,
-    name: String?,
     label: String,
-    nameColor: Color,
-    iconColor: Color,
+    color: Color,
+    kind: OutputKind?,
     remote: Boolean,
+    songKey: Any?,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val calm = Sonora.visual.reduceMotion
-    // The name stays while it fades out.
-    val lastName = remember { mutableStateOf(name) }
-    if (name != null) lastName.value = name
-    val shown = animateFloatAsState(
-        if (name != null) 1f else 0f,
-        tween(if (calm) ImmersiveMotion.CALM_FADE_MS else ImmersiveMotion.OUTPUT_NAME_MS, easing = ImmersiveMotion.EaseInOut),
-        label = "outputName",
-    )
-    Box(
-        Modifier
-            .size(48.dp)
+    val beat = remember { Animatable(1f) }
+    var lastKind by remember { mutableStateOf(kind) }
+    LaunchedEffect(kind) {
+        val before = lastKind
+        lastKind = kind
+        val plugged = kind == OutputKind.WIRED || kind == OutputKind.BLUETOOTH || kind == OutputKind.USB
+        if (calm || before == kind || !plugged) return@LaunchedEffect
+        beat.snapTo(0f)
+        beat.animateTo(1f, tween(700, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier
+            .pillEntrance(songKey, 1)
+            .drawBehind {
+                // The soft wave: the pill's outline growing and fading.
+                val t = beat.value
+                if (t < 1f) {
+                    val grow = 14.dp.toPx() * t
+                    drawRoundRect(
+                        color.copy(alpha = 0.45f * (1f - t)),
+                        topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow),
+                        size = androidx.compose.ui.geometry.Size(size.width + grow * 2, size.height + grow * 2),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2 + grow),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
+                    )
+                }
+            }
+            .graphicsLayer {
+                // One beat: up to 1.1 and back in the first third.
+                val t = beat.value
+                val k = if (t < 0.3f) 1f + 0.1f * kotlin.math.sin(t / 0.3f * Math.PI.toFloat()) else 1f
+                scaleX = k
+                scaleY = k
+            }
+            .clip(shape)
+            .background(Color.White.copy(alpha = com.rubengb.kalena.ui.components.GLASS_FILL))
             .clickable(role = Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onClick)
-            .semantics { contentDescription = if (remote) "Sonando en $label" else "Salida de audio: $label" },
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        com.rubengb.kalena.ui.components.SwapIcon(icon, tint = iconColor, modifier = Modifier.size(com.rubengb.kalena.ui.theme.ImmersiveShapes.ROW_ICON))
-        val n = lastName.value
-        if (n != null) {
+        com.rubengb.kalena.ui.components.SwapIcon(icon, tint = color, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        AnimatedContent(
+            targetState = label,
+            transitionSpec = { if (calm) fadeIn(tween(0)) togetherWith fadeOut(tween(0)) else fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+            label = "outputLabel",
+        ) { text ->
             Text(
-                n,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_SIZE),
-                color = nameColor,
+                text,
+                style = MaterialTheme.typography.labelMedium,
+                color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    // Outside the row's layout (it never moves the row): centred under the icon,
-                    // its top under the button's circle, at most a third of the screen wide.
-                    .layout { measurable, _ ->
-                        val p = measurable.measure(androidx.compose.ui.unit.Constraints(maxWidth = com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_MAX.roundToPx()))
-                        val top = (com.rubengb.kalena.ui.theme.ImmersiveShapes.ON_CIRCLE / 2 + com.rubengb.kalena.ui.theme.ImmersiveShapes.OUTPUT_NAME_GAP).roundToPx()
-                        layout(0, 0) { p.placeRelative(-p.width / 2, top) }
-                    }
-                    .graphicsLayer { alpha = shown.value },
+                modifier = Modifier.semantics { contentDescription = if (remote) "Sonando en $text" else text },
             )
         }
     }
 }
-
-/**
- * Inmersivo's output pill (§6): the device's name shows beside the icon with Bluetooth, a cable or
- * USB, and always while playing on another device; with the phone's speaker, only the icon.
- */
-internal fun outputShowsName(kind: OutputKind?, remote: Boolean): Boolean =
-    remote || kind == OutputKind.BLUETOOTH || kind == OutputKind.WIRED || kind == OutputKind.USB
 
 private fun outputChip(kind: OutputKind?, name: String?): Pair<ImageVector, String> = when (kind) {
     OutputKind.BLUETOOTH -> Icons.Rounded.Bluetooth to (name ?: "Bluetooth")

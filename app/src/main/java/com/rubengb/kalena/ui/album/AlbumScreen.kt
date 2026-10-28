@@ -16,11 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
@@ -85,8 +81,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AlbumViewModel(private val library: LibraryRepository, sync: SyncManager, private val albumId: String) : ViewModel() {
-    // A page opened before shows at once, while Jellyfin is asked again (27-oct).
-    private val _state = MutableStateFlow(library.keptAlbum(albumId).let { DetailState(it, loading = it == null) })
+    private val _state = MutableStateFlow(DetailState<AlbumDetail>())
     val state: StateFlow<DetailState<AlbumDetail>> = _state.asStateFlow()
     private var job: Job? = null
 
@@ -126,15 +121,11 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
     // «Editar álbum» (Rubén, 20-oct): administrators only, as songs.
     val profile by container.users.profile.collectAsStateWithLifecycle()
     var editAlbum by remember { mutableStateOf(false) }
-    var editGenre by remember { mutableStateOf(false) }
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val detail = state.data
     if (editAlbum && detail != null) {
         com.rubengb.kalena.ui.edit.AlbumEditDialog(detail.album, detail.songs, onDismiss = { editAlbum = false; vm.load() })
-    }
-    if (editGenre && detail != null) {
-        com.rubengb.kalena.ui.search.AlbumGenreSheet(detail.album.id, detail.album.title, onDismiss = { editGenre = false })
     }
     if (showMixed && detail != null) {
         com.rubengb.kalena.ui.components.MixedQualitySheet(detail.songs, detail.songFiles, onDismiss = { showMixed = false })
@@ -148,17 +139,13 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
         detail == null -> state.error?.let { ErrorState(it, onRetry = vm::load) }
         else -> {
             val album = detail.album
-            val albumPin = com.rubengb.kalena.data.settings.Pin(
-                com.rubengb.kalena.data.settings.Pin.Kind.ALBUM, album.id, album.title, album.artistLine.ifBlank { null }, album.artwork,
-            )
-            com.rubengb.kalena.ui.components.KeepPinFresh(albumPin)
             // The cover as it shows standing still (its «Miniatura» if it has one).
             val ownColors = rememberArtworkColors(album.artwork?.still())
             // As Apple Music shows it (2.17.0): the cover fades into the album's colour, the page too.
             val settings by container.settings.settings.collectAsStateWithLifecycle()
             // «Modo inmersivo» (Rubén, 15-oct): that colour from the cover itself; without it, Apple
             // Music's colour for the album, as before.
-            var look by remember(album.id) { mutableStateOf(container.appleLooks.keptAlbum(album.id)) }
+            var look by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumLook?>(null) }
             // «Galaxia» (Jorge's note of 14-oct): the cover in its card, glows behind, black below.
             val galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY
             if (settings.appleLooks && !settings.immersiveMode && !galaxy) {
@@ -167,7 +154,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                 }
             }
             // The end of the page as Apple Music's (Rubén, 23-oct): date, ℗ and label from Apple.
-            var footer by remember(album.id) { mutableStateOf(container.appleLooks.keptAlbumFooter(album.id)) }
+            var footer by remember(album.id) { mutableStateOf<com.rubengb.kalena.data.artwork.AlbumFooter?>(null) }
             if (settings.appleLooks && !galaxy) {
                 androidx.compose.runtime.LaunchedEffect(album.id) {
                     footer = container.appleLooks.albumFooter(album.id, album.title, album.artists.firstOrNull()?.name ?: album.artistLine)
@@ -192,10 +179,6 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             val withPages = album.artists.withPages()
             // Phones: the cover across the page as Apple Music's album page (2.17.3).
             val appleHero = !galaxy && settings.appleLooks && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
-            // As Apple Music since iOS 26.4 (Rubén, 27-oct): the cover centred on the page's colour;
-            // an animated one still across the page, as Apple's moving covers.
-            val movingCover = album.artwork?.let { com.rubengb.kalena.domain.model.AnimatedPrimaries.isAnimated(it) } == true
-            val centeredHero = appleHero && !movingCover
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
@@ -235,8 +218,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             },
                             placeholderIcon = Icons.Rounded.Album,
                             animateCover = true,
-                            fullBleed = appleHero && movingCover,
-                            centered = centeredHero,
+                            fullBleed = appleHero,
                             galaxy = galaxy,
                             description = album.overview.takeIf { appleHero },
                             badges = {
@@ -271,59 +253,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 IconButton(onClick = { menu = true }, modifier = Modifier.glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f)) {
                                     Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del álbum", tint = Color.White)
                                 }
-                                val albumCollection = com.rubengb.kalena.offline.OfflineCollection(
-                                    id = album.id,
-                                    type = com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM,
-                                    title = album.title,
-                                    subtitle = album.artistLine,
-                                    artwork = album.artwork,
-                                )
-                                // Inmersivo's panel (Rubén, 27-oct): favourite, download and pin on top, as Apple
-                                // Music's Favorite · Add · Share; playing next goes with the queue, as its Play Next.
-                                val albumQuick = listOfNotNull(
-                                    if (Sonora.visual.favorites) com.rubengb.kalena.ui.components.MenuQuick(
-                                        "Favorito",
-                                        if (albumFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                        rowLabel = if (albumFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                                    ) { toggleFavorite(album.id, albumFavorite); menu = false } else null,
-                                    com.rubengb.kalena.ui.components.rememberOfflineQuick(albumCollection, detail.songs) { menu = false },
-                                    com.rubengb.kalena.ui.components.rememberPinQuick(albumPin) { menu = false },
-                                )
-                                com.rubengb.kalena.ui.components.KalenaMenu(expanded = menu, onDismissRequest = { menu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Picture(album.artwork, album.title, album.artistLine), quick = albumQuick) {
-                                    if (com.rubengb.kalena.ui.components.isMenuPanel) {
-                                        DropdownMenuItem(
-                                            text = { Text("Añadir a una playlist") },
-                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
-                                            onClick = { addAllToPlaylist = true; menu = false },
-                                        )
-                                        com.rubengb.kalena.ui.components.KalenaMenuDivider()
-                                        DropdownMenuItem(
-                                            text = { Text("Reproducir a continuación") },
-                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
-                                            onClick = { container.player.playNext(detail.songs, context); menu = false },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Añadir a la cola") },
-                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null) },
-                                            onClick = { container.player.addToQueue(detail.songs, context); menu = false },
-                                        )
-                                        // Its genre in Buscar, chosen by hand (Rubén, 28-oct).
-                                        com.rubengb.kalena.ui.components.KalenaMenuDivider()
-                                        DropdownMenuItem(
-                                            text = { Text("Género") },
-                                            leadingIcon = { Icon(Icons.Rounded.Sell, null) },
-                                            onClick = { editGenre = true; menu = false },
-                                        )
-                                        if (profile?.isAdministrator == true) {
-                                            com.rubengb.kalena.ui.components.KalenaMenuDivider()
-                                            DropdownMenuItem(
-                                                text = { Text("Editar álbum") },
-                                                leadingIcon = { Icon(Icons.Rounded.Edit, null) },
-                                                onClick = { editAlbum = true; menu = false },
-                                            )
-                                        }
-                                        return@KalenaMenu
-                                    }
+                                com.rubengb.kalena.ui.components.KalenaMenu(expanded = menu, onDismissRequest = { menu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Picture(album.artwork, album.title, album.artistLine)) {
                                     DropdownMenuItem(
                                         text = { Text("Añadir a la cola") },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
@@ -345,34 +275,36 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                         onClick = { editAlbum = true; menu = false },
                                     )
                                     com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
-                                        albumCollection,
+                                        com.rubengb.kalena.offline.OfflineCollection(
+                                            id = album.id,
+                                            type = com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM,
+                                            title = album.title,
+                                            subtitle = album.artistLine,
+                                            artwork = album.artwork,
+                                        ),
                                         detail.songs,
                                     ) { menu = false }
-                                    com.rubengb.kalena.ui.components.PinMenuItem(albumPin) { menu = false }
                                 }
                             }
                             },
                         ) {
                             if (appleHero) {
                                 // As Apple Music: shuffle round on the left, «Reproducir» in the middle, the heart on the right.
-                                val d = com.rubengb.kalena.ui.theme.ImmersiveDetail
-                                val round = if (centeredHero) d.ROUND else 52.dp
                                 com.rubengb.kalena.ui.components.RoundAction(
                                     Icons.Rounded.Shuffle,
                                     "Aleatorio",
                                     onClick = { container.player.play(detail.songs, 0, context, shuffle = true) },
                                     enabled = detail.songs.isNotEmpty(),
-                                    size = round,
                                 )
                                 PlayButton(
                                     onClick = { container.player.play(detail.songs, 0, context) },
                                     enabled = detail.songs.isNotEmpty(),
-                                    modifier = if (centeredHero) Modifier.size(d.PLAY_WIDTH, d.PLAY_HEIGHT) else Modifier.widthIn(min = 168.dp),
+                                    modifier = Modifier.widthIn(min = 168.dp),
                                 )
                                 if (Sonora.visual.favorites) {
-                                    FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) }, modifier = Modifier.size(round))
+                                    FavoriteIconButton(albumFavorite, onToggle = { toggleFavorite(album.id, albumFavorite) }, modifier = Modifier.size(52.dp))
                                 } else {
-                                    Spacer(Modifier.size(round))
+                                    Spacer(Modifier.size(52.dp))
                                 }
                             } else {
                                 PlayButton(onClick = { container.player.play(detail.songs, 0, context) }, enabled = detail.songs.isNotEmpty())

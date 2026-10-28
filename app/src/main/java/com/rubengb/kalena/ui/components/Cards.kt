@@ -109,7 +109,7 @@ fun AlbumCard(
     Column(
         modifier = modifier
             .width(width)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick ?: rememberCardMenu(MenuTarget.OfAlbum(album)), role = Role.Button)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
         Artwork(
@@ -141,7 +141,7 @@ fun ArtistCard(
     Column(
         modifier = modifier
             .width(width)
-            .combinedClickable(onClick = onClick, onLongClick = rememberCardMenu(MenuTarget.OfArtist(artist)), role = Role.Button)
+            .combinedClickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -175,7 +175,7 @@ fun PlaylistCard(
     Column(
         modifier = modifier
             .width(width)
-            .combinedClickable(onClick = onClick, onLongClick = rememberCardMenu(MenuTarget.OfPlaylist(playlist)), role = Role.Button)
+            .combinedClickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
         Artwork(

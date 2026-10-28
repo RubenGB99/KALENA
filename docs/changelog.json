@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "2.56.0",
+      "date": "2026-10-28",
+      "changes": [
+        {"type": "mejora", "text": "Inmersivo vuelve a como estaba antes de copiar Apple Music (2.40.7): se quitan el reproductor, el minirreproductor, Inicio, Biblioteca, Buscar, las páginas, los menús y las hojas al estilo Apple. Prepara el nuevo diseño, Material Galaxy"},
+        {"type": "mejora", "text": "Se mantiene todo lo de la 2.46.0: radio en directo, carrusel y ondas de Galaxy, reloj 1.13.1, Windows 1.4.0 y los arreglos de Biblioteca"}
+      ]
+    },
+    {
       "version": "2.55.0",
       "date": "2026-10-28",
       "changes": [

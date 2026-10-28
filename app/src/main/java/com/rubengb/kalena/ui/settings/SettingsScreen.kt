@@ -551,9 +551,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.HOME -> {
                     SettingsGroup("Inicio") {
                         SettingClick("Logo de Kalena", s.homeHeader.label, onClick = { dialog = Dialog.HOME_HEADER }, subtitle = "Cómo se ve arriba de Inicio.")
-                        // Inmersivo's Inicio has no moods any more (Rubén, 28-oct): no switch for them there.
-                        val galaxyHome = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
-                        HomeSection.entries.filter { galaxyHome || it != HomeSection.MOODS }.forEach { section ->
+                        HomeSection.entries.forEach { section ->
                             Divider()
                             SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
                                 update { it.copy(homeSections = if (on) it.homeSections + section else it.homeSections - section) }

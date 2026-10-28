@@ -26,7 +26,6 @@ import com.rubengb.kalena.player.PlaybackService
 import com.rubengb.kalena.player.PlayerConnection
 import com.rubengb.kalena.player.PlayerUiState
 import com.rubengb.kalena.player.QueueEntry
-import com.rubengb.kalena.player.withStableKeys
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -834,7 +833,7 @@ class KalenaConnect(
     }
 
     private fun uiState(device: ConnectDevice, song: Song?): PlayerUiState {
-        val queue = device.queueIds.mapIndexedNotNull { i, id -> songs[id]?.let { QueueEntry(i, it, null) } }.withStableKeys()
+        val queue = device.queueIds.mapIndexedNotNull { i, id -> songs[id]?.let { QueueEntry(i, it, null) } }
         val currentIndex = device.queueIds.indexOf(device.nowPlayingId).takeIf { it >= 0 } ?: 0
         return PlayerUiState(
             connected = true,

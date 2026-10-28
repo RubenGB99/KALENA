@@ -11,26 +11,12 @@ import com.rubengb.kalena.data.sync.SyncManager
 import com.rubengb.kalena.player.PersistedQueue
 import com.rubengb.kalena.player.QueuePersistence
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/**
- * Inicio's sections that need their own trip to Jellyfin (Inmersivo), chosen for one session
- * ([HomeSession]): they stay as they are until Kalena is opened again.
- */
-data class HomeExtras(
-    val seed: Long,
-    val spotlight: com.rubengb.kalena.data.repository.ArtistDetail? = null,
-    val because: com.rubengb.kalena.domain.model.Album? = null,
-    val similar: List<com.rubengb.kalena.domain.model.Album> = emptyList(),
-    val onThisDay: List<OnThisDay> = emptyList(),
-)
 
 data class HomeUiState(
     val feed: HomeFeed? = null,
@@ -55,43 +41,6 @@ class HomeViewModel(
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
     private var loadJob: Job? = null
-
-    private val _extras = MutableStateFlow<HomeExtras?>(null)
-    val extras: StateFlow<HomeExtras?> = _extras.asStateFlow()
-    private var extrasJob: Job? = null
-
-    /**
-     * Loads Inmersivo's own sections for the session [seed] from [feed] (the artist and the album
-     * are picked among what was listened to lately), once per session: a refresh or a library change
-     * leaves them as they are, so nothing changes under the finger.
-     */
-    fun ensureExtras(feed: HomeFeed, seed: Long) {
-        if (_extras.value?.seed == seed || extrasJob?.isActive == true) return
-        extrasJob = viewModelScope.launch {
-            val artistIds = (feed.recentArtists.map { it.id } + feed.mostPlayed.mapNotNull { it.primaryArtist?.id }).distinct()
-            val artistId = pickFor(artistIds, seed, salt = 1)
-            val because = pickFor(feed.recentAlbums.take(8), seed, salt = 2)
-            val spotlight = artistId?.let { id ->
-                async {
-                    runCatching {
-                        library.artist(id).firstOrNull { it is Outcome.Success }?.let { (it as Outcome.Success).value }
-                    }.getOrNull()
-                }
-            }
-            val similar = because?.let { a -> async { runCatching { library.similarAlbums(a.id) }.getOrDefault(emptyList()) } }
-            val dated = async {
-                val today = java.time.LocalDate.now()
-                runCatching { onThisDay(library.datedAlbums(today), today) }.getOrDefault(emptyList())
-            }
-            _extras.value = HomeExtras(
-                seed = seed,
-                spotlight = spotlight?.await()?.takeIf { it.topSongs.isNotEmpty() || it.albums.isNotEmpty() },
-                because = because,
-                similar = similar?.await().orEmpty(),
-                onThisDay = dated.await(),
-            )
-        }
-    }
 
     init {
         load()
