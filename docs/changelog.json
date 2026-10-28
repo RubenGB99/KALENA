@@ -1,13 +1,6 @@
 {
   "versions": [
     {
-      "version": "2.53.1",
-      "date": "2026-10-28",
-      "changes": [
-        {"type": "mejora", "text": "Inmersivo: en Inicio, «Tus mezclas» va justo debajo de las 8 píldoras de lo último que has escuchado"}
-      ]
-    },
-    {
       "version": "2.53.0",
       "date": "2026-10-28",
       "changes": [

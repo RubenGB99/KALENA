@@ -52,9 +52,8 @@ object HomeSession {
 }
 
 /**
- * The order of Inicio's sections for a session: «Accesos rápidos» first (the eight pills, as Apple
- * Music's grid at the top) and «Tus mezclas» right under them (Rubén, 28-oct), when they are on;
- * the rest shuffled with the session's [seed]. Only
+ * The order of Inicio's sections for a session: «Tus mezclas» first (the big cards, design A) and
+ * «Accesos rápidos» after it, when they are on; the rest shuffled with the session's [seed]. Only
  * the sections in [enabled] (Ajustes → Inicio), in a stable way: the same seed, the same order.
  */
 fun homeOrder(enabled: Collection<HomeSection>, seed: Long): List<HomeSection> {
@@ -63,7 +62,7 @@ fun homeOrder(enabled: Collection<HomeSection>, seed: Long): List<HomeSection> {
     return pinned + rest
 }
 
-private val PINNED = listOf(HomeSection.QUICK_ACCESS, HomeSection.SMART_MIXES)
+private val PINNED = listOf(HomeSection.SMART_MIXES, HomeSection.QUICK_ACCESS)
 
 /** The part of the day «Para esta hora» speaks of, with the moods that fit it best. */
 enum class DayPeriod(val title: String, val moods: List<Mood>) {
