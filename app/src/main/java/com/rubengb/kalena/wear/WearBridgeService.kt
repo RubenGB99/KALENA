@@ -563,6 +563,12 @@ class WearBridgeService : WearableListenerService() {
      * sends no key: what plays now.
      */
     private suspend fun art(key: String): ByteArray {
+        // A station's logo (watch 1.13.2 era, Jorge's review of 2.46.0, points 5 and 6): its key holds
+        // no address; a station no longer added has none (the watch keeps its placeholder).
+        if (com.rubengb.kalena.data.radio.Radio.isRadio(key)) {
+            val radio = WearStates.radioRefForKey(container, key) ?: return ByteArray(0)
+            return WearStates.stillJpeg(this, container, radio, null, WearStates.ART_SIZE)
+        }
         val ref = WearStates.refForKey(key) ?: WearStates.currentArt(container) ?: return ByteArray(0)
         return WearStates.stillJpeg(this, container, ref, null, WearStates.ART_SIZE)
     }
