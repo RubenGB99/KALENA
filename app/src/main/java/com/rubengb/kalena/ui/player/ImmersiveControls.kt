@@ -200,15 +200,7 @@ internal fun Modifier.onCircle(shown: State<Float>): Modifier = drawBehind {
  * into the other: the bars fold into the two halves of the triangle and back.
  */
 @Composable
-fun ApplePlayPauseIcon(
-    isPlaying: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    corner: Float = GLYPH_CORNER,
-    /** Each pause bar and the gap between them, as shares of the height (the mini-player's are its own). */
-    barShare: Float = PAUSE_BAR,
-    gapShare: Float = PAUSE_GAP,
-) {
+fun ApplePlayPauseIcon(isPlaying: Boolean, tint: Color, modifier: Modifier = Modifier, corner: Float = GLYPH_CORNER) {
     // 0: play (triangle), 1: pause (bars).
     val morph = remember { Animatable(if (isPlaying) 1f else 0f) }
     val calm = Sonora.visual.reduceMotion
@@ -225,8 +217,8 @@ fun ApplePlayPauseIcon(
         val top = (size.height - h) / 2f
         val bottom = top + h
         // Pause: two bars.
-        val bar = h * barShare
-        val gap = h * gapShare
+        val bar = h * PAUSE_BAR
+        val gap = h * PAUSE_GAP
         val pw = bar * 2 + gap
         val pl = cx - pw / 2f
         // Play: a triangle pointing right, its middle split in two (the bars' places), a little to

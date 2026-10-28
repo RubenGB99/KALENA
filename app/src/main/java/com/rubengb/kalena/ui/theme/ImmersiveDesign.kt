@@ -117,84 +117,8 @@ object ImmersiveMotion {
 
 /** Inmersivo's shapes and sizes (the reform's radii; [KalenaShapes] keeps the rest of Kalena's). */
 object ImmersiveShapes {
-    // ── Mini-player (§9) ────────────────────────────────────────────────────────────────────────
-    // Measured on Apple's own screenshots of Music's MiniPlayer (support.apple.com): «Use the music
-    // player controls on iPhone» (814 × 1008 px, screen 445.5 px = 393 pt, 1 pt = 1.134 px) for Móvil
-    // and «Play music on iPad» (665 × 931 px, screen 598 px = 820 pt, 1 pt = 0.729 px) for Tablet.
-    // The glass is a capsule (radius half its height), as Apple's (Rubén chose it on 27-oct over the
-    // brief's 14 dp); its height and corners come from the mini-player's own size.
-    /** Móvil: 48.5 pt tall (Rubén, 27-oct: «48 dp, como Apple»); Tablet: Apple's iPad one is 65.8 pt. */
-    val MINI_HEIGHT_PHONE = 48.dp
-    val MINI_HEIGHT_TABLET = 64.dp
-
-    /** The cover: a rounded square, 30 pt with ≈ 5 pt corners (iPhone), 46.6 pt with ≈ 5.5 pt (iPad). */
-    val MINI_ART_PHONE = 30.dp
-    val MINI_ART_TABLET = 46.dp
-    val MINI_ART_RADIUS_PHONE = 5.dp
-    val MINI_ART_RADIUS_TABLET = 5.5.dp
-
-    /**
-     * From the capsule's start to the cover: 17 pt (iPhone). The iPad has its buttons there, so the
-     * Tablet one keeps the iPhone's share of the height (17 / 48.5 × 64 ≈ 22).
-     */
-    val MINI_ART_START_PHONE = 17.dp
-    val MINI_ART_START_TABLET = 22.dp
-
-    /**
-     * From the cover to the texts: the first letter's ink starts 7.9 pt after the cover in Apple's;
-     * with Kalena's font (Figtree) that is this gap (measured on MiniRenderTest's drawing).
-     */
-    val MINI_TEXT_GAP = 7.1.dp
-
-    /**
-     * Title (semibold) and artist (regular), both in the text colour. Sized so their capitals are as
-     * tall as Apple's in Figtree, Kalena's font: the title's «C» 9.7 pt, the artist's «H» 8.8 pt
-     * (iPhone; measured on MiniRenderTest's drawing). The iPad's are 11.0 and 9.6 pt (1.13 and 1.09 ×
-     * the iPhone's; its screenshot is coarser, 1 px = 1.37 pt).
-     */
-    val MINI_TITLE_PHONE = 13.5.sp
-    val MINI_ARTIST_PHONE = 12.75.sp
-    val MINI_TITLE_TABLET = 15.25.sp
-    val MINI_ARTIST_TABLET = 13.9.sp
-
-    /** Title and artist as one block: Apple's runs 24.7 pt from the title's capitals to the artist's descenders. */
-    const val MINI_LINE_HEIGHT = 1.2f
-
-    /** Pause: 15 × 19.4 pt (iPhone), 24.7 × 32.9 pt (iPad); no circle behind it. */
-    val MINI_PLAY_PHONE = 19.5.dp
-    val MINI_PLAY_TABLET = 33.dp
-
-    /**
-     * The mini's pause is a little wider than Now Playing's (SF Symbols at a small size): each bar
-     * 0.30 of the height and 0.14 between them (iPhone 5.87 and 2.71 of 19.4 pt; iPad 9.9 and 4.6 of
-     * 32.9 pt), against 0.29 and 0.156 in Now Playing.
-     */
-    const val MINI_PAUSE_BAR = 0.30f
-    const val MINI_PAUSE_GAP = 0.14f
-
-    /** Next: 24.7 × 14.1 pt (iPhone), 28.8 × 16.4 pt (iPad). */
-    val MINI_NEXT_W_PHONE = 25.dp
-    val MINI_NEXT_H_PHONE = 14.dp
-    val MINI_NEXT_W_TABLET = 29.dp
-    val MINI_NEXT_H_TABLET = 16.5.dp
-
-    /**
-     * Where «next» is: its centre 28.7 pt from the capsule's end (iPhone; Tablet the same share of the
-     * height, ≈ 38), and pause 44.5 pt before it (the same in the iPhone and the iPad screenshots).
-     */
-    val MINI_NEXT_FROM_END_PHONE = 28.7.dp
-    val MINI_NEXT_FROM_END_TABLET = 38.dp
-    val MINI_BUTTON_STEP = 44.5.dp
-
-    /** Each button's touch area (the HIG's minimum hit target, 44 pt). */
-    val MINI_TOUCH = 44.dp
-
-    /**
-     * Cover, texts and buttons sit a little below the capsule's middle in Apple's: their middle is at
-     * this share of the height from the top (iPhone 25.1 of 48.5 pt = 0.518 for the three of them;
-     * iPad 35.0 of 65.8 pt = 0.53, coarser).
-     */
-    const val MINI_CONTENT_CENTRE = 0.52f
+    /** The mini-player's glass (§9). */
+    val MINI_RADIUS = 14.dp
 
     /**
      * What is on (shuffle, repeat, lyrics, queue): a light circle behind it and the icon dark, as
@@ -307,13 +231,4 @@ object ImmersiveLayout {
     /** The background's vignette: how dark the corners get, and where the darkening starts (share of the radius). */
     const val VIGNETTE_ALPHA = 0.55f
     const val VIGNETTE_START = 0.45f
-
-    /**
-     * Opening the player on a phone (§8): the app behind darkens under black at this much, with the
-     * card's progress (it follows the finger). It does not shrink (Rubén, 27-oct, as iOS 26). Measured
-     * in Apple's WWDC25 video «Build a SwiftUI app with the new design» (6:20, a sheet over a form):
-     * iOS's grouped background (242, 242, 247) shows at (183, 182, 187), so 1 − 183 / 242 = 0.24 in
-     * the three channels.
-     */
-    const val SHEET_DIM = 0.24f
 }
