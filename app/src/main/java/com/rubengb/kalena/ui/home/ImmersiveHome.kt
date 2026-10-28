@@ -231,6 +231,7 @@ private fun LazyListScope.albumShelf(key: String, title: String, albums: List<Al
                 subtitle = album.artistLine.ifBlank { album.year?.toString() ?: "" },
                 description = "${album.title}, de ${album.artistLine}",
                 onClick = { actions.openAlbum(album.id) },
+                onLongClick = com.rubengb.kalena.ui.components.rememberCardMenu(com.rubengb.kalena.ui.components.MenuTarget.OfAlbum(album)),
             )
         }
     }
@@ -405,7 +406,7 @@ fun ShelfArtist(artist: Artist, onClick: () -> Unit, subtitle: String? = null) {
     Column(
         Modifier
             .width(ImmersiveHome.SHELF_WIDTH)
-            .combinedClickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = com.rubengb.kalena.ui.components.rememberCardMenu(com.rubengb.kalena.ui.components.MenuTarget.OfArtist(artist)), onLongClickLabel = "Más opciones")
             .semantics(mergeDescendants = true) { contentDescription = artist.name },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
