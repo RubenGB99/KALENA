@@ -159,7 +159,7 @@ private fun StationCard(station: RadioStation, current: Boolean, playing: Boolea
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            station.name,
+            station.shownName,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
             color = if (current) colors.accent else colors.textPrimary,
             maxLines = 1,

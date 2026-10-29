@@ -107,6 +107,28 @@ class RadioTest {
     }
 
     @Test
+    fun anEditedStationShowsItsNameAndLogo() {
+        // Jorge's review of 2.46.0, point 1.
+        val edited = station.copy(customName = "Los 40", customLogo = "/data/kalena/radio_logos/abc.png")
+        assertEquals("Los 40", edited.shownName)
+        assertEquals("Los 40", Radio.song(edited).title)
+        assertEquals("file:///data/kalena/radio_logos/abc.png", Radio.song(edited).artwork?.tag)
+        // A blank name is its own again; no picture, its own logo.
+        assertEquals("LOS40", station.copy(customName = " ").shownName)
+        assertEquals("https://example.com/logo.png", Radio.song(station).artwork?.tag)
+    }
+
+    @Test
+    fun aChosenLogoIsTheKeptFileAndNeverFetched() {
+        val dir = kotlin.io.path.createTempDirectory("radio").toFile()
+        val picture = java.io.File(dir, "mine.png").apply { writeText("PNG") }
+        // A client that would fail: the chosen picture never goes to the web.
+        val file = Radio.logoFile(dir, OkHttpClient.Builder().callTimeout(1, java.util.concurrent.TimeUnit.MILLISECONDS).build(), station.copy(customLogo = picture.absolutePath))
+        assertEquals(picture, file)
+        dir.deleteRecursively()
+    }
+
+    @Test
     fun aLogoIsFetchedWithoutJellyfinAndKept() {
         val server = MockWebServer()
         server.enqueue(MockResponse().setBody("PNG"))

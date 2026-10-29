@@ -155,7 +155,7 @@ private fun SettingsHome(contentPadding: PaddingValues) {
             val stations by container.radio.stations.collectAsStateWithLifecycle()
             CategoryRow(
                 SettingsCategory.RADIO,
-                if (stations.isEmpty()) "Emisoras en directo de Radio Browser" else stations.joinToString(" · ") { it.name },
+                if (stations.isEmpty()) "Emisoras en directo de Radio Browser" else stations.joinToString(" · ") { it.shownName },
                 open,
             )
         }

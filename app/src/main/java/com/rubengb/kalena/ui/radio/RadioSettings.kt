@@ -20,6 +20,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -82,6 +84,11 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
         canMoveOver = { key -> shown.any { it.uuid == key } },
     )
 
+    var editing by remember { mutableStateOf<RadioStation?>(null) }
+    var addingByAddress by remember { mutableStateOf(false) }
+    editing?.let { EditStationDialog(it) { editing = null } }
+    if (addingByAddress) AddByAddressDialog { addingByAddress = false }
+
     var query by rememberSaveable { mutableStateOf("") }
     var country by rememberSaveable { mutableStateOf<String?>("ES") }
     var countryMenu by remember { mutableStateOf(false) }
@@ -134,21 +141,31 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
                     Modifier.size(44.dp).reorderHandle(reorder, station.uuid, immediate = true),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.DragHandle, contentDescription = "Mover ${station.name}", tint = Sonora.colors.textTertiary)
+                    Icon(Icons.Rounded.DragHandle, contentDescription = "Mover ${station.shownName}", tint = Sonora.colors.textTertiary)
                 }
                 StationLogo(station, Modifier.size(48.dp))
                 Spacer(Modifier.width(12.dp))
                 StationText(station, Modifier.weight(1f))
+                IconButton(onClick = { editing = station }) {
+                    Icon(Icons.Rounded.Edit, contentDescription = "Editar ${station.shownName}", tint = Sonora.colors.textSecondary)
+                }
                 IconButton(onClick = {
                     container.radio.remove(station.uuid)
-                    messenger.show("«${station.name}» quitada")
+                    messenger.show("«${station.shownName}» quitada")
                 }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Quitar ${station.name}", tint = Sonora.colors.textSecondary)
+                    Icon(Icons.Rounded.Close, contentDescription = "Quitar ${station.shownName}", tint = Sonora.colors.textSecondary)
                 }
             }
         }
 
         item(key = "search-title") { Caption("Añadir emisoras") }
+        item(key = "by-address") {
+            TextButton(onClick = { addingByAddress = true }, modifier = Modifier.padding(horizontal = 20.dp)) {
+                Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Añadir con dirección")
+            }
+        }
         item(key = "search") {
             Column {
                 SearchField(query, { query = it }, "Nombre de la emisora")
@@ -231,9 +248,10 @@ private fun Caption(text: String) {
 @Composable
 private fun StationText(station: RadioStation, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.Center) {
-        Text(station.name, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(station.shownName, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val detail = listOfNotNull(
-            station.country,
+            if (station.customName != null) "«${station.name}»" else null,
+            if (station.byAddress) "Añadida con dirección" else station.country,
             station.tags?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.take(3)?.joinToString(", ")?.takeIf { it.isNotEmpty() },
         ).joinToString(" · ")
         if (detail.isNotEmpty()) {
