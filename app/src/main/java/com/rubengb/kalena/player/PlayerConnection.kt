@@ -508,6 +508,15 @@ class PlayerConnection(
         c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_MOVE, Bundle.EMPTY), args)
     }
 
+    /**
+     * Galaxy's carousel (point 10): Kalena's own volume while a cover is dragged (1 = as always).
+     * Only on this phone: with another device playing (Kalena Connect) nothing changes.
+     */
+    fun dipVolume(level: Float) = if (isRemote) Unit else withController { c ->
+        val args = Bundle().apply { putFloat(PlaybackService.ARG_LEVEL, level) }
+        c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_DIP, Bundle.EMPTY), args)
+    }
+
     /** The song playing and the next one read again from Jellyfin, at once (a cover changed from Kalena). */
     fun refreshNowPlaying() = if (isRemote) Unit else withController { c ->
         c.sendCustomCommand(SessionCommand(PlaybackService.ACTION_REFRESH, Bundle.EMPTY), Bundle.EMPTY)

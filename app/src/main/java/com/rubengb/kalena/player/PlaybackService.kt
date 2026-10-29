@@ -840,6 +840,39 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private var dipRise: kotlinx.coroutines.Job? = null
+    private var dipWatchdog: kotlinx.coroutines.Job? = null
+
+    /**
+     * Galaxy's carousel (point 10): going down follows the finger at once; coming back up is a
+     * short rise, so the new song never jumps in loud. Without news from the screen for
+     * [CarouselDip.WATCHDOG_MS] (Kalena closed mid-drag) it comes back by itself: never left low.
+     */
+    private fun dipTo(level: Float) {
+        val target = level.coerceIn(com.rubengb.kalena.player.audio.CarouselDip.FLOOR, 1f)
+        dipRise?.cancel()
+        dipWatchdog?.cancel()
+        if (target < mixer.dip) {
+            mixer.dip = target
+        } else if (target > mixer.dip) {
+            val from = mixer.dip
+            dipRise = scope.launch {
+                val steps = 14
+                for (i in 1..steps) {
+                    kotlinx.coroutines.delay(com.rubengb.kalena.player.audio.CarouselDip.RISE_MS / steps)
+                    val t = i / steps.toFloat()
+                    mixer.dip = from + (target - from) * (1f - (1f - t) * (1f - t))
+                }
+            }
+        }
+        if (target < 1f) {
+            dipWatchdog = scope.launch {
+                kotlinx.coroutines.delay(com.rubengb.kalena.player.audio.CarouselDip.WATCHDOG_MS)
+                dipTo(1f)
+            }
+        }
+    }
+
     private inner class LibraryCallback : MediaLibrarySession.Callback {
 
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
@@ -849,6 +882,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(SessionCommand(ACTION_SET_OUTPUT, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_MOVE, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_REFRESH, Bundle.EMPTY))
+                .add(SessionCommand(ACTION_DIP, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands)
@@ -871,6 +905,10 @@ class PlaybackService : MediaLibraryService() {
             }
             if (customCommand.customAction == ACTION_MOVE) {
                 moveInQueue(args.getInt(ARG_FROM, -1), args.getInt(ARG_TO, -1))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == ACTION_DIP) {
+                dipTo(args.getFloat(ARG_LEVEL, 1f))
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             if (customCommand.customAction == ACTION_REFRESH) {
@@ -1025,6 +1063,9 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_MOVE = "sonora.MOVE"
         /** The song playing and the next one read again from Jellyfin (a cover changed from Kalena). */
         const val ACTION_REFRESH = "sonora.REFRESH"
+        /** Galaxy's carousel: the volume while a cover is dragged ([ARG_LEVEL], 0.2–1). */
+        const val ACTION_DIP = "sonora.DIP"
+        const val ARG_LEVEL = "level"
         const val ARG_FROM = "from"
         const val ARG_TO = "to"
         const val EXTRA_DEVICE_ID = "device_id"
