@@ -98,6 +98,12 @@ class AppState(
     /** Each playlist's own cover, once the list of playlists has been read (its page shows it). */
     val playlistArt = mutableMapOf<String, com.rubengb.kalena.desktop.data.Art>()
 
+    /**
+     * The aurora of the page showing (Galaxy's playlist, artist and album pages): drawn by the
+     * window behind everything, the bar at the top too; null on pages without one.
+     */
+    var pageGlow by mutableStateOf<com.rubengb.kalena.desktop.ui.PageGlow?>(null)
+
     /** What is typed in «Buscar» (the box in the bar of sections, Galaxy). */
     var searchTerm by mutableStateOf("")
 
