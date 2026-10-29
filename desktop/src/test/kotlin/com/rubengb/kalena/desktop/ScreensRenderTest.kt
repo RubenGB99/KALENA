@@ -124,6 +124,8 @@ class ScreensRenderTest {
     fun theWheelScrollsTheList() {
         val app = newApp(true)
         app.setReduceMotion(true)
+        // The songs' list (Galaxy opens on «Biblioteca», its rows of covers).
+        app.go(Route.Library())
         val scene = ImageComposeScene(1440, 500, Density(1f)) { KalenaWindow(app, WindowControls()) }
         var t = 0L
         repeat(30) { scene.render(t * 1_000_000); t += 50; Thread.sleep(40) }
@@ -149,6 +151,8 @@ class ScreensRenderTest {
     fun theKeysScrollTheList() {
         val app = newApp(true)
         app.setReduceMotion(true)
+        // The songs' list (Galaxy opens on «Biblioteca», its rows of covers).
+        app.go(Route.Library())
         val scene = ImageComposeScene(1440, 500, Density(1f)) { KalenaWindow(app, WindowControls()) }
         var t = 0L
         fun frames(n: Int) = repeat(n) { t += 50; scene.render(t * 1_000_000); Thread.sleep(30) }

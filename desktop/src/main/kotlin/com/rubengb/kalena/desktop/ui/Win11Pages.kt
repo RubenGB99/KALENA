@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -368,14 +369,18 @@ fun SongTableRow(app: AppState, number: Int, song: Song, onPlay: () -> Unit) {
 fun ProfileScreen(app: AppState) {
     val p = app.profile
     val name = p?.name ?: app.session?.userName.orEmpty()
-    ScrollList(app, Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 28.dp)) {
+    // Galaxy (review of Windows 1.4.0): centred, at most 1120 wide, in Galaxy's gold.
+    val galaxy = LocalLook.current.galaxy
+    val accent = if (galaxy) GalaxyAccent else Fluent.accent
+    val centred: Modifier = if (galaxy) Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1120.dp).fillMaxWidth() else Modifier
+    ScrollList(app, Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = if (galaxy) 12.dp else 28.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(centred, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(112.dp)) {
                     ProfilePicture(app, 112.dp)
                     // Changing the picture is done in Jellyfin for now (Windows cannot pick it here yet).
                     Box(
-                        Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(Fluent.accent).border(2.dp, Color(0xFF2B2B2B), CircleShape),
+                        Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(accent).border(2.dp, if (galaxy) GalaxyBlack else Color(0xFF2B2B2B), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.CameraAlt, "Cambiar foto de perfil", tint = Fluent.onAccent, modifier = Modifier.size(16.dp)) }
                 }
@@ -383,7 +388,7 @@ fun ProfileScreen(app: AppState) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(name, style = Fluent.style(32, FontWeight.SemiBold))
-                        Icon(Icons.Rounded.Verified, "Verificado", tint = Fluent.accent, modifier = Modifier.size(24.dp))
+                        Icon(Icons.Rounded.Verified, "Verificado", tint = accent, modifier = Modifier.size(24.dp))
                     }
                     Text("Usuario de Jellyfin: ${app.session?.userName.orEmpty()}", style = Fluent.style(14, color = Fluent.textSecondary))
                 }
@@ -395,7 +400,7 @@ fun ProfileScreen(app: AppState) {
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Row(centred.fillMaxWidth().padding(top = if (galaxy) 30.dp else 28.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Servidor", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
                     SettingsCard {
@@ -411,7 +416,7 @@ fun ProfileScreen(app: AppState) {
                     Text("Cuenta", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
                     ActionRow(Icons.Rounded.Edit, "Cambiar nombre visible", "Desde Jellyfin, por ahora") { app.say("Se cambia desde Jellyfin, por ahora.") }
                     ActionRow(Icons.Rounded.Download, "Actualizaciones", "Kalena para Windows ${BuildInfo.VERSION}") { app.go(com.rubengb.kalena.desktop.Route.Updates) }
-                    ActionRow(Icons.Rounded.Settings, "Ajustes", "Inicio y barra, minirreproductor…") { app.go(com.rubengb.kalena.desktop.Route.Settings) }
+                    ActionRow(Icons.Rounded.Settings, "Ajustes", "Playlists, minirreproductor…") { app.go(com.rubengb.kalena.desktop.Route.Settings) }
                     ActionRow(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión", null, danger = true) { app.signOut() }
                 }
             }
@@ -440,7 +445,10 @@ private fun InfoLine(key: String, value: String) {
 /** Windows' card of a settings page. */
 @Composable
 fun SettingsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.05f)).border(1.dp, Color.Black.copy(alpha = 0.1f), RoundedCornerShape(4.dp))) { content() }
+    // Galaxy (review of Windows 1.4.0): rounder, with a faint light edge, as the design.
+    val galaxy = LocalLook.current.galaxy
+    val shape = RoundedCornerShape(if (galaxy) 8.dp else 4.dp)
+    Box(modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.05f)).border(1.dp, if (galaxy) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.1f), shape)) { content() }
 }
 
 @Composable
@@ -457,6 +465,8 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
                 Text(title, style = Fluent.style(14, color = colour))
                 if (subtitle != null) Text(subtitle, style = Fluent.style(12, color = Fluent.textSecondary))
             }
+            // Galaxy: the «›» of the design, it opens something.
+            if (LocalLook.current.galaxy) Text("›", style = Fluent.style(18, color = Color(0xFF8E8E93)))
         }
     }
 }
@@ -464,30 +474,14 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
 // ----------------------------------------------------------------------------- Ajustes
 
 /**
- * Ajustes → «Inicio y barra» and «Minirreproductor» (Windows list 2, points 1, 2 and 4), as
+ * Ajustes → «Biblioteca» (the playlists' names) and «Minirreproductor» (Windows list 2, points 2 and 4), as
  * Windows' Settings: general, the same for Galaxy and Inmersivo.
  */
 @Composable
 fun GeneralSettings(app: AppState) {
     Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Inicio y barra", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
-        Text("Barra de secciones", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        (0 until com.rubengb.kalena.desktop.data.Store.NAV_PLACES).forEach { i ->
-            val current = app.prefs.navPositions.getOrNull(i) ?: NavSection.NADA.name
-            SettingsCard {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Posición ${i + 1}", style = Fluent.style(14), modifier = Modifier.weight(1f))
-                    Dropdown(NavSection.entries.map { it.name to it.label }, current) { picked ->
-                        app.updatePrefs { p ->
-                            val n = com.rubengb.kalena.desktop.data.Store.NAV_PLACES
-                            val list = (p.navPositions + List(n) { NavSection.NADA.name }).take(n).toMutableList()
-                            list[i] = picked
-                            p.copy(navPositions = list)
-                        }
-                    }
-                }
-            }
-        }
+        // Review of Windows 1.4.0: the bar's sections are fixed now (Biblioteca and Radio), nothing to choose.
+        Text("Biblioteca", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
         Text("Playlists", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
         SettingsCard {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

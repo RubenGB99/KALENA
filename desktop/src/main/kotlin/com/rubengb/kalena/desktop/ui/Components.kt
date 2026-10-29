@@ -323,7 +323,12 @@ fun ScrollList(
 ) {
     if (keys) KeyScroll(app, state)
     Box(modifier) {
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = state, content = content)
+        // Galaxy: room under the list for the bar at the bottom, which the page passes under.
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxSize(), state = state,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (keys) LocalBottomInset.current else 0.dp),
+            content = content,
+        )
         ListScrollbar(androidx.compose.foundation.rememberScrollbarAdapter(state))
     }
 }
@@ -343,6 +348,7 @@ fun ScrollGrid(
     Box(modifier) {
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             columns, Modifier.fillMaxSize(), state = state,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomInset.current),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing),
             content = content,
