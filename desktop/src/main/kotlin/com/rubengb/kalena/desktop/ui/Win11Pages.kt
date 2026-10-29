@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -368,14 +369,18 @@ fun SongTableRow(app: AppState, number: Int, song: Song, onPlay: () -> Unit) {
 fun ProfileScreen(app: AppState) {
     val p = app.profile
     val name = p?.name ?: app.session?.userName.orEmpty()
-    ScrollList(app, Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 28.dp)) {
+    // Galaxy (review of Windows 1.4.0): centred, at most 1120 wide, in Galaxy's gold.
+    val galaxy = LocalLook.current.galaxy
+    val accent = if (galaxy) GalaxyAccent else Fluent.accent
+    val centred: Modifier = if (galaxy) Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1120.dp).fillMaxWidth() else Modifier
+    ScrollList(app, Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = if (galaxy) 12.dp else 28.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(centred, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(112.dp)) {
                     ProfilePicture(app, 112.dp)
                     // Changing the picture is done in Jellyfin for now (Windows cannot pick it here yet).
                     Box(
-                        Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(Fluent.accent).border(2.dp, Color(0xFF2B2B2B), CircleShape),
+                        Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(accent).border(2.dp, if (galaxy) GalaxyBlack else Color(0xFF2B2B2B), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.CameraAlt, "Cambiar foto de perfil", tint = Fluent.onAccent, modifier = Modifier.size(16.dp)) }
                 }
@@ -383,7 +388,7 @@ fun ProfileScreen(app: AppState) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(name, style = Fluent.style(32, FontWeight.SemiBold))
-                        Icon(Icons.Rounded.Verified, "Verificado", tint = Fluent.accent, modifier = Modifier.size(24.dp))
+                        Icon(Icons.Rounded.Verified, "Verificado", tint = accent, modifier = Modifier.size(24.dp))
                     }
                     Text("Usuario de Jellyfin: ${app.session?.userName.orEmpty()}", style = Fluent.style(14, color = Fluent.textSecondary))
                 }
@@ -395,7 +400,7 @@ fun ProfileScreen(app: AppState) {
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Row(centred.fillMaxWidth().padding(top = if (galaxy) 30.dp else 28.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Servidor", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
                     SettingsCard {
@@ -440,7 +445,10 @@ private fun InfoLine(key: String, value: String) {
 /** Windows' card of a settings page. */
 @Composable
 fun SettingsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.05f)).border(1.dp, Color.Black.copy(alpha = 0.1f), RoundedCornerShape(4.dp))) { content() }
+    // Galaxy (review of Windows 1.4.0): rounder, with a faint light edge, as the design.
+    val galaxy = LocalLook.current.galaxy
+    val shape = RoundedCornerShape(if (galaxy) 8.dp else 4.dp)
+    Box(modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.05f)).border(1.dp, if (galaxy) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.1f), shape)) { content() }
 }
 
 @Composable
@@ -457,6 +465,8 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
                 Text(title, style = Fluent.style(14, color = colour))
                 if (subtitle != null) Text(subtitle, style = Fluent.style(12, color = Fluent.textSecondary))
             }
+            // Galaxy: the «›» of the design, it opens something.
+            if (LocalLook.current.galaxy) Text("›", style = Fluent.style(18, color = Color(0xFF8E8E93)))
         }
     }
 }
