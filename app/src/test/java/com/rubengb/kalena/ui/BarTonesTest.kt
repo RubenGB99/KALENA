@@ -46,7 +46,8 @@ class BarTonesTest {
 
     @Test
     fun crestsStayLow() {
-        assertTrue(CREST_OF_BAR in 2f..3f)
+        // Jorge's review of 2.46.0, point 11: One UI's media card, about 1.3 times the bar.
+        assertTrue(CREST_OF_BAR in 1.2f..1.5f)
     }
 
     @Test

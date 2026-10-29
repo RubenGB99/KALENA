@@ -70,8 +70,20 @@ class PlayerFactory(
         .build()
 
     private fun builder(floatOutput: Boolean): ExoPlayer.Builder {
-        val renderers = DefaultRenderersFactory(context)
-            .setEnableAudioFloatOutput(floatOutput)
+        // Galaxy's waves follow the music (Jorge's review of 2.46.0, point 12): Kalena's own sound
+        // is measured on its way to the speaker (AudioLevelMeter), nothing else is touched.
+        val renderers = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioOutputPlaybackParams: Boolean,
+            ): androidx.media3.exoplayer.audio.AudioSink? =
+                androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                    .setAudioProcessors(arrayOf(androidx.media3.exoplayer.audio.TeeAudioProcessor(com.rubengb.kalena.player.audio.AudioLevelMeter)))
+                    .build()
+        }.setEnableAudioFloatOutput(floatOutput)
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
                 /* minBufferMs = */ 30_000,
