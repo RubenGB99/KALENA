@@ -345,7 +345,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
 @Composable
 fun PlayerStyleSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text("Estilo del reproductor", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
+        Text("Estilo", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         Text(
             "Cómo se ven el reproductor y las páginas de álbum, artista y playlist en el móvil y la tablet.",
             style = MaterialTheme.typography.bodySmall,
