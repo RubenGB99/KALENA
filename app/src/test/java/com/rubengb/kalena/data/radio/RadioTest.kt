@@ -91,4 +91,35 @@ class RadioTest {
         down.shutdown()
         up.shutdown()
     }
+
+    @Test
+    fun theWatchKeyOfALogoHoldsNoAddress() {
+        // Jorge's review of 2.46.0, points 5 and 6: «https://» in the key broke it on the phone.
+        val ref = Radio.song(station).artwork!!
+        val key = Radio.coverKey(ref)!!
+        assertFalse(key.contains("//"))
+        assertTrue(key.startsWith("radio:abc-123:"))
+        assertEquals(3, key.split(':').size)
+        // Another logo for the same station is another key (the watch keeps covers by key).
+        assertFalse(key == Radio.coverKey(ref.copy(tag = "https://example.com/new.png")))
+        // Songs' covers are not stations': their keys stay as they were.
+        assertNull(Radio.coverKey(com.rubengb.kalena.domain.model.ArtworkRef("album1", "tag9")))
+    }
+
+    @Test
+    fun aLogoIsFetchedWithoutJellyfinAndKept() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody("PNG"))
+        server.start()
+        val withLogo = station.copy(favicon = server.url("/logo.png").toString())
+        val dir = kotlin.io.path.createTempDirectory("radio").toFile()
+        val file = Radio.logoFile(dir, OkHttpClient(), withLogo)
+        assertEquals("PNG", file?.readText())
+        assertNull(server.takeRequest().getHeader("Authorization"))
+        // The second time it is the kept file: no new request.
+        assertEquals(file, Radio.logoFile(dir, OkHttpClient(), withLogo))
+        assertEquals(1, server.requestCount)
+        server.shutdown()
+        dir.deleteRecursively()
+    }
 }

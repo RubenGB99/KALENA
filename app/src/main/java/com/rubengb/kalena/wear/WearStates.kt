@@ -120,7 +120,19 @@ object WearStates {
         container.player.state.value.current?.artwork
             ?: container.queuePersistence.load()?.takeIf { it.songs.isNotEmpty() }?.let { it.songs[it.index.coerceIn(0, it.songs.size - 1)].artwork }
 
-    fun artKey(ref: ArtworkRef): String = "${ref.itemId}:${ref.tag}" + (ref.stillTag?.let { ":$it" } ?: "")
+    fun artKey(ref: ArtworkRef): String =
+        com.rubengb.kalena.data.radio.Radio.coverKey(ref)
+            ?: ("${ref.itemId}:${ref.tag}" + (ref.stillTag?.let { ":$it" } ?: ""))
+
+    /**
+     * The station's logo [key] stands for («radio:<uuid>:…», [artKey]), or null if it is not a
+     * station's or the station is no longer added.
+     */
+    fun radioRefForKey(container: AppContainer, key: String): ArtworkRef? {
+        if (!com.rubengb.kalena.data.radio.Radio.isRadio(key)) return null
+        val uuid = com.rubengb.kalena.data.radio.Radio.uuidOf(key).substringBefore(':')
+        return container.radio.find(uuid)?.let(com.rubengb.kalena.data.radio.Radio::artwork)
+    }
 
     /** The cover [key] stands for ([artKey] backwards), or null for an empty or strange key. */
     fun refForKey(key: String): ArtworkRef? {
@@ -220,6 +232,14 @@ object WearStates {
     }
 
     private suspend fun makeStill(context: Context, container: AppContainer, ref: ArtworkRef?, fallback: Any?, size: Int): ByteArray {
+        // A station's logo: from its own web, with the client that carries nothing of Jellyfin's;
+        // never asked to Jellyfin (it is not one of its pictures).
+        if (ref != null && ref.type == com.rubengb.kalena.data.radio.Radio.URL_PICTURE) {
+            val station = container.radio.find(com.rubengb.kalena.data.radio.Radio.uuidOf(ref.itemId)) ?: return ByteArray(0)
+            val file = withContext(Dispatchers.IO) { com.rubengb.kalena.data.radio.Radio.logoFile(context.cacheDir, container.bareClient, station) }
+                ?: return ByteArray(0)
+            return guarded { jpeg(context, container, file, size) } ?: ByteArray(0)
+        }
         // The album's «Miniatura», its still cover, when it has one.
         val still = ref?.still()
         if (fallback == null && still != null && still !== ref) {

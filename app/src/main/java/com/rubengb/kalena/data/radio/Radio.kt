@@ -51,6 +51,43 @@ object Radio {
 
     fun uuidOf(id: String): String = id.removePrefix(PREFIX)
 
+    /**
+     * The key the watch asks a station's logo by: «radio:<uuid>:<hash of its address>». Never the
+     * address itself (its «:» broke the key on the phone: Jorge's review of 2.46.0, points 5 and 6),
+     * and a new logo is a new key. Null for a cover that is not a station's.
+     */
+    fun coverKey(ref: ArtworkRef): String? =
+        if (ref.type == URL_PICTURE) "${ref.itemId}:${ref.tag.orEmpty().hashCode().toUInt().toString(16)}" else null
+
+    /** A station's logo as a cover: its whole address is the tag (shown without Jellyfin). */
+    fun artwork(station: RadioStation): ArtworkRef? =
+        station.favicon?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+            ?.let { ArtworkRef(PREFIX + station.uuid, it, URL_PICTURE) }
+
+    /**
+     * A station's logo kept on the phone (notification, lock screen, Auto, the watch), fetched
+     * once with [client], which must be one without Jellyfin's session: the station's web never
+     * sees anything of Jellyfin's. Only for [station] (added in Ajustes → Radio), never for an
+     * address someone else gives. Blocking: call it off the main thread.
+     */
+    fun logoFile(cacheDir: java.io.File, client: okhttp3.OkHttpClient, station: RadioStation): java.io.File? {
+        val logo = artwork(station)?.tag ?: return null
+        val dir = java.io.File(cacheDir, "artwork").apply { mkdirs() }
+        val file = java.io.File(dir, "radio_${station.uuid.filter { it.isLetterOrDigit() || it == '-' }}_${logo.hashCode().toUInt()}.img")
+        if (file.exists() && file.length() > 0L) return file
+        val request = try { okhttp3.Request.Builder().url(logo).build() } catch (_: IllegalArgumentException) { return null }
+        return try {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.takeIf { response.isSuccessful } ?: return null
+                val tmp = java.io.File(dir, file.name + ".tmp")
+                tmp.outputStream().use { out -> body.byteStream().copyTo(out) }
+                if (tmp.renameTo(file)) file else null
+            }
+        } catch (_: java.io.IOException) {
+            null
+        }
+    }
+
     /** The station as a «song» of the player: its name as title, «En directo» as artist. */
     fun song(station: RadioStation): Song = Song(
         id = PREFIX + station.uuid,
@@ -63,8 +100,7 @@ object Radio {
         trackNumber = null,
         discNumber = null,
         year = null,
-        artwork = station.favicon?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
-            ?.let { ArtworkRef(PREFIX + station.uuid, it, URL_PICTURE) },
+        artwork = artwork(station),
         isFavorite = false,
         playCount = 0,
         container = null,
