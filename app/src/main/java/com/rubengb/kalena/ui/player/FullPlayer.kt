@@ -819,7 +819,10 @@ private fun ArtworkView(
     val carousel = LocalGalaxyPlayer.current && !reform && look.artworkMotion != ArtworkMotion.SPIN
     // Paused: Inmersivo's cover sinks a little and almost loses its shadow («Hundirse»); elsewhere,
     // «Encoger al pausar» as always.
-    val sunk = pulse && !isPlaying && !reduceMotion
+    // Galaxy (Jorge's review of 2.46.0, point 9): only a pause of yours sinks it, not the moment
+    // between two songs while the next one loads (it showed as a small shrink on every change).
+    val wanted = container.player.state.collectAsStateWithLifecycle().value.playWhenReady
+    val sunk = pulse && !(if (carousel) wanted else isPlaying) && !reduceMotion
     val scaleState = animateFloatAsState(
         if (!sunk) 1f else if (reform) ImmersiveMotion.PAUSED_SCALE else 0.86f,
         if (reform) ImmersiveMotion.smooth() else spring(dampingRatio = 0.7f),
@@ -1079,23 +1082,17 @@ private fun ArtworkView(
                 this.shape = shape
                 clip = true
             }
-            swap.prev?.let { p ->
-                androidx.compose.runtime.key("prev" + p.id) {
-                    Box(Modifier.fillMaxSize().at(-1)) {
-                        Artwork(ref = p.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
+            // Each cover keyed by its song, not by its place (Jorge's review of 2.46.0, point 9): the
+            // one coming in from the side is the same piece that then stands in the middle, its
+            // picture already there. Keyed by place, it was made again in the middle, blank for a
+            // moment (Kalena's grey mark showed between the two covers).
+            val pieces = listOfNotNull(song to 0, swap.prev?.let { it to -1 }, swap.next?.let { it to 1 })
+                .distinctBy { it.first.id }
+            for ((s, side) in pieces) {
+                androidx.compose.runtime.key(s.id) {
+                    Box(Modifier.fillMaxSize().at(side)) {
+                        Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate && side == 0)
                     }
-                }
-            }
-            swap.next?.let { n ->
-                androidx.compose.runtime.key("next" + n.id) {
-                    Box(Modifier.fillMaxSize().at(1)) {
-                        Artwork(ref = n.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
-                    }
-                }
-            }
-            androidx.compose.runtime.key(song.id) {
-                Box(Modifier.fillMaxSize().at(0)) {
-                    Artwork(ref = song.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
                 }
             }
         }
@@ -1323,12 +1320,15 @@ private fun NowPlayingInfo(
             // Inmersivo (reform of 27-oct, §4): a fade, to match the cover's. The old texts fade out
             // in place while the new title fades in, and the artist a moment after it.
             val reform = LocalReform.current
+            val galaxyText = LocalGalaxyPlayer.current
             val calm = Sonora.visual.reduceMotion
             AnimatedContent(
                 targetState = song,
                 contentKey = { it.id },
                 transitionSpec = {
-                    if (reform) {
+                    if (reform || galaxyText) {
+                        // Galaxy (Jorge's review of 2.46.0, point 9): the new title at once, as Samsung
+                        // Music, never both texts on top of each other while the cover lands.
                         (EnterTransition.None togetherWith ExitTransition.None).using(androidx.compose.animation.SizeTransform(clip = true))
                     } else {
                         (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + slideInVertically(KalenaMotion.enter()) { it / 3 }) togetherWith
