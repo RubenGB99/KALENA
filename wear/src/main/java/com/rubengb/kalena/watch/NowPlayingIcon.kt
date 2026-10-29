@@ -57,6 +57,10 @@ object NowPlayingIcon {
         val builder = NotificationCompat.Builder(context, CHANNEL)
             // The new icon, as in the app list (Jorge's note of 13-oct, night), not the old white logo.
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            // Kalena's colour (Jorge's review of 2.46.0): without one, Samsung's face puts a light
+            // grey circle behind the icon, seen as a ring around it (Samsung Music, which gives its
+            // colour, has none). With it, that circle is Kalena's colour and the ring disappears.
+            .setColor(ContextCompat.getColor(context, R.color.kalena_icon_background))
             .setContentTitle(name)
             .setContentText(artist)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
