@@ -122,4 +122,14 @@ class RadioTest {
         server.shutdown()
         dir.deleteRecursively()
     }
+
+    @Test
+    fun aCommaBetweenWordsGetsItsSpace() {
+        assertEquals("Quevedo" to "La Graciosa", RadioLive.split("Quevedo - La Graciosa"))
+        assertEquals("Quevedo, Elvis Crespo" to "La Graciosa", RadioLive.split("Quevedo,Elvis Crespo - La Graciosa"))
+        assertEquals("1,2,3", RadioLive.tidy("1,2,3"))
+        assertEquals("Uno, dos", RadioLive.tidy("Uno, dos"))
+        assertEquals("Ñandú, Ávila", RadioLive.tidy("Ñandú,Ávila"))
+    }
+
 }

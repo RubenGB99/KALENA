@@ -66,6 +66,14 @@ object RadioLive {
     /** «Artista - Canción» in its two parts (artist null when it does not come that way). */
     fun split(live: String): Pair<String?, String> {
         val i = live.indexOf(" - ")
-        return if (i <= 0) null to live else live.substring(0, i).trim() to live.substring(i + 3).trim()
+        return if (i <= 0) null to tidy(live) else tidy(live.substring(0, i).trim()) to tidy(live.substring(i + 3).trim())
     }
+
+    /**
+     * A comma stuck between two words gets its space («Quevedo,Elvis Crespo» → «Quevedo, Elvis
+     * Crespo»: Jorge's review of 2.46.0, point 8). Between digits («1,2,3», «2,5») it stays.
+     */
+    fun tidy(text: String): String = STUCK_COMMA.replace(text, ", ")
+
+    private val STUCK_COMMA = Regex("""(?<=\p{L}),(?=\p{L})""")
 }
