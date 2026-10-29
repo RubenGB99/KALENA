@@ -124,6 +124,22 @@ class PlayerTest {
         assertEquals("radio:u1", player.state.value.current?.id)
     }
 
+    /** Review of Windows 1.4.0: a station's button is Stop; playing again opens it live, never a cut to retry. */
+    @Test
+    fun aStationStopsAndComesBackLive() {
+        val stations = (1..2).map { com.rubengb.kalena.desktop.data.Radio.song(com.rubengb.kalena.desktop.data.RadioStation("u$it", "Emisora $it", "https://r$it")) }
+        player.play(stations, 0)
+        player.togglePause()
+        assertEquals(false, player.state.value.playing)
+        assertEquals(emptyList<String>(), engine.playlist)
+        // mpv says it is idle after stopping: it is not taken for a cut.
+        engine.listener(Engine.Event.Idle(true))
+        assertEquals(null, player.state.value.error)
+        player.togglePause()
+        assertEquals(true, player.state.value.playing)
+        assertEquals(listOf("u:radio:u1"), engine.playlist)
+    }
+
     private class Recorder : Engine {
         override var listener: (Engine.Event) -> Unit = {}
         val playlist = mutableListOf<String>()

@@ -260,14 +260,14 @@ private fun ShowPanelPill(app: AppState, state: PlayerState, modifier: Modifier)
 
 /** A sentence for a moment at the bottom. */
 @Composable
-private fun BoxScope.Toast(app: AppState) {
+private fun BoxScope.Toast(app: AppState, bottom: androidx.compose.ui.unit.Dp = 28.dp) {
     val text = app.message ?: return
     LaunchedEffect(text) {
         delay(2_600)
         if (app.message == text) app.message = null
     }
     Box(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2B31))
+        Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2B31))
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
         Text(text, color = Color.White, fontSize = 14.sp)
@@ -295,11 +295,13 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 return@Column
             }
             if (app.fullPlayer && LocalPlayerState.current.current != null) {
-                Box(Modifier.weight(1f).fillMaxWidth()) { GalaxyFullPlayer(app, fullTab); Toast(app) }
+                Box(Modifier.weight(1f).fillMaxWidth()) { GalaxyFullPlayer(app, fullTab); Toast(app, bottom = PLAYER_BAR + 20.dp) }
                 return@Column
             }
             if (app.route != Route.Updates) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+            // The page goes down to the bottom, under the bar's glass; its lists leave room for it.
             Box(Modifier.weight(1f).fillMaxWidth()) {
+                CompositionLocalProvider(LocalBottomInset provides PLAYER_BAR + 16.dp) {
                 when (val r = app.route) {
                     Route.Home -> GalaxyHome(app)
                     is Route.Library -> LibraryScreen(app, r.tab)
@@ -313,9 +315,10 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
                     Route.Profile -> ProfileScreen(app)
                 }
-                Toast(app)
+                }
+                Toast(app, bottom = PLAYER_BAR + 20.dp)
+                PlayerBar(app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true }, modifier = Modifier.align(Alignment.BottomCenter))
             }
-            PlayerBar(app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true })
         }
     }
 }
