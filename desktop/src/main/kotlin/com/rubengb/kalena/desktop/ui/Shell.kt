@@ -154,6 +154,8 @@ private fun MainArea(app: AppState) {
             SideBar(app)
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (val r = app.route) {
+                    // Galaxy's «Biblioteca»: Inmersivo has no such page, its own library instead.
+                    Route.Home -> LibraryScreen(app, LibraryTab.SONGS)
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
@@ -273,15 +275,15 @@ private fun BoxScope.Toast(app: AppState) {
 }
 
 /**
- * Galaxy's window on Windows (Jorge's Windows list 2): the glass behind everything (G2); under
- * Windows' own title bar, the bar of sections (G3); the page; and the player all along the bottom
- * (G4). The full player takes the whole window above nothing else (G5).
+ * Galaxy's window on Windows (Jorge's review of Windows 1.4.0, «Nueva distribución», as Galaxy on
+ * the phone): Galaxy's black behind everything; the bar at the top, see-through and part of the
+ * window (no line under it); the page; and the player all along the bottom. The full player takes
+ * the whole window under the bar.
  */
 @Composable
 private fun GalaxyWindow(app: AppState, controls: WindowControls) {
     var fullTab by remember { mutableIntStateOf(0) }
-    Box(Modifier.fillMaxSize()) {
-        GlassBackdrop(app)
+    Box(Modifier.fillMaxSize().background(GalaxyBlack)) {
         Column(Modifier.fillMaxSize()) {
             // One bar at the top (Windows list 3, point 12): Kalena's, also the window's caption.
             GalaxyTopBar(app, controls)
@@ -294,12 +296,9 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 return@Column
             }
             if (app.route != Route.Updates) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
-            Box(
-                Modifier.weight(1f).fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 8.dp))
-                    .background(Color.White.copy(alpha = 0.035f)),
-            ) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val r = app.route) {
+                    Route.Home -> GalaxyHome(app)
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
@@ -317,3 +316,6 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
         }
     }
 }
+
+/** Galaxy's black (the phone's), behind the whole window. */
+val GalaxyBlack = Color(0xFF0B0C0F)

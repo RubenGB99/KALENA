@@ -11,6 +11,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -99,7 +103,6 @@ import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.desktop.AppState
 import com.rubengb.kalena.desktop.LibraryTab
 import com.rubengb.kalena.desktop.Route
-import com.rubengb.kalena.desktop.data.NavSection
 import com.rubengb.kalena.desktop.player.Repeat
 import kotlin.math.roundToInt
 
@@ -190,53 +193,32 @@ fun GlassBackdrop(app: AppState, modifier: Modifier = Modifier) {
     }
 }
 
-// ------------------------------------------------------------------------------- Bar of sections
-
-private fun NavSection.icon(): ImageVector = when (this) {
-    NavSection.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
-    NavSection.ARTISTAS -> Icons.Rounded.Person
-    NavSection.ALBUMES -> Icons.Rounded.Album
-    NavSection.CANCIONES, NavSection.NADA -> Icons.Rounded.MusicNote
-    NavSection.RADIO -> Icons.Rounded.Radio
-}
-
-private fun NavSection.route(): Route = when (this) {
-    NavSection.PLAYLISTS -> Route.Playlists
-    NavSection.ARTISTAS -> Route.Library(LibraryTab.ARTISTS)
-    NavSection.ALBUMES -> Route.Library(LibraryTab.ALBUMS)
-    NavSection.CANCIONES, NavSection.NADA -> Route.Library(LibraryTab.SONGS)
-    NavSection.RADIO -> Route.Radio
-}
-
-/** Whether [r] belongs to this section (a playlist's page to «Playlists», an album's to «Álbumes»…). */
-private fun NavSection.owns(r: Route): Boolean = when (this) {
-    NavSection.PLAYLISTS -> r == Route.Playlists || r is Route.Playlist
-    NavSection.ARTISTAS -> (r is Route.Library && r.tab == LibraryTab.ARTISTS) || r is Route.Artist
-    NavSection.ALBUMES -> (r is Route.Library && r.tab == LibraryTab.ALBUMS) || r is Route.Album
-    NavSection.CANCIONES -> r is Route.Library && r.tab == LibraryTab.SONGS
-    NavSection.RADIO -> r == Route.Radio
-    NavSection.NADA -> false
-}
+// ------------------------------------------------------------------------------- Bar at the top
 
 /** Pages with a clean bar (Windows list 3, point 13): only back, Kalena and the window's buttons. */
 private fun Route.clean(): Boolean = this == Route.Profile || this == Route.Settings || this == Route.Updates
 
 /**
- * The one bar at the top (Windows list 3, points 11, 12 and 13; before, under Windows' title bar,
- * list 2 G3): back and the sections chosen in Ajustes → Inicio y barra (ZunekiKalena 18, icons 24,
- * the accent's pill under the one open) at the left; Kalena's logo and name in the middle, as
- * Amazon Music; «Buscar», the profile's picture and the window's buttons at the right. On the
- * profile, Ajustes and Actualizaciones, and over the full player, only back, Kalena and the
- * window's buttons. Where Windows still draws its own title bar (Inmersivo's fallback) the logo
- * and the window's buttons are Windows'.
+ * The one bar at the top (review of Windows 1.4.0, «Nueva distribución»): see-through, part of the
+ * window. At the left Galaxy's back button and the two sections, Biblioteca and Radio (ZunekiKalena
+ * 21, icons 26, a 36 × 4 bar under the one open: the accent, the cover's colour over the full
+ * player). In the middle «Kalena», its K the logo. At the right «Buscar» as a pill, the profile's
+ * picture and the window's buttons. On the profile, Ajustes and Actualizaciones, only back, Kalena
+ * and the window's buttons. Where Windows still draws its own title bar (Inmersivo's fallback) the
+ * logo and the window's buttons are Windows'.
  */
 @Composable
 fun GalaxyTopBar(app: AppState, controls: WindowControls) {
     val r = app.route
     val signedIn = app.session != null
-    val full = app.fullPlayer && LocalPlayerState.current.current != null
-    val clean = !signedIn || full || r.clean()
+    val state = LocalPlayerState.current
+    val full = app.fullPlayer && state.current != null
+    val clean = !signedIn || (!full && r.clean())
     val ownCaption = controls.merged || controls.ownTitleBar
+    val searching = app.searchTerm.isNotBlank() && r == Route.Search
+    // Over the full player, the bar under the section takes the cover's colour (as on the phone).
+    val coverTone = coverColour(app.images, state.current?.art)
+    val tabBar = if (full) Look.vivid(coverTone ?: GalaxyAccent) else GalaxyAccent
     LaunchedEffect(app.session) { if (signedIn && app.profile == null) app.loadProfile() }
     Box(
         Modifier.fillMaxWidth().height(TOP_BAR)
@@ -253,31 +235,35 @@ fun GalaxyTopBar(app: AppState, controls: WindowControls) {
     ) {
         TopBarLayout(
             left = {
-                Row(Modifier.fillMaxHeight().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (signedIn && !full) {
-                        SubtleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", app::back, enabled = app.canGoBack, size = 44.dp, iconSize = 18.dp,
-                            modifier = Modifier.barHit("back"))
+                Row(Modifier.fillMaxHeight().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (signedIn) {
+                        val canBack = app.canGoBack || full
+                        GalaxyBackButton(
+                            enabled = canBack,
+                            // A new page: the arrow comes in again.
+                            key = if (full) "full" else app.route.toString(),
+                            onClick = { if (full) app.fullPlayer = false else app.back() },
+                            modifier = Modifier.barHit("back"),
+                        )
                     }
                     if (!clean) {
-                        Spacer(Modifier.width(12.dp))
-                        Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            app.navSections.forEach { s -> NavTab(s.icon(), s.label, s.owns(r), Modifier.barHit("tab:" + s.name)) { app.go(s.route()) } }
+                        Spacer(Modifier.width(10.dp))
+                        Row(Modifier.fillMaxHeight()) {
+                            SectionTab(SectionIcon.LIBRARY, "Biblioteca", app.section == Route.Home && !searching, tabBar, Modifier.barHit("tab:lib")) { app.go(Route.Home) }
+                            SectionTab(SectionIcon.RADIO, "Radio", app.section == Route.Radio && !searching, tabBar, Modifier.barHit("tab:radio")) { app.go(Route.Radio) }
                         }
                     }
                 }
             },
             center = { withName ->
-                if (ownCaption) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    KalenaLogo(Modifier.size(24.dp))
-                    if (withName) Text("Kalena", style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 20.sp, color = Fluent.text))
-                }
+                if (ownCaption) KalenaWordmark(withName)
             },
             right = {
                 Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                     if (!clean) {
-                        SearchBox(app, Modifier.widthIn(min = 160.dp, max = 320.dp).weight(1f, fill = false).barHit("search"))
+                        SearchBox(app, Modifier.width(260.dp).barHit("search"))
                         Spacer(Modifier.width(12.dp))
-                        ProfilePicture(app, 40.dp, selected = r == Route.Profile, modifier = Modifier.barHit("profile")) { app.go(Route.Profile) }
+                        ProfilePicture(app, 36.dp, selected = r == Route.Profile, modifier = Modifier.barHit("profile")) { app.go(Route.Profile) }
                     }
                     if (ownCaption) {
                         Spacer(Modifier.width(12.dp))
@@ -286,6 +272,137 @@ fun GalaxyTopBar(app: AppState, controls: WindowControls) {
                 }
             },
         )
+    }
+}
+
+/** Galaxy's accent on Windows (the design's, Kalena's gold): the open section, «Ver todos ›»… */
+val GalaxyAccent = Color(0xFFE8B27A)
+
+/** «Kalena» in the middle of the bar, its K the official logo (32, the logo 30); only the logo when it does not fit. */
+@Composable
+private fun KalenaWordmark(withName: Boolean) {
+    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics { contentDescription = "Kalena" }) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource("kalena/kalena_logo_white.png"), null,
+            modifier = Modifier.height(30.dp).padding(bottom = 3.dp),
+        )
+        if (withName) Text(
+            "alena",
+            style = androidx.compose.ui.text.TextStyle(fontFamily = Fluent.font, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, color = GalaxyText, lineHeight = 32.sp, letterSpacing = 0.2.sp),
+            modifier = Modifier.padding(start = 1.dp),
+        )
+    }
+}
+
+/** Galaxy's text white and its grey (the design's). */
+internal val GalaxyText = Color(0xFFF4F1EE)
+internal val GalaxyTextSecondary = Color(0xFFB9B2AC)
+
+/**
+ * Galaxy's back button (as the phone's): a round glass, the rounded arrow coming in from the right
+ * on each new page; pressed, it shrinks a little and the arrow goes left; dimmed when there is no
+ * back.
+ */
+@Composable
+private fun GalaxyBackButton(enabled: Boolean, key: Any, onClick: () -> Unit, modifier: Modifier) {
+    val reduce = LocalLook.current.reduceMotion
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.92f else 1f,
+        if (pressed) androidx.compose.animation.core.tween(90) else androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f),
+        label = "backScale",
+    )
+    val nudge by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) -0.22f else 0f,
+        if (pressed) androidx.compose.animation.core.tween(120) else androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 420f),
+        label = "backNudge",
+    )
+    // The arrow coming in: from 45 % to the right, faded, in 380 ms after 120 ms.
+    val comeIn = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(key) {
+        if (reduce) return@LaunchedEffect
+        comeIn.snapTo(0f)
+        kotlinx.coroutines.delay(120)
+        comeIn.animateTo(1f, androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f)))
+    }
+    Box(
+        modifier.size(42.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.35f }
+            .shadow(8.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+            .clip(CircleShape)
+            .galaxyGlass(CircleShape)
+            .clickable(interactionSource = press, indication = null, enabled = enabled, onClickLabel = "Atrás", onClick = onClick)
+            .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
+            .semantics { contentDescription = "Atrás" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White,
+            modifier = Modifier.size(24.dp).graphicsLayer {
+                val w = size.width
+                translationX = (1f - comeIn.value) * 0.45f * w + nudge * w
+                alpha = comeIn.value
+                val k = 1f + nudge * 0.36f
+                scaleX = k; scaleY = k
+            },
+        )
+    }
+}
+
+/**
+ * Galaxy's frosted glass on Windows (review of 1.4.0: the bar at the bottom and «Buscar»): a dark
+ * tint (#141414 at 75 %), lighter at the top, with a thin light edge.
+ */
+internal fun Modifier.galaxyGlass(shape: androidx.compose.ui.graphics.Shape): Modifier = this
+    .background(Color(0xFF141414).copy(alpha = 0.75f), shape)
+    .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.White.copy(alpha = 0.05f), 0.45f to Color.Transparent), shape)
+    .border(1.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f))), shape)
+
+private enum class SectionIcon { LIBRARY, RADIO }
+
+/**
+ * A section of the bar (Biblioteca, Radio): the phone's icon (Biblioteca filled while open) and its
+ * name in ZunekiKalena; under the open one, a 36 × 4 bar in [barColour].
+ */
+@Composable
+private fun SectionTab(icon: SectionIcon, label: String, selected: Boolean, barColour: Color, modifier: Modifier, onClick: () -> Unit) {
+    val colour = if (selected) GalaxyText else GalaxyTextSecondary
+    val bar by androidx.compose.animation.animateColorAsState(barColour, androidx.compose.animation.core.tween(600), label = "tabBar")
+    Box(
+        modifier.fillMaxHeight()
+            .clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
+            .semantics { contentDescription = label }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            when (icon) {
+                SectionIcon.LIBRARY -> LibraryIcon(filled = selected, tint = colour, modifier = Modifier.size(26.dp))
+                SectionIcon.RADIO -> Icon(Icons.Rounded.Radio, null, tint = colour, modifier = Modifier.size(26.dp))
+            }
+            Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 21.sp, color = colour))
+        }
+        if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(bar))
+    }
+}
+
+/** The phone's «Biblioteca» icon: three spines, the last one leaning; filled while it is open. */
+@Composable
+private fun LibraryIcon(filled: Boolean, tint: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(1.8f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val corner = androidx.compose.ui.geometry.CornerRadius(1.2f * u)
+        fun spine(x: Float) {
+            val tl = Offset(x * u, 4.5f * u)
+            val sz = Size(3.6f * u, 15f * u)
+            if (filled) drawRoundRect(tint, tl, sz, corner)
+            drawRoundRect(tint, tl, sz, corner, style = stroke)
+        }
+        spine(3.5f)
+        spine(9f)
+        rotate(-10f, pivot = Offset(17.6f * u, 12f * u)) { spine(15.8f) }
     }
 }
 
@@ -399,38 +516,24 @@ private class BarHitRemovalNode(var key: String) : Modifier.Node() {
     override fun onDetach() { com.rubengb.kalena.desktop.WindowChrome.interactive.remove(key) }
 }
 
-@Composable
-private fun NavTab(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val hover = remember { MutableInteractionSource() }
-    val hovered by hover.collectIsHoveredAsState()
-    Box(
-        modifier.fillMaxHeight().padding(vertical = 6.dp).clip(RoundedCornerShape(4.dp))
-            .background(if (hovered && !selected) Fluent.control else Color.Transparent)
-            .hoverable(hover).clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        // List 3, point 11: bigger, in ZunekiKalena (it has one weight: the open one is told by its white and the pill).
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, null, tint = if (selected) Fluent.text else Fluent.textSecondary, modifier = Modifier.size(24.dp))
-            Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 18.sp,
-                color = if (selected) Fluent.text else Fluent.textSecondary))
-        }
-        if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(24.dp, 3.5.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.accent))
-    }
-}
-
-/** Windows' search box: typing in it opens «Buscar» with what is typed. */
+/**
+ * «Buscar» as Galaxy's on the phone (review of 1.4.0): a glass pill, 260 × 36, the magnifier at the
+ * left; typing opens «Buscar» with what is typed; ✕ clears it.
+ */
 @Composable
 private fun SearchBox(app: AppState, modifier: Modifier) {
+    val shape = RoundedCornerShape(18.dp)
     Row(
-        modifier.height(32.dp).clip(RoundedCornerShape(4.dp)).background(Fluent.control)
-            .border(1.dp, Fluent.controlStroke, RoundedCornerShape(4.dp))
-            .padding(start = 10.dp, end = 8.dp),
+        modifier.height(36.dp)
+            .shadow(8.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+            .clip(shape).galaxyGlass(shape)
+            .padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(Icons.Rounded.Search, null, tint = Color(0xFF8E8E93), modifier = Modifier.size(19.dp))
+        Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (app.searchTerm.isEmpty()) Text("Buscar", style = Fluent.style(14, color = Fluent.textTertiary))
+            if (app.searchTerm.isEmpty()) Text("Buscar", style = Fluent.style(15, color = Color(0xFF8E8E93)))
             BasicTextField(
                 app.searchTerm,
                 { t ->
@@ -438,12 +541,22 @@ private fun SearchBox(app: AppState, modifier: Modifier) {
                     if (t.isNotBlank() && app.route != Route.Search) app.go(Route.Search)
                 },
                 singleLine = true,
-                textStyle = Fluent.style(14),
-                cursorBrush = SolidColor(Fluent.text),
+                textStyle = Fluent.style(15, color = GalaxyText),
+                cursorBrush = SolidColor(GalaxyText),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Buscar" },
             )
         }
-        Icon(Icons.Rounded.Search, null, tint = Fluent.textSecondary, modifier = Modifier.size(16.dp))
+        if (app.searchTerm.isNotEmpty()) {
+            Box(
+                Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = "Borrar búsqueda") {
+                    app.searchTerm = ""
+                    if (app.route == Route.Search) app.back()
+                }.pointerHoverIcon(PointerIcon.Hand),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Close, "Borrar búsqueda", tint = Color(0xFF8E8E93), modifier = Modifier.size(14.dp))
+            }
+        } else Spacer(Modifier.width(8.dp))
     }
 }
 
@@ -453,14 +566,14 @@ fun ProfilePicture(app: AppState, size: Dp, selected: Boolean = false, modifier:
     val name = app.profile?.name ?: app.session?.userName.orEmpty()
     Box(
         modifier.size(size).clip(CircleShape)
-            .then(if (selected) Modifier.border(2.dp, Fluent.accent, CircleShape) else Modifier)
+            .then(if (selected) Modifier.border(2.dp, GalaxyAccent, CircleShape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClickLabel = "Tu perfil", onClick = onClick).pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .semantics { contentDescription = "Tu perfil: $name" },
         contentAlignment = Alignment.Center,
     ) {
         val picture = app.profile?.picture
         if (picture != null) Cover(app.images, picture, 160, Modifier.fillMaxSize(), shape = CircleShape)
-        else Box(Modifier.fillMaxSize().background(Color(0xFF5C4A2E)), contentAlignment = Alignment.Center) {
+        else Box(Modifier.fillMaxSize().background(Color(0xFF6B4A2B)), contentAlignment = Alignment.Center) {
             Text(name.take(1).uppercase(), style = Fluent.style((size.value * 0.4f).roundToInt(), FontWeight.SemiBold))
         }
     }

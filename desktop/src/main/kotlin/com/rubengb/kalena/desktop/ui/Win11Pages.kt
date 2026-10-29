@@ -411,7 +411,7 @@ fun ProfileScreen(app: AppState) {
                     Text("Cuenta", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
                     ActionRow(Icons.Rounded.Edit, "Cambiar nombre visible", "Desde Jellyfin, por ahora") { app.say("Se cambia desde Jellyfin, por ahora.") }
                     ActionRow(Icons.Rounded.Download, "Actualizaciones", "Kalena para Windows ${BuildInfo.VERSION}") { app.go(com.rubengb.kalena.desktop.Route.Updates) }
-                    ActionRow(Icons.Rounded.Settings, "Ajustes", "Inicio y barra, minirreproductor…") { app.go(com.rubengb.kalena.desktop.Route.Settings) }
+                    ActionRow(Icons.Rounded.Settings, "Ajustes", "Playlists, minirreproductor…") { app.go(com.rubengb.kalena.desktop.Route.Settings) }
                     ActionRow(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión", null, danger = true) { app.signOut() }
                 }
             }
@@ -464,30 +464,14 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
 // ----------------------------------------------------------------------------- Ajustes
 
 /**
- * Ajustes → «Inicio y barra» and «Minirreproductor» (Windows list 2, points 1, 2 and 4), as
+ * Ajustes → «Biblioteca» (the playlists' names) and «Minirreproductor» (Windows list 2, points 2 and 4), as
  * Windows' Settings: general, the same for Galaxy and Inmersivo.
  */
 @Composable
 fun GeneralSettings(app: AppState) {
     Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Inicio y barra", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
-        Text("Barra de secciones", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        (0 until com.rubengb.kalena.desktop.data.Store.NAV_PLACES).forEach { i ->
-            val current = app.prefs.navPositions.getOrNull(i) ?: NavSection.NADA.name
-            SettingsCard {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Posición ${i + 1}", style = Fluent.style(14), modifier = Modifier.weight(1f))
-                    Dropdown(NavSection.entries.map { it.name to it.label }, current) { picked ->
-                        app.updatePrefs { p ->
-                            val n = com.rubengb.kalena.desktop.data.Store.NAV_PLACES
-                            val list = (p.navPositions + List(n) { NavSection.NADA.name }).take(n).toMutableList()
-                            list[i] = picked
-                            p.copy(navPositions = list)
-                        }
-                    }
-                }
-            }
-        }
+        // Review of Windows 1.4.0: the bar's sections are fixed now (Biblioteca and Radio), nothing to choose.
+        Text("Biblioteca", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
         Text("Playlists", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
         SettingsCard {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

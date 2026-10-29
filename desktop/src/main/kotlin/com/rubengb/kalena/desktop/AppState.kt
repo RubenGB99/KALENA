@@ -24,6 +24,11 @@ import kotlinx.coroutines.launch
 
 /** Where the main window is. */
 sealed interface Route {
+    /**
+     * «Biblioteca» in Galaxy (Jorge's review of Windows 1.4.0, «Nueva distribución»): rows of
+     * playlists, artists and albums. With Radio, one of the two sections of the bar at the top.
+     */
+    data object Home : Route
     data class Library(val tab: LibraryTab = LibraryTab.SONGS) : Route
     data object Playlists : Route
     data object Search : Route
@@ -70,7 +75,13 @@ class AppState(
         private set
     val look: Look get() = Look.of(prefs.galaxy, prefs.reduceMotion)
 
-    private val stack = mutableStateListOf<Route>(Route.Library())
+    private val stack = mutableStateListOf<Route>(startRoute())
+
+    /** Where Kalena opens: Galaxy's «Biblioteca», or the library's songs in Inmersivo. */
+    private fun startRoute(): Route = if (prefs.galaxy) Route.Home else Route.Library()
+
+    /** The section the page shown belongs to (where its history starts). */
+    val section: Route get() = stack.first()
     val route: Route get() = stack.last()
     val canGoBack: Boolean get() = stack.size > 1
 
@@ -166,7 +177,7 @@ class AppState(
             store.forget()
             session = null
             stack.clear()
-            stack.add(Route.Library())
+            stack.add(startRoute())
         }
     }
 
@@ -174,7 +185,12 @@ class AppState(
         fullPlayer = false
         // The sections start their own history. Ajustes and Actualizaciones open over the profile
         // (Windows list 3, point 13: back takes there).
-        if (r is Route.Library || r == Route.Playlists || r == Route.Search || r == Route.Profile || r == Route.Radio) stack.clear()
+        // Galaxy (review of Windows 1.4.0): only Biblioteca, Radio and the profile start one; the
+        // rest (an artist, «Ver todos», Buscar…) open over the page they came from, back goes there.
+        val root = r == Route.Home || r == Route.Profile || r == Route.Radio ||
+            (!prefs.galaxy && (r is Route.Library || r == Route.Playlists || r == Route.Search))
+        if (root) stack.clear()
+        if (r is Route.Library && route == r) return
         if (r == Route.Settings && route == Route.Settings) return
         if (r == Route.Updates && route == Route.Updates) return
         if (r == Route.Profile) loadProfile()
@@ -185,7 +201,12 @@ class AppState(
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 
-    fun setStyle(galaxy: Boolean) { prefs = store.update { it.copy(galaxy = galaxy) } }
+    fun setStyle(galaxy: Boolean) {
+        prefs = store.update { it.copy(galaxy = galaxy) }
+        // Each style has its own first page (Galaxy's «Biblioteca» does not exist in Inmersivo).
+        if (galaxy && stack.firstOrNull() is Route.Library) { stack.clear(); stack.add(Route.Home) }
+        if (!galaxy && stack.any { it == Route.Home }) { stack.clear(); stack.add(Route.Library()) }
+    }
     fun setReduceMotion(on: Boolean) { prefs = store.update { it.copy(reduceMotion = on) } }
     fun saveVolume(v: Int) { prefs = store.update { it.copy(volume = v) } }
     fun updatePrefs(change: (Prefs) -> Prefs) { prefs = store.update(change) }
