@@ -797,9 +797,9 @@ fun longClock(ms: Long): String {
 // ---------------------------------------------------------------------------- Full player
 
 /**
- * The full player in Galaxy (Windows list 2, G5): the cover big at the left with the title and the
- * artist under it, the lyrics at the right aligned to the right (as Amazon Music), the line being
- * sung bright; and the same player bar at the bottom. «Cola» shows the queue in place of the lyrics.
+ * The full player in Galaxy (review of Windows 1.4.0): the cover with the title and the artist at
+ * the left, «Letra» centred or «Cola» at the right (see [GalaxyFullPlayerContent]), over the aurora
+ * the window draws behind everything ([FullPlayerAurora]); and the player bar at the bottom.
  */
 @Composable
 fun GalaxyFullPlayer(app: AppState, startTab: Int) {
@@ -807,38 +807,7 @@ fun GalaxyFullPlayer(app: AppState, startTab: Int) {
     val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) } ?: run { app.fullPlayer = false; return }
     var tab by remember(startTab) { mutableStateOf(startTab) }
     Column(Modifier.fillMaxSize()) {
-        // Windows list 3, point 7: no arrow here (it closes from the bar below, or with Esc).
-        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                ToggleChip("Letra", tab == 0) { tab = 0 }
-                ToggleChip("Cola", tab == 1) { tab = 1 }
-            }
-        }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(start = 64.dp, end = 64.dp, top = 8.dp, bottom = 24.dp)) {
-            val cover = minOf(480.dp, maxHeight - 120.dp, maxWidth * 0.4f).coerceAtLeast(160.dp)
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(cover)) {
-                    Cover(app.images, song.art, 900, Modifier.size(cover), shape = RoundedCornerShape(8.dp), description = "Carátula de ${song.album ?: song.title}")
-                    Spacer(Modifier.height(20.dp))
-                    Text(song.title, style = Fluent.style(32, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(song.artistLine, style = Fluent.style(18, color = Fluent.textSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    // Windows list 3, point 5: the album, only here now (no longer in the bar below), opening its page.
-                    song.album?.takeIf { it.isNotBlank() }?.let { album ->
-                        Text(
-                            album, style = Fluent.style(15, color = Fluent.textTertiary), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 2.dp).then(
-                                song.albumId?.let { id -> Modifier.clickable(onClickLabel = "Abrir el álbum") { app.go(Route.Album(id)) }.pointerHoverIcon(PointerIcon.Hand) } ?: Modifier,
-                            ),
-                        )
-                    }
-                }
-                Spacer(Modifier.width(64.dp))
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    if (tab == 0) LyricsView(app, song, state, Fluent.accent, alignEnd = true) else QueueView(app, state)
-                }
-            }
-        }
+        Box(Modifier.weight(1f).fillMaxWidth()) { GalaxyFullPlayerContent(app, state, song, tab) { tab = it } }
         PlayerBar(app, full = true, onLyrics = { tab = 0 }, onQueue = { tab = 1 })
     }
 }

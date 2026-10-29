@@ -475,10 +475,15 @@ private fun DrawScope.ellipseGlow(colour: Color, alpha: Float, center: Offset, r
 
 /**
  * The aurora's two tones from the cover's colour (the design's): its hue, saturated and bright
- * enough to glow on black, and a neighbour a little further round the wheel and darker. Greys
- * stay grey.
+ * enough to glow on black, and a neighbour a little further round the wheel and darker.
  */
-internal fun glowTones(c: Color): Pair<Color, Color> {
+internal fun glowTones(c: Color): Pair<Color, Color> = galaxyTone(c, 0f, 1f) to galaxyTone(c, 14f, 0.9f)
+
+/**
+ * A tone of the aurora from the cover's colour [c] (the design's «tones»): its hue turned [shift]
+ * degrees, saturated (45–82 %) and as bright as [k] says (30–72 %). Greys stay grey.
+ */
+internal fun galaxyTone(c: Color, shift: Float, k: Float): Color {
     val r = c.red
     val g = c.green
     val b = c.blue
@@ -494,22 +499,19 @@ internal fun glowTones(c: Color): Pair<Color, Color> {
     h = (h * 60f + 360f) % 360f
     val sat = if (mx > 0f) d / mx else 0f
     val neutral = sat < 0.12f
-    fun tone(shift: Float, k: Float): Color {
-        val hh = (h + shift + 360f) % 360f
-        val ss = if (neutral) sat else (sat * 1.35f).coerceIn(0.45f, 0.82f)
-        val vv = (maxOf(mx, 0.45f) * k).coerceIn(0.3f, 0.72f)
-        val cc = vv * ss
-        val x = cc * (1f - kotlin.math.abs(((hh / 60f) % 2f) - 1f))
-        val m = vv - cc
-        val (r1, g1, b1) = when {
-            hh < 60f -> Triple(cc, x, 0f)
-            hh < 120f -> Triple(x, cc, 0f)
-            hh < 180f -> Triple(0f, cc, x)
-            hh < 240f -> Triple(0f, x, cc)
-            hh < 300f -> Triple(x, 0f, cc)
-            else -> Triple(cc, 0f, x)
-        }
-        return Color(r1 + m, g1 + m, b1 + m)
+    val hh = (h + shift + 360f) % 360f
+    val ss = if (neutral) sat else (sat * 1.35f).coerceIn(0.45f, 0.82f)
+    val vv = (maxOf(mx, 0.45f) * k).coerceIn(0.3f, 0.72f)
+    val cc = vv * ss
+    val x = cc * (1f - kotlin.math.abs(((hh / 60f) % 2f) - 1f))
+    val m = vv - cc
+    val (r1, g1, b1) = when {
+        hh < 60f -> Triple(cc, x, 0f)
+        hh < 120f -> Triple(x, cc, 0f)
+        hh < 180f -> Triple(0f, cc, x)
+        hh < 240f -> Triple(0f, x, cc)
+        hh < 300f -> Triple(x, 0f, cc)
+        else -> Triple(cc, 0f, x)
     }
-    return tone(0f, 1f) to tone(14f, 0.9f)
+    return Color(r1 + m, g1 + m, b1 + m)
 }

@@ -284,8 +284,9 @@ private fun BoxScope.Toast(app: AppState) {
 private fun GalaxyWindow(app: AppState, controls: WindowControls) {
     var fullTab by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().background(GalaxyBlack)) {
-        // The page's aurora, behind the bar at the top too (not over the full player: it has its own).
-        if (!app.fullPlayer) PageGlowLayer(app)
+        // Behind the bar at the top too: the full player's aurora, or the page's.
+        val playing = LocalPlayerState.current.current
+        if (app.fullPlayer && playing != null) FullPlayerAurora(app, playing) else PageGlowLayer(app)
         Column(Modifier.fillMaxSize()) {
             // One bar at the top (Windows list 3, point 12): Kalena's, also the window's caption.
             GalaxyTopBar(app, controls)
