@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -185,7 +187,7 @@ private fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.ARTISTS -> TopLevel(ArtistsRoute, section.label, Icons.Rounded.Mic) { it.hasRoute(ArtistsRoute::class) }
     NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, NavIcons.Playlists, NavIcons.PlaylistsFilled) { it.hasRoute(PlaylistsRoute::class) }
     NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
-    NavSection.RADIO -> TopLevel(RadioRoute, section.label, Icons.Rounded.Radio) { it.hasRoute(RadioRoute::class) }
+    NavSection.RADIO -> RadioTab
     NavSection.OFFLINE, NavSection.NONE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
 }
 
@@ -197,19 +199,40 @@ private val OfflineTab = TopLevel(OfflineRoute, "Sin conexión", Icons.Rounded.C
 private val LocalOfflineMode = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
- * The tabs: three chosen by the user + "Identificar canción" + Profile (both fixed, Profile
- * always last). While Jellyfin is unreachable they are replaced by "Sin conexión" + Profile.
+ * The bar's tabs in pages (Jorge's review of 2.46.0, point 3): the first, the three chosen by the
+ * user; the second, Radio and «Identificar canción», fixed. Profile is outside the pages, always
+ * last and always there. While Jellyfin is unreachable there is a single page: «Sin conexión» and
+ * Radio (it plays without Jellyfin).
  */
+internal class BarPages(val pages: List<List<TopLevel>>, val profile: TopLevel) {
+    /** Every tab, in order (the collapsed bar's section, the side rail). */
+    val all: List<TopLevel> get() = pages.flatten() + profile
+}
+
+private val RadioTab = TopLevel(RadioRoute, NavSection.RADIO.label, Icons.Rounded.Radio) { it.hasRoute(RadioRoute::class) }
+
 @Composable
-internal fun rememberTopLevels(): List<TopLevel> {
+internal fun rememberBarPages(): BarPages {
     val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
     val offline = LocalOfflineMode.current
     return remember(settings.navSlots, offline, settings.favorites) {
         // «Favoritos» off: its tab leaves the bar (the others close up).
-        // Radio does not need Jellyfin: its tab stays while Jellyfin cannot be reached.
-        if (offline) listOfNotNull(OfflineTab, tabFor(NavSection.RADIO).takeIf { NavSection.RADIO in NavSection.shown(settings.navSlots) }, ProfileTab)
-        else NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor) + IdentifyTab + ProfileTab
+        if (offline) BarPages(listOf(listOf(OfflineTab, RadioTab)), ProfileTab)
+        else BarPages(
+            listOf(
+                NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor),
+                listOf(RadioTab, IdentifyTab),
+            ).filter { it.isNotEmpty() },
+            ProfileTab,
+        )
     }
+}
+
+/** Every tab in order, Profile last (see [BarPages]). */
+@Composable
+internal fun rememberTopLevels(): List<TopLevel> {
+    val pages = rememberBarPages()
+    return remember(pages) { pages.all }
 }
 
 /**
@@ -890,33 +913,111 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
     }
 }
 
-/** The tabs of the floating bar (shared by Tablet and by Móvil's collapsing bar). */
+/**
+ * The tabs of the floating bar (shared by Tablet and by Móvil's collapsing bar). With two pages
+ * (point 3), the icons slide sideways with the finger and Profile stays where it is; two dots tell
+ * the page. The page with the screen you are on comes by itself, and the very first time the bar
+ * nudges a little so it is seen that it slides.
+ */
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination: androidx.navigation.NavDestination?, navigator: AppNavigator) {
+    val bar = rememberBarPages()
+    val pages = bar.pages
+    fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
+    if (pages.size <= 1) {
+        pages.firstOrNull().orEmpty().forEach { TabItem(it, selected(it), navigator, Modifier.weight(1f)) }
+    } else {
+        // Every page as wide as the widest: the icons keep their size and place on both.
+        val slots = pages.maxOf { it.size }
+        val pager = androidx.compose.foundation.pager.rememberPagerState { pages.size }
+        val here = pages.indexOfFirst { page -> page.any(::selected) }
+        LaunchedEffect(here) {
+            if (here >= 0 && here != pager.currentPage) pager.animateScrollToPage(here)
+        }
+        BarPagesHint(pager)
+        Box(Modifier.weight(slots.toFloat()).fillMaxHeight().clip(RoundedCornerShape(50))) {
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1,
+            ) { p ->
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    val gap = (slots - pages[p].size) / 2f
+                    if (gap > 0f) Spacer(Modifier.weight(gap))
+                    pages[p].forEach { TabItem(it, selected(it), navigator, Modifier.weight(1f)) }
+                    if (gap > 0f) Spacer(Modifier.weight(gap))
+                }
+            }
+            PageDots(pager, pages.size, Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
+        }
+    }
+    TabItem(bar.profile, selected(bar.profile), navigator, Modifier.weight(1f))
+}
+
+@Composable
+private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier) {
     val colors = Sonora.colors
-    val topLevels = rememberTopLevels()
-    topLevels.forEach { item ->
-        val selected = destination?.hierarchy?.any { item.matches(it) } == true
-        val bubble by animateColorAsState(
-            if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
-            label = "tabBubble",
-        )
-        val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(50))
-                .background(bubble)
-                .selectable(selected = selected, role = Role.Tab, onClick = { item.openPage?.invoke(navigator) ?: navigator.openTab(item.route) })
-                .semantics { contentDescription = item.label },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            TabIcon(item, selected, tint)
+    val bubble by animateColorAsState(
+        if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
+        label = "tabBubble",
+    )
+    val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
+    Column(
+        modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(50))
+            .background(bubble)
+            .selectable(selected = selected, role = Role.Tab, onClick = { item.openPage?.invoke(navigator) ?: navigator.openTab(item.route) })
+            .semantics { contentDescription = item.label },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        TabIcon(item, selected, tint)
+    }
+}
+
+/** The bar's page: two small dots, the one of the page shown brighter (it follows the finger). */
+@Composable
+private fun PageDots(pager: androidx.compose.foundation.pager.PagerState, count: Int, modifier: Modifier) {
+    val dot = Sonora.colors.textPrimary
+    Row(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(count) { i ->
+            Box(
+                Modifier
+                    .size(4.dp)
+                    .graphicsLayer {
+                        val near = 1f - kotlin.math.abs(pager.currentPage + pager.currentPageOffsetFraction - i).coerceAtMost(1f)
+                        alpha = 0.3f + 0.6f * near
+                    }
+                    .background(dot, CircleShape),
+            )
         }
     }
 }
+
+/**
+ * The first time the bar has two pages, it slides a little towards the second and back, once,
+ * so it is seen that there is more (Radio, Identificar). Remembered on the phone.
+ */
+@Composable
+private fun BarPagesHint(pager: androidx.compose.foundation.pager.PagerState) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val reduceMotion = Sonora.visual.reduceMotion
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("kalena_hints", android.content.Context.MODE_PRIVATE)
+        if (prefs.getBoolean(HINT_BAR_PAGES, false)) return@LaunchedEffect
+        kotlinx.coroutines.delay(1_200)
+        if (pager.currentPage != 0 || pager.isScrollInProgress) return@LaunchedEffect
+        prefs.edit().putBoolean(HINT_BAR_PAGES, true).apply()
+        if (reduceMotion) return@LaunchedEffect
+        val peek = pager.layoutInfo.viewportSize.width * 0.22f
+        pager.animateScrollBy(peek, androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        kotlinx.coroutines.delay(160)
+        pager.animateScrollToPage(0, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 300f))
+    }
+}
+
+private const val HINT_BAR_PAGES = "bar_pages"
 
 @Composable
 private fun SideRail(nav: NavHostController, navigator: AppNavigator) {
