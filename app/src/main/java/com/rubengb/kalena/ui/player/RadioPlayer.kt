@@ -302,11 +302,11 @@ private fun StationRow(stations: List<com.rubengb.kalena.data.radio.RadioStation
                     .size(56.dp)
                     .border(2.dp, ring, KalenaShapes.art)
                     .padding(4.dp)
-                    .clickable(role = Role.Button, onClickLabel = "Escuchar ${s.name}") {
+                    .clickable(role = Role.Button, onClickLabel = "Escuchar ${s.shownName}") {
                         if (!current) player.playRadio(stations, index)
                     }
                     .graphicsLayer { alpha = if (current) 1f else 0.7f }
-                    .semantics { contentDescription = s.name },
+                    .semantics { contentDescription = s.shownName },
             ) {
                 Artwork(
                     ref = Radio.song(s).artwork,

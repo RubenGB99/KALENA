@@ -1,6 +1,33 @@
 {
   "versions": [
     {
+      "version": "2.57.0",
+      "date": "2026-10-29",
+      "changes": [
+        {"type": "novedad", "text": "Radio: «Emisoras de Kalena» en Ajustes → Radio, una lista de emisoras españolas con su dirección oficial que se puede poner al día sin sacar versión"},
+        {"type": "novedad", "text": "Radio: puedes cambiar el nombre y el logo de cada emisora (Ajustes → Radio → Editar) y añadir una emisora con su dirección"},
+        {"type": "novedad", "text": "Galaxy: la radio tiene su propio reproductor, más sencillo: el logo, lo que suena, «● EN DIRECTO», ⏮ ■ ⏭ y tus emisoras debajo; el temporizador y la salida de audio en «⋯»"},
+        {"type": "novedad", "text": "Barra de abajo con dos páginas: desliza los iconos para ver la segunda, con Radio e Identificar canción; tu foto sigue siempre a la derecha. Radio ya no se elige como sección"},
+        {"type": "mejora", "text": "Radio: al volver de pausa sigue el directo, no donde lo dejaste"},
+        {"type": "arreglo", "text": "Radio: lo que suena lleva su espacio después de la coma («Quevedo, Elvis Crespo»)"},
+        {"type": "mejora", "text": "Galaxy: las ondas de la barra de tiempo siguen la música (más rápidas y altas cuando suena fuerte) y tienen más color, como la tarjeta de One UI"},
+        {"type": "mejora", "text": "Galaxy: al arrastrar la carátula del carrusel, la canción baja de volumen y vuelve al soltar; la siguiente entra subiendo"},
+        {"type": "arreglo", "text": "Galaxy: el carrusel ya no da un tirón cuando llega la canción, y el título no parpadea"},
+        {"type": "mejora", "text": "Ajustes: nombres nuevos: «Diseño», «Apariencia», «Estilo» y «Opciones del reproductor»"},
+        {"type": "arreglo", "text": "Reloj 1.14.0: el logo de la emisora llega al reloj, y la carátula ya no se queda pillada al pasar de la radio a una canción"},
+        {"type": "mejora", "text": "Reloj 1.14.0 (Galaxy): anterior, siguiente y los iconos de abajo más grandes"},
+        {"type": "arreglo", "text": "Reloj 1.14.0: el icono de Kalena en la esfera da su color, para que la esfera no le ponga un aro gris"},
+        {"type": "novedad", "text": "Windows 1.5.0 (Galaxy): nueva distribución con dos secciones, Biblioteca y Radio; Biblioteca con filas de Playlists (se ordenan arrastrando), Artistas y Álbumes"},
+        {"type": "novedad", "text": "Windows 1.5.0: fondo negro de Galaxy, barra de arriba transparente con el botón de atrás de Galaxy, «Kalena» con la K como logo y Buscar en píldora"},
+        {"type": "novedad", "text": "Windows 1.5.0: páginas nuevas de playlist, artista y álbum, con la aurora de las páginas de Galaxy detrás de la portada"},
+        {"type": "novedad", "text": "Windows 1.5.0: reproductor completo con la aurora moviéndose por toda la ventana y la letra centrada"},
+        {"type": "mejora", "text": "Windows 1.5.0: barra de abajo de cristal con los controles y las animaciones de Galaxy, la barra de tiempo del color de la carátula y el volumen en una píldora que crece; el minirreproductor pasa al «⋯»"},
+        {"type": "mejora", "text": "Windows 1.5.0: con una emisora no hay reproductor completo, aleatorio ni repetir; «● EN DIRECTO» y el botón es Stop, que vuelve al directo"},
+        {"type": "mejora", "text": "Windows 1.5.0: el perfil centrado; las secciones de arriba ya no se eligen en Ajustes"},
+        {"type": "arreglo", "text": "Windows: corrección de las novedades de la 1.4.0: Buscar y tu foto siguen en la barra de arriba, a la derecha"}
+      ]
+    },
+    {
       "version": "2.56.0",
       "date": "2026-10-28",
       "changes": [
