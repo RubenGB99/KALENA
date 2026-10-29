@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -344,7 +345,21 @@ fun FullPlayer(
                 .navigationBarsPadding()
         ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
-            if (wide || landscape) {
+            if (galaxy && song.isRadio) {
+                // Galaxy: the radio has its own, quieter player (Jorge's review of 2.46.0, point 2),
+                // the whole player also on a tablet.
+                RadioPlayer(
+                    state = state,
+                    station = state.current ?: song,
+                    onCollapse = onCollapse,
+                    dragModifier = dragModifier,
+                    onTimer = { showTimer = true },
+                    onOutput = { showDevices = true },
+                    onToggleView = docked?.onFullScreen ?: onShowAsPanel,
+                    toPanel = docked == null,
+                    docked = docked,
+                )
+            } else if (wide || landscape) {
                 // Tablet, Inmersivo (Rubén's reform, 26-oct): unfolding from the integrated view, the
                 // cover and the controls travel from the panel to their half, and the lyrics or the
                 // queue come in last, sliding in a little.
@@ -819,7 +834,10 @@ private fun ArtworkView(
     val carousel = LocalGalaxyPlayer.current && !reform && look.artworkMotion != ArtworkMotion.SPIN
     // Paused: Inmersivo's cover sinks a little and almost loses its shadow («Hundirse»); elsewhere,
     // «Encoger al pausar» as always.
-    val sunk = pulse && !isPlaying && !reduceMotion
+    // Galaxy (Jorge's review of 2.46.0, point 9): only a pause of yours sinks it, not the moment
+    // between two songs while the next one loads (it showed as a small shrink on every change).
+    val wanted = container.player.state.collectAsStateWithLifecycle().value.playWhenReady
+    val sunk = pulse && !(if (carousel) wanted else isPlaying) && !reduceMotion
     val scaleState = animateFloatAsState(
         if (!sunk) 1f else if (reform) ImmersiveMotion.PAUSED_SCALE else 0.86f,
         if (reform) ImmersiveMotion.smooth() else spring(dampingRatio = 0.7f),
@@ -893,10 +911,42 @@ private fun ArtworkView(
         swap.landing = null
     }
     val settle = ImmersiveMotion.smooth<Float>()
+    // Galaxy's carousel (Jorge's review of 2.46.0, point 10): while the cover is dragged, the song
+    // playing goes down with the finger (to 20 % a whole width away) and comes back when let go;
+    // the next one comes in rising. About 20 times a second, and every second while held still
+    // (the player puts it back by itself if it hears nothing: Kalena closed mid-drag).
+    val carouselWidth = remember { floatArrayOf(0f) }
+    LaunchedEffect(carousel) {
+        if (!carousel) return@LaunchedEffect
+        var sent = 1f
+        try {
+            coroutineScope {
+                launch {
+                    while (true) {
+                        delay(1_000)
+                        if (sent < 1f) container.player.dipVolume(sent)
+                    }
+                }
+                snapshotFlow { com.rubengb.kalena.player.audio.CarouselDip.level(swipe.value, carouselWidth[0]) }
+                    .collect { level ->
+                        if (kotlin.math.abs(level - sent) >= 0.02f || (level == 1f && sent != 1f)) {
+                            container.player.dipVolume(level)
+                            sent = level
+                            delay(com.rubengb.kalena.player.audio.CarouselDip.SEND_EVERY_MS)
+                        }
+                    }
+            }
+        } finally {
+            if (sent < 1f) container.player.dipVolume(1f)
+        }
+    }
     val carouselGesture = Modifier.pointerInput(Unit) {
         val velocity = VelocityTracker()
         detectHorizontalDragGestures(
-            onDragStart = { velocity.resetTracking() },
+            onDragStart = {
+                velocity.resetTracking()
+                carouselWidth[0] = size.width.toFloat()
+            },
             onDragEnd = {
                 val w = size.width.toFloat()
                 val v = velocity.calculateVelocity().x
@@ -1079,23 +1129,17 @@ private fun ArtworkView(
                 this.shape = shape
                 clip = true
             }
-            swap.prev?.let { p ->
-                androidx.compose.runtime.key("prev" + p.id) {
-                    Box(Modifier.fillMaxSize().at(-1)) {
-                        Artwork(ref = p.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
+            // Each cover keyed by its song, not by its place (Jorge's review of 2.46.0, point 9): the
+            // one coming in from the side is the same piece that then stands in the middle, its
+            // picture already there. Keyed by place, it was made again in the middle, blank for a
+            // moment (Kalena's grey mark showed between the two covers).
+            val pieces = listOfNotNull(song to 0, swap.prev?.let { it to -1 }, swap.next?.let { it to 1 })
+                .distinctBy { it.first.id }
+            for ((s, side) in pieces) {
+                androidx.compose.runtime.key(s.id) {
+                    Box(Modifier.fillMaxSize().at(side)) {
+                        Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate && side == 0)
                     }
-                }
-            }
-            swap.next?.let { n ->
-                androidx.compose.runtime.key("next" + n.id) {
-                    Box(Modifier.fillMaxSize().at(1)) {
-                        Artwork(ref = n.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = false)
-                    }
-                }
-            }
-            androidx.compose.runtime.key(song.id) {
-                Box(Modifier.fillMaxSize().at(0)) {
-                    Artwork(ref = song.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
                 }
             }
         }
@@ -1323,12 +1367,15 @@ private fun NowPlayingInfo(
             // Inmersivo (reform of 27-oct, §4): a fade, to match the cover's. The old texts fade out
             // in place while the new title fades in, and the artist a moment after it.
             val reform = LocalReform.current
+            val galaxyText = LocalGalaxyPlayer.current
             val calm = Sonora.visual.reduceMotion
             AnimatedContent(
                 targetState = song,
                 contentKey = { it.id },
                 transitionSpec = {
-                    if (reform) {
+                    if (reform || galaxyText) {
+                        // Galaxy (Jorge's review of 2.46.0, point 9): the new title at once, as Samsung
+                        // Music, never both texts on top of each other while the cover lands.
                         (EnterTransition.None togetherWith ExitTransition.None).using(androidx.compose.animation.SizeTransform(clip = true))
                     } else {
                         (fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 60)) + slideInVertically(KalenaMotion.enter()) { it / 3 }) togetherWith
@@ -1748,7 +1795,7 @@ fun PlayerSidePanel(
  * and «EN DIRECTO», the dot beating while it sounds.
  */
 @Composable
-private fun LiveBadge(modifier: Modifier, playing: Boolean) {
+internal fun LiveBadge(modifier: Modifier, playing: Boolean) {
     val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
     val alpha by pulse.animateFloat(
         initialValue = 1f,

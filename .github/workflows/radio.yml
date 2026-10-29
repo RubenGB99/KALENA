@@ -1,0 +1,55 @@
+name: Radio
+
+# «Emisoras de Kalena» (app/src/main/assets/kalena-radio.json and its logos in docs/radio/):
+# every address is checked to sound before the list is published in the public releases
+# repository under its own fixed release, «radio», never the latest (the phone's updater only
+# reads the latest). The phones fetch it from there, so a changed address needs no new version.
+# Seconds on Linux: checked in the pull requests that change the list; published only by hand.
+on:
+  pull_request:
+    paths: [ 'app/src/main/assets/kalena-radio.json', 'docs/radio/**', '.github/scripts/check_radio.py', '.github/workflows/radio.yml' ]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar la lista de emisoras (si todas suenan)'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radio-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the stations sound
+        run: python3 .github/scripts/check_radio.py
+
+      # Its own release («radio»), never the latest. Logos first, the list last: a phone never
+      # reads a list whose logos are not there yet.
+      - name: Publish (public releases repository)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          set -euo pipefail
+          R=RubenGB99/kalena-releases
+          NOTES="Emisoras de Kalena: la lista de emisoras que Kalena ofrece en Ajustes → Radio. No es una versión de la app."
+          if ! gh release view radio -R "$R" > /dev/null 2>&1; then
+            gh release create radio -R "$R" --title "Emisoras de Kalena" --notes "$NOTES" --latest=false --target main
+          else
+            gh release edit radio -R "$R" --title "Emisoras de Kalena" --notes "$NOTES" --latest=false
+          fi
+          shopt -s nullglob
+          logos=(docs/radio/*.png docs/radio/*.jpg docs/radio/*.webp)
+          if [ ${#logos[@]} -gt 0 ]; then gh release upload radio "${logos[@]}" -R "$R" --clobber; fi
+          gh release upload radio app/src/main/assets/kalena-radio.json -R "$R" --clobber

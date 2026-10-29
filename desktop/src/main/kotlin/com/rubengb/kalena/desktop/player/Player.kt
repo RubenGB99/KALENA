@@ -91,6 +91,14 @@ class Player(
     fun togglePause() {
         val s = _state.value
         if (s.current == null) return
+        // A station's button is Stop (review of Windows 1.4.0): it closes, using no data while
+        // stopped (marked stopped first, so the closing is not taken for a cut to reconnect).
+        if (s.current?.isRadio == true && s.playing) {
+            radioJob?.cancel()
+            _state.update { it.copy(playing = false, liveTitle = null, error = null) }
+            engine.stop()
+            return
+        }
         // A station is live: playing again picks it up as it is now (and after it was given up).
         if (s.current?.isRadio == true && !s.playing) {
             _state.update { it.copy(error = null, liveTitle = null) }

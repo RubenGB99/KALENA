@@ -683,14 +683,22 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         // so the next change from the phone never waits for it (before, a slow cover held up the
         // pause, shuffle… that came after it: Jorge's note of 13-oct, night).
         val key = state.artKey ?: state.last?.artKey
-        if (key != artKey) {
+        // A cover that did not come (the phone busy, a message lost: Jorge's review of 2.46.0,
+        // point 6) is asked again with the next news from the phone, not given up for good.
+        val failed = artFailed
+        val retry = key != null && key == artKey && failed != null && failed.first == key &&
+            System.currentTimeMillis() - failed.second >= ART_ASK_AGAIN_MS && artJob?.isActive != true
+        if (key != artKey || retry) {
             artKey = key
+            artFailed = null
             artJob?.cancel()
             artJob = viewModelScope.launch { loadArt(key) }
         }
     }
 
     private var artJob: kotlinx.coroutines.Job? = null
+    /** The cover that could not be had, and when: asked again a little later ([ART_ASK_AGAIN_MS]). */
+    private var artFailed: Pair<String, Long>? = null
 
     /**
      * The cover with [key]: kept on the watch, at once; if not, asked to the phone (its colour
@@ -722,7 +730,10 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         when {
-            bytes == null -> _ui.update { it.copy(artLoading = false) }
+            bytes == null -> {
+                artFailed = key to System.currentTimeMillis()
+                _ui.update { it.copy(artLoading = false) }
+            }
             bytes.isEmpty() -> _ui.update { it.copy(art = null, artKey = null, clock = null, artLoading = false) }
             else -> {
                 withContext(Dispatchers.IO) { ArtCache.write(app, key, bytes) }
@@ -778,6 +789,8 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         /** A cover that does not come: asked again this many times, this far apart. */
         private const val ART_ATTEMPTS = 3
         private const val ART_RETRY_MS = 3_000L
+        /** After the attempts failed, the same cover is asked again no sooner than this. */
+        private const val ART_ASK_AGAIN_MS = 10_000L
         /** The phone's style, kept for when it cannot be reached. */
         private const val STYLE = "style"
         /** Covers in lists: small (they are shown at about 48 dp). */

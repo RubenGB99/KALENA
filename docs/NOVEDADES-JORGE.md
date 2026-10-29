@@ -6,6 +6,37 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.57.0 — Tu repaso de la 2.46.0: radio, Galaxy, barra, reloj y Windows 1.5.0
+- **Radio:**
+  - Tiene su propio reproductor en Galaxy, más sencillo: el logo, lo que suena, «● EN DIRECTO»,
+    ⏮ ■ ⏭ y tus emisoras debajo. El temporizador y la salida de audio están en «⋯».
+  - Puedes cambiar el nombre y el logo de cada emisora y añadir una con su dirección.
+  - En Ajustes → Radio hay una sección nueva, «Emisoras de Kalena», con emisoras españolas
+    con su dirección oficial.
+  - Al volver de pausa sigue el directo, y lo que suena lleva su espacio después de la coma.
+- **Barra de abajo:** tiene dos páginas. Deslizando los iconos pasas a la segunda, con Radio e
+  Identificar canción. Tu foto se queda siempre a la derecha.
+- **Galaxy:**
+  - Las ondas de la barra de tiempo siguen la música y tienen más color.
+  - Al arrastrar la carátula del carrusel, la canción baja de volumen.
+  - El carrusel ya no da un tirón al llegar la canción.
+- **Ajustes:** nombres nuevos: Diseño, Apariencia, Estilo y Opciones del reproductor.
+- **Reloj 1.14.0:**
+  - El logo de la emisora llega al reloj, y la carátula ya no se queda pillada.
+  - Los controles son más grandes.
+  - El icono de la esfera ya no debería llevar el aro gris; tienes que comprobarlo tú.
+- **Windows 1.5.0 (Galaxy):**
+  - Nueva distribución: arriba solo Biblioteca y Radio.
+  - Biblioteca son filas de Playlists, Artistas y Álbumes.
+  - Fondo negro de Galaxy y búsqueda en píldora.
+  - Páginas nuevas de playlist, artista y álbum con la aurora.
+  - Reproductor completo con la aurora en movimiento y la letra centrada.
+  - Barra de abajo de cristal con los controles de Galaxy.
+  - Con una emisora, el botón es Stop y no hay reproductor completo.
+  - Perfil centrado.
+- **Corrección de la 1.4.0:** Buscar y tu foto no se fueron de la barra; siguen arriba a la
+  derecha.
+
 ### 2.56.0 — Fuera lo de Apple Music: Inmersivo vuelve a como estaba
 - Rubén ha decidido dejar atrás el estilo de Apple Music. Inmersivo vuelve a como estaba en la
   2.40.7: reproductor, minirreproductor, Inicio, Biblioteca, Buscar, páginas, menús y hojas.

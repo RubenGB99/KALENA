@@ -46,10 +46,9 @@ class ArtworkProvider : ContentProvider() {
         val uuid = rawUuid.filter { it.isLetterOrDigit() || it == '-' }
         val context = context ?: throw FileNotFoundException()
         val app = context.applicationContext as? KalenaApp ?: throw FileNotFoundException()
-        val logo = app.container.radio.find(uuid)?.favicon ?: throw FileNotFoundException()
-        val dir = File(context.cacheDir, "artwork").apply { mkdirs() }
-        val file = File(dir, "radio_${uuid}_${logo.hashCode().toUInt()}.img")
-        if (!file.exists() || file.length() == 0L) fetch(app.container.bareClient, logo, file)
+        val station = app.container.radio.find(uuid) ?: throw FileNotFoundException()
+        val file = com.rubengb.kalena.data.radio.Radio.logoFile(context.cacheDir, app.container.bareClient, station)
+            ?: throw FileNotFoundException()
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 

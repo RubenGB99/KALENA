@@ -151,7 +151,11 @@ enum class NavSection(val label: String) {
     ARTISTS("Artistas"),
     PLAYLISTS("Playlists"),
     FAVORITES("Favoritos"),
-    /** Live radio stations (Jorge's list of 26-oct): they play also without Jellyfin. */
+    /**
+     * Live radio stations (Jorge's list of 26-oct): they play also without Jellyfin. Not
+     * selectable since the review of 2.46.0 (point 3): fixed on the bar's second page, next to
+     * «Identificar canción». Kept so older saved settings still load (dropped by [sanitize]).
+     */
     RADIO("Radio"),
     /** «Nada» (Jorge's note of 16-oct, point 15): the position stays empty, the bar has fewer buttons. */
     NONE("Nada"),
@@ -164,8 +168,8 @@ enum class NavSection(val label: String) {
     companion object {
         val DEFAULT = listOf(HOME, SEARCH, LIBRARY)
 
-        /** Sections the user can place in the tab bar. */
-        val selectable: List<NavSection> get() = entries.filter { it != OFFLINE }
+        /** Sections the user can place in the tab bar (Radio is fixed on its second page). */
+        val selectable: List<NavSection> get() = entries.filter { it != OFFLINE && it != RADIO }
 
         /**
          * Always three positions: different sections, or «Nada» (any number of them), but never all
@@ -175,7 +179,7 @@ enum class NavSection(val label: String) {
             val out = mutableListOf<NavSection>()
             for (s in slots) {
                 if (out.size == 3) break
-                if (s == OFFLINE || (s != NONE && s in out)) continue
+                if (s == OFFLINE || s == RADIO || (s != NONE && s in out)) continue
                 out += s
             }
             for (d in DEFAULT + selectable) if (out.size < 3 && d != NONE && d !in out) out += d

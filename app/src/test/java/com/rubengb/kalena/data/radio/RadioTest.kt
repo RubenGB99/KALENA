@@ -91,4 +91,67 @@ class RadioTest {
         down.shutdown()
         up.shutdown()
     }
+
+    @Test
+    fun theWatchKeyOfALogoHoldsNoAddress() {
+        // Jorge's review of 2.46.0, points 5 and 6: «https://» in the key broke it on the phone.
+        val ref = Radio.song(station).artwork!!
+        val key = Radio.coverKey(ref)!!
+        assertFalse(key.contains("//"))
+        assertTrue(key.startsWith("radio:abc-123:"))
+        assertEquals(3, key.split(':').size)
+        // Another logo for the same station is another key (the watch keeps covers by key).
+        assertFalse(key == Radio.coverKey(ref.copy(tag = "https://example.com/new.png")))
+        // Songs' covers are not stations': their keys stay as they were.
+        assertNull(Radio.coverKey(com.rubengb.kalena.domain.model.ArtworkRef("album1", "tag9")))
+    }
+
+    @Test
+    fun anEditedStationShowsItsNameAndLogo() {
+        // Jorge's review of 2.46.0, point 1.
+        val edited = station.copy(customName = "Los 40", customLogo = "/data/kalena/radio_logos/abc.png")
+        assertEquals("Los 40", edited.shownName)
+        assertEquals("Los 40", Radio.song(edited).title)
+        assertEquals("file:///data/kalena/radio_logos/abc.png", Radio.song(edited).artwork?.tag)
+        // A blank name is its own again; no picture, its own logo.
+        assertEquals("LOS40", station.copy(customName = " ").shownName)
+        assertEquals("https://example.com/logo.png", Radio.song(station).artwork?.tag)
+    }
+
+    @Test
+    fun aChosenLogoIsTheKeptFileAndNeverFetched() {
+        val dir = kotlin.io.path.createTempDirectory("radio").toFile()
+        val picture = java.io.File(dir, "mine.png").apply { writeText("PNG") }
+        // A client that would fail: the chosen picture never goes to the web.
+        val file = Radio.logoFile(dir, OkHttpClient.Builder().callTimeout(1, java.util.concurrent.TimeUnit.MILLISECONDS).build(), station.copy(customLogo = picture.absolutePath))
+        assertEquals(picture, file)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun aLogoIsFetchedWithoutJellyfinAndKept() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody("PNG"))
+        server.start()
+        val withLogo = station.copy(favicon = server.url("/logo.png").toString())
+        val dir = kotlin.io.path.createTempDirectory("radio").toFile()
+        val file = Radio.logoFile(dir, OkHttpClient(), withLogo)
+        assertEquals("PNG", file?.readText())
+        assertNull(server.takeRequest().getHeader("Authorization"))
+        // The second time it is the kept file: no new request.
+        assertEquals(file, Radio.logoFile(dir, OkHttpClient(), withLogo))
+        assertEquals(1, server.requestCount)
+        server.shutdown()
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun aCommaBetweenWordsGetsItsSpace() {
+        assertEquals("Quevedo" to "La Graciosa", RadioLive.split("Quevedo - La Graciosa"))
+        assertEquals("Quevedo, Elvis Crespo" to "La Graciosa", RadioLive.split("Quevedo,Elvis Crespo - La Graciosa"))
+        assertEquals("1,2,3", RadioLive.tidy("1,2,3"))
+        assertEquals("Uno, dos", RadioLive.tidy("Uno, dos"))
+        assertEquals("Ñandú, Ávila", RadioLive.tidy("Ñandú,Ávila"))
+    }
+
 }
