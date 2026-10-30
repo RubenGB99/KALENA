@@ -141,7 +141,11 @@ enum class DownloadQuality(val label: String, val bitrate: Int?) {
     K96("96 kbps", 96_000),
 }
 
-/** Destinations that can be placed in the three configurable tab-bar slots (Profile is fixed). */
+/**
+ * Destinations that can be placed in the tab bar's positions (Profile is fixed, always last).
+ * Jorge's review of 2.57.0: from 1 to 8 of them, four to a page; Radio and «Identificar canción»
+ * are chosen like any other (until then they were fixed on the second page).
+ */
 enum class NavSection(val label: String) {
     HOME("Inicio"),
     SEARCH("Buscar"),
@@ -151,12 +155,10 @@ enum class NavSection(val label: String) {
     ARTISTS("Artistas"),
     PLAYLISTS("Playlists"),
     FAVORITES("Favoritos"),
-    /**
-     * Live radio stations (Jorge's list of 26-oct): they play also without Jellyfin. Not
-     * selectable since the review of 2.46.0 (point 3): fixed on the bar's second page, next to
-     * «Identificar canción». Kept so older saved settings still load (dropped by [sanitize]).
-     */
+    /** Live radio stations (Jorge's list of 26-oct): they play also without Jellyfin. */
     RADIO("Radio"),
+    /** «Identificar canción». */
+    IDENTIFY("Identificar canción"),
     /** «Nada» (Jorge's note of 16-oct, point 15): the position stays empty, the bar has fewer buttons. */
     NONE("Nada"),
     /**
@@ -166,29 +168,43 @@ enum class NavSection(val label: String) {
     OFFLINE("Sin conexión");
 
     companion object {
-        val DEFAULT = listOf(HOME, SEARCH, LIBRARY)
+        /** How many positions there are, and how many tabs fit on one page of the bar. */
+        const val POSITIONS = 8
+        const val PER_PAGE = 4
 
-        /** Sections the user can place in the tab bar (Radio is fixed on its second page). */
-        val selectable: List<NavSection> get() = entries.filter { it != OFFLINE && it != RADIO }
+        /** The first page as it always was and, on the second, Radio and «Identificar canción». */
+        val DEFAULT: List<NavSection> = listOf(HOME, SEARCH, LIBRARY, RADIO, IDENTIFY, NONE, NONE, NONE)
+
+        /** Sections the user can place in the tab bar. */
+        val selectable: List<NavSection> get() = entries.filter { it != OFFLINE }
 
         /**
-         * Always three positions: different sections, or «Nada» (any number of them), but never all
-         * «Nada». Invalid or missing values fall back to the defaults.
+         * Always [POSITIONS] positions: different sections, or «Nada» (any number of them), but
+         * never all «Nada». Invalid values are dropped and missing positions are «Nada».
+         *
+         * Settings saved until 2.57.0 had only the three positions of the first page, with Radio
+         * and «Identificar canción» fixed apart: they keep both, after their three.
          */
         fun sanitize(slots: List<NavSection>): List<NavSection> {
+            if (slots.isEmpty()) return DEFAULT
+            val legacy = slots.size <= 3 && RADIO !in slots && IDENTIFY !in slots
+            val wanted = if (legacy) slots + listOf(RADIO, IDENTIFY) else slots
             val out = mutableListOf<NavSection>()
-            for (s in slots) {
-                if (out.size == 3) break
-                if (s == OFFLINE || s == RADIO || (s != NONE && s in out)) continue
+            for (s in wanted) {
+                if (out.size == POSITIONS) break
+                if (s == OFFLINE || (s != NONE && s in out)) continue
                 out += s
             }
-            for (d in DEFAULT + selectable) if (out.size < 3 && d != NONE && d !in out) out += d
+            while (out.size < POSITIONS) out += NONE
             if (out.all { it == NONE }) out[0] = HOME
             return out
         }
 
         /** The sections in the bar, in order (the «Nada» positions left out). */
         fun shown(slots: List<NavSection>): List<NavSection> = sanitize(slots).filter { it != NONE }
+
+        /** The bar's pages: up to [PER_PAGE] tabs each; a second page only with more than [PER_PAGE]. */
+        fun <T> pages(tabs: List<T>): List<List<T>> = tabs.chunked(PER_PAGE)
     }
 }
 
@@ -255,7 +271,7 @@ data class AppSettings(
     /** ARGB colours of the CUSTOM palette (1–3). */
     val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),
     val font: FontChoice = FontChoice.FIGTREE,
-    /** The three configurable tab-bar slots, in order. */
+    /** The tab bar's positions, in order (see [NavSection.sanitize]). */
     val navSlots: List<NavSection> = NavSection.DEFAULT,
     /** Per-section view mode, columns and spacing (sections not present use their default). */
     val viewConfigs: Map<ViewSection, ViewConfig> = emptyMap(),

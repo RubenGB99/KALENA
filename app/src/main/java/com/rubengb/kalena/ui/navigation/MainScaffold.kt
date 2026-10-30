@@ -187,6 +187,7 @@ private fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, NavIcons.Playlists, NavIcons.PlaylistsFilled) { it.hasRoute(PlaylistsRoute::class) }
     NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
     NavSection.RADIO -> RadioTab
+    NavSection.IDENTIFY -> IdentifyTab
     NavSection.OFFLINE, NavSection.NONE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
 }
 
@@ -198,9 +199,10 @@ private val OfflineTab = TopLevel(OfflineRoute, "Sin conexión", Icons.Rounded.C
 private val LocalOfflineMode = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
- * The bar's tabs in pages (Jorge's review of 2.46.0, point 3): the first, the three chosen by the
- * user; the second, Radio and «Identificar canción», fixed. Profile is outside the pages, always
- * last and always there. While Jellyfin is unreachable there is a single page: «Sin conexión» and
+ * The bar's tabs in pages: those chosen by the user (1 to 8, Radio and «Identificar canción» among
+ * them), four to a page; with four or fewer there is a single page (Jorge's review of 2.57.0;
+ * until then the first page had three and the second Radio and «Identificar canción», fixed).
+ * Profile is outside the pages, always last and always there. While Jellyfin is unreachable there is a single page: «Sin conexión» and
  * Radio (it plays without Jellyfin).
  */
 internal class BarPages(val pages: List<List<TopLevel>>, val profile: TopLevel) {
@@ -218,10 +220,7 @@ internal fun rememberBarPages(): BarPages {
         // «Favoritos» off: its tab leaves the bar (the others close up).
         if (offline) BarPages(listOf(listOf(OfflineTab, RadioTab)), ProfileTab)
         else BarPages(
-            listOf(
-                NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor),
-                listOf(RadioTab, IdentifyTab),
-            ).filter { it.isNotEmpty() },
+            NavSection.pages(NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor)),
             ProfileTab,
         )
     }
@@ -394,7 +393,8 @@ fun MainScaffold(
         if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) CarHomeRoute
         else startRouteFor(
             NavSection.shown(container.settings.current.navSlots)
-                .firstOrNull { container.settings.current.favorites || it != NavSection.FAVORITES } ?: NavSection.HOME,
+                // «Identificar canción» opens as a page over a tab, never as the first screen.
+                .firstOrNull { (container.settings.current.favorites || it != NavSection.FAVORITES) && it != NavSection.IDENTIFY } ?: NavSection.HOME,
         )
     }
     val offlineMode = rememberOfflineMode()
