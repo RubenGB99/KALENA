@@ -3,11 +3,15 @@ package com.rubengb.kalena.ui
 import com.rubengb.kalena.ui.player.CREST_OF_BAR
 import com.rubengb.kalena.ui.theme.barTones
 import com.rubengb.kalena.ui.theme.hsvOf
+import com.rubengb.kalena.ui.theme.oklchOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Galaxy's progress bar (Jorge's note of 20-oct, G2): vivid colours from the cover, low waves. */
+/**
+ * Galaxy's progress bar (Jorge's note of 20-oct, G2; video of 2-nov): the cover's colours, light
+ * and clear as One UI's, with crests about twice the bar.
+ */
 class BarTonesTest {
     private val red = 0xFFD02030.toInt()
     private val blue = 0xFF2040C0.toInt()
@@ -16,10 +20,22 @@ class BarTonesTest {
     private val dullBrown = 0xFF6A5A50.toInt()
 
     @Test
-    fun fourTonesAllVivid() {
+    fun fourTonesAllLightAndClear() {
         val tones = barTones(listOf(red to 500, blue to 300, green to 200), red)
         assertEquals(4, tones.size)
-        tones.forEach { val c = hsvOf(it); assertTrue(c[1] >= 0.55f && c[2] >= 0.85f) }
+        tones.forEach { val (l, c, _) = oklchOf(it); assertTrue(l in 0.6f..0.8f && c >= 0.11f) }
+    }
+
+    @Test
+    fun aDarkBlueCoverGivesOneUisSkyBlueNotAVioletOne() {
+        // Jorge's video of 2-nov: One UI #2EA5FC where Kalena had #2259DF for the same cover.
+        val bar = barTones(listOf(0xFF2259DF.toInt() to 500), 0xFF2259DF.toInt())[0]
+        val hsv = hsvOf(bar)
+        assertTrue(hsv[0] in 205f..230f)
+        assertTrue(hsv[2] >= 0.95f)
+        // One UI's own colour stays as it is.
+        val oneUi = barTones(listOf(0xFF2EA5FC.toInt() to 500), 0xFF2EA5FC.toInt())[0]
+        assertTrue(hsvOf(oneUi)[0] in 200f..210f)
     }
 
     @Test
@@ -45,9 +61,9 @@ class BarTonesTest {
     }
 
     @Test
-    fun crestsStayLow() {
-        // Jorge's review of 2.46.0, point 11: One UI's media card, about 1.3 times the bar.
-        assertTrue(CREST_OF_BAR in 1.2f..1.5f)
+    fun crestsAboutTwiceTheBar() {
+        // Jorge's video of 2-nov: One UI's notification, crests about twice the bar.
+        assertTrue(CREST_OF_BAR in 1.8f..2.2f)
     }
 
     @Test

@@ -184,10 +184,10 @@ internal fun barTones(swatches: List<Pair<Int, Int>>, vibrant: Int): List<Int> {
     val base = colourful.maxByOrNull { it.second * chroma(it.first) * chroma(it.first) }?.first
         ?: vibrant.takeIf { chroma(it) > BAR_MIN_CHROMA }
         ?: return listOf(0xFFF2F2F2, 0xFFFFFFFF, 0xFFD8D8D8, 0xFFE6E6E6).map { it.toInt() }
-    val picked = mutableListOf(vivid(base))
+    val picked = mutableListOf(barTone(base))
     for ((rgb, _) in colourful.sortedByDescending { it.second * (0.1f + chroma(it.first)) }) {
         val h = hsvOf(rgb)[0]
-        if (picked.none { hueGap(hsvOf(it)[0], h) < BAR_MIN_HUE_GAP }) picked += vivid(rgb)
+        if (picked.none { hueGap(hsvOf(it)[0], h) < BAR_MIN_HUE_GAP }) picked += barTone(rgb)
         if (picked.size == 4) break
     }
     // Few colours: tones next to the bar's, either side and a lighter one.
@@ -198,13 +198,59 @@ internal fun barTones(swatches: List<Pair<Int, Int>>, vibrant: Int): List<Int> {
     return picked
 }
 
-/** Saturated and bright, never a washed-out grey (for colours that do have some colour). */
-private fun vivid(rgb: Int): Int = hsvOf(rgb).let { rgbOf(it[0], it[1].coerceAtLeast(BAR_MIN_SATURATION), it[2].coerceAtLeast(BAR_MIN_VALUE)) }
+/**
+ * The bar's colour as One UI's (Jorge's video of 2-nov, its media notification beside Kalena's
+ * player with the same song): the cover's own hue, light and clear (lightness [BAR_LIGHTNESS],
+ * colourfulness between [BAR_MIN_OK_CHROMA] and [BAR_MAX_OK_CHROMA], in OKLCH, whose hues stay put
+ * when lightened: a dark blue gives a sky blue, not a lavender). One UI's #2EA5FC is L .70 C .163.
+ * Making it saturated in HSV, as before, gave a dark violet blue (#2259DF) for the same cover.
+ */
+internal fun barTone(rgb: Int): Int {
+    val (_, c, h) = oklchOf(rgb)
+    return rgbOfOklch(BAR_LIGHTNESS, c.coerceIn(BAR_MIN_OK_CHROMA, BAR_MAX_OK_CHROMA), h)
+}
 
 private const val BAR_MIN_CHROMA = 0.1f
 private const val BAR_MIN_HUE_GAP = 22f
-private const val BAR_MIN_SATURATION = 0.62f
-private const val BAR_MIN_VALUE = 0.88f
+internal const val BAR_LIGHTNESS = 0.70f
+private const val BAR_MIN_OK_CHROMA = 0.13f
+private const val BAR_MAX_OK_CHROMA = 0.17f
+
+/** OKLCH of [rgb]: lightness 0–1, chroma (about 0–0.37), hue 0–360. Plain Kotlin, tested on the computer. */
+internal fun oklchOf(rgb: Int): Triple<Float, Float, Float> {
+    fun lin(c: Int): Double = (c / 255.0).let { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+    val r = lin(rgb shr 16 and 0xFF)
+    val g = lin(rgb shr 8 and 0xFF)
+    val b = lin(rgb and 0xFF)
+    val l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    val m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    val s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    val lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    val a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    val bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    val h = (Math.toDegrees(Math.atan2(bb, a)) + 360.0) % 360.0
+    return Triple(lightness.toFloat(), Math.hypot(a, bb).toFloat(), h.toFloat())
+}
+
+/** The ARGB colour of OKLCH ([l], [c], [h]); out of the screen's range, it is clipped. */
+internal fun rgbOfOklch(l: Float, c: Float, h: Float): Int {
+    val a = c * Math.cos(Math.toRadians(h.toDouble()))
+    val bb = c * Math.sin(Math.toRadians(h.toDouble()))
+    val lc = l + 0.3963377774 * a + 0.2158037573 * bb
+    val mc = l - 0.1055613458 * a - 0.0638541728 * bb
+    val sc = l - 0.0894841775 * a - 1.2914855480 * bb
+    val ll = lc * lc * lc
+    val mm = mc * mc * mc
+    val ss = sc * sc * sc
+    fun srgb(v: Double): Int {
+        val e = if (v <= 0.0031308) 12.92 * v else 1.055 * Math.pow(v.coerceAtLeast(0.0), 1 / 2.4) - 0.055
+        return (e * 255 + 0.5).toInt().coerceIn(0, 255)
+    }
+    val r = srgb(4.0767416621 * ll - 3.3077115913 * mm + 0.2309699292 * ss)
+    val g = srgb(-1.2684380046 * ll + 2.6097574011 * mm - 0.3413193965 * ss)
+    val b = srgb(-0.0041960863 * ll - 0.7034186147 * mm + 1.7076147010 * ss)
+    return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+}
 
 private fun hueGap(a: Float, b: Float): Float = kotlin.math.abs(a - b).let { minOf(it, 360f - it) }
 
