@@ -13,7 +13,8 @@ import java.util.concurrent.TimeUnit
 
 sealed interface ProbeResult {
     data class Reachable(val info: PublicSystemInfo, val latencyMs: Long) : ProbeResult
-    data class Failed(val error: AppError) : ProbeResult
+    /** [detail]: what failed underneath (the kind of error), for the connection log. */
+    data class Failed(val error: AppError, val detail: String? = null) : ProbeResult
 }
 
 interface EndpointProber {
@@ -29,7 +30,13 @@ class HttpEndpointProber(
     private val json: Json,
 ) : EndpointProber {
 
+    // Every check opens a fresh connection and closes it (Jorge's review of 2.57.0): it shared
+    // the app's pool before, and after a while in the background or with the screen locked the
+    // kept connections are dead (the Wi-Fi slept, the router forgot them) though they look fine;
+    // a check on one of them waited its whole time for an answer that never came, the home
+    // address looked down and Kalena said it could not contact the server.
     private val client = baseClient.newBuilder()
+        .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
         .retryOnConnectionFailure(false)
         .build()
 
@@ -56,7 +63,7 @@ class HttpEndpointProber(
                 else ProbeResult.Reachable(info, latency)
             }
         } catch (e: Exception) {
-            ProbeResult.Failed(AppError.from(e))
+            ProbeResult.Failed(AppError.from(e), e.javaClass.simpleName)
         }
     }
 }

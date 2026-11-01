@@ -60,6 +60,18 @@ class EndpointManagerTest {
     }
 
     @Test
+    fun theLogSaysWhichAddressFailedWithoutTheAddress() = runTest {
+        // Jorge's review of 2.57.0: «Últimos intentos de conexión» in Ajustes.
+        val prober = FakeProber().apply { up(wan) }
+        val m = manager(FakeNetwork(NetworkType.WIFI), prober)
+        settle()
+        val lines = m.log.entries.value.map { it.text }
+        assertTrue(lines.any { it.startsWith("La de casa no responde") })
+        assertTrue(lines.first().startsWith("Conectado por la de exterior"))
+        assertTrue(lines.none { "192.168" in it || "example.com" in it })
+    }
+
+    @Test
     fun anotherServerAtTheSameLanAddressIsRejected() = runTest {
         val prober = FakeProber().apply {
             up(lan, serverId = "ffffffffffffffffffffffffffffffff")
