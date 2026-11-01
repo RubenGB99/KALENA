@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Test variant of Kalena's icon on the watch face (Jorge's review of 2.57.0: a grey ring still
+  around it). A full square of Kalena's colour, no transparent corners, with a bigger logo: the
+  face cuts it round itself, as it seems to do with Symfonium's black square.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/kalena_icon_background" />
+            <size android:width="48dp" android:height="48dp" />
+        </shape>
+    </item>
+    <item
+        android:width="24dp"
+        android:height="26dp"
+        android:gravity="center"
+        android:drawable="@drawable/kalena_logo_white" />
+</layer-list>

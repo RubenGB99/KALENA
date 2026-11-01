@@ -32,6 +32,28 @@ object NowPlayingIcon {
     const val EXTRA_TO_TOP = "kalena_to_top"
 
     @Volatile private var shown: Pair<String?, String?>? = null
+    @Volatile private var last: Pair<String?, String?>? = null
+
+    /**
+     * Which way the icon is given to the watch face — a test (Jorge's review of 2.57.0): the grey
+     * ring Samsung's face draws around Kalena's icon is still there after the launcher icon and a
+     * round icon of its own, while Symfonium's watch app has none. Chosen in the watch's
+     * «Ajustes»; once Jorge sees which one comes out clean, only that one stays.
+     */
+    val VARIANTS = listOf("Círculo", "Cuadrado", "Imagen", "Del aviso")
+    private const val PREFS = "kalena"
+    private const val KEY_VARIANT = "now_playing_icon_variant"
+
+    fun variant(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_VARIANT, 0).coerceIn(0, VARIANTS.lastIndex)
+
+    /** Changes the way and, if music is playing, shows the icon again at once that way. */
+    fun setVariant(context: Context, value: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_VARIANT, value).apply()
+        val now = last ?: return
+        hide(context)
+        show(context, now.first, now.second)
+    }
 
     /** Shows or hides the icon to match what plays on the phone (only when it changes). */
     fun sync(context: Context, playing: Boolean, title: String?, artist: String?) {
@@ -39,6 +61,7 @@ object NowPlayingIcon {
     }
 
     private fun show(context: Context, title: String?, artist: String?) {
+        last = title to artist
         if (shown == (title to artist)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -68,18 +91,34 @@ object NowPlayingIcon {
             .setSilent(true)
             .setContentIntent(open)
         val status = Status.Builder().addTemplate("#title#").addPart("title", Status.TextPart(name)).build()
-        OngoingActivity.Builder(context, ID, builder)
-            // A full circle of Kalena's colour with the white logo, no ring (Jorge's list of 26-oct, point 3).
-            .setStaticIcon(R.drawable.ic_now_playing)
+        val ongoing = OngoingActivity.Builder(context, ID, builder)
             .setTouchIntent(open)
             .setStatus(status)
-            .build()
-            .apply(context)
+        when (variant(context)) {
+            // A full circle of Kalena's colour with the white logo (Jorge's list of 26-oct, point 3).
+            0 -> ongoing.setStaticIcon(R.drawable.ic_now_playing)
+            // A full square, no transparent corners: the face cuts it round.
+            1 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_square)
+            // The same square drawn into a picture, as apps that hand over a bitmap.
+            2 -> ongoing.setStaticIcon(squareBitmap(context))
+            // None of its own: the face takes the notice's small icon on Kalena's colour.
+            else -> Unit
+        }
+        ongoing.build().apply(context)
         try {
             NotificationManagerCompat.from(context).notify(ID, builder.build())
             shown = title to artist
         } catch (_: SecurityException) {
         }
+    }
+
+    private fun squareBitmap(context: Context): android.graphics.drawable.Icon {
+        val size = 144
+        val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val drawable = ContextCompat.getDrawable(context, R.drawable.ic_now_playing_square)!!
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(android.graphics.Canvas(bitmap))
+        return android.graphics.drawable.Icon.createWithBitmap(bitmap)
     }
 
     private fun hide(context: Context) {
