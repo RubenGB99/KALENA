@@ -37,10 +37,11 @@ object NowPlayingIcon {
     /**
      * Which way the icon is given to the watch face — a test (Jorge's review of 2.57.0): the grey
      * ring Samsung's face draws around Kalena's icon is still there after the launcher icon and a
-     * round icon of its own, while Symfonium's watch app has none. Chosen in the watch's
+     * round icon of its own, while Symfonium's watch app has none; on Jorge's captures the face
+     * draws Kalena's circle smaller than its slot and fills the rest grey. Chosen in the watch's
      * «Ajustes»; once Jorge sees which one comes out clean, only that one stays.
      */
-    val VARIANTS = listOf("Círculo", "Cuadrado", "Imagen", "Del aviso")
+    val VARIANTS = listOf("Círculo", "Círculo grande", "Cuadrado grande", "Del aviso")
     private const val PREFS = "kalena"
     private const val KEY_VARIANT = "now_playing_icon_variant"
 
@@ -97,10 +98,10 @@ object NowPlayingIcon {
         when (variant(context)) {
             // A full circle of Kalena's colour with the white logo (Jorge's list of 26-oct, point 3).
             0 -> ongoing.setStaticIcon(R.drawable.ic_now_playing)
-            // A full square, no transparent corners: the face cuts it round.
-            1 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_square)
-            // The same square drawn into a picture, as apps that hand over a bitmap.
-            2 -> ongoing.setStaticIcon(squareBitmap(context))
+            // The circle drawn past the icon's edges: shrunk by the face, it still fills its slot.
+            1 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_big)
+            // The same, a square: no transparent corners at all; the face cuts it round.
+            2 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_square)
             // None of its own: the face takes the notice's small icon on Kalena's colour.
             else -> Unit
         }
@@ -110,15 +111,6 @@ object NowPlayingIcon {
             shown = title to artist
         } catch (_: SecurityException) {
         }
-    }
-
-    private fun squareBitmap(context: Context): android.graphics.drawable.Icon {
-        val size = 144
-        val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
-        val drawable = ContextCompat.getDrawable(context, R.drawable.ic_now_playing_square)!!
-        drawable.setBounds(0, 0, size, size)
-        drawable.draw(android.graphics.Canvas(bitmap))
-        return android.graphics.drawable.Icon.createWithBitmap(bitmap)
     }
 
     private fun hide(context: Context) {
