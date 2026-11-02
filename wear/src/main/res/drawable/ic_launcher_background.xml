@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kalena's icon on the watch (Jorge's review of 2.57.0, with Samsung Music's beside it): not so
+  flat, a discreet shading of Kalena's colour, a little lighter at the top left and a little
+  darker at the bottom right; in the middle it stays Kalena's colour (#3D7F7E).
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:startColor="@color/kalena_icon_light"
+        android:centerColor="@color/kalena_icon_background"
+        android:endColor="@color/kalena_icon_dark"
+        android:type="linear" />
+</shape>
