@@ -1,12 +1,12 @@
 {
   "version": 1,
   "stations": [
-    { "id": "los40", "name": "LOS40", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3", "tags": "pop, éxitos", "default": true, "aka": ["Los 40", "Los 40 Principales", "LOS40 España", "40 Principales"] },
-    { "id": "los40-classic", "name": "LOS40 Classic", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSIC.mp3", "tags": "pop, clásicos", "default": true, "aka": ["Los 40 Classic", "LOS40 Clásicos"] },
-    { "id": "europa-fm", "name": "Europa FM", "url": "https://atres-live.europafm.com/live/europafm/bitrate_1.m3u8", "tags": "pop, éxitos", "default": true, "aka": ["Europa FM España"] },
-    { "id": "melodia-fm", "name": "Melodía FM", "url": "https://atres-live.melodia-fm.com/live/melodiafm/bitrate_1.m3u8", "tags": "clásicos, baladas", "default": true, "aka": ["Melodia FM"] },
-    { "id": "los40-dance", "name": "LOS40 Dance", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_DANCE.mp3", "tags": "dance, electrónica" },
-    { "id": "los40-urban", "name": "LOS40 Urban", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_URBAN.mp3", "tags": "urbano, reguetón" },
+    { "id": "los40", "name": "LOS40", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3", "logo": "los40.png", "tags": "pop, éxitos", "default": true, "aka": ["Los 40", "Los 40 Principales", "LOS40 España", "40 Principales"] },
+    { "id": "los40-classic", "name": "LOS40 Classic", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSIC.mp3", "logo": "los40-classic.png", "tags": "pop, clásicos", "default": true, "aka": ["Los 40 Classic", "LOS40 Clásicos"] },
+    { "id": "europa-fm", "name": "Europa FM", "url": "https://atres-live.europafm.com/live/europafm/bitrate_1.m3u8", "logo": "europa-fm.png", "tags": "pop, éxitos", "default": true, "aka": ["Europa FM España"] },
+    { "id": "melodia-fm", "name": "Melodía FM", "url": "https://atres-live.melodia-fm.com/live/melodiafm/bitrate_1.m3u8", "logo": "melodia-fm.png", "tags": "clásicos, baladas", "default": true, "aka": ["Melodia FM"] },
+    { "id": "los40-dance", "name": "LOS40 Dance", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_DANCE.mp3", "logo": "los40-dance.png", "tags": "dance, electrónica" },
+    { "id": "los40-urban", "name": "LOS40 Urban", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_URBAN.mp3", "logo": "los40-urban.png", "tags": "urbano, reguetón" },
     { "id": "cadena-dial", "name": "Cadena Dial", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENADIAL.mp3", "tags": "música en español" },
     { "id": "radiole", "name": "Radiolé", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOLE.mp3", "tags": "flamenco, copla" },
     { "id": "cadena-ser", "name": "Cadena SER", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3", "tags": "noticias, deportes" },
