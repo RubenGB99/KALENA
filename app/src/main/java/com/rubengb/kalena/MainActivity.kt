@@ -96,6 +96,8 @@ class MainActivity : ComponentActivity() {
             SystemClock.elapsedRealtime() - stoppedAt >= endpointRefreshAfterBackgroundMs
         ) {
             container.endpoints.refreshPreservingCurrent()
+            // Playlists may have changed on another device meanwhile (the check in the song lists).
+            container.playlistMembership.refresh()
         }
         container.player.connect()
         container.offline.resumeIfPending()
