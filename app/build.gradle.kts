@@ -203,6 +203,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.windowsize)
     implementation(libs.androidx.compose.material.icons)
+    // Material colour schemes from the playing cover (style Material, 3.0.0): Google's Material Color Utilities in Kotlin
+    implementation(libs.material.color.utilities)
     implementation(libs.androidx.navigation.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
 

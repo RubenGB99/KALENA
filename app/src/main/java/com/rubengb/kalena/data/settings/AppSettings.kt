@@ -28,7 +28,12 @@ enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Enc
  * Kalena's own look as it is. Móvil and Tablet; Coche and the watch keep theirs.
  */
 enum class PlayerStyle(val label: String, val description: String) {
-    IMMERSIVE("Inmersivo", "Inspirado en Apple Music: la portada (también animada) sobre sus propios colores en movimiento, y las páginas de artistas y álbumes con fotos y vídeos de Apple Music (solo se envían nombres)."),
+    /**
+     * Material (3.0.0, Rubén 2-nov): Material 3 Expressive, dark, the colours of the cover that
+     * plays. It takes Inmersivo's place; the constant keeps its old name because it is what saved
+     * settings and the watch (WearProtocol.IMMERSIVE) already know.
+     */
+    IMMERSIVE("Material", "Material 3 Expressive de Google: oscuro, con los colores de la portada que suena en toda la app."),
     GALAXY("Galaxy", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
 }
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
