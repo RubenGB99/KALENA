@@ -83,6 +83,12 @@ fun SonoraRoot(
     // The app's font everywhere; ZunekiKalena only in the screens' headers and on playlists'
     // covers (Jorge's note of 13-oct, which undoes «ZunekiKalena en toda la app»).
     val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
+    // Style Material (3.0.0): Móvil and Tablet take the cover's Material scheme; Coche keeps its look.
+    val material = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode
+    val materialScheme = if (material) {
+        val playing = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(playing.current?.artwork)
+    } else null
     SonoraTheme(
         themeMode = settings.theme,
         visual = VisualPrefs(
@@ -94,9 +100,11 @@ fun SonoraRoot(
             reduceMotion = settings.reduceMotion || systemReduceMotion,
             playlistNames = settings.playlistNames,
             galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY,
+            material = material,
         ),
         accents = accents,
         fontFamily = fontFamily,
+        materialScheme = materialScheme,
     ) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }

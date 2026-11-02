@@ -91,6 +91,8 @@ data class VisualPrefs(
     val playlistNames: com.rubengb.kalena.data.settings.PlaylistNameStyle = com.rubengb.kalena.data.settings.PlaylistNameStyle.COVER_AND_BELOW,
     /** The Galaxy style: names of albums keep ZunekiKalena; in Inmersivo only the screens' titles have it (Rubén, 19-oct). */
     val galaxy: Boolean = false,
+    /** Style Material (3.0.0): Material 3 Expressive with the playing cover's colours (Móvil and Tablet). */
+    val material: Boolean = false,
 )
 
 val LocalSonoraColors = staticCompositionLocalOf { DarkSonoraColors }
@@ -113,8 +115,44 @@ fun SonoraTheme(
     visual: VisualPrefs = VisualPrefs(),
     accents: List<Color>? = null,
     fontFamily: FontFamily = FontFamily.Default,
+    /**
+     * Style Material: the cover's Material scheme (see ui.material.rememberCoverColorScheme). It
+     * replaces the theme, the palette and the typeface: always dark, Kalena's own colours mapped
+     * from its roles, so every screen takes the cover's colours.
+     */
+    materialScheme: androidx.compose.material3.ColorScheme? = null,
     content: @Composable () -> Unit,
 ) {
+    if (materialScheme != null) {
+        val m = materialScheme
+        val colors = DarkSonoraColors.copy(
+            accent = m.primary,
+            accentSecondary = m.tertiary,
+            accentTertiary = m.secondary,
+            background = m.surface,
+            backgroundElevated = m.surfaceContainer,
+            textPrimary = m.onSurface,
+            textSecondary = m.onSurfaceVariant,
+            textTertiary = m.outline,
+            divider = m.outlineVariant,
+            danger = m.error,
+        )
+        CompositionLocalProvider(LocalSonoraColors provides colors, LocalVisualPrefs provides visual) {
+            MaterialTheme(
+                colorScheme = m,
+                typography = com.rubengb.kalena.ui.material.materialTypography(),
+                shapes = com.rubengb.kalena.ui.material.MaterialShapes,
+            ) {
+                @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+                CompositionLocalProvider(
+                    androidx.compose.foundation.LocalIndication provides com.rubengb.kalena.ui.components.KalenaPress(visual.reduceMotion),
+                    androidx.compose.material3.LocalRippleConfiguration provides null,
+                    content = content,
+                )
+            }
+        }
+        return
+    }
     val dark = when (themeMode) {
         ThemeMode.DARK, ThemeMode.BLACK -> true
         ThemeMode.LIGHT -> false

@@ -133,6 +133,7 @@ import com.rubengb.kalena.ui.settings.EqualizerScreen
 import com.rubengb.kalena.ui.settings.SettingsScreen
 import com.rubengb.kalena.ui.song.SongScreen
 import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.material.materialGlass
 import kotlinx.coroutines.flow.StateFlow
 
 internal data class TopLevel(
@@ -215,9 +216,13 @@ private val RadioTab = TopLevel(RadioRoute, NavSection.RADIO.label, Icons.Rounde
 internal fun rememberBarPages(): BarPages {
     val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
     val offline = LocalOfflineMode.current
-    return remember(settings.navSlots, offline, settings.favorites) {
+    val material = Sonora.visual.material
+    return remember(settings.navSlots, offline, settings.favorites, material) {
         // «Favoritos» off: its tab leaves the bar (the others close up).
         if (offline) BarPages(listOf(listOf(OfflineTab, RadioTab)), ProfileTab)
+        // Style Material (prototype, 2-nov): always Inicio, Buscar, Radio and Biblioteca, then
+        // Perfil; «Identificar canción» lives in Buscar's search bar.
+        else if (material) BarPages(listOf(listOf(tabFor(NavSection.HOME), tabFor(NavSection.SEARCH), RadioTab, tabFor(NavSection.LIBRARY))), ProfileTab)
         else BarPages(
             listOf(
                 NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor),
@@ -905,7 +910,7 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
         Modifier
             .fillMaxWidth()
             .height(BAR_HEIGHT)
-            .liquidGlass(RoundedCornerShape(50), elevation = 18.dp)
+            .then(if (Sonora.visual.material) Modifier.materialGlass(RoundedCornerShape(50)) else Modifier.liquidGlass(RoundedCornerShape(50), elevation = 18.dp))
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -956,6 +961,10 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
 
 @Composable
 private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier) {
+    if (Sonora.visual.material) {
+        MaterialTabItem(item, selected, navigator, modifier)
+        return
+    }
     val colors = Sonora.colors
     val bubble by animateColorAsState(
         if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
