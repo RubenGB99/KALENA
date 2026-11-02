@@ -1,5 +1,6 @@
 package com.rubengb.kalena.desktop.ui
 
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -301,7 +302,10 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
             if (app.route != Route.Updates) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
             // The page goes down to the bottom, under the bar's glass; its lists leave room for it.
             Box(Modifier.weight(1f).fillMaxWidth()) {
+                // The pages are drawn into [barHaze] too, so the bar's glass blurs them.
+                val barHaze = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
                 CompositionLocalProvider(LocalBottomInset provides PLAYER_BAR + 16.dp) {
+                Box(Modifier.fillMaxSize().hazeSource(barHaze)) {
                 when (val r = app.route) {
                     Route.Home -> GalaxyHome(app)
                     is Route.Library -> LibraryScreen(app, r.tab)
@@ -316,8 +320,11 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                     Route.Profile -> ProfileScreen(app)
                 }
                 }
+                }
                 Toast(app, bottom = PLAYER_BAR + 20.dp)
-                PlayerBar(app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true }, modifier = Modifier.align(Alignment.BottomCenter))
+                CompositionLocalProvider(LocalBarHaze provides barHaze) {
+                    PlayerBar(app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true }, modifier = Modifier.align(Alignment.BottomCenter))
+                }
             }
         }
     }
