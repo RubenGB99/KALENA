@@ -20,16 +20,13 @@ class KalenaStationsTest {
     }
 
     @Test
-    fun radioBrowsersFourBecomeKalenasOnceInTheirPlace() {
+    fun withoutRadioBrowserOnlyKalenasStayInTheirPlace() {
+        // Jorge's review of 2.57.0: Radio Browser is gone.
         val list = KalenaStations.bundled()!!
         val old = listOf(
             RadioStation("rb-1", "Mi emisora", "https://example.com/a.mp3"),
             RadioStation("rb-2", "Los 40", "https://old.example.com/los40.mp3"),
         )
-        val merged = KalenaStations.merge(old, list, migrate = true)
-        assertEquals("rb-1", merged[0].uuid)
-        assertEquals("kalena.los40", merged[1].uuid)
-        // Without migrating, a station from Radio Browser stays as it is.
-        assertEquals("rb-2", KalenaStations.merge(old, list, migrate = false)[1].uuid)
+        assertEquals(listOf("kalena.los40"), KalenaStations.onlyKalena(old, list).map { it.uuid })
     }
 }

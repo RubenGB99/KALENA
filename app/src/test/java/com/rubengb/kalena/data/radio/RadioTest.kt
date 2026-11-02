@@ -66,33 +66,6 @@ class RadioTest {
     }
 
     @Test
-    fun theSearchAsksTheNextMirrorWhenOneFails() = runTest {
-        val down = MockWebServer().apply { enqueue(MockResponse().setResponseCode(503)); start() }
-        val up = MockWebServer().apply {
-            enqueue(
-                MockResponse().setBody(
-                    """[
-                      {"stationuuid":"u1","name":" LOS40 ","url":"https://a/pls","url_resolved":"https://a/stream.mp3","favicon":"https://a/logo.png","countrycode":"ES","tags":"pop,hits","lastcheckok":1},
-                      {"stationuuid":"u2","name":"Rota","url_resolved":"https://b/stream.mp3","lastcheckok":0},
-                      {"stationuuid":"u3","name":"Sin dirección"}
-                    ]""",
-                ),
-            )
-            start()
-        }
-        val browser = RadioBrowser(OkHttpClient(), "Kalena/test", listOf(down.url("/").toString(), up.url("/").toString()))
-        val found = browser.search("los40", "ES")
-        assertEquals(listOf(RadioStation("u1", "LOS40", "https://a/stream.mp3", "https://a/logo.png", "ES", "pop,hits")), found)
-        val request = up.takeRequest()
-        assertEquals("/json/stations/search", request.requestUrl?.encodedPath)
-        assertEquals("los40", request.requestUrl?.queryParameter("name"))
-        assertEquals("ES", request.requestUrl?.queryParameter("countrycode"))
-        assertEquals("Kalena/test", request.getHeader("User-Agent"))
-        down.shutdown()
-        up.shutdown()
-    }
-
-    @Test
     fun theWatchKeyOfALogoHoldsNoAddress() {
         // Jorge's review of 2.46.0, points 5 and 6: «https://» in the key broke it on the phone.
         val ref = Radio.song(station).artwork!!
