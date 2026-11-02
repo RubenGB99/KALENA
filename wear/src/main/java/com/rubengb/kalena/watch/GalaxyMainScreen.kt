@@ -248,7 +248,18 @@ fun GalaxyMainScreen(
                 }
                 Box(
                     Modifier.fillMaxSize()
-                        .graphicsLayer { translationY = if (shown == null) 0f else (2f - steps.value).coerceIn(0f, 1f) * height }
+                        .graphicsLayer {
+                            translationY = if (shown == null) 0f else (2f - steps.value).coerceIn(0f, 1f) * height
+                            // Design of 2-nov (as the watch's own sheets): a curved top while it rises,
+                            // flat once it is up.
+                            val curve = if (shown == null) 0f else ((2f - steps.value) / MENU_FLATTEN).coerceIn(0f, 1f)
+                            if (curve > 0f) {
+                                clip = true
+                                shape = curvedTop(size.width * MENU_CURVE * curve)
+                            } else {
+                                clip = false
+                            }
+                        }
                         .background(Color.Black)
                         .nestedScroll(menu),
                 ) {
@@ -257,6 +268,22 @@ fun GalaxyMainScreen(
             }
         }
     }
+}
+
+/** The title and the artist on the controls, against the cover's (design of 2-nov: 18 → 23). */
+private const val CONTROLS_TEXT_SCALE = 23f / 18f
+
+/** How deep the rising menu's top curves (share of the width: 56 of 240) and how near the top it flattens. */
+private const val MENU_CURVE = 56f / 240f
+private const val MENU_FLATTEN = 0.25f
+
+/** A shape whose top is an arc [depth] deep at its sides (the middle reaches the top). */
+private fun curvedTop(depth: Float) = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    moveTo(0f, depth)
+    quadraticTo(size.width / 2f, -depth, size.width, depth)
+    lineTo(size.width, size.height)
+    lineTo(0f, size.height)
+    close()
 }
 
 /** Bezel turned this much: one step. */
@@ -305,10 +332,11 @@ private fun GalaxyCover(ui: WatchUi, state: WearState, c: Float, u: Dp, onTap: (
         if (c > 0.5f) CurvedClock(Modifier.fillMaxSize().alpha((c * 2f - 1f).coerceIn(0f, 1f)))
         Column(
             Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                .padding(top = u * lerp(152f, 27f, c), start = u * lerp(28f, 40f, c), end = u * lerp(28f, 40f, c))
+                .padding(top = u * lerp(152f, 24f, c), start = u * lerp(28f, 50f, c), end = u * lerp(28f, 50f, c))
                 .graphicsLayer {
                     // On the controls about 12 % bigger than before (G4, 22-oct): no longer shrunk.
-                    val s = lerp(1f, 17.5f / 18f, c)
+                    // Design of 2-nov: bigger again, 23 and 16.5 on the 240-unit face (title and artist).
+                    val s = lerp(1f, CONTROLS_TEXT_SCALE, c)
                     scaleX = s
                     scaleY = s
                     transformOrigin = TransformOrigin(0.5f, 0f)
@@ -442,6 +470,7 @@ private fun GalaxyControls(
             label = "Anterior", size = skipSize, background = Color.White.copy(alpha = 0.14f), enabled = on && !resume, press = prevPress,
             content = { m -> SkipIcon(next = false, trigger = prevTaps, tint = Color.White, still = still, modifier = m) },
             onHold = { hold(-1, it) },
+            iconShare = SKIP_ICON,
             modifier = Modifier.align(Alignment.TopStart).padding(start = u * EDGE_GAP, top = u * CONTROLS_Y - skipSize / 2),
         ) { onControl(WearAction.PREVIOUS) }
         // The ring is no longer dragged in Galaxy (G2): previous and next are held instead.
@@ -481,6 +510,7 @@ private fun GalaxyControls(
                         }
                     },
                     // Pressed, it shrinks inside the ring and its light stays inside it (G9).
+                    iconShare = PLAY_ICON,
                 ) { onControl(if (resume) WearAction.RESUME else WearAction.TOGGLE) }
             }
         }
@@ -488,20 +518,23 @@ private fun GalaxyControls(
             label = "Siguiente", size = skipSize, background = Color.White.copy(alpha = 0.14f), enabled = on && !resume, press = nextPress,
             content = { m -> SkipIcon(next = true, trigger = nextTaps, tint = Color.White, still = still, modifier = m) },
             onHold = { hold(1, it) },
+            iconShare = SKIP_ICON,
             modifier = Modifier.align(Alignment.TopEnd).padding(end = u * EDGE_GAP, top = u * CONTROLS_Y - skipSize / 2),
         ) { onControl(WearAction.NEXT) }
         // The bottom row on the curve: volume and «where it plays» a little higher than the queue.
-        val rowSideX = u * 62f
+        val rowSideX = u * ROW_SIDE_X
         // G5 (24-oct): the three drawn as one set, all the same size and line.
         val muted = ui.state?.let { it.volumeMax != null && it.volumeMax!! > 0 && (it.volumeStep ?: 1) <= 0 } == true
         GalaxyButton(
             label = "Volumen", size = rowSize, background = Color.Transparent, enabled = on,
             content = { m -> GalaxyRowIcon(if (muted) GalaxyRowGlyph.VOLUME_OFF else GalaxyRowGlyph.VOLUME, m) },
+            iconShare = ROW_ICON,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_SIDE_Y - rowSize / 2).offset(x = -rowSideX),
         ) { onVolume() }
         GalaxyButton(
             label = "Cola y opciones", size = rowSize, background = Color.Transparent, enabled = on && !resume,
             content = { m -> GalaxyRowIcon(GalaxyRowGlyph.QUEUE, m) },
+            iconShare = ROW_ICON,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_MIDDLE_Y - rowSize / 2),
         ) { onQueue() }
         // G1 (22-oct): where it plays, and a touch to choose another; G5 (24-oct): always the same
@@ -509,6 +542,7 @@ private fun GalaxyControls(
         GalaxyButton(
             label = "Suena en ${outputName(state)}. Conectar un dispositivo", size = rowSize, background = Color.Transparent, enabled = on,
             content = { m -> GalaxyRowIcon(GalaxyRowGlyph.OUTPUT, m) },
+            iconShare = ROW_ICON,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = u * ROW_SIDE_Y - rowSize / 2).offset(x = rowSideX),
         ) { onOutput() }
     }
@@ -522,18 +556,28 @@ private fun GalaxyControls(
  * next reach 102 of 120 from the centre and keep 18 to the play's ring; the side buttons of the
  * row reach 104 of 120, and 64 apart from the middle one.
  */
-private const val RING_OF_FACE = 72f
+// Jorge's design of 2-nov on the watch's board (canvas «Wear OS · Reloj», tuned with him on the
+// 240-unit face): previous / next 48 → 60 with their arrows at 73 % of the circle, play 66 → 76
+// with its symbol at 76 % (smaller than the arrows' circle but its symbol the biggest), the bottom
+// row 36 → 50 with its icons at 66 %, lower on the curve.
+private const val RING_OF_FACE = 82f
 private const val RING_STROKE = 3f
-private const val SKIP_OF_FACE = 48f
-private const val ROW_OF_FACE = 36f
+private const val SKIP_OF_FACE = 60f
+private const val ROW_OF_FACE = 50f
+/** How much of each button its symbol takes (design of 2-nov). */
+private const val SKIP_ICON = 0.73f
+private const val PLAY_ICON = 0.76f
+private const val ROW_ICON = 0.66f
 /**
  * Previous and next: this far from the round edge (canvas units), whole inside the face with room
  * to it (Jorge, 27-oct, on 1.13.0: 10 left them too close to the edge).
  */
-private const val EDGE_GAP = 18f
+private const val EDGE_GAP = 10f
 /** The bottom row's centres: the side buttons higher, on the curve. */
-private const val ROW_SIDE_Y = 180f
-private const val ROW_MIDDLE_Y = 194f
+private const val ROW_SIDE_Y = 190f
+private const val ROW_MIDDLE_Y = 207f
+/** The side buttons of the bottom row: this far from the middle (canvas units). */
+private const val ROW_SIDE_X = 54f
 /** Centre of previous, play and next (a little under the middle, for the bigger title above). */
 private const val CONTROLS_Y = 124f
 
@@ -572,6 +616,8 @@ private fun GalaxyButton(
      * shorter touch is a click. Null: a plain button.
      */
     onHold: ((Boolean) -> Unit)? = null,
+    /** How much of the button its symbol takes; null: half (60 % without a circle). */
+    iconShare: Float? = null,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -630,7 +676,7 @@ private fun GalaxyButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        val modifier = Modifier.size(if (background == Color.Transparent) size * 0.6f else size * 0.5f)
+        val modifier = Modifier.size(size * (iconShare ?: if (background == Color.Transparent) 0.6f else 0.5f))
         if (content != null) content(modifier.semantics { contentDescription = label })
         else if (painter != null) Icon(painterResource(painter), contentDescription = label, tint = tint, modifier = modifier)
         else if (icon != null) Icon(icon, contentDescription = label, tint = tint, modifier = modifier)
@@ -797,7 +843,7 @@ private fun CurvedClock(modifier: Modifier) {
     }
     val time = remember(now) { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(now)) }
     androidx.wear.compose.foundation.CurvedLayout(modifier, anchor = 270f) {
-        curvedText(time, style = androidx.wear.compose.foundation.CurvedTextStyle(kalenaStyle(15.sp).copy(color = Color.White)))
+        curvedText(time, style = androidx.wear.compose.foundation.CurvedTextStyle(kalenaStyle(16.sp).copy(color = Color.White)))
     }
 }
 
