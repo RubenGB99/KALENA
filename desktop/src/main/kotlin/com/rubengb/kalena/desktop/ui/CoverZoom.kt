@@ -94,11 +94,12 @@ fun CoverZoom(app: AppState) {
             contentAlignment = Alignment.Center,
         ) {
             val side = minOf(maxHeight * 0.74f, maxWidth * 0.6f, 780.dp)
-            val half = side.value / 2f
+            // Half the picture, in pixels (the pointer comes in pixels).
+            val half = side.value / 2f * androidx.compose.ui.platform.LocalDensity.current.density
             // How far the pointer is from the picture's middle, in its own half-sizes (−1…1).
             val p = pointer
-            val dx = if (p == null || calm) 0f else ((p.x - centre.x) / (half * density)).coerceIn(-1.4f, 1.4f) / 1.4f
-            val dy = if (p == null || calm) 0f else ((p.y - centre.y) / (half * density)).coerceIn(-1.4f, 1.4f) / 1.4f
+            val dx = if (p == null || calm) 0f else ((p.x - centre.x) / half).coerceIn(-1.4f, 1.4f) / 1.4f
+            val dy = if (p == null || calm) 0f else ((p.y - centre.y) / half).coerceIn(-1.4f, 1.4f) / 1.4f
             val springy = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow)
             val turnY by animateFloatAsState(dx * MAX_TILT, springy, label = "zoomTurnY")
             val turnX by animateFloatAsState(-dy * MAX_TILT, springy, label = "zoomTurnX")
