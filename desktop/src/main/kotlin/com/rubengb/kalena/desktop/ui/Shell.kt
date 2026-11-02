@@ -320,6 +320,8 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 PlayerBar(app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true }, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
+        // A cover or a photo shown big, over everything (the bars too).
+        CoverZoom(app)
     }
 }
 

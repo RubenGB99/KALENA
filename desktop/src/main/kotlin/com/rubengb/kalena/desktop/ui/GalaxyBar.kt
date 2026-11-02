@@ -154,11 +154,14 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (!full && song != null) {
-                    // The cover opens and closes the full player; a station's goes to Radio (it has none).
+                    // The cover shows itself big (Jorge's review of Windows 1.5.0, as Spotify's); the full
+                    // player opens with its button at the right. A station's goes to Radio.
                     Cover(
                         app.images, song.art, 160,
                         Modifier.size(72.dp).clip(RoundedCornerShape(6.dp))
-                            .clickable(onClickLabel = if (radio) "Ir a Radio" else "Abrir el reproductor completo") { if (radio) app.go(Route.Radio) else app.fullPlayer = true }
+                            .clickable(onClickLabel = if (radio) "Ir a Radio" else "Ver la carátula en grande") {
+                                if (radio) app.go(Route.Radio) else app.zoomed = ZoomedPicture(song.art, "Carátula de ${song.album ?: song.title}")
+                            }
                             .pointerHoverIcon(PointerIcon.Hand),
                         shape = RoundedCornerShape(6.dp), description = "Carátula de ${song.album ?: song.title}",
                     )
