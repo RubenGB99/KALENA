@@ -44,6 +44,12 @@ val writeVersion by tasks.registering {
 }
 kotlin.sourceSets.main { kotlin.srcDir(writeVersion) }
 
+// «Emisoras de Kalena»: the phone's own copy of the list goes inside the Windows app too (one file
+// for both; the current one is read from the «radio» release).
+tasks.processResources {
+    from(rootProject.file("app/src/main/assets")) { include("kalena-radio.json") }
+}
+
 compose.desktop {
     application {
         mainClass = "com.rubengb.kalena.desktop.MainKt"
