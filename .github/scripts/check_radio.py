@@ -17,6 +17,9 @@ LOGOS = "docs/radio"
 UA = "Kalena-radio-check/1.0"
 ID = re.compile(r"^[a-z0-9_-]+$")
 GEO_BLOCKED = 451  # «Unavailable For Legal Reasons»: the station only sounds in Spain
+# Some say it with 403 instead (StreamTheWorld's local signals, as Europa FM Granada's): only for
+# the stations marked "spain_only" in the list, checked by hand from Spain.
+FORBIDDEN = 403
 FILE = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
 
 
@@ -67,6 +70,7 @@ def main():
         name = str(s.get("name", "")).strip()
         url = str(s.get("url", "")).strip()
         logo = (s.get("logo") or "").strip()
+        spain_only = s.get("spain_only") is True
         problems = []
         if not ID.match(sid):
             problems.append("id no válido (solo a-z, 0-9, - y _)")
@@ -83,14 +87,16 @@ def main():
         if not offline and not problems:
             try:
                 why = sounds(url)
+                if why == f"HTTP {FORBIDDEN}" and spain_only:
+                    raise urllib.error.HTTPError(url, FORBIDDEN, "Forbidden", {}, None)
                 if why:
                     problems.append(f"no suena: {why}")
             except urllib.error.HTTPError as e:
-                if e.code == GEO_BLOCKED:
+                if e.code == GEO_BLOCKED or (spain_only and e.code == FORBIDDEN):
                     # GitHub's machines are not in Spain: only the phone can tell whether it sounds.
                     warnings.append(name)
-                    print(f"⚠ {name}: bloqueada fuera de España (HTTP 451), hay que probarla desde España")
-                    print(f"::warning::{name}: bloqueada fuera de España (HTTP 451); probarla desde España")
+                    print(f"⚠ {name}: bloqueada fuera de España (HTTP {e.code}), hay que probarla desde España")
+                    print(f"::warning::{name}: bloqueada fuera de España (HTTP {e.code}); probarla desde España")
                     continue
                 problems.append(f"no suena: HTTP {e.code}")
             except Exception as e:  # noqa: BLE001 — any failure is a station that does not sound
