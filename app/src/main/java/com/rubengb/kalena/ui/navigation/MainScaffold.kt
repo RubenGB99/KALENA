@@ -669,7 +669,10 @@ fun MainScaffold(
                         }
                         val onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true
                         CarProfileButton(selected = onProfile) {
-                            navigator.openTab(if (onProfile) CarHomeRoute else ProfileRoute)
+                            // Profile is a page over the tab, not a tab (since «cada pestaña abre
+                            // siempre su pantalla»): opened as a tab, openTab took it off again at
+                            // once and the button did nothing (Jorge's review of 2.57.0).
+                            if (onProfile) navigator.openTab(CarHomeRoute) else navigator.openProfile()
                         }
                     }
                 }
