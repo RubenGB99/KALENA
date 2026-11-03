@@ -1248,7 +1248,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         }
         screen<OfflineRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
         // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
-        screen<RadioRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
+        // Galaxy has Material's Radio screen too (Jorge, 3-nov, with Rubén's OK).
+        screen<RadioRoute> { if (Sonora.visual.material || Sonora.visual.galaxy) com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
     }
     }
