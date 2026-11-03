@@ -192,6 +192,8 @@ fun MaterialCollectionPage(
     favoritesCover: Boolean = false,
     songSubtitle: (Song) -> String = { it.artistLine },
     listState: LazyListState? = null,
+    /** The ✓ of a song that is in a playlist (not inside a playlist itself). */
+    markInPlaylist: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -250,6 +252,7 @@ fun MaterialCollectionPage(
                         Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+                    if (markInPlaylist) MaterialInPlaylistMark(s.id)
                 }
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -435,6 +438,7 @@ fun MaterialArtistPage(
                                     Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(s.album.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                MaterialInPlaylistMark(s.id)
                             }
                         }
                     }

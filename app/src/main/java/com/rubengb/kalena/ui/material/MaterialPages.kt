@@ -140,6 +140,8 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         onWho = null,
         menu = menu,
         contentPadding = contentPadding,
+        // Inside a playlist every song is in one: no ✓ (as in Galaxy).
+        markInPlaylist = false,
     )
 }
 

@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -90,5 +92,18 @@ fun MSym(
             maxLines = 1,
             softWrap = false,
         )
+    }
+}
+
+/**
+ * Galaxy's ✓ (Jorge's review of 2.57.0) in style Material (Jorge, 3-nov): at the end of a song's
+ * row, when the song is in one of your playlists; it only tells. Its room is kept in every row so
+ * the ends stay in line. Not inside a playlist.
+ */
+@Composable
+fun MaterialInPlaylistMark(songId: String) {
+    val inPlaylist = songId in com.rubengb.kalena.ui.components.LocalPlaylistSongIds.current
+    Box(Modifier.size(width = 18.dp, height = 18.dp).semantics { if (inPlaylist) contentDescription = "En una playlist" }, contentAlignment = Alignment.Center) {
+        if (inPlaylist) MSym("check", size = 18.dp, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
     }
 }
