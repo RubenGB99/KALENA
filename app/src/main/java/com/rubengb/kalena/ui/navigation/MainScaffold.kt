@@ -113,6 +113,7 @@ import com.rubengb.kalena.ui.home.HomeScreen
 import com.rubengb.kalena.ui.library.LibraryScreen
 import com.rubengb.kalena.ui.library.LibraryTab
 import com.rubengb.kalena.data.settings.NavSection
+import com.rubengb.kalena.data.settings.identifyLivesInSearch
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -217,15 +218,16 @@ private val RadioTab = TopLevel(RadioRoute, NavSection.RADIO.label, Icons.Rounde
 internal fun rememberBarPages(): BarPages {
     val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
     val offline = LocalOfflineMode.current
-    val material = Sonora.visual.material
-    return remember(settings.navSlots, offline, settings.favorites, material) {
-        // «Favoritos» off: its tab leaves the bar (the others close up).
+    val identifyInSearch = settings.identifyLivesInSearch(Sonora.visual.material)
+    return remember(settings.navSlots, offline, settings.favorites, identifyInSearch) {
         if (offline) BarPages(listOf(listOf(OfflineTab, RadioTab)), ProfileTab)
-        // Style Material (prototype, 2-nov): always Inicio, Buscar, Radio and Biblioteca, then
-        // Perfil; «Identificar canción» lives in Buscar's search bar.
-        else if (material) BarPages(listOf(listOf(tabFor(NavSection.HOME), tabFor(NavSection.SEARCH), RadioTab, tabFor(NavSection.LIBRARY))), ProfileTab)
+        // The same positions in Galaxy and Material (Jorge, 3-nov: one bar, not two apps); by
+        // position, 1–4 and 5–8 (see NavSection.pages). «Favoritos» off and «Identificar canción»
+        // in Buscar leave the bar.
         else BarPages(
-            NavSection.pages(NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor)),
+            NavSection.pages(settings.navSlots) { s ->
+                (settings.favorites || s != NavSection.FAVORITES) && !(identifyInSearch && s == NavSection.IDENTIFY)
+            }.map { page -> page.map(::tabFor) },
             ProfileTab,
         )
     }

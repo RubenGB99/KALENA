@@ -303,26 +303,55 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
 }
 
 /**
- * The tab bar's positions (Jorge's review of 2.57.0): 1 to 8 sections, Radio and «Identificar
- * canción» among them; the first four with a section go on the first page, the rest on the second.
- * Profile is always at the end.
+ * The tab bar's positions (Jorge's review of 2.57.0; by page on 3-nov): 1 to 8 sections, Radio and
+ * «Identificar canción» among them; positions 1–4 are the first page and 5–8 the second, which is
+ * only there when it has something. Profile is always at the end. Above them, where «Identificar
+ * canción» lives: in Buscar (it leaves the positions) or in the bar.
  */
 @Composable
 fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
-    val slots = com.rubengb.kalena.data.settings.NavSection.sanitize(s.navSlots)
+    val nav = com.rubengb.kalena.data.settings.NavSection
+    val identify = com.rubengb.kalena.data.settings.NavSection.IDENTIFY
+    val none = com.rubengb.kalena.data.settings.NavSection.NONE
+    val slots = nav.sanitize(s.navSlots)
     var editing by remember { mutableIntStateOf(-1) }
+    var whereIdentify by remember { mutableStateOf(false) }
+    // Not chosen yet: Buscar in Material, the bar in Galaxy (Jorge, 3-nov).
+    val inSearch = s.identifyInSearch ?: Sonora.visual.material
+    SettingClick("Identificar canción", if (inSearch) "En Buscar" else "En la barra", onClick = { whereIdentify = true })
+    androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
     slots.forEachIndexed { i, section ->
         if (i > 0) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
-        SettingClick("Posición ${i + 1}", section.label, onClick = { editing = i })
+        SettingClick("Posición ${i + 1} · página ${i / nav.PER_PAGE + 1}", section.label, onClick = { editing = i })
     }
-    SettingNote("Los cambios se ven al momento en la barra. Puedes poner de 1 a 8 secciones; con «Nada», esa posición queda vacía y las demás se juntan. Caben 4 por página: las 4 primeras van en la primera página y, si hay más, el resto en la segunda, que se ve deslizando los iconos de la barra. Con 4 o menos solo hay una página. La app se abre en la primera sección (Identificar canción se abre siempre encima de otra). El perfil, con tu foto, está siempre al final. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión», Radio y Perfil hasta que vuelva.")
+    SettingNote("Los cambios se ven al momento en la barra. Las posiciones 1 a 4 son la primera página y las 5 a 8 la segunda, que se ve deslizando los iconos de la barra; si las 5 a 8 están en «Nada», solo hay la primera. Con «Nada», esa posición queda vacía. Identificar canción puede estar en Buscar, como un botón arriba, o en la barra, en una de las posiciones. La app se abre en la primera sección (Identificar canción se abre siempre encima de otra). El perfil, con tu foto, está siempre al final. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión», Radio y Perfil hasta que vuelva.")
+    if (whereIdentify) ChoiceDialog(
+        title = "Identificar canción",
+        options = listOf(true, false),
+        selected = inSearch,
+        label = { if (it) "En Buscar" else "En la barra" },
+        onSelect = { inSearch ->
+            update { st ->
+                val list = nav.sanitize(st.navSlots).toMutableList()
+                if (inSearch) {
+                    // It leaves the positions (never all «Nada»: sanitize then puts Inicio).
+                    list.replaceAll { if (it == identify) none else it }
+                } else if (identify !in list) {
+                    // Back in the bar: the first free position of the second page, else of the first.
+                    val free = (nav.PER_PAGE until list.size).firstOrNull { list[it] == none } ?: list.indexOfFirst { it == none }
+                    if (free >= 0) list[free] = identify
+                }
+                st.copy(identifyInSearch = inSearch, navSlots = nav.sanitize(list))
+            }
+        },
+        onDismiss = { whereIdentify = false },
+    )
     val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
     if (editing >= 0) {
-        val none = com.rubengb.kalena.data.settings.NavSection.NONE
         val others = slots.filterIndexed { i, _ -> i != editing }.toSet() - none
         ChoiceDialog(
             title = "Posición ${editing + 1}",
-            options = com.rubengb.kalena.data.settings.NavSection.selectable.filter { it !in others && (s.favorites || it != com.rubengb.kalena.data.settings.NavSection.FAVORITES) },
+            options = nav.selectable.filter { it !in others && (s.favorites || it != com.rubengb.kalena.data.settings.NavSection.FAVORITES) && !(inSearch && it == identify) },
             selected = slots[editing],
             label = { it.label },
             onSelect = { chosen ->

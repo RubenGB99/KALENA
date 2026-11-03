@@ -3,6 +3,7 @@ package com.rubengb.kalena.settings
 import com.rubengb.kalena.data.fonts.FontNameHeuristics
 import com.rubengb.kalena.data.settings.GridSpacing
 import com.rubengb.kalena.data.settings.NavSection
+import com.rubengb.kalena.data.settings.identifyLivesInSearch
 import com.rubengb.kalena.data.settings.ViewConfig
 import com.rubengb.kalena.data.settings.ViewConfigCodec
 import com.rubengb.kalena.data.settings.ViewMode
@@ -47,11 +48,32 @@ class SettingsModelsTest {
     }
 
     @Test
-    fun fourTabsToAPage() {
-        assertEquals(listOf(listOf(1, 2, 3, 4)), NavSection.pages(listOf(1, 2, 3, 4)))
-        assertEquals(listOf(listOf(1, 2, 3, 4), listOf(5)), NavSection.pages(listOf(1, 2, 3, 4, 5)))
-        assertEquals(listOf(listOf(1, 2)), NavSection.pages(listOf(1, 2)))
-        assertEquals(2, NavSection.pages(NavSection.shown(NavSection.DEFAULT)).size)
+    fun pagesGoByPosition() {
+        // Jorge, 3-nov: positions 1–4 are the first page and 5–8 the second, by position.
+        val H = NavSection.HOME; val S = NavSection.SEARCH; val L = NavSection.LIBRARY; val R = NavSection.RADIO
+        val I = NavSection.IDENTIFY; val A = NavSection.ALBUMS; val N = NavSection.NONE
+        // A «Nada» in the first page does not pull the second page's first section into it.
+        assertEquals(listOf(listOf(H, S, R), listOf(I, A)), NavSection.pages(listOf(H, S, N, R, I, A, N, N)))
+        // 5–8 all «Nada»: only the first page.
+        assertEquals(listOf(listOf(H, S, L, R)), NavSection.pages(listOf(H, S, L, R, N, N, N, N)))
+        // 1–4 all «Nada»: only the second's sections, as the single page.
+        assertEquals(listOf(listOf(I, A)), NavSection.pages(listOf(N, N, N, N, I, A, N, N)))
+        // The default: Inicio, Buscar, Biblioteca and Radio; then Identificar.
+        assertEquals(listOf(listOf(H, S, L, R), listOf(I)), NavSection.pages(NavSection.DEFAULT))
+        // «Identificar canción» in Buscar leaves the bar, and an empty page with it.
+        assertEquals(listOf(listOf(H, S, L, R)), NavSection.pages(NavSection.DEFAULT) { it != I })
+        // Never no page at all.
+        assertEquals(listOf(listOf(H)), NavSection.pages(listOf(I, N, N, N, N, N, N, N)) { it != I })
+    }
+
+    @Test
+    fun identifyLivesInBuscarInMaterialUntilChosen() {
+        // Jorge, 3-nov: by default Material has it in Buscar and Galaxy in the bar.
+        val d = com.rubengb.kalena.data.settings.AppSettings()
+        assertTrue(d.identifyLivesInSearch(material = true))
+        assertFalse(d.identifyLivesInSearch(material = false))
+        assertFalse(d.copy(identifyInSearch = false).identifyLivesInSearch(material = true))
+        assertTrue(d.copy(identifyInSearch = true).identifyLivesInSearch(material = false))
     }
 
     @Test

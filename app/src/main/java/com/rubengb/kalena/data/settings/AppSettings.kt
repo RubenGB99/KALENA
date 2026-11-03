@@ -208,8 +208,17 @@ enum class NavSection(val label: String) {
         /** The sections in the bar, in order (the «Nada» positions left out). */
         fun shown(slots: List<NavSection>): List<NavSection> = sanitize(slots).filter { it != NONE }
 
-        /** The bar's pages: up to [PER_PAGE] tabs each; a second page only with more than [PER_PAGE]. */
-        fun <T> pages(tabs: List<T>): List<List<T>> = tabs.chunked(PER_PAGE)
+        /**
+         * The bar's pages by position (Jorge, 3-nov): positions 1–4 are the first page and 5–8
+         * the second, each without its «Nada» and without what [keep] leaves out (Favoritos when
+         * off, «Identificar canción» when it lives in Buscar). A page left with nothing is not
+         * shown: with 5–8 all «Nada» there is only the first. Never no page at all: Inicio then.
+         */
+        fun pages(slots: List<NavSection>, keep: (NavSection) -> Boolean = { true }): List<List<NavSection>> =
+            sanitize(slots).chunked(PER_PAGE)
+                .map { page -> page.filter { it != NONE && keep(it) } }
+                .filter { it.isNotEmpty() }
+                .ifEmpty { listOf(listOf(HOME)) }
     }
 }
 
@@ -278,6 +287,12 @@ data class AppSettings(
     val font: FontChoice = FontChoice.FIGTREE,
     /** The tab bar's positions, in order (see [NavSection.sanitize]). */
     val navSlots: List<NavSection> = NavSection.DEFAULT,
+    /**
+     * Where «Identificar canción» lives (Jorge, 3-nov): in Buscar, as a button in its search bar
+     * (it then leaves the bar), or in the bar, as one of its positions. Null until chosen: then
+     * Material has it in Buscar and Galaxy in the bar (see [identifyLivesInSearch]).
+     */
+    val identifyInSearch: Boolean? = null,
     /** Per-section view mode, columns and spacing (sections not present use their default). */
     val viewConfigs: Map<ViewSection, ViewConfig> = emptyMap(),
     // ---- Cache & offline
@@ -364,3 +379,6 @@ data class AppSettings(
 
     fun viewConfig(section: ViewSection): ViewConfig = section.sanitize(viewConfigs[section])
 }
+
+/** Where «Identificar canción» lives in this style: chosen in Ajustes, else Buscar in Material and the bar in Galaxy. */
+fun AppSettings.identifyLivesInSearch(material: Boolean): Boolean = identifyInSearch ?: material
