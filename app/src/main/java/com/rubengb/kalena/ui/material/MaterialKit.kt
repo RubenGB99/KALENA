@@ -56,7 +56,7 @@ val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
  * in secondary-container.
  */
 @Composable
-fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp) {
+fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp, iconFill: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -73,7 +73,7 @@ fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        if (icon != null) MSym(icon, tint = fg)
+        if (icon != null) MSym(icon, tint = fg, fill = iconFill)
         Text(text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1)
     }
 }

@@ -1131,8 +1131,10 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val cardsOpen = !reduceMotion && !Sonora.visual.galaxy &&
         settingsNow.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
     val cardTransform = remember { CardTransform() }.takeIf { cardsOpen }
-    val cardUnderOut: ExitTransition = fadeOut(tween(CARD_OPEN_MS, easing = KalenaMotion.Standard), targetAlpha = CARD_UNDER_ALPHA)
-    val cardUnderIn: EnterTransition = fadeIn(tween(CARD_CLOSE_MS, easing = KalenaMotion.Standard), initialAlpha = CARD_UNDER_ALPHA)
+    // Material (prototype): the page opens over the screen behind without dimming it.
+    val materialCards = Sonora.visual.material
+    val cardUnderOut: ExitTransition = if (materialCards) fadeOut(tween(CARD_OPEN_MS), targetAlpha = 1f) else fadeOut(tween(CARD_OPEN_MS, easing = KalenaMotion.Standard), targetAlpha = CARD_UNDER_ALPHA)
+    val cardUnderIn: EnterTransition = if (materialCards) EnterTransition.None else fadeIn(tween(CARD_CLOSE_MS, easing = KalenaMotion.Standard), initialAlpha = CARD_UNDER_ALPHA)
     fun fromCard(initial: androidx.navigation.NavBackStackEntry, target: androidx.navigation.NavBackStackEntry) =
         cardTransform?.opensFromCard(initial, target) == true
     fun intoCard(leaving: androidx.navigation.NavBackStackEntry, back: androidx.navigation.NavBackStackEntry) =
@@ -1214,16 +1216,26 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
         screen<UpdatesRoute> { com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
-        detailScreen<AlbumRoute>(nav, cardTransform) { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
-        detailScreen<ArtistRoute>(nav, cardTransform) { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }
-        detailScreen<PlaylistRoute>(nav, cardTransform) { PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding) }
+        detailScreen<AlbumRoute>(nav, cardTransform) {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialAlbumScreen(it.toRoute<AlbumRoute>().id, padding)
+            else AlbumScreen(it.toRoute<AlbumRoute>().id, padding)
+        }
+        detailScreen<ArtistRoute>(nav, cardTransform) {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialArtistScreen(it.toRoute<ArtistRoute>().id, padding)
+            else ArtistScreen(it.toRoute<ArtistRoute>().id, padding)
+        }
+        detailScreen<PlaylistRoute>(nav, cardTransform) {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialPlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
+            else PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
+        }
         screen<SongRoute> { SongScreen(it.toRoute<SongRoute>().id, padding) }
         screen<SongsRoute> { LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
         screen<AlbumsRoute> { LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
         screen<ArtistsRoute> { LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
         screen<PlaylistsRoute> { LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
         screen<FavoritesRoute> {
-            LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
+            else LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
         screen<OfflineRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
         // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).

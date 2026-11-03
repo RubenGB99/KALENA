@@ -1,0 +1,536 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.kalena.core.formatDuration
+import com.rubengb.kalena.domain.model.Album
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalLayoutClass
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
+private fun clamp01(v: Float) = v.coerceIn(0f, 1f)
+private fun smooth(v: Float) = v * v * (3 - 2 * v)
+
+/** How far a list is scrolled (px), as long as its first item ([n] items) is the header. */
+private fun LazyListState.headerScroll(headerPx: Float): Float =
+    if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else headerPx + 100_000f
+
+/**
+ * The prototype's `collapseSnap`: when the list stops half-way through a collapsing header
+ * (180 ms after the last move, the finger up), it settles open or collapsed — collapsed if it was
+ * going down and past 15 %, open if going up and under 85 % — on a spring (stiffness 120, critically
+ * damped), giving way as soon as the finger moves it.
+ */
+@Composable
+private fun CollapseSnap(list: LazyListState, range: () -> Float) {
+    var dir by remember { mutableFloatStateOf(0f) }
+    var last by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(list) {
+        snapshotFlow { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }.collect { (i, o) ->
+            val y = if (i == 0) o.toFloat() else Float.MAX_VALUE
+            if (y != Float.MAX_VALUE && kotlin.math.abs(y - last) > 0.5f) dir = if (y > last) 1f else -1f
+            last = y
+        }
+    }
+    LaunchedEffect(list) {
+        snapshotFlow { list.isScrollInProgress }.collectLatest { moving ->
+            if (moving) return@collectLatest
+            delay(180)
+            val S = range()
+            if (list.firstVisibleItemIndex != 0) return@collectLatest
+            val y = list.firstVisibleItemScrollOffset.toFloat()
+            if (y <= 1f || y >= S - 1f) return@collectLatest
+            val to = if (dir > 0) (if (y > S * 0.15f) S else 0f) else (if (y < S * 0.85f) 0f else S)
+            runCatching { list.animateScrollBy(to - y, spring(dampingRatio = 1f, stiffness = 120f)) }
+        }
+    }
+}
+
+/** The bar over a page (`.abar`): 56 high under the status bar, back on the left, [end] on the right. */
+@Composable
+private fun PageBar(onBack: () -> Unit, tint: Color, pill: Float, end: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }).height(56.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BarIcon("arrow_back", "Atrás", tint, pill, onBack)
+        Spacer(Modifier.weight(1f))
+        end()
+    }
+}
+
+/** A 48 round button of the page's bar; on the artist's photo, on a dark circle that fades ([pill]). */
+@Composable
+private fun BarIcon(icon: String, label: String, tint: Color, pill: Float, onClick: () -> Unit, fill: Boolean = false, iconModifier: Modifier = Modifier) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.3f * pill)).clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { MSym(icon, tint = tint, fill = fill, modifier = iconModifier) }
+}
+
+/** The soft band behind the bar once the header has gone (`.ascrim`: 80 high, surface 62 % → clear). */
+@Composable
+private fun TopScrim(alpha: () -> Float) {
+    val surface = MaterialTheme.colorScheme.surface
+    val top = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+    Box(
+        Modifier.fillMaxWidth().height(top + 80.dp).graphicsLayer { this.alpha = alpha() }
+            .background(Brush.verticalGradient(0f to surface, 0.62f to surface, 1f to Color.Transparent)),
+    )
+}
+
+/**
+ * Album and playlist pages in style Material, exactly the prototype's `buildAlbum`: the cover 260
+ * with 28 corners centred, the title (headline-m), who (title-m in primary) and what it is
+ * (body-m), Reproducir and Aleatorio, then the songs numbered (the one playing in primary).
+ *
+ * Scrolling, until the buttons reach the bar, the cover travels from its big place to a small one
+ * (36, 8 corners) beside the title in the middle of the bar, and the title and who travel with it
+ * — one text that changes size, weight and colour on its way (28 → 16, 600 → 500; 16 → 12, primary
+ * → on-surface-variant), from centred under the cover to beside it, first out to the side and then
+ * up so it never crosses the cover; what it is fades at once; a band of the screen's colour comes
+ * in behind the bar at the end. Stopped half-way it settles ([CollapseSnap]).
+ */
+@Composable
+fun MaterialCollectionPage(
+    title: String,
+    who: String,
+    meta: String,
+    cover: ArtworkRef?,
+    localCover: String?,
+    songs: List<Song>,
+    onBack: () -> Unit,
+    onPlay: (Int) -> Unit,
+    onShuffle: () -> Unit,
+    onWho: (() -> Unit)?,
+    menu: List<MenuEntry>,
+    contentPadding: PaddingValues,
+    favoritesCover: Boolean = false,
+    songSubtitle: (Song) -> String = { it.artistLine },
+    listState: LazyListState? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    val player by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
+    val list = listState ?: rememberLazyListState()
+    val inset = WindowInsets.statusBars.getTop(density).toFloat()
+    var heroPx by remember { mutableFloatStateOf(1f) }
+    val barPx = with(density) { 56.dp.toPx() }
+    // The collapse lasts until the buttons reach the bar (prototype: actions.offsetTop − (bar + 8)).
+    val range: () -> Float = { max(1f, heroPx + with(density) { 20.dp.toPx() } - (inset + barPx + with(density) { 8.dp.toPx() })) }
+    CollapseSnap(list, range)
+    var menuOpen by remember { mutableStateOf(false) }
+    val titleBig = if (tablet) 32f else 28f
+
+    Box(Modifier.fillMaxSize().background(scheme.surface)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding) {
+            item(key = "hero") {
+                // Place-holders (the travelling cover and title are drawn over them): 56 under the bar,
+                // the cover 260 (4 above), the title 24 under it, who 4, what it is 4.
+                Column(
+                    Modifier.fillMaxWidth().onSizeChanged { heroPx = it.height.toFloat() }.padding(top = with(density) { inset.toDp() } + 56.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(Modifier.height(4.dp + 260.dp))
+                    Spacer(Modifier.height(24.dp + 36.dp + 4.dp + 24.dp))
+                    Text(
+                        meta,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp, start = 24.dp, end = 24.dp).graphicsLayer {
+                            alpha = 1f - clamp01(list.headerScroll(heroPx) / (range() * 0.12f))
+                        },
+                    )
+                }
+            }
+            item(key = "actions") {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    MaterialButton("Reproducir", "play_arrow", filled = true, onClick = { onPlay(0) }, iconFill = true)
+                    MaterialButton("Aleatorio", "shuffle", filled = false, onClick = onShuffle)
+                }
+            }
+            item(key = "tracks_top") { Spacer(Modifier.height(8.dp)) }
+            itemsIndexed(songs, key = { i, s -> "t$i${s.id}" }) { i, s ->
+                val now = player.current?.id == s.id
+                Row(
+                    Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onPlay(i) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text("${i + 1}", style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = if (now) scheme.primary else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
+                    Column(Modifier.weight(1f)) {
+                        Text(s.title, style = MaterialTheme.typography.bodyLarge, color = if (now) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+                }
+            }
+            item(key = "end") { Spacer(Modifier.height(24.dp)) }
+        }
+
+        val q: () -> Float = { clamp01(list.headerScroll(heroPx) / range()) }
+        TopScrim { clamp01((q() - 0.85f) / 0.15f) }
+        PageBar(onBack, scheme.onSurface, 0f) {
+            if (menu.isNotEmpty()) Box {
+                BarIcon("more_vert", "Más opciones", scheme.onSurface, 0f, { menuOpen = true })
+                MaterialMenu(menuOpen, { menuOpen = false }, menu)
+            }
+        }
+
+        // The travelling cover and text (drawn over the list, not scrolled with it).
+        val pc = q()
+        val smallTitle = MaterialTheme.typography.titleMedium
+        val smallWho = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500))
+        val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+        Layout(
+            content = {
+                // 0: the cover.
+                Box(Modifier.clearAndSetSemantics {}) {
+                    if (favoritesCover) FavoritesArt(Modifier.fillMaxSize())
+                    else Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover)
+                }
+                // 1: the title, 2: who.
+                Text(
+                    title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+                    style = TextStyle(fontFamily = GoogleSansFlex, fontSize = lerpF(titleBig, 16f, pc).sp, lineHeight = lerpF(titleBig + 8f, 22f, pc).sp, fontWeight = FontWeight(lerpF(600f, 500f, pc).roundToInt()), color = scheme.onSurface),
+                )
+                Text(
+                    who, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = if (onWho != null) Modifier.clickable(role = Role.Button, onClick = onWho) else Modifier,
+                    style = TextStyle(fontFamily = GoogleSansFlex, fontSize = lerpF(16f, 12f, pc).sp, lineHeight = lerpF(24f, 16f, pc).sp, fontWeight = FontWeight(500), color = lerp(scheme.primary, scheme.onSurfaceVariant, pc)),
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { ms, c ->
+            val cw = c.maxWidth.toFloat()
+            val p = q()
+            val B = 260.dp.toPx()
+            val sm = 36.dp.toPx()
+            val top0 = inset + 56.dp.toPx() + 4.dp.toPx()
+            // Where the small cover and text land: centred together in the bar, 10 apart.
+            val smallTitleW = textMeasurer.measure(title, smallTitle).size.width.toFloat()
+            val smallWhoW = textMeasurer.measure(who, smallWho).size.width.toFloat()
+            val groupW = minOf(sm + 10.dp.toPx() + max(smallTitleW, smallWhoW), cw - 120.dp.toPx())
+            val sx = cw / 2 - groupW / 2
+            val sy = inset + (56.dp.toPx() - sm) / 2
+            val size = lerpF(B, sm, p)
+            val qx = 1 - (1 - p) * (1 - p)
+            val cx = lerpF((cw - size) / 2, sx, qx)
+            val cy = lerpF(top0, sy, p)
+            val coverP = ms[0].measure(Constraints.fixed(size.roundToInt(), size.roundToInt()))
+            val maxW = (cw - 48.dp.toPx()).roundToInt()
+            val titleP = ms[1].measure(Constraints(maxWidth = maxW))
+            val whoP = ms[2].measure(Constraints(maxWidth = maxW))
+            val tw = max(titleP.width, whoP.width).toFloat()
+            val gap = lerpF(4f, 0f, p).dp.toPx()
+            val th = titleP.height + gap + whoP.height
+            val mx = smooth(clamp01((p - 0.15f) / 0.4f))
+            val my = smooth(clamp01((p - 0.35f) / 0.45f))
+            val belowX = cx + size / 2 - tw / 2
+            val belowY = cy + size + lerpF(24f, 8f, p).dp.toPx()
+            val besideX = cx + size + 10.dp.toPx()
+            val besideY = cy + size / 2 - th / 2
+            val tx = lerpF(belowX, besideX, mx)
+            val ty = lerpF(belowY, besideY, my)
+            layout(c.maxWidth, c.maxHeight) {
+                coverP.placeWithLayer(cx.roundToInt(), cy.roundToInt()) {
+                    val r = lerpF(28f, 8f, p).dp.toPx()
+                    shape = RoundedCornerShape(r)
+                    clip = true
+                    shadowElevation = lerpF(16f, 1f, p).dp.toPx()
+                    ambientShadowColor = Color.Black.copy(alpha = 0.4f); spotShadowColor = Color.Black.copy(alpha = 0.4f)
+                }
+                // Centred lines under the cover, left-aligned beside it.
+                val tIn = max(0f, (whoP.width - titleP.width) / 2f) * (1 - mx)
+                val wIn = max(0f, (titleP.width - whoP.width) / 2f) * (1 - mx)
+                titleP.place((tx + tIn).roundToInt(), ty.roundToInt())
+                whoP.place((tx + wIn).roundToInt(), (ty + titleP.height + gap).roundToInt())
+            }
+        }
+    }
+}
+
+/** «Favoritas»' picture (purple to pink with a white heart), for its page. */
+@Composable
+internal fun FavoritesArt(modifier: Modifier) = Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF7B2FF7), Color(0xFFF107A3)))), contentAlignment = Alignment.Center) {
+    MSym("favorite", size = 96.dp, fill = true, tint = Color.White)
+}
+
+/**
+ * The artist's page in style Material, exactly the prototype's `buildArtist`: the photo 340 high
+ * behind (fading into the screen's colour at the bottom, a little dark at the top), the name big
+ * (650 44/48) at its foot; shuffle, a big play and the artist's mix in one group; «Lo que más
+ * escuchas» (ten songs, numbered) and «Álbumes» (their year under them).
+ *
+ * Scrolling, the photo stays behind with depth (it moves at 45 % of the list, grows 6 %, blurs
+ * up to 14 and darkens to 45 %), the name travels and shrinks to the middle of the bar (44 → 16,
+ * 650 → 500) and a small round photo comes in beside it at the very end; the bar's buttons lose
+ * their dark circles. Stopped half-way it settles ([CollapseSnap]).
+ */
+@Composable
+fun MaterialArtistPage(
+    name: String,
+    photo: ArtworkRef?,
+    face: ArtworkRef?,
+    topSongs: List<Song>,
+    albums: List<Album>,
+    favorite: Boolean,
+    onBack: () -> Unit,
+    onFavorite: () -> Unit,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    onMix: () -> Unit,
+    onSong: (Int) -> Unit,
+    onAlbum: (Album) -> Unit,
+    menu: List<MenuEntry>,
+    contentPadding: PaddingValues,
+    listState: LazyListState? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    val list = listState ?: rememberLazyListState()
+    val inset = WindowInsets.statusBars.getTop(density).toFloat()
+    val headPx = with(density) { 340.dp.toPx() }
+    val range: () -> Float = { max(1f, headPx + with(density) { 20.dp.toPx() } - (inset + with(density) { 64.dp.toPx() })) }
+    CollapseSnap(list, range)
+    val y: () -> Float = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else headPx * 4 }
+    val q: () -> Float = { clamp01(y() / range()) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val big = if (tablet) 64f else 44f
+
+    Box(Modifier.fillMaxSize().background(scheme.surface)) {
+        // The photo: behind the list, not part of it (it keeps its depth while the list moves).
+        Box(
+            Modifier.fillMaxWidth().height(340.dp).graphicsLayer {
+                val yy = y().coerceAtMost(headPx * 2)
+                translationY = -yy + yy * 0.45f
+                val s = 1f + 0.06f * q()
+                scaleX = s; scaleY = s
+            },
+        ) {
+            val blurDp = (q() * 14f).dp
+            Artwork(
+                photo, contentDescription = null,
+                modifier = Modifier.fillMaxSize().then(if (blurDp > 0.5.dp) Modifier.blur(blurDp) else Modifier),
+                size = ArtSize.XL, shape = RoundedCornerShape(0.dp), monogram = name,
+            )
+            // brightness(1 → 0.45)
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59000000), 0.28f to Color.Transparent, 0.48f to Color.Transparent, 1f to scheme.surface)))
+        }
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding) {
+            item(key = "head") { Spacer(Modifier.fillMaxWidth().height(340.dp)) }
+            item(key = "actions") {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RoundButton("shuffle", "Aleatorio", onShuffle)
+                    PlayBig(onPlay)
+                    RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix)
+                }
+            }
+            if (topSongs.isNotEmpty()) {
+                item(key = "top_h") { MaterialShelfHead("Lo que más escuchas") }
+                item(key = "top") {
+                    Column(Modifier.padding(horizontal = 8.dp)) {
+                        topSongs.take(10).forEachIndexed { i, s ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onSong(i) }.padding(8.dp).semantics(mergeDescendants = true) {},
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
+                                Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(s.album.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (albums.isNotEmpty()) {
+                item(key = "al_h") { MaterialShelfHead("Álbumes") }
+                item(key = "al") {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(albums, key = { it.id }) { a -> MaterialAlbumCard(a.title, a.year?.toString(), a.artwork) { onAlbum(a) } }
+                    }
+                }
+            }
+            item(key = "end") { Spacer(Modifier.height(24.dp)) }
+        }
+        TopScrim { clamp01((q() - 0.85f) / 0.15f) }
+        // The bar: white icons on dark circles that fade as the header goes; the heart pink when on.
+        val pill = 1f - q()
+        val beat = remember { Animatable(1f) }
+        LaunchedEffect(favorite) { if (beat.value == 1f && favorite) { beat.animateTo(1.3f, tween(130)); beat.animateTo(1f, tween(190, easing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f))) } }
+        PageBar(onBack, Color.White, pill) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                BarIcon(
+                    "favorite", if (favorite) "Quitar de favoritos" else "Artista favorito", if (favorite) Color(0xFFFF8FA3) else Color.White, pill, onFavorite, fill = favorite,
+                    iconModifier = Modifier.graphicsLayer { scaleX = beat.value; scaleY = beat.value },
+                )
+                if (menu.isNotEmpty()) Box {
+                    BarIcon("more_vert", "Más opciones", Color.White, pill, { menuOpen = true })
+                    MaterialMenu(menuOpen, { menuOpen = false }, menu)
+                }
+            }
+        }
+        // The travelling name, and the small photo beside its landing place.
+        val pc = q()
+        Layout(
+            content = {
+                Text(
+                    name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+                    style = TextStyle(
+                        fontFamily = GoogleSansFlex, fontSize = lerpF(big, 16f, pc).sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
+                        fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = Color.White.copy(alpha = 1f).let { lerp(it, scheme.onSurface, pc) },
+                        textAlign = TextAlign.Center,
+                    ),
+                )
+                Artwork(face, contentDescription = null, modifier = Modifier.size(32.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = name)
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { ms, c ->
+            val cw = c.maxWidth.toFloat()
+            val p = q()
+            val nameP = ms[0].measure(Constraints(maxWidth = (cw - 48.dp.toPx()).roundToInt()))
+            val faceP = ms[1].measure(Constraints.fixed(32.dp.roundToPx(), 32.dp.roundToPx()))
+            // Where it lands: the group [photo 32 · 10 · name] centred in the bar.
+            val slotW = minOf(nameP.width.toFloat(), cw - 120.dp.toPx() - 42.dp.toPx())
+            val groupW = 32.dp.toPx() + 10.dp.toPx() + slotW
+            val gx = cw / 2 - groupW / 2
+            val barMid = inset + 28.dp.toPx()
+            val slotCx = gx + 42.dp.toPx() + slotW / 2
+            // Where it starts: centred at the foot of the photo (bottom 8, scrolling with the page).
+            val startY = 340.dp.toPx() - 8.dp.toPx() - nameP.height - y().coerceAtMost(headPx * 2)
+            val nx = lerpF(cw / 2, slotCx, p) - nameP.width / 2
+            val ny = lerpF(startY, barMid - nameP.height / 2, p)
+            val f = clamp01((p - 0.92f) / 0.08f)
+            layout(c.maxWidth, c.maxHeight) {
+                nameP.place(nx.roundToInt(), ny.roundToInt())
+                faceP.placeWithLayer(gx.roundToInt(), (barMid - 16.dp.toPx()).roundToInt()) { alpha = f; val s = lerpF(0.6f, 1f, f); scaleX = s; scaleY = s }
+            }
+        }
+    }
+}
+
+/** `.round-btn`: 56 round in secondary-container; pressed its corners go to 16 and it shrinks to 94 %. */
+@Composable
+private fun RoundButton(icon: String, label: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val corner by animateDpAsState(if (pressed) 16.dp else 28.dp, tween(250, easing = StandardEasing), label = "rbCorner")
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(250, easing = StandardEasing), label = "rbScale")
+    Box(
+        Modifier.size(56.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.secondaryContainer)
+            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { MSym(icon, tint = scheme.onSecondaryContainer) }
+}
+
+/** `.play-big`: 96 × 72 in primary, round (36); pressed 20 corners and 97 %. */
+@Composable
+private fun PlayBig(onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val corner by animateDpAsState(if (pressed) 20.dp else 36.dp, tween(250, easing = StandardEasing), label = "pbCorner")
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(250, easing = StandardEasing), label = "pbScale")
+    Box(
+        Modifier.width(96.dp).height(72.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.primary)
+            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir", onClick = onClick)
+            .semantics { contentDescription = "Reproducir" },
+        contentAlignment = Alignment.Center,
+    ) { MSym("play_arrow", size = 40.dp, fill = true, tint = scheme.onPrimary) }
+}

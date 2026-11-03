@@ -355,7 +355,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                             title = p.name,
                             subtitle = p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist",
                             pinned = pinned, downloaded = down,
-                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic) },
+                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic) },
                             onOpen = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
                             onLong = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
                             onMore = { menu = true },
@@ -461,7 +461,7 @@ private fun AlbumCell(
     var menu by remember { mutableStateOf(false) }
     CoverCard(
         title = title, subtitle = subtitle.orEmpty(), pinned = pinned, downloaded = downloaded,
-        cover = { m -> Artwork(art, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = local, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Album) },
+        cover = { m -> Artwork(art, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = local, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Album) },
         onOpen = { navigator.openAlbum(id) },
         onLong = { longPin(pinOf("album", id, title, art, local)) },
         onMore = { menu = true },
