@@ -202,7 +202,8 @@ fun LibraryScreen(
                             Icon(Icons.Rounded.DownloadDone, contentDescription = "Descargas", tint = Sonora.colors.textSecondary)
                         }
                     }
-                    IconButton(onClick = { searching = true }) {
+                    // Only when Buscar is not in the bar (Jorge, 3-nov): with it there, search there.
+                    if (!searchInBar(settings)) IconButton(onClick = { searching = true }) {
                         Icon(Icons.Rounded.Search, contentDescription = "Buscar en ${tab.label.lowercase()}", tint = Sonora.colors.textSecondary)
                     }
                     if (tab == LibraryTab.PLAYLISTS) {
@@ -310,7 +311,11 @@ private fun PinnedRow(onOpen: (LibraryTarget) -> Unit) {
     }
 }
 
-private val LibraryTab.viewSection: ViewSection
+/** Whether Buscar is one of the bar's tabs (then the library's own search is not offered). */
+fun searchInBar(settings: com.rubengb.kalena.data.settings.AppSettings): Boolean =
+    com.rubengb.kalena.data.settings.NavSection.SEARCH in com.rubengb.kalena.data.settings.NavSection.shown(settings.navSlots)
+
+internal val LibraryTab.viewSection: ViewSection
     get() = when (this) {
         LibraryTab.SONGS -> ViewSection.SONGS
         LibraryTab.ALBUMS -> ViewSection.ALBUMS

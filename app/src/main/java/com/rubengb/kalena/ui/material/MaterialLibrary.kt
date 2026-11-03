@@ -61,6 +61,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -83,6 +85,10 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.rubengb.kalena.core.Outcome
 import com.rubengb.kalena.core.formatDuration
+import com.rubengb.kalena.ui.library.LibItem
+import com.rubengb.kalena.ui.library.LibItemView
+import com.rubengb.kalena.ui.library.viewSection
+import androidx.compose.ui.focus.focusRequester
 import com.rubengb.kalena.core.outcome
 import com.rubengb.kalena.data.library.LibraryPins
 import com.rubengb.kalena.data.repository.AlbumSort
@@ -158,6 +164,15 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
 
     var tab by remember { mutableStateOf(LibraryTab.PLAYLISTS) }
     var order by remember { mutableStateOf(Order.RECENT) }
+    // Galaxy's «Visualización» here too (Jorge, 3-nov): what you chose for each section; until
+    // you choose, Material's own look (the prototype's covers, faces and songs).
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    var viewSheet by remember { mutableStateOf(false) }
+    // The section's own search (Jorge, 3-nov): only when Buscar is not in the bar.
+    val ownSearch = !com.rubengb.kalena.ui.library.searchInBar(settings)
+    var searching by remember { mutableStateOf(false) }
+    LaunchedEffect(ownSearch) { if (!ownSearch && searching) { searching = false; vm.setSearch("") } }
+    androidx.activity.compose.BackHandler(enabled = searching) { searching = false; vm.setSearch("") }
     var onlyDown by remember { mutableStateOf(false) }
     var newPlaylist by remember { mutableStateOf(false) }
     var favoritesCount by remember { mutableStateOf<Int?>(null) }
@@ -171,6 +186,15 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
         newPlaylist = false
         vm.createPlaylist(name) { messenger.show(it) }
     })
+    if (viewSheet) {
+        val section = tab.viewSection
+        com.rubengb.kalena.ui.library.ViewOptionsSheet(
+            section,
+            settings.viewConfigs[section]?.let(section::sanitize) ?: nativeConfig(section),
+            onChange = { c -> scope.launch { container.settings.update { it.copy(viewConfigs = it.viewConfigs + (section to c)) } } },
+            onDismiss = { viewSheet = false },
+        )
+    }
 
     // Pinning (long press, or ⋮ → Fijar arriba). The newest pin pops in (scale 0.6 → 1, overshoot).
     var popped by remember { mutableStateOf<String?>(null) }
@@ -253,17 +277,28 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     val albums = vm.albums.collectAsLazyPagingItems()
     val artists = vm.artists.collectAsLazyPagingItems()
     val songs = vm.songs.collectAsLazyPagingItems()
-    val playlists = remember(state.playlists, order) {
-        val l = state.playlists.orEmpty()
+    val query = state.filter.search.trim()
+    val playlists = remember(state.playlists, order, query) {
+        val l = state.playlists.orEmpty().let { all -> if (query.isEmpty()) all else all.filter { it.name.contains(query, ignoreCase = true) } }
         when (order) {
             Order.RECENT -> l
             Order.ALPHA -> l.sortedBy { it.name.trimStart { c -> !c.isLetterOrDigit() }.lowercase() }
             Order.ADDED -> l.sortedByDescending { it.dateCreated.orEmpty() }
         }
     }
-    val cols = if (tablet) 5 else 2
-    val faceCols = if (tablet) 7 else 3
     val side = if (tablet) 24.dp else 16.dp
+    // The tab's chosen view (null: Material's own) and its columns.
+    val chosen = settings.viewConfigs[shownTab.viewSection]?.let(shownTab.viewSection::sanitize)
+    val native = chosen == null || chosen.mode == nativeConfig(shownTab.viewSection).mode
+    val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    fun colsOf(c: com.rubengb.kalena.data.settings.ViewConfig): Int = when {
+        !c.mode.isGrid -> 1
+        c.columns > 0 -> c.columns
+        else -> ((screenW - side * 2 + 12.dp) / (com.rubengb.kalena.ui.library.gridMinWidth(c.mode) + 12.dp)).toInt().coerceAtLeast(1)
+    }
+    val cols = chosen?.columns?.takeIf { native && it > 0 } ?: if (tablet) 5 else 2
+    val faceCols = chosen?.columns?.takeIf { native && it > 0 } ?: if (tablet) 7 else 3
+    val otherCols = if (chosen != null && !native) colsOf(chosen) else 1
 
     // Swipe sideways on the list: the next or previous tab (prototype: > 60, 1.5 × more than down, < 600 ms).
     val swipe = Modifier.pointerInput(Unit) {
@@ -294,8 +329,19 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                 Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
-                IconButton48("add", "Nueva playlist") { newPlaylist = true }
+                if (searching) {
+                    LibrarySearchField(
+                        query = state.filter.search,
+                        onQuery = vm::setSearch,
+                        placeholder = "Buscar en ${TABS.first { it.first == tab }.second.lowercase()}",
+                        onClose = { searching = false; vm.setSearch("") },
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Text("Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
+                    if (ownSearch) IconButton48("search", "Buscar en la biblioteca") { searching = true }
+                    IconButton48("add", "Nueva playlist") { newPlaylist = true }
+                }
             }
         }
         if (pins.isNotEmpty()) item(key = "pins") {
@@ -335,6 +381,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                 }
                 Spacer(Modifier.weight(1f))
                 FilterChip("Descargadas", onlyDown) { onlyDown = !onlyDown }
+                IconButton48("grid_view", "Visualización") { viewSheet = true }
             }
         }
         // The list of the tab shown.
@@ -344,7 +391,21 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                 val all = listOf(favorites) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
                 val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
                 val cells: List<Any> = (if (onlyDown) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
-                gridRows("pl", cells, cols, side, bodyLayer, rowGap = 16.dp) { cell ->
+                if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { p ->
+                    LibItemView(
+                        LibItem(
+                            title = p.name,
+                            subtitle = p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist",
+                            artwork = p.playlist?.artwork,
+                            localPath = p.playlist?.localCoverPath,
+                            placeholder = if (p.playlist == null) androidx.compose.material.icons.Icons.Rounded.Favorite else androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic,
+                            onClick = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
+                            onLongClick = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
+                            offline = p.id in downloadedCollections,
+                        ),
+                        chosen!!.mode,
+                    )
+                } else gridRows("pl", cells, cols, side, bodyLayer, rowGap = 16.dp) { cell ->
                     if (cell === NewPlaylistCell) NewPlaylistCard { newPlaylist = true }
                     else {
                         val p = cell as PlaylistRow
@@ -374,15 +435,34 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                     val list = offlineCollections.filter { it.type == OfflineCollection.Type.ALBUM }.let { l ->
                         if (order == Order.ALPHA) l.sortedBy { it.title.lowercase() } else l
                     }
-                    gridRows("ald", list, cols, side, bodyLayer, rowGap = 16.dp) { c ->
+                    if (!native) gridRows("aldv", list, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { c ->
+                        LibItemView(albumItem(c.id, c.title, c.subtitle, c.artwork, c.localCover, true, navigator, longPin), chosen!!.mode)
+                    } else gridRows("ald", list, cols, side, bodyLayer, rowGap = 16.dp) { c ->
                         AlbumCell(c.id, c.title, c.subtitle, c.artwork, c.localCover, isPinned("album", c.id), true, navigator, longPin, togglePin, playAlbum, toggleDownload)
                     }
+                } else if (!native) pagedGridRows("alv", albums, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { a ->
+                    LibItemView(albumItem(a.id, a.title, a.artistLine, a.artwork, null, a.id in downloadedCollections, navigator, longPin), chosen!!.mode)
                 } else pagedGridRows("al", albums, cols, side, bodyLayer, rowGap = 16.dp) { a ->
                     AlbumCell(a.id, a.title, a.artistLine, a.artwork, null, isPinned("album", a.id), a.id in downloadedCollections, navigator, longPin, togglePin, playAlbum, toggleDownload)
                 }
             }
             LibraryTab.ARTISTS -> {
-                pagedGridRows("ar", artists, faceCols, side, bodyLayer, rowGap = 20.dp, filter = if (onlyDown) { a -> container.offline.completedSongs().any { s -> s.artists.any { it.id == a.id } } } else null) { a ->
+                val downFilter: ((com.rubengb.kalena.domain.model.Artist) -> Boolean)? = if (onlyDown) { a -> container.offline.completedSongs().any { s -> s.artists.any { it.id == a.id } } } else null
+                if (!native) pagedGridRows("arv", artists, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen), filter = downFilter) { a ->
+                    LibItemView(
+                        LibItem(
+                            title = a.name,
+                            subtitle = if (chosen!!.mode.isGrid) null else "Artista",
+                            artwork = a.artwork,
+                            placeholder = androidx.compose.material.icons.Icons.Rounded.Person,
+                            monogram = a.name,
+                            round = true,
+                            onClick = { navigator.openArtist(a.id) },
+                            onLongClick = { longPin(pinOf("artist", a.id, a.name, a.artwork, null)) },
+                        ),
+                        chosen!!.mode,
+                    )
+                } else pagedGridRows("ar", artists, faceCols, side, bodyLayer, rowGap = 20.dp, filter = downFilter) { a ->
                     FaceCard(a, onOpen = { navigator.openArtist(a.id) }, onLong = { longPin(pinOf("artist", a.id, a.name, a.artwork, null)) })
                 }
             }
@@ -395,13 +475,13 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                 if (onlyDown) {
                     val list = container.offline.completedSongs()
                     items(list.size, key = { "sd" + list[it].id }) { i ->
-                        SongRow(list[i], downloaded = true, modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
+                        SongRow(list[i], downloaded = true, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
                             container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"))
                         }
                     }
                 } else items(songs.itemCount, key = { i -> songs.peek(i)?.id?.let { "s$it" } ?: "s#$i" }) { i ->
                     val s = songs[i] ?: return@items
-                    SongRow(s, downloaded = s.id in downloadedIds, modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
+                    SongRow(s, downloaded = s.id in downloadedIds, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
                         vm.playSongsFrom(i, songs.itemSnapshotList.items) { messenger.show(it) }
                     }
                 }
@@ -686,7 +766,7 @@ private fun FaceCard(a: Artist, onOpen: () -> Unit, onLong: () -> Unit) {
 
 /** A song (`.lsong`): the cover 52 with 10 corners, title body-l, «artist · album», downloaded mark, length. */
 @Composable
-private fun SongRow(s: Song, downloaded: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun SongRow(s: Song, downloaded: Boolean, modifier: Modifier, art: Dp? = 52.dp, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp)
@@ -694,7 +774,7 @@ private fun SongRow(s: Song, downloaded: Boolean, modifier: Modifier, onClick: (
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+        if (art != null) Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(art), size = ArtSize.SMALL, shape = RoundedCornerShape(if (art < 52.dp) 8.dp else 10.dp))
         Column(Modifier.weight(1f)) {
             Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(s.artistLine.ifBlank { null }, s.album).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -702,5 +782,66 @@ private fun SongRow(s: Song, downloaded: Boolean, modifier: Modifier, onClick: (
         if (downloaded) MSym("download_done", size = 18.dp, tint = scheme.primary)
         if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
         MaterialInPlaylistMark(s.id)
+    }
+}
+
+/** Material's own look of each section, as «Visualización» would call it (shown until you choose). */
+private fun nativeConfig(section: com.rubengb.kalena.data.settings.ViewSection): com.rubengb.kalena.data.settings.ViewConfig =
+    com.rubengb.kalena.data.settings.ViewConfig(
+        when (section) {
+            com.rubengb.kalena.data.settings.ViewSection.ARTISTS -> com.rubengb.kalena.data.settings.ViewMode.GRID_ROUND
+            com.rubengb.kalena.data.settings.ViewSection.SONGS -> com.rubengb.kalena.data.settings.ViewMode.LIST
+            else -> com.rubengb.kalena.data.settings.ViewMode.GRID
+        },
+    )
+
+/** The rows' gap of a chosen view: its grid spacing, or none between list rows. */
+private fun rowGapOf(c: com.rubengb.kalena.data.settings.ViewConfig?): Dp =
+    if (c != null && c.mode.isGrid) (c.spacing.dp + 6).dp else 0.dp
+
+/** A song's cover in the chosen view: 52 (Lista, Material's own), 40 (Lista compacta), none (Solo texto). */
+private fun songArt(c: com.rubengb.kalena.data.settings.ViewConfig?): Dp? = when (c?.mode) {
+    com.rubengb.kalena.data.settings.ViewMode.COMPACT_LIST -> 40.dp
+    com.rubengb.kalena.data.settings.ViewMode.TEXT -> null
+    else -> 52.dp
+}
+
+private fun albumItem(
+    id: String, title: String, subtitle: String?, art: ArtworkRef?, local: String?, downloaded: Boolean,
+    navigator: AppNavigator, longPin: (LibraryPins.Pin) -> Unit,
+) = LibItem(
+    title = title,
+    subtitle = subtitle?.ifBlank { null },
+    artwork = art,
+    localPath = local,
+    placeholder = androidx.compose.material.icons.Icons.Rounded.Album,
+    onClick = { navigator.openAlbum(id) },
+    onLongClick = { longPin(pinOf("album", id, title, art, local)) },
+    offline = downloaded,
+)
+
+/** The section's own search (Material's pill, 48 high): back arrow, the text, and «Borrar». */
+@Composable
+private fun LibrarySearchField(query: String, onQuery: (String) -> Unit, placeholder: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Row(
+        modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainerHigh),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton48("arrow_back", "Cerrar búsqueda", onClick = onClose)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+            androidx.compose.foundation.text.BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.primary),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        }
+        if (query.isNotEmpty()) IconButton48("close", "Borrar") { onQuery("") }
     }
 }
