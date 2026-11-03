@@ -331,9 +331,11 @@ data class AppSettings(
 
     // Jorge's note of 16-oct, points 3, 4 and 6: these were switches, now each style decides.
     /** Artist and album pages as Apple Music shows them (logo, picture fading into the page, colours): Inmersivo. */
-    val appleLooks: Boolean get() = playerStyle == PlayerStyle.IMMERSIVE
+    // 3.0.0: Material takes Inmersivo's place and leaves Apple Music behind (Rubén, 28-oct): no
+    // Apple looks in any style now.
+    val appleLooks: Boolean get() = false
     /** Their latest looks (page colour from the picture, the artist's moving picture…): Inmersivo. */
-    val immersiveMode: Boolean get() = playerStyle == PlayerStyle.IMMERSIVE
+    val immersiveMode: Boolean get() = false
     /** Colours and blurred backgrounds from the cover: always. */
     val dynamicBackground: Boolean get() = true
     /** The player's background: the blurred cover, as blurred as it looked best. */
