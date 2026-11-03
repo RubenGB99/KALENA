@@ -22,6 +22,9 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
+    // Real frosted glass (the content under the bar blurred), as on the phone (review of Windows 1.5.0).
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.swing)

@@ -98,6 +98,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.desktop.AppState
+import dev.chrisbanes.haze.blur.hazeBlur
 import com.rubengb.kalena.desktop.Route
 import com.rubengb.kalena.desktop.data.clock
 import com.rubengb.kalena.desktop.player.Repeat
@@ -116,6 +117,13 @@ val PLAYER_BAR = 120.dp
 val LocalBottomInset = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 
 /**
+ * The pages under the bar (Shell draws them into it with `hazeSource`), so the bar blurs them:
+ * real frosted glass, not only a tint (Jorge's review of Windows 1.5.0: covers and texts showed
+ * sharp through the bar). Null where nothing is under it (the full player): the tint alone.
+ */
+val LocalBarHaze = androidx.compose.runtime.staticCompositionLocalOf<dev.chrisbanes.haze.HazeState?> { null }
+
+/**
  * The player at the bottom. [full]: over the full player (what plays is already big there, so the
  * left side is empty).
  */
@@ -127,13 +135,25 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
     val p = app.player
     val tone = barTone(coverColour(app.images, song?.art))
     val barColour by animateColorAsState(tone, tween(800), label = "barColour")
+    val glass = LocalBarHaze.current?.let { haze ->
+        Modifier.hazeBlur(
+            dev.chrisbanes.haze.HazeInput.Sources(haze),
+            style = dev.chrisbanes.haze.blur.HazeBlurStyle {
+                backgroundColor(GalaxyBlack)
+                colorEffects(listOf(dev.chrisbanes.haze.blur.HazeColorEffect.tint(Color(0xFF141414).copy(alpha = GLASS_TINT))))
+                blurRadius(GLASS_BLUR)
+                noiseFactor(0.04f)
+                fallbackColorEffect(dev.chrisbanes.haze.blur.HazeColorEffect.tint(Color(0xFF141414).copy(alpha = 0.9f)))
+            },
+        )
+    } ?: Modifier.background(Color(0xFF141414).copy(alpha = 0.75f))
     Column(
         modifier.fillMaxWidth().height(PLAYER_BAR)
             .drawBehind {
                 // A soft shade upwards and the glass's light edge on top.
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.4f)), startY = -30.dp.toPx(), endY = 0f), Offset(0f, -30.dp.toPx()), Size(size.width, 30.dp.toPx()))
             }
-            .background(Color(0xFF141414).copy(alpha = 0.75f))
+            .then(glass)
             .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 0.45f to Color.Transparent))
             .drawBehind { drawRect(Color.White.copy(alpha = 0.1f), size = Size(size.width, 1.dp.toPx())) }
             // A click on the glass does not fall through to the page under it.
@@ -189,6 +209,10 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
         }
     }
 }
+
+/** How much the glass blurs what passes under it, and its dark tint over the blur (as Windows' taskbar). */
+private val GLASS_BLUR = 30.dp
+private const val GLASS_TINT = 0.62f
 
 /** The bar of time's colour: the cover's hue, vivid and bright enough on dark (the design's); greys light grey. */
 internal fun barTone(c: Color?): Color {
