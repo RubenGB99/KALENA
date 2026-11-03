@@ -168,6 +168,8 @@ fun <T> heldDuringIntro(value: T): T {
 @Composable
 fun StartIntro() {
     if (StartIntroState.done) return
+    // Material: the prototype's own opening (a cookie and the K flying to Inicio).
+    if (Sonora.visual.material) { com.rubengb.kalena.ui.material.MaterialStartIntro(Sonora.visual.reduceMotion); return }
     val reduceMotion by rememberUpdatedState(Sonora.visual.reduceMotion)
     val background = colorResource(R.color.kalena_background)
     val nota = ImageBitmap.imageResource(R.drawable.kalena_logo_nota)

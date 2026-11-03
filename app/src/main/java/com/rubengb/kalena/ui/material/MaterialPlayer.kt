@@ -1,0 +1,688 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.kalena.core.formatDuration
+import com.rubengb.kalena.data.radio.Radio
+import com.rubengb.kalena.data.radio.RadioLive
+import com.rubengb.kalena.domain.model.AudioQualityFormatter
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.FileAudioInfo
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.domain.model.SpatialFormat
+import com.rubengb.kalena.player.PlayerUiState
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.components.SongActionsSheet
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalNavigator
+import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
+import com.rubengb.kalena.ui.navigation.rememberIsFavorite
+import com.rubengb.kalena.ui.player.DevicePickerSheet
+import com.rubengb.kalena.ui.player.FullArtTarget
+import com.rubengb.kalena.ui.player.LocalPlayerMorph
+import com.rubengb.kalena.ui.player.QualitySheet
+import com.rubengb.kalena.ui.player.SleepTimerDialog
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
+private fun lerpRect(a: Rect, b: Rect, t: Float) = Rect(lerpF(a.left, b.left, t), lerpF(a.top, b.top, t), lerpF(a.right, b.right, t), lerpF(a.bottom, b.bottom, t))
+
+/**
+ * Style Material's full player over the app, opening and closing exactly as the prototype's
+ * (`openPlayer` / `playerFrame`): one progress (the [LocalPlayerMorph]'s, 0 mini-player … 1 full)
+ * drives a box growing from the mini-player to the whole screen (corners 20 → 0) with the player
+ * laid out at its full size scaled into it, appearing between 15 % and 55 %; the cover flies on
+ * its own from the mini-player's (12 corners) to its place (36), its shadow growing; the
+ * mini-player fades between 5 % and 35 %. It runs on the spatial spring; the finger drives it
+ * swiping the mini-player up or the player down (past 120 dp or a flick, it closes).
+ */
+@Composable
+fun MaterialPlayerOverlay(onCollapse: () -> Unit) {
+    val morph = LocalPlayerMorph.current
+    val density = LocalDensity.current
+    val container = LocalAppContainer.current
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val song = state.current ?: return
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+    var artLocal by remember { mutableStateOf<Rect?>(null) }
+    val miniRadius = with(density) { 20.dp.toPx() }
+    fun box(): Rect {
+        val p = morph.progress.value.coerceIn(0f, 1.03f)
+        val full = Rect(Offset.Zero, size)
+        val from = morph.miniBounds?.translate(-origin) ?: Rect(16f, size.height - 160f, size.width - 16f, size.height - 96f)
+        return lerpRect(from, full, p)
+    }
+    // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
+    LaunchedEffect(artLocal, morph.miniArt, origin) {
+        val a = artLocal ?: return@LaunchedEffect
+        val m = morph.miniArt ?: return@LaunchedEffect
+        morph.travelPx = max(with(density) { 200.dp.toPx() }, m.top - (a.top + origin.y))
+        morph.fullArt = FullArtTarget(a.translate(origin), with(density) { 36.dp.toPx() }, vinyl = false)
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInRoot(); size = androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat()) },
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val p = morph.progress.value
+                    if (size.width <= 0f) return@graphicsLayer
+                    val r = box()
+                    val s = r.width / size.width
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    translationX = r.left
+                    translationY = r.top
+                    scaleX = s
+                    scaleY = s
+                    val radius = lerpF(miniRadius, 0f, p.coerceIn(0f, 1f))
+                    shape = RoundRectShape(Rect(0f, 0f, size.width, r.height / s), radius / s)
+                    clip = true
+                    alpha = ((p - 0.15f) / 0.4f).coerceIn(0f, 1f)
+                }
+                // Nothing behind reacts while it is open.
+                .pointerInput(Unit) { detectTapGestures { } },
+        ) {
+            MaterialPlayerScreen(
+                onCollapse = onCollapse,
+                hideArt = { morph.progress.value < 1f || morph.progress.isRunning },
+                onArt = { artLocal = it },
+            )
+        }
+        // The flying cover.
+        val a = artLocal
+        val m = morph.miniArt
+        if (a != null && m != null) {
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                morph.travellerShown = true
+                onDispose { morph.travellerShown = false }
+            }
+            val big = a.translate(origin)
+            Box(
+                Modifier
+                    .size(with(density) { big.width.toDp() }, with(density) { big.height.toDp() })
+                    .graphicsLayer {
+                        val p = morph.progress.value
+                        val showing = p > 0f && (p < 1f || morph.progress.isRunning)
+                        alpha = if (showing) 1f else 0f
+                        val r = lerpRect(m, big, p)
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                        translationX = r.left - origin.x
+                        translationY = r.top - origin.y
+                        val s = r.width / big.width
+                        scaleX = s
+                        scaleY = r.height / big.height
+                        val q = p.coerceIn(0f, 1f)
+                        shape = RoundedCornerShape(lerpF(12.dp.toPx(), 36.dp.toPx(), q) / s)
+                        clip = true
+                        shadowElevation = lerpF(2.dp.toPx(), 16.dp.toPx(), q)
+                    },
+            ) {
+                androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), iconBehind = !Radio.isRadio(song.id))
+                }
+            }
+        }
+    }
+}
+
+/** A rounded box inside the layer (its own coordinates). */
+private class RoundRectShape(private val box: Rect, private val radius: Float) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density) =
+        androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(box, androidx.compose.ui.geometry.CornerRadius(radius)))
+}
+
+/**
+ * The full player of style Material, exactly the prototype's `buildPlayer`: on a gradient from
+ * surface-container-high to the screen's colour (at 70 %); the bar (close, «REPRODUCIENDO DESDE»
+ * and where from, ⋮); the cover as big as fits (at most 360) with 36 corners and a deep shadow;
+ * the title (headline-m at 24/32) and artist (title-m) with the heart; the wave; the times and the
+ * quality badge; the button group; shuffle, Kalena Connect, the queue and repeat; the lyrics card.
+ * A station: [MaterialRadioPlayer]'s parts instead.
+ */
+@Composable
+fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: (Rect) -> Unit) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val morph = LocalPlayerMorph.current
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val raw = state.current ?: return
+    val song = Radio.shown(raw, state.liveTitle)
+    val radio = Radio.isRadio(raw.id)
+    val scheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val look by container.settings.settings.collectAsStateWithLifecycle()
+    var showActions by remember { mutableStateOf(false) }
+    var showQuality by remember { mutableStateOf(false) }
+    var showDevices by remember { mutableStateOf(false) }
+    var showTimer by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
+    var lyricsOpen by remember { mutableStateOf(false) }
+    var cardRect by remember { mutableStateOf<Rect?>(null) }
+    var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
+    LaunchedEffect(raw.id) { if (!radio) fileInfo = runCatching { container.library.fileInfo(raw.id) }.getOrNull() }
+    if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
+    if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
+    if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
+    if (showActions && !radio) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = com.rubengb.kalena.ui.player.sleepTimerActions { showTimer = true })
+    if (showQueue) MaterialQueueSheet(state, onDismiss = { showQueue = false })
+    androidx.activity.compose.BackHandler(enabled = !lyricsOpen) { onCollapse() }
+
+    // Drag down anywhere (not on the buttons, the wave or a sideways swipe of the cover) to close.
+    val travel = { morph.travelPx.coerceAtLeast(1f) }
+    val dragClose = Modifier.pointerInput(Unit) {
+        val tracker = VelocityTracker()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = true)
+            tracker.resetTracking()
+            var total = 0f
+            var live = false
+            while (true) {
+                val e = awaitPointerEvent()
+                val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                if (!c.pressed) break
+                if (c.isConsumed) { if (!live) return@awaitEachGesture }
+                val dy = c.position.y - c.previousPosition.y
+                val dx = c.position.x - c.previousPosition.x
+                tracker.addPosition(c.uptimeMillis, c.position)
+                if (!live) {
+                    total += dy
+                    if (total >= 6.dp.toPx() && abs(total) > abs(dx)) live = true else continue
+                }
+                c.consume()
+                morph.dragByNow(scope, dy)
+                total += 0f
+            }
+            if (live) {
+                val v = tracker.calculateVelocity().y
+                val pulled = (1f - morph.progress.value) * travel()
+                val close = pulled > 120.dp.toPx() || v / 1000f > 0.5f * density.density
+                morph.settle(!close, -v / travel())
+            }
+        }
+    }
+
+    val rootHolder = remember { RootHolder() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerRoot provides rootHolder) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { rootHolder.coordinates = it }
+            .background(Brush.verticalGradient(0f to scheme.surfaceContainerHigh, 0.7f to scheme.surface, 1f to scheme.surface))
+            .then(dragClose),
+    ) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(top = 8.dp, bottom = 16.dp)) {
+            // The bar.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton48("keyboard_arrow_down", "Cerrar el reproductor", onClick = onCollapse)
+                val ctx = state.currentContext
+                Column(
+                    Modifier.weight(1f).clickable(enabled = !radio && ctx?.id != null, role = Role.Button) {
+                        val id = ctx?.id ?: return@clickable
+                        onCollapse()
+                        when (ctx.type) {
+                            ContextType.ALBUM -> navigator.openAlbum(id)
+                            ContextType.ARTIST -> navigator.openArtist(id)
+                            ContextType.PLAYLIST -> navigator.openPlaylist(id)
+                            else -> Unit
+                        }
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(if (radio) "RADIO EN DIRECTO" else "REPRODUCIENDO DESDE", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.4.sp), color = scheme.onSurfaceVariant, maxLines = 1)
+                    Text(
+                        if (radio) raw.title else ctx?.title ?: when (ctx?.type) { ContextType.LIBRARY -> "Tu biblioteca"; ContextType.FAVORITES -> "Favoritas"; ContextType.SEARCH -> "Búsqueda"; ContextType.MIX -> "Mezcla"; else -> "Cola de reproducción" },
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight(700), fontSize = 17.sp, lineHeight = 24.sp),
+                        color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
+            }
+            // The stage: the cover as big as fits, at most 360.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                val side = minOf(maxWidth, maxHeight, 360.dp)
+                if (radio) RadioStage(raw, side, hideArt, onArt)
+                else CoverCarousel(state, side, hideArt, onArt)
+            }
+            // Title and artist (sliding on a song change), the heart (songs) or the pin (stations).
+            SongTitle(state, song, radio)
+            if (radio) {
+                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp), horizontalArrangement = Arrangement.Center) { LivePill() }
+            } else {
+                Wave(state, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp).fillMaxWidth().height(32.dp))
+                Times(state, song, fileInfo, onQuality = { showQuality = true })
+            }
+            MaterialTransport(
+                state,
+                onPrevious = { if (radio) container.player.previousSong() else container.player.previous() },
+                onPlayPause = container.player::togglePlayPause,
+                onNext = container.player::next,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+                previousLabel = if (radio) "Emisora anterior" else "Anterior",
+                nextLabel = if (radio) "Emisora siguiente" else "Siguiente",
+            )
+            if (radio) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.SpaceAround) {
+                    ExtraButton("bedtime", "Temporizador", false) { showTimer = true }
+                    ExtraButton("speaker_group", "Kalena Connect", false) { showDevices = true }
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    ExtraButton("share", "Compartir", false) {
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, "Escuchando ${raw.title} en Kalena" + (state.liveTitle?.let { ": $it" } ?: ""))
+                        runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Compartir")) }
+                    }
+                }
+            } else {
+                MaterialExtras(
+                    state,
+                    onShuffle = { container.player.setShuffle(!state.shuffle) },
+                    onOutput = { showDevices = true },
+                    onQueue = { showQueue = true },
+                    onRepeat = container.player::cycleRepeat,
+                    showShuffleRepeat = true,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                )
+                if (look.showLyrics) {
+                    MaterialLyricsCard(
+                        song,
+                        onOpen = { lyricsOpen = true },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
+                    )
+                }
+            }
+        }
+        if (lyricsOpen) MaterialLyricsFull(song, from = { cardRect }, onClosed = { lyricsOpen = false })
+    }
+    }
+}
+
+/** The player's own coordinates (unscaled while it opens), to measure its parts in. */
+internal class RootHolder { var coordinates: LayoutCoordinates? = null }
+internal val LocalPlayerRoot = androidx.compose.runtime.staticCompositionLocalOf { RootHolder() }
+
+private fun LayoutCoordinates.boundsInRoot(): Rect = Rect(positionInRoot(), androidx.compose.ui.geometry.Size(size.width.toFloat(), size.height.toFloat()))
+
+/**
+ * The cover, with the prototype's carousel (`syncPlayer` + the swipe): a new song pushes the old
+ * cover out to one side while its own comes in from the other (spatial spring, starting already
+ * moving), and swiping the cover sideways moves it with the finger, the neighbouring song's cover
+ * peeking in; let go past a quarter of it (or flicked), it changes song; else it springs back.
+ */
+@Composable
+private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit) {
+    val container = LocalAppContainer.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val song = state.current ?: return
+    val w = with(density) { side.toPx() + 24.dp.toPx() }
+    val rootHolder = LocalPlayerRoot.current
+    // What is shown: the cover now and, while moving, the one leaving.
+    var shownId by remember { mutableStateOf(song.id) }
+    var shownArt by remember { mutableStateOf(song.artwork) }
+    var leavingArt by remember { mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
+    var dir by remember { mutableIntStateOf(0) }
+    var lastIndex by remember { mutableIntStateOf(state.currentIndex) }
+    val u = remember { Animatable(1f) }       // 0 → 1: the change
+    var drag by remember { mutableFloatStateOf(0f) }
+    var fromDx by remember { mutableFloatStateOf(0f) }
+    var fromV by remember { mutableFloatStateOf(0f) }
+    val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    LaunchedEffect(song.id) {
+        if (song.id == shownId) return@LaunchedEffect
+        val d = (state.currentIndex - lastIndex).let { if (it >= 0) 1 else -1 }
+        lastIndex = state.currentIndex
+        if (reduce) { shownId = song.id; shownArt = song.artwork; drag = 0f; return@LaunchedEffect }
+        leavingArt = shownArt
+        shownId = song.id
+        shownArt = song.artwork
+        dir = d
+        val span = -d * w - fromDx
+        val v0 = if (span != 0f && fromV != 0f) fromV / span else 0f
+        drag = 0f
+        u.snapTo(0f)
+        u.animateTo(1f, MaterialSprings.spatial(), initialVelocity = max(v0, 3.5f))
+        leavingArt = null
+        fromDx = 0f; fromV = 0f
+    }
+    // Neighbours for the swipe's peek.
+    val queue = state.queue
+    val nextArt = queue.getOrNull(state.currentIndex + 1)?.song?.artwork
+    val prevArt = queue.getOrNull(state.currentIndex - 1)?.song?.artwork
+    val swipe = Modifier.pointerInput(song.id) {
+        val tracker = VelocityTracker()
+        detectHorizontalDragGestures(
+            onDragStart = { tracker.resetTracking() },
+            onDragEnd = {
+                val vx = tracker.calculateVelocity().x / 1000f   // px per ms
+                val dx = drag
+                if (abs(dx) > (w - 24.dp.toPx()) * 0.25f || (abs(vx) > 0.5f * density.density && kotlin.math.sign(vx) == kotlin.math.sign(dx))) {
+                    fromDx = dx; fromV = vx * 1000f
+                    if (dx < 0) container.player.next() else container.player.previous()
+                } else {
+                    val start = drag
+                    scope.launch { Animatable(start).animateTo(0f, MaterialSprings.spatialFast(), initialVelocity = vx * 1000f) { drag = value } }
+                }
+            },
+            onHorizontalDrag = { ch, amount -> ch.consume(); tracker.addPosition(ch.uptimeMillis, ch.position); drag += amount },
+        )
+    }
+    Box(Modifier.size(side).then(swipe)) {
+        // While changing: the old one leaves by −dir × w (from where the finger left it) and the new comes after it.
+        val span = -dir * w - fromDx
+        val xo: () -> Float = { if (leavingArt != null) fromDx + span * u.value else drag }
+        if (leavingArt != null) CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() })
+        // The neighbour peeking in while swiping.
+        if (leavingArt == null && drag != 0f) {
+            val d = if (drag < 0) 1 else -1
+            CoverBox(if (d > 0) nextArt else prevArt, side, Modifier.graphicsLayer { translationX = drag + d * w })
+        }
+        CoverBox(
+            shownArt, side,
+            Modifier
+                // Its place at rest, in the player's own (unscaled) coordinates.
+                .onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
+                .graphicsLayer {
+                    translationX = if (leavingArt != null) xo() + dir * w else drag
+                    alpha = if (hideArt()) 0f else 1f
+                },
+        )
+    }
+}
+
+@Composable
+private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier) {
+    Box(
+        modifier.size(side)
+            .graphicsLayer { shadowElevation = 16.dp.toPx(); shape = RoundedCornerShape(36.dp); clip = true; ambientShadowColor = Color.Black; spotShadowColor = Color.Black },
+    ) {
+        Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(36.dp))
+    }
+}
+
+/** A station's stage (`.player.radio`): its logo, as big as the cover would be. */
+@Composable
+private fun RadioStage(raw: Song, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit) {
+    val root = LocalPlayerRoot.current
+    Box(
+        Modifier.size(side)
+            .onGloballyPositioned { c -> root.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
+            .graphicsLayer { alpha = if (hideArt()) 0f else 1f; shadowElevation = 16.dp.toPx(); shape = RoundedCornerShape(36.dp); clip = true },
+    ) {
+        Artwork(raw.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
+    }
+}
+
+/** «EN DIRECTO» (`.live-pill`): 30 high on surface-container-highest, the dot pulsing. */
+@Composable
+internal fun LivePill() {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(scheme.surfaceContainerHighest).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LiveDot()
+        Text("EN DIRECTO", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(600), letterSpacing = 1.sp), color = scheme.onSurface)
+    }
+}
+
+/** The red dot of a live station, its ring pulsing out every 1.6 s (`@keyframes live`). */
+@Composable
+internal fun LiveDot() {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
+    val k by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1600, easing = androidx.compose.animation.core.LinearEasing)), label = "liveRing")
+    Canvas(Modifier.size(8.dp)) {
+        val ring = if (k < 0.7f) k / 0.7f else 1f
+        val ringAlpha = if (k < 0.7f) 0.5f * (1f - ring) else 0f
+        drawCircle(Color(0xFFFF4D4D).copy(alpha = ringAlpha), radius = size.minDimension / 2 + 7.dp.toPx() * ring)
+        drawCircle(Color(0xFFFF4D4D))
+    }
+}
+
+/** Title (headline-m at 24/32) and artist (title-m): the old ones slide out −40 (220 ms) and the new in from 40 (420 ms, 70 later). */
+@Composable
+private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val container = LocalAppContainer.current
+    val density = LocalDensity.current
+    var shown by remember { mutableStateOf(song) }
+    var old by remember { mutableStateOf<Song?>(null) }
+    var lastIndex by remember { mutableIntStateOf(state.currentIndex) }
+    var dir by remember { mutableIntStateOf(1) }
+    val out = remember { Animatable(1f) }
+    val inn = remember { Animatable(1f) }
+    val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    LaunchedEffect(song.id, song.title, song.artistLine) {
+        if (song.id == shown.id && song.title == shown.title) { shown = song; return@LaunchedEffect }
+        val sameSong = song.id == shown.id
+        dir = (state.currentIndex - lastIndex).let { if (it >= 0) 1 else -1 }
+        lastIndex = state.currentIndex
+        if (reduce || sameSong) { shown = song; old = null; return@LaunchedEffect }
+        old = shown
+        shown = song
+        out.snapTo(0f); inn.snapTo(0f)
+        launch { out.animateTo(1f, tween(220, easing = EmphasizedAccelerate)); old = null }
+        inn.animateTo(1f, tween(420, delayMillis = 70, easing = EmphasizedDecelerate))
+    }
+    val fav = rememberIsFavorite(shown.id, shown.isFavorite)
+    val toggleFav = rememberFavoriteToggler()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f)) {
+            old?.let { o ->
+                TitleTexts(o, Modifier.graphicsLayer { translationX = -dir * 40.dp.toPx() * out.value; alpha = 1f - out.value })
+            }
+            TitleTexts(shown, Modifier.graphicsLayer { translationX = dir * 40.dp.toPx() * (1f - inn.value); alpha = inn.value })
+        }
+        if (radio) {
+            val stations by container.radio.stations.collectAsStateWithLifecycle()
+            val uuid = Radio.uuidOf(state.current?.id ?: "")
+            val pinned = stations.any { it.uuid == uuid }
+            val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
+            IconButton48("push_pin", "Tus emisoras", fill = pinned, tint = scheme.onSurfaceVariant) {
+                val st = (stations + container.radio.kalena.value).firstOrNull { it.uuid == uuid } ?: return@IconButton48
+                if (pinned) { container.radio.remove(st.uuid); messenger.show("${st.shownName} quitada de tus emisoras") }
+                else { container.radio.add(st); messenger.show("${st.shownName} añadida a tus emisoras") }
+            }
+        } else {
+            IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
+        }
+    }
+    @Suppress("UNUSED_VARIABLE") val unused = density
+}
+
+@Composable
+private fun TitleTexts(song: Song, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier) {
+        Text(song.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(song.artistLine, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The prototype's wave (`drawWave`): a 4-wide line in primary up to the thumb, waving while it
+ * plays (its height easing to 3.2 and back to flat on pause, rising over its first 14), drawn
+ * whole and only shown behind the thumb (no dot at the start); the rest a flat line in
+ * secondary-container 6 after the thumb; the thumb a 4 × 24 bar. Dragging it seeks.
+ */
+@Composable
+private fun Wave(state: PlayerUiState, modifier: Modifier) {
+    val container = LocalAppContainer.current
+    val scheme = MaterialTheme.colorScheme
+    var t by remember { mutableLongStateOf(0L) }
+    var pos by remember { mutableLongStateOf(container.player.currentPositionNow()) }
+    var amp by remember { mutableFloatStateOf(0f) }
+    var seeking by remember { mutableStateOf<Float?>(null) }
+    val playing = state.isPlaying
+    LaunchedEffect(Unit) {
+        while (true) withFrameNanos { n ->
+            t = n / 1_000_000
+            pos = container.player.currentPositionNow()
+            amp += ((if (container.player.state.value.isPlaying) 3.2f else 0f) - amp) * 0.12f
+        }
+    }
+    val duration = state.durationMs.coerceAtLeast(1)
+    Canvas(
+        modifier
+            .pointerInput(duration) {
+                detectHorizontalDragGestures(
+                    onDragStart = { o -> seeking = (o.x / size.width).coerceIn(0f, 1f) },
+                    onDragEnd = { seeking?.let { container.player.seekTo((it * duration).toLong()) }; seeking = null },
+                    onDragCancel = { seeking = null },
+                    onHorizontalDrag = { ch, _ -> ch.consume(); seeking = (ch.position.x / size.width).coerceIn(0f, 1f) },
+                )
+            }
+            .pointerInput(duration) { detectTapGestures { o -> container.player.seekTo(((o.x / size.width).coerceIn(0f, 1f) * duration).toLong()) } }
+            .semantics { contentDescription = "Posición ${formatDuration(pos)} de ${formatDuration(duration)}" },
+    ) {
+        // The prototype's units: 382 wide, 32 high.
+        val k = size.width / 382f
+        val frac = seeking ?: (pos.toFloat() / duration).coerceIn(0f, 1f)
+        val x = max(2f, frac * 382f)
+        val path = Path().apply {
+            moveTo(2f * k, 16f * k)
+            var px = 4f
+            while (px <= 382f) {
+                val y = 16f + amp * min(1f, (px - 2f) / 14f) * sin(px / 6.5f - t / 220f)
+                lineTo(px * k, y * k)
+                px += 2f
+            }
+        }
+        val stroke = 4f * k
+        clipRect(0f, 0f, max(0f, (x - 6f) * k), size.height) {
+            drawPath(path, scheme.primary, style = Stroke(width = stroke, cap = StrokeCap.Round))
+        }
+        val restFrom = min(382f, x + 6f) * k
+        if (restFrom < size.width) drawLine(scheme.secondaryContainer, Offset(restFrom, 16f * k), Offset(382f * k, 16f * k), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawRoundRect(scheme.primary, topLeft = Offset((x - 2f) * k, 4f * k), size = androidx.compose.ui.geometry.Size(4f * k, 24f * k), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f * k))
+    }
+    @Suppress("UNUSED_VARIABLE") val p = playing
+}
+
+/** Position and length (label-m, tabular, at least 40 wide) with the quality badge between them. */
+@Composable
+private fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit) {
+    val container = LocalAppContainer.current
+    val scheme = MaterialTheme.colorScheme
+    var pos by remember { mutableLongStateOf(container.player.currentPositionNow()) }
+    LaunchedEffect(Unit) { while (true) { withFrameNanos { }; pos = container.player.currentPositionNow(); kotlinx.coroutines.delay(200) } }
+    val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), fontFeatureSettings = "tnum")
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(formatDuration(pos), style = style, color = scheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 40.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { QualityBadge(file, state, onQuality) }
+        Text(formatDuration(state.durationMs.takeIf { it > 0 } ?: song.durationMs), style = style, color = scheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 40.dp))
+    }
+}
+
+/**
+ * `.qbadge`: 26 high, 8 corners, outlined. Dolby Atmos and Hi-Res with their official logos
+ * (Rubén, 3-nov), as Galaxy's tag: the Dolby Atmos logo alone; the Hi-Res Audio logo with the
+ * resolution («24 Bit / 96 kHz»); other lossless files the prototype's «Lossless»; the rest, the
+ * format.
+ */
+@Composable
+internal fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val tag = AudioQualityFormatter.tagText(file, state.delivery) ?: return
+    val atmos = file?.spatial == SpatialFormat.DOLBY_ATMOS
+    val hiRes = !atmos && AudioQualityFormatter.tagIsHiRes(file, state.delivery)
+    val lossless = !atmos && !hiRes && AudioQualityFormatter.tagChip(file, state.delivery) == null
+    val label = when { atmos -> "Dolby Atmos"; hiRes -> tag; lossless -> "Lossless"; else -> tag }
+    Row(
+        Modifier.padding(top = 2.dp).height(26.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClickLabel = "Calidad de audio", onClick = onClick).padding(start = if (atmos) 10.dp else 8.dp, end = 10.dp)
+            .semantics { contentDescription = "Calidad: " + (if (hiRes) "Hi-Res Audio, " else "") + label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        when {
+            atmos -> androidx.compose.material3.Icon(
+                androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_dolby_atmos), contentDescription = null, tint = scheme.onSurface,
+                // Centred on its letters: the tail of the «y» hangs below them (as Galaxy's tag).
+                modifier = Modifier.offset(y = 12.dp * (124f / 537f) / 2).height(12.dp).width(12.dp * (3778f / 537f)),
+            )
+            hiRes -> androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_hires_audio), contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+            lossless -> MSym("graphic_eq", size = 18.dp, tint = scheme.primary)
+            else -> Unit
+        }
+        if (!atmos) Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.2.sp, fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant, maxLines = 1)
+    }
+}

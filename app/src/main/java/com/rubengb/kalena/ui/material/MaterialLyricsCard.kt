@@ -1,0 +1,314 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.kalena.data.repository.LyricsResult
+import com.rubengb.kalena.domain.model.LyricsSync
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.player.rememberLyricsState
+import kotlinx.coroutines.launch
+
+/**
+ * The player's lyrics card, exactly the prototype's `.lyric`: 28 corners on surface-container,
+ * padding 16 × 20, «LETRA» (label-m, spaced 0.4), the line being sung (600 20/28) — its
+ * translation under it (500 15/20) with «Traducir letras» on — and the next line dimmed (60 % of
+ * on-surface-variant). On every new line both come up 10 fading in (360 ms emphasized-decelerate,
+ * the second 40 later). Its height never changes (nothing moves when lyrics load or a song has
+ * none). A tap opens the lyrics whole ([MaterialLyricsFull]).
+ */
+@Composable
+fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val container = LocalAppContainer.current
+    val lyrics = rememberLyricsState(song)
+    val found = (lyrics.result as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
+    val translate by container.translator.enabled.collectAsStateWithLifecycle()
+    var index by remember(song.id) { mutableIntStateOf(-2) }
+    LaunchedEffect(found) {
+        val l = found ?: return@LaunchedEffect
+        while (true) {
+            withFrameNanos { }
+            val i = if (l.sync == LyricsSync.NONE) 0 else l.activeLineIndex(container.player.currentPositionNow()).coerceAtLeast(0)
+            if (i != index) index = i
+            kotlinx.coroutines.delay(100)
+        }
+    }
+    val a1 = remember { Animatable(1f) }
+    val a2 = remember { Animatable(1f) }
+    val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    LaunchedEffect(index) {
+        if (index < 0 || reduce) return@LaunchedEffect
+        a1.snapTo(0f); a2.snapTo(0f)
+        launch { a1.animateTo(1f, tween(360, easing = EmphasizedDecelerate)) }
+        a2.animateTo(1f, tween(360, delayMillis = 40, easing = EmphasizedDecelerate))
+    }
+    val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(600), fontSize = 20.sp, lineHeight = 28.sp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(scheme.surfaceContainer)
+            .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+    ) {
+        Text("LETRA", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.4.sp), color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+        val l = found
+        val i = index.coerceAtLeast(0)
+        val tr = lyrics.translation?.getOrNull(i)?.takeIf { translate && it != null }
+        Box(Modifier.fillMaxWidth().height(if (translate) 76.dp else 56.dp)) {
+            if (l != null && index >= -1) {
+                Column {
+                    Text(l.lines.getOrNull(i)?.text.orEmpty(), style = lineStyle, color = scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.graphicsLayer { alpha = a1.value; translationY = (1f - a1.value) * 10.dp.toPx() })
+                    if (translate) Text(tr.orEmpty(), style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 15.sp, lineHeight = 20.sp), color = scheme.onSurfaceVariant, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp).graphicsLayer { alpha = a1.value })
+                    Text(l.lines.getOrNull(i + 1)?.text.orEmpty(), style = lineStyle, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.graphicsLayer { alpha = 0.6f * a2.value; translationY = (1f - a2.value) * 10.dp.toPx() })
+                }
+            } else if (lyrics.result is LyricsResult.NotFound || (lyrics.settled && found == null && song.hasLyrics == false)) {
+                Text("Sin letra para esta canción", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
+}
+
+/**
+ * The lyrics whole, exactly the prototype's `.lyfull`: over black, the cover blurred (50) and
+ * darkened behind; at the top the cover (44, 10 corners), the title and artist, translate (white
+ * when on) and close; the lines (750 30/38, white) under a fade at the top and bottom — the ones
+ * to come at 35 % and a little blurred, the sung ones at 50 %, the one being sung whole and 3 %
+ * bigger (its size on a springy 500 ms curve) —, the translation under each (500 18/24, «…»
+ * blinking while it comes), the one being sung kept 30 % from the top (spatial-slow spring).
+ * A tap on a line plays from it.
+ *
+ * It grows out of the lyrics card ([from], in the player's coordinates): a window opening from
+ * the card to the whole screen (corners 28 → 0) on the spatial-slow spring, the top coming in
+ * between 50 and 90 % and the lines between 20 and 70 %; it goes back the same way on the spatial
+ * spring. Dragging the top down follows the finger; past 110 it closes.
+ */
+@Composable
+fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit) {
+    val container = LocalAppContainer.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val p = remember { Animatable(0f) }
+    var closing by remember { mutableStateOf(false) }
+    val close: () -> Unit = {
+        if (!closing) {
+            closing = true
+            scope.launch { p.animateTo(0f, MaterialSprings.spatial()); onClosed() }
+        }
+    }
+    androidx.activity.compose.BackHandler(onBack = close)
+    LaunchedEffect(Unit) { p.animateTo(1f, MaterialSprings.spatialSlow(), initialVelocity = 1.5f) }
+    val lyrics = rememberLyricsState(song)
+    val found = (lyrics.result as? LyricsResult.Found)?.lyrics
+    val translateOn by container.translator.enabled.collectAsStateWithLifecycle()
+    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { size = androidx.compose.ui.geometry.Size(it.width.toFloat(), it.height.toFloat()) }
+            .graphicsLayer {
+                val r = from() ?: Rect(0f, size.height * 0.7f, size.width, size.height * 0.85f)
+                val q = p.value.coerceIn(0f, 1.02f)
+                val box = Rect(r.left * (1 - q), r.top * (1 - q), size.width - (size.width - r.right) * (1 - q), size.height - (size.height - r.bottom) * (1 - q))
+                shape = object : androidx.compose.ui.graphics.Shape {
+                    override fun createOutline(s: androidx.compose.ui.geometry.Size, l: androidx.compose.ui.unit.LayoutDirection, d: androidx.compose.ui.unit.Density) =
+                        androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(box, androidx.compose.ui.geometry.CornerRadius(28.dp.toPx() * (1f - p.value.coerceIn(0f, 1f)))))
+                }
+                clip = true
+            }
+            .background(Color.Black)
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { },
+    ) {
+        // The cover blurred behind (blur 50, saturate 1.5, brightness 0.5, 1.2 ×).
+        Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f }.blur(50.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
+        Column(Modifier.fillMaxSize()) {
+            // The top: drag it down to close.
+            var dragged by remember { mutableStateOf(0f) }
+            Row(
+                Modifier
+                    .statusBarsPadding()
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = ((p.value - 0.5f) / 0.4f).coerceIn(0f, 1f) }
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragStart = { dragged = 0f; scope.launch { p.stop() } },
+                            onDragEnd = {
+                                if (dragged > 110.dp.toPx()) close()
+                                else scope.launch { p.animateTo(1f, MaterialSprings.spatialFast()) }
+                            },
+                            onVerticalDrag = { ch, dy ->
+                                ch.consume()
+                                dragged += dy
+                                scope.launch { p.snapTo(1f - (dragged.coerceAtLeast(0f) / (size.height * 1.2f)).coerceIn(0f, 1f)) }
+                            },
+                        )
+                    }
+                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(if (translateOn) Color.White.copy(alpha = 0.9f) else Color.Transparent)
+                        .clickable(role = Role.Switch, onClickLabel = "Traducir") { container.translator.toggle() }
+                        .semantics { contentDescription = if (translateOn) "Quitar la traducción" else "Traducir" },
+                    contentAlignment = Alignment.Center,
+                ) { MSym("translate", tint = if (translateOn) Color(0xFF111111) else Color.White) }
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close),
+                    contentAlignment = Alignment.Center,
+                ) { MSym("keyboard_arrow_down", tint = Color.White) }
+            }
+            LyricsLines(found, if (translateOn) lyrics.translation else null, translateOn, Modifier.weight(1f).graphicsLayer { alpha = ((p.value - 0.2f) / 0.5f).coerceIn(0f, 1f) })
+        }
+    }
+    @Suppress("UNUSED_VARIABLE") val unused = density
+}
+
+@Composable
+private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, translation: List<String?>?, translateOn: Boolean, modifier: Modifier) {
+    val container = LocalAppContainer.current
+    val density = LocalDensity.current
+    val list = rememberLazyListState()
+    var now by remember(lyrics) { mutableIntStateOf(-1) }
+    var height by remember { mutableIntStateOf(0) }
+    val synced = lyrics != null && lyrics.sync != LyricsSync.NONE
+    LaunchedEffect(lyrics) {
+        val l = lyrics ?: return@LaunchedEffect
+        if (!synced) return@LaunchedEffect
+        while (true) {
+            withFrameNanos { }
+            val i = l.activeLineIndex(container.player.currentPositionNow())
+            if (i != now) {
+                now = i
+                // The line being sung 30 % from the top (spatial-slow spring).
+                if (i >= 0) launch {
+                    val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
+                    val target = (height * 0.3f).toInt()
+                    if (info != null) {
+                        val delta = (info.offset - target).toFloat()
+                        list.animateScrollBy(delta, MaterialSprings.spatialSlow())
+                    } else list.scrollToItem(i, -target)
+                }
+            }
+            kotlinx.coroutines.delay(120)
+        }
+    }
+    val blink = rememberInfiniteTransition(label = "trWait")
+    val waitAlpha by blink.animateFloat(0.35f, 0.12f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "trWaitA")
+    LazyColumn(
+        modifier
+            .onSizeChanged { height = it.height }
+            // The fade top and bottom (mask: clear → solid at 6 %, solid → clear from 80 %).
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.06f to Color.Black, 0.8f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+            },
+        state = list,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = with(density) { (height * 0.55f).toDp() }),
+    ) {
+        val lines = lyrics?.lines.orEmpty()
+        itemsIndexed(lines, key = { i, _ -> i }) { i, line ->
+            val state = when { !synced -> 1; i == now -> 1; i < now -> 0; else -> -1 }
+            val alpha by androidx.compose.animation.core.animateFloatAsState(when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f }, tween(400), label = "lyA")
+            val scale by androidx.compose.animation.core.animateFloatAsState(if (synced && i == now) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
+            val blurDp by androidx.compose.animation.core.animateFloatAsState(if (state == -1 && synced) 0.6f else 0f, tween(400), label = "lyB")
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
+                    .padding(vertical = 10.dp)
+                    .graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0.5f) }
+                    .then(if (blurDp > 0.05f) Modifier.blur(blurDp.dp) else Modifier),
+            ) {
+                Text(line.text, style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp), color = Color.White)
+                if (translateOn) {
+                    val tr = translation?.getOrNull(i)
+                    val wait = tr == null || tr == "…"
+                    if (line.text.isNotBlank()) Text(
+                        if (wait) "…" else tr.orEmpty(),
+                        style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp),
+                        color = Color.White.copy(alpha = if (wait) waitAlpha else 0.75f),
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Suppress("unused")
+private val keepSpacer: @Composable () -> Unit = { Spacer(Modifier.height(0.dp)) }

@@ -1,0 +1,94 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import com.rubengb.kalena.R
+
+/**
+ * The prototype's icons: Google's Material Symbols Rounded (variable: FILL, wght, GRAD, opsz),
+ * written by their names as the prototype does (`<span class="sym">home</span>`), from a copy
+ * of the font cut down to the icons Kalena uses (res/font/material_symbols_rounded.ttf, Apache
+ * 2.0, docs/licencias). Not the older «Material Icons» of Compose, whose drawings differ.
+ */
+object MaterialSymbols {
+    private val families = HashMap<Long, FontFamily>()
+
+    /** The font at [fill] (0 / 1), [weight] (100–700) and optical size [opsz] (20–48), kept once made. */
+    @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+    fun family(fill: Boolean, weight: Int, opsz: Int): FontFamily {
+        val key = (if (fill) 1L else 0L) or (weight.toLong() shl 1) or (opsz.toLong() shl 12)
+        return synchronized(families) {
+            families.getOrPut(key) {
+                FontFamily(
+                    Font(
+                        R.font.material_symbols_rounded,
+                        weight = FontWeight(weight),
+                        variationSettings = FontVariation.Settings(
+                            FontVariation.Setting("FILL", if (fill) 1f else 0f),
+                            FontVariation.weight(weight),
+                            FontVariation.Setting("GRAD", 0f),
+                            FontVariation.Setting("opsz", opsz.toFloat()),
+                        ),
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One icon: [name] as in Material Symbols («play_arrow», «library_music»…), [size] square (the
+ * prototype's default 24), filled or not, at [weight] (400 as the prototype's `.sym`; its chosen
+ * tab 500). Decorative: give the button around it its name.
+ */
+@Composable
+fun MSym(
+    name: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    fill: Boolean = false,
+    weight: Int = 400,
+    tint: Color = LocalContentColor.current,
+) {
+    val density = LocalDensity.current
+    // The glyph is exactly [size] whatever the user's text size (an icon, not text).
+    val fontSize = (size.value / density.fontScale).sp
+    val opsz = size.value.coerceIn(20f, 48f).toInt()
+    Box(modifier.size(size).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+        Text(
+            name,
+            style = TextStyle(
+                fontFamily = MaterialSymbols.family(fill, weight, opsz),
+                fontWeight = FontWeight(weight),
+                fontSize = fontSize,
+                lineHeight = 1.em,
+                letterSpacing = 0.em,
+                textAlign = TextAlign.Center,
+                color = tint,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            ),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}

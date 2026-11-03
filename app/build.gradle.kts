@@ -27,7 +27,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.58.1"
+        versionName = "3.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -90,6 +90,13 @@ android {
         // Pictures of the player's parts drawn on the computer (ImmersiveRenderTest), to measure
         // them against Apple's screenshots with numbers, never by eye.
         unitTests.isIncludeAndroidResources = true
+        // Style Material's pictures (ui.material.*Shots): only with -Pshots, into build/material-shots.
+        unitTests.all { test ->
+            if (project.hasProperty("shots")) {
+                test.systemProperty("shots", "1")
+                test.systemProperty("shots.dir", project.layout.buildDirectory.dir("material-shots").get().asFile.absolutePath)
+            }
+        }
     }
     lint {
         abortOnError = false
@@ -203,6 +210,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.windowsize)
     implementation(libs.androidx.compose.material.icons)
+    // Material colour schemes from the playing cover (style Material, 3.0.0): Google's Material Color Utilities in Kotlin
+    implementation(libs.material.color.utilities)
     implementation(libs.androidx.navigation.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
 

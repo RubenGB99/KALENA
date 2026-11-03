@@ -6,12 +6,20 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 2.58.1 — Dos iconos más para la esfera del reloj (reloj 1.15.1)
-- En los ajustes del reloj, donde eliges el icono de la esfera, hay dos nuevos:
-  - **Fondo negro:** la K en verde sobre negro, como la S de Symfonium.
-  - **Ninguno:** Kalena no pone icono propio, como hace Symfonium. Puede que la esfera saque el
-    mando de música del reloj o nada, porque la música suena en el móvil.
-- Dime cuál sale sin aro gris.
+### 3.0.0 — Estilo Material
+- **Estilo nuevo, Material:** sustituye a Inmersivo. Es el diseño de Google (Material 3
+  Expressive), siempre oscuro y con los colores de la portada que suena en toda la app.
+  **Galaxy, el tuyo, no cambia**; tu Radio de Galaxy tampoco.
+- Con Material, la barra de abajo es fija: Inicio, Buscar, Radio, Biblioteca y Perfil.
+- El reproductor, Buscar, la Radio, la Biblioteca, el Perfil y el widget tienen su versión Material.
+- «Tu mes en Kalena» sustituye al Recap en Material.
+- Con Material, todo está hecho tal cual el prototipo: Inicio con «Tu semana», «Un día como hoy»
+  y «Artista del día»; álbumes y artistas que se abren desde la tarjeta; Ajustes, letra, cola,
+  menús y avisos propios; y una animación de arranque nueva.
+- En Material, el gesto de atrás hace lo mismo que la flecha, y el reproductor muestra los logos
+  oficiales de Dolby Atmos y Hi-Res.
+- **Para todos:** la traducción de letras sale por partes, empezando por la línea que suena.
+- **Arreglo también en Galaxy:** al abrir el reproductor ya no hay un instante sin portada.
 
 ### 2.58.0 — Tu repaso de la 2.57.0: conexión, playlists, coche, radio, reloj 1.15.0 y Windows 1.6.0
 - **Conexión:** al volver a Kalena desde otra app, con la pantalla bloqueada o después de

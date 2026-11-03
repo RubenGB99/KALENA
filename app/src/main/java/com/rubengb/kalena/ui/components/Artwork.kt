@@ -92,6 +92,11 @@ fun Artwork(
     alignment: Alignment = Alignment.Center,
     /** Receives the picture once loaded (the artist's header reads its shape). */
     onPicture: ((android.graphics.drawable.Drawable) -> Unit)? = null,
+    /**
+     * The placeholder icon goes once the picture is there (radio logos are often transparent:
+     * the icon showed through them, Rubén 3-nov).
+     */
+    iconBehind: Boolean = true,
 ) {
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
@@ -100,10 +105,13 @@ fun Artwork(
     var byName by remember(ref, monogram) { mutableStateOf(monogram != null && ref?.tag == null) }
     val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
     val otherCard = if (byName && monogram != null) {
-        androidx.compose.runtime.produceState<ArtworkRef?>(null, monogram) { value = container.artistPhotoByName.photo(monogram) }.value
+        run {
+            val backdrop = Sonora.visual.material
+            androidx.compose.runtime.produceState<ArtworkRef?>(null, monogram, backdrop) { value = container.artistPhotoByName.photo(monogram, backdrop) }.value
+        }
     } else null
     // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
-    val spot = Modifier.artSpot(ref, localPath, size, shape)
+    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram)
     @Suppress("NAME_SHADOWING")
     val ref = otherCard ?: ref
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
@@ -143,6 +151,7 @@ fun Artwork(
     val colors = Sonora.colors
     val kalenaMark = !transparentPlaceholder && monogram == null && placeholderIcon == Icons.Rounded.MusicNote
     var rejected by remember(data) { mutableStateOf(false) }
+    var shown by remember(data) { mutableStateOf(false) }
     var moving by remember(data) { mutableStateOf<android.graphics.drawable.Animatable?>(null) }
     androidx.compose.runtime.LaunchedEffect(moving, paused) {
         moving?.let { if (paused) it.stop() else it.start() }
@@ -169,14 +178,14 @@ fun Artwork(
     ) {
         if (monogram != null) {
             Monogram(monogram)
-        } else if (kalenaMark) {
+        } else if (kalenaMark && (iconBehind || !shown)) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(0.42f),
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White.copy(alpha = 0.28f)),
             )
-        } else if (!transparentPlaceholder) Icon(
+        } else if (!transparentPlaceholder && (iconBehind || !shown)) Icon(
             imageVector = placeholderIcon,
             contentDescription = null,
             tint = colors.textPrimary.copy(alpha = 0.35f),
@@ -202,7 +211,8 @@ fun Artwork(
                 alignment = alignment,
                 modifier = Modifier.fillMaxSize(),
                 onError = { onFailed() },
-                onSuccess = if (monogram == null && !isAnimated && onPicture == null) null else { state ->
+                onSuccess = if (monogram == null && !isAnimated && onPicture == null && iconBehind) null else { state ->
+                    shown = true
                     onPicture?.invoke(state.result.image.asDrawable(context.resources))
                     if (isAnimated) {
                         moving = state.result.image.asDrawable(context.resources) as? android.graphics.drawable.Animatable

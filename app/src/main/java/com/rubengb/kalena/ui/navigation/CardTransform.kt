@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -95,6 +96,8 @@ internal class ArtSpot(
     val localPath: String?,
     val size: ArtSize,
     val shape: Shape,
+    /** Initials shown when there is no picture (artists): the travelling picture shows the same. */
+    val monogram: String? = null,
 ) {
     var coordinates: LayoutCoordinates? = null
 
@@ -113,6 +116,7 @@ internal data class CardOrigin(
     val ref: ArtworkRef,
     val localPath: String?,
     val size: ArtSize,
+    val monogram: String? = null,
 )
 
 @Stable
@@ -165,7 +169,7 @@ class CardTransform {
             .filter { it.third <= reach }
             .minByOrNull { it.third } ?: return false
         val (spot, rect) = found
-        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size)
+        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram)
         return true
     }
 
@@ -200,6 +204,9 @@ class CardTransform {
     private fun radiusOf(shape: Shape, size: Size): Float =
         when (val o = shape.createOutline(size, LayoutDirection.Ltr, Density(density))) {
             is Outline.Rounded -> o.roundRect.topLeftCornerRadius.x
+            // A shape with no corners (the cookie of «Artista del día»): the prototype's 16
+            // (`parseFloat(borderRadius) || 16`).
+            is Outline.Generic -> 16f * density
             else -> 0f
         }
 
@@ -212,12 +219,12 @@ class CardTransform {
 
 /** A cover says where it is, for a page to open out of it (only while the transformation is on). */
 @Composable
-internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape): Modifier {
+internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null): Modifier {
     val transform = LocalArtSpots.current ?: return this
     val entry = LocalEntryId.current ?: return this
     if (ref == null) return this
     val key = remember { Any() }
-    val spot = remember(entry, ref, localPath, size, shape) { ArtSpot(entry, ref, localPath, size, shape) }
+    val spot = remember(entry, ref, localPath, size, shape, monogram) { ArtSpot(entry, ref, localPath, size, shape, monogram) }
     DisposableEffect(transform, spot) {
         transform.put(key, spot)
         onDispose { transform.remove(key) }
@@ -256,9 +263,12 @@ internal fun AnimatedContentScope.CardPage(
     content: @Composable () -> Unit,
 ) {
     val origin = transform?.origins?.get(entry.id)
+    // Style Material: the prototype's container transform (`makeMorph`) on its spatial spring.
+    val material = Sonora.visual.material
     val p by transition.animateFloat(
         transitionSpec = {
-            if (targetState == EnterExitState.Visible) tween(CARD_OPEN_MS, easing = OpenEasing)
+            if (material) androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = 0.0005f)
+            else if (targetState == EnterExitState.Visible) tween(CARD_OPEN_MS, easing = OpenEasing)
             else tween(CARD_CLOSE_MS, easing = CloseEasing)
         },
         label = "cardPage",
@@ -291,6 +301,10 @@ internal fun AnimatedContentScope.CardPage(
         onDispose { if (nav.currentBackStack.value.none { it.id == entry.id }) transform?.forget(entry.id) }
     }
     val holder = remember { PageBounds() }
+    if (material) {
+        MaterialCardPage(active, transform, origin, holder, { p }, content)
+        return
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -372,6 +386,7 @@ private fun TravellingPicture(
                 size = origin.size,
                 shape = RectangleShape,
                 localPath = origin.localPath,
+                monogram = origin.monogram,
             )
         }
     }
@@ -394,3 +409,79 @@ private fun lerpRect(a: Rect, b: Rect, t: Float) = Rect(
     a.right + (b.right - a.right) * t,
     a.bottom + (b.bottom - a.bottom) * t,
 )
+
+/**
+ * Style Material's opening out of a card, exactly the prototype's `makeMorph`: a box grows from the
+ * card's picture to the whole page (its corners from the card's to straight) and the page, laid
+ * out at its full size, is scaled into it from its top-left corner (`scale(w / W)`); the page's
+ * content fades in between 12 % and 57 % of the way, while the card's picture, filling the box,
+ * fades out over the first 35 %. It runs on the spatial spring (stiffness 380, damping 0.8: a
+ * touch past the end, up to 103 %), and back the same way into the card.
+ */
+@Composable
+private fun MaterialCardPage(
+    active: Boolean,
+    transform: CardTransform?,
+    origin: CardOrigin?,
+    holder: PageBounds,
+    progress: () -> Float,
+    content: @Composable () -> Unit,
+) {
+    val surface = androidx.compose.material3.MaterialTheme.colorScheme.surface
+    // Where the box is now, in the page's coordinates (null: no card to grow from).
+    fun box(): Pair<Rect, Float>? {
+        if (!active || transform == null || origin == null) return null
+        val page = holder.bounds() ?: return null
+        val from = transform.returnRect(origin)?.takeIf { it.overlaps(page) } ?: return null
+        val q = progress().coerceIn(0f, 1.03f)
+        val full = Rect(Offset.Zero, page.size)
+        return lerpRect(from.translate(-page.topLeft), full, q) to origin.radiusPx * (1f - progress().coerceIn(0f, 1f))
+    }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { holder.coordinates = it }) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val b = box()
+                    if (b == null) {
+                        // No card on screen (scrolled away): a soft fade towards the middle.
+                        if (active) { alpha = progress().coerceIn(0f, 1f); val s = 0.9f + 0.1f * progress().coerceIn(0f, 1f); scaleX = s; scaleY = s }
+                        return@graphicsLayer
+                    }
+                    val (r, radius) = b
+                    val scale = r.width / size.width
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    translationX = r.left
+                    translationY = r.top
+                    scaleX = scale
+                    scaleY = scale
+                    // The box is as tall as it is (not the page scaled): clip the page to it.
+                    shape = BoxShape(Rect(0f, 0f, size.width, r.height / scale), radius / scale)
+                    clip = true
+                }
+                .background(surface),
+        ) {
+            Box(Modifier.fillMaxSize().graphicsLayer { if (active && box() != null) alpha = ((progress() - 0.12f) / 0.45f).coerceIn(0f, 1f) }) { content() }
+            // The card's picture, filling the box, fading out over the first 35 %.
+            if (active && origin != null) {
+                Box(
+                    Modifier
+                        // As tall as the box's part of the page, so the picture is cropped to it (object-fit: cover).
+                        .layout { m, c ->
+                            val b = box()
+                            val h = if (b == null || c.maxWidth == 0) 1 else (b.first.height * c.maxWidth / b.first.width).toInt().coerceIn(1, c.maxHeight.coerceAtLeast(1) * 2)
+                            val placed = m.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, h))
+                            layout(c.maxWidth, c.maxHeight) { placed.place(0, 0) }
+                        }
+                        .graphicsLayer {
+                            alpha = if (box() == null) 0f else 1f - (progress() / 0.35f).coerceIn(0f, 1f)
+                        },
+                ) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
+                        Artwork(origin.ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram)
+                    }
+                }
+            }
+        }
+    }
+}

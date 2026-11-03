@@ -51,6 +51,8 @@ class LyricsTranslator(
     private val dir: File,
     /** Where translations run: they go on when the lyrics close or change (Rubén, 23-oct). */
     private val scope: kotlinx.coroutines.CoroutineScope,
+    /** Gemini's address (tests point it at a local server). */
+    private val baseUrl: String = "https://generativelanguage.googleapis.com/",
 ) {
     /** Translation shown or not (the button over the lyrics); remembered while Kalena is open. */
     private val _enabled = MutableStateFlow(false)
@@ -90,6 +92,19 @@ class LyricsTranslator(
     /** At most two songs at a time go to Gemini (the one playing and the next). */
     private val geminiSlots = kotlinx.coroutines.sync.Semaphore(2)
 
+    /**
+     * 3.0.0 (prototype, 2-nov): the lines already translated while Gemini is still answering, by
+     * song and lyrics ([cacheKey]), one entry per line of the lyrics (null: not yet, or nothing to
+     * translate). Gemini is asked to start at the line being sung, so those come first.
+     */
+    private val _partial = MutableStateFlow<Map<String, List<String?>>>(emptyMap())
+
+    /** The lines of [lyrics]' translation already here while it is being made (null: none yet). */
+    fun partial(songId: String, lyrics: Lyrics): kotlinx.coroutines.flow.Flow<List<String?>?> {
+        val key = cacheKey(songId, lyrics.lines.map { normalized(it.text.trim()) })
+        return kotlinx.coroutines.flow.flow { _partial.collect { emit(it[key]) } }
+    }
+
     /** Songs whose translation is being made now (the button over the lyrics shows it). */
     private val _working = MutableStateFlow<Set<String>>(emptySet())
     val working: StateFlow<Set<String>> = _working.asStateFlow()
@@ -99,11 +114,11 @@ class LyricsTranslator(
      * played to its end without the translation showing): closing the lyrics, or their better
      * version arriving, no longer stops it and starts it again from nothing.
      */
-    suspend fun translate(songId: String, lyrics: Lyrics): Result = start(songId, lyrics).await()
+    suspend fun translate(songId: String, lyrics: Lyrics, fromLine: Int = 0): Result = start(songId, lyrics, fromLine).await()
 
-    /** Starts translating [lyrics] ahead (the song playing, the next one) without waiting. */
+    /** Starts translating [lyrics] ahead (the song playing, the next ones) without waiting. */
     fun prefetch(songId: String, lyrics: Lyrics) {
-        start(songId, lyrics)
+        start(songId, lyrics, 0)
     }
 
     /** The translation of [lyrics] if it is already made (memory or this device), else null. */
@@ -113,7 +128,7 @@ class LyricsTranslator(
         memory[key] ?: readLocal(key)?.also { memory[key] = it }
     }
 
-    private fun start(songId: String, lyrics: Lyrics): kotlinx.coroutines.Deferred<Result> {
+    private fun start(songId: String, lyrics: Lyrics, fromLine: Int): kotlinx.coroutines.Deferred<Result> {
         val texts = lyrics.lines.map { it.text.trim() }
         val key = cacheKey(songId, texts.map(::normalized))
         memory[key]?.let { return kotlinx.coroutines.CompletableDeferred(Result.Done(it)) }
@@ -122,8 +137,9 @@ class LyricsTranslator(
             val job = scope.async(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) {
                 _working.update { it + songId }
                 try {
-                    make(songId, texts, key)
+                    make(songId, texts, key, fromLine)
                 } finally {
+                    _partial.update { it - key }
                     _working.update { it - songId }
                     synchronized(running) { running.remove(key) }
                 }
@@ -134,7 +150,7 @@ class LyricsTranslator(
         }
     }
 
-    private suspend fun make(songId: String, texts: List<String>, key: String): Result {
+    private suspend fun make(songId: String, texts: List<String>, key: String, fromLine: Int = 0): Result {
         // Kept before 2.33.0 by the exact text.
         val oldKey = cacheKey(songId, texts)
         memory[key]?.let { return Result.Done(it) }
@@ -143,7 +159,7 @@ class LyricsTranslator(
         val apiKey = keys.key() ?: return Result.NoKey
         if (keys.invalid.first()) return Result.KeyRefused
         if (keys.exhaustedDay.first() == today()) return Result.DayUsedUp
-        val result = geminiSlots.withPermit { gemini(apiKey, texts) }
+        val result = geminiSlots.withPermit { gemini(apiKey, texts, fromLine, key) }
         if (result is Result.Done) {
             memory[key] = result.translation
             mutex.withLock { saveLocal(key, result.translation) }
@@ -159,7 +175,7 @@ class LyricsTranslator(
      * times, then with the lighter model; only a key Google refuses, or the day's free requests
      * used up, stop at once.
      */
-    private suspend fun gemini(apiKey: String, texts: List<String>): Result = withContext(Dispatchers.IO) {
+    private suspend fun gemini(apiKey: String, texts: List<String>, fromLine: Int = 0, key: String? = null): Result = withContext(Dispatchers.IO) {
         val sung = sungLines(texts)
         if (sung.isEmpty()) return@withContext Result.Done(Translation(texts.map { null }))
         var lastError: Int? = null
@@ -169,7 +185,11 @@ class LyricsTranslator(
             for (attempt in 0 until ATTEMPTS) {
                 if (attempt > 0) kotlinx.coroutines.delay(RETRY_WAIT_MS * attempt)
                 try {
-                    val answer = request(model, apiKey, sung.map { it.value }) ?: break
+                    // The sung line to start at: the first one from where the song is.
+                    val start = sung.indexOfFirst { it.index >= fromLine }.coerceAtLeast(0)
+                    val answer = stream(model, apiKey, sung.map { it.value }, start) { got ->
+                        if (key != null) _partial.update { it + (key to partialLines(texts, got)) }
+                    } ?: break
                     // An answer with lines missing or joined: asked again.
                     if (answer.lines.size != sung.size) continue
                     return@withContext Result.Done(align(texts, answer.lines, answer.language))
@@ -210,16 +230,24 @@ class LyricsTranslator(
 
     private data class Answer(val language: String?, val lines: List<String>)
 
-    /** Gemini's translation of [lines] (one per line) and the language it says they were in. */
-    private fun request(model: String, apiKey: String, lines: List<String>): Answer? {
+    /**
+     * Gemini's translation of [lines] streamed (3.0.0): asked as plain text, one line per line
+     * («n<TAB>translation»), starting at line [start] + 1 and going on to the end, then from the
+     * first; each finished line is handed to [onLines] (by its position among [lines]) as it
+     * arrives, so the ones being sung show within a second instead of after the whole lyrics.
+     */
+    private fun stream(model: String, apiKey: String, lines: List<String>, start: Int, onLines: (Map<Int, String>) -> Unit): Answer? {
+        val order = (start until lines.size) + (0 until start)
         val prompt = buildString {
             appendLine("Traduce al español de España la letra de esta canción, línea por línea.")
             appendLine("- Una traducción natural que respete el sentido, el tono y las expresiones de cada línea, no palabra por palabra.")
             appendLine("- Tutea, como hablan las canciones. Deja igual los nombres propios y las palabras que no se traducen (oh, yeah…).")
-            appendLine("- Devuelve exactamente ${lines.size} líneas, en el mismo orden: la línea n traducida en la posición n, sin juntar ni partir líneas.")
             appendLine("- Una línea que mezcla español con otro idioma (\"Oye, don't go yet\") se traduce entera: \"Oye, no te vayas aún\". Solo se deja tal cual una línea que ya está toda en español.")
             appendLine("- Si toda la letra ya está en español, devuelve las líneas tal cual.")
-            appendLine("Responde solo con JSON: {\"language\": código ISO 639-1 del idioma original, \"lines\": [las ${lines.size} líneas traducidas]}.")
+            appendLine("Responde solo en texto plano, sin nada más:")
+            appendLine("- Primera línea: IDIOMA<TAB>código ISO 639-1 del idioma original.")
+            appendLine("- Después, una línea por cada línea de la letra: su número, un tabulador y su traducción.")
+            appendLine("- Empieza por la línea ${order.first() + 1} y sigue en este orden: ${order.joinToString(", ") { (it + 1).toString() }}. Exactamente ${lines.size} líneas, sin juntar ni partir ninguna.")
             appendLine()
             lines.forEachIndexed { i, l -> appendLine("${i + 1}. $l") }
         }
@@ -232,12 +260,8 @@ class LyricsTranslator(
             }
             put("generationConfig", buildJsonObject {
                 put("temperature", 0.3)
-                put("responseMimeType", "application/json")
-                // No «thinking» first (Rubén, 23-oct): a translation does not need it, and it made
-                // Gemini take most of a song to answer. A model that refuses it is asked without.
                 if (thinkingOff) put("thinkingConfig", buildJsonObject { put("thinkingBudget", 0) })
             })
-            // Songs talk about anything: the translation is never blocked for its words.
             putJsonArray("safetySettings") {
                 listOf("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT").forEach { c ->
                     add(buildJsonObject { put("category", c); put("threshold", "BLOCK_NONE") })
@@ -245,17 +269,17 @@ class LyricsTranslator(
             }
         }
         val request = Request.Builder()
-            .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+            .url("${baseUrl}v1beta/models/$model:streamGenerateContent?alt=sse")
             .header("x-goog-api-key", apiKey)
             .post(json.encodeToString(JsonObject.serializer(), body).toRequestBody("application/json".toMediaType()))
             .build()
         client.newCall(request).execute().use { response ->
-            val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
+                val text = response.body?.string().orEmpty()
                 if (response.code == 404) return null
                 if (response.code == 400 && thinkingOff && "thinking" in text.lowercase()) {
                     thinkingOff = false
-                    return request(model, apiKey, lines)
+                    return stream(model, apiKey, lines, start, onLines)
                 }
                 throw ApiError(
                     response.code,
@@ -264,17 +288,75 @@ class LyricsTranslator(
                     retryAfterMs = retryAfterMs(text),
                 )
             }
-            val reply = json.parseToJsonElement(text).jsonObject["candidates"]?.let { it as? JsonArray }?.firstOrNull()?.jsonObject
-                ?.get("content")?.jsonObject?.get("parts")?.let { it as? JsonArray }
-                ?.joinToString("") { (it.jsonObject["text"] as? JsonPrimitive)?.contentOrNull.orEmpty() }
-                ?: return null
-            val obj = runCatching { json.parseToJsonElement(reply.trim().removePrefix("```json").removePrefix("```").removeSuffix("```")).jsonObject }.getOrNull() ?: return null
-            val out = (obj["lines"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull.orEmpty() } ?: return null
-            return Answer((obj["language"] as? JsonPrimitive)?.contentOrNull, out)
+            val source = response.body?.source() ?: return null
+            val reader = StreamedLines(lines.size)
+            while (true) {
+                val event = source.readUtf8Line() ?: break
+                if (!event.startsWith("data:")) continue
+                val chunk = runCatching { json.parseToJsonElement(event.removePrefix("data:").trim()).jsonObject }.getOrNull() ?: continue
+                val piece = chunk["candidates"]?.let { it as? JsonArray }?.firstOrNull()?.jsonObject
+                    ?.get("content")?.jsonObject?.get("parts")?.let { it as? JsonArray }
+                    ?.joinToString("") { (it.jsonObject["text"] as? JsonPrimitive)?.contentOrNull.orEmpty() }
+                    ?: continue
+                if (reader.add(piece)) onLines(reader.lines.toMap())
+            }
+            if (reader.finish()) onLines(reader.lines.toMap())
+            if (reader.lines.size != lines.size) return Answer(reader.language, emptyList())
+            return Answer(reader.language, (0 until lines.size).map { reader.lines.getValue(it) })
         }
     }
 
+    /**
+     * The streamed answer read as it comes: «IDIOMA<TAB>xx» and «n<TAB>translation» lines, a
+     * line counted only once its end has arrived (or the answer has ended). Numbers outside the
+     * lyrics, or repeated, are ignored.
+     */
+    internal class StreamedLines(private val count: Int) {
+        val lines = LinkedHashMap<Int, String>()
+        var language: String? = null
+        private val pending = StringBuilder()
+
+        /** Adds [piece]; true when a new line was completed. */
+        fun add(piece: String): Boolean {
+            pending.append(piece)
+            var added = false
+            while (true) {
+                val end = pending.indexOf("\n")
+                if (end < 0) break
+                added = take(pending.substring(0, end)) || added
+                pending.delete(0, end + 1)
+            }
+            return added
+        }
+
+        /** The last line, if the answer ended without its line break. */
+        fun finish(): Boolean = take(pending.toString()).also { pending.setLength(0) }
+
+        private fun take(raw: String): Boolean {
+            val line = raw.trim().removePrefix("```").trim()
+            if (line.isEmpty()) return false
+            val tab = line.indexOf('\t').takeIf { it > 0 } ?: line.indexOf(' ').takeIf { it > 0 } ?: return false
+            val head = line.substring(0, tab).trim().trimEnd('.', ':')
+            val body = line.substring(tab + 1).trim()
+            if (head.equals("IDIOMA", ignoreCase = true)) { language = body.take(5); return false }
+            val n = head.toIntOrNull() ?: return false
+            if (n !in 1..count || (n - 1) in lines) return false
+            lines[n - 1] = body
+            return true
+        }
+    }
+
+    /** [got] (by sung line) put back by line of the lyrics, «…» where it has not come yet. */
+    private fun partialLines(texts: List<String>, got: Map<Int, String>): List<String?> {
+        val out = MutableList<String?>(texts.size) { null }
+        sungLines(texts).forEachIndexed { i, (index, _) -> out[index] = got[i]?.trim() ?: PENDING }
+        return out
+    }
+
     internal companion object Align {
+        /** Shown under a line whose translation is still on its way. */
+        const val PENDING = "…"
+
         /** The models tried, newest first (Google keeps these names pointing at its latest Flash). */
         val MODELS = listOf("gemini-flash-latest", "gemini-flash-lite-latest")
 

@@ -225,7 +225,11 @@ private fun DrawScope.drawWave(f: Float, color: Color, grow: Float, amp: Float, 
     }
     val a = 3.dp.toPx() * amp
     val length = 26.dp.toPx()
-    if (a < 0.25f) {
+    // At the very start the played part is shorter than its own round end: drawn, it was a dot
+    // standing still at the left (Rubén, 2-nov: «que no se vea ese punto»). It appears once it has length.
+    if (x - inset < stroke) {
+        // nothing played yet to draw
+    } else if (a < 0.25f) {
         drawLine(color, Offset(inset, mid), Offset(x, mid), stroke, StrokeCap.Round)
     } else {
         val path = Path()

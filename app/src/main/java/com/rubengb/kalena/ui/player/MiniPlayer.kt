@@ -72,6 +72,7 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.liquidGlass
+import com.rubengb.kalena.ui.material.materialGlass
 import com.rubengb.kalena.ui.theme.rememberArtworkColors
 
 /**
@@ -93,6 +94,11 @@ fun MiniPlayer(
      */
     compact: () -> Float = { 0f },
 ) {
+    // Style Material: the prototype's own mini-player (nothing of this one).
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialMiniPlayer(onExpand, modifier.height(MINI_PLAYER_HEIGHT), ghost = ghost)
+        return
+    }
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     // Held while the opening animation moves (see heldDuringIntro).
@@ -102,6 +108,9 @@ fun MiniPlayer(
     val radio = com.rubengb.kalena.data.radio.Radio.isRadio(song.id)
     // Galaxy (Jorge's note of 22-oct, G8): see-through play, «previous» too, and texts that move.
     val galaxy = Sonora.visual.galaxy
+    // Style Material (prototype): flat blurred container, plain play and next, the line in primary.
+    val material = Sonora.visual.material
+    val scheme = MaterialTheme.colorScheme
     val colors = rememberArtworkColors(song.artwork)
     var showActions by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf(Offset.Zero) }
@@ -115,7 +124,7 @@ fun MiniPlayer(
     val interactive = if (ghost) {
         Modifier.clearAndSetSemantics {}
     } else Modifier.then(Modifier
-        .liquidGlass(shape, elevation = 14.dp)
+        .then(if (material) Modifier.materialGlass(shape) else Modifier.liquidGlass(shape, elevation = 14.dp))
         .onGloballyPositioned { morph.miniBounds = it.rectInRoot() }
         .pointerInput(song.id) {
             var vertical = false
@@ -188,7 +197,10 @@ fun MiniPlayer(
                         .size(48.dp)
                         .then(if (ghost) Modifier else Modifier.onGloballyPositioned { morph.miniArt = it.rectInRoot() })
                         // While the player opens or closes, the travelling cover is drawn by the morph.
-                        .graphicsLayer { alpha = if (ghost || morph.progress.value > 0f) 0f else 1f },
+                        // Hidden only once the travelling cover can be drawn (it needs the
+                        // big cover's place, known a frame after the player is put in): before, the
+                        // first frame of opening had no cover at all (OpenShots, 3-nov; every style, Rubén's OK).
+                        .graphicsLayer { alpha = if (ghost || (morph.progress.value > 0f && morph.travellerShown)) 0f else 1f },
                 ) {
                     Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(), label = "miniCover") { ref ->
                         Artwork(ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = CircleShape)
@@ -221,7 +233,9 @@ fun MiniPlayer(
             val playSource = remember { MutableInteractionSource() }
             val nextSource = remember { MutableInteractionSource() }
             var nextTaps by remember { mutableIntStateOf(0) }
-            val playFolded by remember(compact) { androidx.compose.runtime.derivedStateOf { compact() >= 1f } }
+            // Material keeps play / pause in the folded row (the prototype's «pause a little to the right»).
+            val playFolded by remember(compact, material) { androidx.compose.runtime.derivedStateOf { !material && compact() >= 1f } }
+            val playShrink: () -> Float = if (material) ({ 0f }) else compact
             val prevSource = remember { MutableInteractionSource() }
             var prevTaps by remember { mutableIntStateOf(0) }
             if (galaxy && !playFolded) IconButton(
@@ -250,14 +264,20 @@ fun MiniPlayer(
                     .clipToBounds()
                     .layout { measurable, constraints ->
                         val p = measurable.measure(constraints)
-                        val w = (p.width * (1f - compact().coerceIn(0f, 1f))).toInt()
+                        val w = (p.width * (1f - playShrink().coerceIn(0f, 1f))).toInt()
                         layout(w, p.height) { p.place(0, 0) }
                     }
-                    .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
-                    .size(42.dp)
+                    .graphicsLayer { alpha = (1f - playShrink() * 2f).coerceIn(0f, 1f) }
+                    .size(if (material) 48.dp else 42.dp)
                     .pressScale(playSource, pressedScale = 0.9f)
                     .clip(CircleShape)
-                    .background(if (galaxy) Sonora.colors.textPrimary.copy(alpha = GALAXY_PLAY_CIRCLE) else Sonora.colors.textPrimary)
+                    .background(
+                        when {
+                            material -> androidx.compose.ui.graphics.Color.Transparent
+                            galaxy -> Sonora.colors.textPrimary.copy(alpha = GALAXY_PLAY_CIRCLE)
+                            else -> Sonora.colors.textPrimary
+                        },
+                    )
                     .clickable(
                         interactionSource = playSource,
                         indication = null,
@@ -269,9 +289,9 @@ fun MiniPlayer(
             ) {
                 PlayPauseIcon(
                     isPlaying = state.isPlaying,
-                    tint = if (galaxy) Sonora.colors.textPrimary else Sonora.colors.background,
+                    tint = if (galaxy || material) Sonora.colors.textPrimary else Sonora.colors.background,
                     modifier = Modifier
-                        .size(26.dp)
+                        .size(if (material) 28.dp else 26.dp)
                         .semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
                 )
             }
@@ -307,13 +327,13 @@ fun MiniPlayer(
                 .align(Alignment.BottomCenter)
                 // Goes away as the mini-player narrows (Móvil's folded bar), like «next».
                 .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
-                .padding(horizontal = 32.dp)
+                .padding(horizontal = if (material) 20.dp else 32.dp)
                 .fillMaxWidth()
-                .height(2.dp)
-                .clip(RoundedCornerShape(1.dp))
-                .background(Sonora.colors.textPrimary.copy(alpha = 0.12f))
+                .height(if (material) 3.dp else 2.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(if (material) scheme.surfaceVariant.copy(alpha = 0.6f) else Sonora.colors.textPrimary.copy(alpha = 0.12f))
         ) {
-            Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(colors.vibrant))
+            Box(Modifier.fillMaxWidth(fraction).height(if (material) 3.dp else 2.dp).background(if (material) scheme.primary else colors.vibrant))
         }
     }
 }

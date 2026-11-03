@@ -1,12 +1,96 @@
 {
   "versions": [
     {
-      "version": "2.58.1",
+      "version": "3.0.0",
       "date": "2026-11-03",
       "changes": [
         {
+          "type": "novedad",
+          "text": "Estilo Material (sustituye a Inmersivo): Material 3 Expressive de Google, oscuro, con los colores de la portada que suena en toda la app y la letra Google Sans Flex"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: barra de abajo flotante con Inicio, Buscar, Radio, Biblioteca y Perfil; se pliega al deslizar con el minirreproductor en medio"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: reproductor nuevo con grupo de botones de Material 3, onda de progreso, calidad entre los tiempos y tarjeta de letra"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Buscar con Recientes e Identificadas, filtros y el mejor resultado primero"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Radio propia (última emisora, tus emisoras y Descubre más), aparte de la de Galaxy"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Perfil como pestaña y «Tu mes en Kalena» en historias, en lugar del Recap"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Biblioteca con fila de fijados (mantén pulsado para fijar) y pestañas Playlists, Artistas, Álbumes y Canciones"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: widget con el color de la portada"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Inicio como el prototipo, con Tu semana, Nuevo en tu biblioteca, Un día como hoy, Artista del día, Redescubre, Sin estrenar y Tus emisoras"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: páginas de álbum, playlist y artista que se abren desde la tarjeta tocada, con la cabecera que se pliega y encaja"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Ajustes propios (Reproducción, Calidad de audio, Ecualizador, Letras, Estilo, Notificaciones, Servidor, Actualizaciones, Acerca de) y la hoja de Estilo"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: letra a pantalla completa con el color de la portada, cola de reproducción, menús, diálogos y avisos propios"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Radio con la tarjeta de lo que suena, logos de 3 en fila y su propio reproductor"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: arranque con la galleta y el logo que vuela a Inicio, y transiciones entre pantallas del prototipo"
+        },
+        {
           "type": "mejora",
-          "text": "Reloj 1.15.1: dos iconos más para probar en la esfera, «Fondo negro» y «Ninguno» (como Symfonium, sin icono propio), para ver cuál no lleva el aro gris"
+          "text": "Traducción de letras por partes: empieza por la línea que suena y cada línea sale en cuanto llega; se traducen por adelantado las 3 siguientes canciones"
+        },
+        {
+          "type": "mejora",
+          "text": "Mezclas, playlists y artistas: cada canción muestra la portada de su álbum"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al abrir el reproductor había un instante sin portada (también en Galaxy)"
+        },
+        {
+          "type": "mejora",
+          "text": "Se deja atrás el aspecto de Apple Music en las páginas de álbum y artista"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el gesto de atrás hace lo mismo que la flecha (la misma animación entera)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: calidad del reproductor con los logos oficiales de Dolby Atmos y Hi-Res Audio"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: los artistas sin foto principal muestran la de su página; sin círculo oscuro tras los botones de la página del artista"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al volver a Inicio desde un álbum o artista, la portada vuelve exactamente a su tarjeta; las emisoras con logo transparente ya no dejan ver el icono de radio detrás; abrir un artista ya no pasa por una pantalla negra"
         }
       ]
     },
@@ -80,277 +164,694 @@
       "version": "2.57.0",
       "date": "2026-10-29",
       "changes": [
-        {"type": "novedad", "text": "Radio: «Emisoras de Kalena» en Ajustes → Radio, una lista de emisoras españolas con su dirección oficial que se puede poner al día sin sacar versión"},
-        {"type": "novedad", "text": "Radio: puedes cambiar el nombre y el logo de cada emisora (Ajustes → Radio → Editar) y añadir una emisora con su dirección"},
-        {"type": "novedad", "text": "Galaxy: la radio tiene su propio reproductor, más sencillo: el logo, lo que suena, «● EN DIRECTO», ⏮ ■ ⏭ y tus emisoras debajo; el temporizador y la salida de audio en «⋯»"},
-        {"type": "novedad", "text": "Barra de abajo con dos páginas: desliza los iconos para ver la segunda, con Radio e Identificar canción; tu foto sigue siempre a la derecha. Radio ya no se elige como sección"},
-        {"type": "mejora", "text": "Radio: al volver de pausa sigue el directo, no donde lo dejaste"},
-        {"type": "arreglo", "text": "Radio: lo que suena lleva su espacio después de la coma («Quevedo, Elvis Crespo»)"},
-        {"type": "mejora", "text": "Galaxy: las ondas de la barra de tiempo siguen la música (más rápidas y altas cuando suena fuerte) y tienen más color, como la tarjeta de One UI"},
-        {"type": "mejora", "text": "Galaxy: al arrastrar la carátula del carrusel, la canción baja de volumen y vuelve al soltar; la siguiente entra subiendo"},
-        {"type": "arreglo", "text": "Galaxy: el carrusel ya no da un tirón cuando llega la canción, y el título no parpadea"},
-        {"type": "mejora", "text": "Ajustes: nombres nuevos: «Diseño», «Apariencia», «Estilo» y «Opciones del reproductor»"},
-        {"type": "arreglo", "text": "Reloj 1.14.0: el logo de la emisora llega al reloj, y la carátula ya no se queda pillada al pasar de la radio a una canción"},
-        {"type": "mejora", "text": "Reloj 1.14.0 (Galaxy): anterior, siguiente y los iconos de abajo más grandes"},
-        {"type": "arreglo", "text": "Reloj 1.14.0: el icono de Kalena en la esfera da su color, para que la esfera no le ponga un aro gris"},
-        {"type": "novedad", "text": "Windows 1.5.0 (Galaxy): nueva distribución con dos secciones, Biblioteca y Radio; Biblioteca con filas de Playlists (se ordenan arrastrando), Artistas y Álbumes"},
-        {"type": "novedad", "text": "Windows 1.5.0: fondo negro de Galaxy, barra de arriba transparente con el botón de atrás de Galaxy, «Kalena» con la K como logo y Buscar en píldora"},
-        {"type": "novedad", "text": "Windows 1.5.0: páginas nuevas de playlist, artista y álbum, con la aurora de las páginas de Galaxy detrás de la portada"},
-        {"type": "novedad", "text": "Windows 1.5.0: reproductor completo con la aurora moviéndose por toda la ventana y la letra centrada"},
-        {"type": "mejora", "text": "Windows 1.5.0: barra de abajo de cristal con los controles y las animaciones de Galaxy, la barra de tiempo del color de la carátula y el volumen en una píldora que crece; el minirreproductor pasa al «⋯»"},
-        {"type": "mejora", "text": "Windows 1.5.0: con una emisora no hay reproductor completo, aleatorio ni repetir; «● EN DIRECTO» y el botón es Stop, que vuelve al directo"},
-        {"type": "mejora", "text": "Windows 1.5.0: el perfil centrado; las secciones de arriba ya no se eligen en Ajustes"},
-        {"type": "arreglo", "text": "Windows: corrección de las novedades de la 1.4.0: Buscar y tu foto siguen en la barra de arriba, a la derecha"}
+        {
+          "type": "novedad",
+          "text": "Radio: «Emisoras de Kalena» en Ajustes → Radio, una lista de emisoras españolas con su dirección oficial que se puede poner al día sin sacar versión"
+        },
+        {
+          "type": "novedad",
+          "text": "Radio: puedes cambiar el nombre y el logo de cada emisora (Ajustes → Radio → Editar) y añadir una emisora con su dirección"
+        },
+        {
+          "type": "novedad",
+          "text": "Galaxy: la radio tiene su propio reproductor, más sencillo: el logo, lo que suena, «● EN DIRECTO», ⏮ ■ ⏭ y tus emisoras debajo; el temporizador y la salida de audio en «⋯»"
+        },
+        {
+          "type": "novedad",
+          "text": "Barra de abajo con dos páginas: desliza los iconos para ver la segunda, con Radio e Identificar canción; tu foto sigue siempre a la derecha. Radio ya no se elige como sección"
+        },
+        {
+          "type": "mejora",
+          "text": "Radio: al volver de pausa sigue el directo, no donde lo dejaste"
+        },
+        {
+          "type": "arreglo",
+          "text": "Radio: lo que suena lleva su espacio después de la coma («Quevedo, Elvis Crespo»)"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: las ondas de la barra de tiempo siguen la música (más rápidas y altas cuando suena fuerte) y tienen más color, como la tarjeta de One UI"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: al arrastrar la carátula del carrusel, la canción baja de volumen y vuelve al soltar; la siguiente entra subiendo"
+        },
+        {
+          "type": "arreglo",
+          "text": "Galaxy: el carrusel ya no da un tirón cuando llega la canción, y el título no parpadea"
+        },
+        {
+          "type": "mejora",
+          "text": "Ajustes: nombres nuevos: «Diseño», «Apariencia», «Estilo» y «Opciones del reproductor»"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj 1.14.0: el logo de la emisora llega al reloj, y la carátula ya no se queda pillada al pasar de la radio a una canción"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.14.0 (Galaxy): anterior, siguiente y los iconos de abajo más grandes"
+        },
+        {
+          "type": "arreglo",
+          "text": "Reloj 1.14.0: el icono de Kalena en la esfera da su color, para que la esfera no le ponga un aro gris"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.5.0 (Galaxy): nueva distribución con dos secciones, Biblioteca y Radio; Biblioteca con filas de Playlists (se ordenan arrastrando), Artistas y Álbumes"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.5.0: fondo negro de Galaxy, barra de arriba transparente con el botón de atrás de Galaxy, «Kalena» con la K como logo y Buscar en píldora"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.5.0: páginas nuevas de playlist, artista y álbum, con la aurora de las páginas de Galaxy detrás de la portada"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.5.0: reproductor completo con la aurora moviéndose por toda la ventana y la letra centrada"
+        },
+        {
+          "type": "mejora",
+          "text": "Windows 1.5.0: barra de abajo de cristal con los controles y las animaciones de Galaxy, la barra de tiempo del color de la carátula y el volumen en una píldora que crece; el minirreproductor pasa al «⋯»"
+        },
+        {
+          "type": "mejora",
+          "text": "Windows 1.5.0: con una emisora no hay reproductor completo, aleatorio ni repetir; «● EN DIRECTO» y el botón es Stop, que vuelve al directo"
+        },
+        {
+          "type": "mejora",
+          "text": "Windows 1.5.0: el perfil centrado; las secciones de arriba ya no se eligen en Ajustes"
+        },
+        {
+          "type": "arreglo",
+          "text": "Windows: corrección de las novedades de la 1.4.0: Buscar y tu foto siguen en la barra de arriba, a la derecha"
+        }
       ]
     },
     {
       "version": "2.56.0",
       "date": "2026-10-28",
       "changes": [
-        {"type": "mejora", "text": "Inmersivo vuelve a como estaba antes de copiar Apple Music (2.40.7): se quitan el reproductor, el minirreproductor, Inicio, Biblioteca, Buscar, las páginas, los menús y las hojas al estilo Apple. Prepara el nuevo diseño, Material Galaxy"},
-        {"type": "mejora", "text": "Se mantiene todo lo de la 2.46.0: radio en directo, carrusel y ondas de Galaxy, reloj 1.13.1, Windows 1.4.0 y los arreglos de Biblioteca"}
+        {
+          "type": "mejora",
+          "text": "Inmersivo vuelve a como estaba antes de copiar Apple Music (2.40.7): se quitan el reproductor, el minirreproductor, Inicio, Biblioteca, Buscar, las páginas, los menús y las hojas al estilo Apple. Prepara el nuevo diseño, Material Galaxy"
+        },
+        {
+          "type": "mejora",
+          "text": "Se mantiene todo lo de la 2.46.0: radio en directo, carrusel y ondas de Galaxy, reloj 1.13.1, Windows 1.4.0 y los arreglos de Biblioteca"
+        }
       ]
     },
     {
       "version": "2.55.0",
       "date": "2026-10-28",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo: puedes cambiar el género de un álbum para Buscar desde su «⋯», al mantenerlo pulsado o desde el menú de una de sus canciones («Género del álbum»): elige uno de los que hay o escribe uno nuevo; se guarda en el móvil y manda sobre el de Apple Music (Jellyfin no se toca)"},
-        {"type": "mejora", "text": "Inmersivo: en Buscar sale también un género elegido a mano aunque solo tenga un álbum"},
-        {"type": "mejora", "text": "Inmersivo: Inicio ya no tiene «Según tu estado de ánimo» (ni su ajuste); Galaxy lo mantiene"},
-        {"type": "mejora", "text": "Inmersivo: los dos menús desplegables que quedaban (el «⋯» de cada resultado de Identificar canción y el país en Ajustes → Radio) son ya el panel de cristal que sale del botón"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo: puedes cambiar el género de un álbum para Buscar desde su «⋯», al mantenerlo pulsado o desde el menú de una de sus canciones («Género del álbum»): elige uno de los que hay o escribe uno nuevo; se guarda en el móvil y manda sobre el de Apple Music (Jellyfin no se toca)"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: en Buscar sale también un género elegido a mano aunque solo tenga un álbum"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: Inicio ya no tiene «Según tu estado de ánimo» (ni su ajuste); Galaxy lo mantiene"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: los dos menús desplegables que quedaban (el «⋯» de cada resultado de Identificar canción y el país en Ajustes → Radio) son ya el panel de cristal que sale del botón"
+        }
       ]
     },
     {
       "version": "2.54.0",
       "date": "2026-10-28",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo: mantener pulsado un álbum, una playlist o un artista en cualquier sitio (Inicio, Biblioteca, Buscar, páginas) abre su menú de cristal, que sale de la portada: Reproducir, Aleatorio y Fijar arriba; reproducir a continuación, añadir a la cola, descargar e ir al artista debajo"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo: mantener pulsado un álbum, una playlist o un artista en cualquier sitio (Inicio, Biblioteca, Buscar, páginas) abre su menú de cristal, que sale de la portada: Reproducir, Aleatorio y Fijar arriba; reproducir a continuación, añadir a la cola, descargar e ir al artista debajo"
+        }
       ]
     },
     {
       "version": "2.53.1",
       "date": "2026-10-28",
       "changes": [
-        {"type": "mejora", "text": "Inmersivo: en Inicio, «Tus mezclas» va justo debajo de las 8 píldoras de lo último que has escuchado"}
+        {
+          "type": "mejora",
+          "text": "Inmersivo: en Inicio, «Tus mezclas» va justo debajo de las 8 píldoras de lo último que has escuchado"
+        }
       ]
     },
     {
       "version": "2.53.0",
       "date": "2026-10-28",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo: las hojas que suben desde abajo (elegir playlist, Kalena Connect, calidad, ir a…, visualización…) son ahora como las de iOS 26: flotan un poco separadas de los bordes, redondeadas por todos lados, con la barrita arriba, el título en el centro y una X para cerrar"},
-        {"type": "arreglo", "text": "Al tocar un artista similar (o un álbum de «Más de…») se abre su página entrando como las demás y desde arriba; antes reutilizaba la página anterior, aparecía de golpe abajo del todo y «atrás» se la saltaba"},
-        {"type": "arreglo", "text": "Inmersivo: al volver a Biblioteca, sus fijados y «Añadido recientemente» están desde el primer momento, así la página vuelve a su portada en vez de saltar"},
-        {"type": "arreglo", "text": "Inmersivo: al volver de un álbum a un género de Buscar, la lista sigue donde la dejaste y el álbum vuelve a su portada"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo: las hojas que suben desde abajo (elegir playlist, Kalena Connect, calidad, ir a…, visualización…) son ahora como las de iOS 26: flotan un poco separadas de los bordes, redondeadas por todos lados, con la barrita arriba, el título en el centro y una X para cerrar"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al tocar un artista similar (o un álbum de «Más de…») se abre su página entrando como las demás y desde arriba; antes reutilizaba la página anterior, aparecía de golpe abajo del todo y «atrás» se la saltaba"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inmersivo: al volver a Biblioteca, sus fijados y «Añadido recientemente» están desde el primer momento, así la página vuelve a su portada en vez de saltar"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inmersivo: al volver de un álbum a un género de Buscar, la lista sigue donde la dejaste y el álbum vuelve a su portada"
+        }
       ]
     },
     {
       "version": "2.52.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo: el menú de cada canción (su «⋯» en cualquier lista, el reproductor o al mantener pulsada una tarjeta) es ahora el panel de cristal de Apple Music: sale del botón o de la portada pulsada y vuelve a ella al cerrarse"},
-        {"type": "mejora", "text": "Inmersivo: arriba del menú de una canción, «Siguiente», «Al final» y «Playlist»; debajo, descargar, ir al álbum o al artista y el resto, por grupos"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo: el menú de cada canción (su «⋯» en cualquier lista, el reproductor o al mantener pulsada una tarjeta) es ahora el panel de cristal de Apple Music: sale del botón o de la portada pulsada y vuelve a ella al cerrarse"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: arriba del menú de una canción, «Siguiente», «Al final» y «Playlist»; debajo, descargar, ir al álbum o al artista y el resto, por grupos"
+        }
       ]
     },
     {
       "version": "2.51.1",
       "date": "2026-10-27",
       "changes": [
-        {"type": "arreglo", "text": "Inmersivo (tablet en horizontal): al volver de un álbum, artista o playlist a su portada ya no se corta por abajo ni da un salto al final: la página cubre siempre la caja entera y la portada encaja en su sitio"},
-        {"type": "arreglo", "text": "Inmersivo: al abrir desde una portada, la portada se ve al principio a su tamaño y se funde en la página (antes se quedaba pequeña en una esquina o no se veía)"},
-        {"type": "arreglo", "text": "Inmersivo: tocar el nombre de un chip o de una fila (lejos de su portada) también abre la página desde la portada, en vez de entrar deslizando desde un lado"}
+        {
+          "type": "arreglo",
+          "text": "Inmersivo (tablet en horizontal): al volver de un álbum, artista o playlist a su portada ya no se corta por abajo ni da un salto al final: la página cubre siempre la caja entera y la portada encaja en su sitio"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inmersivo: al abrir desde una portada, la portada se ve al principio a su tamaño y se funde en la página (antes se quedaba pequeña en una esquina o no se veía)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inmersivo: tocar el nombre de un chip o de una fila (lejos de su portada) también abre la página desde la portada, en vez de entrar deslizando desde un lado"
+        }
       ]
     },
     {
       "version": "2.51.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo (móvil): las páginas de álbum y playlist como Apple Music de iOS 26.4: la portada centrada con sombra, el título, el artista y los datos debajo, y Aleatorio, Reproducir y el tercer botón en una fila"},
-        {"type": "mejora", "text": "Inmersivo (móvil): los álbumes con portada animada siguen mostrándola a todo lo ancho"},
-        {"type": "mejora", "text": "Inmersivo (móvil): la playlist tiene ahora Aleatorio, Reproducir y Descargar bajo su portada, con el color de la portada de fondo"},
-        {"type": "mejora", "text": "Inmersivo (móvil): en la página del artista, el nombre, los botones (reproducir más grande, los otros dos más pequeños) y la tarjeta de lo último añadido con las medidas de Apple Music de iOS 27"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo (móvil): las páginas de álbum y playlist como Apple Music de iOS 26.4: la portada centrada con sombra, el título, el artista y los datos debajo, y Aleatorio, Reproducir y el tercer botón en una fila"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo (móvil): los álbumes con portada animada siguen mostrándola a todo lo ancho"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo (móvil): la playlist tiene ahora Aleatorio, Reproducir y Descargar bajo su portada, con el color de la portada de fondo"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo (móvil): en la página del artista, el nombre, los botones (reproducir más grande, los otros dos más pequeños) y la tarjeta de lo último añadido con las medidas de Apple Music de iOS 27"
+        }
       ]
     },
     {
       "version": "2.50.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo: Buscar renovado como Apple Music: título grande y tarjetas de los géneros de tu biblioteca; al tocar una, sus álbumes y un botón para escucharlos en aleatorio"},
-        {"type": "novedad", "text": "Inmersivo: los géneros salen de Apple Music (Kalena busca el de cada álbum, solo con nombres, y lo guarda en el móvil sin tocar Jellyfin), así no importa que tus canciones tengan el género mal"},
-        {"type": "novedad", "text": "Inmersivo (móvil): en Buscar la barra de abajo se convierte en el campo de búsqueda, con Inicio a su izquierda, y sube con el teclado"},
-        {"type": "novedad", "text": "Inmersivo: los resultados se filtran con píldoras (Todo, Canciones, Álbumes, Artistas, Playlists) y «Todo» muestra los mejores resultados juntos"},
-        {"type": "mejora", "text": "Inmersivo: los estados de ánimo de Inicio usan también los géneros de Apple Music, en cuanto Kalena los conoce"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo: Buscar renovado como Apple Music: título grande y tarjetas de los géneros de tu biblioteca; al tocar una, sus álbumes y un botón para escucharlos en aleatorio"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: los géneros salen de Apple Music (Kalena busca el de cada álbum, solo con nombres, y lo guarda en el móvil sin tocar Jellyfin), así no importa que tus canciones tengan el género mal"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo (móvil): en Buscar la barra de abajo se convierte en el campo de búsqueda, con Inicio a su izquierda, y sube con el teclado"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: los resultados se filtran con píldoras (Todo, Canciones, Álbumes, Artistas, Playlists) y «Todo» muestra los mejores resultados juntos"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: los estados de ánimo de Inicio usan también los géneros de Apple Music, en cuanto Kalena los conoce"
+        }
       ]
     },
     {
       "version": "2.49.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo: el menú «⋯» sale del propio botón y crece hasta ser un panel de cristal en su esquina, como en Apple Music de iOS 26, con el mismo muelle medido fotograma a fotograma"},
-        {"type": "novedad", "text": "Inmersivo: acciones rápidas arriba del menú (álbum: Favorito, Descargar y Fijar; playlist: Descargar, Fijar y Renombrar) y el resto de opciones en grupos"},
-        {"type": "mejora", "text": "Inmersivo: al elegir una opción o tocar fuera, el panel vuelve a encogerse dentro del botón; con Reducir movimiento aparece y desaparece con un fundido"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo: el menú «⋯» sale del propio botón y crece hasta ser un panel de cristal en su esquina, como en Apple Music de iOS 26, con el mismo muelle medido fotograma a fotograma"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: acciones rápidas arriba del menú (álbum: Favorito, Descargar y Fijar; playlist: Descargar, Fijar y Renombrar) y el resto de opciones en grupos"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: al elegir una opción o tocar fuera, el panel vuelve a encogerse dentro del botón; con Reducir movimiento aparece y desaparece con un fundido"
+        }
       ]
     },
     {
       "version": "2.48.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo: Biblioteca renovada como Apple Music: título grande, la lista de Playlists, Artistas, Álbumes, Canciones y Descargadas, y «Añadido recientemente», medido en la captura oficial de Apple"},
-        {"type": "novedad", "text": "Inmersivo: Fijados en Biblioteca. Fija lo que quieras (álbumes, playlists y artistas, mezclados y sin límite) desde el menú «⋯» de su página; mantén pulsado uno para moverlo o dejar de fijarlo"},
-        {"type": "novedad", "text": "Inmersivo: cada sección se abre en su página, con píldoras para pasar a otra sin volver atrás; ordenar y filtrar van en el botón de arriba"},
-        {"type": "mejora", "text": "Inmersivo: en tablet, los Fijados y «Añadido recientemente» usan más columnas según el ancho"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo: Biblioteca renovada como Apple Music: título grande, la lista de Playlists, Artistas, Álbumes, Canciones y Descargadas, y «Añadido recientemente», medido en la captura oficial de Apple"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: Fijados en Biblioteca. Fija lo que quieras (álbumes, playlists y artistas, mezclados y sin límite) desde el menú «⋯» de su página; mantén pulsado uno para moverlo o dejar de fijarlo"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: cada sección se abre en su página, con píldoras para pasar a otra sin volver atrás; ordenar y filtrar van en el botón de arriba"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: en tablet, los Fijados y «Añadido recientemente» usan más columnas según el ancho"
+        }
       ]
     },
     {
       "version": "2.47.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo: Inicio renovado como Apple Music, con «Tus mezclas» en tarjetas grandes y estanterías de portadas, medido en la captura oficial de Apple"},
-        {"type": "novedad", "text": "Inmersivo: las secciones de Inicio cambian de orden cada vez que abres Kalena (o al volver tras 30 minutos); mientras la usas, se quedan quietas"},
-        {"type": "novedad", "text": "Inmersivo: cuatro secciones nuevas en Inicio: «Un día como hoy», «Para esta hora», «Artista a fondo» y «Porque escuchaste…» (se pueden ocultar en Ajustes)"},
-        {"type": "mejora", "text": "Inmersivo: las secciones que tardan en llegar aparecen con un fundido y las de debajo se apartan con suavidad, sin saltos"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo: Inicio renovado como Apple Music, con «Tus mezclas» en tarjetas grandes y estanterías de portadas, medido en la captura oficial de Apple"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: las secciones de Inicio cambian de orden cada vez que abres Kalena (o al volver tras 30 minutos); mientras la usas, se quedan quietas"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: cuatro secciones nuevas en Inicio: «Un día como hoy», «Para esta hora», «Artista a fondo» y «Porque escuchaste…» (se pueden ocultar en Ajustes)"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: las secciones que tardan en llegar aparecen con un fundido y las de debajo se apartan con suavidad, sin saltos"
+        }
       ]
     },
     {
       "version": "2.46.1",
       "date": "2026-10-27",
       "changes": [
-        {"type": "mejora", "text": "Inmersivo en el móvil: con la barra plegada, el play va dentro del minirreproductor, como en Apple Music, y a la derecha está Buscar; al plegarse, «siguiente» se desvanece y el play se desliza a su sitio"},
-        {"type": "corrección", "text": "Al cerrar el reproductor con la barra plegada ya no aparecen un momento los botones de play y siguiente en el minirreproductor"}
+        {
+          "type": "mejora",
+          "text": "Inmersivo en el móvil: con la barra plegada, el play va dentro del minirreproductor, como en Apple Music, y a la derecha está Buscar; al plegarse, «siguiente» se desvanece y el play se desliza a su sitio"
+        },
+        {
+          "type": "corrección",
+          "text": "Al cerrar el reproductor con la barra plegada ya no aparecen un momento los botones de play y siguiente en el minirreproductor"
+        }
       ]
     },
     {
       "version": "2.46.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Radio en directo: emisoras de verdad (Radio Browser) en su propia sección, que puedes poner en la barra; LOS40, LOS40 Classic, Europa FM y Melodía FM de serie"},
-        {"type": "novedad", "text": "Radio: Ajustes → Radio para buscar emisoras por nombre y país, añadirlas, quitarlas y ordenarlas arrastrando"},
-        {"type": "mejora", "text": "Radio: el reproductor en modo «En directo» muestra lo que está sonando (también en la notificación, la pantalla de bloqueo y Android Auto); anterior y siguiente cambian de emisora"},
-        {"type": "mejora", "text": "Radio: carpeta «Radio» en Android Auto y botón «Radio» en el modo Coche; si se corta la red, vuelve a conectar sola y nunca salta a otra emisora"},
-        {"type": "novedad", "text": "Galaxy: carrusel de carátulas como en Música de Samsung: al deslizar, la siguiente o la anterior entra pegada al lado y sigue el dedo"},
-        {"type": "mejora", "text": "Galaxy: las ondas de la barra de progreso como las de One UI: más bajas, más crestas y con más color"},
-        {"type": "novedad", "text": "Ajustes → Inicio y barra: opción para que las barras de abajo no se compacten al bajar"},
-        {"type": "arreglo", "text": "Biblioteca: la lista ya no salta ni pierde por dónde ibas al añadir una canción a una playlist"},
-        {"type": "mejora", "text": "Biblioteca: al cambiar de pestaña (Canciones, Álbumes, Playlists…) y volver, cada una sale como la dejaste (móvil y tablet)"},
-        {"type": "mejora", "text": "Reloj 1.13.1: el icono de Kalena en la esfera es el logo blanco sobre un círculo lleno, como el de Música de Samsung"},
-        {"type": "mejora", "text": "Reloj 1.13.1 (Galaxy): más aire entre anterior/siguiente y el borde, e iconos de abajo más grandes"},
-        {"type": "novedad", "text": "Windows 1.4.0: una sola barra arriba con el logo y «Kalena» en el centro, las secciones con la fuente de Kalena y los botones de la ventana; 4 secciones a elegir"},
-        {"type": "novedad", "text": "Windows 1.4.0: Actualizaciones tiene su propia página (desde el perfil); Ajustes y Actualizaciones ya no salen como secciones"},
-        {"type": "mejora", "text": "Windows 1.4.0: reproductor de abajo con controles más grandes y el halo de play más grueso; con el reproductor completo abierto no repite la canción; sin la flecha de arriba; el álbum se puede abrir desde el reproductor"},
-        {"type": "mejora", "text": "Windows 1.4.0: en la página del artista y del álbum, la foto fija a la derecha; el nombre de la playlist más grande y sin secciones repetidas en Artistas y Álbumes"},
-        {"type": "novedad", "text": "Windows 1.4.0: playlists ordenadas como en el móvil (el mismo orden, compartido) y canciones de una playlist ordenables arrastrando"},
-        {"type": "novedad", "text": "Windows 1.4.0: radio en directo, con sus propias emisoras"},
-        {"type": "novedad", "text": "Windows 1.4.0: controles y carátula en la vista previa de la barra de tareas"},
-        {"type": "arreglo", "text": "Windows 1.4.0: el actualizador espera de verdad a que Kalena se cierre y, si una actualización no se instala, lo dice con el motivo"}
+        {
+          "type": "novedad",
+          "text": "Radio en directo: emisoras de verdad (Radio Browser) en su propia sección, que puedes poner en la barra; LOS40, LOS40 Classic, Europa FM y Melodía FM de serie"
+        },
+        {
+          "type": "novedad",
+          "text": "Radio: Ajustes → Radio para buscar emisoras por nombre y país, añadirlas, quitarlas y ordenarlas arrastrando"
+        },
+        {
+          "type": "mejora",
+          "text": "Radio: el reproductor en modo «En directo» muestra lo que está sonando (también en la notificación, la pantalla de bloqueo y Android Auto); anterior y siguiente cambian de emisora"
+        },
+        {
+          "type": "mejora",
+          "text": "Radio: carpeta «Radio» en Android Auto y botón «Radio» en el modo Coche; si se corta la red, vuelve a conectar sola y nunca salta a otra emisora"
+        },
+        {
+          "type": "novedad",
+          "text": "Galaxy: carrusel de carátulas como en Música de Samsung: al deslizar, la siguiente o la anterior entra pegada al lado y sigue el dedo"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: las ondas de la barra de progreso como las de One UI: más bajas, más crestas y con más color"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Inicio y barra: opción para que las barras de abajo no se compacten al bajar"
+        },
+        {
+          "type": "arreglo",
+          "text": "Biblioteca: la lista ya no salta ni pierde por dónde ibas al añadir una canción a una playlist"
+        },
+        {
+          "type": "mejora",
+          "text": "Biblioteca: al cambiar de pestaña (Canciones, Álbumes, Playlists…) y volver, cada una sale como la dejaste (móvil y tablet)"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.13.1: el icono de Kalena en la esfera es el logo blanco sobre un círculo lleno, como el de Música de Samsung"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.13.1 (Galaxy): más aire entre anterior/siguiente y el borde, e iconos de abajo más grandes"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.4.0: una sola barra arriba con el logo y «Kalena» en el centro, las secciones con la fuente de Kalena y los botones de la ventana; 4 secciones a elegir"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.4.0: Actualizaciones tiene su propia página (desde el perfil); Ajustes y Actualizaciones ya no salen como secciones"
+        },
+        {
+          "type": "mejora",
+          "text": "Windows 1.4.0: reproductor de abajo con controles más grandes y el halo de play más grueso; con el reproductor completo abierto no repite la canción; sin la flecha de arriba; el álbum se puede abrir desde el reproductor"
+        },
+        {
+          "type": "mejora",
+          "text": "Windows 1.4.0: en la página del artista y del álbum, la foto fija a la derecha; el nombre de la playlist más grande y sin secciones repetidas en Artistas y Álbumes"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.4.0: playlists ordenadas como en el móvil (el mismo orden, compartido) y canciones de una playlist ordenables arrastrando"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.4.0: radio en directo, con sus propias emisoras"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.4.0: controles y carátula en la vista previa de la barra de tareas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Windows 1.4.0: el actualizador espera de verdad a que Kalena se cierre y, si una actualización no se instala, lo dice con el motivo"
+        }
       ]
     },
     {
       "version": "2.42.5",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo renovado (4.ª parte): el minirreproductor como el de Apple Music, medido en sus capturas oficiales del iPhone (Móvil) y del iPad (Tablet)"},
-        {"type": "mejora", "text": "Inmersivo: el minirreproductor es una cápsula de cristal más baja, con la portada cuadrada de esquinas redondeadas, título y artista, y pausa y siguiente sin círculo detrás; sin línea de progreso"},
-        {"type": "mejora", "text": "Inmersivo: al cambiar de canción, la portada y los textos del minirreproductor cambian con el mismo fundido que el reproductor"},
-        {"type": "mejora", "text": "Inmersivo en el móvil: al abrir el reproductor, lo de detrás se oscurece poco a poco siguiendo el dedo, como las hojas de iOS"},
-        {"type": "mejora", "text": "Inmersivo en la tablet: el reproductor integrado se despliega en un solo movimiento; la biblioteca, la barra y el minirreproductor se mueven a la vez que el panel"},
-        {"type": "corrección", "text": "Inmersivo en la tablet: al abrir el reproductor integrado, la barra ya no se mete por debajo del minirreproductor y el margen derecho ya no salta al empezar"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo renovado (4.ª parte): el minirreproductor como el de Apple Music, medido en sus capturas oficiales del iPhone (Móvil) y del iPad (Tablet)"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: el minirreproductor es una cápsula de cristal más baja, con la portada cuadrada de esquinas redondeadas, título y artista, y pausa y siguiente sin círculo detrás; sin línea de progreso"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: al cambiar de canción, la portada y los textos del minirreproductor cambian con el mismo fundido que el reproductor"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo en el móvil: al abrir el reproductor, lo de detrás se oscurece poco a poco siguiendo el dedo, como las hojas de iOS"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo en la tablet: el reproductor integrado se despliega en un solo movimiento; la biblioteca, la barra y el minirreproductor se mueven a la vez que el panel"
+        },
+        {
+          "type": "corrección",
+          "text": "Inmersivo en la tablet: al abrir el reproductor integrado, la barra ya no se mete por debajo del minirreproductor y el margen derecho ya no salta al empezar"
+        }
       ]
     },
     {
       "version": "2.42.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo renovado (3.ª parte): la cola como la de Apple Music, medida en sus capturas oficiales"},
-        {"type": "mejora", "text": "Inmersivo: aleatorio, repetir y reproducción automática son tres píldoras de cristal; las canciones tienen un asa de tres rayas y se mueven también manteniéndolas pulsadas (mantener y soltar abre sus opciones)"},
-        {"type": "mejora", "text": "Inmersivo: «A continuación · De «…»» en una línea, y lo que añade la reproducción automática va aparte y atenuado"},
-        {"type": "mejora", "text": "Apagar la reproducción automática quita de la cola las canciones que había añadido; encenderla en la última canción busca más al momento"},
-        {"type": "mejora", "text": "Inmersivo: con la letra abierta, los controles se esconden y vuelven con un fundido suave sin que se mueva ninguna línea, y la letra se desvanece por encima de ellos"},
-        {"type": "corrección", "text": "Al mover una canción de la cola ya no salen líneas finas en el brillo que la rodea"},
-        {"type": "corrección", "text": "Al mover una canción de la cola, ya no da un salto atrás cada vez que pasa a otra, ni salta de golpe a su sitio al soltarla: sigue al dedo y se coloca con suavidad"},
-        {"type": "corrección", "text": "Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin pantalla de carga; se actualiza por detrás con Jellyfin"},
-        {"type": "mejora", "text": "Los artistas se guardan en el móvil como los álbumes y las playlists: también salen al momento tras cerrar Kalena o sin conexión"},
-        {"type": "mejora", "text": "La foto y los colores de Apple Music de un artista o álbum ya abierto salen desde el principio, sin cambiar un momento después"},
-        {"type": "corrección", "text": "La primera vez que se abre un artista, la página aparece con un fundido suave en lugar del destello oscuro"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo renovado (3.ª parte): la cola como la de Apple Music, medida en sus capturas oficiales"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: aleatorio, repetir y reproducción automática son tres píldoras de cristal; las canciones tienen un asa de tres rayas y se mueven también manteniéndolas pulsadas (mantener y soltar abre sus opciones)"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: «A continuación · De «…»» en una línea, y lo que añade la reproducción automática va aparte y atenuado"
+        },
+        {
+          "type": "mejora",
+          "text": "Apagar la reproducción automática quita de la cola las canciones que había añadido; encenderla en la última canción busca más al momento"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: con la letra abierta, los controles se esconden y vuelven con un fundido suave sin que se mueva ninguna línea, y la letra se desvanece por encima de ellos"
+        },
+        {
+          "type": "corrección",
+          "text": "Al mover una canción de la cola ya no salen líneas finas en el brillo que la rodea"
+        },
+        {
+          "type": "corrección",
+          "text": "Al mover una canción de la cola, ya no da un salto atrás cada vez que pasa a otra, ni salta de golpe a su sitio al soltarla: sigue al dedo y se coloca con suavidad"
+        },
+        {
+          "type": "corrección",
+          "text": "Un artista, álbum o playlist que ya has abierto sale al momento al volver a entrar, sin pantalla de carga; se actualiza por detrás con Jellyfin"
+        },
+        {
+          "type": "mejora",
+          "text": "Los artistas se guardan en el móvil como los álbumes y las playlists: también salen al momento tras cerrar Kalena o sin conexión"
+        },
+        {
+          "type": "mejora",
+          "text": "La foto y los colores de Apple Music de un artista o álbum ya abierto salen desde el principio, sin cambiar un momento después"
+        },
+        {
+          "type": "corrección",
+          "text": "La primera vez que se abre un artista, la página aparece con un fundido suave en lugar del destello oscuro"
+        }
       ]
     },
     {
       "version": "2.41.5",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo renovado (2.ª parte): la barra de progreso, los controles y la fila de abajo, medidos en el Apple Music de iPhone"},
-        {"type": "mejora", "text": "Inmersivo: barra fina y sin punto que engorda al tocarla; anterior y siguiente con dos triángulos y reproducir/pausa como en Apple Music, grandes, blancos y sin fondo"},
-        {"type": "mejora", "text": "Inmersivo: lo activado (letra o cola abiertas) lleva un círculo claro con el icono oscuro, y el nombre de los auriculares o del dispositivo sale debajo de su icono"},
-        {"type": "cambio", "text": "Inmersivo: aleatorio y repetir pasan a estar solo arriba de la cola, como en Apple Music"},
-        {"type": "corrección", "text": "Inmersivo: álbumes, artistas y playlists vuelven a abrirse desde la portada tocada (salían de golpe) y se cierran en ella sin saltos; toda la página crece y encoge a la vez"},
-        {"type": "corrección", "text": "El gesto de atrás vuelve a usar las animaciones de Kalena en todas las pantallas (desde la 2.39.0 la página se encogía hacia el centro)"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo renovado (2.ª parte): la barra de progreso, los controles y la fila de abajo, medidos en el Apple Music de iPhone"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: barra fina y sin punto que engorda al tocarla; anterior y siguiente con dos triángulos y reproducir/pausa como en Apple Music, grandes, blancos y sin fondo"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: lo activado (letra o cola abiertas) lleva un círculo claro con el icono oscuro, y el nombre de los auriculares o del dispositivo sale debajo de su icono"
+        },
+        {
+          "type": "cambio",
+          "text": "Inmersivo: aleatorio y repetir pasan a estar solo arriba de la cola, como en Apple Music"
+        },
+        {
+          "type": "corrección",
+          "text": "Inmersivo: álbumes, artistas y playlists vuelven a abrirse desde la portada tocada (salían de golpe) y se cierran en ella sin saltos; toda la página crece y encoge a la vez"
+        },
+        {
+          "type": "corrección",
+          "text": "El gesto de atrás vuelve a usar las animaciones de Kalena en todas las pantallas (desde la 2.39.0 la página se encogía hacia el centro)"
+        }
       ]
     },
     {
       "version": "2.41.0",
       "date": "2026-10-27",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo renovado (1.ª parte): detrás del reproductor, la portada viva con los bordes oscurecidos; se frena despacio al pausar y pasa a la siguiente canción con un fundido largo"},
-        {"type": "novedad", "text": "Inmersivo: al cambiar de canción, la portada se disuelve con un leve zoom mientras entra la nueva, también al deslizarla"},
-        {"type": "mejora", "text": "Inmersivo: al pausar, la portada se hunde un poco y pierde la sombra"},
-        {"type": "mejora", "text": "Inmersivo: título y artista cambian con un fundido"},
-        {"type": "mejora", "text": "Inmersivo en el móvil: medidas fijas según la altura del móvil; nada se mueve al cargar la letra o al cambiar de canción"},
-        {"type": "mejora", "text": "Inmersivo en la tablet: la portada se adapta al tamaño de la pantalla"},
-        {"type": "corrección", "text": "Los menús de cristal ya no se quedan transparentes sin desenfoque si se activa o quita el ahorro de batería con un menú abierto"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo renovado (1.ª parte): detrás del reproductor, la portada viva con los bordes oscurecidos; se frena despacio al pausar y pasa a la siguiente canción con un fundido largo"
+        },
+        {
+          "type": "novedad",
+          "text": "Inmersivo: al cambiar de canción, la portada se disuelve con un leve zoom mientras entra la nueva, también al deslizarla"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: al pausar, la portada se hunde un poco y pierde la sombra"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo: título y artista cambian con un fundido"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo en el móvil: medidas fijas según la altura del móvil; nada se mueve al cargar la letra o al cambiar de canción"
+        },
+        {
+          "type": "mejora",
+          "text": "Inmersivo en la tablet: la portada se adapta al tamaño de la pantalla"
+        },
+        {
+          "type": "corrección",
+          "text": "Los menús de cristal ya no se quedan transparentes sin desenfoque si se activa o quita el ahorro de batería con un menú abierto"
+        }
       ]
     },
     {
       "version": "2.40.7",
       "date": "2026-10-26",
       "changes": [
-        {"type": "cambio", "text": "«Cambiar carátula» sale de los menús de canciones y álbumes: la portada se cambia desde «Editar canción» y «Editar álbum». «Editar información» pasa a llamarse «Editar canción»"},
-        {"type": "mejora", "text": "Galaxy (móvil): más aire entre anterior, reproducir y siguiente; aleatorio y repetir van a los extremos de la fila"},
-        {"type": "mejora", "text": "Galaxy: al final de la canción la letra deja de subir y la última línea se queda abajo, justo encima de los controles"},
-        {"type": "mejora", "text": "Galaxy: en «Superposición apaisada» el nombre de la playlist sale más grande sobre la portada, y el número de canciones va debajo de la tarjeta, nunca encima"},
-        {"type": "mejora", "text": "Galaxy: las ondas de la barra de progreso son más claras que la barra, translúcidas y nacen desde cero sin esquina"},
-        {"type": "mejora", "text": "Reloj 1.13.0 (Galaxy): controles proporcionales a la esfera (nada cortado en 40 y 44 mm) y el anillo del color de la carátula"},
-        {"type": "mejora", "text": "Reloj 1.13.0 (Galaxy): iconos nuevos a juego para volumen, cola y dispositivos; «Dónde suena» sin el panel de volumen; botones de la playlist del mismo tamaño y dentro del círculo"},
-        {"type": "novedad", "text": "Windows 1.3.0: Galaxy con el lenguaje de Windows 11: color de acento del sistema, cristal en toda la ventana, barra de secciones arriba y reproductor abajo como el Reproductor multimedia"},
-        {"type": "novedad", "text": "Windows 1.3.0: perfil como en el móvil, Ajustes de «Inicio y barra» y del minirreproductor, y el mini es la misma ventana encogida"}
+        {
+          "type": "cambio",
+          "text": "«Cambiar carátula» sale de los menús de canciones y álbumes: la portada se cambia desde «Editar canción» y «Editar álbum». «Editar información» pasa a llamarse «Editar canción»"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy (móvil): más aire entre anterior, reproducir y siguiente; aleatorio y repetir van a los extremos de la fila"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: al final de la canción la letra deja de subir y la última línea se queda abajo, justo encima de los controles"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: en «Superposición apaisada» el nombre de la playlist sale más grande sobre la portada, y el número de canciones va debajo de la tarjeta, nunca encima"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: las ondas de la barra de progreso son más claras que la barra, translúcidas y nacen desde cero sin esquina"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.13.0 (Galaxy): controles proporcionales a la esfera (nada cortado en 40 y 44 mm) y el anillo del color de la carátula"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.13.0 (Galaxy): iconos nuevos a juego para volumen, cola y dispositivos; «Dónde suena» sin el panel de volumen; botones de la playlist del mismo tamaño y dentro del círculo"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.3.0: Galaxy con el lenguaje de Windows 11: color de acento del sistema, cristal en toda la ventana, barra de secciones arriba y reproductor abajo como el Reproductor multimedia"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.3.0: perfil como en el móvil, Ajustes de «Inicio y barra» y del minirreproductor, y el mini es la misma ventana encogida"
+        }
       ]
     },
     {
       "version": "2.40.6",
       "date": "2026-10-26",
       "changes": [
-        {"type": "corrección", "text": "Al volver a Kalena tras un rato en segundo plano, vuelve a comprobar la conexión con el servidor (casa o fuera) sin cortar la que ya funciona: menos desconexiones al volver a la app"},
-        {"type": "corrección", "text": "Si empiezas el gesto de atrás en un álbum, artista o playlist y te arrepientes, la página vuelve a crecer suavemente en vez de saltar"},
-        {"type": "corrección", "text": "Al cambiar de pestaña desde un álbum, artista o playlist ya no se ve la página encogerse hacia una tarjeta que no está"},
-        {"type": "corrección", "text": "Mover o quitar canciones de la cola ya no hace parpadear las demás filas"},
-        {"type": "corrección", "text": "Si el servidor sigue caído al volver a la app, Kalena lo dice en vez de quedarse como «conectado»"}
+        {
+          "type": "corrección",
+          "text": "Al volver a Kalena tras un rato en segundo plano, vuelve a comprobar la conexión con el servidor (casa o fuera) sin cortar la que ya funciona: menos desconexiones al volver a la app"
+        },
+        {
+          "type": "corrección",
+          "text": "Si empiezas el gesto de atrás en un álbum, artista o playlist y te arrepientes, la página vuelve a crecer suavemente en vez de saltar"
+        },
+        {
+          "type": "corrección",
+          "text": "Al cambiar de pestaña desde un álbum, artista o playlist ya no se ve la página encogerse hacia una tarjeta que no está"
+        },
+        {
+          "type": "corrección",
+          "text": "Mover o quitar canciones de la cola ya no hace parpadear las demás filas"
+        },
+        {
+          "type": "corrección",
+          "text": "Si el servidor sigue caído al volver a la app, Kalena lo dice en vez de quedarse como «conectado»"
+        }
       ]
     },
     {
       "version": "2.40.5",
       "date": "2026-10-26",
       "changes": [
-        {"type": "mejora", "text": "Anterior, reproducir y siguiente vuelven a ser siempre blancos (reproducir sigue siendo una píldora que cambia de forma). Aleatorio, repetir y la barra siguen con el color de la portada"},
-        {"type": "mejora", "text": "Los menús de Inmersivo son ahora de cristal esmerilado: translúcidos y desenfocando lo que tienen detrás, en vez de teñidos de color (donde Android no puede desenfocar, casi opacos)"},
-        {"type": "mejora", "text": "Con la letra o la cola abiertas, el reproductor se abre y se cierra como en BitChord: la cabecera va con la tarjeta y la portada pequeña crece o encoge sobre la del mini-reproductor, sin verse dos veces"},
-        {"type": "corrección", "text": "Al mover canciones en la cola ya no aparecen líneas que parpadean ni se transparentan las filas de debajo; al soltar, la fila se asienta sin saltos"},
-        {"type": "novedad", "text": "En Inmersivo, los álbumes, artistas y playlists se abren desde la tarjeta que tocas: la página crece desde su portada (las esquinas pasan de redondeadas a rectas) y la portada viaja a la cabecera; al volver, la página se recoge en la misma tarjeta, también siguiendo el dedo con el gesto de atrás"},
-        {"type": "mejora", "text": "Animaciones más suaves: aleatorio y repetir cambian de color también al apagarse, la píldora de reproducir sin rebote exagerado, las pestañas Letra/Cola sin hueco, el despliegue de Tablet de un solo movimiento y la portada siguiente ya cargada al deslizar"}
+        {
+          "type": "mejora",
+          "text": "Anterior, reproducir y siguiente vuelven a ser siempre blancos (reproducir sigue siendo una píldora que cambia de forma). Aleatorio, repetir y la barra siguen con el color de la portada"
+        },
+        {
+          "type": "mejora",
+          "text": "Los menús de Inmersivo son ahora de cristal esmerilado: translúcidos y desenfocando lo que tienen detrás, en vez de teñidos de color (donde Android no puede desenfocar, casi opacos)"
+        },
+        {
+          "type": "mejora",
+          "text": "Con la letra o la cola abiertas, el reproductor se abre y se cierra como en BitChord: la cabecera va con la tarjeta y la portada pequeña crece o encoge sobre la del mini-reproductor, sin verse dos veces"
+        },
+        {
+          "type": "corrección",
+          "text": "Al mover canciones en la cola ya no aparecen líneas que parpadean ni se transparentan las filas de debajo; al soltar, la fila se asienta sin saltos"
+        },
+        {
+          "type": "novedad",
+          "text": "En Inmersivo, los álbumes, artistas y playlists se abren desde la tarjeta que tocas: la página crece desde su portada (las esquinas pasan de redondeadas a rectas) y la portada viaja a la cabecera; al volver, la página se recoge en la misma tarjeta, también siguiendo el dedo con el gesto de atrás"
+        },
+        {
+          "type": "mejora",
+          "text": "Animaciones más suaves: aleatorio y repetir cambian de color también al apagarse, la píldora de reproducir sin rebote exagerado, las pestañas Letra/Cola sin hueco, el despliegue de Tablet de un solo movimiento y la portada siguiente ya cargada al deslizar"
+        }
       ]
     },
     {
       "version": "2.40.0",
       "date": "2026-10-26",
       "changes": [
-        {"type": "novedad", "text": "Inmersivo renovado. El reproductor del móvil sube desde el mini-reproductor apareciendo poco a poco, sin oscurecer lo de detrás y más ágil; la portada crece al momento y sube con él (con la letra o la cola abiertas viaja la cabecera pequeña)"},
-        {"type": "novedad", "text": "Botones con el color de la portada: reproducir es una píldora de su color más característico (ancha mientras suena, casi cuadrada en pausa) y los demás botones y la barra se tiñen de él. Se puede desactivar en Ajustes → Reproductor → «Controles con el color de la portada»"},
-        {"type": "novedad", "text": "Nueva barra de progreso «punta difuminada»: el color de la portada se intensifica hacia una punta casi blanca y luminosa (en Inmersivo es la única barra)"},
-        {"type": "novedad", "text": "Deslizar la portada para cambiar de canción la inclina en 3D y trae la siguiente o la anterior desde ese lado. El título y el artista cambian como una cinta en la dirección del cambio"},
-        {"type": "novedad", "text": "El corazón late dos veces y suelta un anillo del color de la portada; aleatorio y repetir se mueven como gelatina al activarse y el «1» de repetir una cae dentro"},
-        {"type": "novedad", "text": "Menús nuevos en toda la app: hojas teñidas con el color de lo que se abre, con su imagen, título y una segunda línea (los de álbumes, playlists y biblioteca también)"},
-        {"type": "mejora", "text": "Tablet: el mini se despliega hasta la vista integrada y esta hasta la pantalla completa de la misma manera; el contenido entra escalonado y las pestañas Letra y Cola se deslizan. En la cola a pantalla completa, una tarjeta «Sonando» grande"},
-        {"type": "mejora", "text": "Cola: la canción que mueves se levanta y las demás se apartan con un pequeño rebote. Píldoras de calidad y salida de cristal, que entran escalonadas; la de salida cambia su icono girando y late al conectar auriculares o Bluetooth"},
-        {"type": "arreglo", "text": "El reloj vuelve a encontrar el móvil (desde la 2.39.0 decía «No encuentro el móvil» aunque estuviera conectado): hace falta también Kalena 1.12.1 en el reloj"},
-        {"type": "arreglo", "text": "El nombre del artista vuelve a verse como el resto del texto (desde la 2.39.0 salía de color y subrayado)"}
+        {
+          "type": "novedad",
+          "text": "Inmersivo renovado. El reproductor del móvil sube desde el mini-reproductor apareciendo poco a poco, sin oscurecer lo de detrás y más ágil; la portada crece al momento y sube con él (con la letra o la cola abiertas viaja la cabecera pequeña)"
+        },
+        {
+          "type": "novedad",
+          "text": "Botones con el color de la portada: reproducir es una píldora de su color más característico (ancha mientras suena, casi cuadrada en pausa) y los demás botones y la barra se tiñen de él. Se puede desactivar en Ajustes → Reproductor → «Controles con el color de la portada»"
+        },
+        {
+          "type": "novedad",
+          "text": "Nueva barra de progreso «punta difuminada»: el color de la portada se intensifica hacia una punta casi blanca y luminosa (en Inmersivo es la única barra)"
+        },
+        {
+          "type": "novedad",
+          "text": "Deslizar la portada para cambiar de canción la inclina en 3D y trae la siguiente o la anterior desde ese lado. El título y el artista cambian como una cinta en la dirección del cambio"
+        },
+        {
+          "type": "novedad",
+          "text": "El corazón late dos veces y suelta un anillo del color de la portada; aleatorio y repetir se mueven como gelatina al activarse y el «1» de repetir una cae dentro"
+        },
+        {
+          "type": "novedad",
+          "text": "Menús nuevos en toda la app: hojas teñidas con el color de lo que se abre, con su imagen, título y una segunda línea (los de álbumes, playlists y biblioteca también)"
+        },
+        {
+          "type": "mejora",
+          "text": "Tablet: el mini se despliega hasta la vista integrada y esta hasta la pantalla completa de la misma manera; el contenido entra escalonado y las pestañas Letra y Cola se deslizan. En la cola a pantalla completa, una tarjeta «Sonando» grande"
+        },
+        {
+          "type": "mejora",
+          "text": "Cola: la canción que mueves se levanta y las demás se apartan con un pequeño rebote. Píldoras de calidad y salida de cristal, que entran escalonadas; la de salida cambia su icono girando y late al conectar auriculares o Bluetooth"
+        },
+        {
+          "type": "arreglo",
+          "text": "El reloj vuelve a encontrar el móvil (desde la 2.39.0 decía «No encuentro el móvil» aunque estuviera conectado): hace falta también Kalena 1.12.1 en el reloj"
+        },
+        {
+          "type": "arreglo",
+          "text": "El nombre del artista vuelve a verse como el resto del texto (desde la 2.39.0 salía de color y subrayado)"
+        }
       ]
     },
     {

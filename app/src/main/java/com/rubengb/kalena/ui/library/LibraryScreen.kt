@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -188,7 +189,9 @@ fun LibraryScreen(
                 Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         title,
-                        style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, title),
+                        // Material: the screens' big title of the prototype (750, 32/36).
+                        style = if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialTitles.screen(com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT)
+                            else com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, title),
                         color = Sonora.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -213,6 +216,7 @@ fun LibraryScreen(
                 }
             }
             Spacer(Modifier.height(6.dp))
+            if (com.rubengb.kalena.ui.theme.Sonora.visual.material && tabs.size > 1 && !searching) PinnedRow(onOpen)
             if (tabs.size > 1) {
                 val selectedIndex = tabs.indexOf(tab)
                 ScrollableTabRow(
@@ -268,6 +272,39 @@ fun LibraryScreen(
                     searching = state.filter.search.isNotBlank(),
                 )
             }
+            }
+        }
+    }
+}
+
+/** Style Material: what is pinned, small and in a row above the tabs (round for artists). */
+@Composable
+private fun PinnedRow(onOpen: (LibraryTarget) -> Unit) {
+    val container = LocalAppContainer.current
+    val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { runCatching { container.libraryPins.load() } }
+    if (pins.isEmpty()) return
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.foundation.lazy.LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(bottom = 8.dp),
+    ) {
+        items(pins.size, key = { pins[it].kind + pins[it].id }) { i ->
+            val p = pins[i]
+            Column(
+                Modifier.width(64.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                    onOpen(when (p.kind) { "artist" -> LibraryTarget.Artist(p.id); "album" -> LibraryTarget.Album(p.id); else -> LibraryTarget.Playlist(p.id) })
+                },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                com.rubengb.kalena.ui.components.Artwork(
+                    p.artwork, contentDescription = null, localPath = p.localPath,
+                    modifier = Modifier.size(56.dp), size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
+                    shape = if (p.kind == "artist") androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    monogram = if (p.kind == "artist") p.title else null,
+                )
+                Text(p.title, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
@@ -356,13 +393,13 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
             )
             com.rubengb.kalena.ui.components.KalenaMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.AutoMirrored.Rounded.Sort, "Ordenar")) {
                 when (state.tab) {
-                    LibraryTab.SONGS -> com.rubengb.kalena.data.repository.SongSort.entries.forEach { s ->
+                    LibraryTab.SONGS -> com.rubengb.kalena.data.repository.SongSort.entries.filter { it.name != "RECENT" }.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setSongSort(s); sortMenu = false })
                     }
-                    LibraryTab.ALBUMS -> com.rubengb.kalena.data.repository.AlbumSort.entries.forEach { s ->
+                    LibraryTab.ALBUMS -> com.rubengb.kalena.data.repository.AlbumSort.entries.filter { it.name != "RECENT" }.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setAlbumSort(s); sortMenu = false })
                     }
-                    else -> com.rubengb.kalena.data.repository.ArtistSort.entries.forEach { s ->
+                    else -> com.rubengb.kalena.data.repository.ArtistSort.entries.filter { it.name != "RECENT" }.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setArtistSort(s); sortMenu = false })
                     }
                 }
@@ -519,12 +556,38 @@ private fun <T : Any> ModeGrid(
     }
 }
 
+/**
+ * Style Material: holding an album, artist or playlist pins it to the row at the top of the
+ * library (or takes it away); null elsewhere (Galaxy keeps its own long-press).
+ */
+@Composable
+private fun rememberPinToggle(): ((com.rubengb.kalena.data.library.LibraryPins.Pin) -> Unit)? {
+    if (!com.rubengb.kalena.ui.theme.Sonora.visual.material) return null
+    val container = LocalAppContainer.current
+    val messenger = LocalMessenger.current
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    return remember(container) {
+        { pin ->
+            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+            scope.launch {
+                messenger.show(when (container.libraryPins.toggle(pin)) {
+                    com.rubengb.kalena.data.library.LibraryPins.Toggle.PINNED -> "${pin.title} fijado arriba"
+                    com.rubengb.kalena.data.library.LibraryPins.Toggle.UNPINNED -> "${pin.title} ya no está fijado"
+                    com.rubengb.kalena.data.library.LibraryPins.Toggle.FULL -> "Puedes fijar hasta 8. Quita uno para fijar otro"
+                })
+            }
+        }
+    }
+}
+
 @Composable
 private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, config: ViewConfig, onOpen: (LibraryTarget) -> Unit) {
     val paged = vm.albums.collectAsLazyPagingItems()
     val offline = LocalDownloadedCollections.current
     if (PagedState(paged, "No hay álbumes", "Prueba a cambiar la búsqueda o los filtros.")) return
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
+    val pin = rememberPinToggle()
     ModeGrid(paged, config, contentPadding, key = { "a_" + it.id }, animatedCovers = true) { album ->
         LibItem(
             title = album.title,
@@ -532,6 +595,7 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
             artwork = album.artwork,
             placeholder = Icons.Rounded.Album,
             onClick = { onOpen(LibraryTarget.Album(album.id)) },
+            onLongClick = pin?.let { p -> { p(com.rubengb.kalena.data.library.LibraryPins.Pin("album", album.id, album.title, album.artwork?.itemId, album.artwork?.tag, album.artwork?.type ?: "Primary")) } },
             offline = album.id in offline,
             titleFont = galaxy,
         )
@@ -542,6 +606,7 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
 private fun ArtistsTab(vm: LibraryViewModel, contentPadding: PaddingValues, config: ViewConfig, onOpen: (LibraryTarget) -> Unit) {
     val paged = vm.artists.collectAsLazyPagingItems()
     if (PagedState(paged, "No hay artistas", "Prueba a cambiar la búsqueda o los filtros.")) return
+    val pin = rememberPinToggle()
     ModeGrid(paged, config, contentPadding, key = { "r_" + it.id }) { artist ->
         LibItem(
             title = artist.name,
@@ -550,6 +615,7 @@ private fun ArtistsTab(vm: LibraryViewModel, contentPadding: PaddingValues, conf
             placeholder = Icons.Rounded.Person,
             monogram = artist.name,
             onClick = { onOpen(LibraryTarget.Artist(artist.id)) },
+            onLongClick = pin?.let { p -> { p(com.rubengb.kalena.data.library.LibraryPins.Pin("artist", artist.id, artist.name, artist.artwork?.itemId, artist.artwork?.tag, artist.artwork?.type ?: "Primary")) } },
             round = true,
         )
     }
@@ -576,6 +642,7 @@ private fun PlaylistsTab(
     val dragging = order.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM && !searching
     LaunchedEffect(ordered, searching) { if (!searching) ordered?.let { list -> store.shown(list.map { it.id }) } }
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val pin = rememberPinToggle()
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { gridState.animateScrollToItem(0) }
     val reorder = com.rubengb.kalena.ui.components.rememberGridReorder(
         gridState,
@@ -618,6 +685,8 @@ private fun PlaylistsTab(
                             localPath = playlist.localCoverPath,
                             placeholder = Icons.AutoMirrored.Rounded.QueueMusic,
                             onClick = { onOpen(LibraryTarget.Playlist(playlist.id)) },
+                            // Holding pins it, except while «Personalizado» lets you drag them.
+                            onLongClick = pin?.takeIf { !dragging }?.let { p -> { p(com.rubengb.kalena.data.library.LibraryPins.Pin("playlist", playlist.id, playlist.name, playlist.artwork?.itemId, playlist.artwork?.tag, localPath = playlist.localCoverPath)) } },
                             offline = playlist.id in offline,
                             mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name, outline = true),
                         ),

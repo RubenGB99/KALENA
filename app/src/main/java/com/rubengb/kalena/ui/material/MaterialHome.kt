@@ -1,0 +1,199 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.rubengb.kalena.data.radio.Radio
+import com.rubengb.kalena.data.radio.RadioStation
+import com.rubengb.kalena.data.recap.ListeningLog
+import com.rubengb.kalena.domain.model.Album
+import com.rubengb.kalena.domain.model.Artist
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * What Inicio in style Material shows under «Mezclas del día» that is worked out from Kalena's own
+ * listening history (prototype of 2-nov): «Tu semana» (the five songs heard most the last seven
+ * days) and «Un día como hoy» (the album heard most on this date in an earlier year).
+ */
+object HomeDay {
+    /** «Un día como hoy»: an album and the year it was heard. */
+    data class OnThisDay(val albumId: String, val album: String, val artist: String, val art: ArtworkRef?, val year: Int)
+
+    /** Ids of the five songs heard most the last 7 days (ties: the one heard last first). */
+    fun week(plays: List<ListeningLog.Play>, now: Long): List<String> {
+        val from = now - 7L * 24 * 3600 * 1000
+        return plays.filter { it.t in from..now }
+            .groupBy { it.id }
+            .entries
+            .sortedWith(compareByDescending<Map.Entry<String, List<ListeningLog.Play>>> { it.value.size }.thenByDescending { e -> e.value.maxOf { it.t } })
+            .take(5)
+            .map { it.key }
+    }
+
+    /** The album heard longest on [today]'s day and month in an earlier year (the latest such year). */
+    fun onThisDay(plays: List<ListeningLog.Play>, today: LocalDate, zone: ZoneId): OnThisDay? {
+        val same = plays.filter { p ->
+            val d = Instant.ofEpochMilli(p.t).atZone(zone).toLocalDate()
+            d.year < today.year && d.monthValue == today.monthValue && d.dayOfMonth == today.dayOfMonth && p.albumId != null
+        }
+        if (same.isEmpty()) return null
+        val year = same.maxOf { Instant.ofEpochMilli(it.t).atZone(zone).year }
+        val ofYear = same.filter { Instant.ofEpochMilli(it.t).atZone(zone).year == year }
+        val best = ofYear.groupBy { it.albumId!! }.maxByOrNull { e -> e.value.sumOf { it.ms } } ?: return null
+        val p = best.value.first()
+        return OnThisDay(best.key, p.album ?: p.title, p.artists.firstOrNull().orEmpty(), p.art, year)
+    }
+
+    /** The artist of the day: the same one all day, a different one each day. */
+    fun <T> ofTheDay(candidates: List<T>, today: LocalDate): T? =
+        if (candidates.isEmpty()) null else candidates[Math.floorMod(today.toEpochDay(), candidates.size.toLong()).toInt()]
+}
+
+/** A shelf's heading (prototype `.shelf-head`: 20 above, 12 below, title-l 620). */
+@Composable
+fun MaterialShelfHead(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp).semantics { heading() },
+    )
+}
+
+/** The prototype's album card: 148 wide, cover 16 corners, title-m 14/20 and the artist. */
+@Composable
+fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.width(148.dp).clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}) {
+        Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(16.dp), placeholderIcon = Icons.Rounded.Album)
+        Text(title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A row of the prototype's album cards (16 at the sides, 8 between). */
+fun LazyListScope.materialAlbumShelf(key: String, title: String, albums: List<Album>, onOpen: (Album) -> Unit) {
+    if (albums.isEmpty()) return
+    item(key = key) {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            MaterialShelfHead(title)
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(albums, key = { key + it.id }) { a -> MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork) { onOpen(a) } }
+            }
+        }
+    }
+}
+
+/** «Tu semana»: numbered rows (number 20 wide, cover 48 with 8 corners, title body-l). */
+@Composable
+fun MaterialWeekList(songs: List<Song>, onPlay: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.padding(horizontal = 8.dp)) {
+        songs.forEachIndexed { i, s ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(i) }.padding(8.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.width(20.dp))
+                Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(s.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** «Un día como hoy»: a 28-corner card, the cover 72 with 16 corners, title-m and the artist. */
+@Composable
+fun MaterialOnThisDay(day: HomeDay.OnThisDay, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onOpen).padding(16.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "${day.album}, de ${day.artist}. Lo escuchaste un día como hoy de ${day.year}" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Artwork(day.art, contentDescription = null, modifier = Modifier.size(72.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(16.dp), placeholderIcon = Icons.Rounded.Album)
+        Column(Modifier.weight(1f)) {
+            Text(day.album, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(day.artist, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** «Artista del día»: a 28-corner card, the photo 88 cut as a 9-lobe cookie, the name title-l. */
+@Composable
+fun MaterialArtistOfDay(artist: Artist, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onOpen).padding(16.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        // With no picture in Jellyfin it still says where it is (its initials stand in), so the artist's
+        // page opens out of it and goes back into it as the prototype's (`openArtist(spot)`).
+        Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(88.dp), size = ArtSize.SMALL, shape = CookieShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
+        Text(artist.name, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500)), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    }
+}
+
+/** «Tus emisoras»: round logos of 88 (104 wide each) with the name under them. */
+@Composable
+fun MaterialStationsRow(stations: List<RadioStation>, onPlay: (RadioStation) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(stations, key = { "st" + it.uuid }) { s ->
+            Column(
+                Modifier.width(104.dp).clickable(role = Role.Button, onClickLabel = "Escuchar") { onPlay(s) }.semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.size(88.dp), size = ArtSize.SMALL, shape = CircleShape, placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+                Text(s.shownName, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}

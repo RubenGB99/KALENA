@@ -264,6 +264,12 @@ class AppContainer(private val app: Application) {
     }
     /** Order chosen for each playlist (kept until another is chosen). */
     val playlistSort by lazy { com.rubengb.kalena.data.settings.PlaylistSortStore(app) }
+    /** Biblioteca's pinned row (style Material). */
+    val libraryPins by lazy { com.rubengb.kalena.data.library.LibraryPins(File(app.filesDir, "library/pins.json"), json) }
+
+    /** Buscar's «Recientes» (style Material). */
+    val recentSearches by lazy { com.rubengb.kalena.data.search.RecentSearches(File(app.filesDir, "search/recent.json"), json) }
+
     val identifyHistory by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistory(File(app.filesDir, "recognition/history.json"), json)
     }
@@ -373,13 +379,14 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
         widgetUpdater.start()
+        widgetUpdater.watchStyle(settings.settings.map { it.playerStyle })
         // «Traducir letras» (Rubén, 23-oct): with the translation on, the song playing and the next
-        // one are translated ahead, with the lyrics open or not, so the Spanish is there when the
+        // ones (three since 3.0.0) are translated ahead, with the lyrics open or not, so the Spanish is there when the
         // lyrics are looked at (it used to start only then, and could take the whole song).
         appScope.launch {
             combine(
                 translator.enabled,
-                player.state.map { s -> listOfNotNull(s.current, s.upcoming.firstOrNull()?.song) }.distinctUntilChanged { a, b -> a.map { it.id } == b.map { it.id } },
+                player.state.map { s -> listOfNotNull(s.current) + s.upcoming.take(3).map { it.song } }.distinctUntilChanged { a, b -> a.map { it.id } == b.map { it.id } },
             ) { on, songs -> if (on) songs else emptyList() }
                 .distinctUntilChanged { a, b -> a.map { it.id } == b.map { it.id } }
                 .collectLatest { songs ->
