@@ -98,6 +98,11 @@ fun Artwork(
      */
     iconBehind: Boolean = true,
 ) {
+    // A station's logo never keeps the icon behind it, wherever it is drawn (Jorge, 3-nov: in
+    // Galaxy's Radio, its player and the strip of stations the radio icon showed through them;
+    // Material's Radio already asked for it).
+    @Suppress("NAME_SHADOWING")
+    val iconBehind = iconBehind && ref?.type != com.rubengb.kalena.data.radio.Radio.URL_PICTURE
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
     // An artist with no photo on this card (or one that does not load): the photo of another card
