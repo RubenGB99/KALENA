@@ -90,6 +90,13 @@ android {
         // Pictures of the player's parts drawn on the computer (ImmersiveRenderTest), to measure
         // them against Apple's screenshots with numbers, never by eye.
         unitTests.isIncludeAndroidResources = true
+        // Style Material's pictures (ui.material.*Shots): only with -Pshots, into build/material-shots.
+        unitTests.all { test ->
+            if (project.hasProperty("shots")) {
+                test.systemProperty("shots", "1")
+                test.systemProperty("shots.dir", project.layout.buildDirectory.dir("material-shots").get().asFile.absolutePath)
+            }
+        }
     }
     lint {
         abortOnError = false

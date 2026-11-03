@@ -149,7 +149,11 @@ internal fun CollapsingTabBar(
     }
     val hide: () -> Float = remember(shown) { { step(shown(), 0f, HIDE_END) } }
     val narrow: () -> Float = remember(shown) { { step(shown(), NARROW_START, NARROW_END) } }
-    val reveal: () -> Float = remember(shown) { { step(shown(), REVEAL_START, 1f) } }
+    // Material with nothing playing (no mini-player to hide behind): the round buttons only come
+    // once the bar has gone, never both see-through at once (frames of BarShots, 3-nov).
+    val material = Sonora.visual.material
+    val revealFrom = if (material && !showMini) HIDE_END else REVEAL_START
+    val reveal: () -> Float = remember(shown, revealFrom) { { step(shown(), revealFrom, 1f) } }
     val collapsed by remember { derivedStateOf { collapse.progress.floatValue >= 0.5f } }
     Layout(
         contents = listOf<@Composable () -> Unit>(
