@@ -312,12 +312,12 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
     }
 }
 
-/** Corners of each of a mix's four covers (Rubén, 3-nov: sharper than the card's 28, every cover rounded). */
-private val MIX_TILE_RADIUS = 14.dp
+/** Outer corners of a mix's block of four covers (Rubén, 3-nov: sharper than Expressive's 28). */
+private val MIX_CORNER = 12.dp
 
 /**
- * Style Material's mix (prototype, «Mezclas del día»): four covers in a 2 × 2 grid, each with its
- * own rounded corners and touching, the mix's name in a tonal tag under it and what it holds
+ * Style Material's mix (prototype, «Mezclas del día»): four covers in a 2 × 2 block with no gap
+ * and sharp-ish outer corners, the mix's name in a tonal tag under it and what it holds
  * after; no glow over the covers.
  */
 @Composable
@@ -329,9 +329,9 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
     ) {
-        // Rubén, 3-nov: each cover with its own rounded corners, the four touching (no gap).
-        val tile = androidx.compose.foundation.shape.RoundedCornerShape(MIX_TILE_RADIUS)
-        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+        // Rubén, 3-nov: one block, the four covers touching, its outer corners sharper (12, not 28).
+        val tile = androidx.compose.ui.graphics.RectangleShape
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(MIX_CORNER))) {
             val covers = mix.covers
             if (covers.size >= 4) {
                 Column(Modifier.fillMaxSize()) {
