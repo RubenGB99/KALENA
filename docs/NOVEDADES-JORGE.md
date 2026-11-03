@@ -6,6 +6,36 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.58.0 — Tu repaso de la 2.57.0: conexión, playlists, coche, radio, reloj 1.15.0 y Windows 1.6.0
+- **Conexión:** al volver a Kalena desde otra app, con la pantalla bloqueada o después de
+  cerrarla, ya no da fallos de conexión con Jellyfin. En Ajustes puedes ver los últimos intentos.
+- **Playlists:** después de los ⋮ de cada canción sale un ✓ si ya está en alguna de tus playlists.
+  Solo informa, y no sale dentro de una playlist.
+- **Barra de pestañas:** sin los puntitos, con la segunda página bien repartida, y puedes tener de
+  1 a 8 accesos, 4 por página.
+- **Galaxy:** la barra de tiempo es como la de One UI, con los tonos de la carátula y el punto sin
+  aro.
+- **Coche:** el perfil vuelve a abrirse, y el reproductor completo y el inicio son de Galaxy, a la
+  medida de la pantalla del coche.
+- **Radio:**
+  - Ya no hay Radio Browser. Las emisoras salen de «Emisoras de Kalena» y de las que añades tú.
+  - Cada emisora tiene su logo.
+  - Europa FM y LOS40 suenan con la emisión de Granada.
+- **Reloj 1.15.0:**
+  - Controles, iconos y texto más grandes, y el menú curvo como en tus capturas.
+  - Iconos nuevos de volumen y dispositivos.
+  - La K del icono es más grande y tiene un degradado suave.
+  - En los ajustes del reloj puedes elegir el icono de la esfera. Prueba cuál no lleva el aro gris
+    y me lo dices.
+- **Windows 1.6.0:**
+  - La barra de abajo es de cristal esmerilado.
+  - En el reproductor, la carátula es algo menor y el texto más grande.
+  - Al pulsar la carátula de la barra, de un álbum o la foto de un artista, se amplía como en
+    Spotify.
+  - «Emisoras de Kalena» también en Windows.
+  - El actualizador vuelve a funcionar. Como el fallo está en la versión que tienes instalada, la
+    1.6.0 hay que instalarla a mano una vez; las siguientes ya entran solas.
+
 ### 2.57.0 — Tu repaso de la 2.46.0: radio, Galaxy, barra, reloj y Windows 1.5.0
 - **Radio:**
   - Tiene su propio reproductor en Galaxy, más sencillo: el logo, lo que suena, «● EN DIRECTO»,
