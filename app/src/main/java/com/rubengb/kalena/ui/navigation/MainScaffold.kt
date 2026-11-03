@@ -54,6 +54,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -448,8 +451,10 @@ fun MainScaffold(
     val panelMorph = remember { androidx.compose.animation.core.Animatable(0f) }
     val morphScope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.SideEffect {
-        morph.fromPanel = panelMode
-        morph.swipeOpens = !panelMode
+        // Material on the tablet (Rubén, 3-nov: «que sea como en móvil»): the mini-player opens the
+        // side panel with the phone's own transformation, following the finger.
+        morph.fromPanel = panelMode && !materialStyle
+        morph.swipeOpens = !panelMode || materialStyle
         morph.sheet = !panelMode && !galaxyStyle
         morph.material = materialStyle
         morph.reduceMotion = reduceMotionAll
@@ -457,7 +462,7 @@ fun MainScaffold(
         keepPanelOnNavigation.value = panelMode
     }
     morph.settle = { expand, velocity ->
-        if (panelMode) {
+        if (panelMode && !materialStyle) {
             if (tabletFull != expand) tabletFull = expand
         } else if (playerExpanded != expand) {
             playerExpanded = expand
@@ -466,7 +471,13 @@ fun MainScaffold(
             morph.progress.animateTo(if (expand) 1f else 0f, morph.specFor(expand), velocity)
         }
     }
-    val fullOpen = if (panelMode) playerExpanded && tabletFull else playerExpanded
+    val fullOpen = if (panelMode && !materialStyle) playerExpanded && tabletFull else playerExpanded
+    // Material on the tablet: the side panel (0) ⇄ the whole screen (1), on the spatial spring.
+    val materialFull = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(tabletFull, materialStyle) {
+        materialFull.animateTo(if (tabletFull && materialStyle) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = 0.001f))
+    }
+    var materialPanelRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     LaunchedEffect(fullOpen) {
         val target = if (fullOpen) 1f else 0f
         if (morph.progress.targetValue != target || !morph.progress.isRunning && morph.progress.value != target) {
@@ -520,6 +531,7 @@ fun MainScaffold(
                 val nearMini by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value < PANEL_HANDOFF } }
                 val panelMoving by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value > 0f && panelMorph.value < 1f } }
                 val miniShown = miniVisible && nearMini
+                val miniUnder by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value < 0.55f } }
                 var panelOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
                 val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
                 val panelRadius = with(androidx.compose.ui.platform.LocalDensity.current) { com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx() }
@@ -547,7 +559,8 @@ fun MainScaffold(
                         Modifier
                             .fillMaxHeight()
                             .width(
-                                if (tabletReform) fullWidth - panelWidth * panelMorph.value.coerceIn(0f, 1f)
+                                if (materialStyle) fullWidth - panelWidth * morph.progress.value.coerceIn(0f, 1f)
+                                else if (tabletReform) fullWidth - panelWidth * panelMorph.value.coerceIn(0f, 1f)
                                 else if (panelOpen) fullWidth - panelWidth else fullWidth,
                             )
                             // The window takes the status bar (screens inside do not add it again).
@@ -602,7 +615,8 @@ fun MainScaffold(
                             Box(Modifier.align(Alignment.BottomEnd).width(half)) {
                                 androidx.compose.animation.AnimatedVisibility(
                                     // The docked panel already shows what is playing.
-                                    visible = miniShown,
+                                    // Material: under the player while it opens or closes (it is opaque from 55 %).
+                                    visible = if (materialStyle) miniVisible && miniUnder else miniShown,
                                     enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
                                     exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                                 ) {
@@ -611,7 +625,18 @@ fun MainScaffold(
                             }
                         }
                     }
-                    if (panelShown) {
+                    if (materialStyle) {
+                        // Where Material's player sits open on the side (MaterialPlayerOverlay draws it):
+                        // clear of the bars but not of the keyboard (with the keyboard up the panel
+                        // shrank and its cover jumped: Rubén's video, 3-nov).
+                        Box(
+                            Modifier.fillMaxHeight().width(panelWidth)
+                                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+                                .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP, start = PANEL_GAP)
+                                .align(Alignment.TopEnd)
+                                .onGloballyPositioned { c -> materialPanelRect = androidx.compose.ui.geometry.Rect(c.positionInRoot(), androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat())) },
+                        )
+                    } else if (panelShown) {
                         // Pulling the panel down (from the top of whatever scrolls in it) closes it
                         // like its close button, with the same animation.
                         val pullThreshold = with(density) { PULL_TO_CLOSE.toPx() }
@@ -652,7 +677,7 @@ fun MainScaffold(
                         }
                     }
                     // The cover travels between the round mini cover and the panel's cover.
-                    if (panelMoving) PanelTravellingCover(morph, { panelMorph.value }, androidx.compose.ui.geometry.Offset.Zero)
+                    if (panelMoving && !materialStyle) PanelTravellingCover(morph, { panelMorph.value }, androidx.compose.ui.geometry.Offset.Zero)
                 }
             } else if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
                 // Car: playlists, and at the bottom the mini-player with the profile next to it.
@@ -782,9 +807,15 @@ fun MainScaffold(
             // The full player grows out of the mini-player: the panel expands from the capsule,
             // the cover travels from the small round cover to the big one, and texts/controls
             // cross-fade. Closing (button, back or swipe down) runs the same path in reverse.
-            if (morph.isOpen && player.hasMedia && materialStyle && !panelMode) {
-                // Material: the prototype's own player, its opening and closing (MaterialPlayer.kt).
-                com.rubengb.kalena.ui.material.MaterialPlayerOverlay(onCollapse = { playerExpanded = false })
+            if (morph.isOpen && player.hasMedia && materialStyle) {
+                // Material: the prototype's own player, its opening and closing (MaterialPlayer.kt);
+                // on the tablet into the side panel, and from there to the whole screen.
+                com.rubengb.kalena.ui.material.MaterialPlayerOverlay(
+                    onCollapse = { playerExpanded = false },
+                    panel = if (panelMode) { { materialPanelRect } } else null,
+                    full = { materialFull.value },
+                    onToggleFull = if (panelMode) { { tabletFull = !tabletFull } } else null,
+                )
             } else if (morph.isOpen && player.hasMedia) {
                 PlayerOverlay(
                     morph,

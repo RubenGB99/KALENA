@@ -15,7 +15,7 @@ import org.junit.Test
 
 /** The lyrics' card and the lyrics whole in style Material (the prototype's `.lycard` and `.lyfull`). */
 class LyricsShots : MaterialShots() {
-    private val lines = listOf("City lights are fading out", "But I still hear your voice", "Every road I take tonight", "Leads me back to you", "Hold on, hold on", "Don't let the morning come too soon", "We were dancing on the edge")
+    private var lines = listOf("City lights are fading out", "But I still hear your voice", "Every road I take tonight", "Leads me back to you", "Hold on, hold on", "Don't let the morning come too soon", "We were dancing on the edge")
 
     private fun inject(repo: LyricsRepository, id: String) {
         val lyrics = Lyrics(lines.mapIndexed { i, t -> LyricLine(t, i * 4_000L, emptyList()) }, LyricsSync.LINE, "Prueba")
@@ -43,6 +43,11 @@ class LyricsShots : MaterialShots() {
     }
 
     @Test fun card() = render("lyrics_card", false)
+
+    @Test fun cardLong() {
+        lines = listOf("City lights are fading out and I'm still dancing alone in the middle of the night", "But I still hear your voice calling my name across the empty street", "Short")
+        render("lyrics_card_long", false)
+    }
 
     @Test fun full() = render("lyrics_full", true)
 }

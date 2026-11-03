@@ -6,6 +6,8 @@ import com.rubengb.kalena.ui.navigation.MainScaffold
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import org.robolectric.annotation.Config
 
 /** The whole app on a tablet (landscape), style Material: bar, mini-player and the side panel. */
@@ -20,7 +22,12 @@ class TabletShots : MaterialShots() {
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("tablet_home")
         compose.runOnIdle { open.value = 1 }
+        for (i in 1..8) { compose.mainClock.advanceTimeBy(50); shot("tablet_open_%02d".format(i)) }
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
         shot("tablet_panel")
+        compose.onNodeWithContentDescription("Pantalla completa").performClick()
+        for (i in 1..6) { compose.mainClock.advanceTimeBy(60); shot("tablet_full_%02d".format(i)) }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        shot("tablet_full")
     }
 }

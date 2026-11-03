@@ -217,7 +217,15 @@ fun MaterialCollectionPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(4.dp + 260.dp))
-                    Spacer(Modifier.height(24.dp + 36.dp + 4.dp + 24.dp))
+                    // The title and who, invisible, so their room is exactly what the travelling ones
+                    // take (with a bigger font size in Android's settings, or the tablet's 32, a fixed
+                    // room let what it is overlap who: Rubén's capture, 3-nov).
+                    Spacer(Modifier.height(24.dp))
+                    Column(Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = 0f }.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(title, maxLines = 1, style = TextStyle(fontFamily = GoogleSansFlex, fontSize = titleBig.sp, lineHeight = (titleBig + 8f).sp, fontWeight = FontWeight(600)))
+                        Spacer(Modifier.height(4.dp))
+                        Text(who, maxLines = 1, style = TextStyle(fontFamily = GoogleSansFlex, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(500)))
+                    }
                     Text(
                         meta,
                         style = MaterialTheme.typography.bodyMedium,

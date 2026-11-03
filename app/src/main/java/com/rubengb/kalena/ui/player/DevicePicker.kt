@@ -179,11 +179,14 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.Speaker, "Kalena Connect", "Dónde suena")) {
+    // Material (Rubén, 3-nov: «quitar lo de Kalena Connect, Dónde suena, sobra mucho»): no heading,
+    // the device that plays first.
+    val material = Sonora.visual.material
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, if (material) null else com.rubengb.kalena.ui.components.SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.Speaker, "Kalena Connect", "Dónde suena")) {
         // Inmersivo's tinted sheet is always dark: its own colours, read here.
         @Suppress("NAME_SHADOWING") val colors = Sonora.colors
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
-            if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) Text(
+            if (!material && !com.rubengb.kalena.ui.components.LocalSheetTinted.current) Text(
                 "Kalena Connect",
                 style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleLarge, "Kalena Connect"),
                 color = colors.textPrimary,
