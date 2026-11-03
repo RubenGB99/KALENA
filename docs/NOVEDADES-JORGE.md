@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 2.58.1 — Dos iconos más para la esfera del reloj (reloj 1.15.1)
+- En los ajustes del reloj, donde eliges el icono de la esfera, hay dos nuevos:
+  - **Fondo negro:** la K en verde sobre negro, como la S de Symfonium.
+  - **Ninguno:** Kalena no pone icono propio, como hace Symfonium. Puede que la esfera saque el
+    mando de música del reloj o nada, porque la música suena en el móvil.
+- Dime cuál sale sin aro gris.
+
 ### 2.58.0 — Tu repaso de la 2.57.0: conexión, playlists, coche, radio, reloj 1.15.0 y Windows 1.6.0
 - **Conexión:** al volver a Kalena desde otra app, con la pantalla bloqueada o después de
   cerrarla, ya no da fallos de conexión con Jellyfin. En Ajustes puedes ver los últimos intentos.
