@@ -18,6 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,8 +66,23 @@ internal fun MaterialBottomArea(
     modifier: Modifier = Modifier,
 ) {
     val bar = rememberBarPages()
-    val tabs = bar.pages.flatten() + bar.profile
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
+    // The same pages as Galaxy (Jorge, 3-nov): 1–4 and 5–8; swiping the bar sideways changes
+    // page, the page with the screen you are on comes by itself, and Perfil stays at the end.
+    val pages = bar.pages
+    val here = pages.indexOfFirst { p -> p.any(::selected) }
+    var page by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    val slide = remember { Animatable(0f) }
+    LaunchedEffect(here) { if (here >= 0 && here != page) { slide.snapTo(if (here > page) 1f else -1f); page = here; slide.animateTo(0f, MaterialSprings.spatial()) } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun turn(to: Int) {
+        if (to !in pages.indices || to == page) return
+        scope.launch { slide.snapTo(if (to > page) 1f else -1f); page = to; slide.animateTo(0f, MaterialSprings.spatial()) }
+    }
+    // Folded with music, the bar keeps only the tab of the screen you are on.
+    val shownPage = (if (showMini && fold.progress.value > 0f && here >= 0) here else page).coerceIn(0, pages.lastIndex)
+    val pageTabs = pages[shownPage]
+    val tabs = pageTabs + bar.profile
     val current = tabs.indexOfFirst(::selected).coerceAtLeast(0)
     val onProfile = tabs.getOrNull(current)?.isProfile == true
     val c: () -> Float = { fold.progress.value.coerceIn(0f, 1f) }
@@ -85,6 +103,15 @@ internal fun MaterialBottomArea(
                     Modifier
                         .fillMaxSize()
                         .materialGlass(RoundedCornerShape(50), GlassKind.BAR)
+                        .then(
+                            if (pages.size > 1 && !(showMini && fold.progress.value > 0f)) Modifier.pointerInput(pages.size, page) {
+                                var dx = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { dx = 0f },
+                                    onDragEnd = { if (kotlin.math.abs(dx) > 48.dp.toPx()) turn(if (dx < 0) page + 1 else page - 1) },
+                                ) { change, amount -> change.consume(); dx += amount }
+                            } else Modifier,
+                        )
                         // Padding 8, going to nothing as it folds into one button (with music).
                         .padding(horizontal = if (showMini) (8f * (1f - c())).dp else 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -94,11 +121,19 @@ internal fun MaterialBottomArea(
                         val isCur = i == current
                         val folding = showMini
                         val share = if (folding && !isCur) lerp(1f, 0.0001f, c()) else 1f
+                        val inPage = !item.isProfile
                         MaterialTabItem(
                             item, selected(item), navigator,
                             Modifier
                                 .weight(share)
-                                .graphicsLayer { alpha = if (folding && !isCur) (1f - c() * 2.5f).coerceIn(0f, 1f) else 1f; clip = true },
+                                .graphicsLayer {
+                                    val fade = if (folding && !isCur) (1f - c() * 2.5f).coerceIn(0f, 1f) else 1f
+                                    // A new page comes in from its side.
+                                    val s = if (inPage) slide.value else 0f
+                                    alpha = fade * (1f - kotlin.math.abs(s)).coerceIn(0f, 1f)
+                                    translationX = s * 24.dp.toPx()
+                                    clip = true
+                                },
                             fold = c,
                         )
                     }
