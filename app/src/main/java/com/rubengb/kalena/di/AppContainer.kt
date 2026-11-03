@@ -348,12 +348,12 @@ class AppContainer(private val app: Application) {
         sync.start()
         widgetUpdater.start()
         // «Traducir letras» (Rubén, 23-oct): with the translation on, the song playing and the next
-        // one are translated ahead, with the lyrics open or not, so the Spanish is there when the
+        // ones (three since 3.0.0) are translated ahead, with the lyrics open or not, so the Spanish is there when the
         // lyrics are looked at (it used to start only then, and could take the whole song).
         appScope.launch {
             combine(
                 translator.enabled,
-                player.state.map { s -> listOfNotNull(s.current, s.upcoming.firstOrNull()?.song) }.distinctUntilChanged { a, b -> a.map { it.id } == b.map { it.id } },
+                player.state.map { s -> listOfNotNull(s.current) + s.upcoming.take(3).map { it.song } }.distinctUntilChanged { a, b -> a.map { it.id } == b.map { it.id } },
             ) { on, songs -> if (on) songs else emptyList() }
                 .distinctUntilChanged { a, b -> a.map { it.id } == b.map { it.id } }
                 .collectLatest { songs ->

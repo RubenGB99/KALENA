@@ -102,7 +102,12 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
         // Nothing of another song or version meanwhile.
         value = null
         if (!settled) return@produceState
-        value = when (val t = container.translator.translate(song.id, shown)) {
+        // 3.0.0: the lines show as Gemini sends them, starting at the one being sung.
+        val streaming = launch { container.translator.partial(song.id, shown).collect { p -> if (p != null) value = p } }
+        val fromLine = shown.activeLineIndex(container.player.currentPositionNow()).coerceAtLeast(0)
+        val t = container.translator.translate(song.id, shown, fromLine)
+        streaming.cancel()
+        value = when (t) {
             is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Done -> {
                 if (t.translation.alreadySpanish) messenger.show("La letra ya está en español")
                 t.translation.lines.takeUnless { t.translation.alreadySpanish }
