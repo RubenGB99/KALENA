@@ -31,7 +31,7 @@ private fun flex(weight: Int, opsz: Float) = Font(
 
 /** Text and titles (optical size 18 up to the screen titles' 32–36). */
 val GoogleSansFlex = FontFamily(
-    flex(400, 18f), flex(500, 18f), flex(580, 16f), flex(620, 20f), flex(700, 18f), flex(750, 32f), flex(760, 14f),
+    flex(400, 18f), flex(500, 18f), flex(580, 16f), flex(600, 18f), flex(620, 20f), flex(700, 18f), flex(750, 32f), flex(760, 14f),
 )
 
 /** The prototype's sizes and weights (src.html, 2-nov), role by role. */
