@@ -41,7 +41,7 @@ object NowPlayingIcon {
      * draws Kalena's circle smaller than its slot and fills the rest grey. Chosen in the watch's
      * «Ajustes»; once Jorge sees which one comes out clean, only that one stays.
      */
-    val VARIANTS = listOf("Círculo", "Círculo grande", "Cuadrado grande", "Del aviso")
+    val VARIANTS = listOf("Círculo", "Círculo grande", "Cuadrado grande", "Del aviso", "Fondo negro", "Ninguno")
     private const val PREFS = "kalena"
     private const val KEY_VARIANT = "now_playing_icon_variant"
 
@@ -61,8 +61,18 @@ object NowPlayingIcon {
         if (playing) show(context, title, artist) else hide(context)
     }
 
+    /** «Ninguno»: Kalena puts nothing of its own on the face (see [show]). */
+    private const val NONE = 5
+
     private fun show(context: Context, title: String?, artist: String?) {
         last = title to artist
+        // Symfonium's watch app (its APK, Jorge 3-nov) has no ongoing activity at all: the «S» on
+        // the face, with no grey plate, is its launcher icon, which the system shows for the music
+        // playing. A test of the same here: no icon of Kalena's own, to see what the face shows.
+        if (variant(context) == NONE) {
+            hide(context)
+            return
+        }
         if (shown == (title to artist)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -102,6 +112,9 @@ object NowPlayingIcon {
             1 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_big)
             // The same, a square: no transparent corners at all; the face cuts it round.
             2 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_square)
+            // Black with a teal K, like Symfonium's (Jorge, 3-nov): its icon has a black background
+            // and the face shows it with no grey ring.
+            4 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_black)
             // None of its own: the face takes the notice's small icon on Kalena's colour.
             else -> Unit
         }

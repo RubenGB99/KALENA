@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,7 +116,14 @@ fun SearchScreen(contentPadding: PaddingValues) {
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-            Text("Buscar", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Buscar"), color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+            val identifyHere = container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: Sonora.visual.material
+            androidx.compose.foundation.layout.Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Buscar", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Buscar"), color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
+                // «Identificar canción» lives here when chosen in Ajustes → Inicio y barra (Jorge, 3-nov).
+                if (identifyHere) com.rubengb.kalena.ui.components.IconButton(onClick = { (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openIdentify() }) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.GraphicEq, contentDescription = "Identificar canción", tint = Sonora.colors.accent)
+                }
+            }
             Spacer(Modifier.height(10.dp))
             SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…")
         }

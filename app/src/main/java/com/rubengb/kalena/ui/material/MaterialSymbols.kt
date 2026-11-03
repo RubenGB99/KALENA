@@ -2,6 +2,7 @@ package com.rubengb.kalena.ui.material
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,12 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,22 +75,39 @@ fun MSym(
     // The glyph is exactly [size] whatever the user's text size (an icon, not text).
     val fontSize = (size.value / density.fontScale).sp
     val opsz = size.value.coerceIn(20f, 48f).toInt()
+    // Centred as the prototype's `line-height: 1` does (Jorge, 3-nov: Radio's pause looked low).
+    // The font's line is 1.1 em above the baseline and 0.1 below, and every glyph fills the em
+    // just above the baseline, so the line's middle is the glyph's middle: the whole line is
+    // laid out (taller than the icon) and centred in its square. Trimming it to 1 em, as before,
+    // left every symbol about a tenth of its size too low.
     Box(modifier.size(size).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         Text(
             name,
+            modifier = Modifier.wrapContentSize(unbounded = true),
             style = TextStyle(
                 fontFamily = MaterialSymbols.family(fill, weight, opsz),
                 fontWeight = FontWeight(weight),
                 fontSize = fontSize,
-                lineHeight = 1.em,
                 letterSpacing = 0.em,
                 textAlign = TextAlign.Center,
                 color = tint,
-                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
             ),
             maxLines = 1,
             softWrap = false,
         )
+    }
+}
+
+/**
+ * Galaxy's ✓ (Jorge's review of 2.57.0) in style Material (Jorge, 3-nov): at the end of a song's
+ * row, when the song is in one of your playlists; it only tells. Its room is kept in every row so
+ * the ends stay in line. Not inside a playlist.
+ */
+@Composable
+fun MaterialInPlaylistMark(songId: String) {
+    val inPlaylist = songId in com.rubengb.kalena.ui.components.LocalPlaylistSongIds.current
+    Box(Modifier.size(width = 18.dp, height = 18.dp).semantics { if (inPlaylist) contentDescription = "En una playlist" }, contentAlignment = Alignment.Center) {
+        if (inPlaylist) MSym("check", size = 18.dp, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
     }
 }

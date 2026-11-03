@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -157,6 +158,17 @@ fun ProfileScreen(contentPadding: PaddingValues) {
     var counts by remember { mutableStateOf<LibraryCounts?>(null) }
     var editingName by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
+    // «Tu <mes> en Kalena», as in Material (Jorge, 3-nov): this month's listening, on the device.
+    val month = remember { java.time.YearMonth.now() }
+    var plays by remember { mutableStateOf<List<com.rubengb.kalena.data.recap.ListeningLog.Play>?>(null) }
+    var story by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { plays = runCatching { container.listeningLog.month(month) }.getOrDefault(emptyList()) }
+    if (story) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { story = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) { com.rubengb.kalena.ui.material.MaterialMonthStory(month, onClose = { story = false }) }
+    }
 
     LaunchedEffect(Unit) {
         container.users.refresh()
@@ -272,6 +284,9 @@ fun ProfileScreen(contentPadding: PaddingValues) {
                 Spacer(Modifier.height(16.dp))
             }
 
+            MonthCard(month, plays, onOpen = { story = true })
+            Spacer(Modifier.height(16.dp))
+
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(16.dp)) {
                 Text("Servidor", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
                 Spacer(Modifier.height(6.dp))
@@ -335,6 +350,48 @@ private fun Stat(value: Int, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("%,d".format(value).replace(',', '.'), style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
         Text(label, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+    }
+}
+
+/**
+ * «Tu <mes> en Kalena» in Galaxy (Jorge, 3-nov, from Material's Perfil): a card in Kalena's
+ * accent fading darker, «TU RESUMEN», the title, hours · songs · artist and a play button; it
+ * opens the month's stories, as in Material.
+ */
+@Composable
+private fun MonthCard(month: java.time.YearMonth, plays: List<com.rubengb.kalena.data.recap.ListeningLog.Play>?, onOpen: () -> Unit) {
+    val accent = Sonora.colors.accent
+    val name = month.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale.forLanguageTag("es-ES"))
+    Box(
+        Modifier
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth()
+            .height(128.dp)
+            .clip(KalenaShapes.container)
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.18f))))
+            .clickable(role = Role.Button, onClickLabel = "Ver tu mes", onClick = onOpen),
+    ) {
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 80.dp, bottom = 16.dp)) {
+            Text("TU RESUMEN", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+            Text(
+                "Tu $name en Kalena",
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            Text(
+                com.rubengb.kalena.ui.material.monthLine(plays),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).clip(CircleShape).background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = accent) }
     }
 }
 

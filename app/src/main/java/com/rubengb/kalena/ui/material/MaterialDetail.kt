@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -192,6 +191,8 @@ fun MaterialCollectionPage(
     favoritesCover: Boolean = false,
     songSubtitle: (Song) -> String = { it.artistLine },
     listState: LazyListState? = null,
+    /** The ✓ of a song that is in a playlist (not inside a playlist itself). */
+    markInPlaylist: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -250,6 +251,7 @@ fun MaterialCollectionPage(
                         Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+                    if (markInPlaylist) MaterialInPlaylistMark(s.id)
                 }
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -274,7 +276,12 @@ fun MaterialCollectionPage(
                 // 0: the cover.
                 Box(Modifier.clearAndSetSemantics {}) {
                     if (favoritesCover) FavoritesArt(Modifier.fillMaxSize())
-                    else Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover)
+                    else {
+                        // The card's own picture (already loaded) under the big one, so the page
+                        // never opens empty while the big one comes (Jorge, 3-nov).
+                        Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover)
+                        Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true)
+                    }
                 }
                 // 1: the title, 2: who.
                 Text(
@@ -396,10 +403,14 @@ fun MaterialArtistPage(
                 scaleX = s; scaleY = s
             },
         ) {
-            val blurDp = (q() * 14f).dp
+            // The blur grows with the scroll in the drawing only (Jorge, 3-nov): reading it here
+            // rebuilt the whole header on every frame of the scroll.
             Artwork(
                 photo, contentDescription = null,
-                modifier = Modifier.fillMaxSize().then(if (blurDp > 0.5.dp) Modifier.blur(blurDp) else Modifier),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val r = q() * 14f * this.density
+                    renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
+                },
                 size = ArtSize.XL, shape = RoundedCornerShape(0.dp), monogram = name,
             )
             // brightness(1 → 0.45)
@@ -435,6 +446,7 @@ fun MaterialArtistPage(
                                     Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(s.album.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                MaterialInPlaylistMark(s.id)
                             }
                         }
                     }
