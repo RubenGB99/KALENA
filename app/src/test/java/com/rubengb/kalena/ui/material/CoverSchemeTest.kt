@@ -1,0 +1,50 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.ui.graphics.toArgb
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/**
+ * The app's Material colours must be exactly the prototype's (Rubén approved them there, 2-nov).
+ * Reference values computed with the prototype's own library (Material Color Utilities 0.3.0, JS)
+ * for the same seeds; any difference of a single shade fails.
+ */
+class CoverSchemeTest {
+    private val roles = listOf("primary", "onPrimary", "primaryContainer", "onPrimaryContainer", "secondaryContainer", "surface", "surfaceContainerHigh", "onSurfaceVariant", "outlineVariant")
+    private val reference = mapOf(
+        0xFFE91E63.toInt() to listOf(0xFFFFB2BE, 0xFF561D2A, 0xFF71333F, 0xFFFFD9DE, 0xFF5C3F43, 0xFF191112, 0xFF312829, 0xFFD6C2C3, 0xFF524345),
+        0xFF3D7F7E.toInt() to listOf(0xFF80D5D3, 0xFF003736, 0xFF00504F, 0xFF9CF1EF, 0xFF324B4B, 0xFF0E1514, 0xFF252B2B, 0xFFBEC9C8, 0xFF3F4948),
+        0xFF1A237E.toInt() to listOf(0xFFBDC2FF, 0xFF262B61, 0xFF3C4279, 0xFFE0E0FF, 0xFF444559, 0xFF131318, 0xFF29292F, 0xFFC7C5D0, 0xFF46464F),
+        0xFFFFC107.toInt() to listOf(0xFFE9C16C, 0xFF3F2E00, 0xFF5B4300, 0xFFFFDF9E, 0xFF52452A, 0xFF17130B, 0xFF2E2921, 0xFFD0C5B4, 0xFF4D4639),
+        0xFF7B2FF7.toInt() to listOf(0xFFD2BCFD, 0xFF38265C, 0xFF4F3D74, 0xFFEADDFF, 0xFF4A4358, 0xFF141218, 0xFF2B292F, 0xFFCBC4CF, 0xFF49454E),
+    )
+    private val mono = listOf(0xFFFFFFFF, 0xFF1B1B1B, 0xFFD4D4D4, 0xFF000000, 0xFF474747, 0xFF131313, 0xFF2A2A2A, 0xFFC6C6C6, 0xFF474747)
+
+    private fun rolesOf(seed: Int?): List<Long> {
+        val c = CoverScheme.colorScheme(seed)
+        return listOf(c.primary, c.onPrimary, c.primaryContainer, c.onPrimaryContainer, c.secondaryContainer, c.surface, c.surfaceContainerHigh, c.onSurfaceVariant, c.outlineVariant)
+            .map { it.toArgb().toLong() and 0xFFFFFFFFL }
+    }
+
+    @Test fun schemesMatchThePrototype() {
+        reference.forEach { (seed, expected) ->
+            val got = rolesOf(seed)
+            roles.indices.forEach { i -> assertEquals("seed ${Integer.toHexString(seed)} · ${roles[i]}", expected[i], got[i]) }
+        }
+    }
+
+    @Test fun nothingPlayingIsGrey() {
+        val got = rolesOf(null)
+        roles.indices.forEach { i -> assertEquals(roles[i], mono[i], got[i]) }
+    }
+
+    @Test fun seedOfPixelsMatchesThePrototype() {
+        val px = IntArray(4096) { if (it % 3 != 0) 0xFF2B6CB0.toInt() else 0xFFD0451B.toInt() }
+        assertEquals(0xFF2B6CB0.toInt(), CoverScheme.seedOf(px))
+    }
+
+    @Test fun transparentPictureHasNoSeed() {
+        assertNull(CoverScheme.seedOf(IntArray(4096) { 0x00FFFFFF }))
+    }
+}

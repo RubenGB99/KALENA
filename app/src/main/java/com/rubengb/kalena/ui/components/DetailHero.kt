@@ -146,19 +146,20 @@ fun DetailHero(
                 modifier = Modifier.matchParentSize(),
                 fadeEnd = buttonsTop ?: (if (wide) 400.dp else 520.dp),
             )
-        } else {
+        } else if (!Sonora.visual.material) {
             ArtworkBackdrop(artwork, colors, height = if (wide) 400.dp else 520.dp, fadeTo = fadeTo, localPath = localCover)
         }
+        // Material (prototype): the page's own surface, no blurred cover behind.
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
                     val backSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     androidx.compose.material3.IconButton(
                         onClick = onBack,
-                        modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).glass(CircleShape, strength = 0.8f),
+                        modifier = Modifier.pressScale(backSource, pressedScale = 0.92f).then(if (Sonora.visual.material) Modifier else Modifier.glass(CircleShape, strength = 0.8f)),
                         interactionSource = backSource,
                     ) {
-                        BackArrowIcon(backSource, tint = Color.White)
+                        BackArrowIcon(backSource, tint = if (Sonora.visual.material) MaterialTheme.colorScheme.onSurface else Color.White)
                     }
                 } else {
                     Spacer(Modifier.height(48.dp))
@@ -171,9 +172,9 @@ fun DetailHero(
                     ref = artwork,
                     localPath = localCover,
                     contentDescription = "Portada de $title",
-                    modifier = m.shadow(24.dp, if (circular) CircleShape else KalenaShapes.art, ambientColor = colors.vibrant, spotColor = colors.vibrant),
+                    modifier = m.shadow(if (Sonora.visual.material) 16.dp else 24.dp, heroShape(circular), ambientColor = if (Sonora.visual.material) Color.Black else colors.vibrant, spotColor = if (Sonora.visual.material) Color.Black else colors.vibrant),
                     size = ArtSize.LARGE,
-                    shape = if (circular) CircleShape else KalenaShapes.art,
+                    shape = heroShape(circular),
                     placeholderIcon = placeholderIcon,
                     mark = if (titleOnCover) CoverMark(if (nameOnCover) title else null, outline = true) else null,
                     monogram = monogram,
@@ -363,7 +364,7 @@ private fun ColumnScope.HeroTexts(
         Text(
             title,
             style = if (titleFont) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineMedium, title) else MaterialTheme.typography.headlineMedium,
-            color = Color.White,
+            color = if (Sonora.visual.material) MaterialTheme.colorScheme.onSurface else Color.White,
             textAlign = align,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
@@ -374,7 +375,7 @@ private fun ColumnScope.HeroTexts(
         Text(
             subtitle,
             style = if (titleOnCover) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-            color = colors.vibrant,
+            color = if (Sonora.visual.material) MaterialTheme.colorScheme.primary else colors.vibrant,
             textAlign = align,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -388,7 +389,7 @@ private fun ColumnScope.HeroTexts(
         Text(
             meta,
             style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.7f),
+            color = if (Sonora.visual.material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.7f),
             textAlign = align,
             modifier = Modifier.align(horizontal).padding(top = 4.dp),
         )
@@ -396,13 +397,20 @@ private fun ColumnScope.HeroTexts(
     Row(Modifier.align(horizontal).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = badges)
 }
 
+/** The header's cover: Material's 28 corners (prototype), Kalena's adaptive ones otherwise. */
+@Composable
+private fun heroShape(circular: Boolean): androidx.compose.ui.graphics.Shape =
+    if (circular) CircleShape else if (Sonora.visual.material) RoundedCornerShape(28.dp) else KalenaShapes.art
+
 @Composable
 fun PlayButton(onClick: () -> Unit, label: String = "Reproducir", enabled: Boolean = true, containerColor: Color = Color.White, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = Color.Black),
+        // Material (prototype): filled in the scheme's primary.
+        colors = if (Sonora.visual.material) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+            else ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = Color.Black),
         shape = RoundedCornerShape(50),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
@@ -418,7 +426,9 @@ fun ShuffleButton(onClick: () -> Unit, enabled: Boolean = true) {
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.16f), contentColor = Color.White),
+        // Material: tonal (secondary container).
+        colors = if (Sonora.visual.material) ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)
+            else ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.16f), contentColor = Color.White),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     ) {
         Icon(Icons.Rounded.Shuffle, contentDescription = null)

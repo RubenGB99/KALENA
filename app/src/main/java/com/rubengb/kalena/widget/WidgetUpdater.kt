@@ -19,6 +19,7 @@ import com.rubengb.kalena.player.PlayerConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,6 +37,15 @@ class WidgetUpdater(
     private val library: LibraryRepository,
 ) {
     private var playlistsAt = 0L
+
+    /** Changing the style (Galaxy ⇄ Material) draws the widget again in the other look. */
+    fun watchStyle(styles: kotlinx.coroutines.flow.Flow<Any>) {
+        scope.launch {
+            styles.distinctUntilChanged().drop(1).collect {
+                if (hasWidget()) runCatching { WidgetStore.changes.value = WidgetStore.changes.value + 1; refreshNow() }
+            }
+        }
+    }
 
     fun start() {
         scope.launch {

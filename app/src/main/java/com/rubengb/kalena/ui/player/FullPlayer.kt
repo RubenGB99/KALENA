@@ -25,6 +25,8 @@ import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -136,6 +138,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.FileAudioInfo
@@ -292,6 +295,10 @@ fun FullPlayer(
                     if (wide || carMode) com.rubengb.kalena.ui.theme.GalaxyLayout.TABLET else com.rubengb.kalena.ui.theme.GalaxyLayout.PHONE,
                     motion = !Sonora.visual.reduceMotion,
                 )
+            } else if (Sonora.visual.material) {
+                // Material (prototype): the scheme's surfaces, a little lighter at the top.
+                val sc = MaterialTheme.colorScheme
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to sc.surfaceContainerHigh, 0.7f to sc.surface, 1f to sc.surface)))
             } else {
                 when (look.playerBackground) {
                     PlayerBackground.BLURRED -> ArtworkBackdrop(song.artwork, colors, fadeTo = colors.dark, blur = (16 + 64 * look.backgroundBlur).dp)
@@ -322,7 +329,8 @@ fun FullPlayer(
         // pause and fading into the next song's.
         val liveCover = stillCover || tabletFull || (reform && song.artwork != null)
         androidx.compose.animation.AnimatedVisibility(
-            visible = !galaxy && (panel == PlayerPanel.LYRICS || liveCover) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
+            // Material: only behind the lyrics (the player itself is on the scheme's surfaces).
+            visible = !galaxy && (panel == PlayerPanel.LYRICS || (liveCover && !Sonora.visual.material)) && look.playerBackground == PlayerBackground.BLURRED && Sonora.visual.dynamicBackground,
             enter = fadeIn(KalenaMotion.enter(KalenaMotion.LONG)),
             exit = fadeOut(KalenaMotion.exit(KalenaMotion.MEDIUM)),
             label = "lyricsBackdrop",
@@ -524,8 +532,9 @@ fun FullPlayer(
                                 // Inmersivo (reform of 27-oct, §1): the line's room is always kept (with
                                 // the lyrics on in Ajustes), so nothing moves when the lyrics load, the
                                 // song changes or the line shows or hides; it only fades in its place.
+                                // Material: the lyrics have their card under the controls (prototype), none here.
                                 val withPreview by animateFloatAsState(
-                                    if (reform) (if (look.showLyrics) 1f else 0f) else if (previewLyrics != null && !galaxy) 1f else 0f,
+                                    if (Sonora.visual.material) 0f else if (reform) (if (look.showLyrics) 1f else 0f) else if (previewLyrics != null && !galaxy) 1f else 0f,
                                     com.rubengb.kalena.ui.theme.KalenaMotion.change(com.rubengb.kalena.ui.theme.KalenaMotion.LONG),
                                     label = "previewSlot",
                                 )
@@ -636,6 +645,16 @@ fun FullPlayer(
                                 showQueue = docked == null,
                                 showLyricsButton = panelLyrics && !song.isRadio,
                             )
+                            // Material (prototype): the lyrics' card at the bottom; it opens them whole.
+                            // Its room is always kept (lyrics on, not a station), so nothing moves when
+                            // they load, the song changes or a song has none.
+                            if (Sonora.visual.material && panel == PlayerPanel.NONE && look.showLyrics && panelLyrics && !song.isRadio) {
+                                com.rubengb.kalena.ui.material.MaterialLyricsCard(
+                                    song,
+                                    onOpen = { panel = PlayerPanel.LYRICS },
+                                    modifier = Modifier.padding(top = 12.dp),
+                                )
+                            }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
@@ -646,6 +665,12 @@ fun FullPlayer(
     }
     }
 }
+
+/** Material: the full player's cover corners (prototype: 36). */
+internal val MATERIAL_COVER_CORNER = 36.dp
+
+/** Material: how much the button group shrinks (the tablet's panel and short phones). */
+internal val LocalMaterialControlsScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
 
 /** Galaxy: the extra room between the player's parts (G2), 0 elsewhere. */
 internal val LocalPlayerGap = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
@@ -754,9 +779,13 @@ private fun TopBar(
 ) {
     val navigator = LocalNavigator.current
     val ctx = state.currentContext
+    // Material (prototype): the scheme's colours; where it plays from in bold 17.
+    val material = Sonora.visual.material
+    val ink = if (material) MaterialTheme.colorScheme.onSurface else Color.White
+    val inkSoft = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.6f)
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onCollapse) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Minimizar reproductor", tint = Color.White, modifier = Modifier.size(32.dp))
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Minimizar reproductor", tint = ink, modifier = Modifier.size(32.dp))
         }
         if (onToggleView != null) {
             val toggleSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -765,7 +794,7 @@ private fun TopBar(
                 Icon(
                     if (toPanel) Icons.Rounded.ViewSidebar else Icons.Rounded.OpenInFull,
                     contentDescription = if (toPanel) "Ver como panel lateral" else "Ver a pantalla completa",
-                    tint = Color.White,
+                    tint = ink,
                     modifier = Modifier.size(if (toPanel) 24.dp else 22.dp),
                 )
             }
@@ -791,18 +820,18 @@ private fun TopBar(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("REPRODUCIENDO DESDE", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1, softWrap = false)
+            Text("REPRODUCIENDO DESDE", style = MaterialTheme.typography.labelSmall, color = inkSoft, maxLines = 1, softWrap = false)
             Text(
                 ctx?.title ?: contextLabel(ctx?.type),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White,
+                style = if (material) MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 17.sp, lineHeight = 24.sp) else MaterialTheme.typography.labelLarge,
+                color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = if (onToggleView != null) Modifier.padding(horizontal = TITLE_SHIFT) else Modifier,
             )
         }
         IconButton(onClick = onMore) {
-            Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones", tint = Color.White)
+            Icon(if (material) Icons.Rounded.MoreVert else Icons.Rounded.MoreHoriz, contentDescription = "Más opciones", tint = ink)
         }
     }
 }
@@ -858,9 +887,12 @@ private fun ArtworkView(
             rotation.animateTo(rotation.value + 360f, tween(9_000, easing = LinearEasing))
         }
     }
+    // Material (prototype): the cover's corners are 36 (Expressive's extra-large); the travelling
+    // cover is told the same below, so opening and closing land on exactly this shape.
+    val materialCover = Sonora.visual.material
     val shape = when (look.artworkShape) {
         ArtworkShape.SQUARE -> RoundedCornerShape(4.dp)
-        ArtworkShape.ROUNDED -> KalenaShapes.art
+        ArtworkShape.ROUNDED -> if (materialCover) RoundedCornerShape(MATERIAL_COVER_CORNER) else KalenaShapes.art
         ArtworkShape.CIRCLE -> CircleShape
     }
     val swipe = remember { Animatable(0f) }
@@ -1078,6 +1110,7 @@ private fun ArtworkView(
         val corner = when {
             vinyl || look.artworkShape == ArtworkShape.CIRCLE -> r.width / 2f
             look.artworkShape == ArtworkShape.SQUARE -> with(density) { 4.dp.toPx() }
+            materialCover -> with(density) { MATERIAL_COVER_CORNER.toPx() }
             else -> minOf(r.width * 0.12f, with(density) { 28.dp.toPx() })
         }
         val shadow = if (!look.artworkShadow) 0f else with(density) { (if (vinyl) 28.dp else ART_SHADOW).toPx() }
@@ -1365,6 +1398,11 @@ private fun NowPlayingInfo(
     // The title opens «Ir al artista» / «Ir al álbum» (as in Apple Music); a station has neither.
     var showGoTo by remember { mutableStateOf(false) }
     if (showGoTo && !song.isRadio) GoToSheet(song, onDismiss = { showGoTo = false })
+    // Material (prototype): the scheme's text colours; the title bigger and bold (24, 750).
+    val material = Sonora.visual.material
+    val onText = if (material) MaterialTheme.colorScheme.onSurface else Color.White
+    val onTextSoft = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.75f)
+    val titleStyle = if (material) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineSmall
     Column(modifier.fillMaxWidth().padding(top = 16.dp + LocalPlayerGap.current)) {
         Row(Modifier.dockedBlock(1), verticalAlignment = Alignment.CenterVertically) {
             // Inmersivo (reform of 27-oct, §4): a fade, to match the cover's. The old texts fade out
@@ -1376,7 +1414,13 @@ private fun NowPlayingInfo(
                 targetState = song,
                 contentKey = { it.id },
                 transitionSpec = {
-                    if (reform || galaxyText) {
+                    if (material) {
+                        // Material (prototype; ChangeShots, 3-nov): the old title leaves to the left and
+                        // only then the new one comes in from the right, never the two over each other.
+                        val d = 1
+                        (fadeIn(tween(300, delayMillis = 130, easing = KalenaMotion.Decelerate)) + slideInHorizontally(tween(380, delayMillis = 130, easing = KalenaMotion.Decelerate)) { it / 8 * d }) togetherWith
+                            (fadeOut(tween(130, easing = KalenaMotion.Accelerate)) + slideOutHorizontally(tween(130, easing = KalenaMotion.Accelerate)) { -it / 8 * d })
+                    } else if (reform || galaxyText) {
                         // Galaxy (Jorge's review of 2.46.0, point 9): the new title at once, as Samsung
                         // Music, never both texts on top of each other while the cover lands.
                         (EnterTransition.None togetherWith ExitTransition.None).using(androidx.compose.animation.SizeTransform(clip = true))
@@ -1402,8 +1446,8 @@ private fun NowPlayingInfo(
                         textModifier = Modifier.clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true },
                     ) else Text(
                         s.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = Color.White,
+                        style = titleStyle,
+                        color = onText,
                         maxLines = 1,
                         modifier = Modifier
                             .fade(0)
@@ -1415,7 +1459,7 @@ private fun NowPlayingInfo(
                         artists = s.artists,
                         fallback = s.artistLine,
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = onTextSoft,
                         onArtist = { navigator.openArtist(it) },
                         marquee = LocalGalaxyPlayer.current,
                         modifier = Modifier.fade(ImmersiveMotion.ARTIST_DELAY),
@@ -1431,8 +1475,8 @@ private fun NowPlayingInfo(
                 FavoriteIcon(
                     isFavorite = isFavorite,
                     contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                    tint = Color.White,
-                    activeTint = Sonora.colors.accent,
+                    tint = onText,
+                    activeTint = if (material) MaterialTheme.colorScheme.primary else Sonora.colors.accent,
                     burst = if (LocalReform.current) LocalCoverSignature.current else null,
                 )
             }
@@ -1453,6 +1497,7 @@ private fun PlaybackBlock(
     val position by container.player.position.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
     val gap = LocalPlayerGap.current
+    val material = Sonora.visual.material
     Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp + gap * 0.7f))
         val badge: @Composable () -> Unit = {
@@ -1460,6 +1505,8 @@ private fun PlaybackBlock(
                 file,
                 state.delivery,
                 onClick = onQuality,
+                // Material (prototype): the badge in the scheme's quiet text colour, framed.
+                content = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                 // Inmersivo: the pills come in one after the other when the song changes.
                 modifier = if (LocalReform.current) Modifier.pillEntrance(song.id, 0) else Modifier,
             )
@@ -1474,7 +1521,9 @@ private fun PlaybackBlock(
                 durationMs = state.durationMs.takeIf { it > 0 } ?: song.durationMs,
                 onSeek = container.player::seekTo,
                 center = if (look.showTechInfo && !LocalGalaxyPlayer.current) badge else null,
-                style = look.progressStyle,
+                // Material (prototype): always the wave, in the cover's primary colour.
+                style = if (material) com.rubengb.kalena.data.settings.ProgressStyle.WAVE else look.progressStyle,
+                color = if (material) MaterialTheme.colorScheme.primary else Color.White,
                 playing = state.isPlaying,
                 galaxy = if (LocalGalaxyPlayer.current) rememberArtworkColors(song.artwork).bars else null,
                 // Inmersivo: one bar only (reform of 26-oct), in the cover's colour (white with the setting off).
@@ -1487,6 +1536,17 @@ private fun PlaybackBlock(
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
         }
         Spacer(Modifier.height(14.dp + gap))
+        if (material) {
+            com.rubengb.kalena.ui.material.MaterialTransport(
+                state = state,
+                onPrevious = if (song.isRadio) container.player::previousSong else container.player::previous,
+                onPlayPause = container.player::togglePlayPause,
+                onNext = container.player::next,
+                modifier = Modifier.dockedBlock(3),
+                scale = look.controlsSize.factor * LocalMaterialControlsScale.current,
+            )
+            return@Column
+        }
         TransportControls(
             modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
@@ -1515,6 +1575,22 @@ private fun BottomActions(
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     val look by container.settings.settings.collectAsStateWithLifecycle()
+    if (Sonora.visual.material) {
+        // Material (prototype): shuffle, where it sounds, the queue and repeat under the group; the
+        // lyrics open from their card.
+        val st by container.player.state.collectAsStateWithLifecycle()
+        val radio = st.current?.let { com.rubengb.kalena.data.radio.Radio.isRadio(it.id) } == true
+        com.rubengb.kalena.ui.material.MaterialExtras(
+            state = st,
+            onShuffle = { container.player.setShuffle(!st.shuffle) },
+            onOutput = onQuality,
+            onQueue = if (showQueue) ({ onPanel(PlayerPanel.QUEUE) }) else null,
+            onRepeat = container.player::cycleRepeat,
+            showShuffleRepeat = look.showShuffleRepeat && !radio,
+            modifier = Modifier.dockedBlock(4).padding(top = 16.dp),
+        )
+        return
+    }
     Row(
         Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current),
         horizontalArrangement = Arrangement.SpaceBetween,

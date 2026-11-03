@@ -1,5 +1,9 @@
 package com.rubengb.kalena.ui.settings
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import com.rubengb.kalena.ui.theme.KalenaShapes
@@ -34,6 +38,14 @@ import com.rubengb.kalena.ui.components.pressScale
 
 @Composable
 fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (Sonora.visual.material) {
+        // Prototype: the heading in title-m primary, the rows on surface-container with 24 corners.
+        Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            if (title.isNotBlank()) com.rubengb.kalena.ui.material.MaterialSettingsHeading(title)
+            com.rubengb.kalena.ui.material.MaterialSettingsGroup { content() }
+        }
+        return
+    }
     // Rounded group with a soft sentence-case caption above it.
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
@@ -48,6 +60,7 @@ fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Compos
 
 @Composable
 fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    if (Sonora.visual.material) { com.rubengb.kalena.ui.material.MaterialSwitchRow(title, subtitle, checked, enabled = enabled, onChange = onChange); return }
     Row(
         Modifier
             .fillMaxWidth()
@@ -71,6 +84,15 @@ fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: 
 
 @Composable
 fun SettingClick(title: String, value: String?, onClick: () -> Unit, subtitle: String? = null, enabled: Boolean = true) {
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialSettingRow(
+            title,
+            listOfNotNull(subtitle, value).joinToString("\n").ifBlank { null },
+            modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            enabled = enabled,
+        )
+        return
+    }
     // Title and description use the whole width; the chosen value goes under them in Kalena's
     // colour, as in Android's settings (Jorge, 12 October: a long value on the right squeezed the
     // title into a column one letter wide).
@@ -100,6 +122,20 @@ fun SettingSlider(
     subtitle: String? = null,
     enabled: Boolean = true,
 ) {
+    if (Sonora.visual.material) {
+        // `.slider-box`: title and value, the prototype's slider under them.
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(subtitle ?: valueLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (subtitle != null) Text(valueLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            com.rubengb.kalena.ui.material.MaterialSlider(value, range, steps, onChange, label = title, modifier = Modifier.padding(top = 8.dp), enabled = enabled)
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
@@ -119,6 +155,10 @@ fun SettingSlider(
 
 @Composable
 fun SettingNote(text: String) {
+    if (Sonora.visual.material) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+        return
+    }
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
@@ -139,6 +179,33 @@ fun <T> ChoiceDialog(
     /** Optional visual sample of each option, shown under its texts. */
     preview: (@Composable (T) -> Unit)? = null,
 ) {
+    if (Sonora.visual.material) {
+        // The prototype's dialog with its choices as radio rows.
+        com.rubengb.kalena.ui.material.MaterialDialog(
+            icon = null, title = title, text = null, confirm = "Cerrar", onConfirm = {}, onDismiss = onDismiss, dismiss = null,
+            body = {
+                Column(Modifier.padding(top = 8.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    options.forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                .selectable(selected = option == selected, role = Role.RadioButton) { onSelect(option); onDismiss() }
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            com.rubengb.kalena.ui.material.MaterialRadioDot(option == selected)
+                            Spacer(Modifier.width(16.dp))
+                            Column {
+                                Text(label(option), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                                description(option)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                preview?.invoke(option)
+                            }
+                        }
+                    }
+                }
+            },
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(title) },
@@ -176,6 +243,7 @@ fun <T> ChoiceDialog(
  */
 @Composable
 fun SettingsTopBar(title: String, onBack: () -> Unit) {
+    if (Sonora.visual.material) { com.rubengb.kalena.ui.material.MaterialPageBar(title, onBack); return }
     Row(
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

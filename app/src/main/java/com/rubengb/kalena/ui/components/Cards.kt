@@ -53,15 +53,17 @@ fun SectionHeader(
     subtitle: String? = null,
     onSeeAll: (() -> Unit)? = null,
 ) {
+    // Style Material (prototype): 16 dp margins, the heading alone (no line under it).
+    val material = Sonora.visual.material
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .then(if (material) Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 10.dp) else Modifier.padding(horizontal = 20.dp, vertical = 8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
-            if (subtitle != null) {
+            if (subtitle != null && !material) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
             }
         }
@@ -89,10 +91,11 @@ fun <T> Carousel(
     spacing: Dp = 14.dp,
     content: @Composable (T) -> Unit,
 ) {
+    val material = Sonora.visual.material
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(spacing),
+        contentPadding = PaddingValues(horizontal = if (material) 16.dp else 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (material) minOf(spacing, 8.dp) else spacing),
     ) {
         items(items, key = key) { content(it) }
     }
@@ -116,7 +119,7 @@ fun AlbumCard(
             ref = album.artwork,
             contentDescription = "Portada de ${album.title}",
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = KalenaShapes.art,
+            shape = if (Sonora.visual.material) RoundedCornerShape(16.dp) else KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
         // Album names in Kalena's own font only in Galaxy; in Inmersivo the app's font (Rubén, 19-oct).

@@ -60,6 +60,9 @@ import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.theme.Sonora
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 
 /** Spotify-style grid of shortcuts to what was played last. */
 @Composable
@@ -79,6 +82,10 @@ fun QuickAccessGrid(items: List<QuickItem>, columns: Int, playingContextId: Stri
 
 @Composable
 private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    if (Sonora.visual.material) {
+        MaterialQuickTile(item, playing, onClick, modifier)
+        return
+    }
     val colors = Sonora.colors
     val shape = KalenaShapes.tile
     Row(
@@ -104,7 +111,8 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
                 else -> Icons.Rounded.AutoAwesome
             },
             monogram = if (item.kind == ContextType.ARTIST) item.title else null,
-            mark = if (item.kind == ContextType.PLAYLIST) com.rubengb.kalena.ui.components.CoverMark(item.title) else null,
+            // Kalena's K is for your playlists, never on a radio station's logo (Rubén, 3-nov).
+            mark = if (item.kind == ContextType.PLAYLIST && !com.rubengb.kalena.data.radio.Radio.isRadio(item.id)) com.rubengb.kalena.ui.components.CoverMark(item.title) else null,
         )
         Text(
             item.title,
@@ -123,6 +131,10 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
 /** Mix card: 2×2 collage of covers from the mix, palette glow and title. */
 @Composable
 fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
+    if (Sonora.visual.material) {
+        MaterialMixCard(mix, onClick)
+        return
+    }
     val colors = Sonora.colors
     Column(
         Modifier
@@ -257,4 +269,110 @@ private fun moodColors(mood: Mood): Pair<Color, Color> = when (mood) {
     Mood.MELANCHOLY -> Color(0xFF536976) to Color(0xFF292E49)
     Mood.ROMANTIC -> Color(0xFFE0457B) to Color(0xFF8E2DE2)
     Mood.NIGHT -> Color(0xFF141E30) to Color(0xFF5B3CC4)
+}
+
+/**
+ * Style Material's «recientes» card, as the prototype's `.recent button`: 56 high, 14 corners,
+ * on the scheme's container colour; the picture 44 × 44 with 8 corners, 6 from the left edge
+ * (artists square too, Rubén 2-nov: «rectangulares y las imágenes cuadradas»), the name 10 after
+ * it in label-l on up to two lines; what plays, its name in primary. Pressed, the card's corners
+ * round to 22 (prototype: `border-radius .25s cubic-bezier(.2,0,0,1)`).
+ */
+@Composable
+private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val corner by androidx.compose.animation.core.animateDpAsState(
+        if (pressed) 22.dp else 14.dp,
+        androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+        label = "quickCorner",
+    )
+    val bg by androidx.compose.animation.animateColorAsState(if (pressed) scheme.surfaceContainerHighest else scheme.surfaceContainer, androidx.compose.animation.core.tween(200), label = "quickBg")
+    Row(
+        modifier
+            .height(56.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
+            .background(bg)
+            .clickable(interactionSource = press, indication = null, role = Role.Button, onClick = onClick)
+            .padding(start = 6.dp, end = 12.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Artwork(
+            ref = item.artwork,
+            localPath = item.localCover,
+            contentDescription = null,
+            modifier = Modifier.size(44.dp),
+            size = ArtSize.SMALL,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            placeholderIcon = when (item.kind) {
+                ContextType.ARTIST -> Icons.Rounded.Person
+                ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
+                else -> Icons.Rounded.AutoAwesome
+            },
+            monogram = if (item.kind == ContextType.ARTIST) item.title else null,
+            // Kalena's K is for your playlists, never on a radio station's logo (Rubén, 3-nov).
+            iconBehind = !com.rubengb.kalena.data.radio.Radio.isRadio(item.id),
+            mark = if (item.kind == ContextType.PLAYLIST && !com.rubengb.kalena.data.radio.Radio.isRadio(item.id)) com.rubengb.kalena.ui.components.CoverMark(item.title) else null,
+        )
+        Text(
+            item.title,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (playing) scheme.primary else scheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 10.dp),
+        )
+    }
+}
+
+/** Outer corners of a mix's block of four covers (Rubén, 3-nov: sharper than Expressive's 28). */
+private val MIX_CORNER = 12.dp
+
+/**
+ * Style Material's mix (prototype, «Mezclas del día»): four covers in a 2 × 2 block with no gap
+ * and sharp-ish outer corners, the mix's name in a tonal tag under it and what it holds
+ * after; no glow over the covers.
+ */
+@Composable
+private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .width(196.dp)
+            .clickable(role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
+    ) {
+        // Rubén, 3-nov: one block, the four covers touching, its outer corners sharper (12, not 28).
+        val tile = androidx.compose.ui.graphics.RectangleShape
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(MIX_CORNER))) {
+            val covers = mix.covers
+            if (covers.size >= 4) {
+                Column(Modifier.fillMaxSize()) {
+                    for (r in 0 until 2) {
+                        Row(Modifier.weight(1f)) {
+                            for (c in 0 until 2) {
+                                Artwork(covers[r * 2 + c], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = tile)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = tile, placeholderIcon = Icons.Rounded.AutoAwesome)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            mix.title,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500), letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
+            color = scheme.onSecondaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(scheme.secondaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+        Spacer(Modifier.height(8.dp))
+        // Prototype `.mix b`: title-m at 14/20 in the text colour (who is in it).
+        Text(mix.subtitle, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }

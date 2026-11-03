@@ -160,13 +160,21 @@ private fun PillFrame(
     start: androidx.compose.ui.unit.Dp,
     inside: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(50)
+    // Material (prototype): a small framed tag (corners 8), no fill, the scheme's outline.
+    val material = com.rubengb.kalena.ui.theme.Sonora.visual.material
+    val shape = if (material) RoundedCornerShape(8.dp) else RoundedCornerShape(50)
     val glass = LocalGlassPills.current
     Row(
         modifier = modifier
             .clip(shape)
-            .background(content.copy(alpha = if (glass) GLASS_FILL else TAG_FILL))
-            .then(if (glass) Modifier else Modifier.border(1.dp, content.copy(alpha = TAG_EDGE), shape))
+            .background(if (material) Color.Transparent else content.copy(alpha = if (glass) GLASS_FILL else TAG_FILL))
+            .then(
+                when {
+                    material -> Modifier.border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant, shape)
+                    glass -> Modifier
+                    else -> Modifier.border(1.dp, content.copy(alpha = TAG_EDGE), shape)
+                },
+            )
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver detalles de calidad", onClick = onClick) else Modifier)
             .height(TAG_HEIGHT)
             // Far enough in that the square sits clear of the pill's rounded end.

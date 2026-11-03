@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui
 
+import com.rubengb.kalena.ui.material.MaterialToastHost
 import kotlinx.coroutines.flow.first
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -83,6 +84,12 @@ fun SonoraRoot(
     // The app's font everywhere; ZunekiKalena only in the screens' headers and on playlists'
     // covers (Jorge's note of 13-oct, which undoes «ZunekiKalena en toda la app»).
     val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
+    // Style Material (3.0.0): Móvil and Tablet take the cover's Material scheme; Coche keeps its look.
+    val material = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode
+    val materialScheme = if (material) {
+        val playing = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(playing.current?.artwork)
+    } else null
     SonoraTheme(
         themeMode = settings.theme,
         visual = VisualPrefs(
@@ -94,9 +101,11 @@ fun SonoraRoot(
             reduceMotion = settings.reduceMotion || systemReduceMotion,
             playlistNames = settings.playlistNames,
             galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY,
+            material = material,
         ),
         accents = accents,
         fontFamily = fontFamily,
+        materialScheme = materialScheme,
     ) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }
@@ -166,7 +175,10 @@ fun SonoraRoot(
                     }
                 }
                 }
-                SnackbarHost(
+                // Material: the prototype's toast instead of Android's snackbar.
+                if (com.rubengb.kalena.ui.theme.Sonora.visual.material && session is SessionState.Active) {
+                    MaterialToastHost(snackbar, bottom = 172.dp)
+                } else SnackbarHost(
                     snackbar,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

@@ -107,6 +107,12 @@ private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
     val cat = SettingsCategory.from(category)
+    // Material (prototype): its own «Ajustes» and «Calidad de audio»; the rest of the pages are the
+    // app's, drawn with the prototype's pieces (see SettingsComponents).
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+        if (category == com.rubengb.kalena.ui.material.QUALITY_PAGE) { com.rubengb.kalena.ui.material.MaterialQualityPage(contentPadding); return }
+        if (cat == null) { com.rubengb.kalena.ui.material.MaterialSettingsHome(contentPadding); return }
+    }
     when (cat) {
         null -> SettingsHome(contentPadding)
         // A list that is dragged and searched: its own page, not the usual groups of options.
@@ -513,12 +519,24 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.APPEARANCE -> {
                     SettingsGroup("Apariencia") {
                         PlayerStyleSetting(s) { t -> update(t) }
-                        Divider()
-                        SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
-                        Divider()
-                        PaletteSetting(s) { t -> update(t) }
-                        Divider()
-                        FontSetting(s) { t -> update(t) }
+                        // Material is always dark, with the cover's colours and Google Sans Flex: the
+                        // theme, palette and typeface only apply to Galaxy (and Coche).
+                        if (s.playerStyle != com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+                            Divider()
+                            SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
+                            Divider()
+                            PaletteSetting(s) { t -> update(t) }
+                            Divider()
+                            FontSetting(s) { t -> update(t) }
+                        } else {
+                            Divider()
+                            Text(
+                                "Con Material el tema es oscuro y los colores salen de la portada que suena; la paleta, el tema y la tipografía son de Galaxy.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Sonora.colors.textSecondary,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
                     }
                     SettingsGroup("Pantalla y movimiento") {
                         SettingClick(

@@ -48,6 +48,9 @@ import com.rubengb.kalena.ui.player.MiniPlayer
 import com.rubengb.kalena.ui.theme.KalenaMotion
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.liquidGlass
+import com.rubengb.kalena.ui.material.materialGlass
+import androidx.compose.foundation.border
+import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -146,7 +149,11 @@ internal fun CollapsingTabBar(
     }
     val hide: () -> Float = remember(shown) { { step(shown(), 0f, HIDE_END) } }
     val narrow: () -> Float = remember(shown) { { step(shown(), NARROW_START, NARROW_END) } }
-    val reveal: () -> Float = remember(shown) { { step(shown(), REVEAL_START, 1f) } }
+    // Material with nothing playing (no mini-player to hide behind): the round buttons only come
+    // once the bar has gone, never both see-through at once (frames of BarShots, 3-nov).
+    val material = Sonora.visual.material
+    val revealFrom = if (material && !showMini) HIDE_END else REVEAL_START
+    val reveal: () -> Float = remember(shown, revealFrom) { { step(shown(), revealFrom, 1f) } }
     val collapsed by remember { derivedStateOf { collapse.progress.floatValue >= 0.5f } }
     Layout(
         contents = listOf<@Composable () -> Unit>(
@@ -161,7 +168,8 @@ internal fun CollapsingTabBar(
             },
             { HidingBar(hide, collapsed, destination, navigator) },
             { SectionPill(reveal, collapsed, destination, navigator, collapse) },
-            { PlayPausePill(reveal, collapsed) },
+            // Style Material (prototype): Perfil on the right; play / pause stays in the mini-player.
+            { if (Sonora.visual.material) ProfilePill(reveal, collapsed, destination, navigator) else PlayPausePill(reveal, collapsed) },
         ),
         modifier = Modifier.fillMaxWidth(),
     ) { (miniMeasurables, barMeasurables, homeMeasurables, searchMeasurables), constraints ->
@@ -209,7 +217,7 @@ private fun HidingBar(hide: () -> Float, collapsed: Boolean, destination: NavDes
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = 1f - KalenaMotion.Standard.transform(hide()) }
-            .liquidGlass(RoundedCornerShape(50), elevation = 18.dp)
+            .then(if (Sonora.visual.material) Modifier.materialGlass(RoundedCornerShape(50)) else Modifier.liquidGlass(RoundedCornerShape(50), elevation = 18.dp))
             .then(if (collapsed) Modifier.clearAndSetSemantics {} else Modifier)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -279,6 +287,18 @@ private fun PlayPausePill(reveal: () -> Float, collapsed: Boolean) {
     }
 }
 
+/** Style Material, right of the folded bar: your photo; a touch opens Perfil (ringed while there). */
+@Composable
+private fun ProfilePill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator) {
+    val onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true
+    RoundPill(reveal, collapsed, selected = onProfile, "Perfil", onClick = { navigator.openProfile() }) {
+        val ring = if (onProfile) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
+        Box(Modifier.size(40.dp).border(2.dp, ring, CircleShape).padding(3.dp), contentAlignment = Alignment.Center) {
+            com.rubengb.kalena.ui.profile.UserAvatar(size = 34.dp, decorative = true)
+        }
+    }
+}
+
 /** Screens with a list go up to its top when asked (the section's button of the collapsed bar). */
 object ScrollToTop {
     private val _requests = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -309,13 +329,20 @@ private fun RoundPill(
     icon: @Composable (androidx.compose.ui.graphics.Color) -> Unit,
 ) {
     val colors = Sonora.colors
-    val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "pillTint")
+    val tint by animateColorAsState(
+        when {
+            Sonora.visual.material -> androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+            selected -> colors.accent
+            else -> colors.textSecondary
+        },
+        label = "pillTint",
+    )
     Box(
         Modifier
             .fillMaxSize()
             // Visible only as it comes out from behind the mini-player (never seen through it).
             .graphicsLayer { alpha = (reveal() / 0.35f).coerceIn(0f, 1f) }
-            .liquidGlass(CircleShape, elevation = 18.dp)
+            .then(if (Sonora.visual.material) Modifier.materialGlass(CircleShape) else Modifier.liquidGlass(CircleShape, elevation = 18.dp))
             .clip(CircleShape)
             .then(
                 if (collapsed) {

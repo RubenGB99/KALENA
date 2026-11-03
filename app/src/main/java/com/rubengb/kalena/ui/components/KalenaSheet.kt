@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.compose.foundation.layout.widthIn
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -106,6 +108,18 @@ fun KalenaSheet(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Co
 
 @Composable
 private fun SheetWindow(onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
+    // Style Material: the prototype's sheet (surface-container-low, 28 corners, handle), its rows
+    // in body-l as the prototype's menus.
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialSheet(onDismissRequest) {
+            if (header != null) MaterialSheetHeader(header)
+            val t = MaterialTheme.typography
+            MaterialTheme(typography = t.copy(labelLarge = t.bodyLarge)) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
+            }
+        }
+        return
+    }
     if (!tintedMenus()) {
         ModalBottomSheet(onDismissRequest = onDismissRequest, containerColor = com.rubengb.kalena.ui.theme.frostedSurface(Sonora.colors)) {
             com.rubengb.kalena.ui.theme.FrostedBackdrop()
@@ -187,6 +201,22 @@ private fun SheetHeaderRow(header: SheetHeader) {
  */
 @Composable
 fun KalenaMenu(expanded: Boolean, onDismissRequest: () -> Unit, header: SheetHeader?, content: @Composable ColumnScope.() -> Unit) {
+    // Style Material: the prototype's pop-up menu (16 corners, surface-container-highest, rows in body-l).
+    if (Sonora.visual.material) {
+        val t = MaterialTheme.typography
+        MaterialTheme(typography = t.copy(labelLarge = t.bodyLarge)) {
+            androidx.compose.material3.DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = onDismissRequest,
+                shape = RoundedCornerShape(16.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                shadowElevation = 10.dp,
+                modifier = Modifier.widthIn(min = 200.dp),
+                content = content,
+            )
+        }
+        return
+    }
     if (!tintedMenus()) {
         androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
         return
@@ -224,5 +254,38 @@ internal fun SheetMenuRow(
             ProvideTextStyle(MaterialTheme.typography.bodyLarge) { text() }
         }
         if (trailingIcon != null) trailingIcon()
+    }
+}
+
+/** Style Material's header of a sheet: the picture 56 (12 corners; artists round), title-m and body-m. */
+@Composable
+private fun MaterialSheetHeader(header: SheetHeader) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        val title: String
+        val subtitle: String?
+        when (header) {
+            is SheetHeader.Picture -> {
+                Artwork(
+                    header.ref, localPath = header.localPath, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL,
+                    shape = if (header.circle) CircleShape else RoundedCornerShape(12.dp), placeholderIcon = header.placeholder, mark = header.mark,
+                    monogram = if (header.circle) header.title else null,
+                )
+                title = header.title
+                subtitle = header.subtitle
+            }
+            is SheetHeader.Plain -> {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(header.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
+                }
+                title = header.title
+                subtitle = header.subtitle
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

@@ -18,6 +18,8 @@ enum class SongSort(val label: String, val sortBy: Array<String>, val descending
     DURATION("Duración", arrayOf(ItemQuery.RUNTIME, ItemQuery.NAME), true),
     PLAYS("Más escuchadas", arrayOf(ItemQuery.PLAY_COUNT, ItemQuery.NAME), true),
     RANDOM("Aleatorio", arrayOf(ItemQuery.RANDOM)),
+    /** Style Material's «Recientes»: the last one heard first (not in Galaxy's menu). */
+    RECENT("Recientes", arrayOf(ItemQuery.DATE_PLAYED, ItemQuery.NAME), true),
 }
 
 enum class AlbumSort(val label: String, val sortBy: Array<String>, val descending: Boolean = false) {
@@ -27,12 +29,16 @@ enum class AlbumSort(val label: String, val sortBy: Array<String>, val descendin
     ADDED("Añadido recientemente", arrayOf(ItemQuery.DATE_CREATED, ItemQuery.SORT_NAME), true),
     PLAYS("Más escuchados", arrayOf(ItemQuery.PLAY_COUNT, ItemQuery.SORT_NAME), true),
     RANDOM("Aleatorio", arrayOf(ItemQuery.RANDOM)),
+    /** Style Material's «Recientes» (not in Galaxy's menu). */
+    RECENT("Recientes", arrayOf(ItemQuery.DATE_PLAYED, ItemQuery.SORT_NAME), true),
 }
 
 enum class ArtistSort(val label: String, val sortBy: Array<String>, val descending: Boolean = false) {
     NAME("Nombre", arrayOf(ItemQuery.SORT_NAME)),
     ADDED("Añadido recientemente", arrayOf(ItemQuery.DATE_CREATED, ItemQuery.SORT_NAME), true),
     RANDOM("Aleatorio", arrayOf(ItemQuery.RANDOM)),
+    /** Style Material's «Recientes» (not in Galaxy's menu). */
+    RECENT("Recientes", arrayOf(ItemQuery.DATE_PLAYED, ItemQuery.SORT_NAME), true),
 }
 
 data class LibraryFilter(

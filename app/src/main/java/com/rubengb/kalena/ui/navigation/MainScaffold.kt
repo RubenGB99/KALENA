@@ -132,6 +132,7 @@ import com.rubengb.kalena.ui.settings.EqualizerScreen
 import com.rubengb.kalena.ui.settings.SettingsScreen
 import com.rubengb.kalena.ui.song.SongScreen
 import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.material.materialGlass
 import kotlinx.coroutines.flow.StateFlow
 
 internal data class TopLevel(
@@ -216,9 +217,13 @@ private val RadioTab = TopLevel(RadioRoute, NavSection.RADIO.label, Icons.Rounde
 internal fun rememberBarPages(): BarPages {
     val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
     val offline = LocalOfflineMode.current
-    return remember(settings.navSlots, offline, settings.favorites) {
+    val material = Sonora.visual.material
+    return remember(settings.navSlots, offline, settings.favorites, material) {
         // «Favoritos» off: its tab leaves the bar (the others close up).
         if (offline) BarPages(listOf(listOf(OfflineTab, RadioTab)), ProfileTab)
+        // Style Material (prototype, 2-nov): always Inicio, Buscar, Radio and Biblioteca, then
+        // Perfil; «Identificar canción» lives in Buscar's search bar.
+        else if (material) BarPages(listOf(listOf(tabFor(NavSection.HOME), tabFor(NavSection.SEARCH), RadioTab, tabFor(NavSection.LIBRARY))), ProfileTab)
         else BarPages(
             NavSection.pages(NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor)),
             ProfileTab,
@@ -368,8 +373,10 @@ fun MainScaffold(
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     // Profile and settings are "about you / the app" screens: no mini-player there.
+    // Material: Perfil is a tab (prototype), with its bar and mini-player.
+    val profileIsTab = Sonora.visual.material
     val miniAllowed = destination?.hierarchy?.none {
-        it.hasRoute(ProfileRoute::class) || it.hasRoute(SettingsRoute::class) || it.hasRoute(EqualizerRoute::class) ||
+        (it.hasRoute(ProfileRoute::class) && !profileIsTab) || it.hasRoute(SettingsRoute::class) || it.hasRoute(EqualizerRoute::class) ||
             it.hasRoute(UpdatesRoute::class)
     } ?: true
     val showMini = player.hasMedia && miniAllowed
@@ -435,6 +442,7 @@ fun MainScaffold(
     // it runs between the integrated view (panel) and the full player instead.
     val morph = remember { com.rubengb.kalena.ui.player.PlayerMorph() }
     val galaxyStyle = Sonora.visual.galaxy
+    val materialStyle = Sonora.visual.material
     val reduceMotionAll = Sonora.visual.reduceMotion
     // Tablet: mini-player (0) ⇄ integrated view (1), the same transformation as on the phone.
     val panelMorph = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -443,6 +451,7 @@ fun MainScaffold(
         morph.fromPanel = panelMode
         morph.swipeOpens = !panelMode
         morph.sheet = !panelMode && !galaxyStyle
+        morph.material = materialStyle
         morph.reduceMotion = reduceMotionAll
         morph.reform = mode != com.rubengb.kalena.data.settings.ScreenMode.CAR
         keepPanelOnNavigation.value = panelMode
@@ -476,6 +485,7 @@ fun MainScaffold(
         LocalHazeState provides hazeState,
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
+        com.rubengb.kalena.ui.material.LocalExpandPlayer provides { playerExpanded = true },
         com.rubengb.kalena.ui.components.LocalDownloadedIds provides downloadedIds,
         com.rubengb.kalena.ui.components.LocalPlaylistSongIds provides playlistSongIds,
         com.rubengb.kalena.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
@@ -677,6 +687,30 @@ fun MainScaffold(
                         }
                     }
                 }
+            } else if (layout == LayoutClass.COMPACT && Sonora.visual.material) {
+                // Style Material: the prototype's bar, mini-player and folding (MaterialBottomArea).
+                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + if (onProfile) 16.dp else MATERIAL_BOTTOM_SPACE)
+                val foldScope = androidx.compose.runtime.rememberCoroutineScope()
+                val fold = remember { MaterialNavFold(foldScope) }
+                val dens = androidx.compose.ui.platform.LocalDensity.current
+                val reduceMotion = Sonora.visual.reduceMotion
+                val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
+                androidx.compose.runtime.SideEffect {
+                    fold.stepPx = with(dens) { 12.dp.toPx() }
+                    fold.topPx = with(dens) { 24.dp.toPx() }
+                    fold.reduceMotion = reduceMotion
+                    fold.enabled = !offlineMode && collapseBars
+                }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars) { fold.expand() }
+                Box(Modifier.fillMaxSize().nestedScroll(fold.connection).hazeSource(hazeState)) {
+                    AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
+                    OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                    AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
+                        MaterialBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = { playerExpanded = true }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
             } else if (layout == LayoutClass.COMPACT) {
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + barSpace + miniSpace + 16.dp)
                 // The tab bar folds into Inicio + Buscar while the content scrolls (Móvil only).
@@ -748,7 +782,10 @@ fun MainScaffold(
             // The full player grows out of the mini-player: the panel expands from the capsule,
             // the cover travels from the small round cover to the big one, and texts/controls
             // cross-fade. Closing (button, back or swipe down) runs the same path in reverse.
-            if (morph.isOpen && player.hasMedia) {
+            if (morph.isOpen && player.hasMedia && materialStyle && !panelMode) {
+                // Material: the prototype's own player, its opening and closing (MaterialPlayer.kt).
+                com.rubengb.kalena.ui.material.MaterialPlayerOverlay(onCollapse = { playerExpanded = false })
+            } else if (morph.isOpen && player.hasMedia) {
                 PlayerOverlay(
                     morph,
                     // Tablet, Inmersivo: the full player unfolds from the panel as the panel did from the pill.
@@ -909,7 +946,7 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
         Modifier
             .fillMaxWidth()
             .height(BAR_HEIGHT)
-            .liquidGlass(RoundedCornerShape(50), elevation = 18.dp)
+            .then(if (Sonora.visual.material) Modifier.materialGlass(RoundedCornerShape(50)) else Modifier.liquidGlass(RoundedCornerShape(50), elevation = 18.dp))
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -964,6 +1001,10 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
 
 @Composable
 private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier) {
+    if (Sonora.visual.material) {
+        MaterialTabItem(item, selected, navigator, modifier)
+        return
+    }
     val colors = Sonora.colors
     val bubble by animateColorAsState(
         if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
@@ -1060,6 +1101,22 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val pushOut: ExitTransition = slideOutHorizontally(slide) { -it / 5 } + fadeOut(fade, targetAlpha = 0.5f)
     val popIn: EnterTransition = slideInHorizontally(slide) { -it / 5 } + fadeIn(fade, initialAlpha = 0.5f)
     val popOut: ExitTransition = slideOutHorizontally(slide) { it }
+    // Material (prototype): tabs — the old one out in 90 ms, the new from 94 % in 260 (90 later, standard
+    // curve); pages (`openPage`) — in from 30 % fading in (420, emphasized-decelerate) while the one under
+    // goes 12 % left fading out (300, emphasized-accelerate); back the other way (380 / 220).
+    val mat = Sonora.visual.material
+    val emDec = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    val emAcc = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+    val std = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val mTabIn: EnterTransition = fadeIn(tween(260, delayMillis = 90, easing = std)) + androidx.compose.animation.scaleIn(tween(260, delayMillis = 90, easing = std), initialScale = 0.94f)
+    val mTabOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
+    val mPushIn: EnterTransition = slideInHorizontally(tween(420, easing = emDec)) { it * 3 / 10 } + fadeIn(tween(420, easing = emDec))
+    val mPushOut: ExitTransition = slideOutHorizontally(tween(300, easing = emAcc)) { -it * 12 / 100 } + fadeOut(tween(300, easing = emAcc))
+    val mPopIn: EnterTransition = slideInHorizontally(tween(380, easing = emDec)) { -it * 12 / 100 } + fadeIn(tween(380, easing = emDec))
+    val mPopOut: ExitTransition = slideOutHorizontally(tween(220, easing = emAcc)) { it * 3 / 10 } + fadeOut(tween(220, easing = emAcc))
+    // A detail page with no card to go back into: it fades out shrinking to 94 % (the prototype's
+    // morph when its card is scrolled away) over the page under, which stays as it is.
+    val mDetailOut: ExitTransition = fadeOut(tween(220, easing = emAcc)) + androidx.compose.animation.scaleOut(tween(220, easing = emAcc), targetScale = 0.94f)
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
     // Album, artist and playlist pages, as Apple Music (Rubén, 22-oct: going back was abrupt): the
@@ -1083,8 +1140,10 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val cardsOpen = !reduceMotion && !Sonora.visual.galaxy &&
         settingsNow.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
     val cardTransform = remember { CardTransform() }.takeIf { cardsOpen }
-    val cardUnderOut: ExitTransition = fadeOut(tween(CARD_OPEN_MS, easing = KalenaMotion.Standard), targetAlpha = CARD_UNDER_ALPHA)
-    val cardUnderIn: EnterTransition = fadeIn(tween(CARD_CLOSE_MS, easing = KalenaMotion.Standard), initialAlpha = CARD_UNDER_ALPHA)
+    // Material (prototype): the page opens over the screen behind without dimming it.
+    val materialCards = Sonora.visual.material
+    val cardUnderOut: ExitTransition = if (materialCards) fadeOut(tween(CARD_OPEN_MS), targetAlpha = 1f) else fadeOut(tween(CARD_OPEN_MS, easing = KalenaMotion.Standard), targetAlpha = CARD_UNDER_ALPHA)
+    val cardUnderIn: EnterTransition = if (materialCards) EnterTransition.None else fadeIn(tween(CARD_CLOSE_MS, easing = KalenaMotion.Standard), initialAlpha = CARD_UNDER_ALPHA)
     fun fromCard(initial: androidx.navigation.NavBackStackEntry, target: androidx.navigation.NavBackStackEntry) =
         cardTransform?.opensFromCard(initial, target) == true
     fun intoCard(leaving: androidx.navigation.NavBackStackEntry, back: androidx.navigation.NavBackStackEntry) =
@@ -1100,67 +1159,96 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         enterTransition = {
             when {
                 reduceMotion -> simpleIn
-                tab(targetState.destination) -> tabIn
+                tab(targetState.destination) -> if (mat) mTabIn else tabIn
                 // Out of a card: the page draws its own opening (CardPage).
                 detail(targetState.destination) && fromCard(initialState, targetState) -> EnterTransition.None
-                detail(targetState.destination) -> detailIn
-                else -> pushIn
+                detail(targetState.destination) -> if (mat) mTabIn else detailIn
+                else -> if (mat) mPushIn else pushIn
             }
         },
         exitTransition = {
             when {
                 reduceMotion -> simpleOut
-                tab(targetState.destination) -> tabOut
+                tab(targetState.destination) -> if (mat) mTabOut else tabOut
                 // Under a page opening out of a card: it only dims a little, without moving.
                 detail(targetState.destination) && fromCard(initialState, targetState) -> cardUnderOut
-                detail(targetState.destination) -> underOut
-                else -> pushOut
+                detail(targetState.destination) -> if (mat) cardUnderOut else underOut
+                else -> if (mat) mPushOut else pushOut
             }
         },
         popEnterTransition = {
             when {
                 reduceMotion -> simpleIn
-                tab(initialState.destination) -> tabIn
+                tab(initialState.destination) -> if (mat) mTabIn else tabIn
                 detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
-                detail(initialState.destination) -> underIn
-                else -> popIn
+                detail(initialState.destination) -> if (mat) EnterTransition.None else underIn
+                else -> if (mat) mPopIn else popIn
             }
         },
         popExitTransition = {
             when {
                 reduceMotion -> simpleOut
-                tab(initialState.destination) -> tabOut
+                tab(initialState.destination) -> if (mat) mTabOut else tabOut
                 // Back into its card: the page draws its own closing (CardPage).
                 detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
-                detail(initialState.destination) -> detailOut
-                else -> popOut
+                detail(initialState.destination) -> if (mat) mDetailOut else detailOut
+                else -> if (mat) mPopOut else popOut
             }
         },
     ) {
         screen<HomeRoute> { HomeScreen(contentPadding = padding) }
-        screen<SearchRoute> { SearchScreen(padding) }
+        screen<SearchRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) else SearchScreen(padding) }
         screen<LibraryRoute> { entry ->
             // Full screen in every mode; opening an item navigates to its own screen.
-            LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
+            // Material (prototype): Playlists first, then Artistas, Álbumes and Canciones; it opens on Playlists.
+            // Material: the prototype's own Biblioteca (a search handed over still uses the list of songs).
+            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator)
+            else if (Sonora.visual.material) LibraryScreen(
+                padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open,
+                tabs = listOf(LibraryTab.SONGS), initialTab = LibraryTab.SONGS,
+            ) else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
-        screen<ProfileRoute> { ProfileScreen(padding) }
+        screen<ProfileRoute> {
+            if (Sonora.visual.material) {
+                // «Tu mes en Kalena» over everything (bar included), as stories.
+                var month by remember { mutableStateOf<java.time.YearMonth?>(null) }
+                com.rubengb.kalena.ui.material.MaterialProfileScreen(padding, onOpenMonth = { month = it })
+                month?.let { m ->
+                    androidx.compose.ui.window.Dialog(
+                        onDismissRequest = { month = null },
+                        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+                    ) { com.rubengb.kalena.ui.material.MaterialMonthStory(m, onClose = { month = null }) }
+                }
+            } else ProfileScreen(padding)
+        }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
         screen<UpdatesRoute> { com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
-        detailScreen<AlbumRoute>(nav, cardTransform) { AlbumScreen(it.toRoute<AlbumRoute>().id, padding) }
-        detailScreen<ArtistRoute>(nav, cardTransform) { ArtistScreen(it.toRoute<ArtistRoute>().id, padding) }
-        detailScreen<PlaylistRoute>(nav, cardTransform) { PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding) }
+        detailScreen<AlbumRoute>(nav, cardTransform) {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialAlbumScreen(it.toRoute<AlbumRoute>().id, padding)
+            else AlbumScreen(it.toRoute<AlbumRoute>().id, padding)
+        }
+        detailScreen<ArtistRoute>(nav, cardTransform) {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialArtistScreen(it.toRoute<ArtistRoute>().id, padding)
+            else ArtistScreen(it.toRoute<ArtistRoute>().id, padding)
+        }
+        detailScreen<PlaylistRoute>(nav, cardTransform) {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialPlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
+            else PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
+        }
         screen<SongRoute> { SongScreen(it.toRoute<SongRoute>().id, padding) }
         screen<SongsRoute> { LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
         screen<AlbumsRoute> { LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
         screen<ArtistsRoute> { LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
         screen<PlaylistsRoute> { LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
         screen<FavoritesRoute> {
-            LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
+            else LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
         screen<OfflineRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
-        screen<RadioRoute> { com.rubengb.kalena.ui.radio.RadioScreen(padding) }
+        // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
+        screen<RadioRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
     }
     }
@@ -1290,6 +1378,10 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
     val end = morph.fullArt ?: return
     // «Reducir movimiento»: the card only fades in its place, with its own cover.
     if (morph.sheet && morph.reform && morph.reduceMotion) return
+    androidx.compose.runtime.DisposableEffect(morph) {
+        morph.travellerShown = true
+        onDispose { morph.travellerShown = false }
+    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val w = with(density) { end.rect.width.toDp() }
     val h = with(density) { end.rect.height.toDp() }
@@ -1394,9 +1486,26 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
 ) {
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
+            MaterialBackAsArrow(entry)
             Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
         }
     }
+}
+
+/**
+ * Style Material (Rubén, 3-nov: «al usar el gesto de ir atrás debe ser como darle a la flechita»):
+ * the back gesture does what the page's back arrow does, the same animation from start to end,
+ * instead of the page following the finger (the navigation's predictive back). Registered by each
+ * page before its own content, so whatever the page handles itself (a search open, a selection,
+ * the player over it) still comes first.
+ */
+@Composable
+private fun MaterialBackAsArrow(entry: androidx.navigation.NavBackStackEntry) {
+    if (!Sonora.visual.material) return
+    val navigator = LocalNavigator.current as? AppNavigator ?: return
+    val stack by navigator.backStack.collectAsStateWithLifecycle()
+    val onTop = stack.lastOrNull()?.id == entry.id && stack.size > 1
+    androidx.activity.compose.BackHandler(enabled = onTop) { navigator.back() }
 }
 
 /** An album, artist or playlist page: like [screen], and it may open out of a card ([CardPage]). */
@@ -1407,6 +1516,7 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailS
 ) {
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
+            MaterialBackAsArrow(entry)
             CardPage(entry, nav, transform) {
                 Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
             }

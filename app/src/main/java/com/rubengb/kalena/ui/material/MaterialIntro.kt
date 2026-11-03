@@ -1,0 +1,164 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import com.rubengb.kalena.R
+import com.rubengb.kalena.ui.components.StartIntroState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * A spring as the prototype's `spring()`: mass 1, stiffness [k], damping ratio [z]; [step] moves
+ * it by dt seconds towards [to].
+ */
+internal class ProtoSpring(private val k: Float, private val z: Float, var x: Float, var to: Float, var v: Float = 0f) {
+    fun step(dtMs: Float) {
+        val c = 2f * z * sqrt(k)
+        var left = dtMs / 1000f
+        while (left > 0f) {           // small steps, as the prototype's 60 Hz loop
+            val dt = minOf(left, 1f / 240f)
+            val a = -k * (x - to) - c * v
+            v += a * dt
+            x += v * dt
+            left -= dt
+        }
+    }
+    val done get() = kotlin.math.abs(x - to) < 0.001f && kotlin.math.abs(v) < 0.01f
+}
+
+/**
+ * Kalena's opening in style Material, the prototype's `intro()`: on the screen's colour, a 9-lobe
+ * cookie (176, primary-container) springs in (bouncy: 260 / 0.55) turning all the time (0.05° a
+ * millisecond); 160 ms later the K (84 × 93, on-primary-container) pops inside it (opacity ×2,
+ * from 40 %); at 1050 ms (or as soon as Inicio has its content, if later) the K flies to its place
+ * at the top of Inicio taking primary (spatial spring), the cookie folds away turning faster and
+ * the background clears (380 ms, 60 later) while Inicio comes in (from 94 %, overshooting a little).
+ * Taps are blocked while it is on screen. With «Reducir movimiento» it is not shown.
+ */
+@Composable
+fun MaterialStartIntro(reduceMotion: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val logo = painterResource(R.drawable.kalena_logo_white)
+    val topInset = WindowInsets.statusBars.getTop(density).toFloat()
+    var rot by remember { mutableFloatStateOf(0f) }
+    var shapeScale by remember { mutableFloatStateOf(0f) }
+    var markIn by remember { mutableFloatStateOf(0f) }
+    var fly by remember { mutableFloatStateOf(0f) }
+    var bg by remember { mutableFloatStateOf(1f) }
+
+    LaunchedEffect(Unit) {
+        StartIntroState.started = true
+        if (StartIntroState.waitsForSystem) withTimeoutOrNull(400) { snapshotFlow { StartIntroState.systemSplashReady }.first { it } }
+        withFrameMillis { }
+        withFrameMillis { }
+        StartIntroState.handOver()
+        if (reduceMotion) {
+            withTimeoutOrNull(2_500) { snapshotFlow { StartIntroState.ready }.first { it } }
+            StartIntroState.finish()
+            return@LaunchedEffect
+        }
+        val bouncy = ProtoSpring(260f, 0.55f, 0f, 1f)
+        val mark = ProtoSpring(260f, 0.55f, 0f, 1f)
+        val flySpring = ProtoSpring(380f, 0.8f, 0f, 1f)
+        val fold = ProtoSpring(380f, 0.8f, 0f, 1f)
+        val content = ProtoSpring(380f, 0.8f, 0f, 1f)
+        var clock = 0f
+        var last = withFrameMillis { it }
+        var flyAt = -1f
+        var foldFrom = 1f
+        StartIntroState.contentScale = 0.94f
+        StartIntroState.moving = true
+        while (true) {
+            val now = withFrameMillis { it }
+            val dt = minOf((now - last).toFloat(), 34f)
+            last = now
+            clock += dt
+            rot += dt * 0.05f
+            bouncy.step(dt); shapeScale = if (flyAt < 0f) bouncy.x else shapeScale
+            if (clock >= 160f) { mark.step(dt); markIn = mark.x }
+            val ready = StartIntroState.ready || clock > 2_500f
+            if (flyAt < 0f && clock >= 1_050f && ready) { flyAt = clock; foldFrom = bouncy.x }
+            if (flyAt >= 0f) {
+                val since = clock - flyAt
+                flySpring.step(dt); fly = flySpring.x
+                fold.step(dt); shapeScale = foldFrom * (1f - fold.x.coerceIn(0f, 1f)); rot += 2.2f * dt / 16.7f
+                bg = 1f - ((since - 60f) / 380f).coerceIn(0f, 1f).let { CubicEase(it) }
+                if (since >= 140f) { content.step(dt); StartIntroState.contentScale = 0.94f + 0.06f * content.x }
+                if (since > 700f && flySpring.done && bg <= 0f) break
+            }
+        }
+        StartIntroState.finish()
+    }
+
+    if (reduceMotion) return
+    Canvas(
+        Modifier.fillMaxSize()
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
+            .clearAndSetSemantics { contentDescription = "Kalena" },
+    ) {
+        drawRect(scheme.surface, alpha = bg)
+        val c = center
+        // The cookie.
+        val r = 88.dp.toPx()
+        if (shapeScale > 0.001f) rotate(rot, c) {
+            scale(shapeScale, shapeScale, c) {
+                val path = Path()
+                for (i in 0..360 step 2) {
+                    val t = i * PI.toFloat() / 180f
+                    val rr = r * (0.86f + 0.14f * cos(9f * t))
+                    val p = Offset(c.x + rr * cos(t), c.y + rr * sin(t))
+                    if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+                }
+                path.close()
+                drawPath(path, scheme.primaryContainer)
+            }
+        }
+        // The K: from the centre (84 × 93) to Inicio's (28 × 31, at the middle of its 64 header).
+        val w0 = 84.dp.toPx(); val h0 = 93.dp.toPx()
+        val target = Offset(size.width / 2f, topInset + 32.dp.toPx())
+        val f = fly
+        val k = 1f + (28f / 84f - 1f) * f
+        val at = Offset(c.x + (target.x - c.x) * f, c.y + (target.y - c.y) * f)
+        val pop = 0.4f + 0.6f * markIn
+        val s = pop * k
+        val tint = lerp(scheme.onPrimaryContainer, scheme.primary, f.coerceIn(0f, 1f))
+        val alpha = (markIn * 2f).coerceIn(0f, 1f)
+        translate(at.x - w0 * s / 2f, at.y - h0 * s / 2f) {
+            with(logo) { draw(androidx.compose.ui.geometry.Size(w0 * s, h0 * s), alpha = alpha, colorFilter = ColorFilter.tint(tint, BlendMode.SrcIn)) }
+        }
+    }
+}
+
+/** The prototype's standard curve, cubic-bezier(.2, 0, 0, 1), sampled. */
+private fun CubicEase(p: Float): Float = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f).transform(p)

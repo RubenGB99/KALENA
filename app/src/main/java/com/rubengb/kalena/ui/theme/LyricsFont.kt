@@ -53,7 +53,15 @@ private val DISPLAY_FROM = 20.sp
  */
 @Composable
 @ReadOnlyComposable
-fun lyricsStyle(style: TextStyle, secondary: Boolean = false): TextStyle = lyricsStyle(style, LocalLyricsFamilies.current, secondary)
+fun lyricsStyle(style: TextStyle, secondary: Boolean = false): TextStyle =
+    // Style Material (prototype): Google Sans Flex, 750 for the lines, 600 for what goes under them.
+    if (LocalVisualPrefs.current.material) style.copy(
+        fontFamily = com.rubengb.kalena.ui.material.GoogleSansFlex,
+        fontWeight = if (secondary) FontWeight(600) else FontWeight(750),
+        letterSpacing = (-0.3).sp,
+        fontSynthesis = FontSynthesis.None,
+    )
+    else lyricsStyle(style, LocalLyricsFamilies.current, secondary)
 
 fun lyricsStyle(style: TextStyle, families: LyricsFamilies, secondary: Boolean = false): TextStyle {
     val size = style.fontSize
