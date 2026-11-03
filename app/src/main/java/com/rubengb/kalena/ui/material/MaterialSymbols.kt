@@ -2,6 +2,7 @@ package com.rubengb.kalena.ui.material
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,7 +16,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,18 +73,22 @@ fun MSym(
     // The glyph is exactly [size] whatever the user's text size (an icon, not text).
     val fontSize = (size.value / density.fontScale).sp
     val opsz = size.value.coerceIn(20f, 48f).toInt()
+    // Centred as the prototype's `line-height: 1` does (Jorge, 3-nov: Radio's pause looked low).
+    // The font's line is 1.1 em above the baseline and 0.1 below, and every glyph fills the em
+    // just above the baseline, so the line's middle is the glyph's middle: the whole line is
+    // laid out (taller than the icon) and centred in its square. Trimming it to 1 em, as before,
+    // left every symbol about a tenth of its size too low.
     Box(modifier.size(size).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         Text(
             name,
+            modifier = Modifier.wrapContentSize(unbounded = true),
             style = TextStyle(
                 fontFamily = MaterialSymbols.family(fill, weight, opsz),
                 fontWeight = FontWeight(weight),
                 fontSize = fontSize,
-                lineHeight = 1.em,
                 letterSpacing = 0.em,
                 textAlign = TextAlign.Center,
                 color = tint,
-                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
             ),
             maxLines = 1,
