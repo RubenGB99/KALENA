@@ -87,8 +87,9 @@ fun SonoraRoot(
     // Style Material (3.0.0): Móvil and Tablet take the cover's Material scheme; Coche keeps its look.
     val material = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode
     val materialScheme = if (material) {
-        val playing = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
-        com.rubengb.kalena.ui.material.rememberCoverColorScheme(playing.current?.artwork)
+        // Only the cover matters here (Jorge, 3-nov): read in a small part of its own, so the
+        // player's other changes (buffering, queue, what a station says) never rebuild the app.
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(rememberPlayingCover(container))
     } else null
     SonoraTheme(
         themeMode = settings.theme,
@@ -224,3 +225,19 @@ private fun ButtonNavigationStrip(modifier: Modifier) {
 
 /** Fixed glass see-through level (the old "Transparencia del cristal" default). */
 private const val GLASS_INTENSITY = 0.6f
+
+/** The cover of what plays (held during the opening animation), changing only when it does. */
+@Composable
+private fun rememberPlayingCover(container: com.rubengb.kalena.di.AppContainer): com.rubengb.kalena.domain.model.ArtworkRef? {
+    val cover = remember { mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
+    // Its own scope: the player's state is read here, and only the cover goes out.
+    CoverReader(container) { cover.value = it }
+    return cover.value
+}
+
+@Composable
+private fun CoverReader(container: com.rubengb.kalena.di.AppContainer, onCover: (com.rubengb.kalena.domain.model.ArtworkRef?) -> Unit) {
+    val playing = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
+    val art = playing.current?.artwork
+    androidx.compose.runtime.SideEffect { onCover(art) }
+}

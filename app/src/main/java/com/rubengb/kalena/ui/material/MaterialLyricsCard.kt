@@ -282,16 +282,21 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
         val lines = lyrics?.lines.orEmpty()
         itemsIndexed(lines, key = { i, _ -> i }) { i, line ->
             val state = when { !synced -> 1; i == now -> 1; i < now -> 0; else -> -1 }
-            val alpha by androidx.compose.animation.core.animateFloatAsState(when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f }, tween(400), label = "lyA")
-            val scale by androidx.compose.animation.core.animateFloatAsState(if (synced && i == now) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
-            val blurDp by androidx.compose.animation.core.animateFloatAsState(if (state == -1 && synced) 0.6f else 0f, tween(400), label = "lyB")
+            // Read in the drawing only (Jorge, 3-nov: smoothness): the lines no longer rebuild on
+            // every frame of their fade, growth and blur.
+            val alpha = androidx.compose.animation.core.animateFloatAsState(when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f }, tween(400), label = "lyA")
+            val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
+            val blurDp = androidx.compose.animation.core.animateFloatAsState(if (state == -1 && synced) 0.6f else 0f, tween(400), label = "lyB")
             Column(
                 Modifier
                     .fillMaxWidth()
                     .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
                     .padding(vertical = 10.dp)
-                    .graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0.5f) }
-                    .then(if (blurDp > 0.05f) Modifier.blur(blurDp.dp) else Modifier),
+                    .graphicsLayer {
+                        this.alpha = alpha.value; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0f, 0.5f)
+                        val r = blurDp.value * density
+                        renderEffect = if (blurDp.value > 0.05f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal) else null
+                    },
             ) {
                 Text(line.text, style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp), color = Color.White)
                 if (translateOn) {
