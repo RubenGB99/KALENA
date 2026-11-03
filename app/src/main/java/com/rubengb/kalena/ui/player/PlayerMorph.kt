@@ -45,6 +45,15 @@ class PlayerMorph {
     var miniBounds by mutableStateOf<Rect?>(null)
     var miniArt by mutableStateOf<Rect?>(null)
     var fullArt by mutableStateOf<FullArtTarget?>(null)
+    /**
+     * The travelling cover is in the screen (MorphingCover composed with both ends known). The
+     * mini-player's own cover hides only then (Material), in the same frame: hidden earlier, the
+     * first frame of opening had no cover at all (OpenShots, 3-nov).
+     */
+    var travellerShown by mutableStateOf(false)
+
+    /** Style Material (set by MainScaffold). */
+    var material = false
 
 
     /**
@@ -113,6 +122,10 @@ class PlayerMorph {
         val q = p.coerceIn(0f, 1f)
         return when {
             !reform -> 1f
+            // Material: solid from 27 % of the way, so the bar and the mini-player under it are
+            // never seen through its texts and buttons (OpenShots, 3-nov).
+            // Gone before its top reaches the mini-player: no ghost of its header over the mini's texts.
+            material -> ((q - 0.15f) / 0.12f).coerceIn(0f, 1f)
             smallHeader -> sqrt(((q - 0.04f) / 0.96f).coerceIn(0f, 1f))
             else -> q * q
         }

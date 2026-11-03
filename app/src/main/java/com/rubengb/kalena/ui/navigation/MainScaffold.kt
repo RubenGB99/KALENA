@@ -441,6 +441,7 @@ fun MainScaffold(
     // it runs between the integrated view (panel) and the full player instead.
     val morph = remember { com.rubengb.kalena.ui.player.PlayerMorph() }
     val galaxyStyle = Sonora.visual.galaxy
+    val materialStyle = Sonora.visual.material
     val reduceMotionAll = Sonora.visual.reduceMotion
     // Tablet: mini-player (0) ⇄ integrated view (1), the same transformation as on the phone.
     val panelMorph = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -449,6 +450,7 @@ fun MainScaffold(
         morph.fromPanel = panelMode
         morph.swipeOpens = !panelMode
         morph.sheet = !panelMode && !galaxyStyle
+        morph.material = materialStyle
         morph.reduceMotion = reduceMotionAll
         morph.reform = mode != com.rubengb.kalena.data.settings.ScreenMode.CAR
         keepPanelOnNavigation.value = panelMode
@@ -1310,6 +1312,10 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
     val end = morph.fullArt ?: return
     // «Reducir movimiento»: the card only fades in its place, with its own cover.
     if (morph.sheet && morph.reform && morph.reduceMotion) return
+    androidx.compose.runtime.DisposableEffect(morph) {
+        morph.travellerShown = true
+        onDispose { morph.travellerShown = false }
+    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val w = with(density) { end.rect.width.toDp() }
     val h = with(density) { end.rect.height.toDp() }
