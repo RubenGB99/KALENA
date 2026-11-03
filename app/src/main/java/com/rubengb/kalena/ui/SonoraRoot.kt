@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui
 
+import com.rubengb.kalena.ui.material.MaterialToastHost
 import kotlinx.coroutines.flow.first
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -174,7 +175,10 @@ fun SonoraRoot(
                     }
                 }
                 }
-                SnackbarHost(
+                // Material: the prototype's toast instead of Android's snackbar.
+                if (com.rubengb.kalena.ui.theme.Sonora.visual.material && session is SessionState.Active) {
+                    MaterialToastHost(snackbar, bottom = 172.dp)
+                } else SnackbarHost(
                     snackbar,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

@@ -65,8 +65,16 @@ import com.rubengb.kalena.ui.theme.Sonora
  * Premium lyrics view. Line sync uses Jellyfin's line timestamps; word-by-word highlighting is
  * only used when Jellyfin returned real per-word cues. Tapping a synced line seeks to it.
  */
+/** The lyrics of a song as shown (Jellyfin's, then better ones), and their translation when on. */
+class LyricsState(val result: LyricsResult?, val translation: List<String?>?, val settled: Boolean)
+
+/**
+ * Loads [song]'s lyrics (the copy on the device at once, then Jellyfin's, then better ones from
+ * the internet) and, with «Traducir letras» on, their translation streamed line by line from the
+ * one being sung. Shared by every lyrics view, so they all show the same thing.
+ */
 @Composable
-fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
+fun rememberLyricsState(song: Song): LyricsState {
     val container = LocalAppContainer.current
     var result by remember(song.id) { mutableStateOf<LyricsResult?>(null) }
     // The lyrics are as they stay (Jellyfin's, or better ones from the internet): only then is a
@@ -83,7 +91,6 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
         container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics)?.let { result = LyricsResult.Found(it) }
         settled = true
     }
-    val settings by container.settings.settings.collectAsStateWithLifecycle()
     // «Traducir letras» (Rubén, 16-oct): Spanish under each line, with the button over the lyrics.
     val translate by container.translator.enabled.collectAsStateWithLifecycle()
     val shown = (result as? LyricsResult.Found)?.lyrics
@@ -118,7 +125,16 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Failed -> { messenger.show(t.message); null }
         }
     }
+    return LyricsState(result, translation, settled)
+}
 
+@Composable
+fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
+    val container = LocalAppContainer.current
+    val lyricsState = rememberLyricsState(song)
+    var result by remember(song.id, lyricsState.result) { mutableStateOf(lyricsState.result) }
+    val translation = lyricsState.translation
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
     when (val r = result) {
         null -> LyricsSkeleton(modifier.padding(horizontal = 8.dp))
         is LyricsResult.NotFound -> MessageState(

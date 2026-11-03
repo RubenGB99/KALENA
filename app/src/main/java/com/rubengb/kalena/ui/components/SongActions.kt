@@ -369,6 +369,14 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
 @Composable
 fun CreatePlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit, initial: String = "", title: String = "Nueva playlist") {
     var name by remember { mutableStateOf(initial) }
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialDialog(
+            icon = "playlist_add", title = title, text = null, confirm = "Guardar",
+            onConfirm = { if (name.isNotBlank()) onCreate(name) }, onDismiss = onDismiss,
+            body = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Nombre") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) },
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(title) },
@@ -389,7 +397,11 @@ fun CreatePlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit, init
 
 /** Confirmation dialog for destructive actions. */
 @Composable
-fun ConfirmDialog(title: String, message: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmDialog(title: String, message: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit, icon: String = "delete") {
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialDialog(icon, title, message, confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, danger = true)
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
