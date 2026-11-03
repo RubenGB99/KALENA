@@ -127,6 +127,16 @@ val bundleChangelog = tasks.register<Copy>("bundleChangelog") {
 android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/changelog").get().asFile)
 tasks.named("preBuild") { dependsOn(bundleChangelog) }
 
+// The logos of «Emisoras de Kalena» travel inside the app too (assets/radio), so they show even
+// when the phone cannot reach GitHub's downloads (Jorge, 3-nov); the release keeps them for
+// stations added to the list later.
+val bundleRadioLogos = tasks.register<Sync>("bundleRadioLogos") {
+    from(rootProject.file("docs/radio")) { include("*.png", "*.jpg", "*.webp") }
+    into(layout.buildDirectory.dir("generated/radioLogos/radio"))
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/radioLogos").get().asFile)
+tasks.named("preBuild") { dependsOn(bundleRadioLogos) }
+
 // Licences of the open-source libraries inside the app (Ajustes → Acerca de → Licencias), worked
 // out at build time from the app's dependencies and their Maven POMs (following parent POMs when
 // the licence is declared there): never written by hand.

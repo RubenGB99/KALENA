@@ -125,6 +125,8 @@ fun Artwork(
         listOfNotNull(
             animatedUrl,
             localFile,
+            // A logo of «Emisoras de Kalena»: the copy inside the app first (Jorge, 3-nov).
+            com.rubengb.kalena.data.radio.Radio.bundledLogoUri(ref),
             com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) },
             still?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) },
             ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) },

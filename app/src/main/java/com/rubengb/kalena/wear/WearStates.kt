@@ -236,7 +236,7 @@ object WearStates {
         // never asked to Jellyfin (it is not one of its pictures).
         if (ref != null && ref.type == com.rubengb.kalena.data.radio.Radio.URL_PICTURE) {
             val station = container.radio.find(com.rubengb.kalena.data.radio.Radio.uuidOf(ref.itemId)) ?: return ByteArray(0)
-            val file = withContext(Dispatchers.IO) { com.rubengb.kalena.data.radio.Radio.logoFile(context.cacheDir, container.bareClient, station) }
+            val file = withContext(Dispatchers.IO) { com.rubengb.kalena.data.radio.Radio.logoFile(context.cacheDir, container.bareClient, station, context.assets) }
                 ?: return ByteArray(0)
             return guarded { jpeg(context, container, file, size) } ?: ByteArray(0)
         }
