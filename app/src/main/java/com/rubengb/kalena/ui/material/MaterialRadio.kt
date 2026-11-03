@@ -69,8 +69,8 @@ import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.settings.SettingsCategory
 
 /**
- * Radio in style Material (prototype, 2-nov), Kalena's own and apart from Galaxy's (Rubén: the
- * changes Jorge makes in Galaxy's Radio do not touch his): the station heard last in a big card
+ * Radio in style Material (prototype, 2-nov), also Galaxy's since 3-nov (Jorge, with Rubén's OK:
+ * Galaxy takes this screen, with its own title and the pencil to «Ajustes → Radio»): the station heard last in a big card
  * under its heading («Escuchada recientemente», «Ahora suena» or «En pausa») with what is on, its
  * logo and play; «Tus emisoras» as a grid of logos (hold one to take it away); «Descubre más»,
  * Kalena's other stations, with «+» to add them. The stations and the player are the app's.
@@ -89,6 +89,9 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
     LaunchedEffect(Unit) { runCatching { container.radio.refresh() } }
     val scheme = MaterialTheme.colorScheme
     val expandPlayer = LocalExpandPlayer.current
+    // Galaxy uses this screen too (Jorge, 3-nov, with Rubén's OK): its own title (the app's
+    // header font) and the pencil to «Ajustes → Radio», as Galaxy's old screen had.
+    val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
 
     // The station sounding now, else the last one heard (kept on the device).
     val prefs = remember { context.getSharedPreferences("material_radio", android.content.Context.MODE_PRIVATE) }
@@ -111,9 +114,19 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "title") {
             Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Radio", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
-                // Prototype `#radio-find`: stations are found in Buscar (its «Radio» filter).
-                IconButton48("search", "Buscar emisoras") { (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openTab(com.rubengb.kalena.ui.navigation.SearchRoute) }
+                if (galaxy) {
+                    Text(
+                        "Radio",
+                        style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Radio"),
+                        color = com.rubengb.kalena.ui.theme.Sonora.colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton48("edit", "Editar emisoras") { navigator.openSettings(com.rubengb.kalena.ui.settings.SettingsCategory.RADIO.name) }
+                } else {
+                    Text("Radio", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
+                    // Prototype `#radio-find`: stations are found in Buscar (its «Radio» filter).
+                    IconButton48("search", "Buscar emisoras") { (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openTab(com.rubengb.kalena.ui.navigation.SearchRoute) }
+                }
             }
         }
         if (heroStation != null) {
