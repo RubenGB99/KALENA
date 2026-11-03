@@ -312,9 +312,12 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
     }
 }
 
+/** Corners of each of a mix's four covers (Rubén, 3-nov: sharper than the card's 28, every cover rounded). */
+private val MIX_TILE_RADIUS = 14.dp
+
 /**
- * Style Material's mix (prototype, «Mezclas del día»): four covers in a 2 × 2 grid with a thin
- * gap, Expressive's large corners (28), the mix's name in a tonal tag under it and what it holds
+ * Style Material's mix (prototype, «Mezclas del día»): four covers in a 2 × 2 grid, each with its
+ * own rounded corners and touching, the mix's name in a tonal tag under it and what it holds
  * after; no glow over the covers.
  */
 @Composable
@@ -326,20 +329,22 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHigh)) {
+        // Rubén, 3-nov: each cover with its own rounded corners, the four touching (no gap).
+        val tile = androidx.compose.foundation.shape.RoundedCornerShape(MIX_TILE_RADIUS)
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             val covers = mix.covers
             if (covers.size >= 4) {
-                Column(Modifier.fillMaxSize(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.fillMaxSize()) {
                     for (r in 0 until 2) {
-                        Row(Modifier.weight(1f), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                        Row(Modifier.weight(1f)) {
                             for (c in 0 until 2) {
-                                Artwork(covers[r * 2 + c], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = androidx.compose.ui.graphics.RectangleShape)
+                                Artwork(covers[r * 2 + c], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = tile)
                             }
                         }
                     }
                 }
             } else {
-                Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = androidx.compose.ui.graphics.RectangleShape, placeholderIcon = Icons.Rounded.AutoAwesome)
+                Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = tile, placeholderIcon = Icons.Rounded.AutoAwesome)
             }
         }
         Spacer(Modifier.height(8.dp))
