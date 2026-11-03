@@ -69,8 +69,8 @@ import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.settings.SettingsCategory
 
 /**
- * Radio in style Material (prototype, 2-nov), Kalena's own and apart from Galaxy's (Rubén: the
- * changes Jorge makes in Galaxy's Radio do not touch his): the station heard last in a big card
+ * Radio in style Material (prototype, 2-nov), also Galaxy's since 3-nov (Jorge, with Rubén's OK:
+ * Galaxy takes this screen, with its own title and the pencil to «Ajustes → Radio»): the station heard last in a big card
  * under its heading («Escuchada recientemente», «Ahora suena» or «En pausa») with what is on, its
  * logo and play; «Tus emisoras» as a grid of logos (hold one to take it away); «Descubre más»,
  * Kalena's other stations, with «+» to add them. The stations and the player are the app's.
@@ -89,6 +89,9 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
     LaunchedEffect(Unit) { runCatching { container.radio.refresh() } }
     val scheme = MaterialTheme.colorScheme
     val expandPlayer = LocalExpandPlayer.current
+    // Galaxy uses this screen too (Jorge, 3-nov, with Rubén's OK): its own title (the app's
+    // header font) and the pencil to «Ajustes → Radio», as Galaxy's old screen had.
+    val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
 
     // The station sounding now, else the last one heard (kept on the device).
     val prefs = remember { context.getSharedPreferences("material_radio", android.content.Context.MODE_PRIVATE) }
@@ -111,9 +114,19 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "title") {
             Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Radio", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
-                // Prototype `#radio-find`: stations are found in Buscar (its «Radio» filter).
-                IconButton48("search", "Buscar emisoras") { (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openTab(com.rubengb.kalena.ui.navigation.SearchRoute) }
+                if (galaxy) {
+                    Text(
+                        "Radio",
+                        style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Radio"),
+                        color = com.rubengb.kalena.ui.theme.Sonora.colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton48("edit", "Editar emisoras") { navigator.openSettings(com.rubengb.kalena.ui.settings.SettingsCategory.RADIO.name) }
+                } else {
+                    Text("Radio", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
+                    // Prototype `#radio-find`: stations are found in Buscar (its «Radio» filter).
+                    IconButton48("search", "Buscar emisoras") { (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openTab(com.rubengb.kalena.ui.navigation.SearchRoute) }
+                }
             }
         }
         if (heroStation != null) {
@@ -126,8 +139,14 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                 Column {
                     MaterialShelfHead(heading)
                     val live = if (heroPlaying) player.liveTitle?.let(RadioLive::split) else null
+                    // The song's cover in the big square (Jorge, 3-nov), once it is found.
+                    val cover by androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, live) {
+                        value = null
+                        value = live?.let { (artist, title) -> runCatching { container.liveCovers.find(artist, title) }.getOrNull() }
+                    }
                     Hero(
                         station = heroStation,
+                        cover = cover,
                         title = live?.second ?: heroStation.shownName,
                         // What is on: the song, then «artist · station»; else just the station's name.
                         subtitle = live?.let { listOfNotNull(it.first, heroStation.shownName).joinToString(" · ") },
@@ -136,7 +155,6 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                         onPlay = { if (heroPlaying) container.player.togglePlayPause() else playStation(heroStation) },
                         // `#rhero`: on air, the card opens the player; else it plays the station.
                         onOpen = { if (heroPlaying) expandPlayer() else playStation(heroStation) },
-                        cover = rememberRadioCover(if (heroPlaying) player.liveTitle else null),
                     )
                 }
             }
@@ -214,24 +232,27 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
  * (what the prototype shows until the cover is known).
  */
 @Composable
-private fun Hero(station: RadioStation, title: String, subtitle: String?, playing: Boolean, tablet: Boolean, onPlay: () -> Unit, onOpen: () -> Unit, cover: com.rubengb.kalena.domain.model.ArtworkRef? = null) {
-    val logo = Radio.song(station).artwork
-    // What plays, when its cover is known (RadioCovers); else the logo (the prototype's `coverKnown`).
-    val art = cover ?: logo
+private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.ArtworkRef?, title: String, subtitle: String?, playing: Boolean, tablet: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
+    val art = Radio.song(station).artwork
+    // The song's cover, when known, fades in over the logo in 700 ms (prototype `.rhero .cv img`),
+    // and is what is blurred behind; the logo stays in the small square.
+    val coverIn by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, androidx.compose.animation.core.tween(700), label = "heroCover")
+    var lastCover by remember { mutableStateOf(cover) }
+    LaunchedEffect(cover) { if (cover != null) lastCover = cover }
     val cv = if (tablet) 180.dp else 132.dp
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))
             .background(Color(0xFF202020)).clickable(role = Role.Button, onClick = onOpen),
     ) {
         Artwork(
-            art, contentDescription = null,
+            lastCover?.takeIf { coverIn > 0.5f } ?: art, contentDescription = null,
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }.blur(36.dp),
             size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false,
         )
         // brightness(.62)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.7f to Color.Black.copy(alpha = 0.08f), 1f to Color.Black.copy(alpha = 0.08f))))
-        Artwork(logo, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+        Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         Row(
             Modifier.padding(start = 74.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -240,12 +261,19 @@ private fun Hero(station: RadioStation, title: String, subtitle: String?, playin
             LiveDot()
             Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = GoogleSansFlex, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
         }
-        Artwork(
-            art, contentDescription = null,
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 120.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 120.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
                 .graphicsLayer { shadowElevation = 14.dp.toPx(); shape = RoundedCornerShape(22.dp); clip = true },
-            size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false,
-        )
+        ) {
+            Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+            lastCover?.let { c ->
+                Artwork(
+                    c, contentDescription = null,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverIn },
+                    size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), transparentPlaceholder = true,
+                )
+            }
+        }
         Row(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) 324.dp else 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.Bottom,
@@ -319,13 +347,13 @@ private fun EqBars(playing: Boolean) {
 }
 
 /**
- * The cover of what [live] says a station plays (RadioCovers), or null while it is not known or
+ * The cover of what [live] says a station plays (LiveCover: your library, else iTunes), or null while it is not known or
  * when there is none.
  */
 @Composable
 fun rememberRadioCover(live: String?): com.rubengb.kalena.domain.model.ArtworkRef? {
     val container = LocalAppContainer.current
     return androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, live) {
-        value = live?.takeIf { it.isNotBlank() }?.let { runCatching { container.radioCovers.cover(it) }.getOrNull() }
+        value = live?.takeIf { it.isNotBlank() }?.let(RadioLive::split)?.let { (artist, title) -> runCatching { container.liveCovers.find(artist, title) }.getOrNull() }
     }.value
 }

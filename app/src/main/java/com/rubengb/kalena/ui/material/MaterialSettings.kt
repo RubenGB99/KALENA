@@ -269,64 +269,29 @@ fun MaterialSettingsPage(title: String, contentPadding: PaddingValues, onBack: (
 }
 
 /**
- * The prototype's «Ajustes» (`PAGES['Ajustes']`), with the app's own settings behind each row:
- * Reproducción (fundido, volumen), Calidad de audio, Ecualizador and Letras; Estilo (the sheet),
- * Portadas animadas and Notificaciones; Servidor, Actualizaciones and Acerca de Kalena. What the
- * prototype has no row for (downloads, radio, headphones and gestures) keeps a fourth group, «Más»,
- * so nothing the app could do is lost.
+ * «Ajustes» in style Material: the same list as Galaxy (`settingsHomeGroups`: Música, Aspecto,
+ * Cuenta — Jorge, 3-nov, so the two styles are not two apps) drawn with the prototype's pieces:
+ * a heading in primary over each group of rows on surface-container, each row with its symbol in
+ * a 40 square, its summary and a chevron. Every row opens the same page as in Galaxy.
  */
 @Composable
 fun MaterialSettingsHome(contentPadding: PaddingValues) {
-    val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val s by container.settings.settings.collectAsStateWithLifecycle()
-    val connection by container.endpoints.state.collectAsStateWithLifecycle()
-    var styleSheet by remember { mutableStateOf(false) }
-    if (styleSheet) MaterialStyleSheet(onDismiss = { styleSheet = false })
-    val open: (SettingsCategory) -> Unit = { navigator.openSettings(it.name) }
+    val groups = com.rubengb.kalena.ui.settings.settingsHomeGroups()
     MaterialSettingsPage("Ajustes", contentPadding, onBack = navigator::back) {
-        MaterialSettingsGroup {
-            MaterialSettingRow(
-                "Reproducción",
-                listOf(
-                    if (s.crossfadeEnabled) "Fundido de ${s.crossfadeSeconds} s" else "Sin fundido",
-                    if (s.normalization.name == "OFF") "volumen original" else "volumen igualado",
-                ).joinToString(", "),
-                "play_circle", Modifier.clickable(role = Role.Button) { open(SettingsCategory.SOUND) },
-            )
-            MaterialRowDivider()
-            MaterialSettingRow("Calidad de audio", "${s.wifiQuality.label} en Wi-Fi", "high_quality", Modifier.clickable(role = Role.Button) { navigator.openSettings(QUALITY_PAGE) })
-            MaterialRowDivider()
-            MaterialSettingRow("Ecualizador", if (s.eqEnabled) "Activado" else "Desactivado", "equalizer", Modifier.clickable(role = Role.Button) { navigator.openEqualizer() })
-            MaterialRowDivider()
-            MaterialSettingRow("Letras", if (s.showLyrics) "Activadas" else "Desactivadas", "lyrics", Modifier.clickable(role = Role.Button) { open(SettingsCategory.LYRICS) })
-        }
-        MaterialSettingsGroup {
-            MaterialSettingRow("Estilo", s.playerStyle.label, "palette", Modifier.clickable(role = Role.Button) { styleSheet = true })
-            MaterialRowDivider()
-            MaterialSwitchRow("Portadas animadas", "Cuando el álbum tiene vídeo", s.animatedCovers, "animation") { v -> scope.launch { container.settings.update { it.copy(animatedCovers = v) } } }
-            MaterialRowDivider()
-            MaterialSettingRow("Notificaciones", "Las de Kalena, en los ajustes de Android", "notifications", Modifier.clickable(role = Role.Button) {
-                val i = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                runCatching { context.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            })
-        }
-        MaterialSettingsGroup {
-            MaterialSettingRow("Servidor", com.rubengb.kalena.ui.profile.connectionText(connection), "dns", Modifier.clickable(role = Role.Button) { open(SettingsCategory.CONNECTION) })
-            MaterialRowDivider()
-            MaterialSettingRow("Actualizaciones", "Novedades y versiones nuevas", "system_update", Modifier.clickable(role = Role.Button) { navigator.openUpdates() })
-            MaterialRowDivider()
-            MaterialSettingRow("Acerca de Kalena", "Versión ${BuildConfig.VERSION_NAME.substringBefore('-')}", "info", Modifier.clickable(role = Role.Button) { open(SettingsCategory.ABOUT) })
-        }
-        MaterialSettingsHeading("Más")
-        MaterialSettingsGroup {
-            MaterialSettingRow("Auriculares y gestos", "Reanudar al conectar, deslizar canciones", "headphones", Modifier.clickable(role = Role.Button) { open(SettingsCategory.PLAYBACK) })
-            MaterialRowDivider()
-            MaterialSettingRow("Descargas y espacio", if (s.autoCacheEnabled) "Caché de ${if (s.autoCacheLimitMb >= 1024) "${s.autoCacheLimitMb / 1024} GB" else "${s.autoCacheLimitMb} MB"}" else "Caché desactivada", "download_done", Modifier.clickable(role = Role.Button) { open(SettingsCategory.CACHE) })
-            MaterialRowDivider()
-            MaterialSettingRow("Radio", "Emisoras en directo", "radio", Modifier.clickable(role = Role.Button) { open(SettingsCategory.RADIO) })
+        groups.forEach { group ->
+            MaterialSettingsHeading(group.title)
+            MaterialSettingsGroup {
+                group.rows.forEachIndexed { i, row ->
+                    if (i > 0) MaterialRowDivider()
+                    MaterialSettingRow(
+                        row.category.title,
+                        row.summary,
+                        row.category.symbol,
+                        Modifier.clickable(role = Role.Button) { navigator.openSettings(row.category.name) },
+                    )
+                }
+            }
         }
     }
 }

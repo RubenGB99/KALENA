@@ -89,11 +89,15 @@ class HomeShots : MaterialShots() {
         lateinit var st: androidx.compose.foundation.lazy.LazyListState
         setMaterial(0xFF6750A4.toInt()) {
             st = androidx.compose.foundation.lazy.rememberLazyListState()
+            val nav = androidx.navigation.compose.rememberNavController()
+            val navigator = androidx.compose.runtime.remember(nav) { com.rubengb.kalena.ui.navigation.AppNavigator(nav) {} }
+            androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalNavigator provides navigator) {
             androidx.compose.foundation.lazy.LazyColumn(state = st) {
                 item { androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { com.rubengb.kalena.ui.components.ThemedKalenaLogo(size = 31.dp) } }
                 run {
                     materialHome(feed, extras, stations, compact = true, onQuick = {}, playingContextId = null, onPlayMix = {}, onPlayWeek = {}, onAlbum = {}, onArtist = {}, onStation = {})
                 }
+            }
             }
         }
         for ((part, px) in listOf("whole_0" to 0f, "whole_1" to 1900f, "whole_2" to 1900f, "whole_3" to 1900f)) {

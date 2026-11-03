@@ -103,18 +103,40 @@ object Radio {
             ?.let { ArtworkRef(PREFIX + station.uuid, it, URL_PICTURE) }
 
     /**
+     * The copy inside the app of a logo of «Emisoras de Kalena» (Jorge, 3-nov: his phone could not
+     * reach GitHub's downloads and showed no logo at all): docs/radio travels in the APK's
+     * assets/radio. Null for any other picture; a logo added to the list after this version is
+     * not inside and is fetched from the release.
+     */
+    fun bundledLogoName(url: String?): String? =
+        url?.takeIf { it.startsWith(KalenaStations.RELEASE) }?.removePrefix(KalenaStations.RELEASE)
+            ?.takeIf { n -> n.isNotEmpty() && !n.startsWith(".") && n.all { it.isLetterOrDigit() || it in "-_." } }
+
+    /** [bundledLogoName] as an address Coil reads from the APK. */
+    fun bundledLogoUri(ref: ArtworkRef?): String? =
+        ref?.takeIf { it.type == URL_PICTURE }?.let { bundledLogoName(it.tag) }?.let { "file:///android_asset/radio/$it" }
+
+    /**
      * A station's logo kept on the phone (notification, lock screen, Auto, the watch), fetched
      * once with [client], which must be one without Jellyfin's session: the station's web never
      * sees anything of Jellyfin's. Only for [station] (added in Ajustes → Radio), never for an
      * address someone else gives. Blocking: call it off the main thread.
      */
-    fun logoFile(cacheDir: java.io.File, client: okhttp3.OkHttpClient, station: RadioStation): java.io.File? {
+    fun logoFile(cacheDir: java.io.File, client: okhttp3.OkHttpClient, station: RadioStation, assets: android.content.res.AssetManager? = null): java.io.File? {
         // The picture chosen for it: already on the phone.
         station.customLogo?.let { path -> return java.io.File(path).takeIf { it.exists() && it.length() > 0L } }
         val logo = artwork(station)?.tag ?: return null
         val dir = java.io.File(cacheDir, "artwork").apply { mkdirs() }
         val file = java.io.File(dir, "radio_${station.uuid.filter { it.isLetterOrDigit() || it == '-' }}_${logo.hashCode().toUInt()}.img")
         if (file.exists() && file.length() > 0L) return file
+        // Inside the app: no need to fetch it.
+        if (assets != null) bundledLogoName(logo)?.let { name ->
+            runCatching {
+                val tmp = java.io.File(dir, file.name + ".tmp")
+                assets.open("radio/$name").use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                if (tmp.renameTo(file)) return file
+            }
+        }
         val request = try { okhttp3.Request.Builder().url(logo).build() } catch (_: IllegalArgumentException) { return null }
         return try {
             client.newCall(request).execute().use { response ->

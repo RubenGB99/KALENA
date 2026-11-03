@@ -315,15 +315,17 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
         val lines = lyrics?.lines.orEmpty()
         itemsIndexed(lines, key = { i, _ -> i }) { i, line ->
             val state = when { !synced -> 1; i == now -> 1; i < now -> 0; else -> -1 }
-            val alpha by androidx.compose.animation.core.animateFloatAsState(when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f }, tween(400), label = "lyA")
-            val scale by androidx.compose.animation.core.animateFloatAsState(if (synced && i == now) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
+            // Read in the drawing only (Jorge, 3-nov: smoothness): the lines no longer rebuild on
+            // every frame of their fade and growth. No blur on the lines to come (Rubén, 3-nov).
+            val alpha = androidx.compose.animation.core.animateFloatAsState(when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f }, tween(400), label = "lyA")
+            val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
             Column(
                 Modifier
                     .fillMaxWidth()
                     .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
                     .padding(vertical = 10.dp)
                     // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
-                    .graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0.5f) },
+                    .graphicsLayer { this.alpha = alpha.value; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0f, 0.5f) },
             ) {
                 val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp)
                 // Timed by words or syllables: the line being sung fills word by word (no glow).

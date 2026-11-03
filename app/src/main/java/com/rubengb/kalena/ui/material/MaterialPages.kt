@@ -147,6 +147,8 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         menu = menu,
         contentPadding = contentPadding,
         removeFromPlaylist = { _, song -> vm.remove(song) { messenger.show(it) } },
+        // Inside a playlist every song is in one: no ✓ (as in Galaxy).
+        markInPlaylist = false,
     )
 }
 

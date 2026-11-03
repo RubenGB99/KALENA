@@ -116,6 +116,8 @@ fun MaterialSongRow(
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
     menuExtra: List<MenuEntry> = emptyList(),
+    /** The cover's size (Biblioteca's views: smaller, or none in the plain list). */
+    art: androidx.compose.ui.unit.Dp? = 52.dp,
     trailing: @Composable () -> Unit = {},
 ) {
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
@@ -127,7 +129,7 @@ fun MaterialSongRow(
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
     ) {
-        com.rubengb.kalena.ui.components.Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = com.rubengb.kalena.ui.components.ArtSize.SMALL, shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+        if (art != null) com.rubengb.kalena.ui.components.Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(art), size = com.rubengb.kalena.ui.components.ArtSize.SMALL, shape = androidx.compose.foundation.shape.RoundedCornerShape(if (art < 52.dp) 8.dp else 10.dp))
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             androidx.compose.material3.Text(song.title, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, color = if (current) scheme.primary else scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             androidx.compose.material3.Text(subtitle, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

@@ -178,6 +178,8 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, geminiKey, api, sessionManager, File(app.filesDir, "lyrics-translations"), appScope)
     }
     /** Artist and album pages as Apple Music shows them (logo, header picture, colours). */
+    /** The cover of what a station says is on (Radio's card in Material and Galaxy). */
+    val liveCovers by lazy { com.rubengb.kalena.data.radio.LiveCover(bareClient, json) { q -> library.search(q).songs } }
     val appleLooks = com.rubengb.kalena.data.artwork.AppleLooks(bareClient, json, JsonDiskCache(File(app.filesDir, "apple-looks"), json, maxEntries = LYRICS_CACHE_MAX))
     /** «Fotos y logos de Apple Music»: every artist's photo, background and logo saved in Jellyfin. */
     val artistPhotos = com.rubengb.kalena.data.artwork.ArtistPhotos(
@@ -330,8 +332,6 @@ class AppContainer(private val app: Application) {
     }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
     /** Live radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */
-    /** Covers of what stations play (your library first, then Deezer's public catalogue). */
-    val radioCovers by lazy { com.rubengb.kalena.data.radio.RadioCovers(bareClient, json, library = { t, a -> library.coverOfSong(t, a) }) }
     val radio by lazy { com.rubengb.kalena.data.radio.RadioStore(app, bareClient, "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME}") }
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches, { uuid -> radio.find(uuid) })
     val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings).also { p ->

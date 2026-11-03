@@ -103,4 +103,20 @@ class KalenaStationsTest {
         assertTrue(parsed.defaults.isNotEmpty())
         assertTrue(parsed.stations.all { it.url.startsWith("https://") })
     }
+
+    @Test
+    fun theListsLogosAreInsideTheApp() {
+        // Jorge, 3-nov: his phone could not reach GitHub's downloads; every logo of the list is in docs/radio,
+        // which the build copies to assets/radio, and is read from there first.
+        val parsed = KalenaStations.parse(File("src/main/assets/kalena-radio.json").readText())!!
+        val bundled = File("../docs/radio").listFiles().orEmpty().map { it.name }.toSet()
+        parsed.stations.forEach { s ->
+            val name = Radio.bundledLogoName(s.favicon)
+            assertNotNull("${s.name}: its logo comes from the release", name)
+            assertTrue("${s.name}: $name is in docs/radio", name in bundled)
+        }
+        assertEquals("file:///android_asset/radio/los40.png", Radio.bundledLogoUri(com.rubengb.kalena.domain.model.ArtworkRef("radio:x", KalenaStations.RELEASE + "los40.png", Radio.URL_PICTURE)))
+        assertNull(Radio.bundledLogoName("https://example.com/logo.png"))
+        assertNull(Radio.bundledLogoName(KalenaStations.RELEASE + "../secret"))
+    }
 }

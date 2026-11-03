@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Test variant of Kalena's icon on the watch face (Jorge, 3-nov): like Symfonium's, whose «S» sits
+  on a black background and shows no grey ring on the same face. Black all over (no transparent
+  corners) and the K in Kalena's teal, not white: if the face takes the colour of its plate from
+  the icon, a black icon should give a black plate, invisible on a black face.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FF000000" />
+        </shape>
+    </item>
+    <item
+        android:width="27dp"
+        android:height="30dp"
+        android:gravity="center"
+        android:drawable="@drawable/kalena_logo_teal" />
+</layer-list>

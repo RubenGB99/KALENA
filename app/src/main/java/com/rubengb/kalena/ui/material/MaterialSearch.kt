@@ -143,7 +143,10 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         focus.clearFocus()
                     }
                 },
-                onIdentify = { (navigator as? AppNavigator)?.openIdentify() },
+                // In Buscar only if it lives here (Ajustes → Inicio y barra); else it is in the bar.
+                onIdentify = if (container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: true) {
+                    { (navigator as? AppNavigator)?.openIdentify() }
+                } else null,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
@@ -298,7 +301,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     }
 }
 
-/** Material 3's search bar: a 56 dp pill; «Identificar» (the wave) always at its end. */
+/** Material 3's search bar: a 56 dp pill; «Identificar» (the wave) at its end when it lives in Buscar. */
 @Composable
 private fun SearchBar(
     query: String,
@@ -306,7 +309,7 @@ private fun SearchBar(
     searching: Boolean,
     onFocus: (Boolean) -> Unit,
     onLead: () -> Unit,
-    onIdentify: () -> Unit,
+    onIdentify: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -340,7 +343,7 @@ private fun SearchBar(
             Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { onQuery("") }.semantics { contentDescription = "Borrar" },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.Close, contentDescription = null, tint = scheme.onSurfaceVariant) }
-        Box(
+        if (onIdentify != null) Box(
             Modifier.padding(end = 6.dp).size(44.dp).clip(CircleShape).background(scheme.secondaryContainer).clickable(role = Role.Button, onClick = onIdentify)
                 .semantics { contentDescription = "Identificar canción" },
             contentAlignment = Alignment.Center,

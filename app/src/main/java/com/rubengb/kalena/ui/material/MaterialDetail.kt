@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.draw.blur
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -52,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -205,6 +205,8 @@ fun MaterialCollectionPage(
     onAlbumPage: Boolean = false,
     /** A playlist: its songs' menus can take them out of it. */
     removeFromPlaylist: ((Int, Song) -> Unit)? = null,
+    /** The ✓ of a song that is in a playlist (not inside a playlist itself). */
+    markInPlaylist: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -273,6 +275,7 @@ fun MaterialCollectionPage(
                         Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+                    if (markInPlaylist) MaterialInPlaylistMark(s.id)
                     SongMenuButton(menu, menuOpen) { menuOpen = it }
                 }
             }
@@ -298,7 +301,12 @@ fun MaterialCollectionPage(
                 // 0: the cover.
                 Box(Modifier.clearAndSetSemantics {}) {
                     if (favoritesCover) FavoritesArt(Modifier.fillMaxSize())
-                    else Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover)
+                    else {
+                        // The card's own picture (already loaded) under the big one, so the page
+                        // never opens empty while the big one comes (Jorge, 3-nov).
+                        Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover)
+                        Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true)
+                    }
                 }
                 // 1: the title, 2: who.
                 Text(
@@ -427,7 +435,6 @@ fun MaterialArtistPage(
                 scaleX = s; scaleY = s
             },
         ) {
-            val blurDp = (q() * 14f).dp
             val wholeOnTablet = tablet && aspect in 0.01f..1.5f
             if (wholeOnTablet) {
                 // Not much wider than tall (most artists' photos): itself blurred across the band and
@@ -435,10 +442,14 @@ fun MaterialArtistPage(
                 Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = name)
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
             }
+            // The blur grows with the scroll in the drawing only (Jorge, 3-nov): reading it here
+            // rebuilt the whole header on every frame of the scroll.
             Artwork(
                 photo, contentDescription = null,
-                modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize())
-                    .then(if (blurDp > 0.5.dp) Modifier.blur(blurDp) else Modifier),
+                modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
+                    val r = q() * 14f * this.density
+                    renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
+                },
                 size = ArtSize.XL, shape = RoundedCornerShape(0.dp), monogram = name,
                 // Faces are in the upper part: a crop keeps the top.
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
@@ -481,6 +492,7 @@ fun MaterialArtistPage(
                                     Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(s.album.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                MaterialInPlaylistMark(s.id)
                                 SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
                             }
                         }
