@@ -430,17 +430,31 @@ class AppState(
         }
     }
 
-    /** The first time, Jorge's four from Radio Browser (as on the phone); again next time if it could not. */
-    suspend fun seedStations() {
-        if (prefs.radioSeeded) return
-        val found = Radio.DEFAULTS.mapNotNull { name ->
-            runCatching { radioBrowser.search(name, "ES", 10) }.getOrNull()?.let { list ->
-                list.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: list.firstOrNull()
-            }
+    /** «Emisoras de Kalena» (the phone's list, review of Windows 1.5.0), in its order. */
+    var kalenaStations by mutableStateOf(com.rubengb.kalena.desktop.data.KalenaStations.bundled()?.stations.orEmpty())
+        private set
+
+    /**
+     * When Radio or Ajustes → Radio opens, as on the phone: the current «Emisoras de Kalena»
+     * (asked at most every 12 h), the ones of the start added the first time, and the ones added
+     * brought up to date. Jorge's four from Radio Browser (added by the earlier Windows) are changed
+     * for Kalena's once, and only with the published list. Quiet without connection.
+     */
+    suspend fun seedStations(force: Boolean = false) {
+        val k = com.rubengb.kalena.desktop.data.KalenaStations
+        val fetched = k.fetch(store.dir, "Kalena-Windows/${BuildInfo.VERSION}", force)
+        val published = fetched ?: k.kept(store.dir)
+        val list = published ?: k.bundled() ?: return
+        kalenaStations = list.stations
+        if (!prefs.radioSeeded) {
+            val byId = list.stations.associateBy { it.uuid }
+            list.defaults.mapNotNull(byId::get).forEach(::addStation)
+            prefs = store.update { it.copy(radioSeeded = true) }
         }
-        if (found.isEmpty()) return
-        found.forEach(::addStation)
-        prefs = store.update { it.copy(radioSeeded = true) }
+        val migrate = published != null && !prefs.radioKalenaMigrated
+        val merged = k.merge(stations, list, migrate)
+        if (merged != stations) prefs = store.update { it.copy(radio = merged) }
+        if (migrate) prefs = store.update { it.copy(radioKalenaMigrated = true) }
     }
 
     /** The stations from [index] (previous and next change station). */

@@ -62,8 +62,9 @@ import kotlinx.coroutines.delay
 
 /**
  * Radio (Windows list 3, point 9, as on the phone): only the stations added in Ajustes → Radio,
- * logo and name, in their order; a click and it sounds. The first time, Jorge's four are looked
- * for in Radio Browser. No stations: a word and the way to Ajustes.
+ * logo and name, in their order; a click and it sounds. The first time, the «Emisoras de Kalena»
+ * marked as of the start are added (review of Windows 1.5.0, as on the phone). No stations: a word
+ * and the way to Ajustes.
  */
 @Composable
 fun RadioScreen(app: AppState) {
@@ -149,6 +150,8 @@ fun RadioSettings(app: AppState) {
     var searching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
+    // «Emisoras de Kalena» up to date, as on the phone (review of Windows 1.5.0).
+    LaunchedEffect(Unit) { app.seedStations() }
     LaunchedEffect(query, country, attempt) {
         // A moment after the last letter, so typing does not ask for every one.
         if (query.isNotBlank()) delay(450)
@@ -181,6 +184,25 @@ fun RadioSettings(app: AppState) {
                             app.say("«${s.name}» quitada")
                         }, size = 36.dp, iconSize = 16.dp, tint = Fluent.textSecondary)
                     }
+                }
+            }
+        }
+        // «Emisoras de Kalena»: official addresses and good logos, kept by Rubén and Jorge (the phone's list).
+        val kalena = app.kalenaStations
+        if (kalena.isNotEmpty()) {
+            Text("Emisoras de Kalena", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+            kalena.forEach { s ->
+                val added = saved.any { it.uuid == s.uuid }
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StationLogo(app, s, Modifier.size(40.dp))
+                    Spacer(Modifier.width(12.dp))
+                    StationText(s, Modifier.weight(1f))
+                    SubtleButton(
+                        if (added) Icons.Rounded.Check else Icons.Rounded.Add,
+                        if (added) "Ya está en Radio" else "Añadir ${s.name}",
+                        { app.addStation(s); app.say("«${s.name}» añadida a Radio") },
+                        enabled = !added, size = 36.dp, iconSize = 18.dp, tint = if (added) Fluent.accent else Fluent.text,
+                    )
                 }
             }
         }

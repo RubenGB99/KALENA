@@ -37,8 +37,6 @@ object Radio {
     /** Id of a station's «song»: this, then its uuid. */
     const val PREFIX = "radio:"
     const val LIVE = "En directo"
-    /** Jorge's four, added the first time Radio opens (as on the phone). */
-    val DEFAULTS = listOf("LOS40", "LOS40 Classic", "Europa FM", "Melodía FM")
 
     fun isRadio(id: String?): Boolean = id?.startsWith(PREFIX) == true
 
