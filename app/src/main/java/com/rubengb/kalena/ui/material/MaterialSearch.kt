@@ -1,0 +1,494 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rubengb.kalena.data.recognition.IdentifyHistory
+import com.rubengb.kalena.data.search.RecentSearches
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.PlaybackContext
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.components.SongRow
+import com.rubengb.kalena.ui.navigation.AppNavigator
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalLayoutClass
+import com.rubengb.kalena.ui.navigation.LocalMessenger
+import com.rubengb.kalena.ui.navigation.LocalNavigator
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.search.SearchViewModel
+import kotlinx.coroutines.launch
+
+/** Buscar's result filters (prototype): shown only for what was found. */
+private enum class Filter(val label: String) { ALL("Todo"), SONGS("Canciones"), ALBUMS("Álbumes"), ARTISTS("Artistas"), PLAYLISTS("Playlists") }
+
+/**
+ * Buscar in style Material (prototype, 2-nov): the title, Material 3's search bar with
+ * «Identificar» at its end; before writing, «Recientes» (what was opened from a search) and
+ * «Identificadas» (songs identified with the microphone: yours with a tick, the rest «No la
+ * tienes»); while writing, the title goes and the results come with their filters and, first, the
+ * best match. The searching itself is Jellyfin's, as before.
+ */
+@Composable
+fun MaterialSearchScreen(contentPadding: PaddingValues) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val messenger = LocalMessenger.current
+    val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val recents by container.recentSearches.items.collectAsStateWithLifecycle()
+    val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
+    val player by container.player.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    LaunchedEffect(Unit) {
+        runCatching { container.recentSearches.load() }
+        runCatching { container.identifyHistory.load() }
+    }
+    var focused by remember { mutableStateOf(false) }
+    val searching = focused || state.query.isNotEmpty()
+    // Search mode on the back gesture: the query goes, then the keyboard.
+    BackHandler(enabled = searching) {
+        vm.onQuery("")
+        focus.clearFocus()
+    }
+    val remember: (RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
+    var filter by remember(state.results?.query) { mutableStateOf(Filter.ALL) }
+
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.statusBarsPadding()) {
+            AnimatedVisibility(
+                visible = !searching,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+                label = "searchTitle",
+            ) {
+                Text("Buscar", style = MaterialTitles.screen(tablet), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
+            }
+            SearchBar(
+                query = state.query,
+                onQuery = vm::onQuery,
+                searching = searching,
+                onFocus = { focused = it },
+                onLead = {
+                    if (searching) {
+                        vm.onQuery("")
+                        focus.clearFocus()
+                    }
+                },
+                onIdentify = { (navigator as? AppNavigator)?.openIdentify() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        val results = state.results
+        if (!searching || state.query.trim().length < 2) {
+            // Before writing: what was opened from a search and what was identified.
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                if (recents.isNotEmpty()) {
+                    item(key = "recents_head") { Heading("Recientes", action = "Borrar todo") { scope.launch { container.recentSearches.clear() } } }
+                    item(key = "recents") {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            recents.forEach { r ->
+                                RecentChip(r, onClick = {
+                                    remember(r)
+                                    when (r.kind) {
+                                        "artist" -> navigator.openArtist(r.id)
+                                        "album" -> navigator.openAlbum(r.id)
+                                        "playlist" -> navigator.openPlaylist(r.id)
+                                        else -> scope.launch {
+                                            runCatching { container.library.search(r.title).songs.firstOrNull { it.id == r.id } }.getOrNull()
+                                                ?.let { container.player.play(listOf(it), 0, PlaybackContext(ContextType.SEARCH, title = it.title)) }
+                                        }
+                                    }
+                                }, onRemove = { scope.launch { container.recentSearches.remove(r) } })
+                            }
+                        }
+                    }
+                }
+                if (identified.isNotEmpty()) {
+                    item(key = "identified_head") { Heading("Identificadas", action = "Ver todo") { (navigator as? AppNavigator)?.openIdentify() } }
+                    items(identified.take(if (tablet) 6 else 5), key = { "id" + it.time }) { item ->
+                        IdentifiedRow(item, onPlay = { song -> container.player.play(listOf(song), 0, PlaybackContext(ContextType.SEARCH, title = song.title)) }, onMissing = {
+                            messenger.show("«${item.title}» no está en tu biblioteca")
+                        })
+                    }
+                }
+                if (recents.isEmpty() && identified.isEmpty()) {
+                    item(key = "hint") {
+                        Text(
+                            "Busca canciones, álbumes, artistas o playlists de tu biblioteca, o pulsa la onda para identificar lo que suena.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
+                        )
+                    }
+                }
+            }
+            return@Column
+        }
+        if (results == null) {
+            if (state.error != null) com.rubengb.kalena.ui.components.ErrorState(state.error!!, onRetry = vm::retry) else com.rubengb.kalena.ui.components.ListSkeleton()
+            return@Column
+        }
+        val shown = Filter.entries.filter {
+            when (it) {
+                Filter.ALL -> true
+                Filter.SONGS -> results.songs.isNotEmpty()
+                Filter.ALBUMS -> results.albums.isNotEmpty()
+                Filter.ARTISTS -> results.artists.isNotEmpty()
+                Filter.PLAYLISTS -> results.playlists.isNotEmpty()
+            }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            shown.forEach { f -> FilterChip(f.label, selected = filter == f) { filter = f } }
+        }
+        if (results.isEmpty) {
+            Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Sin resultados", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                Text("No hay nada en tu biblioteca que coincida con «${results.query}».", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+            }
+            return@Column
+        }
+        val all = filter == Filter.ALL
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+            // The best match first: an artist whose name is what was written, else the first song.
+            if (all) {
+                val q = results.query.trim().lowercase()
+                val artist = results.artists.firstOrNull { it.name.lowercase().startsWith(q) }
+                item(key = "top") {
+                    if (artist != null) TopHit(artist.artwork, "Artista", artist.name, null, round = true) {
+                        remember(RecentSearches.Item("artist", artist.id, artist.name, artist.artwork?.itemId, artist.artwork?.tag, artist.artwork?.type ?: "Primary"))
+                        navigator.openArtist(artist.id)
+                    } else results.songs.firstOrNull()?.let { s ->
+                        TopHit(s.artwork, "Canción", s.title, s.artistLine, round = false) {
+                            remember(RecentSearches.Item("song", s.id, s.title, s.artwork?.itemId, s.artwork?.tag, albumId = s.albumId))
+                            container.player.play(results.songs, 0, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
+                        }
+                    }
+                }
+            }
+            if ((all || filter == Filter.SONGS) && results.songs.isNotEmpty()) {
+                item(key = "songs_head") { Heading("Canciones") }
+                val songs = if (all) results.songs.take(5) else results.songs
+                itemsIndexed(songs, key = { _, s -> "s" + s.id }) { index, song ->
+                    SongRow(
+                        song = song,
+                        onClick = {
+                            remember(RecentSearches.Item("song", song.id, song.title, song.artwork?.itemId, song.artwork?.tag, albumId = song.albumId))
+                            container.player.play(results.songs, index, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
+                        },
+                        onMore = {},
+                        isCurrent = player.current?.id == song.id,
+                        isPlaying = player.isPlaying,
+                        subtitle = listOfNotNull(song.artistLine, song.album).joinToString(" · "),
+                        background = MaterialTheme.colorScheme.surface,
+                        bare = true,
+                    )
+                }
+            }
+            if ((all || filter == Filter.ALBUMS) && results.albums.isNotEmpty()) {
+                item(key = "albums") {
+                    Column {
+                        Heading("Álbumes")
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(results.albums, key = { it.id }) { a ->
+                                Tile(a.artwork, a.title, a.artistLine, round = false) {
+                                    remember(RecentSearches.Item("album", a.id, a.title, a.artwork?.itemId, a.artwork?.tag))
+                                    navigator.openAlbum(a.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if ((all || filter == Filter.ARTISTS) && results.artists.isNotEmpty()) {
+                item(key = "artists") {
+                    Column {
+                        Heading("Artistas")
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(results.artists, key = { it.id }) { a ->
+                                Tile(a.artwork, a.name, null, round = true) {
+                                    remember(RecentSearches.Item("artist", a.id, a.name, a.artwork?.itemId, a.artwork?.tag, a.artwork?.type ?: "Primary"))
+                                    navigator.openArtist(a.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if ((all || filter == Filter.PLAYLISTS) && results.playlists.isNotEmpty()) {
+                item(key = "playlists") {
+                    Column {
+                        Heading("Playlists")
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(results.playlists, key = { it.id }) { p ->
+                                Tile(p.artwork, p.name, p.songCount?.let { "$it canciones" }, round = false) {
+                                    remember(RecentSearches.Item("playlist", p.id, p.name, p.artwork?.itemId, p.artwork?.tag))
+                                    navigator.openPlaylist(p.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Material 3's search bar: a 56 dp pill; «Identificar» (the wave) always at its end. */
+@Composable
+private fun SearchBar(
+    query: String,
+    onQuery: (String) -> Unit,
+    searching: Boolean,
+    onFocus: (Boolean) -> Unit,
+    onLead: () -> Unit,
+    onIdentify: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val focusRequester = remember { FocusRequester() }
+    val focus = LocalFocusManager.current
+    Row(
+        modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHigh).clickable { focusRequester.requestFocus() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(48.dp).padding(start = 4.dp).clip(CircleShape).clickable(enabled = searching, role = Role.Button, onClick = onLead)
+                .semantics { contentDescription = if (searching) "Salir de la búsqueda" else "Buscar" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (searching) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Rounded.Search, contentDescription = null, tint = scheme.onSurface)
+        }
+        Box(Modifier.weight(1f).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) Text("Canciones, artistas, álbumes…", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+            BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                cursorBrush = SolidColor(scheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).onFocusChanged { onFocus(it.isFocused) },
+            )
+        }
+        if (query.isNotEmpty()) Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { onQuery("") }.semantics { contentDescription = "Borrar" },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.Close, contentDescription = null, tint = scheme.onSurfaceVariant) }
+        Box(
+            Modifier.padding(end = 6.dp).size(44.dp).clip(CircleShape).background(scheme.secondaryContainer).clickable(role = Role.Button, onClick = onIdentify)
+                .semantics { contentDescription = "Identificar canción" },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = scheme.onSecondaryContainer) }
+    }
+}
+
+@Composable
+private fun Heading(title: String, action: String? = null, onAction: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        if (action != null) Text(
+            action,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 10.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** A recent search: picture, name and an «x» to take it away (Material 3's input chip). */
+@Composable
+private fun RecentChip(item: RecentSearches.Item, onClick: () -> Unit, onRemove: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(4.dp))
+        Artwork(item.artwork, contentDescription = null, modifier = Modifier.size(26.dp), size = ArtSize.SMALL, shape = if (item.kind == "artist") CircleShape else RoundedCornerShape(6.dp), monogram = if (item.kind == "artist") item.title else null)
+        Text(item.title, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 160.dp))
+        Box(Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = "Quitar ${item.title}" }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+
+/**
+ * An identified song: in your library (a tick, a touch plays it) or not («No la tienes»). Whether
+ * it is yours is looked up once, by title and artist, in Jellyfin.
+ */
+@Composable
+private fun IdentifiedRow(item: IdentifyHistory.Item, onPlay: (Song) -> Unit, onMissing: () -> Unit) {
+    val container = LocalAppContainer.current
+    val scheme = MaterialTheme.colorScheme
+    val key = item.title + "|" + item.artist
+    val found = libraryMatches[key]
+    LaunchedEffect(key) {
+        if (key in libraryMatches) return@LaunchedEffect
+        // Only an answer from Jellyfin decides it: a failed search (no connection) says nothing,
+        // never «No la tienes» for a song that may be yours.
+        val songs = runCatching { container.library.search(item.title).songs }.getOrNull() ?: return@LaunchedEffect
+        libraryMatches[key] = songs.firstOrNull { s ->
+            s.title.equals(item.title, ignoreCase = true) && s.artistLine.lowercase().contains(item.artist.lowercase().substringBefore(",").trim())
+        }
+    }
+    val mine = found != null
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { found?.let(onPlay) ?: onMissing() }.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        coil3.compose.AsyncImage(
+            model = item.artworkUrl,
+            contentDescription = null,
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(scheme.surfaceContainerHigh),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(item.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${item.artist} · ${whenIdentified(item.time)}", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        when {
+            mine -> Box(Modifier.size(24.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Check, contentDescription = "En tu biblioteca", tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+            }
+            key in libraryMatches -> Text(
+                "No la tienes",
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+/** Identified songs already looked up in the library (title|artist → the song, or null: not there). */
+private val libraryMatches = mutableStateMapOf<String, Song?>()
+
+private fun whenIdentified(time: Long): String {
+    val now = java.util.Calendar.getInstance()
+    val then = java.util.Calendar.getInstance().apply { timeInMillis = time }
+    val days = ((now.timeInMillis - time) / 86_400_000L).toInt()
+    val hm = String.format(java.util.Locale.ROOT, "%d:%02d", then.get(java.util.Calendar.HOUR_OF_DAY), then.get(java.util.Calendar.MINUTE))
+    return when {
+        now.get(java.util.Calendar.DAY_OF_YEAR) == then.get(java.util.Calendar.DAY_OF_YEAR) && now.get(java.util.Calendar.YEAR) == then.get(java.util.Calendar.YEAR) -> "Hoy, $hm"
+        days <= 1 -> "Ayer, $hm"
+        days < 7 -> java.text.SimpleDateFormat("EEEE", java.util.Locale.forLanguageTag("es-ES")).format(java.util.Date(time)).replaceFirstChar { it.uppercase() }
+        else -> java.text.SimpleDateFormat("d MMM", java.util.Locale.forLanguageTag("es-ES")).format(java.util.Date(time)).removeSuffix(".")
+    }
+}
+
+/** Material 3's filter chip: a tick and the tonal colour while chosen. */
+@Composable
+private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.height(32.dp).clip(RoundedCornerShape(8.dp))
+            .then(if (selected) Modifier.background(scheme.secondaryContainer) else Modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)))
+            .clickable(role = Role.Tab, onClick = onClick).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp).padding(end = 4.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+    }
+}
+
+/** The best match: a wide card with a play button. */
+@Composable
+private fun TopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: String, title: String, subtitle: String?, round: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Artwork(art, contentDescription = null, modifier = Modifier.size(72.dp), size = ArtSize.SMALL, shape = if (round) CircleShape else RoundedCornerShape(12.dp), monogram = if (round) title else null)
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(kind.uppercase(), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
+            Text(title, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(Modifier.size(48.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = scheme.onPrimary)
+        }
+    }
+}
+
+/** A result in a row: picture (round for artists) and its name. */
+@Composable
+private fun Tile(art: com.rubengb.kalena.domain.model.ArtworkRef?, title: String, subtitle: String?, round: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.width(132.dp).clickable(role = Role.Button, onClick = onClick)) {
+        Artwork(art, contentDescription = null, modifier = Modifier.size(132.dp), size = ArtSize.MEDIUM, shape = if (round) CircleShape else RoundedCornerShape(16.dp), monogram = if (round) title else null)
+        Text(title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

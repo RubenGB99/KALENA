@@ -237,6 +237,9 @@ class AppContainer(private val app: Application) {
     }
     /** Order chosen for each playlist (kept until another is chosen). */
     val playlistSort by lazy { com.rubengb.kalena.data.settings.PlaylistSortStore(app) }
+    /** Buscar's «Recientes» (style Material). */
+    val recentSearches by lazy { com.rubengb.kalena.data.search.RecentSearches(File(app.filesDir, "search/recent.json"), json) }
+
     val identifyHistory by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistory(File(app.filesDir, "recognition/history.json"), json)
     }

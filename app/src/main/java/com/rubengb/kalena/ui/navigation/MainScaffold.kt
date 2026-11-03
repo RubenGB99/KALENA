@@ -1160,7 +1160,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         },
     ) {
         screen<HomeRoute> { HomeScreen(contentPadding = padding) }
-        screen<SearchRoute> { SearchScreen(padding) }
+        screen<SearchRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) else SearchScreen(padding) }
         screen<LibraryRoute> { entry ->
             // Full screen in every mode; opening an item navigates to its own screen.
             LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
