@@ -466,6 +466,7 @@ fun MainScaffold(
     }
 
     val downloadedIds by container.offline.downloadedIds.collectAsStateWithLifecycle()
+    val playlistSongIds by container.playlistMembership.songIds.collectAsStateWithLifecycle()
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
     val offlineCollectionIds = remember(offlineCollections) { offlineCollections.map { it.id }.toSet() }
 
@@ -476,6 +477,7 @@ fun MainScaffold(
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
         com.rubengb.kalena.ui.components.LocalDownloadedIds provides downloadedIds,
+        com.rubengb.kalena.ui.components.LocalPlaylistSongIds provides playlistSongIds,
         com.rubengb.kalena.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
         Box(

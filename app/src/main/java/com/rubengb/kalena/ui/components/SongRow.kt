@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -94,11 +95,14 @@ fun SongRow(
     background: Color = Sonora.colors.background,
     /** Only the title, the line under it and «⋮» (no duration, heart or download mark). */
     bare: Boolean = false,
+    /** The check after «⋮» when the song is in some playlist (not inside a playlist itself). */
+    showInPlaylist: Boolean = true,
 ) {
     // «Favoritos» off: no swipe or accessibility action to favourite.
     @Suppress("NAME_SHADOWING")
     val onToggleFavorite = onToggleFavorite.takeIf { Sonora.visual.favorites }
     val downloaded = song.id in LocalDownloadedIds.current
+    val inPlaylist = showInPlaylist && !bare && song.id in LocalPlaylistSongIds.current
     val haptics = LocalHapticFeedback.current
     val colors = Sonora.colors
     val content: @Composable () -> Unit = {
@@ -166,6 +170,13 @@ fun SongRow(
             }
             IconButton(onClick = onMore) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones para ${song.title}", tint = colors.textSecondary)
+            }
+            // After «⋮»: in some playlist (Jorge's review of 2.57.0); it only tells. Its room is
+            // kept in every row, so «⋮» stays in line from one row to the next.
+            if (showInPlaylist && !bare) {
+                Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
+                    if (inPlaylist) Icon(Icons.Rounded.Check, contentDescription = "En una playlist", tint = colors.accent, modifier = Modifier.size(16.dp))
+                }
             }
         }
     }

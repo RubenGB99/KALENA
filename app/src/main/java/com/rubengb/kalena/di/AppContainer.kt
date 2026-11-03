@@ -150,6 +150,19 @@ class AppContainer(private val app: Application) {
     val favorites = FavoritesStore()
     val library = LibraryRepository(api, sessionManager, cache, favorites, settings)
     val playlists = PlaylistRepository(app, api, sessionManager, cache, settings)
+
+    /** Which songs are in some playlist, for the check in the song lists (Jorge's review of 2.57.0). */
+    val playlistMembership = com.rubengb.kalena.data.repository.PlaylistMembership(
+        appScope, library, playlists, JsonDiskCache(File(app.filesDir, "playlist-songs"), json),
+    ).also { membership ->
+        // Up to date every time Jellyfin is reachable again (and so on opening Kalena).
+        appScope.launch {
+            endpoints.state
+                .map { it is com.rubengb.kalena.data.network.ConnectionState.Connected }
+                .distinctUntilChanged()
+                .collect { connected -> if (connected) membership.refresh() }
+        }
+    }
     val lyrics = LyricsRepository(
         api, bareClient, json, settings,
         // In files (not cache) so Android does not purge it: these are what you can read offline.
