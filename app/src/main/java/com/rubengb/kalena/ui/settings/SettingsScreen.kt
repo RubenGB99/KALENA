@@ -85,17 +85,18 @@ import kotlinx.coroutines.launch
  * Descargas y espacio), Aspecto (Estilo y tema, Reproductor, Inicio y barra) and Cuenta (Servidor
  * y biblioteca, Acerca de Kalena), every option with one short line saying what it does.
  */
-enum class SettingsCategory(val title: String, val icon: ImageVector) {
-    SOUND("Sonido", Icons.Rounded.GraphicEq),
-    PLAYBACK("Reproducción", Icons.Rounded.PlayArrow),
-    LYRICS("Letras", Icons.Rounded.FormatQuote),
-    CACHE("Descargas y espacio", Icons.Rounded.DownloadDone),
-    APPEARANCE("Diseño", Icons.Rounded.Palette),
-    PLAYER("Reproductor", Icons.Rounded.Album),
-    HOME("Inicio y barra", Icons.Rounded.Home),
-    RADIO("Radio", Icons.Rounded.Radio),
-    CONNECTION("Servidor y biblioteca", Icons.Rounded.Wifi),
-    ABOUT("Acerca de Kalena", Icons.Rounded.Info);
+/** [symbol]: the same icon in Material Symbols, for the list in style Material. */
+enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol: String) {
+    SOUND("Sonido", Icons.Rounded.GraphicEq, "graphic_eq"),
+    PLAYBACK("Reproducción", Icons.Rounded.PlayArrow, "play_arrow"),
+    LYRICS("Letras", Icons.Rounded.FormatQuote, "format_quote"),
+    CACHE("Descargas y espacio", Icons.Rounded.DownloadDone, "download_done"),
+    APPEARANCE("Diseño", Icons.Rounded.Palette, "palette"),
+    PLAYER("Reproductor", Icons.Rounded.Album, "album"),
+    HOME("Inicio y barra", Icons.Rounded.Home, "home"),
+    RADIO("Radio", Icons.Rounded.Radio, "radio"),
+    CONNECTION("Servidor y biblioteca", Icons.Rounded.Wifi, "wifi"),
+    ABOUT("Acerca de Kalena", Icons.Rounded.Info, "info");
 
     companion object {
         fun from(key: String?): SettingsCategory? = entries.firstOrNull { it.name == key }
@@ -130,13 +131,71 @@ private fun SettingsHeader(title: String) {
     SettingsTopBar(title, onBack = navigator::back)
 }
 
+/** One row of the main «Ajustes» list: a category and a summary of its current values. */
+data class SettingsHomeRow(val category: SettingsCategory, val summary: String)
+
+/** A group of the main list: its heading and its rows. */
+data class SettingsHomeGroup(val title: String, val rows: List<SettingsHomeRow>)
+
+/**
+ * The main «Ajustes» list, the same in every style (Jorge, 3-nov: «los de Galaxy», so Galaxy and
+ * Material are not two apps): Música, Aspecto and Cuenta. Each style draws it its own way —
+ * Galaxy in [SettingsHome], Material in `MaterialSettingsHome`.
+ */
 @Composable
-private fun SettingsHome(contentPadding: PaddingValues) {
+fun settingsHomeGroups(): List<SettingsHomeGroup> {
     val container = LocalAppContainer.current
-    val navigator = LocalNavigator.current
     val s by container.settings.settings.collectAsStateWithLifecycle()
     val connection by container.endpoints.state.collectAsStateWithLifecycle()
+    val stations by container.radio.stations.collectAsStateWithLifecycle()
+    val modeLabel = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600).label
+    return listOf(
+        SettingsHomeGroup(
+            "Música",
+            listOf(
+                SettingsHomeRow(
+                    SettingsCategory.SOUND,
+                    "${s.wifiQuality.label} · Crossfade ${if (s.crossfadeEnabled) "${s.crossfadeSeconds} s" else "no"} · Ecualizador ${if (s.eqEnabled) "sí" else "no"}",
+                ),
+                SettingsHomeRow(SettingsCategory.PLAYBACK, "Reproducción automática ${if (s.continueWithInstantMix) "sí" else "no"} · auriculares · gestos"),
+                SettingsHomeRow(SettingsCategory.LYRICS, "Cómo se ven, de dónde salen y traducción"),
+                SettingsHomeRow(
+                    SettingsCategory.CACHE,
+                    if (s.autoCacheEnabled) "Descargas · caché de ${cacheLabel(s.autoCacheLimitMb)}" else "Descargas · caché desactivada",
+                ),
+                SettingsHomeRow(
+                    SettingsCategory.RADIO,
+                    if (stations.isEmpty()) "Emisoras de Kalena en directo" else stations.joinToString(" · ") { it.shownName },
+                ),
+            ),
+        ),
+        SettingsHomeGroup(
+            "Aspecto",
+            listOf(
+                SettingsHomeRow(SettingsCategory.APPEARANCE, "${s.playerStyle.label} · ${s.theme.label} · $modeLabel"),
+                SettingsHomeRow(SettingsCategory.PLAYER, "Portada, controles y barra de progreso"),
+                SettingsHomeRow(
+                    SettingsCategory.HOME,
+                    "${s.homeSections.size} de ${com.rubengb.kalena.data.settings.HomeSection.entries.size} secciones · " +
+                        NavSection.shown(s.navSlots).joinToString(" · ") { it.label },
+                ),
+            ),
+        ),
+        SettingsHomeGroup(
+            "Cuenta",
+            listOf(
+                SettingsHomeRow(SettingsCategory.CONNECTION, connectionText(connection)),
+                SettingsHomeRow(SettingsCategory.ABOUT, "Versión ${BuildConfig.VERSION_NAME}"),
+            ),
+        ),
+    )
+}
+
+@Composable
+private fun SettingsHome(contentPadding: PaddingValues) {
+    val navigator = LocalNavigator.current
     val open: (SettingsCategory) -> Unit = { navigator.openSettings(it.name) }
+    val groups = settingsHomeGroups()
 
     Column(
         Modifier
@@ -146,40 +205,13 @@ private fun SettingsHome(contentPadding: PaddingValues) {
             .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)
     ) {
         SettingsHeader("Ajustes")
-        SettingsGroup("Música") {
-            CategoryRow(
-                SettingsCategory.SOUND,
-                "${s.wifiQuality.label} · Crossfade ${if (s.crossfadeEnabled) "${s.crossfadeSeconds} s" else "no"} · Ecualizador ${if (s.eqEnabled) "sí" else "no"}",
-                open,
-            ); Divider()
-            CategoryRow(SettingsCategory.PLAYBACK, "Reproducción automática ${if (s.continueWithInstantMix) "sí" else "no"} · auriculares · gestos", open); Divider()
-            CategoryRow(SettingsCategory.LYRICS, "Cómo se ven, de dónde salen y traducción", open); Divider()
-            CategoryRow(
-                SettingsCategory.CACHE,
-                if (s.autoCacheEnabled) "Descargas · caché de ${cacheLabel(s.autoCacheLimitMb)}" else "Descargas · caché desactivada",
-                open,
-            ); Divider()
-            val stations by container.radio.stations.collectAsStateWithLifecycle()
-            CategoryRow(
-                SettingsCategory.RADIO,
-                if (stations.isEmpty()) "Emisoras de Kalena en directo" else stations.joinToString(" · ") { it.shownName },
-                open,
-            )
-        }
-        SettingsGroup("Aspecto") {
-            val modeLabel = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600).label
-            CategoryRow(SettingsCategory.APPEARANCE, "${s.playerStyle.label} · ${s.theme.label} · $modeLabel", open); Divider()
-            CategoryRow(SettingsCategory.PLAYER, "Portada, controles y barra de progreso", open); Divider()
-            CategoryRow(
-                SettingsCategory.HOME,
-                "${s.homeSections.size} de ${com.rubengb.kalena.data.settings.HomeSection.entries.size} secciones · " +
-                    NavSection.shown(s.navSlots).joinToString(" · ") { it.label },
-                open,
-            )
-        }
-        SettingsGroup("Cuenta") {
-            CategoryRow(SettingsCategory.CONNECTION, connectionText(connection), open); Divider()
-            CategoryRow(SettingsCategory.ABOUT, "Versión ${BuildConfig.VERSION_NAME}", open)
+        groups.forEach { group ->
+            SettingsGroup(group.title) {
+                group.rows.forEachIndexed { i, row ->
+                    if (i > 0) Divider()
+                    CategoryRow(row.category, row.summary, open)
+                }
+            }
         }
         Spacer(Modifier.height(16.dp))
     }
