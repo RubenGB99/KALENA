@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.0 — Estilo Material (en pruebas, aún sin publicar)
+- **Estilo nuevo, Material:** sustituye a Inmersivo. Es el diseño de Google (Material 3
+  Expressive), siempre oscuro y con los colores de la portada que suena en toda la app.
+  **Galaxy, el tuyo, no cambia**; tu Radio de Galaxy tampoco.
+- Con Material, la barra de abajo es fija: Inicio, Buscar, Radio, Biblioteca y Perfil.
+- El reproductor, Buscar, la Radio, la Biblioteca, el Perfil y el widget tienen su versión Material.
+- «Tu mes en Kalena» sustituye al Recap en Material.
+- **Para todos:** la traducción de letras sale por partes, empezando por la línea que suena.
+- **Arreglo también en Galaxy:** al abrir el reproductor ya no hay un instante sin portada.
+
 ### 2.57.0 — Tu repaso de la 2.46.0: radio, Galaxy, barra, reloj y Windows 1.5.0
 - **Radio:**
   - Tiene su propio reproductor en Galaxy, más sencillo: el logo, lo que suena, «● EN DIRECTO»,

@@ -511,12 +511,24 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.APPEARANCE -> {
                     SettingsGroup("Apariencia") {
                         PlayerStyleSetting(s) { t -> update(t) }
-                        Divider()
-                        SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
-                        Divider()
-                        PaletteSetting(s) { t -> update(t) }
-                        Divider()
-                        FontSetting(s) { t -> update(t) }
+                        // Material is always dark, with the cover's colours and Google Sans Flex: the
+                        // theme, palette and typeface only apply to Galaxy (and Coche).
+                        if (s.playerStyle != com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+                            Divider()
+                            SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
+                            Divider()
+                            PaletteSetting(s) { t -> update(t) }
+                            Divider()
+                            FontSetting(s) { t -> update(t) }
+                        } else {
+                            Divider()
+                            Text(
+                                "Con Material el tema es oscuro y los colores salen de la portada que suena; la paleta, el tema y la tipografía son de Galaxy.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Sonora.colors.textSecondary,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
                     }
                     SettingsGroup("Pantalla y movimiento") {
                         SettingClick(

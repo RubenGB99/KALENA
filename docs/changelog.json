@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "3.0.0",
+      "date": "2026-11-03",
+      "changes": [
+        {"type": "novedad", "text": "Estilo Material (sustituye a Inmersivo): Material 3 Expressive de Google, oscuro, con los colores de la portada que suena en toda la app y la letra Google Sans Flex"},
+        {"type": "novedad", "text": "Material: barra de abajo flotante con Inicio, Buscar, Radio, Biblioteca y Perfil; se pliega al deslizar con el minirreproductor en medio"},
+        {"type": "novedad", "text": "Material: reproductor nuevo con grupo de botones de Material 3, onda de progreso, calidad entre los tiempos y tarjeta de letra"},
+        {"type": "novedad", "text": "Material: Buscar con Recientes e Identificadas, filtros y el mejor resultado primero"},
+        {"type": "novedad", "text": "Material: Radio propia (última emisora, tus emisoras y Descubre más), aparte de la de Galaxy"},
+        {"type": "novedad", "text": "Material: Perfil como pestaña y «Tu mes en Kalena» en historias, en lugar del Recap"},
+        {"type": "novedad", "text": "Material: Biblioteca con fila de fijados (mantén pulsado para fijar) y pestañas Playlists, Artistas, Álbumes y Canciones"},
+        {"type": "novedad", "text": "Material: widget con el color de la portada"},
+        {"type": "mejora", "text": "Traducción de letras por partes: empieza por la línea que suena y cada línea sale en cuanto llega; se traducen por adelantado las 3 siguientes canciones"},
+        {"type": "mejora", "text": "Mezclas, playlists y artistas: cada canción muestra la portada de su álbum"},
+        {"type": "arreglo", "text": "Al abrir el reproductor había un instante sin portada (también en Galaxy)"},
+        {"type": "mejora", "text": "Se deja atrás el aspecto de Apple Music en las páginas de álbum y artista"}
+      ]
+    },
+    {
       "version": "2.57.0",
       "date": "2026-10-29",
       "changes": [

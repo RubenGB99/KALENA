@@ -237,6 +237,9 @@ class AppContainer(private val app: Application) {
     }
     /** Order chosen for each playlist (kept until another is chosen). */
     val playlistSort by lazy { com.rubengb.kalena.data.settings.PlaylistSortStore(app) }
+    /** Biblioteca's pinned row (style Material). */
+    val libraryPins by lazy { com.rubengb.kalena.data.library.LibraryPins(File(app.filesDir, "library/pins.json"), json) }
+
     /** Buscar's «Recientes» (style Material). */
     val recentSearches by lazy { com.rubengb.kalena.data.search.RecentSearches(File(app.filesDir, "search/recent.json"), json) }
 
