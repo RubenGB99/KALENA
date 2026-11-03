@@ -701,5 +701,6 @@ private fun SongRow(s: Song, downloaded: Boolean, modifier: Modifier, onClick: (
         }
         if (downloaded) MSym("download_done", size = 18.dp, tint = scheme.primary)
         if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+        MaterialInPlaylistMark(s.id)
     }
 }
