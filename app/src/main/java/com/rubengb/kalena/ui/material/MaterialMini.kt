@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -117,6 +118,8 @@ fun MaterialMiniPlayer(
     val morph = LocalPlayerMorph.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    // The gesture below lives as long as the song: it reads the queue as it is now.
+    val latest = androidx.compose.runtime.rememberUpdatedState(state)
     var showActions by remember { mutableStateOf(false) }
     if (showActions && !radio) SongActionsSheet(song, onDismiss = { showActions = false })
 
@@ -173,9 +176,22 @@ fun MaterialMiniPlayer(
                         horizontal -> {
                             val vx = tracker.calculateVelocity().x / density.density / 1000f // dp per ms
                             val dxDp = total.x / density.density
-                            if (abs(dxDp) > 70f || (abs(vx) > 0.4f && sign(vx) == sign(dxDp))) {
+                            // Only towards a song there is (Jorge, 3-nov: with no song before or after it
+                            // stayed half-way, faded): else it springs back.
+                            val can = if (dxDp < 0) latest.value.hasNext else latest.value.hasPrevious
+                            if (can && (abs(dxDp) > 70f || (abs(vx) > 0.4f && sign(vx) == sign(dxDp)))) {
                                 // The new song's entrance plays from where it is (LaunchedEffect above).
-                                if (dxDp < 0) container.player.next() else (if (radio) container.player.previousSong() else container.player.previous())
+                                // Always the song before, never «the start of this one» (which kept
+                                // the same song, and the mini stuck to the side).
+                                val was = song.id
+                                if (dxDp < 0) container.player.next() else container.player.previousSong()
+                                scope.launch {
+                                    delay(700)
+                                    if (lastId == was && dragX != 0f) {
+                                        val from = dragX
+                                        Animatable(from).animateTo(0f, MaterialSprings.spatialFast()) { dragX = value }
+                                    }
+                                }
                             } else {
                                 val from = dragX
                                 scope.launch { Animatable(from).animateTo(0f, MaterialSprings.spatialFast()) { dragX = value } }
@@ -198,7 +214,11 @@ fun MaterialMiniPlayer(
                         else if (-total.y >= 8.dp.toPx()) vertical = true
                     }
                     if (vertical && morph.swipeOpens) morph.dragByNow(scope, amount.y)
-                    if (horizontal) dragX = total.x
+                    if (horizontal) {
+                        // No song that way: it only gives a little, like an edge.
+                        val can = if (total.x < 0) latest.value.hasNext else latest.value.hasPrevious
+                        dragX = if (can) total.x else total.x / 4f
+                    }
                 },
             )
         }
@@ -242,8 +262,10 @@ fun MaterialMiniPlayer(
                 )
             }
             Spacer(Modifier.width(12.dp))
+            // The texts move inside their own room (Jorge, 3-nov: sliding, they went over pause
+            // and «next»).
             Column(
-                Modifier.weight(1f).graphicsLayer {
+                Modifier.weight(1f).clipToBounds().graphicsLayer {
                     translationX = dragX + textX.value
                     alpha = fadeOf(dragX) * textA.value
                 },
@@ -271,16 +293,29 @@ fun MaterialMiniPlayer(
         }
         val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
         val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-        if (!radio) Box(
+        // The line of progress (Jorge, 3-nov: a dash under the cover that hardly said where the
+        // song was): now with its track, from side to side, gliding between the position's
+        // updates (4 a second) instead of jumping; drawn, so the mini is not rebuilt for it.
+        val shown = androidx.compose.animation.core.animateFloatAsState(
+            fraction,
+            if (state.isPlaying && fraction > 0f) tween(260, easing = androidx.compose.animation.core.LinearEasing) else tween(0),
+            label = "miniProgress",
+        )
+        val track = scheme.onSurface.copy(alpha = 0.14f)
+        val fill = scheme.primary
+        if (!radio && !ghost) Box(
             Modifier
                 .align(Alignment.BottomStart)
-                .padding(horizontal = 20.dp)
+                .padding(start = 20.dp, end = 20.dp, bottom = 2.dp)
                 .fillMaxWidth()
                 .height(3.dp)
-                .clip(RoundedCornerShape(2.dp)),
-        ) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(RoundedCornerShape(2.dp)).background(scheme.primary))
-        }
+                .drawBehind {
+                    val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                    drawRoundRect(track, cornerRadius = r)
+                    val w = size.width * shown.value.coerceIn(0f, 1f)
+                    if (w > 0f) drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
+                },
+        )
     }
 }
 
