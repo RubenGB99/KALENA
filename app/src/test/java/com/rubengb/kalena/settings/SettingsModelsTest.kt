@@ -16,36 +16,52 @@ import org.junit.Test
 class SettingsModelsTest {
 
     @Test
-    fun navSlotsAreAlwaysThreeDistinctSections() {
+    fun navSlotsAreAlwaysEightDistinctPositions() {
+        // Jorge's review of 2.57.0: from 1 to 8 sections, Radio and Identificar among them.
         assertEquals(NavSection.DEFAULT, NavSection.sanitize(emptyList()))
-        val dup = NavSection.sanitize(listOf(NavSection.ALBUMS, NavSection.ALBUMS, NavSection.ARTISTS))
-        assertEquals(3, dup.size)
-        assertEquals(3, dup.toSet().size)
-        assertEquals(listOf(NavSection.ALBUMS, NavSection.ARTISTS), dup.take(2))
-        val many = NavSection.sanitize(listOf(NavSection.PLAYLISTS, NavSection.ARTISTS, NavSection.FAVORITES, NavSection.HOME))
-        assertEquals(listOf(NavSection.PLAYLISTS, NavSection.ARTISTS, NavSection.FAVORITES), many)
+        assertEquals(8, NavSection.DEFAULT.size)
+        val dup = NavSection.sanitize(listOf(NavSection.ALBUMS, NavSection.ALBUMS, NavSection.ARTISTS, NavSection.RADIO))
+        assertEquals(8, dup.size)
+        assertEquals(listOf(NavSection.ALBUMS, NavSection.ARTISTS, NavSection.RADIO), NavSection.shown(dup))
+        val ten = NavSection.selectable.filter { it != NavSection.NONE }
+        assertEquals(ten.take(8), NavSection.sanitize(ten))
     }
 
     @Test
     fun aPositionCanBeLeftEmptyButNotAllOfThem() {
         // Jorge's note of 16-oct, point 15.
-        val two = NavSection.sanitize(listOf(NavSection.HOME, NavSection.NONE, NavSection.NONE))
-        assertEquals(listOf(NavSection.HOME, NavSection.NONE, NavSection.NONE), two)
-        assertEquals(listOf(NavSection.HOME), NavSection.shown(two))
-        val all = NavSection.sanitize(listOf(NavSection.NONE, NavSection.NONE, NavSection.NONE))
+        val one = NavSection.sanitize(listOf(NavSection.HOME, NavSection.NONE, NavSection.NONE, NavSection.NONE, NavSection.NONE, NavSection.NONE, NavSection.NONE, NavSection.NONE))
+        assertEquals(listOf(NavSection.HOME), NavSection.shown(one))
+        val all = NavSection.sanitize(List(8) { NavSection.NONE })
         assertTrue(NavSection.shown(all).isNotEmpty())
-        assertEquals(listOf(NavSection.SEARCH, NavSection.LIBRARY), NavSection.shown(listOf(NavSection.NONE, NavSection.SEARCH, NavSection.LIBRARY)))
+    }
+
+    @Test
+    fun settingsSavedBeforeKeepRadioAndIdentify() {
+        // Until 2.57.0 only the first page's three positions were saved; Radio and Identificar were fixed.
+        assertEquals(
+            listOf(NavSection.PLAYLISTS, NavSection.ARTISTS, NavSection.LIBRARY, NavSection.RADIO, NavSection.IDENTIFY),
+            NavSection.shown(listOf(NavSection.PLAYLISTS, NavSection.ARTISTS, NavSection.LIBRARY)),
+        )
+        assertEquals(listOf(NavSection.HOME, NavSection.RADIO, NavSection.IDENTIFY), NavSection.shown(listOf(NavSection.HOME, NavSection.NONE, NavSection.NONE)))
+    }
+
+    @Test
+    fun fourTabsToAPage() {
+        assertEquals(listOf(listOf(1, 2, 3, 4)), NavSection.pages(listOf(1, 2, 3, 4)))
+        assertEquals(listOf(listOf(1, 2, 3, 4), listOf(5)), NavSection.pages(listOf(1, 2, 3, 4, 5)))
+        assertEquals(listOf(listOf(1, 2)), NavSection.pages(listOf(1, 2)))
+        assertEquals(2, NavSection.pages(NavSection.shown(NavSection.DEFAULT)).size)
     }
 
     @Test
     fun offlineIsNeverAConfigurableTab() {
-        val slots = NavSection.sanitize(listOf(NavSection.OFFLINE, NavSection.ALBUMS, NavSection.HOME))
+        val slots = NavSection.sanitize(listOf(NavSection.OFFLINE, NavSection.ALBUMS, NavSection.HOME, NavSection.RADIO))
         assertFalse(NavSection.OFFLINE in slots)
-        assertEquals(3, slots.size)
+        assertEquals(8, slots.size)
         assertFalse(NavSection.OFFLINE in NavSection.selectable)
-        // Radio is fixed on the bar's second page since the review of 2.46.0 (point 3).
-        assertFalse(NavSection.RADIO in NavSection.selectable)
-        assertEquals(listOf(NavSection.HOME, NavSection.SEARCH, NavSection.LIBRARY), NavSection.sanitize(listOf(NavSection.RADIO, NavSection.HOME, NavSection.SEARCH)))
+        assertTrue(NavSection.RADIO in NavSection.selectable)
+        assertTrue(NavSection.IDENTIFY in NavSection.selectable)
     }
 
     @Test
