@@ -178,6 +178,8 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, geminiKey, api, sessionManager, File(app.filesDir, "lyrics-translations"), appScope)
     }
     /** Artist and album pages as Apple Music shows them (logo, header picture, colours). */
+    /** The cover of what a station says is on (Radio's card in Material and Galaxy). */
+    val liveCovers by lazy { com.rubengb.kalena.data.radio.LiveCover(bareClient, json) { q -> library.search(q).songs } }
     val appleLooks = com.rubengb.kalena.data.artwork.AppleLooks(bareClient, json, JsonDiskCache(File(app.filesDir, "apple-looks"), json, maxEntries = LYRICS_CACHE_MAX))
     /** «Fotos y logos de Apple Music»: every artist's photo, background and logo saved in Jellyfin. */
     val artistPhotos = com.rubengb.kalena.data.artwork.ArtistPhotos(

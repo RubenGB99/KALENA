@@ -139,8 +139,14 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                 Column {
                     MaterialShelfHead(heading)
                     val live = if (heroPlaying) player.liveTitle?.let(RadioLive::split) else null
+                    // The song's cover in the big square (Jorge, 3-nov), once it is found.
+                    val cover by androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, live) {
+                        value = null
+                        value = live?.let { (artist, title) -> runCatching { container.liveCovers.find(artist, title) }.getOrNull() }
+                    }
                     Hero(
                         station = heroStation,
+                        cover = cover,
                         title = live?.second ?: heroStation.shownName,
                         // What is on: the song, then «artist · station»; else just the station's name.
                         subtitle = live?.let { listOfNotNull(it.first, heroStation.shownName).joinToString(" · ") },
@@ -226,15 +232,20 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
  * (what the prototype shows until the cover is known).
  */
 @Composable
-private fun Hero(station: RadioStation, title: String, subtitle: String?, playing: Boolean, tablet: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
+private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.ArtworkRef?, title: String, subtitle: String?, playing: Boolean, tablet: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
     val art = Radio.song(station).artwork
+    // The song's cover, when known, fades in over the logo in 700 ms (prototype `.rhero .cv img`),
+    // and is what is blurred behind; the logo stays in the small square.
+    val coverIn by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, androidx.compose.animation.core.tween(700), label = "heroCover")
+    var lastCover by remember { mutableStateOf(cover) }
+    LaunchedEffect(cover) { if (cover != null) lastCover = cover }
     val cv = if (tablet) 180.dp else 132.dp
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))
             .background(Color(0xFF202020)).clickable(role = Role.Button, onClick = onOpen),
     ) {
         Artwork(
-            art, contentDescription = null,
+            lastCover?.takeIf { coverIn > 0.5f } ?: art, contentDescription = null,
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }.blur(36.dp),
             size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false,
         )
@@ -250,12 +261,19 @@ private fun Hero(station: RadioStation, title: String, subtitle: String?, playin
             LiveDot()
             Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = GoogleSansFlex, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
         }
-        Artwork(
-            art, contentDescription = null,
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 120.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 120.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
                 .graphicsLayer { shadowElevation = 14.dp.toPx(); shape = RoundedCornerShape(22.dp); clip = true },
-            size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false,
-        )
+        ) {
+            Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+            lastCover?.let { c ->
+                Artwork(
+                    c, contentDescription = null,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverIn },
+                    size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), transparentPlaceholder = true,
+                )
+            }
+        }
         Row(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) 324.dp else 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.Bottom,
