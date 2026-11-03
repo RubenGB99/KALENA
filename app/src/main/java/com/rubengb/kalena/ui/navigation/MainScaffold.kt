@@ -8,7 +8,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -915,9 +914,9 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
 
 /**
  * The tabs of the floating bar (shared by Tablet and by Móvil's collapsing bar). With two pages
- * (point 3), the icons slide sideways with the finger and Profile stays where it is; two dots tell
- * the page. The page with the screen you are on comes by itself, and the very first time the bar
- * nudges a little so it is seen that it slides.
+ * (point 3), the icons slide sideways with the finger and Profile stays where it is (no dots since
+ * the review of 2.57.0: Jorge did not like them). The page with the screen you are on comes by
+ * itself, and the very first time the bar nudges a little so it is seen that it slides.
  */
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination: androidx.navigation.NavDestination?, navigator: AppNavigator) {
@@ -942,13 +941,17 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
                 beyondViewportPageCount = 1,
             ) { p ->
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    val gap = (slots - pages[p].size) / 2f
-                    if (gap > 0f) Spacer(Modifier.weight(gap))
-                    pages[p].forEach { TabItem(it, selected(it), navigator, Modifier.weight(1f)) }
+                    // A page with fewer tabs spreads them over the whole width, the same room between
+                    // each of them and at both ends (Jorge's review of 2.57.0: Radio and Identificar
+                    // looked pushed to the left, with a big hole before Profile).
+                    val gap = (slots - pages[p].size).toFloat() / (pages[p].size + 1)
+                    pages[p].forEach {
+                        if (gap > 0f) Spacer(Modifier.weight(gap))
+                        TabItem(it, selected(it), navigator, Modifier.weight(1f))
+                    }
                     if (gap > 0f) Spacer(Modifier.weight(gap))
                 }
             }
-            PageDots(pager, pages.size, Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
         }
     }
     TabItem(bar.profile, selected(bar.profile), navigator, Modifier.weight(1f))
@@ -973,25 +976,6 @@ private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, 
         verticalArrangement = Arrangement.Center,
     ) {
         TabIcon(item, selected, tint)
-    }
-}
-
-/** The bar's page: two small dots, the one of the page shown brighter (it follows the finger). */
-@Composable
-private fun PageDots(pager: androidx.compose.foundation.pager.PagerState, count: Int, modifier: Modifier) {
-    val dot = Sonora.colors.textPrimary
-    Row(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(count) { i ->
-            Box(
-                Modifier
-                    .size(4.dp)
-                    .graphicsLayer {
-                        val near = 1f - kotlin.math.abs(pager.currentPage + pager.currentPageOffsetFraction - i).coerceAtMost(1f)
-                        alpha = 0.3f + 0.6f * near
-                    }
-                    .background(dot, CircleShape),
-            )
-        }
     }
 }
 
