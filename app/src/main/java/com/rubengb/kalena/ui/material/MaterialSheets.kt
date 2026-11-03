@@ -1,0 +1,108 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import com.rubengb.kalena.domain.model.Playlist
+import com.rubengb.kalena.player.SleepTimer
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+
+/*
+ * Sheets of style Material that took the old ones' place (3.0.1, Rubén: «remodelar todo lo que
+ * queda del antiguo diseño»): the prototype's bottom sheet ([MaterialSheet]) with its heading in
+ * headline-s and rows as the prototype's (16 corners, icon in a 40 square of secondary-container,
+ * body-l and body-m).
+ */
+
+/** A row of a Material sheet: [lead] (40), the title and a line under it, [end]. */
+@Composable
+fun SheetRow(title: String, subtitle: String?, onClick: () -> Unit, lead: @Composable () -> Unit, end: @Composable () -> Unit = {}) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        lead()
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        end()
+    }
+}
+
+/** The 40 square of secondary-container with a symbol, the lead of a sheet's row. */
+@Composable
+fun SheetIcon(name: String) {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+        MSym(name, tint = scheme.onSecondaryContainer)
+    }
+}
+
+/** «Añadir a una playlist»: «Nueva playlist», then your playlists (✓ the ones that already have it). */
+@Composable
+fun MaterialAddToPlaylist(
+    playlists: List<Playlist>?,
+    error: String?,
+    holding: Set<String>,
+    onNew: () -> Unit,
+    onPick: (Playlist) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    MaterialSheet(onDismiss) { _ ->
+        Text("Añadir a una playlist", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
+        SheetRow("Nueva playlist", null, onNew, lead = { SheetIcon("add") })
+        when {
+            error != null -> Text(error, style = MaterialTheme.typography.bodyMedium, color = scheme.error, modifier = Modifier.padding(16.dp))
+            playlists == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp), color = scheme.primary) }
+            playlists.isEmpty() -> Text("Aún no tienes playlists.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+            else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(playlists, key = { it.id }) { p ->
+                    SheetRow(
+                        p.name, p.songCount?.let { com.rubengb.kalena.core.pluralEs(it, "canción", "canciones") }, { onPick(p) },
+                        lead = { Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic) },
+                        end = { if (p.id in holding) MSym("check_circle", tint = scheme.primary, fill = true) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The sleep timer: some minutes, the end of the song, or off ([onPick]: null off, −1 end of song). */
+@Composable
+fun MaterialSleepTimer(on: Boolean, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    MaterialSheet(onDismiss) { close ->
+        Text("Temporizador", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+        Text("La música se para sola.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+        SleepTimer.MINUTES.forEach { m -> SheetRow("$m minutos", null, { onPick(m); close() }, lead = { SheetIcon("timer") }) }
+        SheetRow("Al acabar la canción", null, { onPick(-1); close() }, lead = { SheetIcon("music_note") })
+        if (on) SheetRow("Apagar el temporizador", null, { onPick(null); close() }, lead = { SheetIcon("timer_off") })
+    }
+}

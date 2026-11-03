@@ -56,6 +56,12 @@ fun EqualizerScreen(contentPadding: PaddingValues) {
     }
     fun update(t: (AppSettings) -> AppSettings) = scope.launch { container.settings.update(t) }
 
+    // Material (3.0.1): the prototype's «Ecualizador» page.
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialEqualizer(caps, s, contentPadding, onBack = navigator::back, update = { t -> update(t) })
+        return
+    }
+
     Column(
         Modifier
             .fillMaxSize()

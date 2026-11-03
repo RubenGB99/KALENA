@@ -201,6 +201,10 @@ fun MaterialCollectionPage(
     favoritesCover: Boolean = false,
     songSubtitle: (Song) -> String = { it.artistLine },
     listState: LazyListState? = null,
+    /** The album's own page: its songs' menus have no «Ir al álbum». */
+    onAlbumPage: Boolean = false,
+    /** A playlist: its songs' menus can take them out of it. */
+    removeFromPlaylist: ((Int, Song) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -254,9 +258,12 @@ fun MaterialCollectionPage(
             item(key = "tracks_top") { Spacer(Modifier.height(8.dp)) }
             itemsIndexed(songs, key = { i, s -> "t$i${s.id}" }) { i, s ->
                 val now = player.current?.id == s.id
+                // 3.0.1: each song has its ⋮ (and a long press opens the same menu).
+                var menuOpen by remember { mutableStateOf(false) }
+                val menu = rememberSongMenu(s, onAlbumPage = onAlbumPage, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, s) } })
                 Row(
-                    Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onPlay(i) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
+                    Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })
+                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).semantics(mergeDescendants = false) {},
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -266,6 +273,7 @@ fun MaterialCollectionPage(
                         Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+                    SongMenuButton(menu, menuOpen) { menuOpen = it }
                 }
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -388,6 +396,8 @@ fun MaterialArtistPage(
     menu: List<MenuEntry>,
     contentPadding: PaddingValues,
     listState: LazyListState? = null,
+    /** The artist's id: their songs' menus have no «Ir al artista» to them. */
+    artistId: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -458,8 +468,10 @@ fun MaterialArtistPage(
                 item(key = "top") {
                     Column(Modifier.padding(horizontal = 8.dp)) {
                         topSongs.take(10).forEachIndexed { i, s ->
+                            var songMenuOpen by remember { mutableStateOf(false) }
+                            val songMenu = rememberSongMenu(s, onArtistPage = artistId)
                             Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onSong(i) }.padding(8.dp).semantics(mergeDescendants = true) {},
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                             ) {
@@ -469,6 +481,7 @@ fun MaterialArtistPage(
                                     Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(s.album.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
                             }
                         }
                     }

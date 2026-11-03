@@ -112,6 +112,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
         onWho = a.artists.firstOrNull { it.id != null }?.let { ar -> { navigator.openArtist(ar.id!!) } },
         menu = menu,
         contentPadding = contentPadding,
+        onAlbumPage = true,
     )
 }
 
@@ -120,6 +121,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
 fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
+    val messenger = LocalMessenger.current
     val vm: PlaylistViewModel = viewModel(key = "playlist_$playlistId") { PlaylistViewModel(container.library, container.playlists, container.sync, playlistId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val d = state.data
@@ -144,6 +146,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         onWho = null,
         menu = menu,
         contentPadding = contentPadding,
+        removeFromPlaylist = { _, song -> vm.remove(song) { messenger.show(it) } },
     )
 }
 
@@ -237,5 +240,6 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         onAlbum = { navigator.openAlbum(it.id) },
         menu = menu,
         contentPadding = contentPadding,
+        artistId = ar.id,
     )
 }

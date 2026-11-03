@@ -52,6 +52,46 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
     val delivery = diagnostics.delivery
     val unknown = "No disponible"
 
+    // Material (3.0.1): the prototype's sheet, the badge with its official logos and the file's
+    // data in a group of rows, as Ajustes'.
+    if (Sonora.visual.material) {
+        val scheme = MaterialTheme.colorScheme
+        val playerState by container.player.state.collectAsStateWithLifecycle()
+        com.rubengb.kalena.ui.material.MaterialSheet(onDismiss) { _ ->
+            Text("Calidad de audio", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+            Text(song.title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+            com.rubengb.kalena.ui.material.QualityBadge(file, playerState) {}
+            val f = file
+            val rows = buildList {
+                if (f != null) {
+                    add("Códec" to (AudioQualityFormatter.codecName(f.codec, f.container) ?: unknown))
+                    f.sampleRate?.let { add("Frecuencia de muestreo" to AudioQualityFormatter.formatSampleRate(it)) }
+                    f.bitDepth?.let { add("Profundidad de bits" to "$it bits") }
+                    f.bitrate?.let { add("Bitrate" to AudioQualityFormatter.formatBitrate(it)) }
+                    AudioQualityFormatter.channelsLabel(f.channels, null)?.let { add("Canales" to it) }
+                    when (f.spatial) {
+                        SpatialFormat.DOLBY_ATMOS -> add("Formato inmersivo" to "Dolby Atmos")
+                        SpatialFormat.DTS_X -> add("Formato inmersivo" to "DTS:X")
+                        SpatialFormat.NONE -> Unit
+                    }
+                }
+            }
+            Column(Modifier.padding(top = 12.dp)) {
+                when {
+                    rows.isNotEmpty() -> com.rubengb.kalena.ui.material.MaterialSettingsGroup {
+                        rows.forEachIndexed { i, (k, v) ->
+                            if (i > 0) com.rubengb.kalena.ui.material.MaterialRowDivider()
+                            com.rubengb.kalena.ui.material.MaterialSettingRow(k, v, end = null)
+                        }
+                    }
+                    fileLoaded -> Text("Jellyfin no ha proporcionado información técnica de este archivo.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    else -> Text("Cargando…", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+            }
+        }
+        return
+    }
+
     com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, "Calidad de audio", song.title)) {
         Column(
             Modifier

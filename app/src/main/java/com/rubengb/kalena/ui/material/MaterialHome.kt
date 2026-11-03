@@ -1,5 +1,9 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -127,9 +131,12 @@ fun MaterialWeekList(songs: List<Song>, onPlay: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 8.dp)) {
         songs.forEachIndexed { i, s ->
+            // A long press opens the song's menu (anchored at the row's end).
+            var open by remember { mutableStateOf(false) }
+            val menu = rememberSongMenu(s)
+            menu.dialogs()
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(i) }.padding(8.dp)
-                    .semantics(mergeDescendants = true) {},
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { open = true }).padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -139,6 +146,7 @@ fun MaterialWeekList(songs: List<Song>, onPlay: (Int) -> Unit) {
                     Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(s.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                Box { MaterialMenu(open, { open = false }, menu.entries) }
             }
         }
     }

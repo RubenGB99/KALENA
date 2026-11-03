@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.1 — Arreglos y mejoras de Material
+- **Radio:** se ve la portada de la canción que suena (de tu biblioteca, o si no la tienes, de Deezer).
+- **Traducción de letras:** ahora con Google Translate, sale al instante y sin clave.
+- **Canciones:** cada una tiene su ⋮ (y al mantener pulsado) con lo que tiene sentido allí.
+- **Cola:** las canciones se mueven arrastrando su asa.
+- **Tablet:** el reproductor nuevo también en el panel lateral y a pantalla completa.
+- **Gesto de atrás:** la página se encoge y se desvanece siguiendo el dedo.
+- Arreglos: textos que se montaban en álbumes, logos de radio con la K detrás, la letra cortada con «…».
+
 ### 3.0.0 — Estilo Material
 - **Estilo nuevo, Material:** sustituye a Inmersivo. Es el diseño de Google (Material 3
   Expressive), siempre oscuro y con los colores de la portada que suena en toda la app.

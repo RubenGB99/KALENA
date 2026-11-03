@@ -298,6 +298,25 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
         )
     }
 
+    // Material (3.0.1): the prototype's sheet with its own rows, nothing of the old one.
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialAddToPlaylist(
+            playlists = playlists, error = error, holding = holding,
+            onNew = { creating = true },
+            onPick = { playlist ->
+                if (playlist.id in holding) offerRemove = playlist
+                else scope.launch {
+                    when (val r = container.playlists.addSongs(playlist.id, songIds)) {
+                        is Outcome.Success -> messenger.show(addedMessage(r.value, playlist.name))
+                        is Outcome.Failure -> messenger.show(r.error.message)
+                    }
+                    onDismiss()
+                }
+            },
+            onDismiss = onDismiss,
+        )
+        return
+    }
     KalenaSheet(onDismiss, SheetHeader.Plain(Icons.AutoMirrored.Rounded.PlaylistAdd, "Añadir a una playlist")) {
         Column(Modifier.navigationBarsPadding()) {
             if (!LocalSheetTinted.current) Text(

@@ -273,7 +273,15 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
-    if (showActions && !radio) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = com.rubengb.kalena.ui.player.sleepTimerActions { showTimer = true })
+    // 3.0.1: the ⋮ opens the prototype's menu (no more of the old sheet).
+    val songMenu = rememberSongMenu(
+        song,
+        extra = listOf(
+            MenuEntry("bedtime", "Temporizador") { showTimer = true },
+            MenuEntry("high_quality", "Calidad de audio") { showQuality = true },
+        ),
+    )
+    if (!radio) songMenu.dialogs()
     if (showQueue) MaterialQueueSheet(state, onDismiss = { showQueue = false })
     androidx.activity.compose.BackHandler(enabled = !lyricsOpen) { onCollapse() }
 
@@ -347,7 +355,10 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                 }
                 // Tablet (prototype `[data-mode]`): the side panel ⇄ the whole screen.
                 if (onToggleFull != null) IconButton48(if (isFull()) "close_fullscreen" else "open_in_full", if (isFull()) "Reducir" else "Pantalla completa", onClick = onToggleFull)
-                IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
+                Box {
+                    IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
+                    if (!radio) MaterialMenu(showActions, { showActions = false }, songMenu.entries)
+                }
             }
             // Tablet's whole screen (wide): the cover on the left, the rest beside it, as the
             // prototype's `.tablet .player.full`; the side panel and the phone: one above the other.

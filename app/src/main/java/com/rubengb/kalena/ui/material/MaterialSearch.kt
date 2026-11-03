@@ -238,18 +238,14 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 item(key = "songs_head") { Heading("Canciones") }
                 val songs = if (all) results.songs.take(5) else results.songs
                 itemsIndexed(songs, key = { _, s -> "s" + s.id }) { index, song ->
-                    SongRow(
-                        song = song,
-                        onClick = {
+                    MaterialSongRow(
+                        song, listOfNotNull(song.artistLine, song.album).joinToString(" · "),
+                        current = player.current?.id == song.id,
+                        onPlay = {
                             remember(RecentSearches.Item("song", song.id, song.title, song.artwork?.itemId, song.artwork?.tag, albumId = song.albumId))
                             container.player.play(results.songs, index, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
                         },
-                        onMore = {},
-                        isCurrent = player.current?.id == song.id,
-                        isPlaying = player.isPlaying,
-                        subtitle = listOfNotNull(song.artistLine, song.album).joinToString(" · "),
-                        background = MaterialTheme.colorScheme.surface,
-                        bare = true,
+                        modifier = Modifier.padding(horizontal = 12.dp),
                     )
                 }
             }
