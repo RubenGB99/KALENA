@@ -89,6 +89,8 @@ class AppState(
     var panelShown by mutableStateOf(true)
     /** The player over the whole window, with lyrics and queue beside it. */
     var fullPlayer by mutableStateOf(false)
+    /** A picture shown big over the window (Jorge's video of 2-nov); null: none. */
+    var zoomed by mutableStateOf<com.rubengb.kalena.desktop.ui.ZoomedPicture?>(null)
     /**
      * The mini player (Windows list 2, point 3): Kalena's own window, shrunk; never a second
      * window next to it (the big one hides while it shows, one icon on the taskbar).

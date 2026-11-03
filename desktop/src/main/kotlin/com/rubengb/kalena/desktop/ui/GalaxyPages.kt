@@ -178,7 +178,13 @@ fun GalaxyArtistPage(app: AppState, name: String, picture: Art?, top: List<Song>
         }
         Spacer(Modifier.width(48.dp))
         Column(Modifier.width(SIDE_PICTURE)) {
-            Cover(app.images, picture, 900, Modifier.glowSource(app, picture, towards = -1f).size(SIDE_PICTURE), shape = CircleShape, description = "Foto de $name")
+            Cover(
+                app.images, picture, 900,
+                Modifier.glowSource(app, picture, towards = -1f).size(SIDE_PICTURE).clip(CircleShape)
+                    .clickable(onClickLabel = "Ver la foto en grande") { app.zoomed = ZoomedPicture(picture, "Foto de $name", round = true) }
+                    .pointerHoverIcon(PointerIcon.Hand),
+                shape = CircleShape, description = "Foto de $name",
+            )
             Text(
                 name,
                 style = Fluent.style(42, FontWeight.SemiBold, GalaxyText).copy(lineHeight = 46.sp),
@@ -238,8 +244,13 @@ fun GalaxyAlbumPage(app: AppState, a: Album, list: List<Song>, favorite: Boolean
     ScrollList(app, Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 28.dp), verticalAlignment = Alignment.Bottom) {
-                Cover(app.images, a.art, 600, Modifier.padding(bottom = 26.dp).glowSource(app, a.art, towards = 1f).size(210.dp), shape = RoundedCornerShape(10.dp),
-                    description = "Carátula de ${a.title}")
+                Cover(
+                    app.images, a.art, 600,
+                    Modifier.padding(bottom = 26.dp).glowSource(app, a.art, towards = 1f).size(210.dp).clip(RoundedCornerShape(10.dp))
+                        .clickable(onClickLabel = "Ver la carátula en grande") { app.zoomed = ZoomedPicture(a.art, "Carátula de ${a.title}") }
+                        .pointerHoverIcon(PointerIcon.Hand),
+                    shape = RoundedCornerShape(10.dp), description = "Carátula de ${a.title}",
+                )
                 Spacer(Modifier.width(32.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Álbum", style = Fluent.style(13, color = GalaxyTextSecondary))

@@ -327,6 +327,8 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 }
             }
         }
+        // A cover or a photo shown big, over everything (the bars too).
+        CoverZoom(app)
     }
 }
 
