@@ -61,6 +61,17 @@ abstract class MaterialShots {
         flow.value = com.rubengb.kalena.player.PlayerUiState(connected = true, current = song, currentIndex = 0, isPlaying = isPlaying, playWhenReady = isPlaying, durationMs = durationMs, hasNext = true, hasPrevious = true)
     }
 
+    /** A queue of [songs] with [index] playing. */
+    protected fun queue(songs: List<com.rubengb.kalena.domain.model.Song>, index: Int, isPlaying: Boolean = true) {
+        val f = com.rubengb.kalena.player.PlayerConnection::class.java.getDeclaredField("_state").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val flow = f.get(container.player) as kotlinx.coroutines.flow.MutableStateFlow<com.rubengb.kalena.player.PlayerUiState>
+        flow.value = com.rubengb.kalena.player.PlayerUiState(
+            connected = true, current = songs[index], currentIndex = index, isPlaying = isPlaying, playWhenReady = isPlaying, durationMs = 200_000,
+            queue = songs.mapIndexed { i, s -> com.rubengb.kalena.player.QueueEntry(i, s, null) }, hasNext = index < songs.lastIndex, hasPrevious = index > 0,
+        )
+    }
+
     protected fun song(title: String, artist: String) = com.rubengb.kalena.domain.model.Song(
         id = "s-" + title.hashCode(), title = title, artists = listOf(com.rubengb.kalena.domain.model.ArtistRef("a1", artist)), albumArtist = artist,
         album = "Álbum", albumId = "al1", durationMs = 200_000, trackNumber = 1, discNumber = 1, year = 2024, artwork = null,

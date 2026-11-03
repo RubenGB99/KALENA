@@ -25,6 +25,8 @@ import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -1410,7 +1412,13 @@ private fun NowPlayingInfo(
                 targetState = song,
                 contentKey = { it.id },
                 transitionSpec = {
-                    if (reform || galaxyText) {
+                    if (material) {
+                        // Material (prototype; ChangeShots, 3-nov): the old title leaves to the left and
+                        // only then the new one comes in from the right, never the two over each other.
+                        val d = 1
+                        (fadeIn(tween(300, delayMillis = 130, easing = KalenaMotion.Decelerate)) + slideInHorizontally(tween(380, delayMillis = 130, easing = KalenaMotion.Decelerate)) { it / 8 * d }) togetherWith
+                            (fadeOut(tween(130, easing = KalenaMotion.Accelerate)) + slideOutHorizontally(tween(130, easing = KalenaMotion.Accelerate)) { -it / 8 * d })
+                    } else if (reform || galaxyText) {
                         // Galaxy (Jorge's review of 2.46.0, point 9): the new title at once, as Samsung
                         // Music, never both texts on top of each other while the cover lands.
                         (EnterTransition.None togetherWith ExitTransition.None).using(androidx.compose.animation.SizeTransform(clip = true))

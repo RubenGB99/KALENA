@@ -192,10 +192,10 @@ fun MiniPlayer(
                         .size(48.dp)
                         .then(if (ghost) Modifier else Modifier.onGloballyPositioned { morph.miniArt = it.rectInRoot() })
                         // While the player opens or closes, the travelling cover is drawn by the morph.
-                        // Material: hidden only once the travelling cover can be drawn (it needs the
+                        // Hidden only once the travelling cover can be drawn (it needs the
                         // big cover's place, known a frame after the player is put in): before, the
-                        // first frame of opening had no cover at all (OpenShots, 3-nov).
-                        .graphicsLayer { alpha = if (ghost || (morph.progress.value > 0f && (!material || morph.travellerShown))) 0f else 1f },
+                        // first frame of opening had no cover at all (OpenShots, 3-nov; every style, Rubén's OK).
+                        .graphicsLayer { alpha = if (ghost || (morph.progress.value > 0f && morph.travellerShown)) 0f else 1f },
                 ) {
                     Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(), label = "miniCover") { ref ->
                         Artwork(ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = CircleShape)
