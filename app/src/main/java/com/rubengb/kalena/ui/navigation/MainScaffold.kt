@@ -375,8 +375,10 @@ fun MainScaffold(
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     // Profile and settings are "about you / the app" screens: no mini-player there.
+    // Material: Perfil is a tab (prototype), with its bar and mini-player.
+    val profileIsTab = Sonora.visual.material
     val miniAllowed = destination?.hierarchy?.none {
-        it.hasRoute(ProfileRoute::class) || it.hasRoute(SettingsRoute::class) || it.hasRoute(EqualizerRoute::class) ||
+        (it.hasRoute(ProfileRoute::class) && !profileIsTab) || it.hasRoute(SettingsRoute::class) || it.hasRoute(EqualizerRoute::class) ||
             it.hasRoute(UpdatesRoute::class)
     } ?: true
     val showMini = player.hasMedia && miniAllowed
@@ -1170,7 +1172,19 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 initialTab = if (entry.toRoute<LibraryRoute>().search.isNullOrBlank()) LibraryTab.PLAYLISTS else LibraryTab.SONGS,
             ) else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
-        screen<ProfileRoute> { ProfileScreen(padding) }
+        screen<ProfileRoute> {
+            if (Sonora.visual.material) {
+                // «Tu mes en Kalena» over everything (bar included), as stories.
+                var month by remember { mutableStateOf<java.time.YearMonth?>(null) }
+                com.rubengb.kalena.ui.material.MaterialProfileScreen(padding, onOpenMonth = { month = it })
+                month?.let { m ->
+                    androidx.compose.ui.window.Dialog(
+                        onDismissRequest = { month = null },
+                        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+                    ) { com.rubengb.kalena.ui.material.MaterialMonthStory(m, onClose = { month = null }) }
+                }
+            } else ProfileScreen(padding)
+        }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
