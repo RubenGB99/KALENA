@@ -711,6 +711,20 @@ class LibraryRepository(
 
     // ---------------------------------------------------------------- Search
 
+    /**
+     * The cover of [title] by [artist] if the song is in the library (radio: what a station plays,
+     * RadioCovers): a song with that title whose artists include that one.
+     */
+    suspend fun coverOfSong(title: String, artist: String?): com.rubengb.kalena.domain.model.ArtworkRef? {
+        val clean = com.rubengb.kalena.data.radio.RadioCovers.cleanTitle(title)
+        val want = artist?.let { com.rubengb.kalena.data.radio.RadioCovers.norm(com.rubengb.kalena.data.radio.RadioCovers.firstArtist(it)) }
+        val songs = api.items(songQuery().search(clean).limit(10).build()).items.map { it.toSong() }
+        return songs.firstOrNull { s ->
+            com.rubengb.kalena.data.radio.RadioCovers.matches(com.rubengb.kalena.data.radio.RadioCovers.norm(com.rubengb.kalena.data.radio.RadioCovers.cleanTitle(s.title)), com.rubengb.kalena.data.radio.RadioCovers.norm(clean)) &&
+                (want == null || s.artists.any { a -> com.rubengb.kalena.data.radio.RadioCovers.matches(com.rubengb.kalena.data.radio.RadioCovers.norm(a.name), want) })
+        }?.artwork
+    }
+
     suspend fun search(term: String): SearchResults = coroutineScope {
         val t = term.trim()
         val songs = async { api.items(songQuery().search(t).limit(12).build()).items.map { it.toSong() } }

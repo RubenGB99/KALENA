@@ -354,7 +354,7 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
             val stageBox: @Composable (Modifier) -> Unit = { m ->
                 BoxWithConstraints(m.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else 360.dp)
-                    if (radio) RadioStage(raw, side, hideArt, onArt)
+                    if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
                     else CoverCarousel(state, side, hideArt, onArt)
                 }
             }
@@ -531,14 +531,29 @@ private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: and
 
 /** A station's stage (`.player.radio`): its logo, as big as the cover would be. */
 @Composable
-private fun RadioStage(raw: Song, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit) {
+private fun RadioStage(raw: Song, live: String?, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit) {
     val root = LocalPlayerRoot.current
+    // The prototype's `.player.radio .stage`: the logo; when the cover of what plays is known, it
+    // fades in over it (0.7 s) and the logo goes small to the bottom left (56, 16 corners).
+    val cover = rememberRadioCover(live)
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, tween(700), label = "radioCover")
+    var lastCover by remember { mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
+    if (cover != null) lastCover = cover
     Box(
         Modifier.size(side)
             .onGloballyPositioned { c -> root.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
             .graphicsLayer { alpha = if (hideArt()) 0f else 1f; shadowElevation = 16.dp.toPx(); shape = RoundedCornerShape(36.dp); clip = true },
     ) {
         Artwork(raw.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
+        lastCover?.let { c ->
+            Artwork(c, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = shown }, size = ArtSize.XL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true)
+            Artwork(
+                raw.artwork, contentDescription = null,
+                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).size(56.dp)
+                    .graphicsLayer { alpha = shown; val k = 0.9f + 0.1f * shown; scaleX = k; scaleY = k; shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(16.dp); clip = true },
+                size = ArtSize.SMALL, shape = RoundedCornerShape(16.dp), placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false,
+            )
+        }
     }
 }
 

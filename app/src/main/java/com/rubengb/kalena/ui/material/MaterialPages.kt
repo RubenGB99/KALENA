@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.LocalLayoutClass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -210,7 +212,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     sheets()
     MaterialArtistPage(
         name = ar.name,
-        photo = ar.backdrop ?: ar.artwork,
+        // The phone's header is tall: the photo (square) first; the tablet's is a wide band: the
+        // background picture (wide) first (as Galaxy's heroJellyfinPicture).
+        photo = com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT),
         face = ar.artwork,
         topSongs = d.topSongs,
         albums = d.albums + d.singlesAndEps,

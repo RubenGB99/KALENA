@@ -1,5 +1,6 @@
 package com.rubengb.kalena.data.lyrics
 
+import kotlinx.coroutines.awaitAll
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
 import com.rubengb.kalena.data.session.SessionManager
 import com.rubengb.kalena.domain.model.Lyrics
@@ -53,7 +54,15 @@ class LyricsTranslator(
     private val scope: kotlinx.coroutines.CoroutineScope,
     /** Gemini's address (tests point it at a local server). */
     private val baseUrl: String = "https://generativelanguage.googleapis.com/",
+    /** Google Translate's address (tests point it at a local server). */
+    private val translateUrl: String = "https://translate.googleapis.com/",
 ) {
+    /** Google Translate answers in well under a second: the app's own short waits. */
+    private val quick = client.newBuilder()
+        .readTimeout(QUICK_READ_S, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(QUICK_CALL_S, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
+
     /** Translation shown or not (the button over the lyrics); remembered while Kalena is open. */
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
@@ -156,6 +165,14 @@ class LyricsTranslator(
         memory[key]?.let { return Result.Done(it) }
         (readLocal(key) ?: readLocal(oldKey))?.let { memory[key] = it; saveLocal(key, it); return Result.Done(it) }
         readJellyfin(songId, setOf(key, oldKey))?.let { saveLocal(key, it); memory[key] = it; return Result.Done(it) }
+        // 3.0.1 (Rubén, 3-nov: «Gemini tarda demasiado, 3 o 4 minutos»): Google Translate first,
+        // the whole lyrics in one request (well under a second, no key); Gemini only if it fails.
+        google(texts)?.let { t ->
+            memory[key] = t
+            mutex.withLock { saveLocal(key, t) }
+            saveJellyfin(songId, key, t)
+            return Result.Done(t)
+        }
         val apiKey = keys.key() ?: return Result.NoKey
         if (keys.invalid.first()) return Result.KeyRefused
         if (keys.exhaustedDay.first() == today()) return Result.DayUsedUp
@@ -221,6 +238,48 @@ class LyricsTranslator(
             lastError == 429 || (lastError ?: 0) >= 500 -> Result.Failed("Gemini está saturado ahora mismo. Vuelve a probar en un momento.")
             else -> Result.Failed("Gemini no ha podido traducir la letra. Inténtalo más tarde.")
         }
+    }
+
+    /**
+     * Google Translate's translation of the sung lines into Spanish: all of them in one request,
+     * one per text line, put back by line. If the answer has a different number of lines (a line
+     * split or joined), each line is asked on its own, a few at a time. Null if it could not be made.
+     */
+    private suspend fun google(texts: List<String>): Translation? = withContext(Dispatchers.IO) {
+        val sung = sungLines(texts)
+        if (sung.isEmpty()) return@withContext Translation(texts.map { null })
+        try {
+            val whole = googleAsk(sung.joinToString("\n") { it.value }) ?: return@withContext null
+            var lines = whole.first.split("\n").map { it.trim() }
+            if (lines.size != sung.size) {
+                val gate = kotlinx.coroutines.sync.Semaphore(6)
+                lines = kotlinx.coroutines.coroutineScope {
+                    sung.map { line -> async { gate.withPermit { googleAsk(line.value)?.first?.trim() ?: "" } } }.awaitAll()
+                }
+                if (lines.all { it.isEmpty() }) return@withContext null
+            }
+            align(texts, lines, whole.second)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** One request to Google Translate: the translation and the language it found. */
+    private fun googleAsk(text: String): Pair<String, String?>? {
+        val body = okhttp3.FormBody.Builder()
+            .add("client", "gtx").add("sl", "auto").add("tl", "es").add("dt", "t").add("q", text)
+            .build()
+        val request = Request.Builder().url("${translateUrl}translate_a/single").post(body).build()
+        val raw = quick.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.string() else null } ?: return null
+        val root = json.parseToJsonElement(raw) as? kotlinx.serialization.json.JsonArray ?: return null
+        val segments = root.getOrNull(0) as? kotlinx.serialization.json.JsonArray ?: return null
+        val out = buildString {
+            segments.forEach { seg -> ((seg as? kotlinx.serialization.json.JsonArray)?.getOrNull(0) as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.let { append(it.content) } }
+        }
+        val source = (root.getOrNull(2) as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+        return out to source
     }
 
     /** Asked without thinking until a model says it cannot be (then never again while open). */
@@ -356,6 +415,10 @@ class LyricsTranslator(
     internal companion object Align {
         /** Shown under a line whose translation is still on its way. */
         const val PENDING = "…"
+
+        /** Google Translate's waits (seconds): it answers in well under one. */
+        const val QUICK_READ_S = 8L
+        const val QUICK_CALL_S = 12L
 
         /** The models tried, newest first (Google keeps these names pointing at its latest Flash). */
         val MODELS = listOf("gemini-flash-latest", "gemini-flash-lite-latest")

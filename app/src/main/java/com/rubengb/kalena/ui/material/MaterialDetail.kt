@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -386,7 +389,13 @@ fun MaterialArtistPage(
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val list = listState ?: rememberLazyListState()
     val inset = WindowInsets.statusBars.getTop(density).toFloat()
-    val headPx = with(density) { 340.dp.toPx() }
+    // The header takes the photo's own shape where it can (Rubén, 3-nov: «que la imagen no se vea
+    // cortada»): on the phone as tall as the photo is at the screen's width, between the prototype's
+    // 340 and a square; on the tablet a fixed band, the photo whole in it over itself blurred.
+    var aspect by remember(photo) { mutableFloatStateOf(0f) }
+    val screenW = LocalConfiguration.current.screenWidthDp.dp
+    val headDp = if (tablet) 420.dp else if (aspect > 0f) (screenW / aspect).coerceIn(340.dp, screenW) else 340.dp
+    val headPx = with(density) { headDp.toPx() }
     val range: () -> Float = { max(1f, headPx + with(density) { 20.dp.toPx() } - (inset + with(density) { 64.dp.toPx() })) }
     CollapseSnap(list, range)
     val y: () -> Float = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else headPx * 4 }
@@ -397,7 +406,7 @@ fun MaterialArtistPage(
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
         // The photo: behind the list, not part of it (it keeps its depth while the list moves).
         Box(
-            Modifier.fillMaxWidth().height(340.dp).graphicsLayer {
+            Modifier.fillMaxWidth().height(headDp).graphicsLayer {
                 val yy = y().coerceAtMost(headPx * 2)
                 translationY = -yy + yy * 0.45f
                 val s = 1f + 0.06f * q()
@@ -405,17 +414,30 @@ fun MaterialArtistPage(
             },
         ) {
             val blurDp = (q() * 14f).dp
+            val wholeOnTablet = tablet && aspect in 0.01f..1.5f
+            if (wholeOnTablet) {
+                // Not much wider than tall (most artists' photos): itself blurred across the band and
+                // whole in the middle, so heads are neither huge nor cut.
+                Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = name)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+            }
             Artwork(
                 photo, contentDescription = null,
-                modifier = Modifier.fillMaxSize().then(if (blurDp > 0.5.dp) Modifier.blur(blurDp) else Modifier),
+                modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize())
+                    .then(if (blurDp > 0.5.dp) Modifier.blur(blurDp) else Modifier),
                 size = ArtSize.XL, shape = RoundedCornerShape(0.dp), monogram = name,
+                // Faces are in the upper part: a crop keeps the top.
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
+                // Animated pictures in Jellyfin (an artist's «video») move here.
+                animate = true,
+                onPicture = { d -> if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) aspect = d.intrinsicWidth.toFloat() / d.intrinsicHeight },
             )
             // brightness(1 → 0.45)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59000000), 0.28f to Color.Transparent, 0.48f to Color.Transparent, 1f to scheme.surface)))
         }
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding) {
-            item(key = "head") { Spacer(Modifier.fillMaxWidth().height(340.dp)) }
+            item(key = "head") { Spacer(Modifier.fillMaxWidth().height(headDp)) }
             item(key = "actions") {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
@@ -502,7 +524,7 @@ fun MaterialArtistPage(
             val barMid = inset + 28.dp.toPx()
             val slotCx = gx + 42.dp.toPx() + slotW / 2
             // Where it starts: centred at the foot of the photo (bottom 8, scrolling with the page).
-            val startY = 340.dp.toPx() - 8.dp.toPx() - nameP.height - y().coerceAtMost(headPx * 2)
+            val startY = headPx - 8.dp.toPx() - nameP.height - y().coerceAtMost(headPx * 2)
             val nx = lerpF(cw / 2, slotCx, p) - nameP.width / 2
             val ny = lerpF(startY, barMid - nameP.height / 2, p)
             val f = clamp01((p - 0.92f) / 0.08f)

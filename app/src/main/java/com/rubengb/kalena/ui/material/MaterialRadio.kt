@@ -136,6 +136,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                         onPlay = { if (heroPlaying) container.player.togglePlayPause() else playStation(heroStation) },
                         // `#rhero`: on air, the card opens the player; else it plays the station.
                         onOpen = { if (heroPlaying) expandPlayer() else playStation(heroStation) },
+                        cover = rememberRadioCover(if (heroPlaying) player.liveTitle else null),
                     )
                 }
             }
@@ -213,8 +214,10 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
  * (what the prototype shows until the cover is known).
  */
 @Composable
-private fun Hero(station: RadioStation, title: String, subtitle: String?, playing: Boolean, tablet: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
-    val art = Radio.song(station).artwork
+private fun Hero(station: RadioStation, title: String, subtitle: String?, playing: Boolean, tablet: Boolean, onPlay: () -> Unit, onOpen: () -> Unit, cover: com.rubengb.kalena.domain.model.ArtworkRef? = null) {
+    val logo = Radio.song(station).artwork
+    // What plays, when its cover is known (RadioCovers); else the logo (the prototype's `coverKnown`).
+    val art = cover ?: logo
     val cv = if (tablet) 180.dp else 132.dp
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))
@@ -228,7 +231,7 @@ private fun Hero(station: RadioStation, title: String, subtitle: String?, playin
         // brightness(.62)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.7f to Color.Black.copy(alpha = 0.08f), 1f to Color.Black.copy(alpha = 0.08f))))
-        Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+        Artwork(logo, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         Row(
             Modifier.padding(start = 74.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -313,4 +316,16 @@ private fun EqBars(playing: Boolean) {
         )
         Box(Modifier.width(3.dp).height(if (playing) h.dp else 3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
     }
+}
+
+/**
+ * The cover of what [live] says a station plays (RadioCovers), or null while it is not known or
+ * when there is none.
+ */
+@Composable
+fun rememberRadioCover(live: String?): com.rubengb.kalena.domain.model.ArtworkRef? {
+    val container = LocalAppContainer.current
+    return androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, live) {
+        value = live?.takeIf { it.isNotBlank() }?.let { runCatching { container.radioCovers.cover(it) }.getOrNull() }
+    }.value
 }
