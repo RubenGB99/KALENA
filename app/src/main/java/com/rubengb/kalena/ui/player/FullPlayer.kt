@@ -258,9 +258,11 @@ fun FullPlayer(
     // and controls in the second half.
     val appear: () -> Float = docked?.contentAlpha ?: { if (morph.sheet) 1f else ((morph.progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f) }
     // «Estilo del reproductor» (Jorge's note of 14-oct): Galaxia puts the cover in its card on a dark
-    // background of slowly moving glows of its colours (Móvil and Tablet; Coche keeps its own).
-    val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY &&
-        look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    // background of slowly moving glows of its colours. Also in Coche since Jorge's review of 2.57.0
+    // (laid out as on the tablet, with Coche's sizes), except the radio, which keeps Coche's player.
+    val carMode = look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR
+    val galaxy = look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY && !(carMode && song.isRadio)
     // Inmersivo's card fades in as a whole (MainScaffold's PlayerOverlay, ≈ p²). Coche, as before
     // (BitChord's video, 23-oct): only its background, ≈ p^1.6.
     val backdropAlpha: () -> Float = {
@@ -284,9 +286,10 @@ fun FullPlayer(
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha() }) {
         androidx.compose.animation.Crossfade(galaxy, animationSpec = tween(KalenaMotion.LONG), label = "playerStyle") { isGalaxy ->
             if (isGalaxy) {
+                // Coche is landscape on a phone: the glows laid out as on the tablet.
                 com.rubengb.kalena.ui.theme.GalaxyBackdrop(
                     colors.glows,
-                    if (wide) com.rubengb.kalena.ui.theme.GalaxyLayout.TABLET else com.rubengb.kalena.ui.theme.GalaxyLayout.PHONE,
+                    if (wide || carMode) com.rubengb.kalena.ui.theme.GalaxyLayout.TABLET else com.rubengb.kalena.ui.theme.GalaxyLayout.PHONE,
                     motion = !Sonora.visual.reduceMotion,
                 )
             } else {
