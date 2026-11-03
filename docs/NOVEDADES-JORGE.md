@@ -13,6 +13,9 @@ versión y lo que cambia, sin detalles técnicos.
 - Con Material, la barra de abajo es fija: Inicio, Buscar, Radio, Biblioteca y Perfil.
 - El reproductor, Buscar, la Radio, la Biblioteca, el Perfil y el widget tienen su versión Material.
 - «Tu mes en Kalena» sustituye al Recap en Material.
+- Con Material, todo está hecho tal cual el prototipo: Inicio con «Tu semana», «Un día como hoy»
+  y «Artista del día»; álbumes y artistas que se abren desde la tarjeta; Ajustes, letra, cola,
+  menús y avisos propios; y una animación de arranque nueva.
 - **Para todos:** la traducción de letras sale por partes, empezando por la línea que suena.
 - **Arreglo también en Galaxy:** al abrir el reproductor ya no hay un instante sin portada.
 

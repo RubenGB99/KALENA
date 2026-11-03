@@ -159,3 +159,6 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
         }
     }
 }
+
+/** Opens the full player (provided by the scaffold). */
+val LocalExpandPlayer = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }

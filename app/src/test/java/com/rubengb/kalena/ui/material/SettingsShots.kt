@@ -25,4 +25,18 @@ class SettingsShots : MaterialShots() {
     @Test fun list() = render("settings", null)
 
     @Test fun appearance() = render("settings_appearance", "APPEARANCE")
+
+    @Test fun sound() = render("settings_sound", "SOUND")
+
+    @Test fun quality() = render("settings_quality", QUALITY_PAGE)
+
+    @Test fun lyrics() = render("settings_lyrics", "LYRICS")
+
+    @Test fun styleSheet() {
+        assumeTrue(System.getProperty("shots") != null)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3D7F7E.toInt()) { MaterialStyleSheet(onDismiss = {}) }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        shot("settings_style")
+    }
 }

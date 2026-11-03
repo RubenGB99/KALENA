@@ -647,9 +647,8 @@ fun FullPlayer(
                             // they load, the song changes or a song has none.
                             if (Sonora.visual.material && panel == PlayerPanel.NONE && look.showLyrics && panelLyrics && !song.isRadio) {
                                 com.rubengb.kalena.ui.material.MaterialLyricsCard(
-                                    lyrics = previewLyrics?.takeIf { it.first == song.id }?.second,
+                                    song,
                                     onOpen = { panel = PlayerPanel.LYRICS },
-                                    hasLyrics = song.hasLyrics,
                                     modifier = Modifier.padding(top = 12.dp),
                                 )
                             }

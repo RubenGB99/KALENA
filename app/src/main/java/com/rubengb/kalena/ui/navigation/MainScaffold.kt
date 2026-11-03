@@ -485,6 +485,7 @@ fun MainScaffold(
         LocalHazeState provides hazeState,
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
+        com.rubengb.kalena.ui.material.LocalExpandPlayer provides { playerExpanded = true },
         com.rubengb.kalena.ui.components.LocalDownloadedIds provides downloadedIds,
         com.rubengb.kalena.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
@@ -777,7 +778,10 @@ fun MainScaffold(
             // The full player grows out of the mini-player: the panel expands from the capsule,
             // the cover travels from the small round cover to the big one, and texts/controls
             // cross-fade. Closing (button, back or swipe down) runs the same path in reverse.
-            if (morph.isOpen && player.hasMedia) {
+            if (morph.isOpen && player.hasMedia && materialStyle && !panelMode) {
+                // Material: the prototype's own player, its opening and closing (MaterialPlayer.kt).
+                com.rubengb.kalena.ui.material.MaterialPlayerOverlay(onCollapse = { playerExpanded = false })
+            } else if (morph.isOpen && player.hasMedia) {
                 PlayerOverlay(
                     morph,
                     // Tablet, Inmersivo: the full player unfolds from the panel as the panel did from the pill.
@@ -1108,6 +1112,19 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val pushOut: ExitTransition = slideOutHorizontally(slide) { -it / 5 } + fadeOut(fade, targetAlpha = 0.5f)
     val popIn: EnterTransition = slideInHorizontally(slide) { -it / 5 } + fadeIn(fade, initialAlpha = 0.5f)
     val popOut: ExitTransition = slideOutHorizontally(slide) { it }
+    // Material (prototype): tabs — the old one out in 90 ms, the new from 94 % in 260 (90 later, standard
+    // curve); pages (`openPage`) — in from 30 % fading in (420, emphasized-decelerate) while the one under
+    // goes 12 % left fading out (300, emphasized-accelerate); back the other way (380 / 220).
+    val mat = Sonora.visual.material
+    val emDec = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    val emAcc = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+    val std = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val mTabIn: EnterTransition = fadeIn(tween(260, delayMillis = 90, easing = std)) + androidx.compose.animation.scaleIn(tween(260, delayMillis = 90, easing = std), initialScale = 0.94f)
+    val mTabOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
+    val mPushIn: EnterTransition = slideInHorizontally(tween(420, easing = emDec)) { it * 3 / 10 } + fadeIn(tween(420, easing = emDec))
+    val mPushOut: ExitTransition = slideOutHorizontally(tween(300, easing = emAcc)) { -it * 12 / 100 } + fadeOut(tween(300, easing = emAcc))
+    val mPopIn: EnterTransition = slideInHorizontally(tween(380, easing = emDec)) { -it * 12 / 100 } + fadeIn(tween(380, easing = emDec))
+    val mPopOut: ExitTransition = slideOutHorizontally(tween(220, easing = emAcc)) { it * 3 / 10 } + fadeOut(tween(220, easing = emAcc))
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
     // Album, artist and playlist pages, as Apple Music (Rubén, 22-oct: going back was abrupt): the
@@ -1150,40 +1167,40 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         enterTransition = {
             when {
                 reduceMotion -> simpleIn
-                tab(targetState.destination) -> tabIn
+                tab(targetState.destination) -> if (mat) mTabIn else tabIn
                 // Out of a card: the page draws its own opening (CardPage).
                 detail(targetState.destination) && fromCard(initialState, targetState) -> EnterTransition.None
-                detail(targetState.destination) -> detailIn
-                else -> pushIn
+                detail(targetState.destination) -> if (mat) mPushIn else detailIn
+                else -> if (mat) mPushIn else pushIn
             }
         },
         exitTransition = {
             when {
                 reduceMotion -> simpleOut
-                tab(targetState.destination) -> tabOut
+                tab(targetState.destination) -> if (mat) mTabOut else tabOut
                 // Under a page opening out of a card: it only dims a little, without moving.
                 detail(targetState.destination) && fromCard(initialState, targetState) -> cardUnderOut
-                detail(targetState.destination) -> underOut
-                else -> pushOut
+                detail(targetState.destination) -> if (mat) mPushOut else underOut
+                else -> if (mat) mPushOut else pushOut
             }
         },
         popEnterTransition = {
             when {
                 reduceMotion -> simpleIn
-                tab(initialState.destination) -> tabIn
+                tab(initialState.destination) -> if (mat) mTabIn else tabIn
                 detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
-                detail(initialState.destination) -> underIn
-                else -> popIn
+                detail(initialState.destination) -> if (mat) mPopIn else underIn
+                else -> if (mat) mPopIn else popIn
             }
         },
         popExitTransition = {
             when {
                 reduceMotion -> simpleOut
-                tab(initialState.destination) -> tabOut
+                tab(initialState.destination) -> if (mat) mTabOut else tabOut
                 // Back into its card: the page draws its own closing (CardPage).
                 detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
-                detail(initialState.destination) -> detailOut
-                else -> popOut
+                detail(initialState.destination) -> if (mat) mPopOut else detailOut
+                else -> if (mat) mPopOut else popOut
             }
         },
     ) {

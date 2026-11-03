@@ -320,3 +320,36 @@ ver la lista de comprobación manual más abajo.
   `view_configs`. Solo se ofrecen los modos compatibles con cada sección.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
+
+## 3.0.0 — Material tal cual el prototipo (3-nov, segunda pasada)
+
+Rubén (3-nov): «yo lo quería tal cual el artefacto, nunca te he pedido cosas recicladas». Se
+compararon las 65 capturas del prototipo (`kalena-material.html`) con capturas de la app y se
+rehizo cada pieza que venía de Galaxy:
+
+- Inicio (`MaterialHome.kt`): secciones del prototipo. `HomeDay.week` (5 canciones más oídas en 7
+  días, del `ListeningLog`), `HomeDay.onThisDay` (álbum más oído ese día y mes en un año anterior),
+  `HomeDay.ofTheDay` (artista del día, fijo durante el día). Pruebas: `HomeDayTest`.
+- Minirreproductor (`MaterialMini.kt`), barra (`MaterialBottomBar.kt`), iconos Material Symbols.
+- Biblioteca (`MaterialLibrary.kt`), páginas de álbum/playlist/artista (`MaterialDetail.kt`,
+  `MaterialPages.kt`, `CardTransform`), hojas, diálogos, menús y avisos (`MaterialOverlays.kt`).
+- Reproductor propio (`MaterialPlayer.kt`): `MaterialPlayerOverlay` sustituye a `PlayerOverlay`
+  en Material (no en tablet con panel); caja que crece del mini (esquinas 20 → 0, aparece entre
+  15 y 55 %), portada que vuela (12 → 36), carrusel de portadas, onda, duración total (no el
+  tiempo restante), cola `MaterialQueueSheet` (`MaterialQueue.kt`).
+- Letra: tarjeta y pantalla completa (`MaterialLyricsCard.kt`, `MaterialLyricsFull`).
+- Radio (`MaterialRadio.kt`): `.rhero` 236 (32 de radio, logo 44, «EN DIRECTO», imagen 132),
+  logos 3 por fila con aro y ecualizador, «Descubre más» 84/76, lupa → Buscar. No hay portada de
+  lo que suena en la radio: se muestra el logo (lo que el prototipo enseña mientras no la sabe).
+- Ajustes (`MaterialSettings.kt`): `MaterialSettingsHome` (grupos del prototipo + «Más» con
+  Auriculares y gestos, Descargas y Radio para no perder nada), `MaterialQualityPage`
+  (`QUALITY_PAGE`), `MaterialStyleSheet`; `SettingsComponents` dibuja con las piezas del prototipo
+  en Material (grupo 24, fila 12 × 16, interruptor 52 × 32, punto de radio, deslizador 16/4 × 40,
+  diálogo de opciones).
+- Arranque (`MaterialIntro.kt`): galleta de 9 lóbulos (muelle 260/0,55, gira 0,05°/ms), la K a
+  los 160 ms, a los 1050 ms (o cuando Inicio está listo) vuela a la cabecera de Inicio
+  (muelle 380/0,8), fondo fuera en 380 ms; `ProtoSpring` reproduce el `spring()` del prototipo.
+- Transiciones (`AppNavHost`): pestañas 90 ms fuera / 260 ms dentro desde 94 %; páginas desde 30 %
+  (420 ms) con la de debajo a −12 % (300 ms), y al volver 380 / 220 ms.
+- Capturas: `IntroShots`, `LyricsShots`, `PlayerShots` (+cola), `SettingsShots` (+sonido, calidad,
+  letras, estilo), `RadioShots`.

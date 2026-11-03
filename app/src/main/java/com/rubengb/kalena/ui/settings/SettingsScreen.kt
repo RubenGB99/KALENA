@@ -106,6 +106,12 @@ private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
     val cat = SettingsCategory.from(category)
+    // Material (prototype): its own «Ajustes» and «Calidad de audio»; the rest of the pages are the
+    // app's, drawn with the prototype's pieces (see SettingsComponents).
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+        if (category == com.rubengb.kalena.ui.material.QUALITY_PAGE) { com.rubengb.kalena.ui.material.MaterialQualityPage(contentPadding); return }
+        if (cat == null) { com.rubengb.kalena.ui.material.MaterialSettingsHome(contentPadding); return }
+    }
     when (cat) {
         null -> SettingsHome(contentPadding)
         // A list that is dragged and searched: its own page, not the usual groups of options.

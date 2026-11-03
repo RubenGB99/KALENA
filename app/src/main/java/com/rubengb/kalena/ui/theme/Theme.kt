@@ -134,7 +134,7 @@ fun SonoraTheme(
             textPrimary = m.onSurface,
             textSecondary = m.onSurfaceVariant,
             textTertiary = m.outline,
-            divider = m.outlineVariant,
+            divider = m.outlineVariant.copy(alpha = 0.6f),
             danger = m.error,
         )
         CompositionLocalProvider(LocalSonoraColors provides colors, LocalVisualPrefs provides visual) {
