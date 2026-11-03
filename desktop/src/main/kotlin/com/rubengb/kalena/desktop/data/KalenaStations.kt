@@ -99,6 +99,14 @@ object KalenaStations {
         return out
     }
 
+    /**
+     * The stations kept now that Radio Browser is gone (Jorge's review of 2.57.0): [saved] with
+     * the ones that are Kalena's under another name changed for Kalena's in their place, and only
+     * Kalena's left.
+     */
+    fun onlyKalena(saved: List<RadioStation>, kalena: Parsed): List<RadioStation> =
+        merge(saved, kalena, migrate = true).filter { it.uuid.startsWith(PREFIX) }
+
     /** The copy inside the app. */
     fun bundled(): Parsed? = runCatching {
         KalenaStations::class.java.getResourceAsStream("/$FILE")?.bufferedReader()?.use { it.readText() }

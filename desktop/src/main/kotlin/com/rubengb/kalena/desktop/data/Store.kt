@@ -43,8 +43,6 @@ data class Prefs(
     val radio: List<RadioStation> = emptyList(),
     /** Jorge's four were already looked for once. */
     val radioSeeded: Boolean = false,
-    /** The stations from Radio Browser already changed for Kalena's, once (review of Windows 1.5.0). */
-    val radioKalenaMigrated: Boolean = false,
 )
 
 /** How a section shows its things (Windows list 2, G6, as the phone's «Visualización»). */

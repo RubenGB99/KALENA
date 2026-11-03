@@ -43,6 +43,20 @@ class KalenaStationsTest {
     }
 
     @Test
+    fun withoutRadioBrowserOnlyKalenasAndTheOnesByAddressStay() {
+        // Jorge's review of 2.57.0: Radio Browser is gone.
+        val parsed = KalenaStations.parse(list)!!
+        val saved = listOf(
+            RadioStation("rb-1", "Melodia FM", "https://relay.example/old.mp3", customName = "Melo"),
+            RadioStation("rb-3", "Otra", "https://relay.example/otra.mp3"),
+            RadioStation("kalena-mine", "Mi radio", "https://mine.example/radio.mp3", byAddress = true),
+        )
+        val kept = KalenaStations.onlyKalena(saved, parsed)
+        assertEquals(listOf("kalena.melodia-fm", "kalena-mine"), kept.map { it.uuid })
+        assertEquals("Melo", kept[0].customName)
+    }
+
+    @Test
     fun radioBrowsersStationIsChangedOnceKeepingItsPlaceAndWhatWasGiven() {
         val parsed = KalenaStations.parse(list)!!
         val saved = listOf(

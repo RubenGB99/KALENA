@@ -119,7 +119,7 @@ fun RadioScreen(contentPadding: PaddingValues) {
                 }
                 item(key = "note", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        "Emisoras de Radio Browser. Anterior y siguiente cambian de emisora.",
+                        "Emisoras en directo. Anterior y siguiente cambian de emisora.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Sonora.colors.textTertiary,
                         modifier = Modifier.padding(top = 8.dp),
@@ -171,7 +171,7 @@ private fun StationCard(station: RadioStation, current: Boolean, playing: Boolea
     }
 }
 
-/** A station's logo (its own, from Radio Browser), or a radio when it has none. */
+/** A station's logo, or a radio when it has none. */
 @Composable
 internal fun StationLogo(station: RadioStation, modifier: Modifier, size: ArtSize = ArtSize.SMALL) {
     Artwork(

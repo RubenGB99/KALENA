@@ -324,7 +324,6 @@ class AppContainer(private val app: Application) {
     }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
     /** Live radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */
-    val radioBrowser by lazy { com.rubengb.kalena.data.radio.RadioBrowser(bareClient, "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME}") }
     val radio by lazy { com.rubengb.kalena.data.radio.RadioStore(app, bareClient, "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME}") }
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches, { uuid -> radio.find(uuid) })
     val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings).also { p ->

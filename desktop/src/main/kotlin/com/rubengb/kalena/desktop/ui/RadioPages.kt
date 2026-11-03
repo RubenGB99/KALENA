@@ -95,7 +95,7 @@ fun RadioScreen(app: AppState) {
                     StationCard(app, s, current, current && playing.playing) { app.playRadio(i) }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text("Emisoras de Radio Browser. Anterior y siguiente cambian de emisora.", style = Fluent.style(12, color = Fluent.textTertiary),
+                    Text("Emisoras en directo. Anterior y siguiente cambian de emisora.", style = Fluent.style(12, color = Fluent.textTertiary),
                         modifier = Modifier.padding(top = 8.dp, bottom = 32.dp))
                 }
             }
@@ -127,15 +127,10 @@ fun StationLogo(app: AppState, station: RadioStation, modifier: Modifier) {
     }
 }
 
-/** Countries to look in (Radio Browser's codes); «Todos los países» looks everywhere. */
-private val COUNTRIES = listOf(
-    "ES" to "España", null to "Todos los países", "MX" to "México", "AR" to "Argentina", "CO" to "Colombia",
-    "PT" to "Portugal", "FR" to "Francia", "IT" to "Italia", "DE" to "Alemania", "GB" to "Reino Unido", "US" to "Estados Unidos",
-)
-
 /**
  * Ajustes → Radio (Windows list 3, point 9, as on the phone): the stations added (drag them to
- * order them, ✕ to remove one) and the search in Radio Browser by name and country to add more.
+ * order them, ✕ to remove one) and «Emisoras de Kalena» to add (no Radio Browser any more,
+ * Jorge's review of 2.57.0).
  */
 @Composable
 fun RadioSettings(app: AppState) {
@@ -143,33 +138,12 @@ fun RadioSettings(app: AppState) {
     val drag = remember { DragOrder(saved.map { it.uuid }) }
     LaunchedEffect(saved) { drag.reset(saved.map { it.uuid }) }
     val byId = saved.associateBy { it.uuid }
-    var query by remember { mutableStateOf("") }
-    var country by remember { mutableStateOf<String?>("ES") }
-    var countryMenu by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf<List<RadioStation>?>(null) }
-    var searching by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var attempt by remember { mutableStateOf(0) }
     // «Emisoras de Kalena» up to date, as on the phone (review of Windows 1.5.0).
     LaunchedEffect(Unit) { app.seedStations() }
-    LaunchedEffect(query, country, attempt) {
-        // A moment after the last letter, so typing does not ask for every one.
-        if (query.isNotBlank()) delay(450)
-        searching = true
-        failed = false
-        results = try {
-            app.radioBrowser.search(query, country)
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            failed = true
-            null
-        }
-        searching = false
-    }
     Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Radio", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 32.dp, bottom = 8.dp))
         Text("Tus emisoras", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        if (saved.isEmpty()) Text("Todavía no hay ninguna. Búscalas abajo y añádelas.", style = Fluent.style(13, color = Fluent.textSecondary))
+        if (saved.isEmpty()) Text("Todavía no hay ninguna. Añádelas abajo con ＋.", style = Fluent.style(13, color = Fluent.textSecondary))
         drag.items.mapNotNull(byId::get).forEach { s ->
             Box(Modifier.dragToOrder(drag, s.uuid, enabled = true) { order -> app.orderStations(order) }) {
                 SettingsCard {
@@ -192,52 +166,6 @@ fun RadioSettings(app: AppState) {
         if (kalena.isNotEmpty()) {
             Text("Emisoras de Kalena", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
             kalena.forEach { s ->
-                val added = saved.any { it.uuid == s.uuid }
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StationLogo(app, s, Modifier.size(40.dp))
-                    Spacer(Modifier.width(12.dp))
-                    StationText(s, Modifier.weight(1f))
-                    SubtleButton(
-                        if (added) Icons.Rounded.Check else Icons.Rounded.Add,
-                        if (added) "Ya está en Radio" else "Añadir ${s.name}",
-                        { app.addStation(s); app.say("«${s.name}» añadida a Radio") },
-                        enabled = !added, size = 36.dp, iconSize = 18.dp, tint = if (added) Fluent.accent else Fluent.text,
-                    )
-                }
-            }
-        }
-        Text("Añadir emisoras", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(4.dp)).background(Fluent.control)
-                    .border(1.dp, Fluent.controlStroke, RoundedCornerShape(4.dp)).padding(start = 10.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text("Nombre de la emisora", style = Fluent.style(14, color = Fluent.textTertiary))
-                    BasicTextField(query, { query = it }, singleLine = true, textStyle = Fluent.style(14), cursorBrush = SolidColor(Fluent.text),
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Nombre de la emisora" })
-                }
-                Icon(Icons.Rounded.Search, null, tint = Fluent.textSecondary, modifier = Modifier.size(16.dp))
-            }
-            Box {
-                FluentButton(COUNTRIES.first { it.first == country }.second, { countryMenu = true })
-                DropdownMenu(countryMenu, onDismissRequest = { countryMenu = false }, containerColor = Color(0xFF2C2C2C)) {
-                    COUNTRIES.forEach { (code, label) ->
-                        DropdownMenuItem(text = { Text(label, style = Fluent.style(14)) }, onClick = { country = code; countryMenu = false })
-                    }
-                }
-            }
-            if (searching) CircularProgressIndicator(color = Fluent.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-        }
-        when {
-            failed -> Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("No se puede conectar con Radio Browser. Comprueba la conexión.", style = Fluent.style(13, color = Fluent.critical))
-                FluentButton("Reintentar", { attempt++ })
-            }
-            results?.isEmpty() == true -> Text("No hay emisoras con ese nombre${if (country != null) " en ese país" else ""}.",
-                style = Fluent.style(13, color = Fluent.textSecondary), modifier = Modifier.padding(top = 8.dp))
-            else -> results.orEmpty().forEach { s ->
                 val added = saved.any { it.uuid == s.uuid }
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     StationLogo(app, s, Modifier.size(40.dp))
