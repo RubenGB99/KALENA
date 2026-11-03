@@ -102,6 +102,13 @@ class KalenaWidget : GlanceAppWidget() {
         val openApp = actionStartActivity(
             Intent(context, MainActivity::class.java).setData(android.net.Uri.parse("kalena://widget/app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+        // Style Material (3.0.0): its own look (prototype of 2-nov); Galaxy's stays as it is.
+        val material = (context.applicationContext as? com.rubengb.kalena.KalenaApp)?.container?.settings?.current?.playerStyle ==
+            com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+        if (material) {
+            MaterialWidget.Content(openPlayer, openTarget, openApp)
+            return
+        }
         Box(
             GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(colour).padding(14.dp),
         ) {

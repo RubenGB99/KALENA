@@ -350,6 +350,7 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
         widgetUpdater.start()
+        widgetUpdater.watchStyle(settings.settings.map { it.playerStyle })
         // «Traducir letras» (Rubén, 23-oct): with the translation on, the song playing and the next
         // ones (three since 3.0.0) are translated ahead, with the lyrics open or not, so the Spanish is there when the
         // lyrics are looked at (it used to start only then, and could take the whole song).
