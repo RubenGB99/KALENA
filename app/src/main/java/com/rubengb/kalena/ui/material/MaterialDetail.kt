@@ -405,8 +405,8 @@ fun MaterialArtistPage(
             Artwork(
                 photo, contentDescription = null,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    val r = q() * 14f * density
-                    renderEffect = if (r > 0.5f * density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
+                    val r = q() * 14f * this.density
+                    renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 },
                 size = ArtSize.XL, shape = RoundedCornerShape(0.dp), monogram = name,
             )

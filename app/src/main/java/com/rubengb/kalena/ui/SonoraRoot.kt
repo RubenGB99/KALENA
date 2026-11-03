@@ -229,7 +229,7 @@ private const val GLASS_INTENSITY = 0.6f
 /** The cover of what plays (held during the opening animation), changing only when it does. */
 @Composable
 private fun rememberPlayingCover(container: com.rubengb.kalena.di.AppContainer): com.rubengb.kalena.domain.model.ArtworkRef? {
-    val cover = remember { mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
+    val cover = remember { androidx.compose.runtime.mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
     // Its own scope: the player's state is read here, and only the cover goes out.
     CoverReader(container) { cover.value = it }
     return cover.value

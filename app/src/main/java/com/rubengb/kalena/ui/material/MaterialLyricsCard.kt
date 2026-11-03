@@ -294,7 +294,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                     .padding(vertical = 10.dp)
                     .graphicsLayer {
                         this.alpha = alpha.value; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0f, 0.5f)
-                        val r = blurDp.value * density
+                        val r = blurDp.value * this.density
                         renderEffect = if (blurDp.value > 0.05f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal) else null
                     },
             ) {
