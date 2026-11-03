@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Test variant of Kalena's icon on the watch face (Jorge's review of 2.57.0: a grey ring still
+  around it). A full square of Kalena's colour, drawn past the icon's edges as
+  ic_now_playing_big, with no transparent corners: the face cuts it round itself.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="-5dp" android:top="-5dp" android:right="-5dp" android:bottom="-5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/kalena_icon_background" />
+        </shape>
+    </item>
+    <item
+        android:width="24dp"
+        android:height="26dp"
+        android:gravity="center"
+        android:drawable="@drawable/kalena_logo_white" />
+</layer-list>
