@@ -188,7 +188,9 @@ fun LibraryScreen(
                 Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         title,
-                        style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, title),
+                        // Material: the screens' big title of the prototype (750, 32/36).
+                        style = if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialTitles.screen(com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT)
+                            else com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, title),
                         color = Sonora.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
