@@ -30,6 +30,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
@@ -101,7 +102,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector) {
     }
 }
 
-private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -161,7 +162,7 @@ private fun SettingsHome(contentPadding: PaddingValues) {
             val stations by container.radio.stations.collectAsStateWithLifecycle()
             CategoryRow(
                 SettingsCategory.RADIO,
-                if (stations.isEmpty()) "Emisoras en directo de Radio Browser" else stations.joinToString(" · ") { it.shownName },
+                if (stations.isEmpty()) "Emisoras de Kalena en directo" else stations.joinToString(" · ") { it.shownName },
                 open,
             )
         }
@@ -236,6 +237,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
     fun update(t: (AppSettings) -> AppSettings) = scope.launch { container.settings.update(t) }
 
     when (dialog) {
+        Dialog.CONNECTION_LOG -> ConnectionLogDialog(container.endpoints.log, onDismiss = { dialog = Dialog.NONE })
         Dialog.PLAYS_RESET -> androidx.compose.material3.AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
             title = { Text("¿Reiniciar todas las reproducciones?") },
@@ -609,6 +611,13 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         )
                         Divider()
                         SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+                        Divider()
+                        SettingClick(
+                            "Últimos intentos de conexión",
+                            null,
+                            onClick = { dialog = Dialog.CONNECTION_LOG },
+                            subtitle = "Qué dirección se probó, qué pasó y cuánto tardó. Sirve para ver por qué no conecta.",
+                        )
                         if (wan != null && !wan.isHttps) {
                             SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
                         }
@@ -789,6 +798,41 @@ private fun modeDescription(mode: NetworkMode) = when (mode) {
     NetworkMode.AUTO -> "Con Wi-Fi prueba la dirección de casa y, si no responde, la exterior. Con datos usa la exterior."
     NetworkMode.FORCE_LAN -> "Usa solo la dirección de casa (útil con VPN hacia tu red)."
     NetworkMode.FORCE_WAN -> "Usa solo la dirección exterior, también en casa."
+}
+
+@Composable
+private fun ConnectionLogDialog(log: com.rubengb.kalena.data.network.ConnectionLog, onDismiss: () -> Unit) {
+    val entries by log.entries.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val format = remember { java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale("es", "ES")) }
+    val text = entries.joinToString("\n") { format.format(java.util.Date(it.at)) + "  " + it.text }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Últimos intentos de conexión") },
+        text = {
+            if (entries.isEmpty()) {
+                Text("Todavía nada desde que se abrió Kalena.", color = Sonora.colors.textSecondary)
+            } else {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    items(entries.size) { i ->
+                        val e = entries[i]
+                        Row(Modifier.padding(vertical = 4.dp)) {
+                            Text(format.format(java.util.Date(e.at)), style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary)
+                            Spacer(Modifier.width(10.dp))
+                            Text(e.text, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
+        dismissButton = {
+            if (entries.isNotEmpty()) TextButton(onClick = {
+                context.getSystemService(android.content.ClipboardManager::class.java)
+                    ?.setPrimaryClip(android.content.ClipData.newPlainText("Conexión de Kalena", text))
+            }) { Text("Copiar") }
+        },
+    )
 }
 
 @Composable

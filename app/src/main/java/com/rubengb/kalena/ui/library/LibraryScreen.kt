@@ -450,6 +450,13 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
 
 @Composable
 private fun <T : Any> PagedState(paged: LazyPagingItems<T>, emptyTitle: String, emptyMessage: String): Boolean {
+    // When Jellyfin is reachable again, a list that failed loads by itself, without waiting for
+    // «Reintentar» (Jorge's review of 2.57.0).
+    val connection by LocalAppContainer.current.endpoints.state.collectAsStateWithLifecycle()
+    val generation = (connection as? com.rubengb.kalena.data.network.ConnectionState.Connected)?.generation
+    LaunchedEffect(generation) {
+        if (generation != null && (paged.loadState.refresh is LoadState.Error || paged.loadState.append is LoadState.Error)) paged.retry()
+    }
     val refresh = paged.loadState.refresh
     return when {
         // Also the moment before a list kept in memory shows its items again (coming back to a

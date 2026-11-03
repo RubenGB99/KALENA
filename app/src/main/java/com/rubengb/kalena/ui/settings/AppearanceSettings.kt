@@ -302,7 +302,11 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
     }
 }
 
-/** The three configurable tab-bar slots (Radio and Identificar fixed on the second page, Profile at the end). */
+/**
+ * The tab bar's positions (Jorge's review of 2.57.0): 1 to 8 sections, Radio and «Identificar
+ * canción» among them; the first four with a section go on the first page, the rest on the second.
+ * Profile is always at the end.
+ */
 @Composable
 fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
     val slots = com.rubengb.kalena.data.settings.NavSection.sanitize(s.navSlots)
@@ -311,7 +315,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         if (i > 0) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
         SettingClick("Posición ${i + 1}", section.label, onClick = { editing = i })
     }
-    SettingNote("Los cambios se ven al momento en la barra. Con «Nada», esa posición queda vacía y los demás botones se reparten sin dejar hueco; al menos una posición tiene que tener una sección. La app se abre en la primera posición con sección. Desliza los iconos de la barra para ver la segunda página, con Radio e Identificar, que no se pueden mover. El perfil, con tu foto, está siempre al final, en las dos páginas. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión», Radio y Perfil hasta que vuelva.")
+    SettingNote("Los cambios se ven al momento en la barra. Puedes poner de 1 a 8 secciones; con «Nada», esa posición queda vacía y las demás se juntan. Caben 4 por página: las 4 primeras van en la primera página y, si hay más, el resto en la segunda, que se ve deslizando los iconos de la barra. Con 4 o menos solo hay una página. La app se abre en la primera sección (Identificar canción se abre siempre encima de otra). El perfil, con tu foto, está siempre al final. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión», Radio y Perfil hasta que vuelva.")
     val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
     if (editing >= 0) {
         val none = com.rubengb.kalena.data.settings.NavSection.NONE

@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
  */
 @Serializable
 data class RadioStation(
-    /** Radio Browser's «stationuuid». */
+    /** Its id: «kalena.» and the list's id, or one made when added by its address. */
     val uuid: String,
     val name: String,
     /** Where it sounds («url_resolved»: playlists already opened). */
@@ -37,8 +37,6 @@ object Radio {
     /** Id of a station's «song»: this, then its uuid. */
     const val PREFIX = "radio:"
     const val LIVE = "En directo"
-    /** Jorge's four, added the first time Radio opens (as on the phone). */
-    val DEFAULTS = listOf("LOS40", "LOS40 Classic", "Europa FM", "Melodía FM")
 
     fun isRadio(id: String?): Boolean = id?.startsWith(PREFIX) == true
 
@@ -79,56 +77,5 @@ object Radio {
         val t = raw?.trim() ?: return null
         val clean = t.trim('-', ' ', '|')
         return if (clean.length < 2 || clean.startsWith("http", ignoreCase = true)) "" else t
-    }
-}
-
-/**
- * Radio Browser's public API (no key, no account): its servers are mirrors of each other; if one
- * does not answer, the next one is asked. Only the words typed and the country go there, never
- * anything of Jellyfin's (its own client, without Jellyfin's header).
- */
-class RadioBrowser(
-    private val userAgent: String,
-    private val servers: List<String> = SERVERS,
-    private val client: OkHttpClient = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build(),
-) {
-    private val json = Json { ignoreUnknownKeys = true }
-
-    /** Stations whose name has [term] (all, if blank), in [countryCode] if given, the most voted first. */
-    suspend fun search(term: String, countryCode: String? = null, limit: Int = 40): List<RadioStation> = withContext(Dispatchers.IO) {
-        var last: Exception? = null
-        for (server in servers) {
-            try {
-                val url = "${server.trimEnd('/')}/json/stations/search".toHttpUrl().newBuilder()
-                    .apply { if (term.isNotBlank()) addQueryParameter("name", term.trim()) }
-                    .apply { if (countryCode != null) addQueryParameter("countrycode", countryCode) }
-                    .addQueryParameter("hidebroken", "true")
-                    .addQueryParameter("order", "votes")
-                    .addQueryParameter("reverse", "true")
-                    .addQueryParameter("limit", limit.toString())
-                    .build()
-                client.newCall(Request.Builder().url(url).header("User-Agent", userAgent).build()).execute().use { r ->
-                    if (!r.isSuccessful) throw java.io.IOException("Radio Browser ${r.code}")
-                    val body = r.body?.string().orEmpty()
-                    return@withContext (json.parseToJsonElement(body) as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::station) }
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                last = e
-            }
-        }
-        throw last ?: java.io.IOException("Radio Browser no contesta")
-    }
-
-    private fun station(o: JsonObject): RadioStation? {
-        fun str(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-        val uuid = str("stationuuid") ?: return null
-        val url = str("url_resolved") ?: str("url") ?: return null
-        if ((o["lastcheckok"] as? JsonPrimitive)?.intOrNull == 0) return null
-        return RadioStation(uuid, str("name")?.trim() ?: return null, url, str("favicon"), str("countrycode"), str("tags"))
-    }
-
-    companion object {
-        val SERVERS = listOf("de1", "de2", "fi1", "nl1").map { "https://$it.api.radio-browser.info" }
     }
 }

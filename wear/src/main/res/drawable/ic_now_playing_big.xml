@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Test variant of Kalena's icon on the watch face (Jorge's review of 2.57.0). On his captures the
+  face draws Kalena's circle at about 86 % of its slot (38 of 44 px) and fills the rest with its
+  grey plate, the ring; Samsung Music's fills it all. So the circle here is drawn past the icon's
+  edges (5 dp each side, 58 of 48): shrunk like that, it still covers the whole slot, and what
+  is outside is cut by the face.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="-5dp" android:top="-5dp" android:right="-5dp" android:bottom="-5dp">
+        <shape android:shape="oval">
+            <gradient android:angle="315" android:startColor="@color/kalena_icon_light" android:centerColor="@color/kalena_icon_background" android:endColor="@color/kalena_icon_dark" />
+        </shape>
+    </item>
+    <item
+        android:width="27dp"
+        android:height="30dp"
+        android:gravity="center"
+        android:drawable="@drawable/kalena_logo_white" />
+</layer-list>

@@ -89,6 +89,8 @@ class AppState(
     var panelShown by mutableStateOf(true)
     /** The player over the whole window, with lyrics and queue beside it. */
     var fullPlayer by mutableStateOf(false)
+    /** A picture shown big over the window (Jorge's video of 2-nov); null: none. */
+    var zoomed by mutableStateOf<com.rubengb.kalena.desktop.ui.ZoomedPicture?>(null)
     /**
      * The mini player (Windows list 2, point 3): Kalena's own window, shrunk; never a second
      * window next to it (the big one hides while it shows, one icon on the taskbar).
@@ -407,7 +409,6 @@ class AppState(
 
     // ---------------------------------------------------- Radio (Windows list 3, point 9)
 
-    val radioBrowser by lazy { com.rubengb.kalena.desktop.data.RadioBrowser("Kalena-Windows/${BuildInfo.VERSION}") }
     val stations: List<RadioStation> get() = prefs.radio
 
     /** Where station [id] sounds; an address that fails if it was removed meanwhile. */
@@ -428,17 +429,30 @@ class AppState(
         }
     }
 
-    /** The first time, Jorge's four from Radio Browser (as on the phone); again next time if it could not. */
-    suspend fun seedStations() {
-        if (prefs.radioSeeded) return
-        val found = Radio.DEFAULTS.mapNotNull { name ->
-            runCatching { radioBrowser.search(name, "ES", 10) }.getOrNull()?.let { list ->
-                list.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: list.firstOrNull()
-            }
+    /** «Emisoras de Kalena» (the phone's list, review of Windows 1.5.0), in its order. */
+    var kalenaStations by mutableStateOf(com.rubengb.kalena.desktop.data.KalenaStations.bundled()?.stations.orEmpty())
+        private set
+
+    /**
+     * When Radio or Ajustes → Radio opens, as on the phone: the current «Emisoras de Kalena»
+     * (asked at most every 12 h), the ones of the start added the first time, and the ones added
+     * brought up to date; the ones from Radio Browser (the earlier Windows') changed for Kalena's
+     * or taken away. Quiet without connection.
+     */
+    suspend fun seedStations(force: Boolean = false) {
+        val k = com.rubengb.kalena.desktop.data.KalenaStations
+        val fetched = k.fetch(store.dir, "Kalena-Windows/${BuildInfo.VERSION}", force)
+        val list = fetched ?: k.kept(store.dir) ?: k.bundled() ?: return
+        kalenaStations = list.stations
+        if (!prefs.radioSeeded) {
+            val byId = list.stations.associateBy { it.uuid }
+            list.defaults.mapNotNull(byId::get).forEach(::addStation)
+            prefs = store.update { it.copy(radioSeeded = true) }
         }
-        if (found.isEmpty()) return
-        found.forEach(::addStation)
-        prefs = store.update { it.copy(radioSeeded = true) }
+        // No Radio Browser any more (Jorge's review of 2.57.0): its stations that are Kalena's
+        // under another name become Kalena's, in their place; the rest go.
+        val merged = k.onlyKalena(stations, list)
+        if (merged != stations) prefs = store.update { it.copy(radio = merged) }
     }
 
     /** The stations from [index] (previous and next change station). */

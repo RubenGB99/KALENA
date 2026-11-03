@@ -110,6 +110,20 @@ class AppContainer(private val app: Application) {
      * the song playing and the live connection to Jellyfin queue up the pages' data behind them
      * (Rubén's note of 19-oct: everything took longer to load than it should).
      */
+    /**
+     * Closes the kept connections that are not in use (Jorge's review of 2.57.0): after a while in
+     * the background, with the screen locked or with Kalena closed (the app stays alive for the
+     * music), they are often dead though they look fine, and the first requests on coming back
+     * waited on them until their time ran out (blank lists, then «No se ha podido cargar»).
+     * Connections in use, such as the song playing, are left alone.
+     */
+    fun forgetIdleConnections() {
+        bareClient.connectionPool.evictAll()
+    }
+
+    /** When Kalena last went to the background (elapsed realtime; 0 = not since it started), for every window. */
+    @Volatile var stoppedAtElapsedRealtime = 0L
+
     val httpClient: OkHttpClient = bareClient.newBuilder()
         .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
         .addInterceptor(AuthInterceptor({ sessionManager.authorizationHeader() }, { sessionManager.onUnauthorized() }))
@@ -136,6 +150,19 @@ class AppContainer(private val app: Application) {
     val favorites = FavoritesStore()
     val library = LibraryRepository(api, sessionManager, cache, favorites, settings)
     val playlists = PlaylistRepository(app, api, sessionManager, cache, settings)
+
+    /** Which songs are in some playlist, for the check in the song lists (Jorge's review of 2.57.0). */
+    val playlistMembership = com.rubengb.kalena.data.repository.PlaylistMembership(
+        appScope, library, playlists, JsonDiskCache(File(app.filesDir, "playlist-songs"), json),
+    ).also { membership ->
+        // Up to date every time Jellyfin is reachable again (and so on opening Kalena).
+        appScope.launch {
+            endpoints.state
+                .map { it is com.rubengb.kalena.data.network.ConnectionState.Connected }
+                .distinctUntilChanged()
+                .collect { connected -> if (connected) membership.refresh() }
+        }
+    }
     val lyrics = LyricsRepository(
         api, bareClient, json, settings,
         // In files (not cache) so Android does not purge it: these are what you can read offline.
@@ -303,7 +330,6 @@ class AppContainer(private val app: Application) {
     }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
     /** Live radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */
-    val radioBrowser by lazy { com.rubengb.kalena.data.radio.RadioBrowser(bareClient, "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME}") }
     val radio by lazy { com.rubengb.kalena.data.radio.RadioStore(app, bareClient, "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME}") }
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches, { uuid -> radio.find(uuid) })
     val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings).also { p ->

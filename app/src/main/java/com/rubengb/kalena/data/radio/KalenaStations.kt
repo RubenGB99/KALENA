@@ -122,6 +122,14 @@ object KalenaStations {
         return out
     }
 
+    /**
+     * The stations kept now that Radio Browser is gone (Jorge's review of 2.57.0): [saved] with
+     * the ones that are Kalena's under another name changed for Kalena's in their place, and only
+     * Kalena's and the ones added by their address left.
+     */
+    fun onlyKalena(saved: List<RadioStation>, kalena: Parsed): List<RadioStation> =
+        merge(saved, kalena, migrate = true).filter { it.uuid.startsWith(PREFIX) || it.byAddress }
+
     /** The copy inside the app. */
     fun bundled(context: Context): Parsed? =
         runCatching { context.assets.open(FILE).bufferedReader().use { it.readText() } }.getOrNull()?.let(::parse)

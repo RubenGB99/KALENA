@@ -87,7 +87,7 @@ data class WindowBounds(val x: Int, val y: Int, val width: Int, val height: Int)
  * (DPAPI), so no other user, nor a copy of the file on another computer, can read it. Outside
  * Windows (only while developing) the token is not kept at all.
  */
-class Store(private val dir: File = defaultDir()) {
+class Store(val dir: File = defaultDir()) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val prefsFile get() = File(dir, "prefs.json")
     private val tokenFile get() = File(dir, "session.bin")

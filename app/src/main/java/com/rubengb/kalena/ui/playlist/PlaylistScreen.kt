@@ -432,6 +432,8 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                             val fav = favorites[song.id] ?: song.isFavorite
                             SongRow(
                                 song = song,
+                                // Inside a playlist the check says nothing new.
+                                showInPlaylist = false,
                                 onClick = { container.player.play(songs, index, context) },
                                 onMore = { sheetSong = song },
                                 isCurrent = player.current?.id == song.id,
