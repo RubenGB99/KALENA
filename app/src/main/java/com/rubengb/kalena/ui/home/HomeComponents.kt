@@ -79,6 +79,10 @@ fun QuickAccessGrid(items: List<QuickItem>, columns: Int, playingContextId: Stri
 
 @Composable
 private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    if (Sonora.visual.material) {
+        MaterialQuickTile(item, playing, onClick, modifier)
+        return
+    }
     val colors = Sonora.colors
     val shape = KalenaShapes.tile
     Row(
@@ -257,4 +261,47 @@ private fun moodColors(mood: Mood): Pair<Color, Color> = when (mood) {
     Mood.MELANCHOLY -> Color(0xFF536976) to Color(0xFF292E49)
     Mood.ROMANTIC -> Color(0xFFE0457B) to Color(0xFF8E2DE2)
     Mood.NIGHT -> Color(0xFF141E30) to Color(0xFF5B3CC4)
+}
+
+/**
+ * Style Material's «recientes» card (prototype, 2-nov, Rubén: «rectangulares y las imágenes
+ * cuadradas», no type label): the picture square and flush on the left, artists too, the name
+ * beside it on the scheme's container colour; what plays, its name in primary.
+ */
+@Composable
+private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .height(56.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(scheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Artwork(
+            ref = item.artwork,
+            localPath = item.localCover,
+            contentDescription = null,
+            modifier = Modifier.size(56.dp),
+            size = ArtSize.SMALL,
+            shape = androidx.compose.ui.graphics.RectangleShape,
+            placeholderIcon = when (item.kind) {
+                ContextType.ARTIST -> Icons.Rounded.Person
+                ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
+                else -> Icons.Rounded.AutoAwesome
+            },
+            monogram = if (item.kind == ContextType.ARTIST) item.title else null,
+            mark = if (item.kind == ContextType.PLAYLIST) com.rubengb.kalena.ui.components.CoverMark(item.title) else null,
+        )
+        Text(
+            item.title,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (playing) scheme.primary else scheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+        )
+    }
 }

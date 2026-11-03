@@ -67,6 +67,23 @@ abstract class MaterialShots {
         isFavorite = false, playCount = 0, container = "flac", trackGainDb = null, albumGainDb = null, hasLyrics = true,
     )
 
+    /** A cover drawn here (a diagonal gradient of [hue] with rings), saved as a file the app's Artwork can show. */
+    protected fun cover(name: String, hue: Float): String {
+        val f = File(out, "covers/$name.png").also { it.parentFile!!.mkdirs() }
+        if (!f.exists()) {
+            val b = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(b)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.shader = android.graphics.LinearGradient(0f, 0f, 240f, 240f, android.graphics.Color.HSVToColor(floatArrayOf(hue, .7f, .75f)), android.graphics.Color.HSVToColor(floatArrayOf((hue + 40) % 360, .8f, .25f)), android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, 240f, 240f, p)
+            p.shader = null; p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 10f
+            p.color = android.graphics.Color.HSVToColor(110, floatArrayOf((hue + 20) % 360, .5f, 1f))
+            for (r in 1..5) c.drawCircle(150f, 100f, r * 28f, p)
+            f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        return f.absolutePath
+    }
+
     protected fun shot(name: String) {
         val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
