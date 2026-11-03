@@ -1190,10 +1190,11 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<LibraryRoute> { entry ->
             // Full screen in every mode; opening an item navigates to its own screen.
             // Material (prototype): Playlists first, then Artistas, Álbumes and Canciones; it opens on Playlists.
-            if (Sonora.visual.material) LibraryScreen(
+            // Material: the prototype's own Biblioteca (a search handed over still uses the list of songs).
+            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator)
+            else if (Sonora.visual.material) LibraryScreen(
                 padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open,
-                tabs = listOf(LibraryTab.PLAYLISTS, LibraryTab.ARTISTS, LibraryTab.ALBUMS, LibraryTab.SONGS),
-                initialTab = if (entry.toRoute<LibraryRoute>().search.isNullOrBlank()) LibraryTab.PLAYLISTS else LibraryTab.SONGS,
+                tabs = listOf(LibraryTab.SONGS), initialTab = LibraryTab.SONGS,
             ) else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
         screen<ProfileRoute> {

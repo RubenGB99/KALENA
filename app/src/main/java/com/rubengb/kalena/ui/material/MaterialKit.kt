@@ -1,0 +1,161 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+
+/** The prototype's standard curve (`cubic-bezier(.2,0,0,1)`). */
+val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/** The prototype's emphasized-accelerate curve (`cubic-bezier(.3,0,.8,.15)`), for what leaves. */
+val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+/**
+ * The prototype's `.btn`: 56 high, padding 24, round (28) — its corners tighten to 12 while
+ * pressed (250 ms, standard curve) —, an icon and title-m 8 apart; filled in primary or tonal
+ * in secondary-container.
+ */
+@Composable
+fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp) {
+    val scheme = MaterialTheme.colorScheme
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val corner by animateDpAsState(if (pressed) 12.dp else height / 2, tween(250, easing = StandardEasing), label = "btnCorner")
+    val bg = if (filled) scheme.primary else scheme.secondaryContainer
+    val fg = if (filled) scheme.onPrimary else scheme.onSecondaryContainer
+    Row(
+        modifier
+            .height(height)
+            .clip(RoundedCornerShape(corner))
+            .background(bg)
+            .clickable(interactionSource = press, indication = ripple(color = fg), role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        if (icon != null) MSym(icon, tint = fg)
+        Text(text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1)
+    }
+}
+
+/** One entry of a [MaterialMenu]: its icon (a Material Symbol) and words; [checked] shows it in primary. */
+data class MenuEntry(val icon: String, val label: String, val checked: Boolean = false, val onClick: () -> Unit)
+
+/**
+ * The prototype's pop-up menu (`popMenu`): at least 200 wide, 16 corners, surface-container-highest
+ * with a deep shadow, 6 above and below; 48-high entries, icon then body-l 12 apart, 16 in.
+ * It grows from the corner of what opened it ([fromRight]: its top-right corner, under it) —
+ * scale 0.85 → 1 and fading in, 220 ms emphasized-decelerate — and goes scaling to 0.9 and
+ * fading in 120 ms. It stays 8 from the screen's sides and 96 above its bottom.
+ */
+@Composable
+fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>, fromRight: Boolean = true) {
+    var shown by remember { mutableStateOf(open) }
+    val anim = remember { Animatable(0f) }
+    LaunchedEffect(open) {
+        if (open) {
+            shown = true
+            anim.snapTo(0f)
+            anim.animateTo(1f, tween(220, easing = EmphasizedDecelerate))
+        } else if (shown) {
+            anim.animateTo(-1f, tween(120))
+            shown = false
+        }
+    }
+    if (!shown) return
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val position = remember(fromRight, density) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+                val side = with(density) { 8.dp.roundToPx() }
+                val bottom = with(density) { 96.dp.roundToPx() }
+                // The content has 8 of room round it for its shadow: the menu itself is placed, not the room.
+                val pad = side
+                val w = popupContentSize.width - 2 * pad
+                val h = popupContentSize.height - 2 * pad
+                val x = if (fromRight) anchorBounds.right - w else anchorBounds.left
+                val y = anchorBounds.bottom
+                return IntOffset(
+                    x.coerceIn(side, (windowSize.width - w - side).coerceAtLeast(side)) - pad,
+                    y.coerceAtMost(windowSize.height - h - bottom).coerceAtLeast(0) - pad,
+                )
+            }
+        }
+    }
+    val scheme = MaterialTheme.colorScheme
+    Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+        val v = anim.value
+        Column(
+            Modifier
+                .graphicsLayer {
+                    transformOrigin = if (fromRight) TransformOrigin(1f, 0f) else TransformOrigin(0f, 0f)
+                    val s = if (v >= 0f) 0.85f + 0.15f * v else 1f + 0.1f * v
+                    scaleX = s; scaleY = s
+                    alpha = if (v >= 0f) v else 1f + v
+                }
+                .padding(8.dp)
+                .shadow(14.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+                .clip(RoundedCornerShape(16.dp))
+                .background(scheme.surfaceContainerHighest)
+                .widthIn(min = 200.dp)
+                .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                .padding(vertical = 6.dp),
+        ) {
+            entries.forEach { e ->
+                val tint = if (e.checked) scheme.primary else scheme.onSurfaceVariant
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clickable(role = Role.Button) { onDismiss(); e.onClick() }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    MSym(e.icon, tint = tint)
+                    Text(e.label, style = MaterialTheme.typography.bodyLarge, color = if (e.checked) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}

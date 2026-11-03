@@ -393,13 +393,13 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
             )
             com.rubengb.kalena.ui.components.KalenaMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.AutoMirrored.Rounded.Sort, "Ordenar")) {
                 when (state.tab) {
-                    LibraryTab.SONGS -> com.rubengb.kalena.data.repository.SongSort.entries.forEach { s ->
+                    LibraryTab.SONGS -> com.rubengb.kalena.data.repository.SongSort.entries.filter { it.name != "RECENT" }.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setSongSort(s); sortMenu = false })
                     }
-                    LibraryTab.ALBUMS -> com.rubengb.kalena.data.repository.AlbumSort.entries.forEach { s ->
+                    LibraryTab.ALBUMS -> com.rubengb.kalena.data.repository.AlbumSort.entries.filter { it.name != "RECENT" }.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setAlbumSort(s); sortMenu = false })
                     }
-                    else -> com.rubengb.kalena.data.repository.ArtistSort.entries.forEach { s ->
+                    else -> com.rubengb.kalena.data.repository.ArtistSort.entries.filter { it.name != "RECENT" }.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setArtistSort(s); sortMenu = false })
                     }
                 }
@@ -564,8 +564,11 @@ private fun rememberPinToggle(): ((com.rubengb.kalena.data.library.LibraryPins.P
         { pin ->
             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
             scope.launch {
-                val now = container.libraryPins.toggle(pin)
-                messenger.show(if (now) "${pin.title} fijado arriba" else "${pin.title} ya no está fijado")
+                messenger.show(when (container.libraryPins.toggle(pin)) {
+                    com.rubengb.kalena.data.library.LibraryPins.Toggle.PINNED -> "${pin.title} fijado arriba"
+                    com.rubengb.kalena.data.library.LibraryPins.Toggle.UNPINNED -> "${pin.title} ya no está fijado"
+                    com.rubengb.kalena.data.library.LibraryPins.Toggle.FULL -> "Puedes fijar hasta 8. Quita uno para fijar otro"
+                })
             }
         }
     }

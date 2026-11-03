@@ -1,0 +1,705 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.rubengb.kalena.core.Outcome
+import com.rubengb.kalena.core.formatDuration
+import com.rubengb.kalena.core.outcome
+import com.rubengb.kalena.data.library.LibraryPins
+import com.rubengb.kalena.data.repository.AlbumSort
+import com.rubengb.kalena.data.repository.ArtistSort
+import com.rubengb.kalena.data.repository.SongSort
+import com.rubengb.kalena.domain.model.Album
+import com.rubengb.kalena.domain.model.Artist
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.PlaybackContext
+import com.rubengb.kalena.domain.model.Playlist
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.offline.OfflineCollection
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.components.CreatePlaylistDialog
+import com.rubengb.kalena.ui.components.LocalDownloadedCollections
+import com.rubengb.kalena.ui.components.LocalDownloadedIds
+import com.rubengb.kalena.ui.library.LibraryTab
+import com.rubengb.kalena.ui.library.LibraryViewModel
+import com.rubengb.kalena.ui.navigation.AppNavigator
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalLayoutClass
+import com.rubengb.kalena.ui.navigation.LocalMessenger
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/** The prototype's tabs, in its order. */
+private val TABS = listOf(LibraryTab.PLAYLISTS to "Playlists", LibraryTab.ARTISTS to "Artistas", LibraryTab.ALBUMS to "Álbumes", LibraryTab.SONGS to "Canciones")
+
+/** The prototype's three orders (`SORTS`). */
+private enum class Order(val label: String, val icon: String) {
+    RECENT("Recientes", "schedule"), ALPHA("Alfabético", "sort_by_alpha"), ADDED("Añadidos", "library_add")
+}
+
+/** «Favoritas»: your favourite songs, as the first playlist (its id here). */
+private const val FAVORITES_ID = "kalena:favoritas"
+
+/**
+ * Biblioteca in style Material, exactly the prototype's (`#tab-library`, `library()`):
+ *
+ * - «Biblioteca» (750 32/40) with «+» (new playlist) on the right.
+ * - What you pinned (up to 8, long press anywhere to pin / unpin): 84 squares with 20 corners
+ *   (artists round), a pin badge at their corner, the name under them.
+ * - The tabs, sticking to the top: Playlists, Artistas, Álbumes, Canciones, with an indicator
+ *   that slides between them (spatial-fast spring), and a swipe sideways on the list changes tab;
+ *   the list leaves 40 towards where it came from (160 ms) and the new one comes 40 from the other
+ *   side (340 ms, 60 later).
+ * - The order (Recientes, Alfabético, Añadidos) and «Descargadas».
+ * - Playlists and albums in two columns of 20-corner covers (their corners round to 32 pressed),
+ *   ⋮ on each (Fijar arriba, Reproducir, Descargar); «Nueva playlist» first; artists in three
+ *   columns of round photos; songs in a list after «Aleatorio».
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator) {
+    val container = LocalAppContainer.current
+    val messenger = LocalMessenger.current
+    val scheme = MaterialTheme.colorScheme
+    val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val vm: LibraryViewModel = viewModel(key = "material-library") {
+        LibraryViewModel(container.library, container.playlists, container.sync, container.player, null, LibraryTab.PLAYLISTS)
+    }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { runCatching { container.libraryPins.load() } }
+    val downloadedCollections = LocalDownloadedCollections.current
+    val downloadedIds = LocalDownloadedIds.current
+    val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
+
+    var tab by remember { mutableStateOf(LibraryTab.PLAYLISTS) }
+    var order by remember { mutableStateOf(Order.RECENT) }
+    var onlyDown by remember { mutableStateOf(false) }
+    var newPlaylist by remember { mutableStateOf(false) }
+    var favoritesCount by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) { favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
+    LaunchedEffect(order) {
+        vm.setAlbumSort(when (order) { Order.RECENT -> AlbumSort.RECENT; Order.ALPHA -> AlbumSort.TITLE; Order.ADDED -> AlbumSort.ADDED })
+        vm.setArtistSort(when (order) { Order.RECENT -> ArtistSort.RECENT; Order.ALPHA -> ArtistSort.NAME; Order.ADDED -> ArtistSort.ADDED })
+        vm.setSongSort(when (order) { Order.RECENT -> SongSort.RECENT; Order.ALPHA -> SongSort.TITLE; Order.ADDED -> SongSort.ADDED })
+    }
+    if (newPlaylist) CreatePlaylistDialog(onDismiss = { newPlaylist = false }, onCreate = { name ->
+        newPlaylist = false
+        vm.createPlaylist(name) { messenger.show(it) }
+    })
+
+    // Pinning (long press, or ⋮ → Fijar arriba). The newest pin pops in (scale 0.6 → 1, overshoot).
+    var popped by remember { mutableStateOf<String?>(null) }
+    val togglePin: (LibraryPins.Pin) -> Unit = { pin ->
+        scope.launch {
+            when (container.libraryPins.toggle(pin)) {
+                LibraryPins.Toggle.PINNED -> { popped = pin.kind + pin.id; messenger.show("${pin.title} fijado arriba") }
+                LibraryPins.Toggle.UNPINNED -> messenger.show("${pin.title} ya no está fijado")
+                LibraryPins.Toggle.FULL -> messenger.show("Puedes fijar hasta 8. Quita uno para fijar otro")
+            }
+        }
+    }
+    val longPin: (LibraryPins.Pin) -> Unit = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); togglePin(it) }
+    fun isPinned(kind: String, id: String) = pins.any { it.kind == kind && it.id == id }
+
+    val playAlbum: (String, String) -> Unit = { id, title ->
+        scope.launch {
+            when (val r = outcome { container.library.albumSongs(id) }) {
+                is Outcome.Success -> if (r.value.isNotEmpty()) container.player.play(r.value, 0, PlaybackContext(ContextType.ALBUM, id, title))
+                is Outcome.Failure -> messenger.show(r.error.message)
+            }
+        }
+    }
+    val playPlaylist: (String, String) -> Unit = { id, title ->
+        scope.launch {
+            val songs = if (id == FAVORITES_ID) runCatching { container.library.favoriteSongs(shuffle = false) } else runCatching { container.library.playlistSongs(id) }
+            songs.onSuccess { if (it.isNotEmpty()) container.player.play(it, 0, if (id == FAVORITES_ID) PlaybackContext(ContextType.FAVORITES, title = "Favoritas") else PlaybackContext(ContextType.PLAYLIST, id, title)) }
+                .onFailure { messenger.show(it.message ?: "No se ha podido reproducir") }
+        }
+    }
+    val toggleDownload: (OfflineCollection.Type, String, String, String?, ArtworkRef?) -> Unit = { type, id, title, subtitle, art ->
+        scope.launch {
+            if (id in downloadedCollections) {
+                container.offline.removeCollection(id)
+                messenger.show("$title ya no está descargado")
+            } else {
+                val songs = runCatching { if (type == OfflineCollection.Type.ALBUM) container.library.albumSongs(id) else container.library.playlistSongs(id) }.getOrDefault(emptyList())
+                if (songs.isEmpty()) messenger.show("No se ha podido descargar $title")
+                else {
+                    container.offline.downloadCollection(OfflineCollection(id, type, title, subtitle, art, songIds = songs.map { it.id }), songs)
+                    messenger.show("Descargando $title")
+                }
+            }
+        }
+    }
+
+    // Tab change: the leaving list goes −dir × 40 fading (160 ms, emphasized-accelerate); the
+    // new one comes from dir × 40 (340 ms emphasized-decelerate, 60 ms later).
+    val listAnim = remember { Animatable(1f) }
+    var shownTab by remember { mutableStateOf(tab) }
+    var dir by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
+    var stickAt by remember { mutableIntStateOf(1) }
+    val reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val selectTab: (LibraryTab) -> Unit = { k ->
+        if (k != tab) {
+            dir = (TABS.indexOfFirst { it.first == k } - TABS.indexOfFirst { it.first == tab }).let { if (it > 0) 1 else -1 }
+            tab = k
+            vm.selectTab(k)
+        }
+    }
+    LaunchedEffect(tab) {
+        if (tab == shownTab) return@LaunchedEffect
+        if (reduceMotion) { shownTab = tab; return@LaunchedEffect }
+        listAnim.animateTo(-1f, tween(100, easing = EmphasizedAccelerate))
+        shownTab = tab
+        // Past the tabs: back to where they stick (prototype: scrollTop = stick).
+        if (listState.firstVisibleItemIndex > stickAt) listState.scrollToItem(stickAt)
+        listAnim.snapTo(0f)
+        listAnim.animateTo(1f, tween(340, easing = EmphasizedDecelerate))
+    }
+    val density = LocalDensity.current
+    val bodyLayer: Modifier = Modifier.graphicsLayer {
+        val v = listAnim.value
+        if (v < 0f) { alpha = 1f + v * 1.6f; translationX = -dir * 40.dp.toPx() * (-v) }
+        else { alpha = v; translationX = dir * 40.dp.toPx() * (1f - v) }
+    }
+
+    // The body (what changes with the tab).
+    val albums = vm.albums.collectAsLazyPagingItems()
+    val artists = vm.artists.collectAsLazyPagingItems()
+    val songs = vm.songs.collectAsLazyPagingItems()
+    val playlists = remember(state.playlists, order) {
+        val l = state.playlists.orEmpty()
+        when (order) {
+            Order.RECENT -> l
+            Order.ALPHA -> l.sortedBy { it.name.trimStart { c -> !c.isLetterOrDigit() }.lowercase() }
+            Order.ADDED -> l.sortedByDescending { it.dateCreated.orEmpty() }
+        }
+    }
+    val cols = if (tablet) 5 else 2
+    val faceCols = if (tablet) 7 else 3
+    val side = if (tablet) 24.dp else 16.dp
+
+    // Swipe sideways on the list: the next or previous tab (prototype: > 60, 1.5 × more than down, < 600 ms).
+    val swipe = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val t0 = down.uptimeMillis
+            var last = down.position
+            var upTime = t0
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                last = c.position
+                upTime = c.uptimeMillis
+                if (!c.pressed) break
+            }
+            val dx = (last.x - down.position.x) / density.density
+            val dy = (last.y - down.position.y) / density.density
+            if (abs(dx) > 60f && abs(dx) > abs(dy) * 1.5f && upTime - t0 < 600) {
+                val i = TABS.indexOfFirst { it.first == tab } + if (dx < 0) 1 else -1
+                TABS.getOrNull(i)?.let { selectTab(it.first) }
+            }
+        }
+    }
+
+    LazyColumn(Modifier.fillMaxSize().then(swipe), state = listState, contentPadding = contentPadding) {
+        item(key = "title") {
+            Row(
+                Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
+                IconButton48("add", "Nueva playlist") { newPlaylist = true }
+            }
+        }
+        if (pins.isNotEmpty()) item(key = "pins") {
+            LazyRow(
+                Modifier.padding(top = 4.dp, bottom = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(pins, key = { it.kind + it.id }) { p ->
+                    PinTile(p, pop = popped == p.kind + p.id, onOpen = {
+                        when (p.kind) {
+                            "artist" -> navigator.openArtist(p.id)
+                            "album" -> navigator.openAlbum(p.id)
+                            else -> if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id)
+                        }
+                    }, onLong = { longPin(p) })
+                }
+            }
+        }
+        stickyHeader(key = "tabs") {
+            LibraryTabs(tab, onSelect = selectTab, tablet = tablet)
+        }
+        item(key = "tools") {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                var sortOpen by remember { mutableStateOf(false) }
+                Box {
+                    Row(
+                        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { sortOpen = true }.padding(start = 8.dp, end = 12.dp)
+                            .semantics { contentDescription = "Ordenar: ${order.label}" },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        MSym("swap_vert", size = 20.dp, tint = scheme.primary)
+                        Text(order.label, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface)
+                    }
+                    MaterialMenu(sortOpen, { sortOpen = false }, Order.entries.map { o -> MenuEntry(o.icon, o.label, checked = o == order) { order = o } }, fromRight = false)
+                }
+                Spacer(Modifier.weight(1f))
+                FilterChip("Descargadas", onlyDown) { onlyDown = !onlyDown }
+            }
+        }
+        // The list of the tab shown.
+        when (shownTab) {
+            LibraryTab.PLAYLISTS -> {
+                val favorites = PlaylistRow(FAVORITES_ID, "Favoritas", favoritesCount, null)
+                val all = listOf(favorites) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
+                val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
+                val cells: List<Any> = (if (onlyDown) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
+                gridRows("pl", cells, cols, side, bodyLayer, rowGap = 16.dp) { cell ->
+                    if (cell === NewPlaylistCell) NewPlaylistCard { newPlaylist = true }
+                    else {
+                        val p = cell as PlaylistRow
+                        var menu by remember { mutableStateOf(false) }
+                        val pinned = isPinned("playlist", p.id)
+                        val down = p.id in downloadedCollections
+                        CoverCard(
+                            title = p.name,
+                            subtitle = p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist",
+                            pinned = pinned, downloaded = down,
+                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic) },
+                            onOpen = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
+                            onLong = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
+                            onMore = { menu = true },
+                        ) {
+                            MaterialMenu(menu, { menu = false }, listOfNotNull(
+                                MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
+                                MenuEntry("play_arrow", "Reproducir") { playPlaylist(p.id, p.name) },
+                                if (p.id == FAVORITES_ID) null else MenuEntry(if (down) "delete" else "download", if (down) "Quitar descarga" else "Descargar") { toggleDownload(OfflineCollection.Type.PLAYLIST, p.id, p.name, null, p.playlist?.artwork) },
+                            ))
+                        }
+                    }
+                }
+            }
+            LibraryTab.ALBUMS -> {
+                if (onlyDown) {
+                    val list = offlineCollections.filter { it.type == OfflineCollection.Type.ALBUM }.let { l ->
+                        if (order == Order.ALPHA) l.sortedBy { it.title.lowercase() } else l
+                    }
+                    gridRows("ald", list, cols, side, bodyLayer, rowGap = 16.dp) { c ->
+                        AlbumCell(c.id, c.title, c.subtitle, c.artwork, c.localCover, isPinned("album", c.id), true, navigator, longPin, togglePin, playAlbum, toggleDownload)
+                    }
+                } else pagedGridRows("al", albums, cols, side, bodyLayer, rowGap = 16.dp) { a ->
+                    AlbumCell(a.id, a.title, a.artistLine, a.artwork, null, isPinned("album", a.id), a.id in downloadedCollections, navigator, longPin, togglePin, playAlbum, toggleDownload)
+                }
+            }
+            LibraryTab.ARTISTS -> {
+                pagedGridRows("ar", artists, faceCols, side, bodyLayer, rowGap = 20.dp, filter = if (onlyDown) { a -> container.offline.completedSongs().any { s -> s.artists.any { it.id == a.id } } } else null) { a ->
+                    FaceCard(a, onOpen = { navigator.openArtist(a.id) }, onLong = { longPin(pinOf("artist", a.id, a.name, a.artwork, null)) })
+                }
+            }
+            LibraryTab.SONGS -> {
+                item(key = "shuffle") {
+                    Row(Modifier.padding(start = side, end = side, top = 8.dp, bottom = 8.dp).then(bodyLayer)) {
+                        MaterialButton("Aleatorio", "shuffle", filled = true, onClick = { vm.shuffleAll { messenger.show(it) } })
+                    }
+                }
+                if (onlyDown) {
+                    val list = container.offline.completedSongs()
+                    items(list.size, key = { "sd" + list[it].id }) { i ->
+                        SongRow(list[i], downloaded = true, modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
+                            container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"))
+                        }
+                    }
+                } else items(songs.itemCount, key = { i -> songs.peek(i)?.id?.let { "s$it" } ?: "s#$i" }) { i ->
+                    val s = songs[i] ?: return@items
+                    SongRow(s, downloaded = s.id in downloadedIds, modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
+                        vm.playSongsFrom(i, songs.itemSnapshotList.items) { messenger.show(it) }
+                    }
+                }
+            }
+        }
+        item(key = "end") { Spacer(Modifier.height(8.dp)) }
+    }
+    LaunchedEffect(pins.size) { stickAt = if (pins.isNotEmpty()) 2 else 1 }
+}
+
+private object NewPlaylistCell
+
+private data class PlaylistRow(val id: String, val name: String, val count: Int?, val playlist: Playlist?)
+
+private fun pinOf(kind: String, id: String, title: String, art: ArtworkRef?, local: String?) =
+    LibraryPins.Pin(kind, id, title, art?.itemId, art?.tag, art?.type ?: "Primary", local)
+
+/** [cells] in rows of [cols], [side] from the edges, 12 between columns, [rowGap] between rows. */
+private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, side: Dp, layer: Modifier, rowGap: Dp, cell: @Composable (T) -> Unit) {
+    val rows = (cells.size + cols - 1) / cols
+    items(rows, key = { "$key$it" }) { r ->
+        Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (c in 0 until cols) {
+                Box(Modifier.weight(1f)) { cells.getOrNull(r * cols + c)?.let { cell(it) } }
+            }
+        }
+    }
+}
+
+/** The same for a paged list (rows load as they come). */
+private fun <T : Any> LazyListScope.pagedGridRows(key: String, paged: LazyPagingItems<T>, cols: Int, side: Dp, layer: Modifier, rowGap: Dp, filter: ((T) -> Boolean)? = null, cell: @Composable (T) -> Unit) {
+    if (filter != null) {
+        val list = paged.itemSnapshotList.items.filter(filter)
+        gridRows(key + "f", list, cols, side, layer, rowGap, cell)
+        return
+    }
+    val rows = (paged.itemCount + cols - 1) / cols
+    items(rows, key = { "$key$it" }) { r ->
+        Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (c in 0 until cols) {
+                val i = r * cols + c
+                Box(Modifier.weight(1f)) { if (i < paged.itemCount) paged[i]?.let { cell(it) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlbumCell(
+    id: String, title: String, subtitle: String?, art: ArtworkRef?, local: String?, pinned: Boolean, downloaded: Boolean,
+    navigator: AppNavigator,
+    longPin: (LibraryPins.Pin) -> Unit,
+    togglePin: (LibraryPins.Pin) -> Unit,
+    play: (String, String) -> Unit,
+    toggleDownload: (OfflineCollection.Type, String, String, String?, ArtworkRef?) -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    CoverCard(
+        title = title, subtitle = subtitle.orEmpty(), pinned = pinned, downloaded = downloaded,
+        cover = { m -> Artwork(art, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = local, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Album) },
+        onOpen = { navigator.openAlbum(id) },
+        onLong = { longPin(pinOf("album", id, title, art, local)) },
+        onMore = { menu = true },
+    ) {
+        MaterialMenu(menu, { menu = false }, listOf(
+            MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("album", id, title, art, local)) },
+            MenuEntry("play_arrow", "Reproducir") { play(id, title) },
+            MenuEntry(if (downloaded) "delete" else "download", if (downloaded) "Quitar descarga" else "Descargar") { toggleDownload(OfflineCollection.Type.ALBUM, id, title, subtitle, art) },
+        ))
+    }
+}
+
+/** A 48 round icon button (prototype `.icon-btn`), the icon in on-surface-variant. */
+@Composable
+internal fun IconButton48(icon: String, label: String, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, fill: Boolean = false, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { MSym(icon, tint = tint, fill = fill) }
+}
+
+/** The prototype's filter chip (`.fchip`): outlined, filled tonal with a tick when on (the tick widens in). */
+@Composable
+internal fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val tick by animateDpAsState(if (on) 18.dp else 0.dp, tween(250, easing = StandardEasing), label = "tick")
+    val start by animateDpAsState(if (on) 8.dp else 14.dp, tween(250, easing = StandardEasing), label = "chipStart")
+    val bg by animateColorAsState(if (on) scheme.secondaryContainer else Color.Transparent, tween(200), label = "chipBg")
+    val fg by animateColorAsState(if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant, tween(200), label = "chipFg")
+    Row(
+        Modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(bg)
+            .then(if (on) Modifier else Modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)))
+            .clickable(role = Role.Checkbox, onClick = onClick).padding(start = start, end = 14.dp)
+            .semantics { contentDescription = label + if (on) ", activado" else "" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(tick).height(18.dp), contentAlignment = Alignment.CenterStart) { if (tick > 1.dp) MSym("check", size = 18.dp, tint = fg) }
+        if (tick > 0.dp) Spacer(Modifier.width(6.dp * (tick / 18.dp)))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
+    }
+}
+
+/**
+ * The prototype's library tabs (`.ltabs`): on the screen's colour with a line under them, four
+ * equal tabs 48 high (title-m 15, the chosen one in primary), and the indicator (3 high, at most
+ * 72 wide, 24 narrower than its tab, rounded on top) moving on the spatial-fast spring.
+ */
+@Composable
+private fun LibraryTabs(current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    var width by remember { mutableFloatStateOf(0f) }
+    val x = remember { Animatable(0f) }
+    val w = remember { Animatable(0f) }
+    val index = TABS.indexOfFirst { it.first == current }
+    LaunchedEffect(index, width) {
+        if (width <= 0f) return@LaunchedEffect
+        val pad = with(density) { 8.dp.toPx() }
+        val each = (width - 2 * pad) / TABS.size
+        val iw = minOf(each - with(density) { 24.dp.toPx() }, with(density) { 72.dp.toPx() })
+        val ix = pad + each * index + (each - iw) / 2
+        if (w.value == 0f) { x.snapTo(ix); w.snapTo(iw) }
+        else { launch { x.animateTo(ix, MaterialSprings.spatialFast()) }; launch { w.animateTo(iw, MaterialSprings.spatialFast()) } }
+    }
+    Box(Modifier.fillMaxWidth().background(scheme.surface)) {
+        Box(
+            Modifier.then(if (tablet) Modifier.width(720.dp) else Modifier.fillMaxWidth())
+                .onGloballyPositioned { width = it.size.width.toFloat() }
+                .drawBehind {
+                    drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx()))
+                    val h = 3.dp.toPx()
+                    val r = 3.dp.toPx()
+                    val path = Path().apply {
+                        addRoundRect(androidx.compose.ui.geometry.RoundRect(x.value, size.height - h, x.value + w.value, size.height + r, r, r))
+                    }
+                    clipRect(0f, 0f, size.width, size.height) { drawPath(path, scheme.primary) }
+                },
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                TABS.forEach { (k, label) ->
+                    val sel = k == current
+                    val c by animateColorAsState(if (sel) scheme.primary else scheme.onSurfaceVariant, tween(200), label = "tabColour")
+                    Box(
+                        Modifier.weight(1f).height(48.dp).clickable(role = Role.Tab) { onSelect(k) }.semantics { contentDescription = label + if (sel) ", seleccionada" else "" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = c, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/** A pinned item (`.pin`): 84 square with 20 corners (32 pressed; artists round), the pin badge, its name. */
+@Composable
+private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val round = p.kind == "artist"
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val corner by animateDpAsState(if (round) 42.dp else if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "pinCorner")
+    val appear = remember { Animatable(if (pop) 0f else 1f) }
+    LaunchedEffect(pop) { if (pop && appear.value < 1f) appear.animateTo(1f, tween(420, easing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f))) }
+    Column(
+        Modifier.width(84.dp)
+            .graphicsLayer { val s = 0.6f + 0.4f * appear.value; scaleX = s; scaleY = s; alpha = appear.value.coerceIn(0f, 1f) }
+            .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = "Desfijar", onLongClick = onLong)
+            .semantics(mergeDescendants = true) { contentDescription = "${p.title}, fijado" },
+    ) {
+        Box(Modifier.size(84.dp)) {
+            if (p.id == FAVORITES_ID) FavoritesCover(Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
+            else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(corner)), size = ArtSize.SMALL, shape = RoundedCornerShape(corner), localPath = p.localPath, monogram = if (round) p.title else null)
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp).size(22.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.75f)),
+                contentAlignment = Alignment.Center,
+            ) { MSym("push_pin", size = 14.dp, fill = true, tint = scheme.primary) }
+        }
+        Text(p.title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500)), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** «Favoritas»' cover: the prototype's purple-to-pink square with a white heart. */
+@Composable
+private fun FavoritesCover(modifier: Modifier) {
+    Box(modifier.drawBehind {
+        drawRect(Brush.linearGradient(listOf(Color(0xFF7B2FF7), Color(0xFFF107A3)), start = Offset.Zero, end = Offset(size.width, size.height)))
+        val k = size.width / 480f
+        val heart = Path().apply {
+            moveTo(240f * k, 352f * k)
+            cubicTo(130f * k, 270f * k, 112f * k, 222f * k, 112f * k, 186f * k)
+            cubicTo(112f * k, 146f * k, 144f * k, 116f * k, 182f * k, 116f * k)
+            cubicTo(206f * k, 116f * k, 228f * k, 128f * k, 240f * k, 148f * k)
+            cubicTo(252f * k, 128f * k, 274f * k, 116f * k, 298f * k, 116f * k)
+            cubicTo(336f * k, 116f * k, 368f * k, 146f * k, 368f * k, 186f * k)
+            cubicTo(368f * k, 222f * k, 350f * k, 270f * k, 240f * k, 352f * k)
+            close()
+        }
+        drawPath(heart, Color.White)
+    })
+}
+
+/**
+ * A playlist or album (`.lcard`): the square cover with 20 corners (32 while pressed, 300 ms), ⋮
+ * at its corner on a see-through circle; the name in title-m 15 with the pin and the downloaded
+ * marks after it in primary; what it holds under it.
+ */
+@Composable
+private fun CoverCard(
+    title: String, subtitle: String, pinned: Boolean, downloaded: Boolean,
+    cover: @Composable (Modifier) -> Unit,
+    onOpen: () -> Unit, onLong: () -> Unit, onMore: () -> Unit,
+    menu: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val corner by animateDpAsState(if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "cardCorner")
+    Column(
+        Modifier.fillMaxWidth()
+            .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = if (pinned) "Desfijar" else "Fijar arriba", onLongClick = onLong),
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(scheme.surfaceContainerHigh)) {
+            cover(Modifier.fillMaxSize())
+            Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.55f)).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
+                        .semantics { contentDescription = "Más opciones" },
+                    contentAlignment = Alignment.Center,
+                ) { MSym("more_vert", tint = scheme.onSurface) }
+                menu()
+            }
+        }
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
+            if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
+        }
+        Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** «Nueva playlist» (`.lcard.new`): a dashed 20-corner square with «+» 40 in primary. */
+@Composable
+private fun NewPlaylistCard(onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).drawBehind {
+                val s = 2.dp.toPx()
+                drawRoundRect(
+                    scheme.outlineVariant,
+                    topLeft = Offset(s / 2, s / 2),
+                    size = Size(size.width - s, size.height - s),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx() - s / 2),
+                    style = Stroke(width = s, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+                )
+            },
+            contentAlignment = Alignment.Center,
+        ) { MSym("add", size = 40.dp, tint = scheme.primary) }
+        Text("Nueva playlist", style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+        Text(" ", style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** An artist (`.lface`): the round photo, the name (label-l) and how many albums (label-m). */
+@Composable
+private fun FaceCard(a: Artist, onOpen: () -> Unit, onLong: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onClick = onOpen, onLongClickLabel = "Fijar arriba", onLongClick = onLong).semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Artwork(a.artwork, contentDescription = null, modifier = Modifier.fillMaxWidth().aspectRatio(1f), size = ArtSize.MEDIUM, shape = CircleShape, monogram = a.name)
+        Text(a.name, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        a.albumCount?.let { n ->
+            Text("$n ${if (n == 1) "álbum" else "álbumes"}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500)), color = scheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+/** A song (`.lsong`): the cover 52 with 10 corners, title body-l, «artist · album», downloaded mark, length. */
+@Composable
+private fun SongRow(s: Song, downloaded: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(s.artistLine.ifBlank { null }, s.album).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (downloaded) MSym("download_done", size = 18.dp, tint = scheme.primary)
+        if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+    }
+}

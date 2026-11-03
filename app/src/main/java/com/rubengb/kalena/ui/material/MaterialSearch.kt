@@ -207,7 +207,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            shown.forEach { f -> FilterChip(f.label, selected = filter == f) { filter = f } }
+            shown.forEach { f -> FilterChip(f.label, on = filter == f) { filter = f } }
         }
         if (results.isEmpty) {
             Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -444,21 +444,6 @@ private fun whenIdentified(time: Long): String {
         days <= 1 -> "Ayer, $hm"
         days < 7 -> java.text.SimpleDateFormat("EEEE", java.util.Locale.forLanguageTag("es-ES")).format(java.util.Date(time)).replaceFirstChar { it.uppercase() }
         else -> java.text.SimpleDateFormat("d MMM", java.util.Locale.forLanguageTag("es-ES")).format(java.util.Date(time)).removeSuffix(".")
-    }
-}
-
-/** Material 3's filter chip: a tick and the tonal colour while chosen. */
-@Composable
-private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.height(32.dp).clip(RoundedCornerShape(8.dp))
-            .then(if (selected) Modifier.background(scheme.secondaryContainer) else Modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)))
-            .clickable(role = Role.Tab, onClick = onClick).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp).padding(end = 4.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
     }
 }
 

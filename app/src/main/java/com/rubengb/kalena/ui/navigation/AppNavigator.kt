@@ -52,6 +52,8 @@ class AppNavigator(
     override fun openAlbum(id: String) = go(AlbumRoute(id))
     override fun openArtist(id: String) = go(ArtistRoute(id))
     override fun openPlaylist(id: String) = go(PlaylistRoute(id))
+    /** Your favourite songs, as a page (style Material's «Favoritas» playlist). */
+    fun openFavorites() = go(FavoritesRoute)
     override fun openSong(id: String) = go(SongRoute(id))
     override fun openSettings(category: String?) {
         if (category == null) {
