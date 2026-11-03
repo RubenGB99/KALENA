@@ -47,7 +47,7 @@ class ArtworkProvider : ContentProvider() {
         val context = context ?: throw FileNotFoundException()
         val app = context.applicationContext as? KalenaApp ?: throw FileNotFoundException()
         val station = app.container.radio.find(uuid) ?: throw FileNotFoundException()
-        val file = com.rubengb.kalena.data.radio.Radio.logoFile(context.cacheDir, app.container.bareClient, station)
+        val file = com.rubengb.kalena.data.radio.Radio.logoFile(context.cacheDir, app.container.bareClient, station, context.assets)
             ?: throw FileNotFoundException()
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
