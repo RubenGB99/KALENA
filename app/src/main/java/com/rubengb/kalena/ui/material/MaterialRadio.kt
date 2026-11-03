@@ -181,7 +181,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                             // `.rmore`: 84 wide, the logo 76 with 22 corners, «+» 28 in primary at its top right.
                             Box(Modifier.width(84.dp).clickable(role = Role.Button, onClickLabel = "Escuchar") { playStation(s) }.padding(top = 4.dp)) {
                                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.size(76.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio)
+                                    Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.size(76.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
                                     Text(s.shownName, style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500)), color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                                 }
                                 Box(
@@ -223,12 +223,12 @@ private fun Hero(station: RadioStation, title: String, subtitle: String?, playin
         Artwork(
             art, contentDescription = null,
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }.blur(36.dp),
-            size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), placeholderIcon = Icons.Rounded.Radio,
+            size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false,
         )
         // brightness(.62)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.7f to Color.Black.copy(alpha = 0.08f), 1f to Color.Black.copy(alpha = 0.08f))))
-        Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio)
+        Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         Row(
             Modifier.padding(start = 74.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -241,7 +241,7 @@ private fun Hero(station: RadioStation, title: String, subtitle: String?, playin
             art, contentDescription = null,
             modifier = Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 120.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
                 .graphicsLayer { shadowElevation = 14.dp.toPx(); shape = RoundedCornerShape(22.dp); clip = true },
-            size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio,
+            size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false,
         )
         Row(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) 324.dp else 20.dp, bottom = 20.dp),
@@ -292,7 +292,7 @@ private fun StationLogo(s: RadioStation, on: Boolean, playing: Boolean, onPlay: 
             )
             .semantics { contentDescription = s.shownName },
     ) {
-        Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), placeholderIcon = Icons.Rounded.Radio)
+        Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         if (on) Row(
             Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.65f)).padding(horizontal = 6.dp, vertical = 5.dp).height(14.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),

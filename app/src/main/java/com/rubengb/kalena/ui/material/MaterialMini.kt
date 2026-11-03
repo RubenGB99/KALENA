@@ -238,6 +238,7 @@ fun MaterialMiniPlayer(
                     size = ArtSize.SMALL,
                     shape = RoundedCornerShape(12.dp),
                     placeholderIcon = if (radio) Icons.Rounded.Radio else Icons.Rounded.MusicNote,
+                    iconBehind = !radio,
                 )
             }
             Spacer(Modifier.width(12.dp))

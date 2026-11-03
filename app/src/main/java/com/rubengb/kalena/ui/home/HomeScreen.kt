@@ -130,9 +130,16 @@ fun HomeScreen(contentPadding: PaddingValues) {
     // hoy») and the pinned stations («Tus emisoras»), as the prototype's Inicio.
     val material = Sonora.visual.material
     val stations by container.radio.stations.collectAsStateWithLifecycle()
-    var extras by remember { mutableStateOf(MaterialHomeExtras()) }
+    // Kept in the view model, so coming back to Inicio (e.g. from an album opened out of one of its
+    // cards) shows it at once exactly as it was: loaded again here, «Tu semana» came in a moment
+    // later and moved every card under it, so the page going back into its card landed off it
+    // (Rubén's video, 3-nov).
+    val extras = vm.materialExtras
     LaunchedEffect(material, state.feed) {
-        if (material) extras = loadMaterialHomeExtras(container)
+        if (material) {
+            val fresh = loadMaterialHomeExtras(container)
+            if (fresh != vm.materialExtras) vm.materialExtras = fresh
+        }
     }
 
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }

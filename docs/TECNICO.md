@@ -353,3 +353,22 @@ rehizo cada pieza que venía de Galaxy:
   (420 ms) con la de debajo a −12 % (300 ms), y al volver 380 / 220 ms.
 - Capturas: `IntroShots`, `LyricsShots`, `PlayerShots` (+cola), `SettingsShots` (+sonido, calidad,
   letras, estilo), `RadioShots`.
+
+### Arreglos tras el vídeo de Rubén (3-nov, 15:52)
+
+- Volver a Inicio: «Tu semana» y «Un día como hoy» se guardaban en un `remember` de `HomeScreen` y se
+  cargaban de nuevo (con una llamada a Jellyfin) al volver; las tarjetas de debajo cambiaban de sitio
+  y la página volvía a donde estaba la tarjeta antes. Ahora viven en `HomeViewModel.materialExtras`.
+- `CardOrigin`/`ArtSpot` llevan el `monogram` (la imagen que viaja muestra las iniciales, no la K) y
+  las formas sin esquinas (galleta de «Artista del día») usan 16 como el prototipo. «Artista del día»
+  sin foto registra igualmente su sitio (`ArtworkRef(id, null)`).
+- Página de detalle que no sale de una tarjeta: entra con fundido desde 94 % sobre la de debajo, que
+  ya no se funde a negro (se veía la página nueva vacía mientras cargaba).
+- Gesto de atrás = flecha: `MaterialBackAsArrow` en cada destino (antes de su contenido) registra un
+  `BackHandler` que hace `popBackStack()`; gana al `PredictiveBackHandler` del `NavHost` y pierde ante
+  los manejadores propios de cada pantalla. Solo en Material.
+- `Artwork(iconBehind = false)` para logos de radio: el icono o la K de relleno se quitan cuando la
+  imagen ha cargado. `ArtistPhotoByName.photo(name, backdrop = true)` en Material: sin foto principal,
+  el fondo del artista (lo que muestra su página).
+- `QualityBadge` de Material con `ic_dolby_atmos` y `ic_hires_audio` + resolución (`BadgeShots`).
+- `BarIcon` sin el círculo oscuro detrás.

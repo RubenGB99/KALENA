@@ -11,6 +11,8 @@ import com.rubengb.kalena.data.sync.SyncManager
 import com.rubengb.kalena.player.PersistedQueue
 import com.rubengb.kalena.player.QueuePersistence
 import kotlinx.coroutines.Job
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,9 @@ class HomeViewModel(
      * coming back from an album, artist, playlist… shows Home exactly where it was left.
      */
     val listState = androidx.compose.foundation.lazy.LazyListState()
+
+    /** Material: «Tu semana» and «Un día como hoy», kept with the scroll position (see HomeScreen). */
+    var materialExtras by androidx.compose.runtime.mutableStateOf(MaterialHomeExtras())
 
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()

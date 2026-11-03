@@ -174,7 +174,9 @@ fun MaterialArtistOfDay(artist: Artist, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Artwork(artist.artwork, contentDescription = null, modifier = Modifier.size(88.dp), size = ArtSize.SMALL, shape = CookieShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
+        // With no picture in Jellyfin it still says where it is (its initials stand in), so the artist's
+        // page opens out of it and goes back into it as the prototype's (`openArtist(spot)`).
+        Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(88.dp), size = ArtSize.SMALL, shape = CookieShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
         Text(artist.name, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500)), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
@@ -189,7 +191,7 @@ fun MaterialStationsRow(stations: List<RadioStation>, onPlay: (RadioStation) -> 
                 Modifier.width(104.dp).clickable(role = Role.Button, onClickLabel = "Escuchar") { onPlay(s) }.semantics(mergeDescendants = true) {},
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.size(88.dp), size = ArtSize.SMALL, shape = CircleShape, placeholderIcon = Icons.Rounded.Radio)
+                Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.size(88.dp), size = ArtSize.SMALL, shape = CircleShape, placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
                 Text(s.shownName, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
             }
         }

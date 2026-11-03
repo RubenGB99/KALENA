@@ -75,6 +75,22 @@
         {
           "type": "mejora",
           "text": "Se deja atrás el aspecto de Apple Music en las páginas de álbum y artista"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el gesto de atrás hace lo mismo que la flecha (la misma animación entera)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: calidad del reproductor con los logos oficiales de Dolby Atmos y Hi-Res Audio"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: los artistas sin foto principal muestran la de su página; sin círculo oscuro tras los botones de la página del artista"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al volver a Inicio desde un álbum o artista, la portada vuelve exactamente a su tarjeta; las emisoras con logo transparente ya no dejan ver el icono de radio detrás; abrir un artista ya no pasa por una pantalla negra"
         }
       ]
     },

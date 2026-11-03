@@ -109,6 +109,9 @@ class AppNavigator(
         nav.popBackStack()
     }
 
+    /** The back stack, to know which page is on top and whether there is one under it. */
+    internal val backStack get() = nav.currentBackStack
+
     /** The entry of the tab the current screen belongs to (e.g. Home under an album opened from it). */
     private fun currentTabEntry(): androidx.navigation.NavBackStackEntry? =
         nav.currentBackStack.value.lastOrNull { isTopLevelDestination(it.destination) }

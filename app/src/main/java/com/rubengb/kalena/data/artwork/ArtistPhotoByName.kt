@@ -21,8 +21,12 @@ class ArtistPhotoByName(private val api: JellyfinApi, private val session: Sessi
 
     private class Result(val ref: ArtworkRef?)
 
-    suspend fun photo(name: String): ArtworkRef? {
-        val key = name.trim().lowercase()
+    /**
+     * [backdrop] (style Material, Rubén 3-nov: «los artistas ni cargan»): with no photo, the
+     * artist's background picture, the one their page shows, cropped to the card.
+     */
+    suspend fun photo(name: String, backdrop: Boolean = false): ArtworkRef? {
+        val key = (if (backdrop) "b:" else "") + name.trim().lowercase()
         if (key.isEmpty()) return null
         known[key]?.let { return it.ref }
         val userId = session.activeSession()?.userId ?: return null
@@ -31,6 +35,7 @@ class ArtistPhotoByName(private val api: JellyfinApi, private val session: Sessi
             val ref = try {
                 val dto = api.artistByName(name.trim(), userId)
                 dto.imageTags?.get("Primary")?.let { ArtworkRef(dto.id, it) }
+                    ?: if (backdrop) dto.backdropImageTags?.firstOrNull()?.let { ArtworkRef(dto.id, it, "Backdrop") } else null
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

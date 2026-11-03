@@ -96,6 +96,8 @@ internal class ArtSpot(
     val localPath: String?,
     val size: ArtSize,
     val shape: Shape,
+    /** Initials shown when there is no picture (artists): the travelling picture shows the same. */
+    val monogram: String? = null,
 ) {
     var coordinates: LayoutCoordinates? = null
 
@@ -114,6 +116,7 @@ internal data class CardOrigin(
     val ref: ArtworkRef,
     val localPath: String?,
     val size: ArtSize,
+    val monogram: String? = null,
 )
 
 @Stable
@@ -166,7 +169,7 @@ class CardTransform {
             .filter { it.third <= reach }
             .minByOrNull { it.third } ?: return false
         val (spot, rect) = found
-        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size)
+        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram)
         return true
     }
 
@@ -201,6 +204,9 @@ class CardTransform {
     private fun radiusOf(shape: Shape, size: Size): Float =
         when (val o = shape.createOutline(size, LayoutDirection.Ltr, Density(density))) {
             is Outline.Rounded -> o.roundRect.topLeftCornerRadius.x
+            // A shape with no corners (the cookie of «Artista del día»): the prototype's 16
+            // (`parseFloat(borderRadius) || 16`).
+            is Outline.Generic -> 16f * density
             else -> 0f
         }
 
@@ -213,12 +219,12 @@ class CardTransform {
 
 /** A cover says where it is, for a page to open out of it (only while the transformation is on). */
 @Composable
-internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape): Modifier {
+internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null): Modifier {
     val transform = LocalArtSpots.current ?: return this
     val entry = LocalEntryId.current ?: return this
     if (ref == null) return this
     val key = remember { Any() }
-    val spot = remember(entry, ref, localPath, size, shape) { ArtSpot(entry, ref, localPath, size, shape) }
+    val spot = remember(entry, ref, localPath, size, shape, monogram) { ArtSpot(entry, ref, localPath, size, shape, monogram) }
     DisposableEffect(transform, spot) {
         transform.put(key, spot)
         onDispose { transform.remove(key) }
@@ -380,6 +386,7 @@ private fun TravellingPicture(
                 size = origin.size,
                 shape = RectangleShape,
                 localPath = origin.localPath,
+                monogram = origin.monogram,
             )
         }
     }
@@ -471,7 +478,7 @@ private fun MaterialCardPage(
                         },
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
-                        Artwork(origin.ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath)
+                        Artwork(origin.ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram)
                     }
                 }
             }

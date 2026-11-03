@@ -196,7 +196,7 @@ fun MaterialPlayerOverlay(onCollapse: () -> Unit) {
                     },
             ) {
                 androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
-                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp))
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), iconBehind = !Radio.isRadio(song.id))
                 }
             }
         }
@@ -486,7 +486,7 @@ private fun RadioStage(raw: Song, side: androidx.compose.ui.unit.Dp, hideArt: ()
             .onGloballyPositioned { c -> root.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
             .graphicsLayer { alpha = if (hideArt()) 0f else 1f; shadowElevation = 16.dp.toPx(); shape = RoundedCornerShape(36.dp); clip = true },
     ) {
-        Artwork(raw.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio)
+        Artwork(raw.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
     }
 }
 
@@ -652,25 +652,37 @@ private fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQual
     }
 }
 
-/** `.qbadge`: 26 high, 8 corners, outlined; its icon (18, primary) and label-m. */
+/**
+ * `.qbadge`: 26 high, 8 corners, outlined. Dolby Atmos and Hi-Res with their official logos
+ * (Rubén, 3-nov), as Galaxy's tag: the Dolby Atmos logo alone; the Hi-Res Audio logo with the
+ * resolution («24 Bit / 96 kHz»); other lossless files the prototype's «Lossless»; the rest, the
+ * format.
+ */
 @Composable
-private fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: () -> Unit) {
+internal fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val tag = AudioQualityFormatter.tagText(file, state.delivery) ?: return
-    val (icon, label) = when {
-        file?.spatial == SpatialFormat.DOLBY_ATMOS -> "spatial_audio" to "Dolby Atmos"
-        AudioQualityFormatter.tagIsHiRes(file, state.delivery) -> "high_res" to "Hi-Res Lossless"
-        AudioQualityFormatter.tagChip(file, state.delivery) == null -> "graphic_eq" to "Lossless"
-        else -> "graphic_eq" to tag
-    }
+    val atmos = file?.spatial == SpatialFormat.DOLBY_ATMOS
+    val hiRes = !atmos && AudioQualityFormatter.tagIsHiRes(file, state.delivery)
+    val lossless = !atmos && !hiRes && AudioQualityFormatter.tagChip(file, state.delivery) == null
+    val label = when { atmos -> "Dolby Atmos"; hiRes -> tag; lossless -> "Lossless"; else -> tag }
     Row(
         Modifier.padding(top = 2.dp).height(26.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClickLabel = "Calidad de audio", onClick = onClick).padding(start = 8.dp, end = 10.dp)
-            .semantics { contentDescription = "Calidad: $label" },
+            .clickable(role = Role.Button, onClickLabel = "Calidad de audio", onClick = onClick).padding(start = if (atmos) 10.dp else 8.dp, end = 10.dp)
+            .semantics { contentDescription = "Calidad: " + (if (hiRes) "Hi-Res Audio, " else "") + label },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        MSym(icon, size = 18.dp, tint = scheme.primary)
-        Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.2.sp), color = scheme.onSurfaceVariant, maxLines = 1)
+        when {
+            atmos -> androidx.compose.material3.Icon(
+                androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_dolby_atmos), contentDescription = null, tint = scheme.onSurface,
+                // Centred on its letters: the tail of the «y» hangs below them (as Galaxy's tag).
+                modifier = Modifier.offset(y = 12.dp * (124f / 537f) / 2).height(12.dp).width(12.dp * (3778f / 537f)),
+            )
+            hiRes -> androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_hires_audio), contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+            lossless -> MSym("graphic_eq", size = 18.dp, tint = scheme.primary)
+            else -> Unit
+        }
+        if (!atmos) Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.2.sp, fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant, maxLines = 1)
     }
 }

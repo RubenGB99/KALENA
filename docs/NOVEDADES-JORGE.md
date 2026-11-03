@@ -16,6 +16,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Con Material, todo está hecho tal cual el prototipo: Inicio con «Tu semana», «Un día como hoy»
   y «Artista del día»; álbumes y artistas que se abren desde la tarjeta; Ajustes, letra, cola,
   menús y avisos propios; y una animación de arranque nueva.
+- En Material, el gesto de atrás hace lo mismo que la flecha, y el reproductor muestra los logos
+  oficiales de Dolby Atmos y Hi-Res.
 - **Para todos:** la traducción de letras sale por partes, empezando por la línea que suena.
 - **Arreglo también en Galaxy:** al abrir el reproductor ya no hay un instante sin portada.
 

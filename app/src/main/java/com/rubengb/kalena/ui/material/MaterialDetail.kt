@@ -139,11 +139,14 @@ private fun PageBar(onBack: () -> Unit, tint: Color, pill: Float, end: @Composab
     }
 }
 
-/** A 48 round button of the page's bar; on the artist's photo, on a dark circle that fades ([pill]). */
+/**
+ * A 48 round button of the page's bar, the icon alone: no dark circle behind it on the artist's
+ * photo (Rubén, 3-nov: «quitar la sombra de los botones, le da un toque feo»).
+ */
 @Composable
-private fun BarIcon(icon: String, label: String, tint: Color, pill: Float, onClick: () -> Unit, fill: Boolean = false, iconModifier: Modifier = Modifier) {
+private fun BarIcon(icon: String, label: String, tint: Color, @Suppress("UNUSED_PARAMETER") pill: Float, onClick: () -> Unit, fill: Boolean = false, iconModifier: Modifier = Modifier) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.3f * pill)).clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { MSym(icon, tint = tint, fill = fill, modifier = iconModifier) }
