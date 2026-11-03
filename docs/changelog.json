@@ -1,6 +1,64 @@
 {
   "versions": [
     {
+      "version": "3.0.1",
+      "date": "2026-11-03",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Material va más fluido: la app ya no se redibuja entera cada vez que cambia algo del reproductor, y la página de un álbum se abre con su carátula"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: los iconos estaban un poco bajos en sus botones; ahora están centrados"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy y Material comparten los Ajustes: la misma lista (Música, Aspecto, Cuenta), cada estilo con su aspecto"
+        },
+        {
+          "type": "novedad",
+          "text": "Barra de abajo: las mismas 8 posiciones en Galaxy y en Material; la 1–4 son la primera página y la 5–8 la segunda, que solo sale si tiene algo"
+        },
+        {
+          "type": "novedad",
+          "text": "Identificar canción puede ir en Buscar o en la barra (Ajustes → Inicio y barra); sin tocar nada, en Material está en Buscar y en Galaxy en la barra"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Visualización y buscador en Playlists, Artistas, Álbumes y Canciones de la Biblioteca"
+        },
+        {
+          "type": "mejora",
+          "text": "El buscador de la Biblioteca solo sale cuando Buscar no está en la barra, en los dos estilos"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: el ✓ de las canciones que están en alguna playlist, como en Galaxy"
+        },
+        {
+          "type": "novedad",
+          "text": "Galaxy: «Tu mes en Kalena» en el Perfil y la pantalla de Radio de Material"
+        },
+        {
+          "type": "novedad",
+          "text": "Radio: en la tarjeta de lo que suena, la carátula de la canción en grande y el logo de la emisora en pequeño"
+        },
+        {
+          "type": "arreglo",
+          "text": "Radio: los logos de las emisoras van dentro de la app (salen aunque el móvil no llegue a GitHub) y ya no se ve el icono de radio a través de ellos"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la línea de progreso del mini va de lado a lado, y deslizar el mini sin canción antes o después ya no lo deja atascado"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.15.1: dos iconos más para probar en la esfera, «Fondo negro» y «Ninguno»"
+        }
+      ]
+    },
+    {
       "version": "3.0.0",
       "date": "2026-11-03",
       "changes": [

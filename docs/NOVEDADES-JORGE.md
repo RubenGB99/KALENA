@@ -6,6 +6,29 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.1 — Tu repaso de la 3.0.0: Galaxy y Material más parecidos, fluidez y radio
+- **Material va más fluido:** la app ya no se redibuja entera cada vez que cambia algo del
+  reproductor. Al abrir un álbum sale ya su carátula, y la letra y la foto del artista se
+  desenfocan sin rehacer la pantalla.
+- **Iconos de Material centrados:** estaban un poco bajos en sus botones.
+- **Galaxy y Material ya no parecen dos apps:**
+  - Los Ajustes son la misma lista en los dos (Música, Aspecto, Cuenta), cada uno con su aspecto.
+  - La barra de abajo usa tus 8 posiciones en los dos. La 1–4 son la primera página y la 5–8 la
+    segunda, que solo sale si tiene algo. En Material también se desliza.
+  - Identificar canción puede ir en Buscar o en la barra (Ajustes → Inicio y barra). Sin tocar
+    nada, en Material va en Buscar y en Galaxy en la barra.
+  - El buscador de la Biblioteca solo sale cuando Buscar no está en la barra.
+- **Material:** Visualización y buscador en Playlists, Artistas, Álbumes y Canciones, el ✓ de las
+  canciones que están en alguna playlist, y el mini con su línea de progreso de lado a lado. Al
+  deslizar el mini sin canción antes o después ya no se queda atascado.
+- **Galaxy:** «Tu noviembre en Kalena» en el Perfil, y la pantalla de Radio de Material.
+- **Radio:**
+  - En la tarjeta de lo que suena, la carátula de la canción en grande y el logo en pequeño. Se
+    busca en tu biblioteca y, si no la tienes, en Apple.
+  - Los logos van dentro de la app, así que salen también en tu móvil, y ya no se ve el icono de
+    radio a través de ellos.
+- **Reloj 1.15.1:** dos iconos más para probar en la esfera, «Fondo negro» y «Ninguno».
+
 ### 3.0.0 — Estilo Material
 - **Estilo nuevo, Material:** sustituye a Inmersivo. Es el diseño de Google (Material 3
   Expressive), siempre oscuro y con los colores de la portada que suena en toda la app.
