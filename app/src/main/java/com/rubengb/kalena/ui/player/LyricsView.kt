@@ -643,6 +643,10 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val l = lyrics
+    // Material: the scheme's text colours (in its card), not white over the cover.
+    val material = Sonora.visual.material
+    val ink = if (material) MaterialTheme.colorScheme.onSurface else Color.White.copy(alpha = 0.85f)
+    val dim = if (material) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.45f)
     // Frame-accurate position while the preview is visible (smooth karaoke fill).
     var position by remember { mutableLongStateOf(container.player.currentPositionNow()) }
     LaunchedEffect(l) {
@@ -688,7 +692,7 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
                 gap = gap,
                 positionMs = { position },
                 dot = with(LocalDensity.current) { (style.fontSize.toPx() * 0.42f).toDp() },
-                dimColor = Color.White.copy(alpha = 0.45f),
+                dimColor = dim,
                 motion = !Sonora.visual.reduceMotion,
             )
         } else if (karaoke) {
@@ -698,7 +702,7 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
                 sungChars = { Lyrics.sungChars(words, line.length, position) },
                 style = style,
                 maxLines = 2,
-                dimColor = Color.White.copy(alpha = 0.45f),
+                dimColor = dim,
                 words = words,
                 positionMs = { position },
                 motion = !Sonora.visual.reduceMotion,
@@ -708,7 +712,7 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
             Text(
                 line,
                 style = style,
-                color = Color.White.copy(alpha = 0.85f),
+                color = ink,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
