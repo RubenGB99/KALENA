@@ -2,6 +2,8 @@ package com.rubengb.kalena.ui.material
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.data.repository.QuickItem
@@ -25,5 +27,22 @@ class HomeShots : MaterialShots() {
         compose.waitForIdle()
         repeat(10) { Thread.sleep(200); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
         shot("home_recents")
+    }
+
+    @Test fun sections() {
+        assumeTrue(System.getProperty("shots") != null)
+        val mixes = (1..3).map { com.rubengb.kalena.data.repository.SmartMix("m$it", "Mezcla $it", "Camila Cabello, Dua Lipa, Aitana y más", com.rubengb.kalena.data.repository.MixSource.Favorites, covers = List(4) { k -> com.rubengb.kalena.domain.model.ArtworkRef("x$it$k", null) }) }
+        setMaterial(0xFF3D7F7E.toInt()) {
+            Column {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    com.rubengb.kalena.ui.components.ThemedKalenaLogo(size = 31.dp)
+                }
+                com.rubengb.kalena.ui.components.SectionHeader("Mezclas del día", subtitle = "Creadas al momento con tu propia música")
+                com.rubengb.kalena.ui.components.Carousel(mixes, key = { it.key }) { com.rubengb.kalena.ui.home.SmartMixCard(it) {} }
+                com.rubengb.kalena.ui.components.SectionHeader("Vuelve a escuchar", onSeeAll = {})
+            }
+        }
+        compose.waitForIdle()
+        shot("home_sections")
     }
 }

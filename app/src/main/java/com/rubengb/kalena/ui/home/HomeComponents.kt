@@ -128,6 +128,10 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
 /** Mix card: 2×2 collage of covers from the mix, palette glow and title. */
 @Composable
 fun SmartMixCard(mix: SmartMix, onClick: () -> Unit) {
+    if (Sonora.visual.material) {
+        MaterialMixCard(mix, onClick)
+        return
+    }
     val colors = Sonora.colors
     Column(
         Modifier
@@ -305,5 +309,49 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
         )
+    }
+}
+
+/**
+ * Style Material's mix (prototype, «Mezclas del día»): four covers in a 2 × 2 grid with a thin
+ * gap, Expressive's large corners (28), the mix's name in a tonal tag under it and what it holds
+ * after; no glow over the covers.
+ */
+@Composable
+private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .width(196.dp)
+            .clickable(role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHigh)) {
+            val covers = mix.covers
+            if (covers.size >= 4) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                    for (r in 0 until 2) {
+                        Row(Modifier.weight(1f), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                            for (c in 0 until 2) {
+                                Artwork(covers[r * 2 + c], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = androidx.compose.ui.graphics.RectangleShape)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = androidx.compose.ui.graphics.RectangleShape, placeholderIcon = Icons.Rounded.AutoAwesome)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            mix.title,
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSecondaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(scheme.secondaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

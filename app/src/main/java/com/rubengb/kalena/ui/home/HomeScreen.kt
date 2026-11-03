@@ -1,5 +1,11 @@
 package com.rubengb.kalena.ui.home
 
+import androidx.compose.ui.semantics.heading
+
+import androidx.compose.ui.semantics.contentDescription
+
+import androidx.compose.ui.semantics.clearAndSetSemantics
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -344,6 +350,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
 /** Kalena header of Home, in the style chosen in Settings → Inicio y barra (fixed height). */
 @Composable
 private fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) {
+    // Style Material (prototype, Rubén 2-nov: «el título Inicio quítalo y la K va en medio»): only
+    // the K, centred, in the cover's colour, scrolling away with the page. No Recap here: Material
+    // has «Tu mes en Kalena» in Perfil instead.
+    if (Sonora.visual.material) {
+        Box(Modifier.fillMaxWidth().statusBarsPadding().height(64.dp), contentAlignment = Alignment.Center) {
+            com.rubengb.kalena.ui.components.ThemedKalenaLogo(size = 31.dp, modifier = Modifier.clearAndSetSemantics { contentDescription = "Kalena"; heading() })
+        }
+        return
+    }
     val centered = style == com.rubengb.kalena.data.settings.HomeHeaderStyle.LOGO_CENTERED ||
         style == com.rubengb.kalena.data.settings.HomeHeaderStyle.CENTERED
     val withText = style == com.rubengb.kalena.data.settings.HomeHeaderStyle.CENTERED ||
