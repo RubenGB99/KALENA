@@ -41,7 +41,7 @@ object NowPlayingIcon {
      * draws Kalena's circle smaller than its slot and fills the rest grey. Chosen in the watch's
      * «Ajustes»; once Jorge sees which one comes out clean, only that one stays.
      */
-    val VARIANTS = listOf("Círculo", "Círculo grande", "Cuadrado grande", "Del aviso")
+    val VARIANTS = listOf("Círculo", "Círculo grande", "Cuadrado grande", "Del aviso", "Fondo negro")
     private const val PREFS = "kalena"
     private const val KEY_VARIANT = "now_playing_icon_variant"
 
@@ -102,6 +102,9 @@ object NowPlayingIcon {
             1 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_big)
             // The same, a square: no transparent corners at all; the face cuts it round.
             2 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_square)
+            // Black with a teal K, like Symfonium's (Jorge, 3-nov): its icon has a black background
+            // and the face shows it with no grey ring.
+            4 -> ongoing.setStaticIcon(R.drawable.ic_now_playing_black)
             // None of its own: the face takes the notice's small icon on Kalena's colour.
             else -> Unit
         }
