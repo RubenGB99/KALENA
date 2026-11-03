@@ -117,24 +117,10 @@ class Updater(
     fun install(msi: File, version: String) {
         if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) throw UpdateException("Solo se puede instalar en Windows.")
         val exe = System.getProperty("jpackage.app-path")
-        val installDir = exe?.let { File(it).parentFile?.absolutePath }
-        fun q(s: String) = "'" + s.replace("'", "''") + "'"
         val log = File(dir, LOG).absolutePath
         val result = File(dir, RESULT).absolutePath
         File(result).delete()
-        val script = buildString {
-            // Until this Kalena (and its files) is really closed: a file in use would be left for a restart.
-            append("Wait-Process -Id ${ProcessHandle.current().pid()} -Timeout 60 -ErrorAction SilentlyContinue; ")
-            // Its player too, if it is still there: only the mpv inside Kalena's own folder, never another one.
-            if (installDir != null) {
-                append("\$mpv = Get-Process -Name mpv -ErrorAction SilentlyContinue | Where-Object { \$_.Path -and \$_.Path.StartsWith(${q(installDir + "\\")}, [StringComparison]::OrdinalIgnoreCase) }; ")
-                append("if (\$mpv) { \$mpv | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue; \$mpv | Stop-Process -Force -ErrorAction SilentlyContinue }; ")
-            }
-            append("Start-Sleep -Seconds 1; ")
-            append("\$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', '\"' + ${q(msi.absolutePath)} + '\"', '/passive', '/norestart', '/l*v', '\"' + ${q(log)} + '\"') -Wait -PassThru; ")
-            append("Set-Content -LiteralPath ${q(result)} -Value (\"\$(\$p.ExitCode) \" + ${q(version)}) -Encoding ASCII; ")
-            if (exe != null) append("Start-Process -FilePath ${q(exe)}")
-        }
+        val script = installScript(ProcessHandle.current().pid(), exe, msi.absolutePath, log, result, version)
         val encoded = Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
         ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded)
             .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
@@ -159,6 +145,35 @@ class Updater(
         /** Windows Installer's log of the last installation, and how it ended («código versión»). */
         const val LOG = "install.log"
         const val RESULT = "install-result.txt"
+
+        /** A PowerShell string literal: between single quotes, a quote inside doubled. */
+        private fun q(s: String) = "'" + s.replace("'", "''") + "'"
+
+        /**
+         * The script the hidden PowerShell runs (see [install]): wait for Kalena [pid] (and its mpv)
+         * to close, run Windows Installer on [msi] with its log in [log], note how it ended in
+         * [result] and open Kalena ([exe]) again.
+         *
+         * Jorge, 30-oct (1.4.0 → 1.5.0, «error 1622 de Windows»): msiexec's arguments went as
+         * `'"' + 'C:\…\install.log' + '"'` inside `@(…, …)`. In PowerShell the comma binds before
+         * the `+`, so that made a longer array, not one argument: msiexec got `/l*v " C:\…\install.log "`,
+         * a log path with spaces around it that it could not open (1622), and installed nothing. Each
+         * quoted path is now one literal, `'"C:\…\install.log"'`.
+         */
+        fun installScript(pid: Long, exe: String?, msi: String, log: String, result: String, version: String): String = buildString {
+            val installDir = exe?.let { File(it).parentFile?.absolutePath }
+            // Until this Kalena (and its files) is really closed: a file in use would be left for a restart.
+            append("Wait-Process -Id $pid -Timeout 60 -ErrorAction SilentlyContinue; ")
+            // Its player too, if it is still there: only the mpv inside Kalena's own folder, never another one.
+            if (installDir != null) {
+                append("\$mpv = Get-Process -Name mpv -ErrorAction SilentlyContinue | Where-Object { \$_.Path -and \$_.Path.StartsWith(${q(installDir + "\\")}, [StringComparison]::OrdinalIgnoreCase) }; ")
+                append("if (\$mpv) { \$mpv | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue; \$mpv | Stop-Process -Force -ErrorAction SilentlyContinue }; ")
+            }
+            append("Start-Sleep -Seconds 1; ")
+            append("\$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ${q("\"" + msi + "\"")}, '/passive', '/norestart', '/l*v', ${q("\"" + log + "\"")}) -Wait -PassThru; ")
+            append("Set-Content -LiteralPath ${q(result)} -Value (\"\$(\$p.ExitCode) \" + ${q(version)}) -Encoding ASCII; ")
+            if (exe != null) append("Start-Process -FilePath ${q(exe)}")
+        }
 
         /**
          * The sentence for how an installation ended ([note]: «código versión», as [install]
