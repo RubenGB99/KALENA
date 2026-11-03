@@ -119,7 +119,7 @@ fun rememberLyricsState(song: Song): LyricsState {
                 if (t.translation.alreadySpanish) messenger.show("La letra ya está en español")
                 t.translation.lines.takeUnless { t.translation.alreadySpanish }
             }
-            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.NoKey -> { messenger.show("Para traducir, pon tu clave de Gemini en Ajustes → Letras"); null }
+            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.NoKey -> { messenger.show("No se ha podido traducir la letra ahora. Comprueba la conexión."); null }
             com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.KeyRefused -> { messenger.show("Google no acepta la clave de Gemini: revísala en Ajustes → Letras"); null }
             com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.DayUsedUp -> { messenger.show("Se han acabado las traducciones gratis de hoy. Mañana se renuevan"); null }
             is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Failed -> { messenger.show(t.message); null }

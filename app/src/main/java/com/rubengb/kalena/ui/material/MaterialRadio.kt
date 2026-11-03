@@ -345,3 +345,15 @@ private fun EqBars(playing: Boolean) {
         Box(Modifier.width(3.dp).height(if (playing) h.dp else 3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
     }
 }
+
+/**
+ * The cover of what [live] says a station plays (LiveCover: your library, else iTunes), or null while it is not known or
+ * when there is none.
+ */
+@Composable
+fun rememberRadioCover(live: String?): com.rubengb.kalena.domain.model.ArtworkRef? {
+    val container = LocalAppContainer.current
+    return androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, live) {
+        value = live?.takeIf { it.isNotBlank() }?.let(RadioLive::split)?.let { (artist, title) -> runCatching { container.liveCovers.find(artist, title) }.getOrNull() }
+    }.value
+}

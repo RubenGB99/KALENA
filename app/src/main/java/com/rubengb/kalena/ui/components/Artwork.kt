@@ -169,6 +169,9 @@ fun Artwork(
             .clip(shape)
             .then(
                 if (transparentPlaceholder || monogram != null) Modifier
+                // A station's logo (often transparent, made for a dark tile): a plain tile behind it,
+                // never the gradient nor Kalena's K (Rubén, 3-nov).
+                else if (!iconBehind) Modifier.background(if (colors.isDark) Color(0xFF1C1B1F) else colors.backgroundElevated)
                 // No cover (Rubén chose «A», 15-oct): graphite with Kalena's logo in soft white.
                 else if (kalenaMark) Modifier.background(NO_COVER_GRAPHITE).border(1.dp, Color.White.copy(alpha = 0.06f), shape)
                 else Modifier.background(

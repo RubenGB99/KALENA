@@ -1,5 +1,11 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.draw.blur
+import androidx.compose.animation.core.animateTo
+import androidx.compose.animation.core.calculateTargetValue
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -95,32 +101,36 @@ private fun LazyListState.headerScroll(headerPx: Float): Float =
     if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else headerPx + 100_000f
 
 /**
- * The prototype's `collapseSnap`: when the list stops half-way through a collapsing header
- * (180 ms after the last move, the finger up), it settles open or collapsed — collapsed if it was
- * going down and past 15 %, open if going up and under 85 % — on a spring (stiffness 120, critically
- * damped), giving way as soon as the finger moves it.
+ * The fling of a page with a collapsing header: a fling (or a lift without one) that would leave
+ * the header half-way carries on, with the finger's speed, to fully open or fully collapsed —
+ * whichever the fling was heading to — on a critically damped spring; anywhere else it is the
+ * ordinary fling.
  */
 @Composable
-private fun CollapseSnap(list: LazyListState, range: () -> Float) {
-    var dir by remember { mutableFloatStateOf(0f) }
-    var last by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(list) {
-        snapshotFlow { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }.collect { (i, o) ->
-            val y = if (i == 0) o.toFloat() else Float.MAX_VALUE
-            if (y != Float.MAX_VALUE && kotlin.math.abs(y - last) > 0.5f) dir = if (y > last) 1f else -1f
-            last = y
-        }
-    }
-    LaunchedEffect(list) {
-        snapshotFlow { list.isScrollInProgress }.collectLatest { moving ->
-            if (moving) return@collectLatest
-            delay(180)
-            val S = range()
-            if (list.firstVisibleItemIndex != 0) return@collectLatest
-            val y = list.firstVisibleItemScrollOffset.toFloat()
-            if (y <= 1f || y >= S - 1f) return@collectLatest
-            val to = if (dir > 0) (if (y > S * 0.15f) S else 0f) else (if (y < S * 0.85f) 0f else S)
-            runCatching { list.animateScrollBy(to - y, spring(dampingRatio = 1f, stiffness = 120f)) }
+internal fun headerSnapFling(list: LazyListState, range: () -> Float): androidx.compose.foundation.gestures.FlingBehavior {
+    val default = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
+    val decay = androidx.compose.animation.rememberSplineBasedDecay<Float>()
+    return remember(list, default, decay) {
+        object : androidx.compose.foundation.gestures.FlingBehavior {
+            override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float): Float {
+                val S = range()
+                val y0 = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE
+                val projected = if (y0 == Float.MAX_VALUE) Float.MAX_VALUE else y0 + decay.calculateTargetValue(0f, initialVelocity)
+                val halfway = y0 < S && projected > 0.5f && projected < S - 0.5f
+                if (!halfway) return with(default) { performFling(initialVelocity) }
+                val target = if (projected >= S / 2f) S else 0f
+                var last = y0
+                var left = 0f
+                androidx.compose.animation.core.AnimationState(y0, initialVelocity).animateTo(
+                    target, spring(dampingRatio = 1f, stiffness = 300f), sequentialAnimation = false,
+                ) {
+                    val delta = value - last
+                    val used = scrollBy(delta)
+                    last += used
+                    if (kotlin.math.abs(delta - used) > 0.5f) { left = velocity; cancelAnimation() }
+                }
+                return left
+            }
         }
     }
 }
@@ -172,7 +182,7 @@ private fun TopScrim(alpha: () -> Float) {
  * — one text that changes size, weight and colour on its way (28 → 16, 600 → 500; 16 → 12, primary
  * → on-surface-variant), from centred under the cover to beside it, first out to the side and then
  * up so it never crosses the cover; what it is fades at once; a band of the screen's colour comes
- * in behind the bar at the end. Stopped half-way it settles ([CollapseSnap]).
+ * in behind the bar at the end. Let go half-way, the fling settles it ([headerSnapFling]).
  */
 @Composable
 fun MaterialCollectionPage(
@@ -191,6 +201,10 @@ fun MaterialCollectionPage(
     favoritesCover: Boolean = false,
     songSubtitle: (Song) -> String = { it.artistLine },
     listState: LazyListState? = null,
+    /** The album's own page: its songs' menus have no «Ir al álbum». */
+    onAlbumPage: Boolean = false,
+    /** A playlist: its songs' menus can take them out of it. */
+    removeFromPlaylist: ((Int, Song) -> Unit)? = null,
     /** The ✓ of a song that is in a playlist (not inside a playlist itself). */
     markInPlaylist: Boolean = true,
 ) {
@@ -204,12 +218,11 @@ fun MaterialCollectionPage(
     val barPx = with(density) { 56.dp.toPx() }
     // The collapse lasts until the buttons reach the bar (prototype: actions.offsetTop − (bar + 8)).
     val range: () -> Float = { max(1f, heroPx + with(density) { 20.dp.toPx() } - (inset + barPx + with(density) { 8.dp.toPx() })) }
-    CollapseSnap(list, range)
     var menuOpen by remember { mutableStateOf(false) }
     val titleBig = if (tablet) 32f else 28f
 
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
             item(key = "hero") {
                 // Place-holders (the travelling cover and title are drawn over them): 56 under the bar,
                 // the cover 260 (4 above), the title 24 under it, who 4, what it is 4.
@@ -218,7 +231,15 @@ fun MaterialCollectionPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(4.dp + 260.dp))
-                    Spacer(Modifier.height(24.dp + 36.dp + 4.dp + 24.dp))
+                    // The title and who, invisible, so their room is exactly what the travelling ones
+                    // take (with a bigger font size in Android's settings, or the tablet's 32, a fixed
+                    // room let what it is overlap who: Rubén's capture, 3-nov).
+                    Spacer(Modifier.height(24.dp))
+                    Column(Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = 0f }.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(title, maxLines = 1, style = TextStyle(fontFamily = GoogleSansFlex, fontSize = titleBig.sp, lineHeight = (titleBig + 8f).sp, fontWeight = FontWeight(600)))
+                        Spacer(Modifier.height(4.dp))
+                        Text(who, maxLines = 1, style = TextStyle(fontFamily = GoogleSansFlex, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(500)))
+                    }
                     Text(
                         meta,
                         style = MaterialTheme.typography.bodyMedium,
@@ -239,9 +260,12 @@ fun MaterialCollectionPage(
             item(key = "tracks_top") { Spacer(Modifier.height(8.dp)) }
             itemsIndexed(songs, key = { i, s -> "t$i${s.id}" }) { i, s ->
                 val now = player.current?.id == s.id
+                // 3.0.1: each song has its ⋮ (and a long press opens the same menu).
+                var menuOpen by remember { mutableStateOf(false) }
+                val menu = rememberSongMenu(s, onAlbumPage = onAlbumPage, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, s) } })
                 Row(
-                    Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onPlay(i) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
+                    Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })
+                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).semantics(mergeDescendants = false) {},
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -252,6 +276,7 @@ fun MaterialCollectionPage(
                     }
                     if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
                     if (markInPlaylist) MaterialInPlaylistMark(s.id)
+                    SongMenuButton(menu, menuOpen) { menuOpen = it }
                 }
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -359,7 +384,7 @@ internal fun FavoritesArt(modifier: Modifier) = Box(modifier.background(Brush.li
  * Scrolling, the photo stays behind with depth (it moves at 45 % of the list, grows 6 %, blurs
  * up to 14 and darkens to 45 %), the name travels and shrinks to the middle of the bar (44 → 16,
  * 650 → 500) and a small round photo comes in beside it at the very end; the bar's buttons lose
- * their dark circles. Stopped half-way it settles ([CollapseSnap]).
+ * their dark circles. Let go half-way, the fling settles it ([headerSnapFling]).
  */
 @Composable
 fun MaterialArtistPage(
@@ -379,15 +404,22 @@ fun MaterialArtistPage(
     menu: List<MenuEntry>,
     contentPadding: PaddingValues,
     listState: LazyListState? = null,
+    /** The artist's id: their songs' menus have no «Ir al artista» to them. */
+    artistId: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val list = listState ?: rememberLazyListState()
     val inset = WindowInsets.statusBars.getTop(density).toFloat()
-    val headPx = with(density) { 340.dp.toPx() }
+    // The header takes the photo's own shape where it can (Rubén, 3-nov: «que la imagen no se vea
+    // cortada»): on the phone as tall as the photo is at the screen's width, between the prototype's
+    // 340 and a square; on the tablet a fixed band, the photo whole in it over itself blurred.
+    var aspect by remember(photo) { mutableFloatStateOf(0f) }
+    val screenW = LocalConfiguration.current.screenWidthDp.dp
+    val headDp = if (tablet) 420.dp else if (aspect > 0f) (screenW / aspect).coerceIn(340.dp, screenW) else 340.dp
+    val headPx = with(density) { headDp.toPx() }
     val range: () -> Float = { max(1f, headPx + with(density) { 20.dp.toPx() } - (inset + with(density) { 64.dp.toPx() })) }
-    CollapseSnap(list, range)
     val y: () -> Float = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else headPx * 4 }
     val q: () -> Float = { clamp01(y() / range()) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -396,29 +428,41 @@ fun MaterialArtistPage(
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
         // The photo: behind the list, not part of it (it keeps its depth while the list moves).
         Box(
-            Modifier.fillMaxWidth().height(340.dp).graphicsLayer {
+            Modifier.fillMaxWidth().height(headDp).graphicsLayer {
                 val yy = y().coerceAtMost(headPx * 2)
                 translationY = -yy + yy * 0.45f
                 val s = 1f + 0.06f * q()
                 scaleX = s; scaleY = s
             },
         ) {
+            val wholeOnTablet = tablet && aspect in 0.01f..1.5f
+            if (wholeOnTablet) {
+                // Not much wider than tall (most artists' photos): itself blurred across the band and
+                // whole in the middle, so heads are neither huge nor cut.
+                Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = name)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+            }
             // The blur grows with the scroll in the drawing only (Jorge, 3-nov): reading it here
             // rebuilt the whole header on every frame of the scroll.
             Artwork(
                 photo, contentDescription = null,
-                modifier = Modifier.fillMaxSize().graphicsLayer {
+                modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
                     val r = q() * 14f * this.density
                     renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 },
                 size = ArtSize.XL, shape = RoundedCornerShape(0.dp), monogram = name,
+                // Faces are in the upper part: a crop keeps the top.
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
+                // Animated pictures in Jellyfin (an artist's «video») move here.
+                animate = true,
+                onPicture = { d -> if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) aspect = d.intrinsicWidth.toFloat() / d.intrinsicHeight },
             )
             // brightness(1 → 0.45)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59000000), 0.28f to Color.Transparent, 0.48f to Color.Transparent, 1f to scheme.surface)))
         }
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding) {
-            item(key = "head") { Spacer(Modifier.fillMaxWidth().height(340.dp)) }
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
+            item(key = "head") { Spacer(Modifier.fillMaxWidth().height(headDp)) }
             item(key = "actions") {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
@@ -435,8 +479,10 @@ fun MaterialArtistPage(
                 item(key = "top") {
                     Column(Modifier.padding(horizontal = 8.dp)) {
                         topSongs.take(10).forEachIndexed { i, s ->
+                            var songMenuOpen by remember { mutableStateOf(false) }
+                            val songMenu = rememberSongMenu(s, onArtistPage = artistId)
                             Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onSong(i) }.padding(8.dp).semantics(mergeDescendants = true) {},
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                             ) {
@@ -447,6 +493,7 @@ fun MaterialArtistPage(
                                     Text(s.album.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 MaterialInPlaylistMark(s.id)
+                                SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
                             }
                         }
                     }
@@ -506,7 +553,7 @@ fun MaterialArtistPage(
             val barMid = inset + 28.dp.toPx()
             val slotCx = gx + 42.dp.toPx() + slotW / 2
             // Where it starts: centred at the foot of the photo (bottom 8, scrolling with the page).
-            val startY = 340.dp.toPx() - 8.dp.toPx() - nameP.height - y().coerceAtMost(headPx * 2)
+            val startY = headPx - 8.dp.toPx() - nameP.height - y().coerceAtMost(headPx * 2)
             val nx = lerpF(cw / 2, slotCx, p) - nameP.width / 2
             val ny = lerpF(startY, barMid - nameP.height / 2, p)
             val f = clamp01((p - 0.92f) / 0.08f)

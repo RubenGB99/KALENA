@@ -1,6 +1,72 @@
 {
   "versions": [
     {
+      "version": "3.0.2",
+      "date": "2026-11-04",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Radio: la portada de la canción que suena (de tu biblioteca o, si no la tienes, de Apple) en el reproductor, la tarjeta de Radio y el minirreproductor"
+        },
+        {
+          "type": "novedad",
+          "text": "Traducción de letras con Google Translate: la letra entera en un instante, sin clave (Gemini solo si falla)"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: menú ⋮ en cada canción de álbumes, playlists, artistas, Biblioteca y Buscar (y al mantener pulsado): a continuación, cola, playlist, Me gusta, descargar, ir al álbum o artista, quitar de la playlist"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: mover canciones en la cola arrastrándolas por su asa"
+        },
+        {
+          "type": "novedad",
+          "text": "Material en tablet: el reproductor Material en el panel lateral y a pantalla completa (la radio, su propio reproductor), abriéndose desde el minirreproductor como en el móvil y siguiendo al dedo"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el gesto de atrás sigue al dedo; la página se encoge y se desvanece sobre la de debajo"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la cabecera de álbumes y playlists se asienta en el propio deslizamiento, sin tirones después"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: animaciones de aleatorio (se agita) y repetir (da una vuelta)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la tarjeta de letra muestra las líneas enteras, sin «…»; la letra completa sin brillo ni desenfoque, con karaoke palabra a palabra cuando lo hay"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: foto del artista sin recortes (la cabecera toma su forma; en tablet entera sobre ella misma desenfocada), y animada si en Jellyfin lo está"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: Ecualizador, temporizador, calidad de audio y añadir a una playlist con el diseño Material"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: en álbumes y playlists el artista y «Álbum · año» ya no se montan; las playlists ya no dicen dos veces «Playlist»"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: los logos de las emisoras sin la K de Kalena ni el icono de radio detrás"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: el reproductor ya no se encoge al abrir el teclado"
+        },
+        {
+          "type": "arreglo",
+          "text": "Kalena Connect sin el encabezado «Dónde suena»; sin aviso al poner la mezcla de un artista"
+        }
+      ]
+    },
+    {
       "version": "3.0.1",
       "date": "2026-11-03",
       "changes": [

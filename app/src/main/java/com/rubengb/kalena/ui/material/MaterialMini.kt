@@ -251,8 +251,9 @@ fun MaterialMiniPlayer(
                     .clip(RoundedCornerShape(12.dp))
                     .clipToBounds(),
             ) {
+                val radioCover = if (radio) rememberRadioCover(state.liveTitle) else null
                 Artwork(
-                    song.artwork,
+                    radioCover ?: song.artwork,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize().graphicsLayer { translationX = artX.value; alpha = artA.value },
                     size = ArtSize.SMALL,

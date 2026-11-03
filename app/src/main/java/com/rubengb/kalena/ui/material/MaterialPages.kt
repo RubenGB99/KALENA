@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.LocalLayoutClass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -110,6 +112,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
         onWho = a.artists.firstOrNull { it.id != null }?.let { ar -> { navigator.openArtist(ar.id!!) } },
         menu = menu,
         contentPadding = contentPadding,
+        onAlbumPage = true,
     )
 }
 
@@ -118,6 +121,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
 fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
+    val messenger = LocalMessenger.current
     val vm: PlaylistViewModel = viewModel(key = "playlist_$playlistId") { PlaylistViewModel(container.library, container.playlists, container.sync, playlistId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val d = state.data
@@ -132,7 +136,9 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
     MaterialCollectionPage(
         title = p.name,
         who = "Playlist",
-        meta = "Playlist · ${d.songs.size} ${if (d.songs.size == 1) "canción" else "canciones"}",
+        // Who already says «Playlist»: what it is says how many and how long (Rubén, 3-nov: twice
+        // «Playlist» under the title).
+        meta = collectionMeta(d.songs),
         cover = p.artwork, localCover = p.localCoverPath, songs = d.songs,
         onBack = navigator::back,
         onPlay = { i -> container.player.play(d.songs, i, ctx) },
@@ -140,6 +146,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         onWho = null,
         menu = menu,
         contentPadding = contentPadding,
+        removeFromPlaylist = { _, song -> vm.remove(song) { messenger.show(it) } },
         // Inside a playlist every song is in one: no ✓ (as in Galaxy).
         markInPlaylist = false,
     )
@@ -151,13 +158,23 @@ fun MaterialFavoritesScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     var songs by remember { mutableStateOf<List<Song>?>(null) }
-    LaunchedEffect(Unit) { songs = runCatching { container.library.favoriteSongs(shuffle = false) }.getOrDefault(emptyList()) }
-    val list = songs ?: run { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)); return }
+    var failed by remember { mutableStateOf<com.rubengb.kalena.core.AppError?>(null) }
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(attempt) {
+        when (val r = com.rubengb.kalena.core.outcome { container.library.favoriteSongs(shuffle = false) }) {
+            is com.rubengb.kalena.core.Outcome.Success -> { songs = r.value; failed = null }
+            is com.rubengb.kalena.core.Outcome.Failure -> failed = r.error
+        }
+    }
+    val list = songs ?: run {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { failed?.let { ErrorState(it, onRetry = { attempt++ }) } }
+        return
+    }
     val ctx = PlaybackContext(ContextType.FAVORITES, title = "Favoritas")
     MaterialCollectionPage(
         title = "Favoritas",
         who = "Playlist",
-        meta = "Playlist · ${list.size} ${if (list.size == 1) "canción" else "canciones"}",
+        meta = collectionMeta(list),
         cover = null, localCover = null, songs = list,
         onBack = navigator::back,
         onPlay = { i -> container.player.play(list, i, ctx) },
@@ -167,6 +184,14 @@ fun MaterialFavoritesScreen(contentPadding: PaddingValues) {
         contentPadding = contentPadding,
         favoritesCover = true,
     )
+}
+
+/** «12 canciones · 48 min» (or «1 h 05 min»). */
+internal fun collectionMeta(songs: List<Song>): String {
+    val n = "${songs.size} ${if (songs.size == 1) "canción" else "canciones"}"
+    val min = songs.sumOf { it.durationMs } / 60_000
+    val length = when { min <= 0 -> null; min < 60 -> "$min min"; else -> "${min / 60} h ${"%02d".format(min % 60)} min" }
+    return listOfNotNull(n, length).joinToString(" · ")
 }
 
 /** An artist in style Material ([MaterialArtistPage]). */
@@ -192,7 +217,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     sheets()
     MaterialArtistPage(
         name = ar.name,
-        photo = ar.backdrop ?: ar.artwork,
+        // The phone's header is tall: the photo (square) first; the tablet's is a wide band: the
+        // background picture (wide) first (as Galaxy's heroJellyfinPicture).
+        photo = com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT),
         face = ar.artwork,
         topSongs = d.topSongs,
         albums = d.albums + d.singlesAndEps,
@@ -206,8 +233,8 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
                 val songs = runCatching { container.library.instantMix(ar.id) }.getOrDefault(emptyList())
                 if (songs.isEmpty()) messenger.show("No hay canciones para la mezcla de ${ar.name}")
                 else {
+                    // No message: the music starting says it (Rubén, 3-nov).
                     container.player.play(songs, 0, PlaybackContext(ContextType.MIX, ar.id, "Mezcla de ${ar.name}"))
-                    messenger.show("Mezcla de ${ar.name}: sus canciones y otras parecidas")
                 }
             }
         },
@@ -215,5 +242,6 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         onAlbum = { navigator.openAlbum(it.id) },
         menu = menu,
         contentPadding = contentPadding,
+        artistId = ar.id,
     )
 }

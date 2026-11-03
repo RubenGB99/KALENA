@@ -9,6 +9,9 @@ import com.rubengb.kalena.ui.navigation.AppNavigator
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 
 /** The album page's collapsing header, step by step. */
 class PageShots : MaterialShots() {
@@ -40,6 +43,33 @@ class PageShots : MaterialShots() {
             compose.waitForIdle()
             shot(name)
         }
+    }
+
+    /** Let go half-way (a short, slow drag and a quick flick): the header settles open or collapsed. */
+    @Test fun albumSettles() {
+        assumeTrue(System.getProperty("shots") != null)
+        val songs = (1..14).map { song("Song $it", "Camila Cabello").copy(id = "s$it", durationMs = 180_000L) }
+        val page = androidx.compose.foundation.lazy.LazyListState()
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFB0485C.toInt()) {
+            val nav = rememberNavController()
+            val navigator = remember(nav) { AppNavigator(nav) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator) {
+                MaterialCollectionPage(
+                    title = "Romance", who = "Camila Cabello", meta = "Álbum · 2019 · 14 canciones", cover = null, localCover = null, songs = songs,
+                    onBack = {}, onPlay = {}, onShuffle = {}, onWho = {}, menu = emptyList(), contentPadding = PaddingValues(bottom = 184.dp), listState = page,
+                )
+            }
+        }
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        val out = StringBuilder()
+        for ((label, dy, ms) in listOf(Triple("slow", 150f, 600L), Triple("flick", 220f, 80L), Triple("back", -120f, 500L))) {
+            compose.onRoot().performTouchInput { swipe(center, center.copy(y = center.y - dy), ms) }
+            val trace = ArrayList<Int>()
+            repeat(40) { compose.mainClock.advanceTimeBy(16); trace += if (page.firstVisibleItemIndex == 0) page.firstVisibleItemScrollOffset else -page.firstVisibleItemIndex }
+            out.append(label).append(": ").append(trace.joinToString(",")).append('\n')
+        }
+        java.io.File(System.getProperty("shots.dir") ?: "build/material-shots", "settle.txt").writeText(out.toString())
     }
 
     @Test fun artist() {

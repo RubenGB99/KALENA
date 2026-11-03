@@ -117,15 +117,48 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         val l = found
         val i = index.coerceAtLeast(0)
         val tr = lyrics.translation?.getOrNull(i)?.takeIf { translate && it != null }
-        Box(Modifier.fillMaxWidth().height(if (translate) 76.dp else 56.dp)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(if (translate) 76.dp else 56.dp)) {
             if (l != null && index >= -1) {
+                // Never «…» (Rubén, 3-nov): each text is shown whole. The line being sung takes up to
+                // two lines (a little smaller if even two are not enough), then its translation, then
+                // the next line, each only if it fits whole in what is left of the card's fixed room
+                // (the card never changes height: nothing in the player moves).
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val widthPx = constraints.maxWidth
+                val roomPx = constraints.maxHeight
+                val trStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 15.sp, lineHeight = 20.sp)
+                val blocks = remember(i, l, tr, translate, widthPx, roomPx) {
+                    val out = ArrayList<Triple<String, TextStyle, Int>>()
+                    var used = 0
+                    fun add(role: Int, text: String, style: TextStyle, maxLines: Int, minSp: Float): Boolean {
+                        if (text.isBlank()) return true
+                        var st = style
+                        while (true) {
+                            val m = measurer.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx))
+                            if (m.lineCount <= maxLines && used + m.size.height <= roomPx) { out += Triple(text, st, role); used += m.size.height; return true }
+                            if (st.fontSize.value - 1f < minSp) return false
+                            st = st.copy(fontSize = (st.fontSize.value - 1f).sp, lineHeight = (st.lineHeight.value * (st.fontSize.value - 1f) / st.fontSize.value).sp)
+                        }
+                    }
+                    val now = l.lines.getOrNull(i)?.text.orEmpty()
+                    if (!add(0, now, lineStyle, 2, 14f)) add(0, now, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)
+                    val trOk = !translate || add(1, tr.orEmpty(), trStyle, 2, 13f)
+                    if (trOk) add(2, l.lines.getOrNull(i + 1)?.text.orEmpty(), lineStyle, 1, 16f)
+                    out
+                }
                 Column {
-                    Text(l.lines.getOrNull(i)?.text.orEmpty(), style = lineStyle, color = scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.graphicsLayer { alpha = a1.value; translationY = (1f - a1.value) * 10.dp.toPx() })
-                    if (translate) Text(tr.orEmpty(), style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 15.sp, lineHeight = 20.sp), color = scheme.onSurfaceVariant, maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp).graphicsLayer { alpha = a1.value })
-                    Text(l.lines.getOrNull(i + 1)?.text.orEmpty(), style = lineStyle, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.graphicsLayer { alpha = 0.6f * a2.value; translationY = (1f - a2.value) * 10.dp.toPx() })
+                    blocks.forEach { (text, st, role) ->
+                        val isNow = role == 0
+                        val isTr = role == 1
+                        Text(
+                            text, style = st, softWrap = true,
+                            color = if (isNow || isTr) (if (isTr) scheme.onSurfaceVariant else scheme.onSurface) else scheme.onSurfaceVariant,
+                            modifier = Modifier.graphicsLayer {
+                                if (isNow || isTr) { alpha = a1.value; translationY = (1f - a1.value) * 10.dp.toPx() }
+                                else { alpha = 0.6f * a2.value; translationY = (1f - a2.value) * 10.dp.toPx() }
+                            },
+                        )
+                    }
                 }
             } else if (lyrics.result is LyricsResult.NotFound || (lyrics.settled && found == null && song.hasLyrics == false)) {
                 Text("Sin letra para esta canción", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
@@ -283,22 +316,31 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
         itemsIndexed(lines, key = { i, _ -> i }) { i, line ->
             val state = when { !synced -> 1; i == now -> 1; i < now -> 0; else -> -1 }
             // Read in the drawing only (Jorge, 3-nov: smoothness): the lines no longer rebuild on
-            // every frame of their fade, growth and blur.
+            // every frame of their fade and growth. No blur on the lines to come (Rubén, 3-nov).
             val alpha = androidx.compose.animation.core.animateFloatAsState(when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f }, tween(400), label = "lyA")
             val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
-            val blurDp = androidx.compose.animation.core.animateFloatAsState(if (state == -1 && synced) 0.6f else 0f, tween(400), label = "lyB")
             Column(
                 Modifier
                     .fillMaxWidth()
                     .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
                     .padding(vertical = 10.dp)
-                    .graphicsLayer {
-                        this.alpha = alpha.value; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0f, 0.5f)
-                        val r = blurDp.value * this.density
-                        renderEffect = if (blurDp.value > 0.05f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal) else null
-                    },
+                    // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
+                    .graphicsLayer { this.alpha = alpha.value; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0f, 0.5f) },
             ) {
-                Text(line.text, style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp), color = Color.White)
+                val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp)
+                // Timed by words or syllables: the line being sung fills word by word (no glow).
+                val words = if (synced && i == now && lyrics?.sync == LyricsSync.WORD) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
+                if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
+                    text = line.text,
+                    sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, line.text.length, container.player.currentPositionNow()) },
+                    style = lineStyle,
+                    dimColor = Color.White.copy(alpha = 0.45f),
+                    words = words,
+                    positionMs = { container.player.currentPositionNow() },
+                    motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
+                    glow = false,
+                )
+                else Text(line.text, style = lineStyle, color = Color.White)
                 if (translateOn) {
                     val tr = translation?.getOrNull(i)
                     val wait = tr == null || tr == "…"

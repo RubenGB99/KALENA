@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.2 — Arreglos y mejoras de Material
+- **Radio:** se ve la portada de la canción que suena (de tu biblioteca o, si no la tienes, de Apple).
+- **Traducción de letras:** ahora con Google Translate, sale al instante y sin clave.
+- **Canciones:** cada una tiene su ⋮ (y al mantener pulsado) con lo que tiene sentido allí.
+- **Cola:** las canciones se mueven arrastrando su asa.
+- **Tablet:** el reproductor nuevo también en el panel lateral y a pantalla completa.
+- **Gesto de atrás:** la página se encoge y se desvanece siguiendo el dedo.
+- Arreglos: textos que se montaban en álbumes, logos de radio con la K detrás, la letra cortada con «…».
+
 ### 3.0.1 — Tu repaso de la 3.0.0: Galaxy y Material más parecidos, fluidez y radio
 - **Material va más fluido:** la app ya no se redibuja entera cada vez que cambia algo del
   reproductor. Al abrir un álbum sale ya su carátula, y la letra y la foto del artista se

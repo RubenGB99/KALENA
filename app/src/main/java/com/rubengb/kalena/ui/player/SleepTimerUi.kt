@@ -48,6 +48,16 @@ fun SleepTimerDialog(onDismiss: () -> Unit) {
     val container = LocalAppContainer.current
     val timer by container.sleepTimer.state.collectAsStateWithLifecycle()
     val sleepTimer = container.sleepTimer
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialSleepTimer(timer != null, onPick = { minutes ->
+            when (minutes) {
+                null -> sleepTimer.cancel()
+                -1 -> sleepTimer.startEndOfSong()
+                else -> sleepTimer.start(minutes)
+            }
+        }, onDismiss = onDismiss)
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Temporizador de apagado") },

@@ -764,21 +764,14 @@ private fun FaceCard(a: Artist, onOpen: () -> Unit, onLong: () -> Unit) {
     }
 }
 
-/** A song (`.lsong`): the cover 52 with 10 corners, title body-l, «artist · album», downloaded mark, length. */
+/** A song (`.lsong`): the cover 52 with 10 corners, title body-l, «artist · album», downloaded mark, length, and its ⋮. */
 @Composable
 private fun SongRow(s: Song, downloaded: Boolean, modifier: Modifier, art: Dp? = 52.dp, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    val player by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
+    MaterialSongRow(
+        s, listOfNotNull(s.artistLine.ifBlank { null }, s.album).joinToString(" · "), current = player.current?.id == s.id, onPlay = onClick, modifier = modifier, art = art,
     ) {
-        if (art != null) Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(art), size = ArtSize.SMALL, shape = RoundedCornerShape(if (art < 52.dp) 8.dp else 10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull(s.artistLine.ifBlank { null }, s.album).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
         if (downloaded) MSym("download_done", size = 18.dp, tint = scheme.primary)
         if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
         MaterialInPlaylistMark(s.id)

@@ -48,7 +48,7 @@ class StreamedTranslationTest {
         server.start()
         val app = ApplicationProvider.getApplicationContext<Application>()
         val c = AppContainer(app)
-        val t = LyricsTranslator(c.bareClient, c.json, c.geminiKey, c.api, c.sessionManager, app.filesDir, c.appScope, baseUrl = server.url("/").toString())
+        val t = LyricsTranslator(c.bareClient, c.json, c.geminiKey, c.api, c.sessionManager, app.filesDir, c.appScope, baseUrl = server.url("/").toString(), translateUrl = server.url("/nogoogle/").toString())
         val stream = LyricsTranslator::class.java.declaredMethods.first { it.name == "stream" }.apply { isAccessible = true }
         val seen = mutableListOf<Map<Int, String>>()
         val lines = listOf("City lights are fading out", "But I still hear your voice", "Every road I take tonight", "Leads me back to you")

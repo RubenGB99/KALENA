@@ -3,6 +3,11 @@ package com.rubengb.kalena.ui.material
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import com.rubengb.kalena.ui.components.draggedRow
+import com.rubengb.kalena.ui.components.reorderHandle
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,18 +45,57 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 fun MaterialQueueSheet(state: PlayerUiState, onDismiss: () -> Unit) {
     val container = LocalAppContainer.current
     val scheme = MaterialTheme.colorScheme
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // 3.0.1 (Rubén, 3-nov: «no se pueden mover canciones en la cola, solo eliminar»): each song to
+    // come has a handle (☰) that picks it up at once; the others make room as it passes and the
+    // player takes the new order when it is let go. The list shown follows the finger until then.
+    var dragged by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<com.rubengb.kalena.player.QueueEntry>?>(null) }
+    var draggedKey by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Any?>(null) }
+    val next = dragged ?: state.upcoming
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    fun key(e: com.rubengb.kalena.player.QueueEntry): Any = "q" + e.index + e.song.id
+    val reorder = com.rubengb.kalena.ui.components.rememberListReorder(
+        listState,
+        onMove = { from, to ->
+            draggedKey = from
+            val list = (dragged ?: state.upcoming).toMutableList()
+            val f = list.indexOfFirst { key(it) == from }
+            val t = list.indexOfFirst { key(it) == to }
+            if (f >= 0 && t >= 0) { list.add(t, list.removeAt(f)); dragged = list }
+        },
+        onEnd = {
+            val moved = dragged
+            val k = draggedKey
+            draggedKey = null
+            val song = moved?.firstOrNull { key(it) == k }
+            // It goes where the song in its new place was before the drag.
+            val place = song?.let { state.upcoming.getOrNull(moved.indexOf(it)) }
+            if (song == null || place == null || place.index == song.index) dragged = null
+            else {
+                container.player.move(song.index, place.index)
+                scope.launch { kotlinx.coroutines.delay(600); if (dragged === moved) dragged = null }
+            }
+        },
+    )
+    androidx.compose.runtime.LaunchedEffect(state.queue) { if (reorder.dragging == null) dragged = null }
     MaterialSheet(onDismiss) { close ->
         Text("A continuación", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
         state.current?.let { now ->
-            QueueRow(now, current = true, onClick = close, onRemove = null)
+            QueueRow(now, current = true, onClick = close, onRemove = null, handle = null)
         }
-        val next = state.upcoming
         if (next.isEmpty()) {
             Text("No hay más canciones en la cola.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
         } else {
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp).padding(top = 4.dp)) {
-                items(next, key = { "q" + it.index + it.song.id }) { e ->
-                    QueueRow(e.song, current = false, onClick = { container.player.skipTo(e.index) }, onRemove = { container.player.removeAt(e.index) })
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp).padding(top = 4.dp), state = listState) {
+                items(next, key = { key(it) }) { e ->
+                    Box(Modifier.animateItem().draggedRow(reorder, key(e))) {
+                        QueueRow(
+                            e.song, current = false,
+                            onClick = { container.player.skipTo(e.index) },
+                            onRemove = { container.player.removeAt(e.index) },
+                            handle = Modifier.reorderHandle(reorder, key(e), immediate = true),
+                        )
+                    }
                 }
             }
         }
@@ -57,7 +103,7 @@ fun MaterialQueueSheet(state: PlayerUiState, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun QueueRow(song: Song, current: Boolean, onClick: () -> Unit, onRemove: (() -> Unit)?) {
+private fun QueueRow(song: Song, current: Boolean, onClick: () -> Unit, onRemove: (() -> Unit)?, handle: Modifier?) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
@@ -75,5 +121,8 @@ private fun QueueRow(song: Song, current: Boolean, onClick: () -> Unit, onRemove
         }
         if (current) MSym("graphic_eq", size = 24.dp, tint = scheme.onSecondaryContainer)
         if (onRemove != null) IconButton48("close", "Quitar de la cola", onClick = onRemove)
+        if (handle != null) Box(handle.size(40.dp).semantics { contentDescription = "Mover ${song.title}" }, contentAlignment = Alignment.Center) {
+            MSym("drag_handle", tint = scheme.onSurfaceVariant)
+        }
     }
 }

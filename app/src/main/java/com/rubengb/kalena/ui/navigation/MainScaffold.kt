@@ -54,6 +54,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -450,8 +453,10 @@ fun MainScaffold(
     val panelMorph = remember { androidx.compose.animation.core.Animatable(0f) }
     val morphScope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.SideEffect {
-        morph.fromPanel = panelMode
-        morph.swipeOpens = !panelMode
+        // Material on the tablet (Rubén, 3-nov: «que sea como en móvil»): the mini-player opens the
+        // side panel with the phone's own transformation, following the finger.
+        morph.fromPanel = panelMode && !materialStyle
+        morph.swipeOpens = !panelMode || materialStyle
         morph.sheet = !panelMode && !galaxyStyle
         morph.material = materialStyle
         morph.reduceMotion = reduceMotionAll
@@ -459,7 +464,7 @@ fun MainScaffold(
         keepPanelOnNavigation.value = panelMode
     }
     morph.settle = { expand, velocity ->
-        if (panelMode) {
+        if (panelMode && !materialStyle) {
             if (tabletFull != expand) tabletFull = expand
         } else if (playerExpanded != expand) {
             playerExpanded = expand
@@ -468,7 +473,13 @@ fun MainScaffold(
             morph.progress.animateTo(if (expand) 1f else 0f, morph.specFor(expand), velocity)
         }
     }
-    val fullOpen = if (panelMode) playerExpanded && tabletFull else playerExpanded
+    val fullOpen = if (panelMode && !materialStyle) playerExpanded && tabletFull else playerExpanded
+    // Material on the tablet: the side panel (0) ⇄ the whole screen (1), on the spatial spring.
+    val materialFull = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(tabletFull, materialStyle) {
+        materialFull.animateTo(if (tabletFull && materialStyle) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = 0.001f))
+    }
+    var materialPanelRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     LaunchedEffect(fullOpen) {
         val target = if (fullOpen) 1f else 0f
         if (morph.progress.targetValue != target || !morph.progress.isRunning && morph.progress.value != target) {
@@ -522,6 +533,7 @@ fun MainScaffold(
                 val nearMini by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value < PANEL_HANDOFF } }
                 val panelMoving by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value > 0f && panelMorph.value < 1f } }
                 val miniShown = miniVisible && nearMini
+                val miniUnder by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value < 0.55f } }
                 var panelOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
                 val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
                 val panelRadius = with(androidx.compose.ui.platform.LocalDensity.current) { com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx() }
@@ -549,7 +561,8 @@ fun MainScaffold(
                         Modifier
                             .fillMaxHeight()
                             .width(
-                                if (tabletReform) fullWidth - panelWidth * panelMorph.value.coerceIn(0f, 1f)
+                                if (materialStyle) fullWidth - panelWidth * morph.progress.value.coerceIn(0f, 1f)
+                                else if (tabletReform) fullWidth - panelWidth * panelMorph.value.coerceIn(0f, 1f)
                                 else if (panelOpen) fullWidth - panelWidth else fullWidth,
                             )
                             // The window takes the status bar (screens inside do not add it again).
@@ -604,7 +617,8 @@ fun MainScaffold(
                             Box(Modifier.align(Alignment.BottomEnd).width(half)) {
                                 androidx.compose.animation.AnimatedVisibility(
                                     // The docked panel already shows what is playing.
-                                    visible = miniShown,
+                                    // Material: under the player while it opens or closes (it is opaque from 55 %).
+                                    visible = if (materialStyle) miniVisible && miniUnder else miniShown,
                                     enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
                                     exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                                 ) {
@@ -613,7 +627,18 @@ fun MainScaffold(
                             }
                         }
                     }
-                    if (panelShown) {
+                    if (materialStyle) {
+                        // Where Material's player sits open on the side (MaterialPlayerOverlay draws it):
+                        // clear of the bars but not of the keyboard (with the keyboard up the panel
+                        // shrank and its cover jumped: Rubén's video, 3-nov).
+                        Box(
+                            Modifier.fillMaxHeight().width(panelWidth)
+                                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+                                .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP, start = PANEL_GAP)
+                                .align(Alignment.TopEnd)
+                                .onGloballyPositioned { c -> materialPanelRect = androidx.compose.ui.geometry.Rect(c.positionInRoot(), androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat())) },
+                        )
+                    } else if (panelShown) {
                         // Pulling the panel down (from the top of whatever scrolls in it) closes it
                         // like its close button, with the same animation.
                         val pullThreshold = with(density) { PULL_TO_CLOSE.toPx() }
@@ -654,7 +679,7 @@ fun MainScaffold(
                         }
                     }
                     // The cover travels between the round mini cover and the panel's cover.
-                    if (panelMoving) PanelTravellingCover(morph, { panelMorph.value }, androidx.compose.ui.geometry.Offset.Zero)
+                    if (panelMoving && !materialStyle) PanelTravellingCover(morph, { panelMorph.value }, androidx.compose.ui.geometry.Offset.Zero)
                 }
             } else if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
                 // Car: playlists, and at the bottom the mini-player with the profile next to it.
@@ -784,9 +809,15 @@ fun MainScaffold(
             // The full player grows out of the mini-player: the panel expands from the capsule,
             // the cover travels from the small round cover to the big one, and texts/controls
             // cross-fade. Closing (button, back or swipe down) runs the same path in reverse.
-            if (morph.isOpen && player.hasMedia && materialStyle && !panelMode) {
-                // Material: the prototype's own player, its opening and closing (MaterialPlayer.kt).
-                com.rubengb.kalena.ui.material.MaterialPlayerOverlay(onCollapse = { playerExpanded = false })
+            if (morph.isOpen && player.hasMedia && materialStyle) {
+                // Material: the prototype's own player, its opening and closing (MaterialPlayer.kt);
+                // on the tablet into the side panel, and from there to the whole screen.
+                com.rubengb.kalena.ui.material.MaterialPlayerOverlay(
+                    onCollapse = { playerExpanded = false },
+                    panel = if (panelMode) { { materialPanelRect } } else null,
+                    full = { materialFull.value },
+                    onToggleFull = if (panelMode) { { tabletFull = !tabletFull } } else null,
+                )
             } else if (morph.isOpen && player.hasMedia) {
                 PlayerOverlay(
                     morph,
@@ -1114,11 +1145,15 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val mTabOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
     val mPushIn: EnterTransition = slideInHorizontally(tween(420, easing = emDec)) { it * 3 / 10 } + fadeIn(tween(420, easing = emDec))
     val mPushOut: ExitTransition = slideOutHorizontally(tween(300, easing = emAcc)) { -it * 12 / 100 } + fadeOut(tween(300, easing = emAcc))
-    val mPopIn: EnterTransition = slideInHorizontally(tween(380, easing = emDec)) { -it * 12 / 100 } + fadeIn(tween(380, easing = emDec))
-    val mPopOut: ExitTransition = slideOutHorizontally(tween(220, easing = emAcc)) { it * 3 / 10 } + fadeOut(tween(220, easing = emAcc))
-    // A detail page with no card to go back into: it fades out shrinking to 94 % (the prototype's
-    // morph when its card is scrolled away) over the page under, which stays as it is.
-    val mDetailOut: ExitTransition = fadeOut(tween(220, easing = emAcc)) + androidx.compose.animation.scaleOut(tween(220, easing = emAcc), targetScale = 0.94f)
+    // Going back (button, arrow or the back gesture, which plays it following the finger: Rubén,
+    // 3-nov, «que la pantalla se vaya desvaneciendo con alguna animación que tenga sentido, no que
+    // se quede estática»): the page shrinks to 90 % and moves a little to the right as it fades,
+    // over the one under it, which comes forward from 96 % and a dimmer start. One length (320 ms)
+    // and the same smooth curve for both, so dragged halfway both are halfway.
+    val backCurve = androidx.compose.animation.core.FastOutSlowInEasing
+    val mPopIn: EnterTransition = fadeIn(tween(320, easing = backCurve), initialAlpha = 0.5f) + androidx.compose.animation.scaleIn(tween(320, easing = backCurve), initialScale = 0.96f)
+    val mPopOut: ExitTransition = fadeOut(tween(320, easing = backCurve)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
+        slideOutHorizontally(tween(320, easing = backCurve)) { it / 12 }
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
     // Album, artist and playlist pages, as Apple Music (Rubén, 22-oct: going back was abrupt): the
@@ -1183,7 +1218,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 reduceMotion -> simpleIn
                 tab(initialState.destination) -> if (mat) mTabIn else tabIn
                 detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
-                detail(initialState.destination) -> if (mat) EnterTransition.None else underIn
+                detail(initialState.destination) -> if (mat) mPopIn else underIn
                 else -> if (mat) mPopIn else popIn
             }
         },
@@ -1193,7 +1228,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 tab(initialState.destination) -> if (mat) mTabOut else tabOut
                 // Back into its card: the page draws its own closing (CardPage).
                 detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
-                detail(initialState.destination) -> if (mat) mDetailOut else detailOut
+                detail(initialState.destination) -> if (mat) mPopOut else detailOut
                 else -> if (mat) mPopOut else popOut
             }
         },
@@ -1489,27 +1524,11 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
 ) {
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
-            MaterialBackAsArrow(entry)
             Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
         }
     }
 }
 
-/**
- * Style Material (Rubén, 3-nov: «al usar el gesto de ir atrás debe ser como darle a la flechita»):
- * the back gesture does what the page's back arrow does, the same animation from start to end,
- * instead of the page following the finger (the navigation's predictive back). Registered by each
- * page before its own content, so whatever the page handles itself (a search open, a selection,
- * the player over it) still comes first.
- */
-@Composable
-private fun MaterialBackAsArrow(entry: androidx.navigation.NavBackStackEntry) {
-    if (!Sonora.visual.material) return
-    val navigator = LocalNavigator.current as? AppNavigator ?: return
-    val stack by navigator.backStack.collectAsStateWithLifecycle()
-    val onTop = stack.lastOrNull()?.id == entry.id && stack.size > 1
-    androidx.activity.compose.BackHandler(enabled = onTop) { navigator.back() }
-}
 
 /** An album, artist or playlist page: like [screen], and it may open out of a card ([CardPage]). */
 private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailScreen(
@@ -1519,7 +1538,6 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailS
 ) {
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
-            MaterialBackAsArrow(entry)
             CardPage(entry, nav, transform) {
                 Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
             }

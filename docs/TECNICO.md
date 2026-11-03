@@ -372,3 +372,21 @@ rehizo cada pieza que venía de Galaxy:
   el fondo del artista (lo que muestra su página).
 - `QualityBadge` de Material con `ic_dolby_atmos` y `ic_hires_audio` + resolución (`BadgeShots`).
 - `BarIcon` sin el círculo oscuro detrás.
+
+
+## 3.0.2 — Lista de Rubén del 3-nov (21 puntos)
+
+- Tablet Material: `MaterialPlayerOverlay(panel, full, onToggleFull)` sustituye a `PlayerSidePanel` y al `PlayerOverlay` antiguo. `morph.progress` va de mini (0) a panel (1); `materialFull` (muelle 380/0,8) del panel a pantalla completa. El hueco del panel se mide en un `Box` con `systemBars ∪ displayCutout` (sin el teclado). El reproductor se maqueta al tamaño en que queda abierto y se escala dentro de la caja. `MaterialPlayerScreen` tiene diseño ancho (portada a la izquierda) cuando `maxWidth > maxHeight && ≥ 640 dp`.
+- Cabecera de colección: el hueco del título y quién lo ocupan sus textos invisibles con el mismo estilo; antes era fijo y se montaba con letra grande o en tablet. `collectionMeta()` da «N canciones · duración».
+- Portada de radio: se usa `LiveCover` de la 3.0.1 de Leo (`container.liveCovers.find(artist, title)`: biblioteca y después iTunes). `rememberRadioCover(live)` la da al reproductor (`RadioStage`: la portada aparece sobre el logo en 700 ms con el logo en un chip de 56), a la tarjeta y al mini. Mi `RadioCovers` con Deezer se quitó al juntar las dos ramas.
+- `LyricsTranslator.google()`: un POST a `translate.googleapis.com/translate_a/single` (`client=gtx`, `sl=auto`, `tl=es`) con todas las líneas cantadas; si cambia el número de líneas, va línea a línea (6 a la vez). Gemini queda solo si falla. Pruebas: `GoogleTranslationTest`.
+- `Artwork(iconBehind = false)` + fondo liso (`0xFF1C1B1F`) detrás de los logos de radio.
+- Tarjeta de letra: los bloques se miden con `TextMeasurer` y entran enteros (la actual hasta 2 líneas, achicando hasta 14 sp), sin `…`. Letra completa: sin `blur` en las líneas siguientes; `KaraokeText(glow = false)` cuando la sincronización es por palabra.
+- Página de artista: `heroJellyfinPicture` (cuadrada en móvil, ancha en tablet). En móvil la cabecera mide `ancho / aspecto`, entre 340 y el ancho. En tablet es una franja de 420 con la foto entera sobre ella misma desenfocada. `animate = true` y recorte con `BiasAlignment(0, −0,6)`.
+- Gesto de atrás: vuelve el atrás predictivo del `NavHost` (se quita `MaterialBackAsArrow`). Al volver: `fadeOut` + `scaleOut(0,9)` + deslizamiento de 1/12 en 320 ms `FastOutSlowIn`; la de debajo entra desde 96 % y alfa 0,5. Las páginas de tarjeta usan su propio cambio de forma. `BackShots` lo prueba fotograma a fotograma con `dispatchOnBackProgressed`.
+- `headerSnapFling`: el `FlingBehavior` de las páginas con cabecera plegable termina en abierto o plegado según dónde caería (`calculateTargetValue`), con muelle 300/1 y la velocidad del dedo. Sustituye a `CollapseSnap` (esperaba 180 ms y volvía a mover la lista). Medido en `PageShots.albumSettles`.
+- `ExtraButton(motion)`: círculo «on» con muelle 0,55. Aleatorio: tres vaivenes que se apagan. Repetir: una vuelta de 360° en 520 ms. El icono cambia con escala.
+- `MaterialQueueSheet`: `rememberListReorder` y asa `drag_handle` inmediata; `player.move` al soltar.
+- `rememberSongMenu` / `SongMenuButton` / `MaterialSongRow` / `songRowClicks` (MaterialSongMenu.kt): menú emergente del prototipo en álbum, playlist (con «Quitar de esta playlist»), artista, Biblioteca, Buscar, «Tu semana» (pulsación larga) y el ⋮ del reproductor (más Temporizador y Calidad).
+- Hojas Material: `MaterialAddToPlaylist`, `MaterialSleepTimer` (MaterialSheets.kt), la calidad en `QualitySheet` y `MaterialEqualizer` con chips y bandas verticales.
+- DevicePicker sin cabecera en Material; sin aviso al poner la mezcla de un artista.
