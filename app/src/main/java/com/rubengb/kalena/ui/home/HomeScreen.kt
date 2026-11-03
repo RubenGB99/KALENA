@@ -87,6 +87,7 @@ import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.glass
 import com.rubengb.kalena.ui.theme.rememberArtworkColors
 import kotlinx.coroutines.launch
+import com.rubengb.kalena.ui.material.materialAlbumShelf
 import java.time.LocalTime
 
 @Composable
@@ -124,6 +125,15 @@ fun HomeScreen(contentPadding: PaddingValues) {
         }
     }
 
+    // Style Material: what comes from Kalena's own listening history («Tu semana», «Un día como
+    // hoy») and the pinned stations («Tus emisoras»), as the prototype's Inicio.
+    val material = Sonora.visual.material
+    val stations by container.radio.stations.collectAsStateWithLifecycle()
+    var extras by remember { mutableStateOf(MaterialHomeExtras()) }
+    LaunchedEffect(material, state.feed) {
+        if (material) extras = loadMaterialHomeExtras(container)
+    }
+
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         val favoritesOn = Sonora.visual.favorites
@@ -146,7 +156,23 @@ fun HomeScreen(contentPadding: PaddingValues) {
                             )
                         }
                     }
-                    for (section in HomeSection.entries) {
+                    if (material) {
+                        materialHome(feed, extras, stations, compact,
+                            onQuick = { q ->
+                                when (q.kind) {
+                                    ContextType.ARTIST -> navigator.openArtist(q.id)
+                                    ContextType.PLAYLIST -> navigator.openPlaylist(q.id)
+                                    else -> navigator.openAlbum(q.id)
+                                }
+                            },
+                            playingContextId = player.currentContext?.id,
+                            onPlayMix = playMix,
+                            onPlayWeek = { i -> container.player.play(extras.week, i, PlaybackContext(ContextType.QUEUE, title = "Tu semana")) },
+                            onAlbum = navigator::openAlbum,
+                            onArtist = navigator::openArtist,
+                            onStation = { st -> container.player.playRadio(stations, stations.indexOfFirst { it.uuid == st.uuid }.coerceAtLeast(0)) },
+                        )
+                    } else for (section in HomeSection.entries) {
                         if (section !in settings.homeSections) continue
                         homeSection(section, feed, favorites = favoritesOn, onSongClick = { songs, index, ctx ->
                             container.player.play(songs, index, ctx)
@@ -380,5 +406,85 @@ private fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) 
         }
         // Kalena Recap, in its season (1 December – 15 January).
         com.rubengb.kalena.ui.recap.RecapHomeIcon(modifier = Modifier.align(Alignment.CenterEnd))
+    }
+}
+
+/** «Tu semana» and «Un día como hoy» of Inicio in style Material. */
+data class MaterialHomeExtras(val week: List<Song> = emptyList(), val onThisDay: com.rubengb.kalena.ui.material.HomeDay.OnThisDay? = null)
+
+private suspend fun loadMaterialHomeExtras(container: com.rubengb.kalena.di.AppContainer): MaterialHomeExtras {
+    val zone = java.time.ZoneId.systemDefault()
+    val today = java.time.LocalDate.now(zone)
+    val now = System.currentTimeMillis()
+    val log = container.listeningLog
+    val recent = runCatching {
+        log.month(java.time.YearMonth.from(today)) + log.month(java.time.YearMonth.from(today).minusMonths(1))
+    }.getOrDefault(emptyList())
+    val ids = com.rubengb.kalena.ui.material.HomeDay.week(recent, now)
+    val week = if (ids.isEmpty()) emptyList() else runCatching {
+        val found = container.library.songsByIds(ids).associateBy { it.id }
+        ids.mapNotNull { found[it] }
+    }.getOrDefault(emptyList())
+    // Earlier years' listens of today's month (up to ten years back).
+    val past = (1..10).flatMap { back ->
+        runCatching { log.month(java.time.YearMonth.from(today.minusYears(back.toLong()))) }.getOrDefault(emptyList())
+    }
+    return MaterialHomeExtras(week, com.rubengb.kalena.ui.material.HomeDay.onThisDay(past, today, zone))
+}
+
+/** Inicio in style Material, in the prototype's order. */
+internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
+    feed: HomeFeed,
+    extras: MaterialHomeExtras,
+    stations: List<com.rubengb.kalena.data.radio.RadioStation>,
+    compact: Boolean,
+    onQuick: (QuickItem) -> Unit,
+    playingContextId: String?,
+    onPlayMix: (SmartMix) -> Unit,
+    onPlayWeek: (Int) -> Unit,
+    onAlbum: (String) -> Unit,
+    onArtist: (String) -> Unit,
+    onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit,
+) {
+    // Prototype `.recent`: 8 above, 4 below.
+    if (feed.quickAccess.isNotEmpty()) item(key = "quick") {
+        Box(Modifier.padding(top = 8.dp, bottom = 4.dp)) { QuickAccessGrid(feed.quickAccess, if (compact) 2 else 4, playingContextId, onQuick) }
+    }
+    if (feed.smartMixes.isNotEmpty()) item(key = "mixes") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.MaterialShelfHead("Mezclas del día")
+            Carousel(feed.smartMixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+        }
+    }
+    if (extras.week.isNotEmpty()) item(key = "week") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.MaterialShelfHead("Tu semana")
+            com.rubengb.kalena.ui.material.MaterialWeekList(extras.week, onPlayWeek)
+        }
+    }
+    materialAlbumShelf("new", "Nuevo en tu biblioteca", feed.recentlyAdded) { onAlbum(it.id) }
+    extras.onThisDay?.let { day ->
+        item(key = "otd") {
+            Column(Modifier.padding(bottom = 8.dp)) {
+                com.rubengb.kalena.ui.material.MaterialShelfHead("Un día como hoy")
+                com.rubengb.kalena.ui.material.MaterialOnThisDay(day) { onAlbum(day.albumId) }
+            }
+        }
+    }
+    com.rubengb.kalena.ui.material.HomeDay.ofTheDay(feed.recentArtists, java.time.LocalDate.now())?.let { artist ->
+        item(key = "spot") {
+            Column(Modifier.padding(bottom = 8.dp)) {
+                com.rubengb.kalena.ui.material.MaterialShelfHead("Artista del día")
+                com.rubengb.kalena.ui.material.MaterialArtistOfDay(artist) { onArtist(artist.id) }
+            }
+        }
+    }
+    materialAlbumShelf("redisc", "Redescubre", feed.rediscover) { onAlbum(it.id) }
+    materialAlbumShelf("unplayed", "Sin estrenar", feed.undiscovered) { onAlbum(it.id) }
+    if (stations.isNotEmpty()) item(key = "stations") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.MaterialShelfHead("Tus emisoras")
+            com.rubengb.kalena.ui.material.MaterialStationsRow(stations, onStation)
+        }
     }
 }

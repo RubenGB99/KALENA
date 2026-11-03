@@ -60,6 +60,9 @@ import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.theme.Sonora
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 
 /** Spotify-style grid of shortcuts to what was played last. */
 @Composable
@@ -269,19 +272,30 @@ private fun moodColors(mood: Mood): Pair<Color, Color> = when (mood) {
 }
 
 /**
- * Style Material's «recientes» card (prototype, 2-nov, Rubén: «rectangulares y las imágenes
- * cuadradas», no type label): the picture square and flush on the left, artists too, the name
- * beside it on the scheme's container colour; what plays, its name in primary.
+ * Style Material's «recientes» card, as the prototype's `.recent button`: 56 high, 14 corners,
+ * on the scheme's container colour; the picture 44 × 44 with 8 corners, 6 from the left edge
+ * (artists square too, Rubén 2-nov: «rectangulares y las imágenes cuadradas»), the name 10 after
+ * it in label-l on up to two lines; what plays, its name in primary. Pressed, the card's corners
+ * round to 22 (prototype: `border-radius .25s cubic-bezier(.2,0,0,1)`).
  */
 @Composable
 private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val corner by androidx.compose.animation.core.animateDpAsState(
+        if (pressed) 22.dp else 14.dp,
+        androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+        label = "quickCorner",
+    )
+    val bg by androidx.compose.animation.animateColorAsState(if (pressed) scheme.surfaceContainerHighest else scheme.surfaceContainer, androidx.compose.animation.core.tween(200), label = "quickBg")
     Row(
         modifier
             .height(56.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .background(scheme.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
+            .background(bg)
+            .clickable(interactionSource = press, indication = null, role = Role.Button, onClick = onClick)
+            .padding(start = 6.dp, end = 12.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -289,9 +303,9 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
             ref = item.artwork,
             localPath = item.localCover,
             contentDescription = null,
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(44.dp),
             size = ArtSize.SMALL,
-            shape = androidx.compose.ui.graphics.RectangleShape,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             placeholderIcon = when (item.kind) {
                 ContextType.ARTIST -> Icons.Rounded.Person
                 ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
@@ -307,7 +321,7 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
             color = if (playing) scheme.primary else scheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+            modifier = Modifier.weight(1f).padding(start = 10.dp),
         )
     }
 }
@@ -350,13 +364,14 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text(
             mix.title,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500), letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
             color = scheme.onSecondaryContainer,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(scheme.secondaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
         )
-        Spacer(Modifier.height(4.dp))
-        Text(mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(8.dp))
+        // Prototype `.mix b`: title-m at 14/20 in the text colour (who is in it).
+        Text(mix.subtitle, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

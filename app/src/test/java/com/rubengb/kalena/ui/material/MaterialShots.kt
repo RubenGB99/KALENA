@@ -95,6 +95,30 @@ abstract class MaterialShots {
         return f.absolutePath
     }
 
+    /**
+     * Covers for [ArtworkRef]s in the pictures: any Jellyfin picture asked for («Items/<id>/Images»)
+     * is served from the file [art] drew for that id (there is no server here).
+     */
+    protected fun fakeServerCovers() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        coil3.SingletonImageLoader.setUnsafe(
+            coil3.ImageLoader.Builder(ctx).components {
+                add(coil3.intercept.Interceptor { chain ->
+                    val data = chain.request.data
+                    val id = (data as? String)?.substringAfter("Items/", "")?.substringBefore('/')
+                    val f = id?.takeIf { it.isNotEmpty() }?.let { File(out, "covers/$it.png") }
+                    if (f != null && f.exists()) chain.withRequest(chain.request.newBuilder().data(f).build()).proceed() else chain.proceed()
+                })
+            }.build(),
+        )
+    }
+
+    /** A picture «on the server» for [id] (see [fakeServerCovers]). */
+    protected fun art(id: String, hue: Float): com.rubengb.kalena.domain.model.ArtworkRef {
+        cover(id, hue)
+        return com.rubengb.kalena.domain.model.ArtworkRef(id, "t")
+    }
+
     protected fun shot(name: String) {
         val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }

@@ -35,6 +35,8 @@ val GoogleSansFlex = FontFamily(
 )
 
 /** The prototype's sizes and weights (src.html, 2-nov), role by role. */
+// The prototype never spaces its letters except where it says so (CSS «normal»): no Material
+// default tracking here, or every line comes out wider than the prototype's.
 fun materialTypography(f: FontFamily = GoogleSansFlex) = Typography(
     // Screen titles («Buscar», «Radio»…): 750 32/40 (tablet 36, see [MaterialTitles])
     displaySmall = TextStyle(fontFamily = f, fontWeight = FontWeight(750), fontSize = 32.sp, lineHeight = 40.sp),
@@ -42,21 +44,21 @@ fun materialTypography(f: FontFamily = GoogleSansFlex) = Typography(
     headlineSmall = TextStyle(fontFamily = f, fontWeight = FontWeight(750), fontSize = 24.sp, lineHeight = 32.sp),
     // Section headings: weight 620
     titleLarge = TextStyle(fontFamily = f, fontWeight = FontWeight(620), fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontFamily = f, fontWeight = FontWeight(500), fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp),
-    titleSmall = TextStyle(fontFamily = f, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
-    bodyLarge = TextStyle(fontFamily = f, fontWeight = FontWeight(400), fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
-    bodyMedium = TextStyle(fontFamily = f, fontWeight = FontWeight(400), fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-    bodySmall = TextStyle(fontFamily = f, fontWeight = FontWeight(400), fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
-    labelLarge = TextStyle(fontFamily = f, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
+    titleMedium = TextStyle(fontFamily = f, fontWeight = FontWeight(500), fontSize = 16.sp, lineHeight = 24.sp),
+    titleSmall = TextStyle(fontFamily = f, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = f, fontWeight = FontWeight(400), fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontFamily = f, fontWeight = FontWeight(400), fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = f, fontWeight = FontWeight(400), fontSize = 12.sp, lineHeight = 16.sp),
+    labelLarge = TextStyle(fontFamily = f, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp),
     // Navigation labels: 580, the current one 760 (see [MaterialTitles.navSelected])
-    labelMedium = TextStyle(fontFamily = f, fontWeight = FontWeight(580), fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp),
-    labelSmall = TextStyle(fontFamily = f, fontWeight = FontWeight(500), fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp),
+    labelMedium = TextStyle(fontFamily = f, fontWeight = FontWeight(580), fontSize = 12.sp, lineHeight = 16.sp),
+    labelSmall = TextStyle(fontFamily = f, fontWeight = FontWeight(500), fontSize = 11.sp, lineHeight = 16.sp),
 )
 
 /** The few styles of the prototype that are not a Material role. */
 object MaterialTitles {
-    fun screen(tablet: Boolean) = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = if (tablet) 36.sp else 32.sp, lineHeight = if (tablet) 44.sp else 40.sp)
-    val navSelected = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(760), fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp)
+    fun screen(tablet: Boolean) = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = if (tablet) 36.sp else 32.sp, lineHeight = if (tablet) 44.sp else 40.sp, letterSpacing = (-0.4).sp)
+    val navSelected = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(760), fontSize = 12.sp, lineHeight = 16.sp)
 }
 
 /** Material 3 Expressive's corner scale (the prototype's cards 16–28, sheets 28). */

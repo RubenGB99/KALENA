@@ -682,6 +682,30 @@ fun MainScaffold(
                         }
                     }
                 }
+            } else if (layout == LayoutClass.COMPACT && Sonora.visual.material) {
+                // Style Material: the prototype's bar, mini-player and folding (MaterialBottomArea).
+                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + if (onProfile) 16.dp else MATERIAL_BOTTOM_SPACE)
+                val foldScope = androidx.compose.runtime.rememberCoroutineScope()
+                val fold = remember { MaterialNavFold(foldScope) }
+                val dens = androidx.compose.ui.platform.LocalDensity.current
+                val reduceMotion = Sonora.visual.reduceMotion
+                val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
+                androidx.compose.runtime.SideEffect {
+                    fold.stepPx = with(dens) { 12.dp.toPx() }
+                    fold.topPx = with(dens) { 24.dp.toPx() }
+                    fold.reduceMotion = reduceMotion
+                    fold.enabled = !offlineMode && collapseBars
+                }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars) { fold.expand() }
+                Box(Modifier.fillMaxSize().nestedScroll(fold.connection).hazeSource(hazeState)) {
+                    AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
+                    OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                    AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
+                        MaterialBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = { playerExpanded = true }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
             } else if (layout == LayoutClass.COMPACT) {
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + barSpace + miniSpace + 16.dp)
                 // The tab bar folds into Inicio + Buscar while the content scrolls (Móvil only).

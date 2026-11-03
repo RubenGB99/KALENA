@@ -94,6 +94,11 @@ fun MiniPlayer(
      */
     compact: () -> Float = { 0f },
 ) {
+    // Style Material: the prototype's own mini-player (nothing of this one).
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialMiniPlayer(onExpand, modifier.height(MINI_PLAYER_HEIGHT), ghost = ghost)
+        return
+    }
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     // Held while the opening animation moves (see heldDuringIntro).
