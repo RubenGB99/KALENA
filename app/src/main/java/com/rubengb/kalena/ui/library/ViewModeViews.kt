@@ -89,16 +89,18 @@ fun LibItem.titleStyle(style: androidx.compose.ui.text.TextStyle): androidx.comp
 fun gridCells(config: ViewConfig): GridCells {
     if (!config.mode.isGrid) return GridCells.Fixed(1)
     if (config.columns > 0) return GridCells.Fixed(config.columns)
-    val min: Dp = when (config.mode) {
-        ViewMode.GRID -> 150.dp
-        ViewMode.GRID_ROUND -> 118.dp
-        ViewMode.GRID_CARDS -> 160.dp
-        ViewMode.GRID_IMAGES -> 110.dp
-        ViewMode.GRID_WIDE, ViewMode.GRID_WIDE_ROUND -> 280.dp
-        ViewMode.OVERLAY_WIDE -> 300.dp
-        else -> 400.dp
-    }
-    return GridCells.Adaptive(min)
+    return GridCells.Adaptive(gridMinWidth(config.mode))
+}
+
+/** The narrowest a tile of [mode] gets in an automatic grid (also Material's Biblioteca). */
+fun gridMinWidth(mode: ViewMode): Dp = when (mode) {
+    ViewMode.GRID -> 150.dp
+    ViewMode.GRID_ROUND -> 118.dp
+    ViewMode.GRID_CARDS -> 160.dp
+    ViewMode.GRID_IMAGES -> 110.dp
+    ViewMode.GRID_WIDE, ViewMode.GRID_WIDE_ROUND -> 280.dp
+    ViewMode.OVERLAY_WIDE -> 300.dp
+    else -> 400.dp
 }
 
 /** Padding / spacing of the grid that hosts a section in [config]. */
