@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.animation.core.animateTo
+import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.platform.LocalConfiguration
@@ -99,32 +101,36 @@ private fun LazyListState.headerScroll(headerPx: Float): Float =
     if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else headerPx + 100_000f
 
 /**
- * The prototype's `collapseSnap`: when the list stops half-way through a collapsing header
- * (180 ms after the last move, the finger up), it settles open or collapsed — collapsed if it was
- * going down and past 15 %, open if going up and under 85 % — on a spring (stiffness 120, critically
- * damped), giving way as soon as the finger moves it.
+ * The fling of a page with a collapsing header: a fling (or a lift without one) that would leave
+ * the header half-way carries on, with the finger's speed, to fully open or fully collapsed —
+ * whichever the fling was heading to — on a critically damped spring; anywhere else it is the
+ * ordinary fling.
  */
 @Composable
-private fun CollapseSnap(list: LazyListState, range: () -> Float) {
-    var dir by remember { mutableFloatStateOf(0f) }
-    var last by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(list) {
-        snapshotFlow { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }.collect { (i, o) ->
-            val y = if (i == 0) o.toFloat() else Float.MAX_VALUE
-            if (y != Float.MAX_VALUE && kotlin.math.abs(y - last) > 0.5f) dir = if (y > last) 1f else -1f
-            last = y
-        }
-    }
-    LaunchedEffect(list) {
-        snapshotFlow { list.isScrollInProgress }.collectLatest { moving ->
-            if (moving) return@collectLatest
-            delay(180)
-            val S = range()
-            if (list.firstVisibleItemIndex != 0) return@collectLatest
-            val y = list.firstVisibleItemScrollOffset.toFloat()
-            if (y <= 1f || y >= S - 1f) return@collectLatest
-            val to = if (dir > 0) (if (y > S * 0.15f) S else 0f) else (if (y < S * 0.85f) 0f else S)
-            runCatching { list.animateScrollBy(to - y, spring(dampingRatio = 1f, stiffness = 120f)) }
+internal fun headerSnapFling(list: LazyListState, range: () -> Float): androidx.compose.foundation.gestures.FlingBehavior {
+    val default = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
+    val decay = androidx.compose.animation.rememberSplineBasedDecay<Float>()
+    return remember(list, default, decay) {
+        object : androidx.compose.foundation.gestures.FlingBehavior {
+            override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float): Float {
+                val S = range()
+                val y0 = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE
+                val projected = if (y0 == Float.MAX_VALUE) Float.MAX_VALUE else y0 + decay.calculateTargetValue(0f, initialVelocity)
+                val halfway = y0 < S && projected > 0.5f && projected < S - 0.5f
+                if (!halfway) return with(default) { performFling(initialVelocity) }
+                val target = if (projected >= S / 2f) S else 0f
+                var last = y0
+                var left = 0f
+                androidx.compose.animation.core.AnimationState(y0, initialVelocity).animateTo(
+                    target, spring(dampingRatio = 1f, stiffness = 300f), sequentialAnimation = false,
+                ) {
+                    val delta = value - last
+                    val used = scrollBy(delta)
+                    last += used
+                    if (kotlin.math.abs(delta - used) > 0.5f) { left = velocity; cancelAnimation() }
+                }
+                return left
+            }
         }
     }
 }
@@ -176,7 +182,7 @@ private fun TopScrim(alpha: () -> Float) {
  * — one text that changes size, weight and colour on its way (28 → 16, 600 → 500; 16 → 12, primary
  * → on-surface-variant), from centred under the cover to beside it, first out to the side and then
  * up so it never crosses the cover; what it is fades at once; a band of the screen's colour comes
- * in behind the bar at the end. Stopped half-way it settles ([CollapseSnap]).
+ * in behind the bar at the end. Let go half-way, the fling settles it ([headerSnapFling]).
  */
 @Composable
 fun MaterialCollectionPage(
@@ -206,12 +212,11 @@ fun MaterialCollectionPage(
     val barPx = with(density) { 56.dp.toPx() }
     // The collapse lasts until the buttons reach the bar (prototype: actions.offsetTop − (bar + 8)).
     val range: () -> Float = { max(1f, heroPx + with(density) { 20.dp.toPx() } - (inset + barPx + with(density) { 8.dp.toPx() })) }
-    CollapseSnap(list, range)
     var menuOpen by remember { mutableStateOf(false) }
     val titleBig = if (tablet) 32f else 28f
 
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
             item(key = "hero") {
                 // Place-holders (the travelling cover and title are drawn over them): 56 under the bar,
                 // the cover 260 (4 above), the title 24 under it, who 4, what it is 4.
@@ -363,7 +368,7 @@ internal fun FavoritesArt(modifier: Modifier) = Box(modifier.background(Brush.li
  * Scrolling, the photo stays behind with depth (it moves at 45 % of the list, grows 6 %, blurs
  * up to 14 and darkens to 45 %), the name travels and shrinks to the middle of the bar (44 → 16,
  * 650 → 500) and a small round photo comes in beside it at the very end; the bar's buttons lose
- * their dark circles. Stopped half-way it settles ([CollapseSnap]).
+ * their dark circles. Let go half-way, the fling settles it ([headerSnapFling]).
  */
 @Composable
 fun MaterialArtistPage(
@@ -397,7 +402,6 @@ fun MaterialArtistPage(
     val headDp = if (tablet) 420.dp else if (aspect > 0f) (screenW / aspect).coerceIn(340.dp, screenW) else 340.dp
     val headPx = with(density) { headDp.toPx() }
     val range: () -> Float = { max(1f, headPx + with(density) { 20.dp.toPx() } - (inset + with(density) { 64.dp.toPx() })) }
-    CollapseSnap(list, range)
     val y: () -> Float = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else headPx * 4 }
     val q: () -> Float = { clamp01(y() / range()) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -436,7 +440,7 @@ fun MaterialArtistPage(
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59000000), 0.28f to Color.Transparent, 0.48f to Color.Transparent, 1f to scheme.surface)))
         }
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
             item(key = "head") { Spacer(Modifier.fillMaxWidth().height(headDp)) }
             item(key = "actions") {
                 Row(

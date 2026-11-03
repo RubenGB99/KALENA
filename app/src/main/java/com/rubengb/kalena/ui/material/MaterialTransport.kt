@@ -1,5 +1,9 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.tween
@@ -133,33 +137,90 @@ fun MaterialExtras(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-        if (showShuffleRepeat) ExtraButton("shuffle", if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, onShuffle)
-        ExtraButton("speaker_group", "Kalena Connect", false, onOutput)
-        if (onQueue != null) ExtraButton("queue_music", "Cola", false, onQueue)
+        if (showShuffleRepeat) ExtraButton("shuffle", if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, ExtraMotion.SHUFFLE, onShuffle)
+        ExtraButton("speaker_group", "Kalena Connect", false, onClick = onOutput)
+        if (onQueue != null) ExtraButton("queue_music", "Cola", false, onClick = onQueue)
         if (showShuffleRepeat) ExtraButton(
             if (state.repeatMode == Player.REPEAT_MODE_ONE) "repeat_one" else "repeat",
             when (state.repeatMode) { Player.REPEAT_MODE_OFF -> "Repetir"; Player.REPEAT_MODE_ALL -> "Repetir una"; else -> "No repetir" },
             state.repeatMode != Player.REPEAT_MODE_OFF,
+            ExtraMotion.REPEAT,
             onRepeat,
         )
     }
 }
 
-/** A 48 round icon of the player (`.icon-btn`), on: on-primary-container on primary-container. */
+/** How a button of the row moves when it is pressed (3.0.1, Rubén: «animaciones con sentido»). */
+enum class ExtraMotion { NONE, SHUFFLE, REPEAT }
+
+/**
+ * A 48 round icon of the player (`.icon-btn`), on: on-primary-container on primary-container.
+ *
+ * Animations that say what the button does (Rubén, 3-nov):
+ *  - its «on» circle grows from the middle on a springy curve (and shrinks away when off);
+ *  - shuffle: turning it on, the icon's arrows cross — a quick side-to-side shake with a little
+ *    tilt, as if mixing; off, it settles back;
+ *  - repeat: each change turns the icon one full lap (the loop it stands for), and «repetir una»
+ *    pops its «1» in;
+ *  - every button gives a little under the finger (95 %).
+ */
 @Composable
-fun ExtraButton(icon: String, label: String, on: Boolean, onClick: () -> Unit) {
+fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = ExtraMotion.NONE, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, label = "extraBg")
+    val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val circle by animateFloatAsState(if (on) 1f else 0f, if (reduce) tween(120) else spring(dampingRatio = 0.55f, stiffness = 500f), label = "extraCircle")
     val tint by animateColorAsState(if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant, label = "extraTint")
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.95f else 1f, spring(dampingRatio = 0.6f, stiffness = 800f), label = "extraPress")
+    // Shuffle's shake and repeat's lap, started by a change (not on the first frame).
+    val turn = remember { androidx.compose.animation.core.Animatable(0f) }
+    val shake = remember { androidx.compose.animation.core.Animatable(0f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(on, icon) {
+        if (first) { first = false; return@LaunchedEffect }
+        if (reduce) return@LaunchedEffect
+        when (motion) {
+            ExtraMotion.REPEAT -> { turn.snapTo(0f); turn.animateTo(1f, tween(520, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))) }
+            ExtraMotion.SHUFFLE -> if (on) {
+                shake.snapTo(0f)
+                shake.animateTo(1f, tween(460, easing = androidx.compose.animation.core.LinearEasing))
+                shake.snapTo(0f)
+            }
+            ExtraMotion.NONE -> Unit
+        }
+    }
     Box(
         Modifier
             .size(48.dp)
+            .graphicsLayer { scaleX = press; scaleY = press }
             .clip(CircleShape)
-            .background(bg)
-            .clickable(role = Role.Button, onClick = onClick)
+            .drawBehind { if (circle > 0.001f) drawCircle(scheme.primaryContainer, radius = size.minDimension / 2 * circle.coerceAtMost(1.08f)) }
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(bounded = true), role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        MSym(icon, tint = tint)
+        androidx.compose.animation.AnimatedContent(
+            targetState = icon,
+            transitionSpec = {
+                (androidx.compose.animation.scaleIn(spring(dampingRatio = 0.5f, stiffness = 600f), initialScale = 0.6f) + androidx.compose.animation.fadeIn(tween(120))) togetherWith
+                    (androidx.compose.animation.scaleOut(tween(120), targetScale = 0.6f) + androidx.compose.animation.fadeOut(tween(100)))
+            },
+            label = "extraIcon",
+        ) { name ->
+            MSym(
+                name, tint = tint,
+                modifier = Modifier.graphicsLayer {
+                    if (motion == ExtraMotion.REPEAT) rotationZ = 360f * turn.value
+                    if (motion == ExtraMotion.SHUFFLE && shake.value > 0f) {
+                        // Three swings that die out (≈ sin with a falling envelope).
+                        val t = shake.value
+                        val swing = kotlin.math.sin(t * 3f * 2f * Math.PI.toFloat()) * (1f - t)
+                        translationX = swing * 4.dp.toPx()
+                        rotationZ = swing * 10f
+                    }
+                },
+            )
+        }
     }
 }

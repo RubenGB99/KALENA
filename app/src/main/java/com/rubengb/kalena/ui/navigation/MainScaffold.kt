@@ -1143,11 +1143,15 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val mTabOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
     val mPushIn: EnterTransition = slideInHorizontally(tween(420, easing = emDec)) { it * 3 / 10 } + fadeIn(tween(420, easing = emDec))
     val mPushOut: ExitTransition = slideOutHorizontally(tween(300, easing = emAcc)) { -it * 12 / 100 } + fadeOut(tween(300, easing = emAcc))
-    val mPopIn: EnterTransition = slideInHorizontally(tween(380, easing = emDec)) { -it * 12 / 100 } + fadeIn(tween(380, easing = emDec))
-    val mPopOut: ExitTransition = slideOutHorizontally(tween(220, easing = emAcc)) { it * 3 / 10 } + fadeOut(tween(220, easing = emAcc))
-    // A detail page with no card to go back into: it fades out shrinking to 94 % (the prototype's
-    // morph when its card is scrolled away) over the page under, which stays as it is.
-    val mDetailOut: ExitTransition = fadeOut(tween(220, easing = emAcc)) + androidx.compose.animation.scaleOut(tween(220, easing = emAcc), targetScale = 0.94f)
+    // Going back (button, arrow or the back gesture, which plays it following the finger: Rubén,
+    // 3-nov, «que la pantalla se vaya desvaneciendo con alguna animación que tenga sentido, no que
+    // se quede estática»): the page shrinks to 90 % and moves a little to the right as it fades,
+    // over the one under it, which comes forward from 96 % and a dimmer start. One length (320 ms)
+    // and the same smooth curve for both, so dragged halfway both are halfway.
+    val backCurve = androidx.compose.animation.core.FastOutSlowInEasing
+    val mPopIn: EnterTransition = fadeIn(tween(320, easing = backCurve), initialAlpha = 0.5f) + androidx.compose.animation.scaleIn(tween(320, easing = backCurve), initialScale = 0.96f)
+    val mPopOut: ExitTransition = fadeOut(tween(320, easing = backCurve)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
+        slideOutHorizontally(tween(320, easing = backCurve)) { it / 12 }
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
     // Album, artist and playlist pages, as Apple Music (Rubén, 22-oct: going back was abrupt): the
@@ -1212,7 +1216,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 reduceMotion -> simpleIn
                 tab(initialState.destination) -> if (mat) mTabIn else tabIn
                 detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
-                detail(initialState.destination) -> if (mat) EnterTransition.None else underIn
+                detail(initialState.destination) -> if (mat) mPopIn else underIn
                 else -> if (mat) mPopIn else popIn
             }
         },
@@ -1222,7 +1226,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 tab(initialState.destination) -> if (mat) mTabOut else tabOut
                 // Back into its card: the page draws its own closing (CardPage).
                 detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
-                detail(initialState.destination) -> if (mat) mDetailOut else detailOut
+                detail(initialState.destination) -> if (mat) mPopOut else detailOut
                 else -> if (mat) mPopOut else popOut
             }
         },
@@ -1517,27 +1521,11 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
 ) {
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
-            MaterialBackAsArrow(entry)
             Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
         }
     }
 }
 
-/**
- * Style Material (Rubén, 3-nov: «al usar el gesto de ir atrás debe ser como darle a la flechita»):
- * the back gesture does what the page's back arrow does, the same animation from start to end,
- * instead of the page following the finger (the navigation's predictive back). Registered by each
- * page before its own content, so whatever the page handles itself (a search open, a selection,
- * the player over it) still comes first.
- */
-@Composable
-private fun MaterialBackAsArrow(entry: androidx.navigation.NavBackStackEntry) {
-    if (!Sonora.visual.material) return
-    val navigator = LocalNavigator.current as? AppNavigator ?: return
-    val stack by navigator.backStack.collectAsStateWithLifecycle()
-    val onTop = stack.lastOrNull()?.id == entry.id && stack.size > 1
-    androidx.activity.compose.BackHandler(enabled = onTop) { navigator.back() }
-}
 
 /** An album, artist or playlist page: like [screen], and it may open out of a card ([CardPage]). */
 private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailScreen(
@@ -1547,7 +1535,6 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailS
 ) {
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
-            MaterialBackAsArrow(entry)
             CardPage(entry, nav, transform) {
                 Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
             }
