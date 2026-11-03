@@ -201,13 +201,21 @@ private fun Stat(value: String, label: String, modifier: Modifier) {
     }
 }
 
+/**
+ * What the month's card says under its title: hours, songs and the artist heard most
+ * («0 h · 1 canciones · Emilia»), or that nothing was heard yet. Shared with Galaxy's Perfil.
+ */
+fun monthLine(plays: List<ListeningLog.Play>?): String {
+    val songs = plays?.map { it.id }?.distinct()?.size
+    val topArtist = plays?.flatMap { p -> p.artists.take(1).map { it to p.ms } }?.groupBy({ it.first }, { it.second })?.maxByOrNull { it.value.sum() }?.key
+    val hours = plays?.let { it.sumOf { p -> p.ms } / 3_600_000 }
+    return listOfNotNull(hours?.let { "$it h" }, songs?.let { "$it canciones" }, topArtist).joinToString(" · ").ifEmpty { "Aún no has escuchado nada este mes" }
+}
+
 /** «Tu <mes> en Kalena»: the month's colours behind, what it holds, and play to open it. */
 @Composable
 private fun MonthCard(monthName: String, plays: List<ListeningLog.Play>?, onOpen: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val songs = plays?.map { it.id }?.distinct()?.size
-    val topArtist = plays?.flatMap { p -> p.artists.take(1).map { it to p.ms } }?.groupBy({ it.first }, { it.second })?.maxByOrNull { it.value.sum() }?.key
-    val hours = plays?.let { it.sumOf { p -> p.ms } / 3_600_000 }
     Box(
         modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(28.dp))
             .background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)))
@@ -218,7 +226,7 @@ private fun MonthCard(monthName: String, plays: List<ListeningLog.Play>?, onOpen
             // «noviembre», «septiembre»: the title's size lets the longest months fit on a phone.
             Text("Tu $monthName en Kalena", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = scheme.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                listOfNotNull(hours?.let { "$it h" }, songs?.let { "$it canciones" }, topArtist).joinToString(" · ").ifEmpty { "Aún no has escuchado nada este mes" },
+                monthLine(plays),
                 style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimaryContainer.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
