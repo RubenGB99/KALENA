@@ -53,15 +53,10 @@ import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.theme.Sonora
 import kotlinx.coroutines.delay
 
-/** Countries to look in (Radio Browser's codes); «Todos» looks everywhere. */
-private val COUNTRIES = listOf(
-    "ES" to "España", null to "Todos los países", "MX" to "México", "AR" to "Argentina", "CO" to "Colombia",
-    "PT" to "Portugal", "FR" to "Francia", "IT" to "Italia", "DE" to "Alemania", "GB" to "Reino Unido", "US" to "Estados Unidos",
-)
-
 /**
  * Ajustes → Radio (Jorge's list of 26-oct): the stations added (drag ☰ to order them, ✕ to
- * remove one) and below, the search in Radio Browser by name and country to add more.
+ * remove one), «Emisoras de Kalena» to add, and one by its address. No search in Radio Browser
+ * any more (Jorge's review of 2.57.0: only Kalena's stations and the ones added by hand).
  */
 @Composable
 fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit) {
@@ -91,28 +86,6 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
     editing?.let { EditStationDialog(it) { editing = null } }
     if (addingByAddress) AddByAddressDialog { addingByAddress = false }
 
-    var query by rememberSaveable { mutableStateOf("") }
-    var country by rememberSaveable { mutableStateOf<String?>("ES") }
-    var countryMenu by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf<List<RadioStation>?>(null) }
-    var searching by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var attempt by remember { mutableStateOf(0) }
-    LaunchedEffect(query, country, attempt) {
-        // A moment after the last letter, so typing does not ask for every one.
-        delay(if (query.isBlank()) 0L else 450L)
-        searching = true
-        failed = false
-        results = try {
-            container.radioBrowser.search(query, country)
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            failed = true
-            null
-        }
-        searching = false
-    }
-
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -123,7 +96,7 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
         if (shown.isEmpty()) {
             item(key = "none") {
                 Text(
-                    "Todavía no hay ninguna. Búscalas abajo y tócalas para añadirlas.",
+                    "Todavía no hay ninguna. Añádelas abajo con ＋.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Sonora.colors.textSecondary,
                     modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
@@ -171,61 +144,12 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
             }
         }
 
-        item(key = "search-title") { Caption("Añadir emisoras") }
+        item(key = "search-title") { Caption("Otra emisora") }
         item(key = "by-address") {
             TextButton(onClick = { addingByAddress = true }, modifier = Modifier.padding(horizontal = 20.dp)) {
                 Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Añadir con dirección")
-            }
-        }
-        item(key = "search") {
-            Column {
-                SearchField(query, { query = it }, "Nombre de la emisora")
-                Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box {
-                        TextButton(onClick = { countryMenu = true }) {
-                            Icon(Icons.Rounded.Public, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(COUNTRIES.first { it.first == country }.second)
-                        }
-                        DropdownMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }) {
-                            COUNTRIES.forEach { (code, label) ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = { country = code; countryMenu = false })
-                            }
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    if (searching) CircularProgressIndicator(Modifier.size(20.dp), color = Sonora.colors.accent, strokeWidth = 2.dp)
-                    Spacer(Modifier.width(12.dp))
-                }
-            }
-        }
-        when {
-            failed -> item(key = "failed") {
-                Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "No se puede conectar con Radio Browser. Comprueba la conexión.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Sonora.colors.danger,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { attempt++ }) { Text("Reintentar") }
-                }
-            }
-            results?.isEmpty() == true -> item(key = "nothing") {
-                Text(
-                    "No hay emisoras con ese nombre${if (country != null) " en ese país" else ""}.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Sonora.colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                )
-            }
-            else -> items(results.orEmpty(), key = { "r" + it.uuid }) { station ->
-                AddableStation(station, added = saved.any { it.uuid == station.uuid }) {
-                    container.radio.add(station)
-                    messenger.show("«${station.name}» añadida a Radio")
-                }
             }
         }
     }

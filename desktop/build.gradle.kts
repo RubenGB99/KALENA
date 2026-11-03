@@ -8,7 +8,7 @@ plugins {
 }
 
 /** Kalena for Windows: its own version, apart from the phone's (MSI needs major ≥ 1). */
-val kalenaWindowsVersion = "1.5.0"
+val kalenaWindowsVersion = "1.6.0"
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
@@ -22,6 +22,9 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
+    // Real frosted glass (the content under the bar blurred), as on the phone (review of Windows 1.5.0).
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.swing)
@@ -43,6 +46,12 @@ val writeVersion by tasks.registering {
     }
 }
 kotlin.sourceSets.main { kotlin.srcDir(writeVersion) }
+
+// «Emisoras de Kalena»: the phone's own copy of the list goes inside the Windows app too (one file
+// for both; the current one is read from the «radio» release).
+tasks.processResources {
+    from(rootProject.file("app/src/main/assets")) { include("kalena-radio.json") }
+}
 
 compose.desktop {
     application {

@@ -65,6 +65,7 @@ class EndpointManager(
     private val prober: EndpointProber,
     configFlow: Flow<EndpointConfig?>,
     private val debounceMs: Long = 600,
+    val log: ConnectionLog = ConnectionLog(),
 ) {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.NotConfigured)
     val state: StateFlow<ConnectionState> = _state.asStateFlow()
@@ -112,6 +113,7 @@ class EndpointManager(
             return
         }
         if (network == NetworkType.NONE) {
+            log.add("Sin red en el móvil")
             _state.value = ConnectionState.Offline
             return
         }
@@ -139,6 +141,7 @@ class EndpointManager(
             if (!(preserve && keepCurrent != null && keepCurrent.network == network)) {
                 _state.value = result
             }
+            log.add("Ninguna dirección responde; otra vez en ${retryDelay / 1000} s")
             preserve = false
             delay(retryDelay)
             // Keep checking often: a server that was briefly busy should be back in seconds.
@@ -167,6 +170,7 @@ class EndpointManager(
             delay(UPGRADE_DELAYS.getOrElse(attempt++) { 60_000L })
             val probe = prober.probe(lan, EndpointPolicy.probeTimeoutMs(EndpointKind.LAN))
             if (probe is ProbeResult.Reachable && EndpointPolicy.sameServer(probe.info.id, config.serverId)) {
+                log.add("Vuelve la de casa (${probe.latencyMs} ms): se usa esa")
                 _state.value = connected(EndpointKind.LAN, lan, probe, network)
                 return
             }
@@ -180,14 +184,23 @@ class EndpointManager(
         }
         var lastError: AppError = AppError.ServerUnreachable
         for (candidate in candidates) {
-            when (val probe = prober.probe(candidate.url, EndpointPolicy.probeTimeoutMs(candidate.kind) * timeoutFactor)) {
+            val wait = EndpointPolicy.probeTimeoutMs(candidate.kind) * timeoutFactor
+            val place = ConnectionLog.place(candidate.kind)
+            val started = System.nanoTime()
+            when (val probe = prober.probe(candidate.url, wait)) {
                 is ProbeResult.Reachable -> {
                     if (EndpointPolicy.sameServer(probe.info.id, config.serverId)) {
+                        log.add("Conectado por la de $place (${probe.latencyMs} ms)")
                         return connected(candidate.kind, candidate.url, probe, network)
                     }
+                    log.add("La de $place responde, pero es otro servidor")
                     lastError = AppError.WrongServer
                 }
-                is ProbeResult.Failed -> lastError = probe.error
+                is ProbeResult.Failed -> {
+                    val ms = (System.nanoTime() - started) / 1_000_000
+                    log.add("La de $place no responde: ${ConnectionLog.describe(probe.detail ?: probe.error.javaClass.simpleName)} tras $ms ms (espera máx. $wait ms)")
+                    lastError = probe.error
+                }
             }
         }
         return ConnectionState.Unreachable(network, candidates.map { it.kind }, lastError)
@@ -215,6 +228,7 @@ class EndpointManager(
      * A different reachable endpoint can still replace the current one.
      */
     fun refreshPreservingCurrent() {
+        log.add("Kalena vuelve al frente: se comprueba la conexión")
         // A request to the current endpoint has already failed: it is suspect, so this re-check
         // must not keep it (nor replace the plain re-check that failure started).
         val suspect = (state.value as? ConnectionState.Connected)?.generation == failureReportedForGeneration
@@ -233,6 +247,7 @@ class EndpointManager(
         if (current.endpoint.url != url) return
         if (failureReportedForGeneration == current.generation) return
         failureReportedForGeneration = current.generation
+        log.add("Una petición por la de ${ConnectionLog.place(current.endpoint.kind)} falló (${if (hard) "sin conexión" else "sin respuesta a tiempo"}): se vuelve a comprobar")
         if (hard) _state.value = ConnectionState.Resolving(current.network)
         refresh()
     }

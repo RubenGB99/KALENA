@@ -30,7 +30,7 @@ import okhttp3.Request
  */
 @Serializable
 data class RadioStation(
-    /** Radio Browser's «stationuuid». */
+    /** Its id: «kalena.» and the list's id, or one made when added by its address. */
     val uuid: String,
     val name: String,
     /** Where it sounds («url_resolved»: playlists already opened). */
@@ -162,64 +162,8 @@ object Radio {
     }
 }
 
-/** A station playing in Kalena: its «song» is one of Radio Browser's. */
+/** A station playing in Kalena: its «song» is one of the stations added. */
 val Song.isRadio: Boolean get() = Radio.isRadio(id)
-
-/**
- * Radio Browser's public API (no key, no account). Its servers are mirrors of each other: if one
- * does not answer, the next one is asked. Only the station's name, country and the words typed
- * are sent; nothing of Jellyfin's.
- */
-class RadioBrowser(
-    private val client: OkHttpClient,
-    private val userAgent: String,
-    /** Its mirrors, asked in this order. */
-    private val servers: List<String> = SERVERS,
-) {
-    private val json = Json { ignoreUnknownKeys = true }
-
-    /**
-     * Stations whose name contains [term] (all, if blank), in [countryCode] if given, the most
-     * voted first. Broken ones left out.
-     */
-    suspend fun search(term: String, countryCode: String? = null, limit: Int = 40): List<RadioStation> = withContext(Dispatchers.IO) {
-        var last: Exception? = null
-        for (server in servers) {
-            try {
-                val url = "${server.trimEnd('/')}/json/stations/search".toHttpUrl().newBuilder()
-                    .apply { if (term.isNotBlank()) addQueryParameter("name", term.trim()) }
-                    .apply { if (countryCode != null) addQueryParameter("countrycode", countryCode) }
-                    .addQueryParameter("hidebroken", "true")
-                    .addQueryParameter("order", "votes")
-                    .addQueryParameter("reverse", "true")
-                    .addQueryParameter("limit", limit.toString())
-                    .build()
-                val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
-                client.newCall(request).execute().use { r ->
-                    if (!r.isSuccessful) throw java.io.IOException("Radio Browser ${r.code}")
-                    val body = r.body?.string().orEmpty()
-                    return@withContext (json.parseToJsonElement(body) as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::station) }
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                last = e
-            }
-        }
-        throw last ?: java.io.IOException("Radio Browser no contesta")
-    }
-
-    private fun station(o: JsonObject): RadioStation? {
-        fun str(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-        val uuid = str("stationuuid") ?: return null
-        val url = str("url_resolved") ?: str("url") ?: return null
-        if ((o["lastcheckok"] as? JsonPrimitive)?.intOrNull == 0) return null
-        return RadioStation(uuid, str("name")?.trim() ?: return null, url, str("favicon"), str("countrycode"), str("tags"))
-    }
-
-    companion object {
-        val SERVERS = listOf("de1", "de2", "fi1", "nl1").map { "https://$it.api.radio-browser.info" }
-    }
-}
 
 /**
  * The stations added in Ajustes → Radio, in their order, kept on the phone. The first time, the
@@ -312,10 +256,11 @@ class RadioStore(
             list.defaults.mapNotNull(byId::get).forEach(::add)
             prefs.edit().putBoolean(SEEDED, true).apply()
         }
-        val migrate = published != null && !prefs.getBoolean(MIGRATED, false)
-        val merged = KalenaStations.merge(_stations.value, list, migrate)
+        // No Radio Browser any more (Jorge's review of 2.57.0): its stations that are Kalena's
+        // under another name become Kalena's, in their place; the rest go. The ones added by
+        // their address stay.
+        val merged = KalenaStations.onlyKalena(_stations.value, list)
         if (merged != _stations.value) save(merged)
-        if (migrate) prefs.edit().putBoolean(MIGRATED, true).apply()
     }
 
     private fun read(): List<RadioStation> = runCatching {
@@ -330,7 +275,5 @@ class RadioStore(
     private companion object {
         const val KEY = "stations"
         const val SEEDED = "seeded"
-        /** Radio Browser's stations already changed for Kalena's (once). */
-        const val MIGRATED = "kalena_migrated"
     }
 }

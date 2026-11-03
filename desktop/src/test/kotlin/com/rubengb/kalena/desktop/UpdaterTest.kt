@@ -119,4 +119,24 @@ class UpdaterTest {
         assertTrue(Updater.installMessage("0 1.4.0", "1.3.0")!!.contains("1.4.0"))
         assertNull(Updater.installMessage("rubbish", "1.3.0"))
     }
+
+    /** Jorge, 30-oct: error 1622. Each quoted path goes to msiexec as ONE argument, never `'"' + … + '"'` (the comma binds first). */
+    @Test
+    fun msiexecGetsEachPathAsOneArgument() {
+        val script = Updater.installScript(
+            pid = 42, exe = null,
+            msi = "C:\\Users\\Jorge\\AppData\\Local\\Temp\\Kalena-update\\Kalena-Windows-1.5.0.msi",
+            log = "C:\\Users\\Jorge\\AppData\\Local\\Temp\\Kalena-update\\install.log",
+            result = "C:\\Users\\Jorge\\AppData\\Local\\Temp\\Kalena-update\\install-result.txt",
+            version = "1.5.0",
+        )
+        assertTrue(script.contains("@('/i', '\"C:\\Users\\Jorge\\AppData\\Local\\Temp\\Kalena-update\\Kalena-Windows-1.5.0.msi\"', '/passive', '/norestart', '/l*v', '\"C:\\Users\\Jorge\\AppData\\Local\\Temp\\Kalena-update\\install.log\"')"))
+        assertFalse(script.contains("'\"' +"))
+    }
+
+    @Test
+    fun aQuoteInAPathIsDoubled() {
+        val script = Updater.installScript(1, null, "C:\\O'Neil\\k.msi", "C:\\O'Neil\\install.log", "C:\\O'Neil\\r.txt", "1.5.1")
+        assertTrue(script.contains("'\"C:\\O''Neil\\k.msi\"'"))
+    }
 }

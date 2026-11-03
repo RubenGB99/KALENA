@@ -19,6 +19,9 @@ import kotlinx.coroutines.launch
 /** Ids of songs downloaded for offline listening (provided once at the app root). */
 val LocalDownloadedIds = compositionLocalOf<Set<String>> { emptySet() }
 
+/** Ids of the songs that are in some playlist: the check after «⋮» (Jorge's review of 2.57.0). */
+val LocalPlaylistSongIds = compositionLocalOf<Set<String>> { emptySet() }
+
 /** Ids of albums / playlists the user marked for offline listening. */
 val LocalDownloadedCollections = compositionLocalOf<Set<String>> { emptySet() }
 

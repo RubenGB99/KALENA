@@ -70,22 +70,24 @@ import kotlin.random.Random
 @Composable
 fun GalaxyFullPlayerContent(app: AppState, state: PlayerState, song: Song, tab: Int, onTab: (Int) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 36.dp, bottom = 36.dp)) {
-        // The cover as big as the design's (430) when it fits with its texts under it.
-        val cover = minOf(430.dp, maxHeight - 140.dp, maxWidth * 0.42f).coerceAtLeast(200.dp)
+        // The cover as the design's when it fits with its texts under it; a little smaller since
+        // Jorge's review of Windows 1.5.0 (380 at most, was 430), with bigger texts under it. Their
+        // column is a little wider than the cover, so the bigger title does not wrap so soon.
+        val cover = minOf(380.dp, maxHeight - 190.dp, maxWidth * 0.36f).coerceAtLeast(200.dp)
         Row(Modifier.fillMaxSize()) {
-            Column(Modifier.width(cover)) {
+            Column(Modifier.width(cover * 1.2f)) {
                 Cover(
                     app.images, song.art, 900,
                     Modifier.shadow(18.dp, RoundedCornerShape(10.dp), ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)).size(cover),
                     shape = RoundedCornerShape(10.dp), description = "Carátula de ${song.album ?: song.title}",
                 )
                 Text(
-                    song.title, style = Fluent.style(40, FontWeight.SemiBold, Color.White).copy(lineHeight = 45.sp),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 38.dp),
+                    song.title, style = Fluent.style(48, FontWeight.SemiBold, Color.White).copy(lineHeight = 54.sp),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 34.dp),
                 )
                 val sub = listOfNotNull(song.artistLine.ifBlank { null }, song.album?.ifBlank { null }).joinToString(" · ")
                 Text(
-                    sub, style = Fluent.style(21, color = Color(0xFFD8D2CC)), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    sub, style = Fluent.style(26, color = Color(0xFFD8D2CC)), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp).then(
                         song.albumId?.let { id -> Modifier.clickable(onClickLabel = "Abrir el álbum") { app.go(Route.Album(id)) }.pointerHoverIcon(PointerIcon.Hand) } ?: Modifier,
                     ),

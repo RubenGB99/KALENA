@@ -8,7 +8,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -188,6 +187,7 @@ private fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.PLAYLISTS -> TopLevel(PlaylistsRoute, section.label, NavIcons.Playlists, NavIcons.PlaylistsFilled) { it.hasRoute(PlaylistsRoute::class) }
     NavSection.FAVORITES -> TopLevel(FavoritesRoute, section.label, Icons.Rounded.Favorite) { it.hasRoute(FavoritesRoute::class) }
     NavSection.RADIO -> RadioTab
+    NavSection.IDENTIFY -> IdentifyTab
     NavSection.OFFLINE, NavSection.NONE -> TopLevel(OfflineRoute, section.label, Icons.Rounded.DownloadDone) { it.hasRoute(OfflineRoute::class) }
 }
 
@@ -199,9 +199,10 @@ private val OfflineTab = TopLevel(OfflineRoute, "Sin conexión", Icons.Rounded.C
 private val LocalOfflineMode = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
- * The bar's tabs in pages (Jorge's review of 2.46.0, point 3): the first, the three chosen by the
- * user; the second, Radio and «Identificar canción», fixed. Profile is outside the pages, always
- * last and always there. While Jellyfin is unreachable there is a single page: «Sin conexión» and
+ * The bar's tabs in pages: those chosen by the user (1 to 8, Radio and «Identificar canción» among
+ * them), four to a page; with four or fewer there is a single page (Jorge's review of 2.57.0;
+ * until then the first page had three and the second Radio and «Identificar canción», fixed).
+ * Profile is outside the pages, always last and always there. While Jellyfin is unreachable there is a single page: «Sin conexión» and
  * Radio (it plays without Jellyfin).
  */
 internal class BarPages(val pages: List<List<TopLevel>>, val profile: TopLevel) {
@@ -219,10 +220,7 @@ internal fun rememberBarPages(): BarPages {
         // «Favoritos» off: its tab leaves the bar (the others close up).
         if (offline) BarPages(listOf(listOf(OfflineTab, RadioTab)), ProfileTab)
         else BarPages(
-            listOf(
-                NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor),
-                listOf(RadioTab, IdentifyTab),
-            ).filter { it.isNotEmpty() },
+            NavSection.pages(NavSection.shown(settings.navSlots).filter { settings.favorites || it != NavSection.FAVORITES }.map(::tabFor)),
             ProfileTab,
         )
     }
@@ -395,7 +393,8 @@ fun MainScaffold(
         if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) CarHomeRoute
         else startRouteFor(
             NavSection.shown(container.settings.current.navSlots)
-                .firstOrNull { container.settings.current.favorites || it != NavSection.FAVORITES } ?: NavSection.HOME,
+                // «Identificar canción» opens as a page over a tab, never as the first screen.
+                .firstOrNull { (container.settings.current.favorites || it != NavSection.FAVORITES) && it != NavSection.IDENTIFY } ?: NavSection.HOME,
         )
     }
     val offlineMode = rememberOfflineMode()
@@ -467,6 +466,7 @@ fun MainScaffold(
     }
 
     val downloadedIds by container.offline.downloadedIds.collectAsStateWithLifecycle()
+    val playlistSongIds by container.playlistMembership.songIds.collectAsStateWithLifecycle()
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
     val offlineCollectionIds = remember(offlineCollections) { offlineCollections.map { it.id }.toSet() }
 
@@ -477,6 +477,7 @@ fun MainScaffold(
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
         com.rubengb.kalena.ui.components.LocalDownloadedIds provides downloadedIds,
+        com.rubengb.kalena.ui.components.LocalPlaylistSongIds provides playlistSongIds,
         com.rubengb.kalena.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
         Box(
@@ -669,7 +670,10 @@ fun MainScaffold(
                         }
                         val onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true
                         CarProfileButton(selected = onProfile) {
-                            navigator.openTab(if (onProfile) CarHomeRoute else ProfileRoute)
+                            // Profile is a page over the tab, not a tab (since «cada pestaña abre
+                            // siempre su pantalla»): opened as a tab, openTab took it off again at
+                            // once and the button did nothing (Jorge's review of 2.57.0).
+                            if (onProfile) navigator.openTab(CarHomeRoute) else navigator.openProfile()
                         }
                     }
                 }
@@ -915,9 +919,9 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
 
 /**
  * The tabs of the floating bar (shared by Tablet and by Móvil's collapsing bar). With two pages
- * (point 3), the icons slide sideways with the finger and Profile stays where it is; two dots tell
- * the page. The page with the screen you are on comes by itself, and the very first time the bar
- * nudges a little so it is seen that it slides.
+ * (point 3), the icons slide sideways with the finger and Profile stays where it is (no dots since
+ * the review of 2.57.0: Jorge did not like them). The page with the screen you are on comes by
+ * itself, and the very first time the bar nudges a little so it is seen that it slides.
  */
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination: androidx.navigation.NavDestination?, navigator: AppNavigator) {
@@ -942,13 +946,17 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
                 beyondViewportPageCount = 1,
             ) { p ->
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    val gap = (slots - pages[p].size) / 2f
-                    if (gap > 0f) Spacer(Modifier.weight(gap))
-                    pages[p].forEach { TabItem(it, selected(it), navigator, Modifier.weight(1f)) }
+                    // A page with fewer tabs spreads them over the whole width, the same room between
+                    // each of them and at both ends (Jorge's review of 2.57.0: Radio and Identificar
+                    // looked pushed to the left, with a big hole before Profile).
+                    val gap = (slots - pages[p].size).toFloat() / (pages[p].size + 1)
+                    pages[p].forEach {
+                        if (gap > 0f) Spacer(Modifier.weight(gap))
+                        TabItem(it, selected(it), navigator, Modifier.weight(1f))
+                    }
                     if (gap > 0f) Spacer(Modifier.weight(gap))
                 }
             }
-            PageDots(pager, pages.size, Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
         }
     }
     TabItem(bar.profile, selected(bar.profile), navigator, Modifier.weight(1f))
@@ -973,25 +981,6 @@ private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, 
         verticalArrangement = Arrangement.Center,
     ) {
         TabIcon(item, selected, tint)
-    }
-}
-
-/** The bar's page: two small dots, the one of the page shown brighter (it follows the finger). */
-@Composable
-private fun PageDots(pager: androidx.compose.foundation.pager.PagerState, count: Int, modifier: Modifier) {
-    val dot = Sonora.colors.textPrimary
-    Row(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(count) { i ->
-            Box(
-                Modifier
-                    .size(4.dp)
-                    .graphicsLayer {
-                        val near = 1f - kotlin.math.abs(pager.currentPage + pager.currentPageOffsetFraction - i).coerceAtMost(1f)
-                        alpha = 0.3f + 0.6f * near
-                    }
-                    .background(dot, CircleShape),
-            )
-        }
     }
 }
 

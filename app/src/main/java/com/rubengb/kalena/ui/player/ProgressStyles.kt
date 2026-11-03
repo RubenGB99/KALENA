@@ -255,9 +255,9 @@ private fun DrawScope.drawWave(f: Float, color: Color, grow: Float, amp: Float, 
  * music's real rhythm: an animation that looks like it ([amp] 0 = flat, [phase] 0..1).
  */
 private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float, amp: Float, phase: Float) {
-    // The cover's colour at full strength, as One UI's bar (Jorge's review of 2.46.0, point 11: a
-    // vivid orange where Kalena had a dull gold); a grey cover stays grey.
-    val color = vivid(colors.first())
+    // The cover's colour, light and clear as One UI's bar (Jorge's video of 2-nov; ArtworkColors'
+    // barTone already makes it so); a grey cover stays grey.
+    val color = colors.first()
     val bar = (5f + grow).dp.toPx()
     val dot = (8.5f + 2f * grow).dp.toPx()
     val inset = dot
@@ -268,7 +268,7 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
     // The rest starts a little after the dot, as One UI's (a gap around it).
     val restFrom = x + dot + DOT_GAP.dp.toPx()
     if (restFrom < size.width - inset) {
-        drawLine(Color.White.copy(alpha = 0.28f), Offset(restFrom, mid), Offset(size.width - inset, mid), bar, StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = REST_ALPHA), Offset(restFrom, mid), Offset(size.width - inset, mid), bar, StrokeCap.Round)
     }
     val top = mid - bar / 2
     val height = bar * CREST_OF_BAR * amp
@@ -277,7 +277,7 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
         val step = 1.5f.dp.toPx()
         val rise = WAVE_RISE.dp.toPx()
         val into = WAVE_INTO_DOT.dp.toPx()
-        val hsv = com.rubengb.kalena.ui.theme.hsvOf(color.toArgb())
+        val (_, barChroma, barHue) = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb())
         GALAXY_LAYERS.forEach { layer ->
             val path = Path()
             path.moveTo(inset, mid)
@@ -302,7 +302,11 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
             // the bar so they never read as a dull grey over the dark background.
             // Point 11: each layer its own tone of it, as One UI's (the colour, a pinker one, a
             // yellower one), mixing where they cross.
-            val tone = Color(com.rubengb.kalena.ui.theme.rgbOf((hsv[0] + layer.hue + 360f) % 360f, (hsv[1] * layer.saturation).coerceIn(0f, 1f), 1f))
+            // Jorge's video of 2-nov: One UI's are lighter tones of the bar's own colour, up to almost
+            // white (#58BAFF, #89BBEB, #C8F7FA over a #2EA5FC bar), nearly solid; none drifts to violet.
+            // A grey cover's white bar keeps white waves, as before.
+            val light = if (barChroma < GREY_CHROMA) 0.97f else layer.lightness
+            val tone = Color(com.rubengb.kalena.ui.theme.rgbOfOklch(light, barChroma * layer.chroma, (barHue + layer.hue + 360f) % 360f))
             drawPath(
                 path,
                 androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -326,9 +330,8 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
         radius = dot * 2.4f,
         center = Offset(x, mid),
     )
+    // Solid, with its glow and no white ring, as One UI's (Jorge's video of 2-nov).
     drawCircle(color, radius = dot, center = Offset(x, mid))
-    val ring = 2.5.dp.toPx()
-    drawCircle(Color.White, radius = dot - ring / 2, center = Offset(x, mid), style = androidx.compose.ui.graphics.drawscope.Stroke(ring))
 }
 
 /**
@@ -341,19 +344,19 @@ private const val WAVE_INTO_DOT = 36f
 
 /**
  * Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»; 26-oct, G4:
- * One UI's, measured on Jorge's video with the same song, rise about twice the bar).
+ * One UI's, measured on Jorge's video with the same song, rise about twice the bar; 2-nov: his
+ * video of One UI's media notification beside Kalena's confirmed it, Kalena's were too low).
  */
-internal const val CREST_OF_BAR = 1.3f
+internal const val CREST_OF_BAR = 2.0f
+
+/** How much the grey rest of the bar shows (One UI's is a clear mid grey, #7C7D82, in Jorge's video of 2-nov). */
+private const val REST_ALPHA = 0.42f
+
+/** Below this OKLCH chroma the bar is a grey cover's white. */
+private const val GREY_CHROMA = 0.04f
 
 /** Space between the dot and the grey rest of the bar (dp), as One UI's. */
 private const val DOT_GAP = 4f
-
-/** [c] at full strength (saturation and brightness), unless it is a grey. */
-private fun vivid(c: Color): Color {
-    val hsv = com.rubengb.kalena.ui.theme.hsvOf(c.toArgb())
-    if (hsv[1] < 0.12f) return c
-    return Color(com.rubengb.kalena.ui.theme.rgbOf(hsv[0], maxOf(hsv[1], 0.85f), maxOf(hsv[2], 0.88f)))
-}
 
 /** 0..1 eased at both ends (smootherstep: flat start and end), so the waves rise from the bar without a kink. */
 private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
@@ -362,10 +365,10 @@ private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
  * One layer of Galaxy's waves (Jorge's notes of 21-oct, G1, and 22-oct, G7): how many crests across
  * the whole bar (one or two, wide) and how fast they travel, always forward, towards the dot
  * (whole turns per [phase] round, so the loop never jumps; layers at different speeds cross), how
- * high, how much of the bar's saturation it keeps ([saturation]: light but still coloured) and how
- * see-through. They are born at the start of the bar and fade into the dot.
+ * high, its tone ([lightness] in OKLCH, 0–1, and how much of the bar's [chroma] it keeps: lighter and
+ * paler than the bar, still its colour) and how see-through. They are born at the start of the bar and fade into the dot.
  */
-private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val height: Float, val saturation: Float, val alpha: Float, val hue: Float = 0f)
+private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val height: Float, val lightness: Float, val chroma: Float, val alpha: Float, val hue: Float = 0f)
 
 // G4 of 26-oct (Jorge's video of One UI's player with the same song, measured): lower crests and
 // more of them (4-5 along the bar instead of 2 wide humps), and lively tones of the bar's colour
@@ -375,8 +378,12 @@ private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val
 // Jorge's review of 2.46.0, point 11 (his captures of One UI's media card, same song, same
 // moment): wide waves, about a quarter of the bar each, in three tones: the colour itself, a
 // lighter pinker one and a yellower one, almost solid, mixing where they cross.
+// 2-nov (Jorge's video, One UI's notification beside Kalena's player): the three tones measured
+// there over a #2EA5FC bar (OKLCH L .70 C .163): #58BAFF (L .76, 0.83 of its chroma), #89BBEB
+// (L .78, 0.53) and #C8F7FA (L .94, 0.3, a little greener), almost solid; Kalena's pink and
+// yellow layers made it look violet.
 private val GALAXY_LAYERS = listOf(
-    WaveLayer(crests = 3.2f, speed = 3, shift = 0f, height = 1f, saturation = 0.95f, alpha = 0.72f),
-    WaveLayer(crests = 2.6f, speed = 3, shift = 0.4f, height = 0.85f, saturation = 0.45f, alpha = 0.62f, hue = -18f),
-    WaveLayer(crests = 3.8f, speed = 4, shift = 0.7f, height = 0.7f, saturation = 0.7f, alpha = 0.58f, hue = 32f),
+    WaveLayer(crests = 3.2f, speed = 3, shift = 0f, height = 1f, lightness = 0.76f, chroma = 0.83f, alpha = 0.85f),
+    WaveLayer(crests = 2.6f, speed = 3, shift = 0.4f, height = 0.85f, lightness = 0.78f, chroma = 0.53f, alpha = 0.8f),
+    WaveLayer(crests = 3.8f, speed = 4, shift = 0.7f, height = 0.7f, lightness = 0.94f, chroma = 0.3f, alpha = 0.75f, hue = -45f),
 )

@@ -1,6 +1,72 @@
 {
   "versions": [
     {
+      "version": "2.58.0",
+      "date": "2026-11-03",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Canciones: un ✓ después del ⋮ te dice si la canción ya está en alguna de tus playlists (en todas las listas menos dentro de una playlist)"
+        },
+        {
+          "type": "novedad",
+          "text": "Coche: el reproductor completo y el inicio llevan el estilo Galaxy, a la medida de la pantalla del coche"
+        },
+        {
+          "type": "novedad",
+          "text": "Barra de pestañas: de 1 a 8 accesos, 4 por página; Radio e Identificar canción se eligen como cualquier otra sección"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: la barra de tiempo como en One UI, con tonos sacados de la carátula sin que cambien de color y el punto sin aro"
+        },
+        {
+          "type": "mejora",
+          "text": "Barra de pestañas: sin los puntitos de página y con la segunda página bien repartida"
+        },
+        {
+          "type": "arreglo",
+          "text": "Conexión: al volver a Kalena desde otra app, con la pantalla bloqueada o tras cerrarla, ya no falla la conexión con Jellyfin; en Ajustes se ven los últimos intentos"
+        },
+        {
+          "type": "arreglo",
+          "text": "Coche: el botón del perfil vuelve a funcionar"
+        },
+        {
+          "type": "novedad",
+          "text": "Radio: las emisoras de Kalena tienen su logo, y Europa FM y LOS40 suenan con la emisión de Granada"
+        },
+        {
+          "type": "mejora",
+          "text": "Radio: se quita Radio Browser; las emisoras salen de «Emisoras de Kalena» y de las que añades con su dirección"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.15.0: controles y textos más grandes, menú curvo e iconos de volumen y dispositivos nuevos"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.15.0: la K del icono es más grande y tiene un degradado suave; se puede elegir el icono de la esfera para probar cuál no lleva aro gris"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.6.0: al pulsar una carátula o la foto de un artista se amplía, como en Spotify"
+        },
+        {
+          "type": "mejora",
+          "text": "Windows 1.6.0: barra de abajo de cristal esmerilado y, en el reproductor, carátula algo menor y texto más grande"
+        },
+        {
+          "type": "novedad",
+          "text": "Windows 1.6.0: «Emisoras de Kalena» también en Windows, sin Radio Browser"
+        },
+        {
+          "type": "arreglo",
+          "text": "Windows: el actualizador vuelve a instalar (error 1622); desde la 1.4.0 o la 1.5.0 hay que instalar la 1.6.0 a mano una vez"
+        }
+      ]
+    },
+    {
       "version": "2.57.0",
       "date": "2026-10-29",
       "changes": [

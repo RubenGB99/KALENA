@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="kalena_icon_background">#FF3D7F7E</color>
+    <!-- The discreet shading of the icon (Jorge's review of 2.57.0). -->
+    <color name="kalena_icon_light">#FF4B908E</color>
+    <color name="kalena_icon_dark">#FF33716F</color>
 </resources>
