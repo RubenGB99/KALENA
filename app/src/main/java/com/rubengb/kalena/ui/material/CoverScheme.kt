@@ -4,7 +4,8 @@ import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import kotlin.math.roundToInt
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -120,35 +121,53 @@ object CoverScheme {
 fun rememberCoverColorScheme(ref: ArtworkRef?): ColorScheme {
     val context = LocalContext.current
     val key = ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
-    var target by remember { mutableStateOf(CoverScheme.colorScheme(null)) }
+    // Smoothness (Jorge, 3-nov: every animation stalled 100–140 ms in Material, not in Galaxy).
+    // The scheme is what the whole app reads (MaterialTheme's colours are a static local: a new
+    // scheme recomposes every screen). So it is a new object only while the colours move — the
+    // same one otherwise, whatever else changes around it — and while they move it changes in
+    // 12 steps, not on every frame.
+    var from by remember { mutableStateOf(CoverScheme.colorScheme(null)) }
+    var target by remember { mutableStateOf(from) }
+    val fraction = remember { Animatable(1f) }
     LaunchedEffect(key) {
         val seed = ref?.let { CoverScheme.seedOf(context, it) }
         // A cover that cannot be read keeps the colours there are (no grey flash); nothing playing goes grey.
-        if (seed != null || ref == null) target = CoverScheme.colorScheme(seed)
+        if (seed != null || ref == null) {
+            val next = CoverScheme.colorScheme(seed)
+            from = lerpScheme(from, target, fraction.value)
+            target = next
+            fraction.snapTo(0f)
+            fraction.animateTo(1f, colourSpring)
+        }
     }
-    return animate(target)
+    val step = (fraction.value * STEPS).roundToInt()
+    return remember(from, target, step) { if (step >= STEPS) target else lerpScheme(from, target, step / STEPS.toFloat()) }
 }
 
-private val colourSpring = spring<Color>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
+private const val STEPS = 12
 
-@Composable
-private fun animate(t: ColorScheme): ColorScheme {
-    @Composable fun a(c: Color, label: String) = animateColorAsState(c, colourSpring, label = label).value
-    return t.copy(
-        primary = a(t.primary, "primary"), onPrimary = a(t.onPrimary, "onPrimary"),
-        primaryContainer = a(t.primaryContainer, "primaryContainer"), onPrimaryContainer = a(t.onPrimaryContainer, "onPrimaryContainer"),
-        inversePrimary = a(t.inversePrimary, "inversePrimary"),
-        secondary = a(t.secondary, "secondary"), onSecondary = a(t.onSecondary, "onSecondary"),
-        secondaryContainer = a(t.secondaryContainer, "secondaryContainer"), onSecondaryContainer = a(t.onSecondaryContainer, "onSecondaryContainer"),
-        tertiary = a(t.tertiary, "tertiary"), onTertiary = a(t.onTertiary, "onTertiary"),
-        tertiaryContainer = a(t.tertiaryContainer, "tertiaryContainer"), onTertiaryContainer = a(t.onTertiaryContainer, "onTertiaryContainer"),
-        background = a(t.background, "background"), onBackground = a(t.onBackground, "onBackground"),
-        surface = a(t.surface, "surface"), onSurface = a(t.onSurface, "onSurface"),
-        surfaceVariant = a(t.surfaceVariant, "surfaceVariant"), onSurfaceVariant = a(t.onSurfaceVariant, "onSurfaceVariant"),
-        outline = a(t.outline, "outline"), outlineVariant = a(t.outlineVariant, "outlineVariant"),
-        surfaceBright = a(t.surfaceBright, "surfaceBright"), surfaceDim = a(t.surfaceDim, "surfaceDim"),
-        surfaceContainerLowest = a(t.surfaceContainerLowest, "scLowest"), surfaceContainerLow = a(t.surfaceContainerLow, "scLow"),
-        surfaceContainer = a(t.surfaceContainer, "sc"), surfaceContainerHigh = a(t.surfaceContainerHigh, "scHigh"),
-        surfaceContainerHighest = a(t.surfaceContainerHighest, "scHighest"),
+private val colourSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
+
+/** [a] on the way to [b], every role Kalena reads ([b]'s for the rest). */
+private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
+    if (f >= 1f) return b
+    if (f <= 0f) return a
+    fun l(x: Color, y: Color) = androidx.compose.ui.graphics.lerp(x, y, f)
+    return b.copy(
+        primary = l(a.primary, b.primary), onPrimary = l(a.onPrimary, b.onPrimary),
+        primaryContainer = l(a.primaryContainer, b.primaryContainer), onPrimaryContainer = l(a.onPrimaryContainer, b.onPrimaryContainer),
+        inversePrimary = l(a.inversePrimary, b.inversePrimary),
+        secondary = l(a.secondary, b.secondary), onSecondary = l(a.onSecondary, b.onSecondary),
+        secondaryContainer = l(a.secondaryContainer, b.secondaryContainer), onSecondaryContainer = l(a.onSecondaryContainer, b.onSecondaryContainer),
+        tertiary = l(a.tertiary, b.tertiary), onTertiary = l(a.onTertiary, b.onTertiary),
+        tertiaryContainer = l(a.tertiaryContainer, b.tertiaryContainer), onTertiaryContainer = l(a.onTertiaryContainer, b.onTertiaryContainer),
+        background = l(a.background, b.background), onBackground = l(a.onBackground, b.onBackground),
+        surface = l(a.surface, b.surface), onSurface = l(a.onSurface, b.onSurface),
+        surfaceVariant = l(a.surfaceVariant, b.surfaceVariant), onSurfaceVariant = l(a.onSurfaceVariant, b.onSurfaceVariant),
+        outline = l(a.outline, b.outline), outlineVariant = l(a.outlineVariant, b.outlineVariant),
+        surfaceBright = l(a.surfaceBright, b.surfaceBright), surfaceDim = l(a.surfaceDim, b.surfaceDim),
+        surfaceContainerLowest = l(a.surfaceContainerLowest, b.surfaceContainerLowest), surfaceContainerLow = l(a.surfaceContainerLow, b.surfaceContainerLow),
+        surfaceContainer = l(a.surfaceContainer, b.surfaceContainer), surfaceContainerHigh = l(a.surfaceContainerHigh, b.surfaceContainerHigh),
+        surfaceContainerHighest = l(a.surfaceContainerHighest, b.surfaceContainerHighest),
     )
 }
