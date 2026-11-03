@@ -1182,7 +1182,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
         screen<OfflineRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
-        screen<RadioRoute> { com.rubengb.kalena.ui.radio.RadioScreen(padding) }
+        // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
+        screen<RadioRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
     }
     }
