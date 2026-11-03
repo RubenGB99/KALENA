@@ -110,6 +110,20 @@ class AppContainer(private val app: Application) {
      * the song playing and the live connection to Jellyfin queue up the pages' data behind them
      * (Rubén's note of 19-oct: everything took longer to load than it should).
      */
+    /**
+     * Closes the kept connections that are not in use (Jorge's review of 2.57.0): after a while in
+     * the background, with the screen locked or with Kalena closed (the app stays alive for the
+     * music), they are often dead though they look fine, and the first requests on coming back
+     * waited on them until their time ran out (blank lists, then «No se ha podido cargar»).
+     * Connections in use, such as the song playing, are left alone.
+     */
+    fun forgetIdleConnections() {
+        bareClient.connectionPool.evictAll()
+    }
+
+    /** When Kalena last went to the background (elapsed realtime; 0 = not since it started), for every window. */
+    @Volatile var stoppedAtElapsedRealtime = 0L
+
     val httpClient: OkHttpClient = bareClient.newBuilder()
         .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
         .addInterceptor(AuthInterceptor({ sessionManager.authorizationHeader() }, { sessionManager.onUnauthorized() }))

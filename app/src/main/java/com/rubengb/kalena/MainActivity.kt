@@ -80,7 +80,6 @@ class MainActivity : ComponentActivity() {
     private var showingCrash = false
 
     /** Only re-probe after a real background interval, not on rotation/configuration changes. */
-    private var stoppedAtElapsedRealtime = 0L
     private val endpointRefreshAfterBackgroundMs = 30_000L
 
     override fun onStart() {
@@ -90,12 +89,18 @@ class MainActivity : ComponentActivity() {
         // when Android still reports the same default network. Avoid probing on every onStart:
         // it also runs during configuration changes, and a transient probe failure must not
         // interrupt a healthy session just because the app was briefly covered.
-        val stoppedAt = stoppedAtElapsedRealtime
-        stoppedAtElapsedRealtime = 0L
+        // Kept by the app, not by this window: opening Kalena again after closing it (the app
+        // stays alive for the music) is a background interval too (Jorge's review of 2.57.0).
+        val stoppedAt = container.stoppedAtElapsedRealtime
+        container.stoppedAtElapsedRealtime = 0L
         if (stoppedAt != 0L &&
             SystemClock.elapsedRealtime() - stoppedAt >= endpointRefreshAfterBackgroundMs
         ) {
-            container.endpoints.refreshPreservingCurrent()
+            // Closing a connection may write to the network: never on the main thread.
+            container.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                container.forgetIdleConnections()
+                container.endpoints.refreshPreservingCurrent()
+            }
         }
         container.player.connect()
         container.offline.resumeIfPending()
@@ -104,7 +109,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (showingCrash) return
-        stoppedAtElapsedRealtime = SystemClock.elapsedRealtime()
+        container.stoppedAtElapsedRealtime = SystemClock.elapsedRealtime()
         container.player.release()
     }
 
