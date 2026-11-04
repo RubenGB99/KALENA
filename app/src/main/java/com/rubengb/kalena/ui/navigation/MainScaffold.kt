@@ -601,11 +601,19 @@ fun MainScaffold(
                         // Tab bar (left half) and mini-player (right half). With the integrated
                         // player open, the bar moves to the centre of the free space, a little
                         // narrower, and never reaches the panel.
+                        // Shorter (Jorge, 4-nov: «que no haya tanto espacio entre iconos»), and centred
+                        // when nothing is playing (no mini-player beside it).
+                        val idle by androidx.compose.animation.core.animateFloatAsState(
+                            if (miniVisible) 0f else 1f,
+                            if (reduceMotion) tween(160) else tween(PANEL_SLIDE_MS, easing = KalenaMotion.Standard),
+                            label = "tabletBarCentre",
+                        )
                         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                             val half = (maxWidth - 20.dp) / 2
-                            val compact = minOf(maxWidth * 0.7f, 520.dp)
-                            val barWidth = half + (compact - half) * reserved
-                            val barX = (maxWidth - compact) / 2 * reserved
+                            val short = minOf(half, TABLET_BAR_MAX_WIDTH)
+                            val compact = minOf(maxWidth * 0.7f, short)
+                            val barWidth = short + (compact - short) * reserved
+                            val barX = (maxWidth - barWidth) / 2 * maxOf(reserved, idle)
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = !onProfile,
                                 enter = barEnter,
@@ -841,6 +849,8 @@ private val PANEL_GAP = 8.dp
 
 /** Tablet: space between the screen edges and the tab bar / mini-player. */
 private val TABLET_BAR_INSET = 20.dp
+/** The tablet's tab bar at most (four tabs a page: 4 × 88 and its margins). */
+private val TABLET_BAR_MAX_WIDTH = 380.dp
 
 /** Tablet: space between the status bar and the top of both windows (and the same at the bottom). */
 private val TABLET_TOP_GAP = 4.dp
