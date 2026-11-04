@@ -6,7 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.0.6 — Logos de artistas, editar letras y el gesto de atrás hacia la tarjeta
+### 3.0.6 — Karaoke en la vista previa, logos de artistas, editar letras y el gesto de atrás
+- **Letra:** la vista previa del reproductor avanza como karaoke, palabra a palabra, y al pasar de
+  línea la letra sube como un rollo (antes se quedaba en blanco un momento). En la letra completa,
+  la línea nueva ya no se oscurece al empezar y el cambio de línea llega a tiempo.
 - **Editar letra, Versión de la letra y Editar canción** vuelven al menú ⋮ de las canciones y del
   reproductor; con el menú nuevo de Material se habían quedado fuera.
 - **Logos de artistas:** en la página de un artista sale su logo (el de Apple Music o, si no, el de

@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "arreglo",
+          "text": "Material: la vista previa de la letra avanza como karaoke, palabra a palabra, y al pasar de línea sube como un rollo en vez de quedarse un momento en blanco; en la letra completa la línea nueva ya no se oscurece al empezar y las dos cambian a tiempo"
+        },
+        {
+          "type": "arreglo",
           "text": "Material: el logo del artista en su página (el de Apple Music o, si no, el de tu Jellyfin), al pie de la foto; al plegar la cabecera deja paso al nombre. También en el móvil, donde antes no se buscaba"
         },
         {
