@@ -277,10 +277,13 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
     val top = mid - bar / 2
     val height = bar * CREST_OF_BAR * amp
     val span = x - inset
-    if (height > 0.5f && span > dot && w > 0f) {
+    if (height > 0.5f && span > dot / 2 && w > 0f) {
         val step = 1.5f.dp.toPx()
-        val rise = WAVE_RISE.dp.toPx()
-        val into = WAVE_INTO_DOT.dp.toPx()
+        // Jorge's video of 4-nov: with little played (the first 20 s) the fixed rise and sink ate
+        // the whole span and the bar stayed flat, where One UI's already waves. They now take at
+        // most a third of what has played each.
+        val rise = minOf(WAVE_RISE.dp.toPx(), span * 0.35f)
+        val into = minOf(WAVE_INTO_DOT.dp.toPx(), span * 0.3f)
         val (_, barChroma, barHue) = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb())
         GALAXY_LAYERS.forEach { layer ->
             val path = Path()
@@ -293,11 +296,14 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
                 // One long hill over what has played (point 11, as One UI): almost flat at the start,
                 // highest towards the middle, low again before the dot.
                 val hill = sin(PI * (d / span).coerceIn(0f, 1f)).toFloat().coerceAtLeast(0f)
-                val envelope = smooth((d / rise).coerceAtMost(1f)) * smooth(((x - px) / into).coerceIn(0f, 1f)) * (0.35f + 0.65f * hill)
+                val envelope = smooth((d / rise).coerceAtMost(1f)) * smooth(((x - px) / into).coerceIn(0f, 1f)) * (0.7f + 0.3f * hill)
                 val wave = sin(2 * PI * (d / w * layer.crests - phase * layer.speed + layer.shift)).toFloat()
-                // Rounded swells that flow into each other: no corner between two crests.
+                // Rounded swells that flow into each other: no corner between two crests. 4-nov (his
+                // video beside One UI's card): One UI's are one filled mound with crests on it, about
+                // twice the bar; Kalena's sank to nothing between crests (swell²) and looked like
+                // small separate bumps half as high. Now the troughs keep [WAVE_MOUND] of the height.
                 val swell = (1f + wave) / 2f
-                path.lineTo(px, top - height * layer.height * envelope * swell * swell)
+                path.lineTo(px, top - height * layer.height * envelope * (WAVE_MOUND + (1f - WAVE_MOUND) * swell))
             }
             path.lineTo(x, mid)
             path.close()
@@ -346,12 +352,15 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
 private const val WAVE_RISE = 44f
 private const val WAVE_INTO_DOT = 36f
 
+/** How much of the crests' height Galaxy's waves keep between two crests (a mound, as One UI's). */
+private const val WAVE_MOUND = 0.3f
+
 /**
  * Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»; 26-oct, G4:
  * One UI's, measured on Jorge's video with the same song, rise about twice the bar; 2-nov: his
- * video of One UI's media notification beside Kalena's confirmed it, Kalena's were too low).
+ * video of One UI's media notification beside Kalena's confirmed it, Kalena's were too low; 4-nov, again).
  */
-internal const val CREST_OF_BAR = 2.0f
+internal const val CREST_OF_BAR = 2.2f
 
 /** How much the grey rest of the bar shows (One UI's is a clear mid grey, #7C7D82, in Jorge's video of 2-nov). */
 private const val REST_ALPHA = 0.42f
