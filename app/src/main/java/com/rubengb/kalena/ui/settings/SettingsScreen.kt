@@ -610,6 +610,23 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             })
                         }
                     }
+                    // Jorge, 4-nov: «opción de desactivar apartados de la página de la biblioteca»
+                    // (phone and tablet, both styles). At least one tab stays on.
+                    SettingsGroup("Biblioteca") {
+                        val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+                        val tabsOn = s.librarySections.count { !it.materialOnly }
+                        com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || !it.materialOnly }.forEachIndexed { i, section ->
+                            if (i > 0) Divider()
+                            val on = section in s.librarySections
+                            SettingSwitch(
+                                section.title,
+                                if (on && !section.materialOnly && tabsOn == 1) "Tiene que quedar al menos un apartado." else section.description,
+                                on,
+                                { v -> update { it.copy(librarySections = if (v) it.librarySections + section else it.librarySections - section) } },
+                                enabled = !(on && !section.materialOnly && tabsOn == 1),
+                            )
+                        }
+                    }
                     SettingsGroup("Barra de abajo") {
                         NavBarSetting(s) { t -> update(t) }
                         Divider()
