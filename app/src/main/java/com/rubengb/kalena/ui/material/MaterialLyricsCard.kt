@@ -42,12 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -302,13 +298,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     val waitAlpha by blink.animateFloat(0.35f, 0.12f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "trWaitA")
     LazyColumn(
         modifier
-            .onSizeChanged { height = it.height }
-            // The fade top and bottom (mask: clear → solid at 6 %, solid → clear from 80 %).
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.06f to Color.Black, 0.8f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-            },
+            .onSizeChanged { height = it.height },
         state = list,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = with(density) { (height * 0.55f).toDp() }),
     ) {
@@ -325,7 +315,20 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                     .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
                     .padding(vertical = 10.dp)
                     // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
-                    .graphicsLayer { this.alpha = alpha.value; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0f, 0.5f) },
+                    // The fade top and bottom (the prototype's mask: clear → solid in the first 6 %,
+                    // solid → clear in the last 20 %), line by line: masking the whole list kept
+                    // it in an off-screen copy redrawn on every frame, and Material's letra went at
+                    // 60 frames a second where Galaxy's goes at 120 (Jorge's videos, 4-nov).
+                    .graphicsLayer {
+                        val info = list.layoutInfo
+                        val item = info.visibleItemsInfo.firstOrNull { it.index == i }
+                        val h = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+                        val edge = if (item == null || h <= 0f) 1f else {
+                            val mid = (item.offset + item.size / 2f) - info.viewportStartOffset
+                            minOf(((mid) / (h * 0.06f)).coerceIn(0f, 1f), ((h - mid) / (h * 0.2f)).coerceIn(0f, 1f))
+                        }
+                        this.alpha = alpha.value * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0f, 0.5f)
+                    },
             ) {
                 val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp)
                 // Timed by words or syllables: the line being sung fills word by word (no glow).
