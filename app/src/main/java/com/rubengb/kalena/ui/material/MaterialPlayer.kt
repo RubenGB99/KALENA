@@ -518,8 +518,8 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
             CoverBox(if (d > 0) nextArt else prevArt, side, Modifier.graphicsLayer { translationX = drag + d * w })
         }
         CoverBox(
-            shownArt, side,
-            Modifier
+            shownArt, side, animate = true,
+            modifier = Modifier
                 // Its place at rest, in the player's own (unscaled) coordinates.
                 .onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
                 .graphicsLayer {
@@ -531,12 +531,13 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
 }
 
 @Composable
-private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier) {
+private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier, animate: Boolean = false) {
     Box(
         modifier.size(side)
             .graphicsLayer { shadowElevation = 16.dp.toPx(); shape = RoundedCornerShape(36.dp); clip = true; ambientShadowColor = Color.Black; spotShadowColor = Color.Black },
     ) {
-        Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(36.dp))
+        // Animated covers move here, as in Galaxy's player (Jorge, 4-nov: in Material they never did).
+        Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(36.dp), animate = animate)
     }
 }
 

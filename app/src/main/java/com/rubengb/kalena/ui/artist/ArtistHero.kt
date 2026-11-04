@@ -314,7 +314,7 @@ private val GALAXY_PHOTO_TOP = 48.dp
  * Kalena goes to the background and is let go when the header leaves the screen.
  */
 @Composable
-private fun HeroVideo(url: String, aspect: Float) {
+internal fun HeroVideo(url: String, aspect: Float) {
     val context = LocalContext.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var ready by remember(url) { mutableStateOf(false) }
@@ -366,12 +366,14 @@ private fun HeroVideo(url: String, aspect: Float) {
         modifier = Modifier.fillMaxSize().clipToBounds(),
     ) { measurables, constraints ->
         // The whole width at its own shape ([aspect]: height over width), cut at the bottom more
-        // than at the top, as the picture.
-        val w = constraints.maxWidth
+        // than at the top, as the picture. A header taller than that (Material's tablet band) is
+        // covered too: the video grows until it fills it, cut at the sides.
+        val full = constraints.maxWidth
+        val height = constraints.maxHeight
+        val w = if (full * aspect < height) (height / aspect).toInt() else full
         val h = (w * aspect).toInt()
         val video = measurables.first().measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
-        val height = constraints.maxHeight
-        layout(w, height) { video.place(0, ((height - h) * (1f + WIDE_KEEP_TOP) / 2f).toInt()) }
+        layout(full, height) { video.place((full - w) / 2, ((height - h) * (1f + WIDE_KEEP_TOP) / 2f).toInt()) }
     }
 }
 

@@ -305,7 +305,8 @@ fun MaterialCollectionPage(
                         // The card's own picture (already loaded) under the big one, so the page
                         // never opens empty while the big one comes (Jorge, 3-nov).
                         Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover)
-                        Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true)
+                        // Animated covers move in the header, as Galaxy's album page (Jorge, 4-nov).
+                        Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
                     }
                 }
                 // 1: the title, 2: who.
@@ -406,6 +407,8 @@ fun MaterialArtistPage(
     listState: LazyListState? = null,
     /** The artist's id: their songs' menus have no «Ir al artista» to them. */
     artistId: String? = null,
+    /** The artist's moving picture (Apple Music), over the photo when there is one (Jorge, 4-nov). */
+    video: com.rubengb.kalena.data.artwork.AppleVideo? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -459,6 +462,12 @@ fun MaterialArtistPage(
                 animate = true,
                 onPicture = { d -> if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) aspect = d.intrinsicWidth.toFloat() / d.intrinsicHeight },
             )
+            // Jorge, 4-nov: «si hay, en vez de la foto del artista que salga el vídeo banner», as
+            // Galaxy's did: over the photo (its first frame shows meanwhile), still with «Reducir
+            // movimiento» or the battery saver.
+            if (video != null && !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion && !com.rubengb.kalena.ui.components.rememberPowerSaveMode()) {
+                com.rubengb.kalena.ui.artist.HeroVideo(video.url, aspect = if (tablet) 9f / 16f else 1f)
+            }
             // brightness(1 → 0.45)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59000000), 0.28f to Color.Transparent, 0.48f to Color.Transparent, 1f to scheme.surface)))
