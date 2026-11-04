@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -159,25 +158,6 @@ fun MaterialProfileScreen(contentPadding: PaddingValues, onOpenMonth: (YearMonth
             }
             // The month's summary (instead of the old Recap).
             MonthCard(monthName, plays, onOpen = { onOpenMonth(month) }, modifier = Modifier.padding(top = 8.dp))
-            // The server, as in Galaxy's Perfil.
-            Group(Modifier.padding(top = 8.dp)) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    Text("Servidor", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-                    com.rubengb.kalena.ui.profile.rememberServerLines().forEach { (k, v) ->
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                            Text(k, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.width(140.dp))
-                            Text(v, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
-                        }
-                    }
-                    Row(
-                        Modifier.padding(top = 10.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { container.endpoints.refresh() }.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
-                        Text("Reconectar", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp))
-                    }
-                }
-            }
             Group(Modifier.padding(top = 8.dp)) {
                 Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "Solo en esta app; tu usuario de Jellyfin no cambia") { editingName = true }
                 Row1(Icons.Rounded.Palette, "Estilo", "Material · Galaxy disponible") { navigator.openSettings(SettingsCategory.APPEARANCE.name) }

@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Verified
@@ -74,7 +73,6 @@ import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.data.network.ConnectionState
 import com.rubengb.kalena.data.network.EndpointKind
 import com.rubengb.kalena.data.network.NetworkType
-import com.rubengb.kalena.data.sync.SyncStatus
 import com.rubengb.kalena.domain.model.LibraryCounts
 import com.rubengb.kalena.ui.components.ConfirmDialog
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -156,7 +154,6 @@ fun ProfileScreen(contentPadding: PaddingValues) {
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val connection by container.endpoints.state.collectAsStateWithLifecycle()
-    val syncStatus by container.sync.status.collectAsStateWithLifecycle()
     val session = container.sessionManager.activeSession()
     var counts by remember { mutableStateOf<LibraryCounts?>(null) }
     var editingName by remember { mutableStateOf(false) }
@@ -263,28 +260,6 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             MonthCard(month, plays, onOpen = { story = true })
             Spacer(Modifier.height(16.dp))
 
-            Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(16.dp)) {
-                Text("Servidor", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
-                Spacer(Modifier.height(6.dp))
-                val connected = connection as? ConnectionState.Connected
-                ProfileLine("Nombre", connected?.endpoint?.serverName ?: session?.serverName ?: "—")
-                connected?.endpoint?.serverVersion?.let { ProfileLine("Versión de Jellyfin", it) }
-                ProfileLine("Conexión", connectionText(connection))
-                ProfileLine(
-                    "Sincronización",
-                    when (syncStatus) {
-                        SyncStatus.CONNECTED -> "En tiempo real (WebSocket)"
-                        SyncStatus.CONNECTING -> "Conectando…"
-                        SyncStatus.DISCONNECTED -> "Sin conexión en tiempo real"
-                    },
-                )
-                TextButton(onClick = { container.endpoints.refresh() }) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Reconectar")
-                }
-            }
-            Spacer(Modifier.height(16.dp))
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
                 // The same rows as Material's Perfil (Jorge, 4-nov: Perfil and Ajustes alike in both).
                 ProfileAction(Icons.Rounded.Edit, "Cambiar nombre visible") { editingName = true }
@@ -338,26 +313,6 @@ private fun StatText(value: String, label: String) {
         Text(value, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
         Text(label, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
     }
-}
-
-/** The server as Perfil shows it, the same in both styles: name, Jellyfin's version, the connection and the live sync. */
-@Composable
-fun rememberServerLines(): List<Pair<String, String>> {
-    val container = LocalAppContainer.current
-    val connection by container.endpoints.state.collectAsStateWithLifecycle()
-    val syncStatus by container.sync.status.collectAsStateWithLifecycle()
-    val session = container.sessionManager.activeSession()
-    val connected = connection as? ConnectionState.Connected
-    return listOfNotNull(
-        "Nombre" to (connected?.endpoint?.serverName ?: session?.serverName ?: "—"),
-        connected?.endpoint?.serverVersion?.let { "Versión de Jellyfin" to it },
-        "Conexión" to connectionText(connection),
-        "Sincronización" to when (syncStatus) {
-            SyncStatus.CONNECTED -> "En tiempo real (WebSocket)"
-            SyncStatus.CONNECTING -> "Conectando…"
-            SyncStatus.DISCONNECTED -> "Sin conexión en tiempo real"
-        },
-    )
 }
 
 /** «Nombre visible»: shown only in this app; the Jellyfin user name does not change. Both styles. */
@@ -449,13 +404,6 @@ private fun MonthCard(month: java.time.YearMonth, plays: List<com.rubengb.kalena
     }
 }
 
-@Composable
-private fun ProfileLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, modifier = Modifier.width(130.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textPrimary)
-    }
-}
 
 /** «Actualizaciones»: the installed version and its state, with a dot when a new one is out. */
 @Composable
