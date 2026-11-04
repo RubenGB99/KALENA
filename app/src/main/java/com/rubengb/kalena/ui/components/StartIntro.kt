@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -178,6 +179,11 @@ fun StartIntro() {
     // The aurora's tones: the palette's three colours, one lighter and one deeper (Jorge, 4-nov:
     // «que dependa de lo que esté seleccionado en la paleta de colores»).
     val colors = Sonora.colors
+    // How light the palette is, 0–1: the lighter, the more shade under the white K.
+    val shadeAlpha = remember(colors.accent, colors.accentSecondary, colors.accentTertiary) {
+        val light = listOf(colors.accent, colors.accentSecondary, colors.accentTertiary).map { it.luminance() }.average().toFloat()
+        (SHADE_MIN + (light - 0.15f) / 0.45f * (SHADE_MAX - SHADE_MIN)).coerceIn(SHADE_MIN, SHADE_MAX)
+    }
     val tones = remember(colors.accent, colors.accentSecondary, colors.accentTertiary) {
         listOf(
             colors.accent,
@@ -322,6 +328,24 @@ fun StartIntro() {
         // nothing jumps), its note gives the hit a moment later and it fades just before Inicio.
         val logoAlpha = (1f - span(z, LOGO_FADE_FROM, LOGO_FADE_TO)).let { it * it }
         if (logoAlpha <= 0f) return@Canvas
+        // Contrast for the white K (Jorge, 4-nov: «en colores claros apenas se nota»): a soft shade
+        // of the screen's dark under it, stronger the lighter the palette (Grafito, Ámbar, Lima…),
+        // only as the aurora comes, so the start still matches Android's launch logo.
+        val shade = shadeAlpha * bloom * logoAlpha
+        if (shade > 0.01f) {
+            val reach = frameW * SHADE_REACH
+            drawCircle(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    0f to background.copy(alpha = shade),
+                    0.55f to background.copy(alpha = shade * 0.6f),
+                    1f to background.copy(alpha = 0f),
+                    center = centre,
+                    radius = reach,
+                ),
+                radius = reach,
+                center = centre,
+            )
+        }
         val hit = t - HIT_AT
         val logoScale = 1f - 0.06f * smooth(span(z, 900f, 1350f))
         scale(logoScale, pivot = centre) {
@@ -484,6 +508,10 @@ private const val REVEAL_FROM = 950f
 private const val AURORA_STRENGTH = 0.72f
 /** The K: white over [WHITE_MS], the note's hit at [HIT_AT] (the arms answer at [ARM_ANSWER] of the old fork), gone between these. */
 private const val WHITE_MS = 350f
+/** The shade under the white K: how strong (with a dark palette, with a light one) and how far it reaches (frames of the logo). */
+private const val SHADE_MIN = 0.35f
+private const val SHADE_MAX = 0.8f
+private const val SHADE_REACH = 0.95f
 private const val HIT_AT = 250f
 private const val ARM_ANSWER = 0.5f
 private const val LOGO_FADE_FROM = 1100f
