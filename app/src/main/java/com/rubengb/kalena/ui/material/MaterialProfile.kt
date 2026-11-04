@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +30,8 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
@@ -90,14 +93,16 @@ fun MaterialProfileScreen(contentPadding: PaddingValues, onOpenMonth: (YearMonth
     val connection by container.endpoints.state.collectAsStateWithLifecycle()
     val session = container.sessionManager.activeSession()
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
-    var songs by remember { mutableStateOf<Int?>(null) }
+    var counts by remember { mutableStateOf<com.rubengb.kalena.domain.model.LibraryCounts?>(null) }
+    var editingName by remember { mutableStateOf(false) }
+    if (editingName) com.rubengb.kalena.ui.profile.EditDisplayNameDialog(onDismiss = { editingName = false })
     val month = remember { YearMonth.now() }
     var plays by remember { mutableStateOf<List<ListeningLog.Play>?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
     // Each on its own: the month's figures (on the device) never wait for the server.
     LaunchedEffect(Unit) { plays = runCatching { container.listeningLog.month(month) }.getOrDefault(emptyList()) }
     LaunchedEffect(Unit) { runCatching { container.users.refresh() } }
-    LaunchedEffect(Unit) { (outcome { container.library.counts() } as? Outcome.Success)?.let { songs = it.value.songs } }
+    LaunchedEffect(Unit) { (outcome { container.library.counts() } as? Outcome.Success)?.let { counts = it.value } }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             when (val r = container.users.setAvatar(uri)) {
@@ -114,7 +119,6 @@ fun MaterialProfileScreen(contentPadding: PaddingValues, onOpenMonth: (YearMonth
         onDismiss = { confirmLogout = false },
     )
     val monthName = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.forLanguageTag("es-ES"))
-    val hours = plays?.let { list -> list.sumOf { it.ms } / 3_600_000.0 }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = contentPadding.calculateBottomPadding() + 16.dp),
@@ -145,13 +149,37 @@ fun MaterialProfileScreen(contentPadding: PaddingValues, onOpenMonth: (YearMonth
                     }
                 }
             }
+            // The same figures as Galaxy's Perfil (Jorge, 4-nov): the month's hours, songs, albums and artists.
+            fun n(v: Int?) = v?.let { "%,d".format(it).replace(',', '.') } ?: "—"
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stat(hours?.let { if (it >= 10) "${it.toInt()} h" else String.format(Locale.ROOT, "%.1f h", it).replace('.', ',') } ?: "—", "escuchadas este mes", Modifier.weight(1f))
-                Stat(songs?.let { "%,d".format(it).replace(',', '.') } ?: "—", "canciones en tu biblioteca", Modifier.weight(1f))
+                Stat(com.rubengb.kalena.ui.profile.monthHours(plays), "este mes", Modifier.weight(1f))
+                Stat(n(counts?.songs), "canciones", Modifier.weight(1f))
+                Stat(n(counts?.albums), "álbumes", Modifier.weight(1f))
+                Stat(n(counts?.artists), "artistas", Modifier.weight(1f))
             }
             // The month's summary (instead of the old Recap).
             MonthCard(monthName, plays, onOpen = { onOpenMonth(month) }, modifier = Modifier.padding(top = 8.dp))
+            // The server, as in Galaxy's Perfil.
             Group(Modifier.padding(top = 8.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Text("Servidor", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                    com.rubengb.kalena.ui.profile.rememberServerLines().forEach { (k, v) ->
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                            Text(k, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.width(140.dp))
+                            Text(v, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+                        }
+                    }
+                    Row(
+                        Modifier.padding(top = 10.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { container.endpoints.refresh() }.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+                        Text("Reconectar", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+            Group(Modifier.padding(top = 8.dp)) {
+                Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "Solo en esta app; tu usuario de Jellyfin no cambia") { editingName = true }
                 Row1(Icons.Rounded.Palette, "Estilo", "Material · Galaxy disponible") { navigator.openSettings(SettingsCategory.APPEARANCE.name) }
                 Row1(Icons.Rounded.HighQuality, "Calidad de audio", "${settings.wifiQuality.label} en Wi-Fi · ${settings.mobileQuality.label} con datos") { navigator.openSettings(SettingsCategory.SOUND.name) }
             }
