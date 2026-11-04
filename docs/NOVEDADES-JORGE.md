@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.6 — El gesto de atrás vuelve a la tarjeta siguiendo al dedo
+- **Material:** al volver con el gesto de atrás a Inicio (o a la página de la que abriste un álbum,
+  artista o playlist), la página se encoge poco a poco con el dedo y entra en su tarjeta. Antes
+  desaparecía de golpe nada más empezar el gesto y, si lo soltabas, volvía también de golpe.
+
 ### 3.0.5 — Tablet y entrada de Material
 - **Tablet:** al cerrar una página con el gesto de atrás ya no se encoge a una ventana parada; se
   va como con el botón, y en Material vuelve a su tarjeta sin que la foto se quede encima.
