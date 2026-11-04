@@ -89,7 +89,7 @@ private val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 fun MaterialPageBar(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         IconButton48("arrow_back", "Atrás", tint = MaterialTheme.colorScheme.onSurface, onClick = onBack)
-        Text(title, style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 24.sp, lineHeight = 32.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        Text(title, style = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = 24.sp, lineHeight = 32.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
     }
 }
 

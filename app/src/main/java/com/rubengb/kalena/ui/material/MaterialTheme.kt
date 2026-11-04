@@ -34,6 +34,12 @@ val GoogleSansFlex = FontFamily(
     flex(400, 18f), flex(500, 18f), flex(580, 16f), flex(600, 18f), flex(620, 20f), flex(700, 18f), flex(750, 32f), flex(760, 14f),
 )
 
+/** Material's typeface where a style is built by hand: Google Sans Flex, or the one chosen in Ajustes → Diseño. */
+val LocalMaterialFamily = androidx.compose.runtime.staticCompositionLocalOf { GoogleSansFlex }
+
+val materialFamily: FontFamily
+    @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = LocalMaterialFamily.current
+
 /** The prototype's sizes and weights (src.html, 2-nov), role by role. */
 // The prototype never spaces its letters except where it says so (CSS «normal»): no Material
 // default tracking here, or every line comes out wider than the prototype's.
@@ -57,8 +63,10 @@ fun materialTypography(f: FontFamily = GoogleSansFlex) = Typography(
 
 /** The few styles of the prototype that are not a Material role. */
 object MaterialTitles {
-    fun screen(tablet: Boolean) = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = if (tablet) 36.sp else 32.sp, lineHeight = if (tablet) 44.sp else 40.sp, letterSpacing = (-0.4).sp)
-    val navSelected = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(760), fontSize = 12.sp, lineHeight = 16.sp)
+    @androidx.compose.runtime.Composable
+    fun screen(tablet: Boolean) = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = if (tablet) 36.sp else 32.sp, lineHeight = if (tablet) 44.sp else 40.sp, letterSpacing = (-0.4).sp)
+    val navSelected: TextStyle
+        @androidx.compose.runtime.Composable get() = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(760), fontSize = 12.sp, lineHeight = 16.sp)
 }
 
 /** Material 3 Expressive's corner scale (the prototype's cards 16–28, sheets 28). */

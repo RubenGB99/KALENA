@@ -285,6 +285,13 @@ data class AppSettings(
     /** ARGB colours of the CUSTOM palette (1–3). */
     val customColors: List<Long> = listOf(0xFFFF4F7B, 0xFF7C5CFF, 0xFF22D3EE),
     val font: FontChoice = FontChoice.FIGTREE,
+    /**
+     * Style Material's own palette (Jorge, 4-nov: «Paleta de colores y tipografía añádelo también
+     * en Material»). Its own, so Galaxy's is kept: «Según la portada» by default, as Material was.
+     */
+    val materialPalette: AccentPalette = AccentPalette.ARTWORK,
+    /** Style Material's typeface; null is Google Sans Flex, Material's own. */
+    val materialFont: FontChoice? = null,
     /** The tab bar's positions, in order (see [NavSection.sanitize]). */
     val navSlots: List<NavSection> = NavSection.DEFAULT,
     /**
