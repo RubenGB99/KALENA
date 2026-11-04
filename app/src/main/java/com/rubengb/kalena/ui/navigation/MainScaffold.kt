@@ -441,6 +441,11 @@ fun MainScaffold(
     val panelMode = mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET
     val panelOpen = panelMode && playerExpanded && player.hasMedia
     LaunchedEffect(panelOpen) { if (!panelOpen) tabletFull = false }
+    // Jorge, 4-nov: on a tablet the radio has no full-screen player (both styles), only the side
+    // panel; a station starting while it is full screen goes back to the panel.
+    val radioOn = com.rubengb.kalena.data.radio.Radio.isRadio(player.current?.id)
+    val fullAllowed = !(panelMode && radioOn)
+    LaunchedEffect(fullAllowed) { if (!fullAllowed) tabletFull = false }
     androidx.activity.compose.BackHandler(enabled = panelOpen) { playerExpanded = false }
 
     // Mini-player ⇄ full player transformation, driven by animation or by the finger. In Tablet
@@ -463,7 +468,9 @@ fun MainScaffold(
         morph.reform = mode != com.rubengb.kalena.data.settings.ScreenMode.CAR
         keepPanelOnNavigation.value = panelMode
     }
-    morph.settle = { expand, velocity ->
+    morph.settle = { asked, velocity ->
+        // Tablet with the radio: pulling the panel up never opens the full player.
+        val expand = if (panelMode && !materialStyle) asked && fullAllowed else asked
         if (panelMode && !materialStyle) {
             if (tabletFull != expand) tabletFull = expand
         } else if (playerExpanded != expand) {
@@ -731,7 +738,7 @@ fun MainScaffold(
                         ) {
                             com.rubengb.kalena.ui.player.PlayerSidePanel(
                                 onClose = { playerExpanded = false },
-                                onFullScreen = { tabletFull = true },
+                                onFullScreen = if (fullAllowed) { { tabletFull = true } } else null,
                                 modifier = Modifier.fillMaxSize().nestedScroll(pullToClose),
                                 // Texts and controls appear in the second half (and leave first);
                                 // Inmersivo: block after block at the end (title, bar, controls…).
@@ -880,7 +887,7 @@ fun MainScaffold(
                     onCollapse = { playerExpanded = false },
                     panel = if (panelMode) { { materialPanelRect } } else null,
                     full = { materialFull.value },
-                    onToggleFull = if (panelMode) { { tabletFull = !tabletFull } } else null,
+                    onToggleFull = if (panelMode && fullAllowed) { { tabletFull = !tabletFull } } else null,
                 )
             } else if (morph.isOpen && player.hasMedia) {
                 PlayerOverlay(
