@@ -263,10 +263,7 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
                 // The same rows as Material's Perfil (Jorge, 4-nov: Perfil and Ajustes alike in both).
                 ProfileAction(Icons.Rounded.Edit, "Cambiar nombre visible") { editingName = true }
-                HorizontalDivider(color = Sonora.colors.divider)
-                ProfileAction(Icons.Rounded.Palette, "Estilo") { navigator.openSettings(com.rubengb.kalena.ui.settings.SettingsCategory.APPEARANCE.name) }
-                HorizontalDivider(color = Sonora.colors.divider)
-                ProfileAction(Icons.Rounded.HighQuality, "Calidad de audio") { navigator.openSettings(com.rubengb.kalena.ui.settings.SettingsCategory.SOUND.name) }
+                // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
                 HorizontalDivider(color = Sonora.colors.divider)
                 ProfileAction(Icons.Rounded.Settings, "Ajustes") { navigator.openSettings() }
                 HorizontalDivider(color = Sonora.colors.divider)
