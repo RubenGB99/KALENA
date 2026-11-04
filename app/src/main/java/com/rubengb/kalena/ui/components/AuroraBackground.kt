@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.rubengb.kalena.ui.theme.Sonora
 import kotlin.math.PI
 import kotlin.math.cos
@@ -30,14 +31,18 @@ fun AuroraBackground(
     modifier: Modifier = Modifier,
     colors: List<Color>? = null,
     intensity: Float = 1f,
+    /** The colour under the aurora; the theme's background by default (a card that is always dark passes its own). */
+    base: Color? = null,
 ) {
     val theme = Sonora.colors
+    val ground = base ?: theme.background
+    val dark = base?.let { it.luminance() < 0.5f } ?: theme.isDark
     val reduceMotion = Sonora.visual.reduceMotion
     val palette = colors ?: listOf(theme.accent, theme.accentTertiary, theme.accentSecondary, lerp(theme.accent, theme.accentTertiary, 0.5f))
     val t = if (reduceMotion) 0.18f else auroraPhase()
-    val alpha = (if (theme.isDark) 0.62f else 0.42f) * intensity
+    val alpha = (if (dark) 0.62f else 0.42f) * intensity
     Canvas(modifier) {
-        drawRect(theme.background)
+        drawRect(ground)
         val w = size.width
         val h = size.height
         val big = max(w, h)
@@ -66,7 +71,7 @@ fun AuroraBackground(
         // Gentle vignette keeps text readable on top.
         drawRect(
             Brush.verticalGradient(
-                listOf(theme.background.copy(alpha = 0.10f), theme.background.copy(alpha = 0.35f), theme.background.copy(alpha = 0.70f)),
+                listOf(ground.copy(alpha = 0.10f), ground.copy(alpha = 0.35f), ground.copy(alpha = 0.70f)),
             )
         )
     }
