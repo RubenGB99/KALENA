@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "3.0.5",
+      "date": "2026-11-04",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Tablet: al cerrar una página con el gesto de atrás se va como con el botón, sin encogerse a una ventana parada"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material (tablet): al volver a la tarjeta, la foto ya no se queda encima más grande que ella"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la foto del artista sale a la primera, sin la inicial sobre dorado mientras carga"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la entrada ya no se queda varios segundos con el sello quieto antes de ir a Inicio"
+        }
+      ]
+    },
+    {
       "version": "3.0.4",
       "date": "2026-11-04",
       "changes": [
