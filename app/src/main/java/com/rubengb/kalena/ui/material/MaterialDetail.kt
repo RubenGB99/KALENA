@@ -451,6 +451,15 @@ fun MaterialArtistPage(
             }
             // The blur grows with the scroll in the drawing only (Jorge, 3-nov): reading it here
             // rebuilt the whole header on every frame of the scroll.
+            // Jorge's video of 4-nov (tablet): the big photo took a moment and its initial («J» on a
+            // gold field) showed meanwhile. Under it, the small picture the card already showed (in
+            // memory), so the page opens with the photo; the big one sharpens it when it comes.
+            Artwork(
+                photo, contentDescription = null,
+                modifier = if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
+                size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = name,
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
+            )
             Artwork(
                 photo, contentDescription = null,
                 modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
@@ -459,7 +468,7 @@ fun MaterialArtistPage(
                     // blurred copy behind (Decal) instead of showing as a box (Jorge's video, 4-nov).
                     renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, if (wholeOnTablet) androidx.compose.ui.graphics.TileMode.Decal else androidx.compose.ui.graphics.TileMode.Clamp) else null
                 },
-                size = ArtSize.XL, shape = RoundedCornerShape(0.dp), monogram = name,
+                size = ArtSize.XL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
                 // Faces are in the upper part: a crop keeps the top.
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 // Animated pictures in Jellyfin (an artist's «video») move here.

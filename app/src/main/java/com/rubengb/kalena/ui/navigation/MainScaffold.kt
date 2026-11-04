@@ -1279,6 +1279,25 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     fun intoCard(leaving: androidx.navigation.NavBackStackEntry, back: androidx.navigation.NavBackStackEntry) =
         cardTransform?.origins?.get(leaving.id)?.fromEntry == back.id
 
+    val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
+        when {
+            reduceMotion -> simpleIn
+            tab(initialState.destination) -> if (mat) mTabIn else tabIn
+            detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
+            detail(initialState.destination) -> if (mat) mPopIn else underIn
+            else -> if (mat) mPopIn else popIn
+        }
+    }
+    val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
+        when {
+            reduceMotion -> simpleOut
+            tab(initialState.destination) -> if (mat) mTabOut else tabOut
+            // Back into its card: the page draws its own closing (CardPage).
+            detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
+            detail(initialState.destination) -> if (mat) mPopOut else detailOut
+            else -> if (mat) mPopOut else popOut
+        }
+    }
     val startSettings = LocalAppContainer.current.settings.current
     CompositionLocalProvider(LocalArtSpots provides cardTransform) {
     NavHost(
@@ -1306,25 +1325,12 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 else -> if (mat) mPushOut else pushOut
             }
         },
-        popEnterTransition = {
-            when {
-                reduceMotion -> simpleIn
-                tab(initialState.destination) -> if (mat) mTabIn else tabIn
-                detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
-                detail(initialState.destination) -> if (mat) mPopIn else underIn
-                else -> if (mat) mPopIn else popIn
-            }
-        },
-        popExitTransition = {
-            when {
-                reduceMotion -> simpleOut
-                tab(initialState.destination) -> if (mat) mTabOut else tabOut
-                // Back into its card: the page draws its own closing (CardPage).
-                detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
-                detail(initialState.destination) -> if (mat) mPopOut else detailOut
-                else -> if (mat) mPopOut else popOut
-            }
-        },
+        popEnterTransition = popEnter,
+        popExitTransition = popExit,
+        // The back gesture plays the same pops, following the finger (Jorge, 4-nov, tablet: with
+        // the defaults the page shrank to a window, stayed frozen and then vanished at once).
+        predictivePopEnterTransition = { _ -> popEnter() },
+        predictivePopExitTransition = { _ -> popExit() },
     ) {
         screen<HomeRoute> { HomeScreen(contentPadding = padding) }
         screen<SearchRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) else SearchScreen(padding) }
