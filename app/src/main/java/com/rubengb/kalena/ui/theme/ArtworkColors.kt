@@ -183,7 +183,10 @@ internal fun barTones(swatches: List<Pair<Int, Int>>, vibrant: Int): List<Int> {
     val colourful = swatches.filter { chroma(it.first) > BAR_MIN_CHROMA }
     // The most vivid and dominant colour of the picture, as One UI (Jorge, 22-oct, G7: «Bailé con
     // mi ex» magenta, not the blue violet Android's «vibrant» picked): how much of it, by how vivid.
-    val base = colourful.maxByOrNull { it.second * chroma(it.first) * chroma(it.first) }?.first
+    // Jorge's video of 4-nov (One UI's card beside Kalena's, «Cuando la noche arriba»): One UI took
+    // the red of the title, a small part of the cover, where Kalena took the skin's soft orange.
+    // How vivid now weighs much more than how much (to the fourth).
+    val base = colourful.maxByOrNull { chroma(it.first).let { c -> it.second * c * c * c * c } }?.first
         ?: vibrant.takeIf { chroma(it) > BAR_MIN_CHROMA }
         ?: return listOf(0xFFF2F2F2, 0xFFFFFFFF, 0xFFD8D8D8, 0xFFE6E6E6).map { it.toInt() }
     val picked = mutableListOf(barTone(base))
@@ -209,14 +212,21 @@ internal fun barTones(swatches: List<Pair<Int, Int>>, vibrant: Int): List<Int> {
  */
 internal fun barTone(rgb: Int): Int {
     val (_, c, h) = oklchOf(rgb)
-    return rgbOfOklch(BAR_LIGHTNESS, c.coerceIn(BAR_MIN_OK_CHROMA, BAR_MAX_OK_CHROMA), h)
+    // 4-nov: One UI's red (#E42D00, L .59 C .22) is vivid, not the washed salmon a fixed L .70 and
+    // C .17 at most gave (#E17D66). Colourful ones keep their colour and are a little darker, as
+    // One UI's; the 2-nov blue stays its sky blue.
+    val chroma = c.coerceIn(BAR_MIN_OK_CHROMA, BAR_MAX_OK_CHROMA)
+    val lightness = BAR_LIGHTNESS - BAR_VIVID_DARKER * ((chroma - 0.17f) / (BAR_MAX_OK_CHROMA - 0.17f)).coerceIn(0f, 1f)
+    return rgbOfOklch(lightness, chroma, h)
 }
 
 private const val BAR_MIN_CHROMA = 0.1f
 private const val BAR_MIN_HUE_GAP = 22f
 internal const val BAR_LIGHTNESS = 0.70f
-private const val BAR_MIN_OK_CHROMA = 0.13f
-private const val BAR_MAX_OK_CHROMA = 0.17f
+private const val BAR_MIN_OK_CHROMA = 0.15f
+private const val BAR_MAX_OK_CHROMA = 0.24f
+/** How much darker the most colourful bars are (OKLCH lightness), as One UI's red. */
+private const val BAR_VIVID_DARKER = 0.08f
 
 /** OKLCH of [rgb]: lightness 0–1, chroma (about 0–0.37), hue 0–360. Plain Kotlin, tested on the computer. */
 internal fun oklchOf(rgb: Int): Triple<Float, Float, Float> {
