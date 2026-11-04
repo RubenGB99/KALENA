@@ -1,6 +1,52 @@
 {
   "versions": [
     {
+      "version": "3.0.4",
+      "date": "2026-11-04",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Galaxy: la barra de progreso toma el color más vivo de la portada, como One UI, y el punto vuelve a llevar su aro blanco"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy (tablet): la barra de pestañas y el mini juntos en el centro, del tamaño de los de Material y con su diseño de Galaxy"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: la K blanca de la entrada se ve también con paletas claras"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la entrada sigue al logo de Android sin saltos y la K aterriza donde está la de Inicio (o se apaga si la primera pantalla es otra)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: «Logo de Kalena» de Ajustes → Inicio y barra ya funciona (ajuste propio, la K en medio por defecto)"
+        },
+        {
+          "type": "mejora",
+          "text": "Perfil sin Estilo ni Calidad de audio, y Radio sin los botones de arriba a la derecha (siguen en Ajustes y Buscar)"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj 1.15.3: con «Sesión de música», una sola entrada de la canción, que abre Kalena"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: el karaoke de la letra vuelve a avanzar palabra a palabra"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al volver atrás, la página entra en su tarjeta y no en la de encima"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material (tablet): sin la franja clara bajo la cabecera del artista"
+        }
+      ]
+    },
+    {
       "version": "3.0.3",
       "date": "2026-11-04",
       "changes": [
