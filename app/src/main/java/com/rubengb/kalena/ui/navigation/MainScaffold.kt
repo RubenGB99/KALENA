@@ -676,16 +676,22 @@ fun MainScaffold(
                             val short = minOf(half, TABLET_BAR_MAX_WIDTH)
                             val compact = minOf(maxWidth * 0.7f, short)
                             val barWidth = short + (compact - short) * reserved
-                            val barX = (maxWidth - barWidth) / 2 * maxOf(reserved, idle)
+                            // Jorge, 4-nov (beside Material's tablet): the bar and the mini-player
+                            // together in the middle, a small gap between them, instead of one at
+                            // each end with the screen empty between; alone, the bar centred.
+                            val miniWidth = minOf(half, TABLET_MINI_WIDTH)
+                            val groupX = ((maxWidth - (barWidth + TABLET_BARS_GAP + miniWidth)) / 2).coerceAtLeast(0.dp)
+                            val centred = (maxWidth - barWidth) / 2
+                            val barX = groupX + (centred - groupX) * maxOf(reserved, idle)
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = !onProfile,
                                 enter = barEnter,
                                 exit = barExit,
                                 modifier = Modifier.align(Alignment.BottomStart).offset(x = barX).width(barWidth),
                             ) {
-                                FloatingTabBar(destination, navigator)
+                                FloatingTabBar(destination, navigator, height = TABLET_BAR_HEIGHT)
                             }
-                            Box(Modifier.align(Alignment.BottomEnd).width(half)) {
+                            Box(Modifier.align(Alignment.CenterStart).offset(x = groupX + barWidth + TABLET_BARS_GAP).width(miniWidth)) {
                                 androidx.compose.animation.AnimatedVisibility(
                                     // The docked panel already shows what is playing.
                                     // Material: under the player while it opens or closes (it is opaque from 55 %).
@@ -912,8 +918,15 @@ private val PANEL_GAP = 8.dp
 
 /** Tablet: space between the screen edges and the tab bar / mini-player. */
 private val TABLET_BAR_INSET = 20.dp
-/** The tablet's tab bar at most (four tabs a page: 4 × 88 and its margins). */
-private val TABLET_BAR_MAX_WIDTH = 380.dp
+/**
+ * The tablet's bars, as Material's (Jorge, 4-nov: «el tamaño como Material, pero solo el tamaño de
+ * las barras»): the tab bar 560 × 72 at most and, 12 to its right, the mini-player 420 wide; what
+ * is inside them stays Galaxy's.
+ */
+private val TABLET_BAR_MAX_WIDTH = 560.dp
+private val TABLET_BAR_HEIGHT = 72.dp
+private val TABLET_MINI_WIDTH = 420.dp
+private val TABLET_BARS_GAP = 12.dp
 
 /** Tablet: space between the status bar and the top of both windows (and the same at the bottom). */
 private val TABLET_TOP_GAP = 4.dp
@@ -1052,13 +1065,14 @@ private val MATERIAL_TABLET_BOTTOM_SPACE = 72.dp + 12.dp + 32.dp
 
 /** Floating capsule tab bar; the selected tab sits on a tinted glass "bubble". */
 @Composable
-private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, navigator: AppNavigator) {
+private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, navigator: AppNavigator, height: androidx.compose.ui.unit.Dp = BAR_HEIGHT) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(BAR_HEIGHT)
+            .height(height)
             .then(if (Sonora.visual.material) Modifier.materialGlass(RoundedCornerShape(50)) else Modifier.liquidGlass(RoundedCornerShape(50), elevation = 18.dp))
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            // A taller bar (the tablet's, as Material's) keeps its tabs as they are: the room goes around them.
+            .padding(horizontal = 6.dp, vertical = 6.dp + (height - BAR_HEIGHT).coerceAtLeast(0.dp) / 2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TabBarItems(destination, navigator)
