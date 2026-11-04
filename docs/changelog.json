@@ -1,6 +1,72 @@
 {
   "versions": [
     {
+      "version": "3.0.3",
+      "date": "2026-11-04",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Galaxy: nueva entrada al abrir Kalena, una aurora que se mueve por toda la pantalla en tonos de tu paleta de colores, con la K en blanco"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: paleta de colores y tipografía propias en Ajustes → Diseño («Según la portada» y Google Sans Flex por defecto); las de Galaxy no cambian"
+        },
+        {
+          "type": "novedad",
+          "text": "Biblioteca: se pueden desactivar sus apartados (Playlists, Artistas, Álbumes, Canciones y, en Material, Fijados) en Ajustes → Inicio y barra"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: el vídeo del artista en su página (en la tablet siempre, en el móvil con «Vídeo del artista en el móvil») y carátulas animadas en el reproductor, el álbum y la Biblioteca"
+        },
+        {
+          "type": "novedad",
+          "text": "Reloj 1.15.2: nuevo icono de la esfera «Sesión de música», que muestra lo del móvil como sesión de música del reloj; y en los controles de Galaxy, fondo de cristal esmerilado, play más grande, aro más grueso y todo un poco más abajo"
+        },
+        {
+          "type": "mejora",
+          "text": "Perfil igual en Galaxy y Material (horas del mes, canciones, álbumes y artistas, cambiar nombre visible), sin la tarjeta de Servidor, que ya está en Ajustes"
+        },
+        {
+          "type": "mejora",
+          "text": "Material en tablet: su propia barra y minirreproductor, y el panel del reproductor sin saltos"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la letra va fluida (antes a 60 fps)"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: las ondas de la barra de progreso salen desde el principio y como una loma, como en One UI"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: más separación entre anterior, play/pausa y siguiente; la foto de perfil de la barra del tamaño de la carátula del mini"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy (Radio): la tarjeta «Ahora suena» con aurora en movimiento de los colores de la carátula y el botón de play de Galaxy"
+        },
+        {
+          "type": "mejora",
+          "text": "Radio (Material): sin carátula de la canción no sale el logo pequeño junto a «EN DIRECTO»; logo de Europa FM algo más pequeño"
+        },
+        {
+          "type": "mejora",
+          "text": "Tablet: la barra de pestañas más corta y centrada cuando no suena nada; con la radio no hay reproductor a pantalla completa, solo el panel"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al abrir la app con la radio en la cola ya no salen «N canciones ya no existen en Jellyfin» ni se vacía la cola de emisoras"
+        },
+        {
+          "type": "arreglo",
+          "text": "Windows 1.6.1 (Galaxy): el botón de atrás vuelve a funcionar en el perfil"
+        }
+      ]
+    },
+    {
       "version": "3.0.2",
       "date": "2026-11-04",
       "changes": [

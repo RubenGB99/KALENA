@@ -8,7 +8,7 @@ plugins {
 }
 
 /** Kalena for Windows: its own version, apart from the phone's (MSI needs major ≥ 1). */
-val kalenaWindowsVersion = "1.6.0"
+val kalenaWindowsVersion = "1.6.1"
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
