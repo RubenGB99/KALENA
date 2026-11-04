@@ -508,6 +508,7 @@ private fun Modifier.flashCircle(alpha: () -> Float): Modifier = drawBehind {
  */
 private object GalaxyTransportArrangement : Arrangement.Horizontal {
     private val gap = 22.dp
+    private val minGap = 12.dp
 
     override fun androidx.compose.ui.unit.Density.arrange(
         totalSize: Int,
@@ -515,12 +516,22 @@ private object GalaxyTransportArrangement : Arrangement.Horizontal {
         layoutDirection: androidx.compose.ui.unit.LayoutDirection,
         outPositions: IntArray,
     ) {
-        val g = gap.roundToPx()
-        val middle = sizes.getOrElse(1) { 0 } + sizes.getOrElse(2) { 0 } + sizes.getOrElse(3) { 0 } + 2 * g
-        if (sizes.size != 5 || sizes[0] + sizes[4] + middle + 2 * g > totalSize) {
+        if (sizes.size != 5) {
             with(Arrangement.SpaceEvenly) { arrange(totalSize, sizes, layoutDirection, outPositions) }
             return
         }
+        // Jorge, 4-nov («separar un poco anterior y siguiente de Play/Pausa»): on a phone the row
+        // was a little short for 22 dp plus a gap at each end too, so it fell back to even spacing
+        // (about 9 dp between the circles). Shuffle and repeat sit at the ends anyway, so all the
+        // room left goes mostly between previous, play and next (70 %, up to [gap]; the rest keeps
+        // shuffle and repeat a little away from them), never under [minGap].
+        val free = totalSize - sizes.sum()
+        val g = minOf(gap.roundToPx(), (free * 0.35f).toInt())
+        if (g < minGap.roundToPx()) {
+            with(Arrangement.SpaceEvenly) { arrange(totalSize, sizes, layoutDirection, outPositions) }
+            return
+        }
+        val middle = sizes[1] + sizes[2] + sizes[3] + 2 * g
         val start = (totalSize - middle) / 2
         val ltr = intArrayOf(
             0,
