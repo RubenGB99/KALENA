@@ -55,6 +55,16 @@ fun rememberSongMenu(
     val scope = rememberCoroutineScope()
     var addTo by remember { mutableStateOf(false) }
     var pickArtist by remember { mutableStateOf(false) }
+    var editSong by remember { mutableStateOf(false) }
+    var editLyrics by remember { mutableStateOf(false) }
+    var lyricsVersions by remember { mutableStateOf(false) }
+    // As the old menu (SongActions): «Editar canción» for administrators, «Editar letra» for those
+    // who may manage lyrics in Jellyfin, «Versión de la letra» with lyrics from the internet; none
+    // in the car. Rubén, 5-nov: «no puedo editar las letras, no tengo la opción».
+    val profile by container.users.profile.collectAsStateWithLifecycle()
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val largeScreen = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val notInCar = settings.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
     val fav = rememberIsFavorite(song.id, song.isFavorite)
     val toggleFav = rememberFavoriteToggler()
     val offline by container.offline.songs.collectAsStateWithLifecycle()
@@ -77,10 +87,16 @@ fun rememberSongMenu(
             artists.size > 1 -> add(MenuEntry("person", "Ir a los artistas") { pickArtist = true })
             artists.size == 1 -> add(MenuEntry("person", "Ir al artista") { navigator.openArtist(artists.first().id!!) })
         }
+        if (settings.onlineLyrics && settings.showLyrics && notInCar) add(MenuEntry("swap_horiz", "Versión de la letra") { lyricsVersions = true })
+        if (profile?.canManageLyrics == true && notInCar) add(MenuEntry("lyrics", "Editar letra") { editLyrics = true })
+        if (profile?.isAdministrator == true && notInCar) add(MenuEntry("edit", "Editar canción") { editSong = true })
         add(MenuEntry("info", "Información") { navigator.openSong(song.id) })
     }
     return SongMenu(entries) {
         if (addTo) AddToPlaylistSheet(songIds = listOf(song.id), onDismiss = { addTo = false })
+        if (editSong) com.rubengb.kalena.ui.edit.SongEditDialog(song, onDismiss = { editSong = false })
+        if (editLyrics) com.rubengb.kalena.ui.edit.LyricsEditDialog(song, onDismiss = { editLyrics = false })
+        if (lyricsVersions) com.rubengb.kalena.ui.player.LyricsVersionsSheet(song, onDismiss = { lyricsVersions = false })
         if (pickArtist) ArtistPickerSheet(song.artists, onPick = { id -> pickArtist = false; navigator.openArtist(id) }, onDismiss = { pickArtist = false })
     }
 }

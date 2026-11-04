@@ -10,6 +10,10 @@
         },
         {
           "type": "arreglo",
+          "text": "Material: vuelven al menú ⋮ de las canciones y del reproductor «Editar letra», «Versión de la letra» y «Editar canción» (cada una para quien podía usarla antes)"
+        },
+        {
+          "type": "arreglo",
           "text": "Material: al volver con el gesto de atrás a la tarjeta de la que se abrió una página, la página se encoge siguiendo al dedo y entra en la tarjeta; ya no desaparece de golpe al empezar el gesto ni vuelve de golpe al cancelarlo"
         }
       ]
