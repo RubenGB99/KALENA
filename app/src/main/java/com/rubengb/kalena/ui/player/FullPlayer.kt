@@ -366,7 +366,7 @@ fun FullPlayer(
                     dragModifier = dragModifier,
                     onTimer = { showTimer = true },
                     onOutput = { showDevices = true },
-                    onToggleView = docked?.onFullScreen ?: onShowAsPanel,
+                    onToggleView = if (docked != null) docked.onFullScreen else onShowAsPanel,
                     toPanel = docked == null,
                     docked = docked,
                 )
@@ -1810,7 +1810,8 @@ private const val TAB_MS = 380
 
 /** Tablet: what the side panel gives the player ([FullPlayer] with [FullPlayer]'s `docked`). */
 class DockedPanel(
-    val onFullScreen: () -> Unit,
+    /** Null: no full-screen view (the radio on a tablet, Jorge, 4-nov). */
+    val onFullScreen: (() -> Unit)?,
     /** While it grows out of the mini-player, its texts and controls fade in. */
     val contentAlpha: () -> Float,
     /** While the cover travels from the mini-player, the panel's own cover is hidden. */
@@ -1842,7 +1843,7 @@ val LocalDockedPanel = androidx.compose.runtime.staticCompositionLocalOf<DockedP
 @Composable
 fun PlayerSidePanel(
     onClose: () -> Unit,
-    onFullScreen: () -> Unit,
+    onFullScreen: (() -> Unit)?,
     modifier: Modifier = Modifier,
     /** While it grows out of the mini-player, its texts and controls fade in. */
     contentAlpha: () -> Float = { 1f },
