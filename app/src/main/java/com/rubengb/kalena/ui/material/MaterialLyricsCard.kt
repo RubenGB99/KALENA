@@ -333,13 +333,19 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp)
                 // Timed by words or syllables: the line being sung fills word by word (no glow).
                 val words = if (synced && i == now && lyrics?.sync == LyricsSync.WORD) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
+                // The voice's place, frame by frame, read only where the line is drawn (Jorge's video of
+                // 4-nov: the fill stuck on the first word and the line lit all at once at its end).
+                // The player's position is no state of its own: nothing redrew the line since #167
+                // took away the list's mask, which used to redraw everything on every frame.
+                val voice = remember(i) { androidx.compose.runtime.mutableLongStateOf(container.player.currentPositionNow()) }
+                if (words.isNotEmpty()) LaunchedEffect(i) { while (true) androidx.compose.runtime.withFrameMillis { voice.longValue = container.player.currentPositionNow() } }
                 if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
                     text = line.text,
-                    sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, line.text.length, container.player.currentPositionNow()) },
+                    sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, line.text.length, voice.longValue) },
                     style = lineStyle,
                     dimColor = Color.White.copy(alpha = 0.45f),
                     words = words,
-                    positionMs = { container.player.currentPositionNow() },
+                    positionMs = { voice.longValue },
                     motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
                     glow = false,
                 )
