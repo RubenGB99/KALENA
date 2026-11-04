@@ -271,7 +271,12 @@ fun GalaxyMainScreen(
 }
 
 /** The title and the artist on the controls, against the cover's (design of 2-nov: 18 → 23). */
-private const val CONTROLS_TEXT_SCALE = 23f / 18f
+// Jorge, 4-nov: a little smaller (23 → 21).
+private const val CONTROLS_TEXT_SCALE = 21f / 18f
+
+/** The controls' frosted glass: how much the cover blurs (dp) and how white the frost is. */
+private const val FROST_BLUR = 22f
+private const val FROST_WHITE = 0.06f
 
 /** How deep the rising menu's top curves (share of the width: 56 of 240) and how near the top it flattens. */
 private const val MENU_CURVE = 56f / 240f
@@ -301,7 +306,16 @@ private fun GalaxyCover(ui: WatchUi, state: WearState, c: Float, u: Dp, onTap: (
     Box(Modifier.fillMaxSize().clickable(enabled = c < 0.5f, role = Role.Button, onClickLabel = "Mostrar los controles", onClick = onTap)) {
         val art = ui.shownArt
         when {
-            art != null -> Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            // On the controls, frosted glass (Jorge, 4-nov): the cover blurs as they come in.
+            art != null -> Image(
+                art, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val r = FROST_BLUR.dp.toPx() * c
+                    renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) {
+                        androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
+                    } else null
+                },
+            )
             ui.artLoading -> Box(Modifier.fillMaxSize().background(tint))
             else -> Box(Modifier.fillMaxSize().background(WatchColors.Surface), contentAlignment = Alignment.Center) {
                 KalenaLogo(height = 40.dp, tint = Color.White.copy(alpha = 0.25f))
@@ -312,7 +326,9 @@ private fun GalaxyCover(ui: WatchUi, state: WearState, c: Float, u: Dp, onTap: (
                 Brush.verticalGradient(0.4f to Color.Transparent, 0.7f to Color.Black.copy(alpha = 0.55f), 1f to Color.Black),
             ),
         )
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f * c)))
+        // The glass: darker for the white controls, with a faint white frost (only darker on Wear OS 3, with no blur).
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (if (android.os.Build.VERSION.SDK_INT >= 31) 0.5f else 0.62f) * c)))
+        if (android.os.Build.VERSION.SDK_INT >= 31) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = FROST_WHITE * c)))
         // On the controls the time is white, as the title (Jorge's note of 19-oct, G2: tinted with
         // the cover it hardly read); on the cover it keeps the cover's tone. The shadow stays soft.
         CoverClock(
@@ -560,13 +576,15 @@ private fun GalaxyControls(
 // 240-unit face): previous / next 48 → 60 with their arrows at 73 % of the circle, play 66 → 76
 // with its symbol at 76 % (smaller than the arrows' circle but its symbol the biggest), the bottom
 // row 36 → 50 with its icons at 66 %, lower on the curve.
+// Jorge, 4-nov: previous / next a little smaller (60 → 54), play's symbol bigger (76 → 86 %), its
+// ring thicker (3 → 5), the controls and the bottom row a little lower (+4).
 private const val RING_OF_FACE = 82f
-private const val RING_STROKE = 3f
-private const val SKIP_OF_FACE = 60f
+private const val RING_STROKE = 5f
+private const val SKIP_OF_FACE = 54f
 private const val ROW_OF_FACE = 50f
 /** How much of each button its symbol takes (design of 2-nov). */
 private const val SKIP_ICON = 0.73f
-private const val PLAY_ICON = 0.76f
+private const val PLAY_ICON = 0.86f
 private const val ROW_ICON = 0.66f
 /**
  * Previous and next: this far from the round edge (canvas units), whole inside the face with room
@@ -574,12 +592,12 @@ private const val ROW_ICON = 0.66f
  */
 private const val EDGE_GAP = 10f
 /** The bottom row's centres: the side buttons higher, on the curve. */
-private const val ROW_SIDE_Y = 190f
-private const val ROW_MIDDLE_Y = 207f
+private const val ROW_SIDE_Y = 194f
+private const val ROW_MIDDLE_Y = 211f
 /** The side buttons of the bottom row: this far from the middle (canvas units). */
 private const val ROW_SIDE_X = 54f
 /** Centre of previous, play and next (a little under the middle, for the bigger title above). */
-private const val CONTROLS_Y = 124f
+private const val CONTROLS_Y = 128f
 
 /** A touch on previous or next this long becomes going back or forward (G2). */
 private const val HOLD_MS = 400L
