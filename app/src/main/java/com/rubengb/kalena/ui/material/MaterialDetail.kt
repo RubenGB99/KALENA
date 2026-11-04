@@ -436,6 +436,10 @@ fun MaterialArtistPage(
                 translationY = -yy + yy * 0.45f
                 val s = 1f + 0.06f * q()
                 scaleX = s; scaleY = s
+                // Jorge's video of 4-nov (tablet): the blurred copy behind the photo is drawn 1,3 times
+                // bigger and spilled out under the header, a light band across the buttons and «Lo que
+                // más escuchas» that moved with the list. Nothing of the header goes out of its band.
+                clip = true
             },
         ) {
             val wholeOnTablet = tablet && aspect in 0.01f..1.5f

@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.4 — Más arreglos de tu repaso: barra de Galaxy, entradas, Material y reloj 1.15.3
+- **Galaxy:** la barra de progreso con el color vivo de la portada y el aro blanco del punto, como
+  One UI; en la tablet, la barra y el mini juntos en el centro con el tamaño de los de Material; la
+  K de la entrada se ve también con paletas claras.
+- **Material:** el karaoke vuelve a ir palabra a palabra; la entrada sigue al logo de Android y la
+  K aterriza en la de Inicio; «Logo de Kalena» ya funciona; al volver atrás, la página entra en su
+  tarjeta; sin la franja bajo el artista en la tablet.
+- **Perfil** sin Estilo ni Calidad de audio, y **Radio** sin los botones de arriba (siguen en
+  Ajustes y en Buscar).
+- **Reloj 1.15.3:** con «Sesión de música», una sola entrada, que abre Kalena.
+
 ### 3.0.3 — Tu repaso de la 3.0.2: entrada nueva, Material a tu gusto, Galaxy pulido, reloj 1.15.2 y Windows 1.6.1
 - **Entrada nueva en Galaxy:** al abrir Kalena, una aurora se mueve por toda la pantalla con los
   colores de tu paleta (la de Kalena por defecto) y la K en blanco encima.

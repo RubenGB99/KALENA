@@ -73,7 +73,9 @@ fun QuickAccessGrid(items: List<QuickItem>, columns: Int, playingContextId: Stri
     ) {
         items.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { item -> QuickTile(item, item.id == playingContextId, { onClick(item) }, Modifier.weight(1f)) }
+                // Keyed by item: when the list changes, each tile keeps its own cover instead of
+                // showing the one that was in its place until the new one loads (4-nov).
+                row.forEach { item -> androidx.compose.runtime.key(item.kind, item.id) { QuickTile(item, item.id == playingContextId, { onClick(item) }, Modifier.weight(1f)) } }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }

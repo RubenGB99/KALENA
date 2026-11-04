@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.padding
@@ -114,7 +115,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "title") {
-            Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (galaxy) {
                     Text(
                         "Radio",
@@ -122,11 +123,10 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                         color = com.rubengb.kalena.ui.theme.Sonora.colors.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton48("edit", "Editar emisoras") { navigator.openSettings(com.rubengb.kalena.ui.settings.SettingsCategory.RADIO.name) }
+                    // Jorge, 4-nov: no buttons at the top right (the stations are edited in Ajustes → Radio).
                 } else {
                     Text("Radio", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
-                    // Prototype `#radio-find`: stations are found in Buscar (its «Radio» filter).
-                    IconButton48("search", "Buscar emisoras") { (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openTab(com.rubengb.kalena.ui.navigation.SearchRoute) }
+                    // No «Buscar emisoras» at the top right (Jorge, 4-nov): stations are still found in Buscar.
                 }
             }
         }

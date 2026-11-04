@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -76,6 +78,10 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
     var markIn by remember { mutableFloatStateOf(0f) }
     var fly by remember { mutableFloatStateOf(0f) }
     var bg by remember { mutableFloatStateOf(1f) }
+    var origin by remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+    // Where the K goes, fixed when it starts flying: Inicio's K, or none (it fades where it is).
+    var landing by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var flying by remember { androidx.compose.runtime.mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         StartIntroState.started = true
@@ -108,7 +114,12 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
             bouncy.step(dt); shapeScale = if (flyAt < 0f) bouncy.x else shapeScale
             if (clock >= 160f) { mark.step(dt); markIn = mark.x }
             val ready = StartIntroState.ready || clock > 2_500f
-            if (flyAt < 0f && clock >= 1_050f && ready) { flyAt = clock; foldFrom = bouncy.x }
+            if (flyAt < 0f && clock >= 1_050f && ready) {
+                flyAt = clock; foldFrom = bouncy.x
+                // A frame for Inicio to say where its K is, if Inicio is the first screen.
+                landing = StartIntroState.homeLogo
+                flying = true
+            }
             if (flyAt >= 0f) {
                 val since = clock - flyAt
                 flySpring.step(dt); fly = flySpring.x
@@ -122,8 +133,11 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
     }
 
     if (reduceMotion) return
+    // The teal of Android's launch logo (Kalena's own).
+    val androidK = com.rubengb.kalena.ui.components.KalenaLogoColor
     Canvas(
         Modifier.fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInWindow() }
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
             .clearAndSetSemantics { contentDescription = "Kalena" },
     ) {
@@ -144,21 +158,31 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
                 drawPath(path, scheme.primaryContainer)
             }
         }
-        // The K: from the centre (84 × 93) to Inicio's (28 × 31, at the middle of its 64 header).
+        // The K (84 × 93 at its full size). Jorge's video of 4-nov: it used to vanish after Android's
+        // launch logo and pop out of nothing; now it starts as that logo, where and as big as it
+        // is (its K is 39 % of the launch icon high) and in its teal, and grows into the cookie.
         val w0 = 84.dp.toPx(); val h0 = 93.dp.toPx()
-        val target = Offset(size.width / 2f, topInset + 32.dp.toPx())
+        val sysCentre = StartIntroState.systemIconCenter?.minus(origin) ?: c
+        val sysScale = (StartIntroState.systemIconSize?.let { it * SYSTEM_K_OF_ICON / h0 } ?: 0.4f)
+        val start = Offset(sysCentre.x + (c.x - sysCentre.x) * markIn, sysCentre.y + (c.y - sysCentre.y) * markIn)
+        val pop = sysScale + (1f - sysScale) * markIn
+        // To Inicio's K (it hands over to it), or, with another screen first, it fades where it is.
         val f = fly
-        val k = 1f + (28f / 84f - 1f) * f
-        val at = Offset(c.x + (target.x - c.x) * f, c.y + (target.y - c.y) * f)
-        val pop = 0.4f + 0.6f * markIn
+        val land = landing?.translate(-origin)
+        val at = if (land != null) Offset(start.x + (land.center.x - start.x) * f, start.y + (land.center.y - start.y) * f) else start
+        val k = if (land != null) 1f + (land.height / h0 - 1f) * f else 1f - 0.4f * f.coerceIn(0f, 1f)
         val s = pop * k
-        val tint = lerp(scheme.onPrimaryContainer, scheme.primary, f.coerceIn(0f, 1f))
-        val alpha = (markIn * 2f).coerceIn(0f, 1f)
+        val toCookie = (markIn * 1.6f).coerceIn(0f, 1f)
+        val tint = lerp(lerp(androidK, scheme.onPrimaryContainer, toCookie), scheme.primary, if (land != null) f.coerceIn(0f, 1f) else 0f)
+        val alpha = if (land != null || !flying) 1f else (1f - f * 1.4f).coerceIn(0f, 1f)
         translate(at.x - w0 * s / 2f, at.y - h0 * s / 2f) {
             with(logo) { draw(androidx.compose.ui.geometry.Size(w0 * s, h0 * s), alpha = alpha, colorFilter = ColorFilter.tint(tint, BlendMode.SrcIn)) }
         }
     }
 }
+
+/** How high the K of Android's launch icon is, against the icon (its frame is half the icon; the K, 86 % of the frame). */
+private const val SYSTEM_K_OF_ICON = 0.39f
 
 /** The prototype's standard curve, cubic-bezier(.2, 0, 0, 1), sampled. */
 private fun CubicEase(p: Float): Float = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f).transform(p)

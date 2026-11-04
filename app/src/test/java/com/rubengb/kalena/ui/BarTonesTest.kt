@@ -54,6 +54,18 @@ class BarTonesTest {
     }
 
     @Test
+    fun aVividRedStaysVividAsOneUis() {
+        // Jorge's video of 4-nov: One UI's #E42D00 for «Cuando la noche arriba», where Kalena gave a
+        // washed salmon (#E17D66); and the small red title wins over the big soft skin tone.
+        val skin = 0xFFC8907A.toInt()
+        val bar = barTones(listOf(skin to 900, 0xFFE42D00.toInt() to 60), skin)[0]
+        val (l, c, h) = oklchOf(bar)
+        assertTrue(c >= 0.19f)
+        assertTrue(l <= 0.68f)
+        assertTrue(h in 20f..45f)
+    }
+
+    @Test
     fun aGreyCoverGivesWhitesNotAWashedGrey() {
         val tones = barTones(listOf(grey to 800), grey)
         assertEquals(4, tones.size)

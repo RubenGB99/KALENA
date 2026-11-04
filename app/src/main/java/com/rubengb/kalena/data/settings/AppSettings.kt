@@ -289,6 +289,8 @@ data class AppSettings(
     val librarySections: Set<LibrarySection> = LibrarySection.entries.toSet(),
     val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.RECENT_PLAYED,
     val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
+    /** Inicio's header in style Material: its own, the K in the middle by default (Rubén's prototype). */
+    val materialHomeHeader: HomeHeaderStyle = HomeHeaderStyle.LOGO_CENTERED,
     /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */
     val screenMode: ScreenMode? = null,
     /** Tablet mode: player on the whole screen or as a panel docked on the right. */

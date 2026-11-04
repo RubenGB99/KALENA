@@ -52,6 +52,7 @@ object NowPlayingIcon {
     /** Changes the way and, if music is playing, shows the icon again at once that way. */
     fun setVariant(context: Context, value: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_VARIANT, value).apply()
+        bridging(context)
         val now = last ?: return
         hide(context)
         show(context, now.first, now.second)
@@ -72,6 +73,20 @@ object NowPlayingIcon {
         if (variant(context) == MIRROR) PhoneMirror.update(context, state)
     }
 
+    /**
+     * «Sesión de música» (Jorge, 4-nov): the watch also showed the phone's own notice of the music,
+     * copied by Wear OS («GRAN VÍA · Kalena», with the grey ring, opening the watch's player) under
+     * Kalena's. With it the copies of the phone's notices are off (the watch app has its own); with
+     * any other way, on as always. Same package on phone and watch, so this is Kalena's own setting.
+     */
+    fun bridging(context: Context) {
+        runCatching {
+            androidx.wear.phone.interactions.notifications.BridgingManager.fromContext(context).setConfig(
+                androidx.wear.phone.interactions.notifications.BridgingConfig.Builder(context, variant(context) != MIRROR).build(),
+            )
+        }
+    }
+
     private fun show(context: Context, title: String?, artist: String?) {
         last = title to artist
         // Symfonium's watch app (its APK, Jorge 3-nov) has no ongoing activity at all: the «S» on
@@ -82,6 +97,7 @@ object NowPlayingIcon {
             return
         }
         if (variant(context) == MIRROR) {
+            bridging(context)
             NotificationManagerCompat.from(context).cancel(ID)
             shown = null
             PhoneMirror.update(context, title, artist)
