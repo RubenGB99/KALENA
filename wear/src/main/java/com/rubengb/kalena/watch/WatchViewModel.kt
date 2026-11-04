@@ -671,6 +671,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null, galaxy = galaxy ?: it.galaxy) }
         // The watch face's icon follows what plays (also if a message from the phone got lost).
         NowPlayingIcon.sync(app, state.isPlaying && state.songId != null, state.title, state.artist)
+        NowPlayingIcon.state(app, state)
         when {
             state.songId != null -> withContext(Dispatchers.IO) { LastSong.remember(app, state) }
             // The phone has nothing saved either (first use, signed out): «Nada sonando».
