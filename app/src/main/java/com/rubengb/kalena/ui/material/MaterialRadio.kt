@@ -259,7 +259,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             LiveDot()
-            Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = GoogleSansFlex, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
+            Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
         }
         Box(
             Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 120.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
@@ -280,7 +280,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = GoogleSansFlex, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 24.sp, lineHeight = 30.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 24.sp, lineHeight = 30.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!tablet) HeroPlay(playing, 48.dp, onPlay)

@@ -551,19 +551,21 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.APPEARANCE -> {
                     SettingsGroup("Apariencia") {
                         PlayerStyleSetting(s) { t -> update(t) }
-                        // Material is always dark, with the cover's colours and Google Sans Flex: the
-                        // theme, palette and typeface only apply to Galaxy (and Coche).
-                        if (s.playerStyle != com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+                        // Material is always dark; since 4-nov it has a palette and a typeface of its
+                        // own (Jorge: «añádelo también en Material»). The theme is Galaxy's (and Coche's).
+                        val materialStyle = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+                        if (!materialStyle) {
                             Divider()
                             SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
-                            Divider()
-                            PaletteSetting(s) { t -> update(t) }
-                            Divider()
-                            FontSetting(s) { t -> update(t) }
-                        } else {
+                        }
+                        Divider()
+                        PaletteSetting(s, material = materialStyle) { t -> update(t) }
+                        Divider()
+                        FontSetting(s, material = materialStyle) { t -> update(t) }
+                        if (materialStyle) {
                             Divider()
                             Text(
-                                "Con Material el tema es oscuro y los colores salen de la portada que suena; la paleta, el tema y la tipografía son de Galaxy.",
+                                "Con Material el tema siempre es oscuro. La paleta y la tipografía son solo de Material: las de Galaxy se quedan como las tengas.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Sonora.colors.textSecondary,
                                 modifier = Modifier.padding(16.dp),

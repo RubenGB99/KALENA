@@ -75,12 +75,14 @@ private val Swatches = listOf(
 
 /** Palette chooser: one swatch per palette, plus the custom colours editor. */
 @Composable
-fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
+fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings) -> AppSettings) -> Unit) {
     var editing by remember { mutableIntStateOf(-1) }
+    // Material has a palette of its own (Jorge, 4-nov), so Galaxy's stays as it was.
+    val current = if (material) s.materialPalette else s.palette
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Paleta de colores", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         Text(
-            "Colores de acento, degradados y fondos animados.",
+            if (material) "Los colores de toda la app con Material." else "Colores de acento, degradados y fondos animados.",
             style = MaterialTheme.typography.bodySmall,
             color = Sonora.colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -92,11 +94,11 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
                     AccentPalette.CUSTOM -> s.customColors
                     else -> palette.colors
                 }.map { Color(it) }
-                val selected = s.palette == palette
+                val selected = current == palette
                 Column(
                     Modifier
                         .width(72.dp)
-                        .selectable(selected = selected, role = Role.RadioButton) { update { it.copy(palette = palette) } },
+                        .selectable(selected = selected, role = Role.RadioButton) { update { if (material) it.copy(materialPalette = palette) else it.copy(palette = palette) } },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
@@ -123,7 +125,7 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
                 }
             }
         }
-        if (s.palette == AccentPalette.CUSTOM) {
+        if (current == AccentPalette.CUSTOM) {
             Spacer(Modifier.height(14.dp))
             Text(
                 "Tus colores (toca uno para cambiarlo)",
@@ -159,9 +161,9 @@ fun PaletteSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Uni
                 }
             }
         }
-        if (s.palette == AccentPalette.ARTWORK || s.palette == AccentPalette.WALLPAPER) {
+        if (current == AccentPalette.ARTWORK || current == AccentPalette.WALLPAPER) {
             Text(
-                if (s.palette == AccentPalette.ARTWORK) "Los colores cambian con la portada de la canción que suena."
+                if (current == AccentPalette.ARTWORK) "Los colores cambian con la portada de la canción que suena."
                 else "Colores del sistema según tu fondo de pantalla (Material You).",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textTertiary,
@@ -210,7 +212,12 @@ private fun SwatchDialog(onPick: (Long) -> Unit, onDismiss: () -> Unit) {
 
 /** Typeface chooser with a live sample, plus import of the user's own font files. */
 @Composable
-fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
+fun FontSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings) -> AppSettings) -> Unit) {
+    // Material has a typeface of its own (Jorge, 4-nov); null there is Google Sans Flex.
+    val current: FontChoice? = if (material) s.materialFont else s.font
+    fun pick(choice: FontChoice?) = update {
+        if (material) it.copy(materialFont = choice) else it.copy(font = choice ?: FontChoice.FIGTREE)
+    }
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
@@ -221,7 +228,7 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
         scope.launch {
             val r = container.fonts.import(uris)
             if (r.imported > 0) {
-                update { it.copy(font = FontChoice.CUSTOM) }
+                pick(FontChoice.CUSTOM)
                 messenger.show("Fuente importada (${r.imported} archivo${if (r.imported == 1) "" else "s"})")
             }
             if (r.rejected.isNotEmpty()) messenger.show("No se pudieron usar: ${r.rejected.joinToString()} (solo .ttf u .otf)")
@@ -229,9 +236,9 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
     }
     SettingClick(
         "Tipografía",
-        s.font.label,
+        current?.label ?: "Google Sans Flex",
         onClick = { open = true },
-        subtitle = s.font.description,
+        subtitle = if (current == null) "La de Material (predeterminada)" else if (material && current == FontChoice.FIGTREE) "Geométrica y limpia" else current.description,
     )
     if (open) {
         AlertDialog(
@@ -239,22 +246,20 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
             title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Tipografía") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    FontChoice.entries.forEach { choice ->
+                    (if (material) listOf<FontChoice?>(null) + FontChoice.entries else FontChoice.entries).forEach { choice ->
                         val available = choice != FontChoice.CUSTOM || imported.isNotEmpty()
-                        val family = remember(choice, imported) { fontFamilyFor(choice, imported) }
+                        val family = remember(choice, imported) { choice?.let { fontFamilyFor(it, imported) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex }
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .selectable(selected = s.font == choice, enabled = available, role = Role.RadioButton) {
-                                    update { it.copy(font = choice) }
-                                }
+                                .selectable(selected = current == choice, enabled = available, role = Role.RadioButton) { pick(choice) }
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = s.font == choice, onClick = null, enabled = available, colors = RadioButtonDefaults.colors(selectedColor = Sonora.colors.accent))
+                            RadioButton(selected = current == choice, onClick = null, enabled = available, colors = RadioButtonDefaults.colors(selectedColor = Sonora.colors.accent))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(choice.label, style = TextStyle(fontFamily = family, fontSize = 17.sp), color = Sonora.colors.textPrimary)
+                                Text(choice?.label ?: "Google Sans Flex", style = TextStyle(fontFamily = family, fontSize = 17.sp), color = Sonora.colors.textPrimary)
                                 Text(
                                     if (choice == FontChoice.CUSTOM && imported.isEmpty()) "Importa tus archivos .ttf/.otf primero" else "Kalena · Aa Bb Cc 0123",
                                     style = TextStyle(fontFamily = family, fontSize = 13.sp),
@@ -279,7 +284,7 @@ fun FontSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) 
                         TextButton(onClick = {
                             scope.launch {
                                 container.fonts.clear()
-                                if (s.font == FontChoice.CUSTOM) update { it.copy(font = FontChoice.FIGTREE) }
+                                if (current == FontChoice.CUSTOM) pick(if (material) null else FontChoice.FIGTREE)
                             }
                         }) {
                             Icon(Icons.Rounded.Close, contentDescription = null)

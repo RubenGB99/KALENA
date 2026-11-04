@@ -107,6 +107,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             customColors = this[CUSTOM_COLORS]?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.takeIf { it.isNotEmpty() }
                 ?: d.customColors,
             font = enumOr(this[FONT], d.font),
+            materialPalette = enumOr(this[MATERIAL_PALETTE], d.materialPalette),
+            materialFont = this[MATERIAL_FONT]?.let { n -> FontChoice.entries.firstOrNull { it.name == n } },
             navSlots = this[NAV_SLOTS]?.split(',')?.mapNotNull { n -> NavSection.entries.firstOrNull { it.name == n } }
                 ?.let(NavSection::sanitize) ?: d.navSlots,
             viewConfigs = ViewConfigCodec.decode(this[VIEW_CONFIGS]),
@@ -191,6 +193,9 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[PALETTE] = s.palette.name
         this[CUSTOM_COLORS] = s.customColors.joinToString(",")
         this[FONT] = s.font.name
+        this[MATERIAL_PALETTE] = s.materialPalette.name
+        val materialFont = s.materialFont
+        if (materialFont == null) remove(MATERIAL_FONT) else this[MATERIAL_FONT] = materialFont.name
         // «ZunekiKalena en toda la app» is gone (Jorge's note of 13-oct): whatever was saved is dropped.
         remove(LEGACY_KALENA_FONT_EVERYWHERE)
         this[NAV_SLOTS] = NavSection.sanitize(s.navSlots).joinToString(",") { it.name }
@@ -283,6 +288,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val PALETTE_DEFAULT_KALENA = booleanPreferencesKey("palette_default_kalena")
         val CUSTOM_COLORS = stringPreferencesKey("custom_colors")
         val FONT = stringPreferencesKey("font")
+        val MATERIAL_PALETTE = stringPreferencesKey("material_palette")
+        val MATERIAL_FONT = stringPreferencesKey("material_font")
         /** «ZunekiKalena en toda la app» (2.23.0–2.25.x), removed: only to delete it. */
         val LEGACY_KALENA_FONT_EVERYWHERE = booleanPreferencesKey("kalena_font_everywhere")
         val NAV_SLOTS = stringPreferencesKey("nav_slots")
