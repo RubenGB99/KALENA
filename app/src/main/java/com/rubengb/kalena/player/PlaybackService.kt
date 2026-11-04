@@ -275,14 +275,19 @@ class PlaybackService : MediaLibraryService() {
     /** Removes songs that were deleted from Jellyfin while the app was closed. */
     private suspend fun validateRestoredQueue() {
         if (container.endpoints.awaitConnected(10_000) == null) return
-        val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        // Only Jellyfin's songs: stations («radio:…») are not Jellyfin items, and asking for them
+        // removed the whole radio queue on every start (Jorge, 4-nov: «6 canciones de tu cola ya no
+        // existen» with his 6 stations).
+        fun checked(id: String) = !com.rubengb.kalena.data.radio.Radio.isRadio(id)
+        val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.filter(::checked)
+        if (ids.isEmpty()) return
         val existing = try {
             container.library.songsByIds(ids).map { it.id }.toSet()
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             return
         }
-        val missing = (0 until player.mediaItemCount).filter { player.getMediaItemAt(it).mediaId !in existing }
+        val missing = (0 until player.mediaItemCount).filter { player.getMediaItemAt(it).mediaId.let { id -> checked(id) && id !in existing } }
         if (missing.isEmpty()) return
         missing.sortedDescending().forEach { player.removeMediaItem(it) }
         container.playerState.notify(
