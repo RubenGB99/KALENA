@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "3.0.6",
+      "date": "2026-11-04",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Material: la vista previa de la letra avanza como karaoke, palabra a palabra, y al pasar de línea sube como un rollo en vez de quedarse un momento en blanco; en la letra completa la línea nueva ya no se oscurece al empezar y las dos cambian a tiempo"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: el logo del artista en su página (el de Apple Music o, si no, el de tu Jellyfin), al pie de la foto; al plegar la cabecera deja paso al nombre. También en el móvil, donde antes no se buscaba"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: vuelven al menú ⋮ de las canciones y del reproductor «Editar letra», «Versión de la letra» y «Editar canción» (cada una para quien podía usarla antes)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al volver con el gesto de atrás a la tarjeta de la que se abrió una página, la página se encoge siguiendo al dedo y entra en la tarjeta; ya no desaparece de golpe al empezar el gesto ni vuelve de golpe al cancelarlo"
+        }
+      ]
+    },
+    {
       "version": "3.0.5",
       "date": "2026-11-04",
       "changes": [

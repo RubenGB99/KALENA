@@ -221,14 +221,16 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val wantsVideo = tablet || settings.artistVideoPhone
     var look by androidx.compose.runtime.remember(ar.id) { androidx.compose.runtime.mutableStateOf<com.rubengb.kalena.data.artwork.ArtistLook?>(null) }
-    androidx.compose.runtime.LaunchedEffect(ar.id, wantsVideo) {
-        if (!wantsVideo) return@LaunchedEffect
+    // Always, for the logo too (Rubén, 3-nov, «logos de artistas en todos los lados», and 4-nov,
+    // «sigo sin los logos»): before, only when a video was wanted, so a phone never had one.
+    androidx.compose.runtime.LaunchedEffect(ar.id) {
         look = runCatching {
             container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
         }.getOrNull()
     }
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
+        logo = com.rubengb.kalena.ui.artist.artistLogoUrl(ar, look),
         name = ar.name,
         // The phone's header is tall: the photo (square) first; the tablet's is a wide band: the
         // background picture (wide) first (as Galaxy's heroJellyfinPicture).

@@ -82,6 +82,8 @@ private const val TAP_FRESH_MS = 800L
 /** Material's emphasized curves: decelerating into the page, and into the card going back. */
 private val OpenEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val CloseEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+/** Going back in Material: nearly one to one with the finger, ending softly. */
+internal val FollowEasing = CubicBezierEasing(0.3f, 0.3f, 0.5f, 1f)
 
 /** The covers inside the pages, while the transformation is on (null otherwise: nothing is kept). */
 val LocalArtSpots = staticCompositionLocalOf<CardTransform?> { null }
@@ -285,7 +287,12 @@ internal fun AnimatedContentScope.CardPage(
     val material = Sonora.visual.material
     val p by transition.animateFloat(
         transitionSpec = {
-            if (material) androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = 0.0005f)
+            // Going back follows the finger (the back gesture plays this by its progress): a spring
+            // does 90 % of its way in the first quarter of its time, so with 30 % of the gesture the
+            // page was already gone (Rubén's video of 4-nov, measured in CardBackShots). Opening, and
+            // coming back when the gesture is let go halfway, keep the prototype's spring.
+            if (material && targetState == EnterExitState.Visible) androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = 0.0005f)
+            else if (material) tween(CARD_CLOSE_MS, easing = FollowEasing)
             else if (targetState == EnterExitState.Visible) tween(CARD_OPEN_MS, easing = OpenEasing)
             else tween(CARD_CLOSE_MS, easing = CloseEasing)
         },

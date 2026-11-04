@@ -6,6 +6,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.6 — Karaoke en la vista previa, logos de artistas, editar letras y el gesto de atrás
+- **Letra:** la vista previa del reproductor avanza como karaoke, palabra a palabra, y al pasar de
+  línea la letra sube como un rollo (antes se quedaba en blanco un momento). En la letra completa,
+  la línea nueva ya no se oscurece al empezar y el cambio de línea llega a tiempo.
+- **Editar letra, Versión de la letra y Editar canción** vuelven al menú ⋮ de las canciones y del
+  reproductor; con el menú nuevo de Material se habían quedado fuera.
+- **Logos de artistas:** en la página de un artista sale su logo (el de Apple Music o, si no, el de
+  tu Jellyfin) al pie de la foto, y al plegar la cabecera deja paso al nombre. En el móvil no salía
+  nunca: solo se buscaba para el vídeo de la tablet.
+- **Material:** al volver con el gesto de atrás a Inicio (o a la página de la que abriste un álbum,
+  artista o playlist), la página se encoge poco a poco con el dedo y entra en su tarjeta. Antes
+  desaparecía de golpe nada más empezar el gesto y, si lo soltabas, volvía también de golpe.
+
 ### 3.0.5 — Tablet y entrada de Material
 - **Tablet:** al cerrar una página con el gesto de atrás ya no se encoge a una ventana parada; se
   va como con el botón, y en Material vuelve a su tarjeta sin que la foto se quede encima.

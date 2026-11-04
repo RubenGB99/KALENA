@@ -409,8 +409,15 @@ fun MaterialArtistPage(
     artistId: String? = null,
     /** The artist's moving picture (Apple Music), over the photo when there is one (Jorge, 4-nov). */
     video: com.rubengb.kalena.data.artwork.AppleVideo? = null,
+    /**
+     * The artist's logo (Apple Music's, else Jellyfin's; Rubén, 3 and 4-nov: «los logos de los
+     * artistas»): at the foot of the photo in place of the name, which takes over as the header
+     * folds. Without one, or if it does not load, the name as always.
+     */
+    logo: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    var logoShown by remember(logo) { mutableStateOf(false) }
     val density = LocalDensity.current
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val list = listState ?: rememberLazyListState()
@@ -555,7 +562,9 @@ fun MaterialArtistPage(
         Layout(
             content = {
                 Text(
-                    name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+                    name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    // With the logo shown, the name comes in as the header folds (and the logo goes).
+                    modifier = Modifier.semantics { heading() }.graphicsLayer { if (logoShown) alpha = clamp01((q() - 0.25f) / 0.35f) },
                     style = TextStyle(
                         fontFamily = materialFamily, fontSize = lerpF(big, 16f, pc).sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
                         fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = Color.White.copy(alpha = 1f).let { lerp(it, scheme.onSurface, pc) },
@@ -563,6 +572,14 @@ fun MaterialArtistPage(
                     ),
                 )
                 Artwork(face, contentDescription = null, modifier = Modifier.size(32.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = name)
+                if (logo != null) coil3.compose.AsyncImage(
+                    model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(logo).build(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    alignment = Alignment.BottomCenter,
+                    onSuccess = { logoShown = true },
+                    onError = { logoShown = false },
+                )
             },
             modifier = Modifier.fillMaxSize(),
         ) { ms, c ->
@@ -581,7 +598,14 @@ fun MaterialArtistPage(
             val nx = lerpF(cw / 2, slotCx, p) - nameP.width / 2
             val ny = lerpF(startY, barMid - nameP.height / 2, p)
             val f = clamp01((p - 0.92f) / 0.08f)
+            // The logo: up to 72 % of the width and 72 (tablet 96) high, standing on the name's place.
+            val logoH = (if (tablet) 96.dp else 72.dp).roundToPx()
+            val logoW = (cw * 0.72f).roundToInt().coerceAtMost(420.dp.roundToPx())
+            val logoP = ms.getOrNull(2)?.measure(Constraints.fixed(logoW, logoH))
             layout(c.maxWidth, c.maxHeight) {
+                logoP?.placeWithLayer(((cw - logoW) / 2).roundToInt(), (startY + nameP.height - logoH).roundToInt()) {
+                    alpha = if (logoShown) 1f - clamp01(p / 0.35f) else 0f
+                }
                 nameP.place(nx.roundToInt(), ny.roundToInt())
                 faceP.placeWithLayer(gx.roundToInt(), (barMid - 16.dp.toPx()).roundToInt()) { alpha = f; val s = lerpF(0.6f, 1f, f); scaleX = s; scaleY = s }
             }

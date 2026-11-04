@@ -81,12 +81,22 @@ class PageShots : MaterialShots() {
         val albums = listOf("C,XOXO" to 2024, "Romance" to 2019, "Camila" to 2018).mapIndexed { i, (t, y) ->
             com.rubengb.kalena.domain.model.Album("al$i", t, listOf(com.rubengb.kalena.domain.model.ArtistRef("c", "Camila Cabello")), y, 10, null, art("al$i", i * 90f), false, null)
         }
+        // A logo as Apple Music's are: a white wordmark on a transparent PNG, wider than tall.
+        val logoFile = java.io.File(out, "logo_camila.png")
+        run {
+            val bmp = android.graphics.Bitmap.createBitmap(1200, 300, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textSize = 190f; typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC); textAlign = android.graphics.Paint.Align.CENTER }
+            c.drawText("CAMILA", 600f, 225f, paint)
+            logoFile.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
         val page = androidx.compose.foundation.lazy.LazyListState()
         setMaterial(0xFFB0485C.toInt()) {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 MaterialArtistPage(
+                    logo = android.net.Uri.fromFile(logoFile).toString(),
                     name = "Camila Cabello", photo = photo, face = photo, topSongs = top, albums = albums, favorite = true,
                     onBack = {}, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = listOf(MenuEntry("push_pin", "Fijar arriba") {}),
                     contentPadding = PaddingValues(bottom = 184.dp), listState = page,
