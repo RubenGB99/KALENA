@@ -20,7 +20,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaStyleNotificationHelper
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.rubengb.kalena.wearlink.WearAction
@@ -115,7 +114,7 @@ object PhoneMirror {
 
     @SuppressLint("MissingPermission")
     private fun notify(context: Context, state: WearState) {
-        val s = session ?: return
+        if (session == null) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -129,7 +128,9 @@ object PhoneMirror {
             .setContentTitle(state.title ?: "Kalena")
             .setContentText(state.artist)
             .setLargeIcon(art?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() })
-            .setStyle(MediaStyleNotificationHelper.MediaStyle(s))
+            // No media style (Jorge, 4-nov): with it a touch opened the watch's own player; as a
+            // plain notice of music it opens Kalena. The session stays, for the face's icon.
+            .setColor(ContextCompat.getColor(context, R.color.kalena_icon_background))
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setOngoing(true)
             .setSilent(true)

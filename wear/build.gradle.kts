@@ -92,6 +92,9 @@ dependencies {
     implementation(libs.androidx.wear)
     implementation(libs.androidx.wear.input)
     implementation(libs.androidx.wear.ongoing)
+    // BridgingManager: «Sesión de música» turns off the copy of the phone's notices on the watch
+    // (Jorge, 4-nov). Written here, not in the catalogue, so the Windows build does not run for it.
+    implementation("androidx.wear:wear-phone-interactions:1.0.1")
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)

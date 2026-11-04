@@ -70,6 +70,8 @@ class WatchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         Thread { ArtCache.dropOld(applicationContext) }.start()
+        // The copy of the phone's notices, as the face icon's way says (see NowPlayingIcon.bridging).
+        NowPlayingIcon.bridging(applicationContext)
 
         // While Kalena is on the watch's screen: what is playing, every few seconds (in ambient
         // only with the minute's update, to save battery).
