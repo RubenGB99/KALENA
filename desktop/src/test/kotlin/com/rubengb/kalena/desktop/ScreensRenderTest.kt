@@ -83,6 +83,17 @@ class ScreensRenderTest {
 
     /** The updater, in Windows' look: Ajustes in each state and the bar at the top. */
     @Test
+    fun galaxyProfileGoesBack() {
+        // Jorge, 4-nov: in Galaxy the profile's back button was off (the profile cleared the history).
+        val app = newApp(true)
+        app.go(Route.Radio)
+        app.go(Route.Profile)
+        assertTrue(app.canGoBack)
+        app.back()
+        org.junit.Assert.assertEquals(Route.Radio, app.route)
+    }
+
+    @Test
     fun drawsTheUpdater() {
         val out = File("build/screens").apply { mkdirs() }
         val app = newApp(true)
