@@ -76,8 +76,8 @@ import kotlin.math.sin
 /**
  * Perfil in style Material (prototype, 2-nov): your photo in Expressive's 9-lobed «cookie», your
  * name and server, two figures (hours heard this month, songs in the library), «Tu <mes> en
- * Kalena» — the month's summary, which takes the old Recap's place —, the shortcuts (Estilo,
- * Calidad de audio, Ajustes, Actualizaciones, Acerca de) and «Cerrar sesión». It is a tab: the
+ * Kalena» — the month's summary, which takes the old Recap's place —, the shortcuts (Ajustes,
+ * Actualizaciones, Acerca de) and «Cerrar sesión». It is a tab: the
  * bar stays.
  */
 @Composable
@@ -160,8 +160,7 @@ fun MaterialProfileScreen(contentPadding: PaddingValues, onOpenMonth: (YearMonth
             MonthCard(monthName, plays, onOpen = { onOpenMonth(month) }, modifier = Modifier.padding(top = 8.dp))
             Group(Modifier.padding(top = 8.dp)) {
                 Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "Solo en esta app; tu usuario de Jellyfin no cambia") { editingName = true }
-                Row1(Icons.Rounded.Palette, "Estilo", "Material · Galaxy disponible") { navigator.openSettings(SettingsCategory.APPEARANCE.name) }
-                Row1(Icons.Rounded.HighQuality, "Calidad de audio", "${settings.wifiQuality.label} en Wi-Fi · ${settings.mobileQuality.label} con datos") { navigator.openSettings(SettingsCategory.SOUND.name) }
+                // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
             }
             Group(Modifier.padding(top = 8.dp)) {
                 Row1(Icons.Rounded.Settings, "Ajustes", "Reproducción, letras, radio…") { navigator.openSettings() }
