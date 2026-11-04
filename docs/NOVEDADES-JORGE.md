@@ -6,7 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.0.6 — El gesto de atrás vuelve a la tarjeta siguiendo al dedo
+### 3.0.6 — Logos de artistas y el gesto de atrás hacia la tarjeta
+- **Logos de artistas:** en la página de un artista sale su logo (el de Apple Music o, si no, el de
+  tu Jellyfin) al pie de la foto, y al plegar la cabecera deja paso al nombre. En el móvil no salía
+  nunca: solo se buscaba para el vídeo de la tablet.
 - **Material:** al volver con el gesto de atrás a Inicio (o a la página de la que abriste un álbum,
   artista o playlist), la página se encoge poco a poco con el dedo y entra en su tarjeta. Antes
   desaparecía de golpe nada más empezar el gesto y, si lo soltabas, volvía también de golpe.

@@ -6,6 +6,10 @@
       "changes": [
         {
           "type": "arreglo",
+          "text": "Material: el logo del artista en su página (el de Apple Music o, si no, el de tu Jellyfin), al pie de la foto; al plegar la cabecera deja paso al nombre. También en el móvil, donde antes no se buscaba"
+        },
+        {
+          "type": "arreglo",
           "text": "Material: al volver con el gesto de atrás a la tarjeta de la que se abrió una página, la página se encoge siguiendo al dedo y entra en la tarjeta; ya no desaparece de golpe al empezar el gesto ni vuelve de golpe al cancelarlo"
         }
       ]
