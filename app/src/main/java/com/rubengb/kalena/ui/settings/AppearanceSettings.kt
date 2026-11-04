@@ -78,7 +78,7 @@ private val Swatches = listOf(
 fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings) -> AppSettings) -> Unit) {
     var editing by remember { mutableIntStateOf(-1) }
     // Material has a palette of its own (Jorge, 4-nov), so Galaxy's stays as it was.
-    val current = if (material) s.materialPalette else current
+    val current = if (material) s.materialPalette else s.palette
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Paleta de colores", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         Text(
