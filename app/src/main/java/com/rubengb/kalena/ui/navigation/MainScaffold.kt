@@ -162,19 +162,19 @@ private val IdentifyTab = TopLevel(IdentifyRoute, "Identificar canción", com.ru
  * shows the user's photo, ringed with the accent colour while selected.
  */
 @Composable
-internal fun TabIcon(item: TopLevel, selected: Boolean, tint: Color) {
+internal fun TabIcon(item: TopLevel, selected: Boolean, tint: Color, avatar: androidx.compose.ui.unit.Dp = 36.dp) {
     if (item.isProfile) {
         val colors = Sonora.colors
         val ring by animateColorAsState(if (selected) colors.accent else colors.textSecondary.copy(alpha = 0.35f), label = "avatarRing")
         val ringWidth by animateDpAsState(if (selected) 2.dp else 1.dp, label = "avatarRingWidth")
         Box(
             Modifier
-                .size(36.dp)
+                .size(avatar)
                 .border(ringWidth, ring, CircleShape)
                 .padding(3.dp),
             contentAlignment = Alignment.Center,
         ) {
-            com.rubengb.kalena.ui.profile.UserAvatar(size = 30.dp, decorative = true)
+            com.rubengb.kalena.ui.profile.UserAvatar(size = avatar - 6.dp, decorative = true)
         }
     } else {
         Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(30.dp))
@@ -1125,7 +1125,8 @@ private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        TabIcon(item, selected, tint)
+        // The photo as big as the mini-player's cover (48), ring included (Jorge, 4-nov).
+        TabIcon(item, selected, tint, avatar = 48.dp)
     }
 }
 
