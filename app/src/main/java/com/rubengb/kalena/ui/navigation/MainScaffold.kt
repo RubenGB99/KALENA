@@ -676,7 +676,13 @@ fun MainScaffold(
                             val short = minOf(half, TABLET_BAR_MAX_WIDTH)
                             val compact = minOf(maxWidth * 0.7f, short)
                             val barWidth = short + (compact - short) * reserved
-                            val barX = (maxWidth - barWidth) / 2 * maxOf(reserved, idle)
+                            // Jorge, 4-nov (beside Material's tablet): the bar and the mini-player
+                            // together in the middle, a small gap between them, instead of one at
+                            // each end with the screen empty between; alone, the bar centred.
+                            val miniWidth = minOf(half, TABLET_MINI_WIDTH)
+                            val groupX = ((maxWidth - (barWidth + TABLET_BARS_GAP + miniWidth)) / 2).coerceAtLeast(0.dp)
+                            val centred = (maxWidth - barWidth) / 2
+                            val barX = groupX + (centred - groupX) * maxOf(reserved, idle)
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = !onProfile,
                                 enter = barEnter,
@@ -685,7 +691,7 @@ fun MainScaffold(
                             ) {
                                 FloatingTabBar(destination, navigator)
                             }
-                            Box(Modifier.align(Alignment.BottomEnd).width(half)) {
+                            Box(Modifier.align(Alignment.BottomStart).offset(x = groupX + barWidth + TABLET_BARS_GAP).width(miniWidth)) {
                                 androidx.compose.animation.AnimatedVisibility(
                                     // The docked panel already shows what is playing.
                                     // Material: under the player while it opens or closes (it is opaque from 55 %).
@@ -914,6 +920,9 @@ private val PANEL_GAP = 8.dp
 private val TABLET_BAR_INSET = 20.dp
 /** The tablet's tab bar at most (four tabs a page: 4 × 88 and its margins). */
 private val TABLET_BAR_MAX_WIDTH = 380.dp
+/** The tablet's mini-player beside the bar at most, and the gap between the two (Galaxy, 4-nov). */
+private val TABLET_MINI_WIDTH = 460.dp
+private val TABLET_BARS_GAP = 12.dp
 
 /** Tablet: space between the status bar and the top of both windows (and the same at the bottom). */
 private val TABLET_TOP_GAP = 4.dp
