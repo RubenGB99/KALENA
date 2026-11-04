@@ -102,6 +102,18 @@ enum class HomeSection(val title: String, val description: String? = null) {
     RECENT_PLAYED("Canciones recientes"),
 }
 
+/**
+ * What the Biblioteca page shows (Jorge, 4-nov: «opción de desactivar apartados de la página de la
+ * biblioteca», phone and tablet, both styles). [PINNED] is Material's row of what you pinned.
+ */
+enum class LibrarySection(val title: String, val description: String? = null, val materialOnly: Boolean = false) {
+    PINNED("Fijados", "La fila de arriba con lo que fijas", materialOnly = true),
+    PLAYLISTS("Playlists"),
+    ARTISTS("Artistas"),
+    ALBUMS("Álbumes"),
+    SONGS("Canciones"),
+}
+
 /** Accent palettes. Each one has three colours used for accents, gradients and backgrounds. */
 enum class AccentPalette(val label: String, val colors: List<Long>) {
     /** Kalena's own colour (the logo's teal); the default. */
@@ -273,6 +285,8 @@ data class AppSettings(
     val reduceMotion: Boolean = false,
     /** Where playlists show their name (the Kalena logo is always on the cover). */
     val playlistNames: PlaylistNameStyle = PlaylistNameStyle.COVER_AND_BELOW,
+    /** What the Biblioteca page shows; all by default (hidden ones are saved, so new ones appear). */
+    val librarySections: Set<LibrarySection> = LibrarySection.entries.toSet(),
     val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.RECENT_PLAYED,
     val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
     /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */

@@ -118,7 +118,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /** The prototype's tabs, in its order. */
-private val TABS = listOf(LibraryTab.PLAYLISTS to "Playlists", LibraryTab.ARTISTS to "Artistas", LibraryTab.ALBUMS to "Álbumes", LibraryTab.SONGS to "Canciones")
+private val ALL_TABS = listOf(LibraryTab.PLAYLISTS to "Playlists", LibraryTab.ARTISTS to "Artistas", LibraryTab.ALBUMS to "Álbumes", LibraryTab.SONGS to "Canciones")
 
 /** The prototype's three orders (`SORTS`). */
 private enum class Order(val label: String, val icon: String) {
@@ -167,6 +167,9 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     // Galaxy's «Visualización» here too (Jorge, 3-nov): what you chose for each section; until
     // you choose, Material's own look (the prototype's covers, faces and songs).
     val settings by container.settings.settings.collectAsStateWithLifecycle()
+    // Only the sections switched on in Ajustes (Jorge, 4-nov); never none.
+    val tabsShown = ALL_TABS.filter { it.first.section in settings.librarySections }.ifEmpty { ALL_TABS }
+    val pinsOn = com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
     var viewSheet by remember { mutableStateOf(false) }
     // The section's own search (Jorge, 3-nov): only when Buscar is not in the bar.
     val ownSearch = !com.rubengb.kalena.ui.library.searchInBar(settings)
@@ -251,11 +254,13 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     val reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val selectTab: (LibraryTab) -> Unit = { k ->
         if (k != tab) {
-            dir = (TABS.indexOfFirst { it.first == k } - TABS.indexOfFirst { it.first == tab }).let { if (it > 0) 1 else -1 }
+            dir = (tabsShown.indexOfFirst { it.first == k } - tabsShown.indexOfFirst { it.first == tab }).let { if (it > 0) 1 else -1 }
             tab = k
             vm.selectTab(k)
         }
     }
+    // A section switched off while it was open: the first one shown instead.
+    LaunchedEffect(tabsShown) { if (tabsShown.none { it.first == tab }) selectTab(tabsShown.first().first) }
     LaunchedEffect(tab) {
         if (tab == shownTab) return@LaunchedEffect
         if (reduceMotion) { shownTab = tab; return@LaunchedEffect }
@@ -317,8 +322,8 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
             val dx = (last.x - down.position.x) / density.density
             val dy = (last.y - down.position.y) / density.density
             if (abs(dx) > 60f && abs(dx) > abs(dy) * 1.5f && upTime - t0 < 600) {
-                val i = TABS.indexOfFirst { it.first == tab } + if (dx < 0) 1 else -1
-                TABS.getOrNull(i)?.let { selectTab(it.first) }
+                val i = tabsShown.indexOfFirst { it.first == tab } + if (dx < 0) 1 else -1
+                tabsShown.getOrNull(i)?.let { selectTab(it.first) }
             }
         }
     }
@@ -333,7 +338,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                     LibrarySearchField(
                         query = state.filter.search,
                         onQuery = vm::setSearch,
-                        placeholder = "Buscar en ${TABS.first { it.first == tab }.second.lowercase()}",
+                        placeholder = "Buscar en ${(ALL_TABS.firstOrNull { it.first == tab } ?: ALL_TABS.first()).second.lowercase()}",
                         onClose = { searching = false; vm.setSearch("") },
                         modifier = Modifier.weight(1f),
                     )
@@ -344,7 +349,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                 }
             }
         }
-        if (pins.isNotEmpty()) item(key = "pins") {
+        if (pinsOn && pins.isNotEmpty()) item(key = "pins") {
             LazyRow(
                 Modifier.padding(top = 4.dp, bottom = 8.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -361,8 +366,8 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                 }
             }
         }
-        stickyHeader(key = "tabs") {
-            LibraryTabs(tab, onSelect = selectTab, tablet = tablet)
+        if (tabsShown.size > 1) stickyHeader(key = "tabs") {
+            LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet)
         }
         item(key = "tools") {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -489,7 +494,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
         }
         item(key = "end") { Spacer(Modifier.height(8.dp)) }
     }
-    LaunchedEffect(pins.size) { stickAt = if (pins.isNotEmpty()) 2 else 1 }
+    LaunchedEffect(pins.size, pinsOn) { stickAt = if (pinsOn && pins.isNotEmpty()) 2 else 1 }
 }
 
 private object NewPlaylistCell
@@ -590,17 +595,17 @@ internal fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
  * 72 wide, 24 narrower than its tab, rounded on top) moving on the spatial-fast spring.
  */
 @Composable
-private fun LibraryTabs(current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) {
+private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     var width by remember { mutableFloatStateOf(0f) }
     val x = remember { Animatable(0f) }
     val w = remember { Animatable(0f) }
-    val index = TABS.indexOfFirst { it.first == current }
+    val index = tabsShown.indexOfFirst { it.first == current }
     LaunchedEffect(index, width) {
         if (width <= 0f) return@LaunchedEffect
         val pad = with(density) { 8.dp.toPx() }
-        val each = (width - 2 * pad) / TABS.size
+        val each = (width - 2 * pad) / tabsShown.size
         val iw = minOf(each - with(density) { 24.dp.toPx() }, with(density) { 72.dp.toPx() })
         val ix = pad + each * index + (each - iw) / 2
         if (w.value == 0f) { x.snapTo(ix); w.snapTo(iw) }
@@ -621,7 +626,7 @@ private fun LibraryTabs(current: LibraryTab, onSelect: (LibraryTab) -> Unit, tab
                 },
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                TABS.forEach { (k, label) ->
+                tabsShown.forEach { (k, label) ->
                     val sel = k == current
                     val c by animateColorAsState(if (sel) scheme.primary else scheme.onSurfaceVariant, tween(200), label = "tabColour")
                     Box(

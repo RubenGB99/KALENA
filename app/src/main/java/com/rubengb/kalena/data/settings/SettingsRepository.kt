@@ -97,6 +97,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             ),
             glassIntensity = this[GLASS] ?: d.glassIntensity,
             reduceMotion = this[REDUCE_MOTION] ?: d.reduceMotion,
+            librarySections = this[LIBRARY_HIDDEN]?.let { hidden -> LibrarySection.entries.filter { it.name !in hidden }.toSet() }
+                ?: d.librarySections,
             homeSections = this[HOME_HIDDEN]?.let { hidden -> HomeSection.entries.filter { it.name !in hidden }.toSet() }
                 ?: d.homeSections,
             homeHeader = enumOr(this[HOME_HEADER], d.homeHeader),
@@ -183,6 +185,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[GLASS] = s.glassIntensity
         this[REDUCE_MOTION] = s.reduceMotion
         remove(LEGACY_HOME_SECTIONS)
+        this[LIBRARY_HIDDEN] = LibrarySection.entries.filter { it !in s.librarySections }.map { it.name }.toSet()
         this[HOME_HIDDEN] = HomeSection.entries.filter { it !in s.homeSections }.map { it.name }.toSet()
         this[HOME_HEADER] = s.homeHeader.name
         val mode = s.screenMode
@@ -280,6 +283,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         /** Old format (enabled sections); replaced by HOME_HIDDEN so new sections appear by default. */
         val LEGACY_HOME_SECTIONS = stringSetPreferencesKey("home_sections")
         val HOME_HIDDEN = stringSetPreferencesKey("home_hidden")
+        val LIBRARY_HIDDEN = stringSetPreferencesKey("library_hidden")
         val HOME_HEADER = stringPreferencesKey("home_header")
         val SCREEN_MODE = stringPreferencesKey("screen_mode")
         val TABLET_PLAYER_VIEW = stringPreferencesKey("tablet_player_view")
