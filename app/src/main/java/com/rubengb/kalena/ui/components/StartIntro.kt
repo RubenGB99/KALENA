@@ -83,6 +83,13 @@ object StartIntroState {
 
     /** The animation is moving: from now until it ends the screen under it is held ([heldDuringIntro]). */
     var moving by mutableStateOf(false)
+
+    /**
+     * Style Material: where Inicio's K is (window coordinates), told by Inicio itself, for the
+     * opening's K to fly there; null when the first screen has none (Jorge's video of 4-nov: with
+     * Playlists first, the K flew beside its title and vanished there).
+     */
+    var homeLogo by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
         internal set
 
     /**

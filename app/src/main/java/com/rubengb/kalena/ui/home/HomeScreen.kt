@@ -43,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -389,7 +391,16 @@ private fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) 
     // has «Tu mes en Kalena» in Perfil instead.
     if (Sonora.visual.material) {
         Box(Modifier.fillMaxWidth().statusBarsPadding().height(64.dp), contentAlignment = Alignment.Center) {
-            com.rubengb.kalena.ui.components.ThemedKalenaLogo(size = 31.dp, modifier = Modifier.graphicsLayer { alpha = if (com.rubengb.kalena.ui.components.StartIntroState.done) 1f else 0f }.clearAndSetSemantics { contentDescription = "Kalena"; heading() })
+            com.rubengb.kalena.ui.components.ThemedKalenaLogo(
+                size = 31.dp,
+                modifier = Modifier
+                    // Where the opening's K lands (it hands over to this one).
+                    .then(if (com.rubengb.kalena.ui.components.StartIntroState.done) Modifier else Modifier.onGloballyPositioned { c ->
+                        com.rubengb.kalena.ui.components.StartIntroState.homeLogo = androidx.compose.ui.geometry.Rect(c.positionInWindow(), androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat()))
+                    })
+                    .graphicsLayer { alpha = if (com.rubengb.kalena.ui.components.StartIntroState.done) 1f else 0f }
+                    .clearAndSetSemantics { contentDescription = "Kalena"; heading() },
+            )
         }
         return
     }
