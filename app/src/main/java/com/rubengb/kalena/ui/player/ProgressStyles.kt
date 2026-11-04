@@ -315,7 +315,9 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
             // Jorge's video of 2-nov: One UI's are lighter tones of the bar's own colour, up to almost
             // white (#58BAFF, #89BBEB, #C8F7FA over a #2EA5FC bar), nearly solid; none drifts to violet.
             // A grey cover's white bar keeps white waves, as before.
-            val light = if (barChroma < GREY_CHROMA) 0.97f else layer.lightness
+            // Relative to the bar's own lightness (4-nov: a vivid bar is a little darker, its waves too).
+            val barLight = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb()).first
+            val light = if (barChroma < GREY_CHROMA) 0.97f else (layer.lightness + barLight - com.rubengb.kalena.ui.theme.BAR_LIGHTNESS).coerceIn(0.55f, 0.97f)
             val tone = Color(com.rubengb.kalena.ui.theme.rgbOfOklch(light, barChroma * layer.chroma, (barHue + layer.hue + 360f) % 360f))
             drawPath(
                 path,
@@ -340,8 +342,10 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
         radius = dot * 2.4f,
         center = Offset(x, mid),
     )
-    // Solid, with its glow and no white ring, as One UI's (Jorge's video of 2-nov).
-    drawCircle(color, radius = dot, center = Offset(x, mid))
+    // Solid, with a white ring, as One UI's media card (Jorge's video of 4-nov: «el aro blanco ha
+    // desaparecido»; the 2-nov one had been read as no ring).
+    drawCircle(Color.White, radius = dot, center = Offset(x, mid))
+    drawCircle(color, radius = dot - DOT_RING.dp.toPx(), center = Offset(x, mid))
 }
 
 /**
@@ -367,6 +371,9 @@ private const val REST_ALPHA = 0.42f
 
 /** Below this OKLCH chroma the bar is a grey cover's white. */
 private const val GREY_CHROMA = 0.04f
+
+/** The dot's white ring (dp), as One UI's. */
+private const val DOT_RING = 2.5f
 
 /** Space between the dot and the grey rest of the bar (dp), as One UI's. */
 private const val DOT_GAP = 4f
