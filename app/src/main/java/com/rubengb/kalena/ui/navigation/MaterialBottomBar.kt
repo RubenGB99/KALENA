@@ -200,3 +200,111 @@ internal fun MaterialBottomArea(
         }
     }
 }
+
+/**
+ * Style Material on the tablet, the prototype's bottom row (`layoutBar`, `updateBar`, Jorge 4-nov:
+ * «haz la distribución»): the floating bar (560 wide, 72 high; folding while you scroll down to
+ * 340 × 60, the labels going) and, 12 to its right, the mini-player (420 × 64), centred together
+ * in the room left of the side panel. With the player open on the side the mini goes (it fades
+ * and the bar recentres on the spatial spring) and the room narrows with the panel (the width
+ * it is given).
+ * The bar's pages are the same as everywhere (1–4, 5–8, swiping sideways).
+ */
+@Composable
+internal fun MaterialTabletBottom(
+    fold: MaterialNavFold,
+    showMini: Boolean,
+    sideOpen: Boolean,
+    destination: NavDestination?,
+    navigator: AppNavigator,
+    onExpandPlayer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bar = rememberBarPages()
+    fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
+    val pages = bar.pages
+    val here = pages.indexOfFirst { p -> p.any(::selected) }
+    var page by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    val slide = remember { Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(here) { if (here >= 0 && here != page) { slide.snapTo(if (here > page) 1f else -1f); page = here; slide.animateTo(0f, MaterialSprings.spatial()) } }
+    fun turn(to: Int) {
+        if (to !in pages.indices || to == page) return
+        scope.launch { slide.snapTo(if (to > page) 1f else -1f); page = to; slide.animateTo(0f, MaterialSprings.spatial()) }
+    }
+    val tabs = pages[page.coerceIn(0, pages.lastIndex)] + bar.profile
+    val c: () -> Float = { fold.progress.value.coerceIn(0f, 1f) }
+
+    // The mini's share of the row (`barMix`): there while something plays and the side is closed.
+    val mix = remember { Animatable(if (showMini && !sideOpen) 1f else 0f) }
+    var miniComposed by remember { mutableStateOf(showMini) }
+    LaunchedEffect(showMini, sideOpen) {
+        if (showMini) miniComposed = true
+        mix.animateTo(if (showMini && !sideOpen) 1f else 0f, MaterialSprings.spatial())
+        if (!showMini) miniComposed = false
+    }
+    // `.tablet #mini { transition: opacity .25s }`, gone while the side is open.
+    val miniAlpha by androidx.compose.animation.core.animateFloatAsState(
+        if (showMini && !sideOpen) 1f else 0f, androidx.compose.animation.core.tween(250), label = "tabletMini",
+    )
+
+    Layout(
+        contents = listOf<@Composable () -> Unit>(
+            {
+                Row(
+                    Modifier
+                        .fillMaxSize()
+                        .materialGlass(RoundedCornerShape(50), GlassKind.BAR)
+                        .then(
+                            if (pages.size > 1) Modifier.pointerInput(pages.size, page) {
+                                var dx = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { dx = 0f },
+                                    onDragEnd = { if (kotlin.math.abs(dx) > 48.dp.toPx()) turn(if (dx < 0) page + 1 else page - 1) },
+                                ) { change, amount -> change.consume(); dx += amount }
+                            } else Modifier,
+                        )
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { item ->
+                        MaterialTabItem(
+                            item, selected(item), navigator,
+                            Modifier.weight(1f).graphicsLayer {
+                                val s = if (item.isProfile) 0f else slide.value
+                                alpha = (1f - kotlin.math.abs(s)).coerceIn(0f, 1f)
+                                translationX = s * 24.dp.toPx()
+                            },
+                            fold = c,
+                        )
+                    }
+                }
+            },
+            {
+                if (miniComposed) Box(Modifier.fillMaxSize().graphicsLayer { alpha = miniAlpha }) {
+                    MaterialMiniPlayer(onExpand = onExpandPlayer, modifier = Modifier.fillMaxSize())
+                }
+            },
+        ),
+        modifier = modifier,
+    ) { (barM, miniM), constraints ->
+        val d = density
+        fun px(v: Float) = v * d
+        val avail = constraints.maxWidth.toFloat()
+        val cc = c()
+        val navW = lerp(px(560f), px(340f), cc).coerceAtMost(avail - px(32f))
+        val navH = lerp(px(72f), px(60f), cc)
+        val miniW = px(420f).coerceAtMost((avail - navW - px(44f)).coerceAtLeast(px(200f)))
+        val miniH = px(64f)
+        val m = mix.value
+        val total = navW + (miniW + px(12f)) * m
+        val start = (avail - total) / 2f
+        val navP = barM.first().measure(Constraints.fixed(navW.roundToInt(), navH.roundToInt()))
+        val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(miniW.roundToInt(), miniH.roundToInt()))
+        val height = maxOf(navH, miniH).roundToInt()
+        layout(constraints.maxWidth, height) {
+            navP.placeWithLayer(start.roundToInt(), (height - navH).roundToInt() / 2) {}
+            miniP?.placeWithLayer((start + navW + px(12f)).roundToInt(), (height - miniP.height) / 2) {}
+        }
+    }
+}

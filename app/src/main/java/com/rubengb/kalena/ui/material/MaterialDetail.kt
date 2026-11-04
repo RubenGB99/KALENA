@@ -448,7 +448,9 @@ fun MaterialArtistPage(
                 photo, contentDescription = null,
                 modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
                     val r = q() * 14f * this.density
-                    renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
+                    // On the tablet the photo sits whole in the band: blurred, its edges fade into the
+                    // blurred copy behind (Decal) instead of showing as a box (Jorge's video, 4-nov).
+                    renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, if (wholeOnTablet) androidx.compose.ui.graphics.TileMode.Decal else androidx.compose.ui.graphics.TileMode.Clamp) else null
                 },
                 size = ArtSize.XL, shape = RoundedCornerShape(0.dp), monogram = name,
                 // Faces are in the upper part: a crop keeps the top.

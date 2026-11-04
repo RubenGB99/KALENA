@@ -509,7 +509,63 @@ fun MainScaffold(
                 .background(Sonora.colors.background)
                 .onSizeChanged { morph.travelPx = it.height * 0.72f },
         ) {
-            if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET) {
+            if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET && materialStyle) {
+                // Style Material on the tablet, the prototype's (Jorge, 4-nov: «haz la distribución»):
+                // the screens edge to edge, no windows nor gutter; at the bottom the floating bar
+                // and the mini-player centred together (MaterialTabletBottom), folding as you scroll
+                // down; the player opens on the right (400 wide, 16 from the edges, as `SIDE_W`)
+                // and the screens make room for it (`.side-open .screen { right: 432px }`).
+                val foldScope = androidx.compose.runtime.rememberCoroutineScope()
+                val fold = remember { MaterialNavFold(foldScope) }
+                val dens = androidx.compose.ui.platform.LocalDensity.current
+                val reduceMotion = Sonora.visual.reduceMotion
+                val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
+                androidx.compose.runtime.SideEffect {
+                    fold.stepPx = with(dens) { 12.dp.toPx() }
+                    fold.topPx = with(dens) { 24.dp.toPx() }
+                    fold.reduceMotion = reduceMotion
+                    fold.enabled = !offlineMode && collapseBars
+                }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars) { fold.expand() }
+                // How open the side is: the player on the side, not on the whole screen.
+                val sideK: () -> Float = { (morph.progress.value.coerceIn(0f, 1f) * (1f - materialFull.value.coerceIn(0f, 1f))) }
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val fullWidth = maxWidth
+                    val room = MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP * 2
+                    val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + MATERIAL_TABLET_BOTTOM_SPACE)
+                    Box(
+                        Modifier
+                            .fillMaxHeight()
+                            .width(fullWidth - room * sideK())
+                            .nestedScroll(fold.connection)
+                            .hazeSource(hazeState),
+                    ) {
+                        AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                    }
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .width(fullWidth - room * sideK())
+                            .navigationBarsPadding()
+                            .padding(bottom = 12.dp),
+                    ) {
+                        OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                        MaterialTabletBottom(
+                            fold, miniVisible, sideOpen = panelOpen && !tabletFull, destination, navigator,
+                            onExpandPlayer = { playerExpanded = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    // Where Material's player sits open on the side (MaterialPlayerOverlay draws it).
+                    Box(
+                        Modifier.fillMaxHeight().width(MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP)
+                            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+                            .padding(top = MATERIAL_SIDE_GAP, bottom = MATERIAL_SIDE_GAP, end = MATERIAL_SIDE_GAP)
+                            .align(Alignment.TopEnd)
+                            .onGloballyPositioned { c -> materialPanelRect = androidx.compose.ui.geometry.Rect(c.positionInRoot(), androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat())) },
+                    )
+                }
+            } else if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET) {
                 // Tablet: content across the whole width; tab bar (left) and mini-player (right) at
                 // the bottom. The integrated player is a panel docked on the right, a gutter away
                 // from the content. It grows out of the mini-player pill and shrinks back into it
@@ -971,6 +1027,11 @@ private fun PanelTravellingCover(
 private val PANEL_MIN_WIDTH = 340.dp
 private val PANEL_MAX_WIDTH = 440.dp
 private val BAR_MARGIN = 10.dp
+
+/** Style Material on the tablet (prototype): the side player's width, its gap to the edges, and the room left under the screens for the bottom row. */
+private val MATERIAL_SIDE_WIDTH = 400.dp
+private val MATERIAL_SIDE_GAP = 16.dp
+private val MATERIAL_TABLET_BOTTOM_SPACE = 72.dp + 12.dp + 32.dp
 
 /** Floating capsule tab bar; the selected tab sits on a tinted glass "bubble". */
 @Composable
