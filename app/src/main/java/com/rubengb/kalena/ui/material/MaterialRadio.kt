@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -252,9 +253,11 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
         // brightness(.62)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.7f to Color.Black.copy(alpha = 0.08f), 1f to Color.Black.copy(alpha = 0.08f))))
-        Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+        // The small logo only with the song's cover (Jorge, 4-nov): without it the big square is
+        // already the logo, so «EN DIRECTO» takes its place, sliding over with the cover's fade.
+        if (coverIn > 0f) Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { alpha = coverIn; shadowElevation = 6.dp.toPx() * coverIn; shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         Row(
-            Modifier.padding(start = 74.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
+            Modifier.offset { androidx.compose.ui.unit.IntOffset((54.dp.toPx() * coverIn).roundToInt(), 0) }.padding(start = 20.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
