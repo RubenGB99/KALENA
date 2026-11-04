@@ -135,7 +135,11 @@ fun LibraryScreen(
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
-    val tab = if (state.tab in tabs) state.tab else tabs.first()
+    // The full Biblioteca shows only the sections switched on in Ajustes (Jorge, 4-nov); a page
+    // pinned to the bar (one tab) always shows its own.
+    val shown = if (tabs.size > 1) tabs.filter { it.section in settings.librarySections }.ifEmpty { tabs } else tabs
+    val tab = if (state.tab in shown) state.tab else shown.first()
+    LaunchedEffect(tab) { if (state.tab != tab) vm.selectTab(tab) }
     // Opened on this screen (Playlists, Biblioteca…): the opening animation goes in once it has
     // something to show (Jorge's note of 20-oct, point 3: it waited still for its 4 s cap).
     androidx.compose.runtime.LaunchedEffect(tab, state.playlists, state.playlistsError) {
@@ -217,9 +221,11 @@ fun LibraryScreen(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            if (com.rubengb.kalena.ui.theme.Sonora.visual.material && tabs.size > 1 && !searching) PinnedRow(onOpen)
-            if (tabs.size > 1) {
-                val selectedIndex = tabs.indexOf(tab)
+            if (com.rubengb.kalena.ui.theme.Sonora.visual.material && tabs.size > 1 && !searching &&
+                com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
+            ) PinnedRow(onOpen)
+            if (shown.size > 1) {
+                val selectedIndex = shown.indexOf(tab)
                 ScrollableTabRow(
                     selectedTabIndex = selectedIndex,
                     containerColor = Color.Transparent,
@@ -236,7 +242,7 @@ fun LibraryScreen(
                         }
                     },
                 ) {
-                    tabs.forEach { t ->
+                    shown.forEach { t ->
                         Tab(
                             selected = tab == t,
                             onClick = { vm.selectTab(t) },

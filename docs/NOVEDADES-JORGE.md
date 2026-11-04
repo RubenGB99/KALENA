@@ -6,6 +6,23 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.3 — Tu repaso de la 3.0.2: entrada nueva, Material a tu gusto, Galaxy pulido, reloj 1.15.2 y Windows 1.6.1
+- **Entrada nueva en Galaxy:** al abrir Kalena, una aurora se mueve por toda la pantalla con los
+  colores de tu paleta (la de Kalena por defecto) y la K en blanco encima.
+- **Material a tu gusto:** paleta de colores y tipografía propias en Ajustes → Diseño, sin tocar
+  las de Galaxy. Vídeo del artista en su página y carátulas animadas.
+- **Biblioteca:** puedes apagar los apartados que no uses (Ajustes → Inicio y barra).
+- **Perfil:** igual en los dos estilos y sin la tarjeta de Servidor.
+- **Galaxy:** ondas de la barra como en One UI desde el principio, botones del reproductor más
+  separados, la foto de perfil del tamaño de la carátula y la tarjeta de Radio con aurora.
+- **Tablet:** barra más corta y centrada sin nada sonando; Material con su barra; la radio sin
+  pantalla completa.
+- **Radio:** la cola de emisoras ya no se borra al abrir la app (y no sale el aviso de «canciones
+  que ya no existen»). En Material, sin carátula no sale el logo pequeño; Europa FM más pequeño.
+- **Reloj 1.15.2:** icono «Sesión de música» para la esfera y, en los controles, fondo de cristal
+  esmerilado, play más grande, aro más grueso y todo un poco más abajo.
+- **Windows 1.6.1:** en Galaxy, el botón de atrás del perfil vuelve a funcionar.
+
 ### 3.0.2 — Arreglos y mejoras de Material
 - **Radio:** se ve la portada de la canción que suena (de tu biblioteca o, si no la tienes, de Apple).
 - **Traducción de letras:** ahora con Google Translate, sale al instante y sin clave.

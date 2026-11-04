@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -240,26 +241,38 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
     var lastCover by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (cover != null) lastCover = cover }
     val cv = if (tablet) 180.dp else 132.dp
+    val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))
             .background(Color(0xFF202020)).clickable(role = Role.Button, onClick = onOpen),
     ) {
-        Artwork(
-            lastCover?.takeIf { coverIn > 0.5f } ?: art, contentDescription = null,
-            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }.blur(36.dp),
-            size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false,
-        )
-        // brightness(.62)
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.7f to Color.Black.copy(alpha = 0.08f), 1f to Color.Black.copy(alpha = 0.08f))))
-        Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { shadowElevation = 6.dp.toPx(); shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+        val behind = lastCover?.takeIf { coverIn > 0.5f } ?: art
+        if (galaxy) {
+            // Galaxy (Jorge, 4-nov): an aurora in motion with the colours of the picture (the song's
+            // cover, else the logo), as Galaxy's own backgrounds.
+            val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(behind)
+            com.rubengb.kalena.ui.components.AuroraBackground(Modifier.fillMaxSize(), colors = c.glows + c.vibrant, intensity = 1.25f, base = Color(0xFF101014))
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.7f to Color.Transparent)))
+        } else {
+            Artwork(
+                behind, contentDescription = null,
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }.blur(36.dp),
+                size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false,
+            )
+            // brightness(.62)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.7f to Color.Black.copy(alpha = 0.08f), 1f to Color.Black.copy(alpha = 0.08f))))
+        }
+        // The small logo only with the song's cover (Jorge, 4-nov): without it the big square is
+        // already the logo, so «EN DIRECTO» takes its place, sliding over with the cover's fade.
+        if (coverIn > 0f) Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { alpha = coverIn; shadowElevation = 6.dp.toPx() * coverIn; shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         Row(
-            Modifier.padding(start = 74.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
+            Modifier.offset { androidx.compose.ui.unit.IntOffset((54.dp.toPx() * coverIn).roundToInt(), 0) }.padding(start = 20.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             LiveDot()
-            Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = GoogleSansFlex, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
+            Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
         }
         Box(
             Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 120.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
@@ -280,7 +293,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = GoogleSansFlex, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 24.sp, lineHeight = 30.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 24.sp, lineHeight = 30.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!tablet) HeroPlay(playing, 48.dp, onPlay)
@@ -291,15 +304,21 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
 
 @Composable
 private fun HeroPlay(playing: Boolean, size: androidx.compose.ui.unit.Dp, onPlay: () -> Unit) {
+    val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) size * 0.29f else size / 2, androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), label = "ppCorner")
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(corner)).background(Color.White)
+        // Galaxy: its translucent circle with a light icon, as the mini-player's (Jorge, 4-nov).
+        Modifier.size(size).clip(RoundedCornerShape(corner))
+            .background(if (galaxy) Color.White.copy(alpha = com.rubengb.kalena.ui.player.GALAXY_PLAY_CIRCLE) else Color.White)
             .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onPlay)
             .semantics { contentDescription = if (playing) "Pausar" else "Escuchar" },
         contentAlignment = Alignment.Center,
-    ) { MSym(if (playing) "pause" else "play_arrow", size = if (size > 50.dp) 34.dp else 28.dp, tint = Color(0xFF111111), fill = true) }
+    ) {
+        if (galaxy) com.rubengb.kalena.ui.components.PlayPauseIcon(isPlaying = playing, tint = Color.White, modifier = Modifier.size(if (size > 50.dp) 32.dp else 26.dp))
+        else MSym(if (playing) "pause" else "play_arrow", size = if (size > 50.dp) 34.dp else 28.dp, tint = Color(0xFF111111), fill = true)
+    }
 }
 
 /** `.rlogo`: a station's clean logo (24 corners); pressing rounds it to 36 and shrinks it to 96 %. */

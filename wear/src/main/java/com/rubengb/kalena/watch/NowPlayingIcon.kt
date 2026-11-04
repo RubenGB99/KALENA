@@ -18,6 +18,7 @@ import com.google.android.gms.wearable.WearableListenerService
 import com.rubengb.kalena.wearlink.WearJson
 import com.rubengb.kalena.wearlink.WearNowPlaying
 import com.rubengb.kalena.wearlink.WearPaths
+import com.rubengb.kalena.wearlink.WearState
 
 /**
  * Kalena's icon on the watch face while music plays (1.2.0, Jorge's note): Kalena on the watch
@@ -41,7 +42,7 @@ object NowPlayingIcon {
      * draws Kalena's circle smaller than its slot and fills the rest grey. Chosen in the watch's
      * «Ajustes»; once Jorge sees which one comes out clean, only that one stays.
      */
-    val VARIANTS = listOf("Círculo", "Círculo grande", "Cuadrado grande", "Del aviso", "Fondo negro", "Ninguno")
+    val VARIANTS = listOf("Círculo", "Círculo grande", "Cuadrado grande", "Del aviso", "Fondo negro", "Ninguno", "Sesión de música")
     private const val PREFS = "kalena"
     private const val KEY_VARIANT = "now_playing_icon_variant"
 
@@ -63,6 +64,13 @@ object NowPlayingIcon {
 
     /** «Ninguno»: Kalena puts nothing of its own on the face (see [show]). */
     private const val NONE = 5
+    /** «Sesión de música»: what plays on the phone as a music session on the watch ([PhoneMirror]). */
+    private const val MIRROR = 6
+
+    /** The phone's whole state (cover, playing or not), for «Sesión de música». */
+    fun state(context: Context, state: WearState) {
+        if (variant(context) == MIRROR) PhoneMirror.update(context, state)
+    }
 
     private fun show(context: Context, title: String?, artist: String?) {
         last = title to artist
@@ -71,6 +79,12 @@ object NowPlayingIcon {
         // playing. A test of the same here: no icon of Kalena's own, to see what the face shows.
         if (variant(context) == NONE) {
             hide(context)
+            return
+        }
+        if (variant(context) == MIRROR) {
+            NotificationManagerCompat.from(context).cancel(ID)
+            shown = null
+            PhoneMirror.update(context, title, artist)
             return
         }
         if (shown == (title to artist)) return
@@ -130,6 +144,7 @@ object NowPlayingIcon {
         // Always (cheap): after Kalena restarts on the watch it does not know what it showed.
         NotificationManagerCompat.from(context).cancel(ID)
         shown = null
+        PhoneMirror.hide(context)
     }
 }
 
@@ -147,6 +162,7 @@ class NowPlayingListener : WearableListenerService() {
             WearPaths.STATE_NOW -> {
                 val state = runCatching { WearJson.decodeFromString(com.rubengb.kalena.wearlink.WearState.serializer(), event.data.decodeToString()) }.getOrNull() ?: return
                 NowPlayingIcon.sync(applicationContext, state.isPlaying && state.songId != null, state.title, state.artist)
+                NowPlayingIcon.state(applicationContext, state)
                 LastSong.remember(applicationContext, state)
                 LiveState.publish(state)
             }

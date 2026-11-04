@@ -118,9 +118,11 @@ object CoverScheme {
  * by a newer song is dropped (the effect restarts with the new key).
  */
 @Composable
-fun rememberCoverColorScheme(ref: ArtworkRef?): ColorScheme {
+fun rememberCoverColorScheme(ref: ArtworkRef?, fixed: ColorScheme? = null): ColorScheme {
     val context = LocalContext.current
-    val key = ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
+    // A palette chosen in Ajustes → Diseño ([fixed]) takes the cover's place, with the same fade.
+    val key = if (fixed != null) "fixed:${fixed.primary}:${fixed.tertiary}" else ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
+    val fixedNow by androidx.compose.runtime.rememberUpdatedState(fixed)
     // Smoothness (Jorge, 3-nov: every animation stalled 100–140 ms in Material, not in Galaxy).
     // The scheme is what the whole app reads (MaterialTheme's colours are a static local: a new
     // scheme recomposes every screen). So it is a new object only while the colours move — the
@@ -130,10 +132,11 @@ fun rememberCoverColorScheme(ref: ArtworkRef?): ColorScheme {
     var target by remember { mutableStateOf(from) }
     val fraction = remember { Animatable(1f) }
     LaunchedEffect(key) {
-        val seed = ref?.let { CoverScheme.seedOf(context, it) }
+        val chosen = fixedNow
+        val seed = if (chosen != null) null else ref?.let { CoverScheme.seedOf(context, it) }
         // A cover that cannot be read keeps the colours there are (no grey flash); nothing playing goes grey.
-        if (seed != null || ref == null) {
-            val next = CoverScheme.colorScheme(seed)
+        if (chosen != null || seed != null || ref == null) {
+            val next = chosen ?: CoverScheme.colorScheme(seed)
             from = lerpScheme(from, target, fraction.value)
             target = next
             fraction.snapTo(0f)

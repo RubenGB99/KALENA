@@ -26,9 +26,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Verified
@@ -71,7 +73,6 @@ import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.data.network.ConnectionState
 import com.rubengb.kalena.data.network.EndpointKind
 import com.rubengb.kalena.data.network.NetworkType
-import com.rubengb.kalena.data.sync.SyncStatus
 import com.rubengb.kalena.domain.model.LibraryCounts
 import com.rubengb.kalena.ui.components.ConfirmDialog
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -153,7 +154,6 @@ fun ProfileScreen(contentPadding: PaddingValues) {
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val connection by container.endpoints.state.collectAsStateWithLifecycle()
-    val syncStatus by container.sync.status.collectAsStateWithLifecycle()
     val session = container.sessionManager.activeSession()
     var counts by remember { mutableStateOf<LibraryCounts?>(null) }
     var editingName by remember { mutableStateOf(false) }
@@ -185,36 +185,7 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             }
         }
     }
-    if (editingName) {
-        var text by remember { mutableStateOf(settings.localDisplayName ?: profile?.name.orEmpty()) }
-        AlertDialog(
-            onDismissRequest = { editingName = false },
-            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Nombre visible") },
-            text = {
-                Column {
-                    Text(
-                        "Se muestra solo en esta app. Tu nombre de usuario de Jellyfin no cambia.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Sonora.colors.textSecondary,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch { container.users.setLocalDisplayName(text) }
-                    editingName = false
-                }) { Text("Guardar") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    scope.launch { container.users.setLocalDisplayName(null) }
-                    editingName = false
-                }) { Text("Usar el de Jellyfin") }
-            },
-        )
-    }
+    if (editingName) EditDisplayNameDialog(onDismiss = { editingName = false })
     if (confirmLogout) {
         ConfirmDialog(
             title = "Cerrar sesión",
@@ -277,6 +248,8 @@ fun ProfileScreen(contentPadding: PaddingValues) {
                     Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(vertical = 16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
+                    // The same figures in Galaxy and Material (Jorge, 4-nov): this month's hours too.
+                    StatText(monthHours(plays), "horas este mes")
                     Stat(c.songs, "canciones")
                     Stat(c.albums, "álbumes")
                     Stat(c.artists, "artistas")
@@ -287,34 +260,19 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             MonthCard(month, plays, onOpen = { story = true })
             Spacer(Modifier.height(16.dp))
 
-            Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container).padding(16.dp)) {
-                Text("Servidor", style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary)
-                Spacer(Modifier.height(6.dp))
-                val connected = connection as? ConnectionState.Connected
-                ProfileLine("Nombre", connected?.endpoint?.serverName ?: session?.serverName ?: "—")
-                connected?.endpoint?.serverVersion?.let { ProfileLine("Versión de Jellyfin", it) }
-                ProfileLine("Conexión", connectionText(connection))
-                ProfileLine(
-                    "Sincronización",
-                    when (syncStatus) {
-                        SyncStatus.CONNECTED -> "En tiempo real (WebSocket)"
-                        SyncStatus.CONNECTING -> "Conectando…"
-                        SyncStatus.DISCONNECTED -> "Sin conexión en tiempo real"
-                    },
-                )
-                TextButton(onClick = { container.endpoints.refresh() }) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Reconectar")
-                }
-            }
-            Spacer(Modifier.height(16.dp))
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
+                // The same rows as Material's Perfil (Jorge, 4-nov: Perfil and Ajustes alike in both).
                 ProfileAction(Icons.Rounded.Edit, "Cambiar nombre visible") { editingName = true }
+                HorizontalDivider(color = Sonora.colors.divider)
+                ProfileAction(Icons.Rounded.Palette, "Estilo") { navigator.openSettings(com.rubengb.kalena.ui.settings.SettingsCategory.APPEARANCE.name) }
+                HorizontalDivider(color = Sonora.colors.divider)
+                ProfileAction(Icons.Rounded.HighQuality, "Calidad de audio") { navigator.openSettings(com.rubengb.kalena.ui.settings.SettingsCategory.SOUND.name) }
+                HorizontalDivider(color = Sonora.colors.divider)
+                ProfileAction(Icons.Rounded.Settings, "Ajustes") { navigator.openSettings() }
                 HorizontalDivider(color = Sonora.colors.divider)
                 UpdatesAction { navigator.openUpdates() }
                 HorizontalDivider(color = Sonora.colors.divider)
-                ProfileAction(Icons.Rounded.Settings, "Ajustes") { navigator.openSettings() }
+                ProfileAction(Icons.Rounded.Info, "Acerca de Kalena") { navigator.openSettings(com.rubengb.kalena.ui.settings.SettingsCategory.ABOUT.name) }
                 HorizontalDivider(color = Sonora.colors.divider)
                 ProfileAction(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión", danger = true) { confirmLogout = true }
             }
@@ -343,6 +301,57 @@ fun connectionText(state: ConnectionState): String = when (state) {
     ConnectionState.Offline -> "Sin conexión"
     ConnectionState.NotConfigured -> "Sin configurar"
     is ConnectionState.Unreachable -> "No disponible: ${state.error.message}"
+}
+
+/** This month's hours as Perfil shows them («0,7 h», «12 h»); «—» while they are read. */
+fun monthHours(plays: List<com.rubengb.kalena.data.recap.ListeningLog.Play>?): String =
+    plays?.let { list -> list.sumOf { it.ms } / 3_600_000.0 }?.let { if (it >= 10) "${it.toInt()} h" else String.format(java.util.Locale.ROOT, "%.1f h", it).replace('.', ',') } ?: "—"
+
+@Composable
+private fun StatText(value: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+    }
+}
+
+/** «Nombre visible»: shown only in this app; the Jellyfin user name does not change. Both styles. */
+@Composable
+fun EditDisplayNameDialog(onDismiss: () -> Unit) {
+    val container = LocalAppContainer.current
+    val scope = rememberCoroutineScope()
+    val profile by container.users.profile.collectAsStateWithLifecycle()
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    run {
+        var text by remember { mutableStateOf(settings.localDisplayName ?: profile?.name.orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { onDismiss() },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Nombre visible") },
+            text = {
+                Column {
+                    Text(
+                        "Se muestra solo en esta app. Tu nombre de usuario de Jellyfin no cambia.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Sonora.colors.textSecondary,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch { container.users.setLocalDisplayName(text) }
+                    onDismiss()
+                }) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    scope.launch { container.users.setLocalDisplayName(null) }
+                    onDismiss()
+                }) { Text("Usar el de Jellyfin") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -395,13 +404,6 @@ private fun MonthCard(month: java.time.YearMonth, plays: List<com.rubengb.kalena
     }
 }
 
-@Composable
-private fun ProfileLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, modifier = Modifier.width(130.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textPrimary)
-    }
-}
 
 /** «Actualizaciones»: the installed version and its state, with a dot when a new one is out. */
 @Composable

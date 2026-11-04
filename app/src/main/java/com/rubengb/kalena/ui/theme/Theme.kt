@@ -121,6 +121,8 @@ fun SonoraTheme(
      * from its roles, so every screen takes the cover's colours.
      */
     materialScheme: androidx.compose.material3.ColorScheme? = null,
+    /** Style Material's typeface (Ajustes → Diseño); Google Sans Flex by default. */
+    materialFamily: FontFamily = com.rubengb.kalena.ui.material.GoogleSansFlex,
     content: @Composable () -> Unit,
 ) {
     if (materialScheme != null) {
@@ -137,10 +139,15 @@ fun SonoraTheme(
             divider = m.outlineVariant.copy(alpha = 0.6f),
             danger = m.error,
         )
-        CompositionLocalProvider(LocalSonoraColors provides colors, LocalVisualPrefs provides visual) {
+        val typography = remember(materialFamily) { com.rubengb.kalena.ui.material.materialTypography(materialFamily) }
+        CompositionLocalProvider(
+            LocalSonoraColors provides colors,
+            LocalVisualPrefs provides visual,
+            com.rubengb.kalena.ui.material.LocalMaterialFamily provides materialFamily,
+        ) {
             MaterialTheme(
                 colorScheme = m,
-                typography = com.rubengb.kalena.ui.material.materialTypography(),
+                typography = typography,
                 shapes = com.rubengb.kalena.ui.material.MaterialShapes,
             ) {
                 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

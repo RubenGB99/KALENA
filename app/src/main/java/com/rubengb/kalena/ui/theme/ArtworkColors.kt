@@ -70,7 +70,9 @@ fun rememberArtworkColors(
 ): ArtworkColors {
     val local = localPath?.substringBefore('?')
     val key = local?.let { "file:$localPath" } ?: ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
-    val data: Any? = local?.let { java.io.File(it) } ?: ref?.let { JellyfinUrls.image(it.itemId, it.tag, 96, it.type) }
+    // A station's logo that travels with Kalena is read from the APK, as Artwork does (#158).
+    val data: Any? = local?.let { java.io.File(it) }
+        ?: ref?.let { com.rubengb.kalena.data.radio.Radio.bundledLogoUri(it) ?: JellyfinUrls.image(it.itemId, it.tag, 96, it.type) }
     return rememberColors(key, data, fallback)
 }
 

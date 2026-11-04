@@ -195,9 +195,13 @@ class AppState(
         // (Windows list 3, point 13: back takes there).
         // Galaxy (review of Windows 1.4.0): only Biblioteca, Radio and the profile start one; the
         // rest (an artist, «Ver todos», Buscar…) open over the page they came from, back goes there.
-        val root = r == Route.Home || r == Route.Profile || r == Route.Radio ||
+        // Galaxy (Jorge, 4-nov: «en perfil el botón de atrás está deshabilitado»): the profile opens
+        // over the page it came from too, so back takes there; Inmersivo keeps it as a section.
+        val root = r == Route.Home || r == Route.Radio ||
+            (r == Route.Profile && !prefs.galaxy) ||
             (!prefs.galaxy && (r is Route.Library || r == Route.Playlists || r == Route.Search))
         if (root) stack.clear()
+        if (r == Route.Profile && route == Route.Profile) return
         if (r is Route.Library && route == r) return
         if (r == Route.Settings && route == Route.Settings) return
         if (r == Route.Updates && route == Route.Updates) return

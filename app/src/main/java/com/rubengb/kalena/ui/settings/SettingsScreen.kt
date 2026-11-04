@@ -551,19 +551,21 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.APPEARANCE -> {
                     SettingsGroup("Apariencia") {
                         PlayerStyleSetting(s) { t -> update(t) }
-                        // Material is always dark, with the cover's colours and Google Sans Flex: the
-                        // theme, palette and typeface only apply to Galaxy (and Coche).
-                        if (s.playerStyle != com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+                        // Material is always dark; since 4-nov it has a palette and a typeface of its
+                        // own (Jorge: «añádelo también en Material»). The theme is Galaxy's (and Coche's).
+                        val materialStyle = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+                        if (!materialStyle) {
                             Divider()
                             SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
-                            Divider()
-                            PaletteSetting(s) { t -> update(t) }
-                            Divider()
-                            FontSetting(s) { t -> update(t) }
-                        } else {
+                        }
+                        Divider()
+                        PaletteSetting(s, material = materialStyle) { t -> update(t) }
+                        Divider()
+                        FontSetting(s, material = materialStyle) { t -> update(t) }
+                        if (materialStyle) {
                             Divider()
                             Text(
-                                "Con Material el tema es oscuro y los colores salen de la portada que suena; la paleta, el tema y la tipografía son de Galaxy.",
+                                "Con Material el tema siempre es oscuro. La paleta y la tipografía son solo de Material: las de Galaxy se quedan como las tengas.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Sonora.colors.textSecondary,
                                 modifier = Modifier.padding(16.dp),
@@ -608,6 +610,23 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
                                 update { it.copy(homeSections = if (on) it.homeSections + section else it.homeSections - section) }
                             })
+                        }
+                    }
+                    // Jorge, 4-nov: «opción de desactivar apartados de la página de la biblioteca»
+                    // (phone and tablet, both styles). At least one tab stays on.
+                    SettingsGroup("Biblioteca") {
+                        val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+                        val tabsOn = s.librarySections.count { !it.materialOnly }
+                        com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || !it.materialOnly }.forEachIndexed { i, section ->
+                            if (i > 0) Divider()
+                            val on = section in s.librarySections
+                            SettingSwitch(
+                                section.title,
+                                if (on && !section.materialOnly && tabsOn == 1) "Tiene que quedar al menos un apartado." else section.description,
+                                on,
+                                { v -> update { it.copy(librarySections = if (v) it.librarySections + section else it.librarySections - section) } },
+                                enabled = !(on && !section.materialOnly && tabsOn == 1),
+                            )
                         }
                     }
                     SettingsGroup("Barra de abajo") {

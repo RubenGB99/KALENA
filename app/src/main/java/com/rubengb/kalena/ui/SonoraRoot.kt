@@ -87,10 +87,27 @@ fun SonoraRoot(
     // Style Material (3.0.0): Móvil and Tablet take the cover's Material scheme; Coche keeps its look.
     val material = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode
     val materialScheme = if (material) {
+        // Its own palette (Jorge, 4-nov): «Según la portada» by default; any other one seeds
+        // Material's scheme from its first colour (the wallpaper's is the system's own scheme).
+        val palette = settings.materialPalette
+        val wallpaper = palette == AccentPalette.WALLPAPER && android.os.Build.VERSION.SDK_INT >= 31
+        val fixed = when {
+            palette == AccentPalette.ARTWORK -> null
+            wallpaper -> remember(context) { androidx.compose.material3.dynamicDarkColorScheme(context) }
+            else -> {
+                val seed = (if (palette == AccentPalette.CUSTOM) settings.customColors else palette.colors).firstOrNull()
+                    ?: AccentPalette.KALENA.colors.first()
+                remember(seed) { com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed.toInt()) }
+            }
+        }
         // Only the cover matters here (Jorge, 3-nov): read in a small part of its own, so the
         // player's other changes (buffering, queue, what a station says) never rebuild the app.
-        com.rubengb.kalena.ui.material.rememberCoverColorScheme(rememberPlayingCover(container))
+        val cover = if (fixed == null) rememberPlayingCover(container) else null
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(cover, fixed)
     } else null
+    val materialFamily = remember(settings.materialFont, importedFonts) {
+        settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex
+    }
     SonoraTheme(
         themeMode = settings.theme,
         visual = VisualPrefs(
@@ -107,6 +124,7 @@ fun SonoraRoot(
         accents = accents,
         fontFamily = fontFamily,
         materialScheme = materialScheme,
+        materialFamily = materialFamily,
     ) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }
