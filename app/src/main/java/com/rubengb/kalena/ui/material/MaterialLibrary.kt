@@ -323,6 +323,10 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
         }
     }
 
+    // Animated covers move in the albums, as Galaxy's (Jorge, 4-nov), still while scrolling and
+    // with battery saver on.
+    val coversMove = !com.rubengb.kalena.ui.components.rememberPowerSaveMode()
+    val coversPaused = listState.isScrollInProgress
     LazyColumn(Modifier.fillMaxSize().then(swipe), state = listState, contentPadding = contentPadding) {
         item(key = "title") {
             Row(
@@ -436,14 +440,14 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                         if (order == Order.ALPHA) l.sortedBy { it.title.lowercase() } else l
                     }
                     if (!native) gridRows("aldv", list, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { c ->
-                        LibItemView(albumItem(c.id, c.title, c.subtitle, c.artwork, c.localCover, true, navigator, longPin), chosen!!.mode)
+                        LibItemView(albumItem(c.id, c.title, c.subtitle, c.artwork, c.localCover, true, navigator, longPin).copy(animate = coversMove, paused = coversPaused), chosen!!.mode)
                     } else gridRows("ald", list, cols, side, bodyLayer, rowGap = 16.dp) { c ->
-                        AlbumCell(c.id, c.title, c.subtitle, c.artwork, c.localCover, isPinned("album", c.id), true, navigator, longPin, togglePin, playAlbum, toggleDownload)
+                        AlbumCell(c.id, c.title, c.subtitle, c.artwork, c.localCover, isPinned("album", c.id), true, navigator, longPin, togglePin, playAlbum, toggleDownload, animate = coversMove, paused = coversPaused)
                     }
                 } else if (!native) pagedGridRows("alv", albums, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { a ->
-                    LibItemView(albumItem(a.id, a.title, a.artistLine, a.artwork, null, a.id in downloadedCollections, navigator, longPin), chosen!!.mode)
+                    LibItemView(albumItem(a.id, a.title, a.artistLine, a.artwork, null, a.id in downloadedCollections, navigator, longPin).copy(animate = coversMove, paused = coversPaused), chosen!!.mode)
                 } else pagedGridRows("al", albums, cols, side, bodyLayer, rowGap = 16.dp) { a ->
-                    AlbumCell(a.id, a.title, a.artistLine, a.artwork, null, isPinned("album", a.id), a.id in downloadedCollections, navigator, longPin, togglePin, playAlbum, toggleDownload)
+                    AlbumCell(a.id, a.title, a.artistLine, a.artwork, null, isPinned("album", a.id), a.id in downloadedCollections, navigator, longPin, togglePin, playAlbum, toggleDownload, animate = coversMove, paused = coversPaused)
                 }
             }
             LibraryTab.ARTISTS -> {
@@ -537,11 +541,13 @@ private fun AlbumCell(
     togglePin: (LibraryPins.Pin) -> Unit,
     play: (String, String) -> Unit,
     toggleDownload: (OfflineCollection.Type, String, String, String?, ArtworkRef?) -> Unit,
+    animate: Boolean = false,
+    paused: Boolean = false,
 ) {
     var menu by remember { mutableStateOf(false) }
     CoverCard(
         title = title, subtitle = subtitle.orEmpty(), pinned = pinned, downloaded = downloaded,
-        cover = { m -> Artwork(art, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = local, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Album) },
+        cover = { m -> Artwork(art, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = local, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Album, animate = animate, paused = paused) },
         onOpen = { navigator.openAlbum(id) },
         onLong = { longPin(pinOf("album", id, title, art, local)) },
         onMore = { menu = true },

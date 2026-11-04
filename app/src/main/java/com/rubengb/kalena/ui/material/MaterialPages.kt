@@ -215,7 +215,20 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     val toggleFav = rememberFavoriteToggler()
     val (menu, sheets) = rememberPageMenu("artist", ar.id, ar.name, null, ar.artwork, null, emptyList(), null)
     sheets()
+    // The artist's video banner (Apple Music): always on a tablet, on a phone with «Vídeo del
+    // artista en el móvil» (Ajustes → Diseño → Páginas de artista).
+    val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val wantsVideo = tablet || settings.artistVideoPhone
+    var look by androidx.compose.runtime.remember(ar.id) { androidx.compose.runtime.mutableStateOf<com.rubengb.kalena.data.artwork.ArtistLook?>(null) }
+    androidx.compose.runtime.LaunchedEffect(ar.id, wantsVideo) {
+        if (!wantsVideo) return@LaunchedEffect
+        look = runCatching {
+            container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
+        }.getOrNull()
+    }
     MaterialArtistPage(
+        video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
         name = ar.name,
         // The phone's header is tall: the photo (square) first; the tablet's is a wide band: the
         // background picture (wide) first (as Galaxy's heroJellyfinPicture).
