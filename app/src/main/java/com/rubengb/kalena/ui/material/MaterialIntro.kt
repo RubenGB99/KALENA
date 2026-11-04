@@ -101,6 +101,11 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
         val content = ProtoSpring(380f, 0.8f, 0f, 1f)
         var clock = 0f
         var last = withFrameMillis { it }
+        // When to fly goes by the real time since it started, not by the animation's clock: that one
+        // never moves more than 34 ms a frame, and with Inicio being built under it (frames of half
+        // a second) 1 050 ms of it took seconds (Jorge's video of 4-nov: the cookie stood still about
+        // five seconds, Galaxy's opening was on Inicio three seconds before).
+        val t0 = last
         var flyAt = -1f
         var foldFrom = 1f
         StartIntroState.contentScale = 0.94f
@@ -113,8 +118,9 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
             rot += dt * 0.05f
             bouncy.step(dt); shapeScale = if (flyAt < 0f) bouncy.x else shapeScale
             if (clock >= 160f) { mark.step(dt); markIn = mark.x }
-            val ready = StartIntroState.ready || clock > 2_500f
-            if (flyAt < 0f && clock >= 1_050f && ready) {
+            val real = (now - t0).toFloat()
+            val ready = StartIntroState.ready || real > 2_500f
+            if (flyAt < 0f && real >= 1_050f && ready) {
                 flyAt = clock; foldFrom = bouncy.x
                 // A frame for Inicio to say where its K is, if Inicio is the first screen.
                 landing = StartIntroState.homeLogo

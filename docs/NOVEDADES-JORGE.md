@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.5 — Tablet y entrada de Material
+- **Tablet:** al cerrar una página con el gesto de atrás ya no se encoge a una ventana parada; se
+  va como con el botón, y en Material vuelve a su tarjeta sin que la foto se quede encima.
+- **Material:** la foto del artista sale a la primera, sin la «J» dorada; y la entrada ya no se
+  queda varios segundos con el sello quieto antes de ir a Inicio.
+
 ### 3.0.4 — Más arreglos de tu repaso: barra de Galaxy, entradas, Material y reloj 1.15.3
 - **Galaxy:** la barra de progreso con el color vivo de la portada y el aro blanco del punto, como
   One UI; en la tablet, la barra y el mini juntos en el centro con el tamaño de los de Material; la
