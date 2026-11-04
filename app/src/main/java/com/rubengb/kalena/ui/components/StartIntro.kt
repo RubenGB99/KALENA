@@ -20,7 +20,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -157,11 +156,12 @@ fun <T> heldDuringIntro(value: T): T {
 }
 
 /**
- * Opening of Kalena (Jorge's option E, 2.18.0), on a cold start only: the note of the logo gives a
- * hit, the two arms of the K vibrate like a tuning fork while two thin rings spread out, and the
- * camera goes through the K into Inicio. It starts exactly over Android's own launch logo, which
- * stays still (as Android's) while Inicio is first built under it, so nothing stops once it moves;
- * if Inicio is still slower, the rings beat after the vibration and the zoom goes when it is ready.
+ * Opening of Kalena in Galaxy («Aurora», Jorge's choice of 4-nov, replacing option E of 2.18.0),
+ * on a cold start only: an aurora in tones of the palette chosen in Ajustes (Kalena's teal by
+ * default) drifts over the whole screen while the K turns white over it and its note gives a hit
+ * (the arms answer softly); then the aurora and the K fade into Inicio. It starts exactly over
+ * Android's own launch logo, which stays still (as Android's) while Inicio is first built under it,
+ * so nothing stops once it moves; if Inicio is still slower, the aurora keeps drifting until it is.
  * With «Reducir movimiento» the logo just fades into Inicio.
  * Only turns, scales and fades are used; touches are blocked while it is on screen.
  */
@@ -175,21 +175,32 @@ fun StartIntro() {
     val nota = ImageBitmap.imageResource(R.drawable.kalena_logo_nota)
     val upper = ImageBitmap.imageResource(R.drawable.kalena_logo_brazo_superior)
     val lower = ImageBitmap.imageResource(R.drawable.kalena_logo_brazo_inferior)
+    // The aurora's tones: the palette's three colours, one lighter and one deeper (Jorge, 4-nov:
+    // «que dependa de lo que esté seleccionado en la paleta de colores»).
+    val colors = Sonora.colors
+    val tones = remember(colors.accent, colors.accentSecondary, colors.accentTertiary) {
+        listOf(
+            colors.accent,
+            androidx.compose.ui.graphics.lerp(colors.accent, androidx.compose.ui.graphics.Color.White, 0.4f),
+            colors.accentTertiary,
+            colors.accentSecondary,
+            androidx.compose.ui.graphics.lerp(colors.accent, androidx.compose.ui.graphics.Color.Black, 0.35f),
+        )
+    }
 
     // Milliseconds of the sketch: [t] for the hit, the vibration and the rings; [z] for the
     // anticipation, the zoom and Inicio (held at 600 while Inicio is not ready).
     var t by remember { mutableFloatStateOf(0f) }
     var z by remember { mutableFloatStateOf(0f) }
     // A few frames, with everything still, in which Inicio and every way the animation draws (the
-    // see-through background, the fading logo, the rings) are drawn once, all but invisible.
+    // see-through background, the fading logo, the aurora) are drawn once, all but invisible.
     var warming by remember { mutableStateOf(false) }
     var overlayAlpha by remember { mutableFloatStateOf(1f) }
     var calm by remember { mutableStateOf(false) }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    // While the logo waits still for the first screen, soft rings beat out of it (Jorge, 22-oct:
-    // «que no se quede fija»): [wait] runs from the hand-over, rings start until [waitEnd].
+    // Time since the hand-over: the aurora drifts on it, also while the logo waits for the first
+    // screen (Jorge, 22-oct: «que no se quede fija»).
     var wait by remember { mutableFloatStateOf(-1f) }
-    var waitEnd by remember { mutableFloatStateOf(Float.MAX_VALUE) }
 
     LaunchedEffect(Unit) {
         StartIntroState.started = true
@@ -237,7 +248,6 @@ fun StartIntro() {
                 wait = (frame - start).toFloat()
                 if (wait >= STILL_WAIT_MS) break
             }
-            waitEnd = wait
             repeat(SETTLE_FRAMES + 1) { wait = (withFrameMillis { it } - start).toFloat() }
             warmUp()
             clock = 0f
@@ -265,7 +275,7 @@ fun StartIntro() {
                 wait = (frame - start).toFloat()
                 z = if (shift < 0f) min(now, ZOOM_FROM) else max(min(now, ZOOM_FROM), now - shift)
                 IntroTrace.clock = z
-                StartIntroState.contentScale = 1f + (INICIO_FROM_SCALE - 1f) * (1f - decel(span(z, 950f, 1700f)))
+                StartIntroState.contentScale = 1f + (INICIO_FROM_SCALE - 1f) * (1f - decel(span(z, REVEAL_FROM, END - 50f)))
                 if (z >= END) break
             }
         }
@@ -287,15 +297,14 @@ fun StartIntro() {
         val k = frameW / FRAME_W
         val centre = StartIntroState.systemIconCenter?.minus(origin) ?: center
         val frameTopLeft = Offset(centre.x - frameW / 2f, centre.y - FRAME_H * k / 2f)
-        fun onScreen(x: Float, y: Float) = Offset(frameTopLeft.x + x * k, frameTopLeft.y + y * k)
 
-        // Inicio shows through as this background clears (slowly at first: the logo is gone by then).
-        val reveal = span(z, 950f, 1700f)
-        drawRect(background, alpha = if (warming) WARM_BACKGROUND else 1f - reveal * reveal * reveal)
+        // Inicio shows through as this background clears.
+        val reveal = span(z, REVEAL_FROM, END - 50f)
+        drawRect(background, alpha = if (warming) WARM_BACKGROUND else 1f - smooth(reveal))
         if (warming) {
-            // The fading logo and a ring, as they are drawn later, at an alpha nobody sees.
-            drawLogo(frameTopLeft, k, nota, upper, lower, notaDy = 0f, notaScale = 1f, upperDeg = 0f, lowerDeg = 0f, alpha = WARM_ALPHA)
-            ring(center, min(size.width, size.height) / 2f, 0.5f, WARM_ALPHA * 2f)
+            // The fading logo (both colours) and the aurora, as they are drawn later, at an alpha nobody sees.
+            drawLogo(frameTopLeft, k, nota, upper, lower, notaDy = 0f, notaScale = 1f, upperDeg = 0f, lowerDeg = 0f, alpha = WARM_ALPHA, white = 0.5f)
+            drawAurora(tones, 1000f, 1f, WARM_ALPHA)
         }
 
         if (calm) {
@@ -303,54 +312,70 @@ fun StartIntro() {
             return@Canvas
         }
 
-        // Whole logo: anticipation (to 88 %) and then the accelerating zoom through the gap of the K.
-        val zoomPivot = onScreen(ZOOM_X, ZOOM_Y)
-        val zoomEnd = ZOOM_END_SCREENS * min(size.width, size.height) / frameW
-        val logoScale = when {
-            z < ZOOM_FROM -> 1f
-            z < 850f -> 1f - 0.12f * smooth(span(z, ZOOM_FROM, 850f))
-            else -> ANTICIPATION + (zoomEnd - ANTICIPATION) * cube(span(z, 850f, END_LOGO))
-        }
-        // Gone quickly, so nothing see-through stays over Inicio.
-        val logoAlpha = (1f - span(z, 1200f, END_LOGO)).let { it * it }
+        // The aurora: it comes in from the start and drifts on its own clock (from the hand-over,
+        // so it keeps moving while the logo waits for Inicio), fading as Inicio clears.
+        val clock = max(wait, t)
+        val bloom = decel(span(clock, 0f, AURORA_BLOOM_MS))
+        drawAurora(tones, clock, bloom, 1f - span(z, AURORA_FADE_FROM, AURORA_FADE_TO))
 
-        // Two thin rings from the joint of the arms to the short edge of the screen.
-        val joint = zoomPivot + (onScreen(JOINT_X, JOINT_Y) - zoomPivot) * logoScale
-        val reach = min(size.width, size.height) / 2f
-        // The heartbeat while the logo waited still for the first screen (each ring ends its way).
-        if (wait >= 0f) {
-            var w = WAIT_BEAT_FROM
-            while (w < wait && w < waitEnd) {
-                ring(joint, reach, span(wait, w, w + BEAT_RING_MS), 0.32f)
-                ring(joint, reach, span(wait, w + BEAT_SECOND_MS, w + BEAT_SECOND_MS + BEAT_RING_MS), 0.22f)
-                w += BEAT_MS
-            }
-        }
-        ring(joint, reach, span(t, 100f, 1000f), 0.6f)
-        ring(joint, reach, span(t, 300f, 1200f), 0.45f)
-        // While the first screen is not ready, the rings keep coming out of the K, softly, like a
-        // heartbeat (never still, so it does not look stuck); none starts once the zoom has.
-        val zoomStartedAt = if (z > ZOOM_FROM) t - (z - ZOOM_FROM) else Float.MAX_VALUE
-        var beat = BEATS_FROM
-        while (beat < t && beat < zoomStartedAt) {
-            ring(joint, reach, span(t, beat, beat + BEAT_RING_MS), 0.32f)
-            ring(joint, reach, span(t, beat + BEAT_SECOND_MS, beat + BEAT_SECOND_MS + BEAT_RING_MS), 0.22f)
-            beat += BEAT_MS
-        }
-
+        // The K turns white as the aurora comes (it starts in the colour of Android's launch logo, so
+        // nothing jumps), its note gives the hit a moment later and it fades just before Inicio.
+        val logoAlpha = (1f - span(z, LOGO_FADE_FROM, LOGO_FADE_TO)).let { it * it }
         if (logoAlpha <= 0f) return@Canvas
-        scale(logoScale, pivot = zoomPivot) {
+        val hit = t - HIT_AT
+        val logoScale = 1f - 0.06f * smooth(span(z, 900f, 1350f))
+        scale(logoScale, pivot = centre) {
             drawLogo(
                 frameTopLeft, k, nota, upper, lower,
-                notaDy = notaDrop(t) * frameW,
-                notaScale = notaScale(t),
-                upperDeg = forkAngle(t - 100f),
-                lowerDeg = -forkAngle(t - 150f),
+                notaDy = if (hit > 0f) notaDrop(hit) * frameW else 0f,
+                notaScale = if (hit > 0f) notaScale(hit) else 1f,
+                upperDeg = if (hit > 0f) forkAngle(hit - 100f) * ARM_ANSWER else 0f,
+                lowerDeg = if (hit > 0f) -forkAngle(hit - 150f) * ARM_ANSWER else 0f,
                 alpha = logoAlpha,
+                white = smooth(span(t, 0f, WHITE_MS)),
             )
         }
     }
 }
+
+/**
+ * Five soft glows of [tones] over the whole screen, each on its own slow path ([clock] in ms), as
+ * the preview Jorge chose (4-nov); [bloom] 0..1 grows them in, [alpha] fades them. Added on top of
+ * each other (as light), so where they cross they glow.
+ */
+private fun DrawScope.drawAurora(tones: List<androidx.compose.ui.graphics.Color>, clock: Float, bloom: Float, alpha: Float) {
+    if (alpha <= 0f || bloom <= 0f) return
+    val s = clock / 1000f
+    AURORA.forEachIndexed { i, g ->
+        val x = size.width * (g.x + g.ax * kotlin.math.cos(s * g.speed * 2.2f + g.phase))
+        val y = size.height * (g.y + g.ay * sin(s * g.speed * 1.7f + g.phase * 1.3f))
+        val r = size.width * g.radius * (0.5f + 0.5f * bloom)
+        val c = tones[i % tones.size]
+        drawCircle(
+            androidx.compose.ui.graphics.Brush.radialGradient(
+                0f to c.copy(alpha = g.opacity * AURORA_STRENGTH * bloom),
+                1f to c.copy(alpha = 0f),
+                center = Offset(x, y),
+                radius = r,
+            ),
+            radius = r,
+            center = Offset(x, y),
+            alpha = alpha,
+            blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
+        )
+    }
+}
+
+/** One glow of the aurora: where its path is centred and how wide it goes (fractions of the screen), how fast, its size and strength. */
+private class AuroraGlow(val x: Float, val y: Float, val ax: Float, val ay: Float, val speed: Float, val phase: Float, val radius: Float, val opacity: Float)
+
+private val AURORA = listOf(
+    AuroraGlow(0.30f, 0.30f, 0.28f, 0.22f, 0.9f, 0.0f, 0.85f, 0.60f),
+    AuroraGlow(0.72f, 0.45f, 0.26f, 0.30f, 0.7f, 2.1f, 0.75f, 0.50f),
+    AuroraGlow(0.45f, 0.72f, 0.30f, 0.24f, 1.1f, 4.2f, 0.80f, 0.55f),
+    AuroraGlow(0.62f, 0.22f, 0.22f, 0.18f, 1.3f, 1.0f, 0.55f, 0.38f),
+    AuroraGlow(0.25f, 0.85f, 0.24f, 0.16f, 0.8f, 3.3f, 0.70f, 0.50f),
+)
 
 /** The three official pieces in their places; arms turn on the end joined to the stem. */
 private fun DrawScope.drawLogo(
@@ -364,38 +389,36 @@ private fun DrawScope.drawLogo(
     upperDeg: Float,
     lowerDeg: Float,
     alpha: Float,
+    /** 0: the logo's own colour; 1: white (the aurora's); between, the two cross-fade. */
+    white: Float = 0f,
 ) {
     // Everything below is in the frame's own pixels (1313 × 1198), so the pieces always match.
     withTransform({
         translate(frameTopLeft.x, frameTopLeft.y)
         scale(k, k, pivot = Offset.Zero)
     }) {
-        translate(top = notaDy / k) {
-            scale(notaScale, pivot = Offset(NOTA_PIVOT_X, NOTA_PIVOT_Y)) { piece(nota, NOTA_X, NOTA_Y, alpha) }
+        fun pieces(a: Float, tint: androidx.compose.ui.graphics.ColorFilter?) {
+            translate(top = notaDy / k) {
+                scale(notaScale, pivot = Offset(NOTA_PIVOT_X, NOTA_PIVOT_Y)) { piece(nota, NOTA_X, NOTA_Y, a, tint) }
+            }
+            rotate(upperDeg, pivot = Offset(UPPER_PIVOT_X, UPPER_PIVOT_Y)) { piece(upper, UPPER_X, UPPER_Y, a, tint) }
+            rotate(lowerDeg, pivot = Offset(LOWER_PIVOT_X, LOWER_PIVOT_Y)) { piece(lower, LOWER_X, LOWER_Y, a, tint) }
         }
-        rotate(upperDeg, pivot = Offset(UPPER_PIVOT_X, UPPER_PIVOT_Y)) { piece(upper, UPPER_X, UPPER_Y, alpha) }
-        rotate(lowerDeg, pivot = Offset(LOWER_PIVOT_X, LOWER_PIVOT_Y)) { piece(lower, LOWER_X, LOWER_Y, alpha) }
+        if (white < 1f) pieces(alpha * (1f - white), null)
+        if (white > 0f) pieces(alpha * white, WHITE_TINT)
     }
 }
 
-private fun DrawScope.piece(image: ImageBitmap, x: Int, y: Int, alpha: Float) = drawImage(
+private fun DrawScope.piece(image: ImageBitmap, x: Int, y: Int, alpha: Float, tint: androidx.compose.ui.graphics.ColorFilter? = null) = drawImage(
     image,
     dstOffset = IntOffset(x, y),
     dstSize = IntSize(image.width, image.height),
     alpha = alpha,
+    colorFilter = tint,
     filterQuality = FilterQuality.High,
 )
 
-private fun DrawScope.ring(at: Offset, reach: Float, p: Float, startAlpha: Float) {
-    if (p <= 0f || p >= 1f) return
-    drawCircle(
-        color = KalenaLogoColor,
-        radius = reach * decel(p),
-        center = at,
-        alpha = startAlpha * (1f - p),
-        style = Stroke(width = RING_WIDTH.toPx()),
-    )
-}
+private val WHITE_TINT = androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.ui.graphics.Color.White, androidx.compose.ui.graphics.BlendMode.SrcIn)
 
 /** The hit of the note: down 4 px of the sketch (at 150 ms), 2 px up (350 ms), back (550 ms). */
 private fun notaDrop(t: Float): Float = when {
@@ -420,7 +443,6 @@ private fun forkAngle(t: Float): Float {
 private fun span(t: Float, from: Float, to: Float) = ((t - from) / (to - from)).coerceIn(0f, 1f)
 private fun smooth(p: Float) = 0.5f - 0.5f * kotlin.math.cos(Math.PI.toFloat() * p)
 private fun decel(p: Float) = sin(Math.PI.toFloat() / 2f * p)
-private fun cube(p: Float) = p * p * p
 
 private val FORK = floatArrayOf(-10f, 7f, -4.5f, 2.5f, 0f)
 
@@ -441,10 +463,6 @@ private const val UPPER_PIVOT_Y = 742f
 private const val LOWER_PIVOT_X = 690f
 private const val LOWER_PIVOT_Y = 815f
 // Where the rings start (the joint of the arms) and the zoom's centre (the gap of the K).
-private const val JOINT_X = 640f
-private const val JOINT_Y = 785f
-private const val ZOOM_X = 596f
-private const val ZOOM_Y = 640f
 // The note's drop and bounce, as a part of the frame's width (4 and 2 px of the sketch).
 private const val DROP = 0.041f
 private const val BOUNCE = -0.0205f
@@ -452,15 +470,24 @@ private const val BOUNCE = -0.0205f
 /** The frame takes the middle half of Android's launch icon (see kalena_splash_icon). */
 private const val FRAME_IN_ICON = 0.5f
 private val FALLBACK_ICON = 192.dp
-private val RING_WIDTH = 2.dp
 
 private const val ZOOM_FROM = 600f
-private const val ANTICIPATION = 0.88f
-private const val END_LOGO = 1500f
 private const val END = 1700f
-/** At the end of the zoom the frame is this many times the screen's short edge (already faded). */
-private const val ZOOM_END_SCREENS = 7f
-private const val INICIO_FROM_SCALE = 1.14f
+/** Inicio comes in from this scale, under the fading aurora. */
+private const val INICIO_FROM_SCALE = 1.04f
+/** The aurora (ms): it grows in over this, fades over these on the animation's clock; Inicio clears from [REVEAL_FROM]. */
+private const val AURORA_BLOOM_MS = 600f
+private const val AURORA_FADE_FROM = 1100f
+private const val AURORA_FADE_TO = 1550f
+private const val REVEAL_FROM = 950f
+/** How strong the aurora's glows are (they add up where they cross). */
+private const val AURORA_STRENGTH = 0.72f
+/** The K: white over [WHITE_MS], the note's hit at [HIT_AT] (the arms answer at [ARM_ANSWER] of the old fork), gone between these. */
+private const val WHITE_MS = 350f
+private const val HIT_AT = 250f
+private const val ARM_ANSWER = 0.5f
+private const val LOGO_FADE_FROM = 1100f
+private const val LOGO_FADE_TO = 1400f
 private const val CALM_FADE_MS = 200
 /** Longest wait for Android's launch screen to hand over before starting anyway. */
 private const val HANDOVER_WAIT_MS = 400L
@@ -477,10 +504,3 @@ private const val STILL_WAIT_MS = 1_500f
 private const val SETTLE_FRAMES = 2
 /** If the first screen never says it is ready (no connection…), the zoom goes anyway. */
 private const val READY_CAP_MS = 2_500f
-/** The first beat while the logo waits still (a quick start shows none). */
-private const val WAIT_BEAT_FROM = 350f
-/** The heartbeat while waiting: a pair of soft rings this often, from the end of the first ones. */
-private const val BEATS_FROM = 1_100f
-private const val BEAT_MS = 1_100f
-private const val BEAT_SECOND_MS = 180f
-private const val BEAT_RING_MS = 1_300f
