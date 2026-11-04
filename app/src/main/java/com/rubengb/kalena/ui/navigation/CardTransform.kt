@@ -190,6 +190,24 @@ class CardTransform {
         return if (pageBehindShown) null else origin.rect
     }
 
+    /**
+     * [returnRect] in the coordinates of [page] (the page going back, as it is drawn): measured
+     * from the card itself, so whatever moves or scales the page on the way (the back gesture
+     * shrinking it) is taken into account. Jorge's video of 4-nov: measured from the screen and
+     * then placed inside the shrunk page, the page landed a row above its card, and stayed there
+     * over another cover while its spring settled.
+     */
+    internal fun returnRectIn(origin: CardOrigin, page: LayoutCoordinates): Rect? {
+        if (!page.isAttached) return null
+        val live = spots.values
+            .filter { it.entryId == origin.fromEntry && it.ref.itemId == origin.itemId }
+            .mapNotNull { s -> s.coordinates?.takeIf { it.isAttached && it.size.width > 0 && it.size.height > 0 } }
+            .minByOrNull { c -> distance(Rect(c.positionInRoot(), Size(c.size.width.toFloat(), c.size.height.toFloat())), origin.rect.center) }
+        if (live != null) return page.localBoundingBoxOf(live, clipBounds = false)
+        val pageBehindShown = spots.values.any { it.entryId == origin.fromEntry && it.rect() != null }
+        return if (pageBehindShown) null else origin.rect.translate(-page.positionInRoot())
+    }
+
     /** The page's own header picture of [itemId] (its biggest cover of it), if laid out. */
     internal fun heroOf(entryId: String, itemId: String): Pair<Rect, Float>? = spots.values
         .filter { it.entryId == entryId && it.ref.itemId == itemId }
@@ -431,11 +449,11 @@ private fun MaterialCardPage(
     // Where the box is now, in the page's coordinates (null: no card to grow from).
     fun box(): Pair<Rect, Float>? {
         if (!active || transform == null || origin == null) return null
-        val page = holder.bounds() ?: return null
-        val from = transform.returnRect(origin)?.takeIf { it.overlaps(page) } ?: return null
+        val coords = holder.coordinates?.takeIf { it.isAttached } ?: return null
+        val full = Rect(Offset.Zero, Size(coords.size.width.toFloat(), coords.size.height.toFloat()))
+        val from = transform.returnRectIn(origin, coords)?.takeIf { it.overlaps(full) } ?: return null
         val q = progress().coerceIn(0f, 1.03f)
-        val full = Rect(Offset.Zero, page.size)
-        return lerpRect(from.translate(-page.topLeft), full, q) to origin.radiusPx * (1f - progress().coerceIn(0f, 1f))
+        return lerpRect(from, full, q) to origin.radiusPx * (1f - progress().coerceIn(0f, 1f))
     }
     Box(Modifier.fillMaxSize().onGloballyPositioned { holder.coordinates = it }) {
         Box(
