@@ -328,9 +328,11 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             "Modo de pantalla", com.rubengb.kalena.data.settings.ScreenMode.entries, screenMode, { it.label }, { it.description },
             onSelect = { m -> update { it.copy(screenMode = m) } }, onDismiss = { dialog = Dialog.NONE },
         )
+        // Material has its own (Jorge, 4-nov: the option did nothing there), so Galaxy's stays.
         Dialog.HOME_HEADER -> ChoiceDialog(
-            "Encabezado de Inicio", com.rubengb.kalena.data.settings.HomeHeaderStyle.entries, s.homeHeader, { it.label },
-            onSelect = { h -> update { it.copy(homeHeader = h) } }, onDismiss = { dialog = Dialog.NONE },
+            "Encabezado de Inicio", com.rubengb.kalena.data.settings.HomeHeaderStyle.entries,
+            if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) s.materialHomeHeader else s.homeHeader, { it.label },
+            onSelect = { h -> update { if (it.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) it.copy(materialHomeHeader = h) else it.copy(homeHeader = h) } }, onDismiss = { dialog = Dialog.NONE },
         )
         Dialog.SWIPE_RIGHT, Dialog.SWIPE_LEFT -> {
             val right = dialog == Dialog.SWIPE_RIGHT
@@ -604,7 +606,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
                 SettingsCategory.HOME -> {
                     SettingsGroup("Inicio") {
-                        SettingClick("Logo de Kalena", s.homeHeader.label, onClick = { dialog = Dialog.HOME_HEADER }, subtitle = "Cómo se ve arriba de Inicio.")
+                        SettingClick("Logo de Kalena", (if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) s.materialHomeHeader else s.homeHeader).label, onClick = { dialog = Dialog.HOME_HEADER }, subtitle = "Cómo se ve arriba de Inicio.")
                         HomeSection.entries.forEach { section ->
                             Divider()
                             SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
