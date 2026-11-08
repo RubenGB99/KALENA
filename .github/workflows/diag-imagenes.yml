@@ -20,4 +20,4 @@ jobs:
         env:
           JELLYFIN_URL: ${{ secrets.JELLYFIN_URL }}
           JELLYFIN_API_KEY: ${{ secrets.JELLYFIN_API_KEY }}
-        run: python3 -u e2e/diag_imagenes.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 -u e2e/diag_artista_fotos.py | tee -a "$GITHUB_STEP_SUMMARY"
