@@ -22,6 +22,9 @@ val LocalDownloadedIds = compositionLocalOf<Set<String>> { emptySet() }
 /** Ids of the songs that are in some playlist: the check after «⋮» (Jorge's review of 2.57.0). */
 val LocalPlaylistSongIds = compositionLocalOf<Set<String>> { emptySet() }
 
+/** In how many of your playlists each song is (see PlaylistMembership.songCounts). */
+val LocalPlaylistSongCounts = compositionLocalOf<Map<String, Int>> { emptyMap() }
+
 /** Ids of albums / playlists the user marked for offline listening. */
 val LocalDownloadedCollections = compositionLocalOf<Set<String>> { emptySet() }
 
@@ -68,3 +71,6 @@ fun OfflineBadge(songIds: List<String>, collectionId: String) {
     val label = if (done >= songIds.size) "Sin conexión" else "Descargando $done/${songIds.size}"
     QualityPill(TagLead.Symbol(Icons.Rounded.DownloadDone), label)
 }
+
+/** «En una playlist», «En 2 playlists»… for screen readers. */
+fun inPlaylistsLabel(n: Int): String = if (n == 1) "En una playlist" else "En $n playlists"

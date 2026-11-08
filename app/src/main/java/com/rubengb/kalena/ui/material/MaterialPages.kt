@@ -3,6 +3,16 @@ package com.rubengb.kalena.ui.material
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
 import androidx.compose.foundation.background
+import com.rubengb.kalena.ui.components.reorderHandle
+import com.rubengb.kalena.ui.components.draggedRow
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +51,8 @@ private fun rememberPageMenu(
     kind: String, id: String, title: String, subtitle: String?, art: ArtworkRef?, local: String?,
     songs: List<Song>, downloadable: OfflineCollection.Type?,
     extra: List<MenuEntry> = emptyList(),
+    /** «Añadir a una playlist» (a playlist's own page has «Eliminar playlist» instead). */
+    addToPlaylist: Boolean = true,
 ): Pair<List<MenuEntry>, @Composable () -> Unit> {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
@@ -71,7 +83,7 @@ private fun rememberPageMenu(
                 }
             }
         },
-        if (songs.isNotEmpty()) MenuEntry("playlist_add", "Añadir a una playlist") { addAll = true } else null,
+        if (addToPlaylist && songs.isNotEmpty()) MenuEntry("playlist_add", "Añadir a una playlist") { addAll = true } else null,
     ) + extra
     val sheets: @Composable () -> Unit = { if (addAll) AddToPlaylistSheet(songs.map { it.id }, onDismiss = { addAll = false }) }
     return entries to sheets
@@ -130,8 +142,50 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         return
     }
     val p = d.playlist
-    val (menu, sheets) = rememberPageMenu("playlist", p.id, p.name, null, p.artwork, p.localCoverPath, d.songs, OfflineCollection.Type.PLAYLIST)
+    // Jorge's list of 8-nov: what Galaxy's playlist menu has — «Editar orden y canciones»,
+    // «Renombrar», «Cambiar portada» — and «Eliminar playlist» in the place of «Añadir a una playlist».
+    val profile by container.users.profile.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.setCover(uri, profile?.isAdministrator == true) { messenger.show(it) }
+    }
+    val (menu, sheets) = rememberPageMenu(
+        "playlist", p.id, p.name, null, p.artwork, p.localCoverPath, d.songs, OfflineCollection.Type.PLAYLIST,
+        addToPlaylist = false,
+        extra = listOfNotNull(
+            if (d.songs.isNotEmpty()) MenuEntry("reorder", "Editar orden y canciones") { editing = true } else null,
+            MenuEntry("edit", "Renombrar") { renaming = true },
+            MenuEntry("image", "Cambiar portada") {
+                pickImage.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            p.localCoverPath?.let { MenuEntry("photo", "Quitar portada local") { container.appScope.launch { container.playlists.clearLocalCover(p.id) } } },
+            MenuEntry("delete", "Eliminar playlist") { confirmDelete = true },
+        ),
+    )
     sheets()
+    if (renaming) {
+        com.rubengb.kalena.ui.components.CreatePlaylistDialog(
+            onDismiss = { renaming = false },
+            onCreate = { vm.rename(it) { m -> messenger.show(m) }; renaming = false },
+            initial = p.name,
+            title = "Renombrar playlist",
+        )
+    }
+    if (confirmDelete) {
+        com.rubengb.kalena.ui.components.ConfirmDialog(
+            title = "Eliminar playlist",
+            message = "Se eliminará «${p.name}» de Jellyfin para todos tus dispositivos.",
+            confirmLabel = "Eliminar",
+            onConfirm = { confirmDelete = false; vm.delete(onDone = { navigator.back() }, onMessage = { messenger.show(it) }) },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+    if (editing) {
+        MaterialPlaylistEditor(d.songs, vm, contentPadding, onDone = { editing = false })
+        return
+    }
     val ctx = PlaybackContext(ContextType.PLAYLIST, p.id, p.name)
     MaterialCollectionPage(
         title = p.name,
@@ -260,3 +314,87 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         artistId = ar.id,
     )
 }
+
+/**
+ * «Editar orden y canciones» in style Material (Jorge's list of 8-nov; Galaxy has had it since
+ * 16-oct): the playlist's own order, each song with ⊖ to take it out and its handle (☰) to drag
+ * it to its place; the changes are saved in Jellyfin as they are made. «Listo» or back ends it.
+ */
+@Composable
+private fun MaterialPlaylistEditor(songs: List<Song>, vm: PlaylistViewModel, contentPadding: PaddingValues, onDone: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val messenger = LocalMessenger.current
+    androidx.activity.compose.BackHandler(onBack = onDone)
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val reorder = com.rubengb.kalena.ui.components.rememberListReorder(
+        listState,
+        onMove = { from, to -> vm.arrange(from, to) },
+        onEnd = { vm.saveOrder { messenger.show(it) } },
+        canMoveOver = { it is String && it.startsWith(com.rubengb.kalena.ui.playlist.ROW_PREFIX) },
+    )
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxSize().background(scheme.surface)
+            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars),
+    ) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().height(64.dp).padding(start = 8.dp, end = 12.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Terminar", onClick = onDone),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { MSym("close", tint = scheme.onSurface) }
+            androidx.compose.material3.Text(
+                "Editar orden y canciones",
+                style = MaterialTheme.typography.titleLarge, color = scheme.onSurface,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 8.dp),
+            )
+            androidx.compose.material3.FilledTonalButton(onClick = onDone) { androidx.compose.material3.Text("Listo") }
+        }
+        androidx.compose.material3.Text(
+            "Arrastra ☰ para reordenar o pulsa ⊖ para quitar. Los cambios se guardan en Jellyfin.",
+            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        )
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+        ) {
+            items(songs.size, key = { i -> com.rubengb.kalena.ui.playlist.rowKey(songs[i]) }) { i ->
+                val song = songs[i]
+                val key = com.rubengb.kalena.ui.playlist.rowKey(song)
+                val dragged = reorder.dragging == key
+                androidx.compose.foundation.layout.Row(
+                    Modifier
+                        .draggedRow(reorder, key)
+                        .fillMaxWidth()
+                        .background(if (dragged) scheme.surfaceContainerHigh else scheme.surface)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Quitar ${song.title}") { vm.remove(song) { messenger.show(it) } },
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) { MSym("do_not_disturb_on", fill = true, tint = scheme.error) }
+                    com.rubengb.kalena.ui.components.Artwork(
+                        song.artwork, contentDescription = null, modifier = Modifier.size(48.dp),
+                        size = com.rubengb.kalena.ui.components.ArtSize.SMALL, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                    )
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        androidx.compose.material3.Text(song.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        androidx.compose.material3.Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                    Box(
+                        Modifier.size(48.dp).reorderHandle(reorder, key),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) { MSym("drag_handle", tint = scheme.onSurfaceVariant) }
+                }
+            }
+        }
+    }
+}
+
