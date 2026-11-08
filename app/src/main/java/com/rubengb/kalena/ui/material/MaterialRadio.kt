@@ -155,7 +155,8 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                         tablet = tablet,
                         onPlay = { if (heroPlaying) container.player.togglePlayPause() else playStation(heroStation) },
                         // `#rhero`: on air, the card opens the player; else it plays the station.
-                        onOpen = { if (heroPlaying) expandPlayer() else playStation(heroStation) },
+                        // Tablet (Jorge's list of 8-nov): no player here, the card has its controls.
+                        onOpen = { if (tablet) { if (!heroPlaying) playStation(heroStation) } else if (heroPlaying) expandPlayer() else playStation(heroStation) },
                     )
                 }
             }
@@ -275,7 +276,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
         }
         Box(
-            Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 120.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
+            Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 40.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
                 .graphicsLayer { shadowElevation = 14.dp.toPx(); shape = RoundedCornerShape(22.dp); clip = true },
         ) {
             Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
@@ -288,7 +289,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             }
         }
         Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) 324.dp else 20.dp, bottom = 20.dp),
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) cv + 64.dp else 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -297,9 +298,40 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!tablet) HeroPlay(playing, 48.dp, onPlay)
+            else HeroControls(playing, onPlay)
         }
-        if (tablet) Box(Modifier.align(Alignment.TopEnd).padding(end = 28.dp, top = 40.dp + (cv - 64.dp) / 2)) { HeroPlay(playing, 64.dp, onPlay) }
     }
+}
+
+/**
+ * The tablet's «Ahora suena» (Jorge's list of 8-nov): the player's controls in the card itself —
+ * the station before, play / pause, the next one, the sleep timer and the devices —, since on
+ * Radio the tablet shows no player nor mini-player.
+ */
+@Composable
+private fun HeroControls(playing: Boolean, onPlay: () -> Unit) {
+    val player = LocalAppContainer.current.player
+    var timer by remember { mutableStateOf(false) }
+    var devices by remember { mutableStateOf(false) }
+    if (timer) com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = { timer = false })
+    if (devices) com.rubengb.kalena.ui.player.DevicePickerSheet(onDismiss = { devices = false })
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        HeroRound("bedtime", "Temporizador") { timer = true }
+        HeroRound("skip_previous", "Emisora anterior", big = true) { player.previousSong() }
+        HeroPlay(playing, 64.dp, onPlay)
+        HeroRound("skip_next", "Emisora siguiente", big = true) { player.next() }
+        HeroRound("speaker_group", "Dispositivos") { devices = true }
+    }
+}
+
+@Composable
+private fun HeroRound(icon: String, label: String, big: Boolean = false, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).background(if (big) Color.Transparent else Color.White.copy(alpha = 0.14f))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { MSym(icon, size = if (big) 36.dp else 24.dp, fill = big, tint = Color.White) }
 }
 
 @Composable

@@ -391,12 +391,7 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.SpaceAround) {
                         ExtraButton("bedtime", "Temporizador", false) { showTimer = true }
                         ExtraButton("speaker_group", "Kalena Connect", false) { showDevices = true }
-                        val ctx = androidx.compose.ui.platform.LocalContext.current
-                        ExtraButton("share", "Compartir", false) {
-                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(android.content.Intent.EXTRA_TEXT, "Escuchando ${raw.title} en Kalena" + (state.liveTitle?.let { ": $it" } ?: ""))
-                            runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Compartir")) }
-                        }
+                        // No «Compartir» since Jorge's list of 8-nov.
                     }
                 } else {
                     MaterialExtras(
