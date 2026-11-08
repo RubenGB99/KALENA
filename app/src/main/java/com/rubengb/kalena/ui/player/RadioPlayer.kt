@@ -109,7 +109,7 @@ internal fun RadioPlayer(
         ) {
             RadioTopBar(onCollapse, onTimer, onOutput, onToggleView, toPanel, dragModifier.dockedBlock(0))
             Box(Modifier.weight(1f).fillMaxWidth().then(dragModifier), contentAlignment = Alignment.Center) {
-                StationLogoBig(station, state.isPlaying, logoSide, docked)
+                StationLogoBig(station, state.isPlaying, logoSide, docked, live)
             }
             // Name, what is on (it changes softly) and «EN DIRECTO».
             Column(Modifier.fillMaxWidth().dockedBlock(1), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -209,7 +209,7 @@ private fun RadioTopBar(
  * smaller and dimmer.
  */
 @Composable
-private fun StationLogoBig(station: Song, playing: Boolean, side: androidx.compose.ui.unit.Dp, docked: DockedPanel?) {
+private fun StationLogoBig(station: Song, playing: Boolean, side: androidx.compose.ui.unit.Dp, docked: DockedPanel?, live: String?) {
     val morph = LocalPlayerMorph.current
     val density = LocalDensity.current
     val calm = Sonora.visual.reduceMotion
@@ -224,12 +224,13 @@ private fun StationLogoBig(station: Song, playing: Boolean, side: androidx.compo
         if (docked != null) morph.progress.value > 0f || docked.coverHidden()
         else morph.progress.value < 1f && !(morph.sheet && morph.reform && morph.reduceMotion)
     }
-    Artwork(
-        ref = station.artwork,
-        contentDescription = station.title,
-        size = ArtSize.LARGE,
-        shape = KalenaShapes.art,
-        placeholderIcon = Icons.Rounded.Radio,
+    // What is on, when its cover is known (Jorge's list of 8-nov: Material showed it, Galaxy only
+    // the logo): it fades in over the logo (0.7 s), and the logo goes small to the bottom left.
+    val cover = com.rubengb.kalena.ui.material.rememberRadioCover(live)
+    val coverShown by animateFloatAsState(if (cover != null) 1f else 0f, tween(700), label = "radioCover")
+    var lastCover by remember { mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
+    if (cover != null) lastCover = cover
+    Box(
         modifier = Modifier
             .size(side)
             .onGloballyPositioned { c ->
@@ -246,8 +247,26 @@ private fun StationLogoBig(station: Song, playing: Boolean, side: androidx.compo
                 alpha = if (away()) 0f else 0.75f + 0.25f * ((rest - 0.9f) / 0.1f)
                 scaleX = rest
                 scaleY = rest
-            },
-    )
+            }.clip(KalenaShapes.art),
+    ) {
+        Artwork(
+            ref = station.artwork,
+            contentDescription = station.title,
+            size = ArtSize.LARGE,
+            shape = KalenaShapes.art,
+            placeholderIcon = Icons.Rounded.Radio,
+            modifier = Modifier.fillMaxSize(),
+        )
+        lastCover?.let { c ->
+            Artwork(c, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverShown }, size = ArtSize.XL, shape = KalenaShapes.art, transparentPlaceholder = true)
+            Artwork(
+                station.artwork, contentDescription = null,
+                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).size(56.dp)
+                    .graphicsLayer { alpha = coverShown; val k = 0.9f + 0.1f * coverShown; scaleX = k; scaleY = k; shadowElevation = 6.dp.toPx(); shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp); clip = true },
+                size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), placeholderIcon = Icons.Rounded.Radio,
+            )
+        }
+    }
 }
 
 /** ⏮ ■ ⏭: the previous and the next station, and stop (▶ back to the live). */
