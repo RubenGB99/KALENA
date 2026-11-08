@@ -182,7 +182,7 @@ internal fun TabIcon(item: TopLevel, selected: Boolean, tint: Color, avatar: and
 }
 
 /** Tab for a configurable slot. Every section maps to a real screen. */
-private fun tabFor(section: NavSection): TopLevel = when (section) {
+internal fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.HOME -> TopLevel(HomeRoute, section.label, NavIcons.Home, NavIcons.HomeFilled) { it.hasRoute(HomeRoute::class) }
     NavSection.SEARCH -> TopLevel(SearchRoute, section.label, Icons.Rounded.Search) { it.hasRoute(SearchRoute::class) }
     NavSection.LIBRARY -> TopLevel(LibraryRoute(), section.label, NavIcons.Library, NavIcons.LibraryFilled) { it.hasRoute(LibraryRoute::class) }
