@@ -6,7 +6,7 @@ import androidx.compose.foundation.background
 import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.components.draggedRow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
@@ -334,7 +334,7 @@ private fun MaterialPlaylistEditor(songs: List<Song>, vm: PlaylistViewModel, con
     )
     androidx.compose.foundation.layout.Column(
         Modifier.fillMaxSize().background(scheme.surface)
-            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars),
+            .statusBarsPadding(),
     ) {
         androidx.compose.foundation.layout.Row(
             Modifier.fillMaxWidth().height(64.dp).padding(start = 8.dp, end = 12.dp),
