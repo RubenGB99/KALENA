@@ -651,8 +651,9 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
 private fun TitleTexts(song: Song, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
-        Text(song.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(song.artistLine, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
+        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), scheme.onSurface, Modifier.fillMaxWidth())
+        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
     }
 }
 
