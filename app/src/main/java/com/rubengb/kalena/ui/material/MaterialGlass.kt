@@ -37,6 +37,7 @@ fun Modifier.materialGlass(shape: Shape, kind: GlassKind = GlassKind.BAR, elevat
     // Solid since Jorge's list of 8-nov («quitar el cristal esmerilado de las barras inferiores en
     // Material»): the tint at full, without the blur of what scrolls behind.
     val backdrop = Modifier.background(tint)
+    val shadowed = if (elevation > 0.dp) Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)) else Modifier
     return this
         .then(shadowed)
         .clip(shape)
