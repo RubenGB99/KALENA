@@ -408,25 +408,32 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                         showShuffleRepeat = true,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     )
-                    if (look.showLyrics) {
-                        MaterialLyricsCard(
-                            song,
-                            onOpen = { lyricsOpen = true },
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
-                        )
-                    }
                 }
-        
+            }
+            // The lyrics' preview under the cover (Jorge's list of 8-nov; it was at the bottom,
+            // under the extra buttons).
+            val lyricsCard: @Composable () -> Unit = {
+                if (!radio && look.showLyrics) {
+                    MaterialLyricsCard(
+                        song,
+                        onOpen = { lyricsOpen = true },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
+                    )
+                }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 if (maxWidth > maxHeight && maxWidth >= 640.dp) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                        stageBox(Modifier.weight(1f).fillMaxHeight())
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            stageBox(Modifier.weight(1f).fillMaxWidth())
+                            lyricsCard()
+                        }
                         Column(Modifier.weight(1f).widthIn(max = 520.dp), verticalArrangement = Arrangement.Center) { controls() }
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         stageBox(Modifier.weight(1f).fillMaxWidth())
+                        lyricsCard()
                         controls()
                     }
                 }
