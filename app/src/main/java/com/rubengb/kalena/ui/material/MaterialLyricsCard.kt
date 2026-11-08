@@ -288,12 +288,7 @@ fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit) {
                     Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(if (translateOn) Color.White.copy(alpha = 0.9f) else Color.Transparent)
-                        .clickable(role = Role.Switch, onClickLabel = "Traducir") { container.translator.toggle() }
-                        .semantics { contentDescription = if (translateOn) "Quitar la traducción" else "Traducir" },
-                    contentAlignment = Alignment.Center,
-                ) { MSym("translate", tint = if (translateOn) Color(0xFF111111) else Color.White) }
+                // No «Traducir» since Jorge's list of 8-nov («Quitar las traducciones de las letras»).
                 Box(
                     Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close),
                     contentAlignment = Alignment.Center,
