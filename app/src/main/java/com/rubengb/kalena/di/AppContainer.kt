@@ -303,11 +303,8 @@ class AppContainer(private val app: Application) {
     }
     val songRecognition by lazy {
         com.rubengb.kalena.data.recognition.SongRecognitionService(
-            provider = com.rubengb.kalena.data.recognition.AuddRecognitionProvider(
-                bareClient,
-                json,
-                com.rubengb.kalena.data.recognition.DirectAuddEndpoint(auddTokens),
-            ),
+            // Shazam, as SongRec does it (Jorge's list of 8-nov: AudD is not viable).
+            provider = com.rubengb.kalena.data.recognition.ShazamRecognitionProvider(bareClient, json),
             audio = com.rubengb.kalena.data.recognition.MicrophoneCapture(app),
             record = { entry ->
                 try {
