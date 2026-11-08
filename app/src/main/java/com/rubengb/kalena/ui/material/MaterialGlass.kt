@@ -34,18 +34,9 @@ fun Modifier.materialGlass(shape: Shape, kind: GlassKind = GlassKind.BAR, elevat
     val scheme = MaterialTheme.colorScheme
     val tint = if (kind == GlassKind.MINI) scheme.surfaceContainerHighest else scheme.surfaceContainerHigh
     val amount = if (kind == GlassKind.MINI) 0.60f else 0.62f
-    val state = LocalHazeState.current
-    val shadowed = if (elevation > 0.dp) Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)) else Modifier
-    val backdrop = if (state != null) Modifier.hazeBlur(
-        HazeInput.Sources(state),
-        style = HazeBlurStyle {
-            backgroundColor(scheme.surface)
-            colorEffects(listOf(HazeColorEffect.tint(tint.copy(alpha = amount))))
-            blurRadius(24.dp)
-            noiseFactor(0f)
-            fallbackColorEffect(HazeColorEffect.tint(tint))
-        },
-    ) else Modifier.background(tint)
+    // Solid since Jorge's list of 8-nov («quitar el cristal esmerilado de las barras inferiores en
+    // Material»): the tint at full, without the blur of what scrolls behind.
+    val backdrop = Modifier.background(tint)
     return this
         .then(shadowed)
         .clip(shape)

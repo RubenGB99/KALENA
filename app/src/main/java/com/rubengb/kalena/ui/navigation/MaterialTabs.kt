@@ -63,7 +63,6 @@ internal fun MaterialTabItem(item: TopLevel, selected: Boolean, navigator: AppNa
     val grow by animateFloatAsState(if (selected) 1f else if (item.isProfile) 0.4f else 0f, tween(350, easing = Standard), label = "pillGrow")
     val shown by animateFloatAsState(if (selected) 1f else 0f, tween(200), label = "pillShown")
     val tint by animateColorAsState(if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant, tween(200), label = "tabTint")
-    val labelColour by animateColorAsState(if (selected) scheme.onSurface else scheme.onSurfaceVariant, tween(200), label = "tabLabel")
     val f = fold().coerceIn(0f, 1f)
     Column(
         modifier
@@ -73,37 +72,24 @@ internal fun MaterialTabItem(item: TopLevel, selected: Boolean, navigator: AppNa
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
+        // No labels and bigger icons since Jorge's list of 8-nov («quitar texto y ampliar iconos»,
+        // the look as it was): the icons as big as Galaxy's (30, the photo 40), the pill with them.
         if (item.isProfile) {
-            // 36 round, but taking the 32 of the other pills (prototype: margin −2 above and below).
-            Box(
-                Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, p.height - 4.dp.roundToPx()) { p.place(0, -2.dp.roundToPx()) } }.size(36.dp),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxSize().graphicsLayer { scaleX = grow; scaleY = grow; alpha = shown }.clip(CircleShape).background(scheme.secondaryContainer))
-                com.rubengb.kalena.ui.profile.UserAvatar(size = 26.dp, decorative = true)
+                com.rubengb.kalena.ui.profile.UserAvatar(size = 40.dp, decorative = true)
             }
         } else {
-            val w = if (selected) lerpDp(56.dp, 44.dp, f) else 56.dp
-            val h = if (selected) lerpDp(32.dp, 44.dp, f) else 32.dp
-            val r = lerpDp(16.dp, 22.dp, f)
+            val w = if (selected) lerpDp(64.dp, 48.dp, f) else 64.dp
+            val h = if (selected) lerpDp(40.dp, 48.dp, f) else 40.dp
+            val r = lerpDp(20.dp, 24.dp, f)
             Box(Modifier.width(w).height(h), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxSize().graphicsLayer { scaleX = grow; alpha = shown }.clip(RoundedCornerShape(r)).background(scheme.secondaryContainer))
                 // Material Symbols, as the prototype: outlined, the chosen one filled at weight 500.
                 val sym = materialSymbolOf(item)
-                if (sym != null) com.rubengb.kalena.ui.material.MSym(sym, fill = selected, weight = if (selected) 500 else 400, tint = tint)
-                else Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                if (sym != null) com.rubengb.kalena.ui.material.MSym(sym, size = 30.dp, fill = selected, weight = if (selected) 500 else 400, tint = tint)
+                else Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(30.dp))
             }
-        }
-        val labelH = lerpDp(16.dp, 0.dp, f)
-        Spacer(Modifier.height(lerpDp(4.dp, 0.dp, f)))
-        Box(Modifier.height(labelH).graphicsLayer { alpha = (1f - f * 2.2f).coerceIn(0f, 1f); clip = true }) {
-            Text(
-                item.label,
-                style = if (selected) MaterialTitles.navSelected else MaterialTheme.typography.labelMedium,
-                color = labelColour,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
