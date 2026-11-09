@@ -144,6 +144,11 @@ fun SonoraRoot(
         LaunchedEffect(Unit) {
             container.connect.notices.collect { messenger.show(it) }
         }
+        // The artists' photos into the disk cache, once a run on Wi-Fi (Jorge's video of 9-nov).
+        val warmContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+        LaunchedEffect(Unit) {
+            com.rubengb.kalena.data.artwork.ArtistPhotoWarmer.warm(warmContext, container.library, container.imageLoader)
+        }
         CompositionLocalProvider(
             LocalAppContainer provides container,
             LocalMessenger provides messenger,
