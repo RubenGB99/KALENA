@@ -158,7 +158,7 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
                     "${s.wifiQuality.label} · Crossfade ${if (s.crossfadeEnabled) "${s.crossfadeSeconds} s" else "no"} · Ecualizador ${if (s.eqEnabled) "sí" else "no"}",
                 ),
                 SettingsHomeRow(SettingsCategory.PLAYBACK, "Reproducción automática ${if (s.continueWithInstantMix) "sí" else "no"} · auriculares · gestos"),
-                SettingsHomeRow(SettingsCategory.LYRICS, "Cómo se ven, de dónde salen y traducción"),
+                SettingsHomeRow(SettingsCategory.LYRICS, "Cómo se ven y de dónde salen"),
                 SettingsHomeRow(
                     SettingsCategory.CACHE,
                     if (s.autoCacheEnabled) "Descargas · caché de ${cacheLabel(s.autoCacheLimitMb)}" else "Descargas · caché desactivada",
@@ -522,24 +522,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 { v -> update { it.copy(saveOnlineLyrics = v) } },
                             )
                         }
-                    }
-                    // «Traducir letras» (Rubén, 16-oct): the key for the button over the lyrics.
-                    SettingsGroup("Traducción") {
-                        val configured by container.geminiKey.configured.collectAsStateWithLifecycle(false)
-                        val refused by container.geminiKey.invalid.collectAsStateWithLifecycle(false)
-                        val usedUp by container.geminiKey.exhaustedDay.collectAsStateWithLifecycle(null)
-                        val today = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) }
-                        SettingClick(
-                            "Clave de Gemini",
-                            when {
-                                !configured -> "Sin clave"
-                                refused -> "Google no acepta la clave"
-                                usedUp == today -> "Agotadas por hoy"
-                                else -> "Guardada"
-                            },
-                            onClick = { dialog = Dialog.GEMINI_KEY },
-                            subtitle = "Para el botón de traducir la letra. Gratis con tu clave de Google; solo se envía la letra.",
-                        )
                     }
                 }
 
