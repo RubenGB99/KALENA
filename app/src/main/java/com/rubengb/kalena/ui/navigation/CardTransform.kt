@@ -393,6 +393,16 @@ private fun TravellingPicture(
                 // The page's header if it is laid out already, else where a header picture
                 // usually is (the whole width at the top), handing over softly in that case.
                 val hero = transform.heroOf(entryId, origin.itemId)
+                // Jorge's video of 9-nov: back from an artist's page scrolled down, its header (off
+                // the top) flew down onto the grid as a big square. A header mostly out of sight
+                // has no picture to fly: the page shrinks into the card, whose own picture shows.
+                // (Scrolled far enough, the header is not laid out at all: none, on a page that had
+                // opened all the way.)
+                val heroGone = hero == null && transform.isOpened(entryId)
+                if (heroGone || (hero != null && hero.first.bottom < bounds.top + hero.first.height * 0.3f)) {
+                    alpha = 0f
+                    return@graphicsLayer
+                }
                 val to = hero?.first ?: Rect(bounds.left, bounds.top, bounds.right, bounds.top + bounds.width)
                 val toRadius = hero?.second ?: 0f
                 val r = lerpRect(from, to, p)
