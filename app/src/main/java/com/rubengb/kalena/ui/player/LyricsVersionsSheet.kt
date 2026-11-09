@@ -160,6 +160,7 @@ internal fun providerName(l: Lyrics): String {
         s.startsWith("AMLL") -> "Comunidad AMLL (por sílabas)"
         s == "KuGou" -> "KuGou"
         s == "LRCLIB" -> "LRCLIB"
+        s == "lrc.red" -> "lrc.red"
         s.startsWith("Jellyfin") -> "La guardada en Jellyfin"
         s.contains(" · LyricsPlus") -> s.substringBefore(" · LyricsPlus")
         else -> s

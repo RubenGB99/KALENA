@@ -37,6 +37,12 @@ sealed interface OnlineResult {
  * - **LyricsPlus**: Apple Music (syllables and background vocals), QQ Music, Musixmatch…
  * - **Apple Music through PaxSenix** (2.22.0): Apple's own lyrics again, as a backup when
  *   LyricsPlus does not give them (the song found in Apple's public catalogue search).
+ * - **lrc.red** (3.0.8, Rubén, 9-nov): a free catalogue of lyrics timed by syllables or words,
+ *   Apple Music's own format (TTML) with background vocals; Better Lyrics and many apps take
+ *   theirs from it. Asked at the same time as LyricsPlus (both were down on 9-nov). Its terms:
+ *   each request names the app with a link and an e-mail ([LRC_RED_AGENT]), and its lyrics are
+ *   credited where they show (the source, «lrc.red», in the song's information and in «Versión
+ *   de la letra»).
  * - **AMLL TTML DB** (2.22.0): lyrics made by hand by syllables by a community, for the same
  *   Apple Music song, when no source has Apple's own.
  * - **KuGou**: word by word; it has songs the others only have by line.
@@ -49,7 +55,9 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
 
     private val client = client.newBuilder().callTimeout(12, TimeUnit.SECONDS).build()
 
-    suspend fun find(song: Song): OnlineResult {
+    suspend fun find(song: Song): OnlineResult = kotlinx.coroutines.coroutineScope {
+        // lrc.red at the same time as LyricsPlus: it does not wait for the others to fail.
+        val red = async { attempt { lrcRed(song) } }
         var failed = false
         var best: Lyrics? = null
         fun consider(r: OnlineResult) {
@@ -60,6 +68,7 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             }
         }
         consider(attempt { lyricsPlus(song) })
+        consider(red.await())
         // Apple's lyrics from a second place when LyricsPlus did not give their karaoke (Rubén,
         // 13-oct), and then the community's by syllables for that same Apple Music song.
         if (best?.appleTimed != true || best!!.level < Lyrics.SYLLABLE_LEVEL) {
@@ -79,7 +88,7 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         // By syllables first, wherever they come from (Rubén, 16-oct); Apple's only at the same level.
         if ((best?.level ?: -1) < Lyrics.SYLLABLE_LEVEL) consider(attempt { kugou(song) })
         if ((best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
-        return best?.let { OnlineResult.Found(it.cleaned()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
+        best?.let { OnlineResult.Found(it.cleaned()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
     }
 
     /**
@@ -92,10 +101,11 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         val plus = async { found(attempt { lyricsPlus(song) }) }
         val kugou = async { found(attempt { kugou(song) }) }
         val lrclib = async { found(attempt { lrcLib(song) }) }
+        val red = async { found(attempt { lrcRed(song) }) }
         val id = apple.await()
         val pax = id?.let { async { found(attempt { appleViaPaxSenix(it, song) }) } }
         val amll = id?.let { async { found(attempt { amllTtmlDb(it) }) } }
-        listOfNotNull(plus.await(), pax?.await(), amll?.await(), kugou.await(), lrclib.await())
+        listOfNotNull(plus.await(), pax?.await(), red.await(), amll?.await(), kugou.await(), lrclib.await())
             .map { it.cleaned() }
             .distinctBy { it.source to it.lines.map { l -> l.text } }
     }
@@ -203,6 +213,23 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         get(url)
     }
 
+    // ------------------------------------------------------------------------------ lrc.red
+
+    /**
+     * lrc.red: the song looked up by its title and artist (same title, artist and duration, the
+     * closest), then its lyrics in TTML by its ISRC. Only the title and artist are sent.
+     */
+    private suspend fun lrcRed(song: Song): OnlineResult {
+        val search = "https://lrc.red/search.json".toHttpUrl().newBuilder()
+            .addQueryParameter("q", "${artistOf(song)} ${song.title}")
+            .build()
+        val hits = (json.parseToJsonElement(get(search, LRC_RED_AGENT) ?: return OnlineResult.NotFound).jsonObject["hits"] as? JsonArray)
+            .orEmpty().mapNotNull { it as? JsonObject }
+        val isrc = pickLrcRed(hits, song.title, artistOf(song), song.durationMs) ?: return OnlineResult.NotFound
+        val body = get("https://lrc.red/s/$isrc.ttml".toHttpUrl(), LRC_RED_AGENT) ?: return OnlineResult.NotFound
+        return parseTtml(body, LRC_RED)?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
+    }
+
     // ------------------------------------------------------------------------------ KuGou
 
     private suspend fun kugou(song: Song): OnlineResult {
@@ -244,8 +271,8 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
     }
 
     /** The body of a successful answer; null when the service says it has nothing (404). */
-    private suspend fun get(url: HttpUrl): String? = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+    private suspend fun get(url: HttpUrl, agent: String = USER_AGENT): String? = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(url).header("User-Agent", agent).build()
         client.newCall(request).execute().use { response ->
             when {
                 response.isSuccessful -> response.body?.string()
@@ -261,6 +288,35 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
 
     companion object {
         private const val USER_AGENT = "Kalena (personal Jellyfin music player)"
+
+        /** The name lrc.red's lyrics are credited with (the lyrics' source). */
+        internal const val LRC_RED = "lrc.red"
+
+        /**
+         * How Kalena introduces itself to lrc.red, as its terms ask: the app, a link and an e-mail
+         * to reach whoever runs it (Rubén's, with his OK of 9-nov).
+         */
+        internal val LRC_RED_AGENT = "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME} (+https://github.com/RubenGB99/KALENA; rb1813.rb@gmail.com)"
+
+        /**
+         * The song among lrc.red's search [hits]: same title, artist and duration; the same title
+         * exactly before one that only contains it (a remix), then the closest duration.
+         */
+        internal fun pickLrcRed(hits: List<JsonObject>, title: String, artist: String, durationMs: Long): String? =
+            hits
+                .filter { h ->
+                    val name = h.str("title") ?: return@filter false
+                    val ms = (h["duration"] as? JsonPrimitive)?.doubleOrNull?.let { kotlin.math.round(it * 1000).toLong() }
+                    !h.str("isrc").isNullOrBlank() && sameTitle(name, title) && sameArtist(h.str("artist"), artist) && sameDuration(ms, durationMs)
+                }
+                .sortedWith(
+                    compareBy<JsonObject>(
+                        { if (normalized(it.str("title").orEmpty().withoutExtras()) == normalized(title.withoutExtras())) 0 else 1 },
+                        { kotlin.math.abs(((it["duration"] as? JsonPrimitive)?.doubleOrNull ?: 0.0) * 1000 - durationMs) },
+                    ),
+                )
+                .firstOrNull()
+                ?.str("isrc")
 
         /** KuGou's lyrics files are scrambled with this public key (the same in every player that reads them). */
         private val KRC_KEY = byteArrayOf(64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, -50, -46, 110, 105)

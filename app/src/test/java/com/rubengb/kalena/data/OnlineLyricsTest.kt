@@ -272,4 +272,56 @@ class OnlineLyricsTest {
         assertNotNull(mine)
         assertEquals(Lyrics.TEXT, mine.level)
     }
+
+    // ---------------------------------------------------------------------- lrc.red (3.0.8)
+
+    /** lrc.red's search, made up as it answers: the song, its remix, another artist's and a cut. */
+    private val lrcRedHits = """
+        {"hits":[
+          {"isrc":"XXRMX0000001","title":"Neon Rain (Remix)","artist":"Mira Sol, DJ Uno","duration":215.4},
+          {"isrc":"XXOTH0000001","title":"Neon Rain","artist":"Other Band","duration":201.0},
+          {"isrc":"XXCUT0000001","title":"Neon Rain","artist":"Mira Sol","duration":171.2},
+          {"isrc":"XXORG0000001","title":"Neon Rain","artist":"Mira Sol","duration":200.8},
+          {"title":"Neon Rain","artist":"Mira Sol","duration":200.0}
+        ],"next":"p24"}
+    """.trimIndent()
+
+    private fun hits() = (Json.parseToJsonElement(lrcRedHits).jsonObject["hits"] as kotlinx.serialization.json.JsonArray).map { it.jsonObject }
+
+    @Test fun lrcRedPicksTheSameSong() {
+        // Same title, artist and duration: not the remix, not another artist's, not the radio cut.
+        assertEquals("XXORG0000001", OnlineLyrics.pickLrcRed(hits(), "Neon Rain", "Mira Sol", 201_000))
+        // The remix only when it is the remix that is playing.
+        assertEquals("XXRMX0000001", OnlineLyrics.pickLrcRed(hits(), "Neon Rain (Remix)", "Mira Sol", 215_000))
+        // Nothing that close: nothing (rather than other lyrics).
+        assertNull(OnlineLyrics.pickLrcRed(hits(), "Neon Rain", "Mira Sol", 240_000))
+        assertNull(OnlineLyrics.pickLrcRed(hits(), "Dust", "Mira Sol", 201_000))
+    }
+
+    /** lrc.red's TTML, made up in its shape: translations in the head, syllables, background vocals. */
+    private val lrcRedTtml = """
+        <tt xmlns="http://www.w3.org/ns/ttml" xmlns:lrc="http://lrc.red/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" lrc:timing="Word" xml:lang="es"><head><metadata><ttm:agent type="person" xml:id="v1"/><sourceMetadata xmlns="http://lrc.red/lyric-ttml-internal"><translations><translation type="subtitle" xml:lang="en-US"><text for="L1">Neon rain</text><text for="L2">Under the light</text></translation></translations></sourceMetadata></metadata></head><body dur="200.8"><div begin="4.340" end="9.000"><p begin="4.340" end="6.062" itunes:key="L1" ttm:agent="v1" xmlns:itunes="http://music.apple.com/lyric-ttml-internal"><span begin="4.340" end="4.903">Llu</span><span begin="4.903" end="5.561">via</span> <span begin="5.561" end="6.062">neón</span></p><p begin="6.500" end="9.000" itunes:key="L2" ttm:agent="v1" xmlns:itunes="http://music.apple.com/lyric-ttml-internal"><span begin="6.500" end="7.000">Bajo</span> <span begin="7.000" end="7.600">la</span> <span begin="7.600" end="8.200">luz</span><span ttm:role="x-bg"><span begin="8.300" end="9.000">(luz)</span></span></p></div></body></tt>
+    """.trimIndent()
+
+    @Test fun lrcRedTtmlBySyllables() {
+        val l = OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)
+        assertNotNull(l); l!!
+        assertEquals(Lyrics.SYLLABLE_LEVEL, l.level)
+        assertEquals("lrc.red", l.source)
+        // The translations in the head are not lines of the lyrics.
+        assertEquals(listOf("Lluvia neón", "Bajo la luz"), l.lines.map { it.text })
+        assertEquals(4_340L, l.lines[0].startMs)
+        assertEquals(listOf("Llu", "via", "neón"), l.lines[0].cues.map { l.lines[0].text.substring(it.startChar, it.endChar) })
+        assertEquals("(luz)", l.lines[1].background?.text)
+        // By syllables it is above another source's word by word, and Apple's still wins at its level.
+        assertTrue(Lyrics.preference(l) > Lyrics.preference(l.copy(syllables = false)))
+    }
+
+    @Test fun lrcRedIsToldWhoAsks() {
+        // Its terms: the app, a link and an e-mail to reach whoever runs it.
+        val agent = OnlineLyrics.LRC_RED_AGENT
+        assertTrue(agent, agent.startsWith("Kalena/"))
+        assertTrue(agent, "https://github.com/RubenGB99/KALENA" in agent)
+        assertTrue(agent, Regex("""[\w.+-]+@[\w-]+\.[\w.]+""").containsMatchIn(agent))
+    }
 }

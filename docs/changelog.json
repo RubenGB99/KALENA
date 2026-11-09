@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.0.8",
+      "date": "2026-11-09",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Letras: nueva fuente, lrc.red, con letras por sílabas (también voces de fondo) para muchas más canciones; se busca a la vez que la principal y gana la mejor sincronizada"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: las canciones que tenían la letra palabra a palabra o por líneas la vuelven a buscar la próxima vez que suenen (las elegidas o editadas a mano no se tocan)"
+        }
+      ]
+    },
+    {
       "version": "3.0.7",
       "date": "2026-11-09",
       "changes": [

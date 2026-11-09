@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.8 — Más letras por sílabas (lrc.red)
+- **Letras:** Kalena busca también en lrc.red, un catálogo gratuito de letras por sílabas (con voces
+  de fondo) del que sacan las suyas muchas apps. Se pregunta a la vez que la fuente de siempre y se
+  queda la mejor sincronizada: sílabas antes que palabras, y palabras antes que líneas.
+- Las canciones que ya tenían la letra palabra a palabra o por líneas la vuelven a buscar la próxima
+  vez que suenen. Las que elegiste o editaste a mano se quedan como están.
+
 ### 3.0.7 — Tu lista del 8-nov y los vídeos (Windows 1.6.2)
 - **Entradas:** el logo del arranque sale ya con el color de tu paleta, sin el salto raro de color.
   En Galaxy la aurora recorre la pantalla y la K no lleva la sombra negra; en Material el final abre
