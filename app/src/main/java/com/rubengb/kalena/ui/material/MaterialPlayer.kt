@@ -206,6 +206,26 @@ fun MaterialPlayerOverlay(
             )
             }
         }
+        // The mini's own texts and buttons ride at the top of the growing box and fade out by 25 %
+        // (and, closing, in from 25 %): Jorge's video of 9-nov (tablet) — the box was empty but for
+        // the cover half way, and the mini popped in at the end.
+        val mb = morph.miniBounds
+        val ghostShown by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value < 0.25f } }
+        if (mb != null && size.width > 0f && ghostShown) {
+            Box(
+                Modifier
+                    .size(with(density) { mb.width.toDp() }, with(density) { mb.height.toDp() })
+                    .graphicsLayer {
+                        val p = morph.progress.value
+                        val r = box()
+                        translationX = r.left
+                        translationY = r.top
+                        alpha = (1f - p / 0.25f).coerceIn(0f, 1f)
+                    },
+            ) {
+                MaterialMiniPlayer(onExpand = {}, ghost = true)
+            }
+        }
         // The flying cover.
         val a = artLocal
         val m = morph.miniArt
