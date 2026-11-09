@@ -193,7 +193,9 @@ class LyricsRepository(
         val known = onlineStored(song.id)
         // Lyrics the user edited are never looked for again.
         if (known?.lyrics?.edited == true) return@withLock known
-        if (known != null && known.format >= ONLINE_FORMAT &&
+        // Already by syllables before lrc.red came: nothing better to look for.
+        val upToDate = known != null && (known.format >= ONLINE_FORMAT || (known.format == 4 && (known.lyrics?.level ?: -1) >= Lyrics.SYLLABLE_LEVEL))
+        if (known != null && upToDate &&
             now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
         ) return@withLock known
         val entry = when (val r = online.find(song)) {
@@ -595,7 +597,8 @@ class LyricsRepository(
 
         /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1); 3: without credits (2.16.2). */
         // 4 (2.21.1): LyricsPlus is also asked without the duration; what was found before is looked for again.
-        const val ONLINE_FORMAT = 4
+        // 5 (3.0.8): lrc.red; what was not by syllables is looked for again (each song, next time it plays).
+        const val ONLINE_FORMAT = 5
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L

@@ -512,8 +512,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                     SettingsGroup("De dónde salen") {
                         SettingSwitch(
-                            "Buscar letras mejores en internet",
-                            "Busca en Apple Music, Musixmatch y otros y usa la mejor. Solo envía título, artista y duración.",
+                            "Buscar letras por sílabas en internet",
+                            "Busca en Apple Music, lrc.red y otros solo letras por sílabas y usa la mejor; si no hay, la de Jellyfin. Solo envía título, artista y duración.",
                             s.onlineLyrics,
                             { v ->
                                 update { it.copy(onlineLyrics = v) }

@@ -1,0 +1,290 @@
+package com.rubengb.kalena.ui.navigation
+
+import androidx.activity.BackEventCompat
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.material.MaterialCollectionPage
+import com.rubengb.kalena.ui.material.MaterialShots
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Material's opening out of a card (Rubén, 9-nov: the window closes onto the page's cover and the
+ * cover, the same picture all the way, travels into the card; the other way opening). The real
+ * NavHost transitions for a card, the real album page; a cover of its own green, so it is found
+ * in every frame: where it is, how big, and whether there is ever a second one (the card's own
+ * while the page's travels).
+ */
+class CardCoverShots : MaterialShots() {
+
+    private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float)
+
+    private val home = Color(0xFF2A2020)
+
+    private fun greenCover(): ArtworkRef {
+        val f = java.io.File(out, "covers/zz_green.png").also { it.parentFile!!.mkdirs() }
+        val b = android.graphics.Bitmap.createBitmap(240, 240, android.graphics.Bitmap.Config.ARGB_8888)
+        b.eraseColor(android.graphics.Color.rgb(0, 230, 118))
+        f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        return ArtworkRef("zz_green", "t")
+    }
+
+    private fun isGreen(c: Int): Boolean {
+        val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+        return g > 170 && r < 90 && b in 60..170
+    }
+
+    /** The green cover's box, how many separate green patches there are, and how much of the screen is not Inicio. */
+    private fun frame(ms: Long): Frame {
+        // (The first capture after the clock moves can miss what was just drawn, in Robolectric
+        // only: the picture saved of that same frame has it. One to throw away.)
+        compose.onRoot().captureToImage().asAndroidBitmap().recycle()
+        val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+        val step = 4
+        val w = bmp.width / step; val h = bmp.height / step
+        val green = Array(h) { y -> BooleanArray(w) { x -> isGreen(bmp.getPixel(x * step, y * step)) } }
+        var minX = Int.MAX_VALUE; var minY = Int.MAX_VALUE; var maxX = -1; var maxY = -1
+        var notHome = 0
+        for (y in 0 until h) for (x in 0 until w) {
+            if (green[y][x]) { minX = minOf(minX, x); minY = minOf(minY, y); maxX = maxOf(maxX, x); maxY = maxOf(maxY, y) }
+            val c = bmp.getPixel(x * step, y * step)
+            val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+            if (kotlin.math.abs(r - 0x2A) + kotlin.math.abs(g - 0x20) + kotlin.math.abs(b - 0x20) > 24) notHome++
+        }
+        // Separate patches of green (4-neighbour flood fill on the sampled grid).
+        val seen = Array(h) { BooleanArray(w) }
+        var blobs = 0
+        for (y in 0 until h) for (x in 0 until w) if (green[y][x] && !seen[y][x]) {
+            var size = 0
+            val stack = ArrayDeque<Int>(); stack.add(y * w + x); seen[y][x] = true
+            while (stack.isNotEmpty()) {
+                val v = stack.removeLast(); size++
+                val vy = v / w; val vx = v % w
+                for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                    val nx = vx + dx; val ny = vy + dy
+                    if (nx in 0 until w && ny in 0 until h && green[ny][nx] && !seen[ny][nx]) { seen[ny][nx] = true; stack.add(ny * w + nx) }
+                }
+            }
+            if (size >= 6) blobs++
+        }
+        val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h))
+        bmp.recycle()
+        return f
+    }
+
+    private val artistList = androidx.compose.foundation.lazy.LazyListState()
+
+    private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
+        fakeServerCovers()
+        val green = greenCover()
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) {
+            val dispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            val nav = rememberNavController()
+            val transform = remember { CardTransform() }
+            val navigator = remember(nav) { AppNavigator(nav) {} }
+            remember { onReady(nav, dispatcher); 0 }
+            fun intoCard(l: androidx.navigation.NavBackStackEntry, b: androidx.navigation.NavBackStackEntry) = transform.origins[l.id]?.fromEntry == b.id
+            val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = { EnterTransition.None }
+            val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
+                if (intoCard(initialState, targetState)) ExitTransition.None else fadeOut()
+            }
+            CompositionLocalProvider(LocalArtSpots provides transform, LocalNavigator provides navigator) {
+                NavHost(
+                    nav, startDestination = HomeRoute, modifier = Modifier.cardTaps(transform),
+                    // As MainScaffold: asking it is what records the card the page opens from.
+                    enterTransition = { transform.opensFromCard(initialState, targetState); EnterTransition.None },
+                    exitTransition = { fadeOut(tween(CARD_OPEN_MS), targetAlpha = 1f) },
+                    popEnterTransition = popEnter, popExitTransition = popExit,
+                    predictivePopEnterTransition = { _ -> popEnter() },
+                    predictivePopExitTransition = { _ -> popExit() },
+                ) {
+                    composable<HomeRoute> { entry ->
+                        CompositionLocalProvider(LocalEntryId provides entry.id) {
+                            Box(Modifier.fillMaxSize().background(home)) {
+                                // A tile of «accesos rápidos»: a 56 cover with 8 corners.
+                                if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
+                                else Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) }, size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                            }
+                        }
+                    }
+                    composable<ArtistRoute> { entry ->
+                        CompositionLocalProvider(LocalEntryId provides entry.id) {
+                            CardPage(entry, nav, transform) {
+                                com.rubengb.kalena.ui.material.MaterialArtistPage(
+                                    name = "Céline Dion", photo = green, face = green, topSongs = emptyList(), albums = emptyList(), favorite = false,
+                                    onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
+                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList,
+                                )
+                            }
+                        }
+                    }
+                    composable<AlbumRoute> { entry ->
+                        CompositionLocalProvider(LocalEntryId provides entry.id) {
+                            CardPage(entry, nav, transform) {
+                                MaterialCollectionPage(
+                                    title = "One Heart", who = "Céline Dion", meta = "Álbum · 2003", cover = green, localCover = null,
+                                    songs = listOf(song("I Drove All Night", "Céline Dion")), onBack = { nav.popBackStack() }, onPlay = {}, onShuffle = {}, onWho = null,
+                                    menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp), onAlbumPage = true,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        repeat(10) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(50) }
+    }
+
+    private fun open() {
+        // The finger on the tile's cover, as in the app (its spot records where it went down).
+        compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset((232 + 28).dp.toPx(), (420 + 28).dp.toPx())); up() }
+    }
+
+    private fun record(name: String, frames: Int): List<Frame> {
+        val list = ArrayList<Frame>()
+        for (i in 0 until frames) {
+            compose.mainClock.advanceTimeBy(16)
+            list += frame(i * 16L)
+            if (System.getProperty("shots") != null) shot("%s_%03d".format(name, i))
+            if (i % 20 == 0) System.gc()
+        }
+        java.io.File(out, "$name.txt").writeText(list.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        return list
+    }
+
+    /**
+     * [skipFirst]: the first frame after the tap (Robolectric's capture misses it even after one
+     * thrown away; the picture saved of it, cover_open_000, has the card's cover in place).
+     * [maxMove]: how far (share of the screen) the cover may move from one frame to the next.
+     */
+    private fun checkJourney(name: String, all: List<Frame>, skipFirst: Boolean = false, maxMove: Double = 0.11, overlaysFrom: Float = 2f) {
+        val frames = if (skipFirst) all.drop(1) else all
+        val covers = frames.mapNotNull { it.cover }
+        assertTrue("$name: the cover is there in every frame (without: ${frames.withIndex().filter { it.value.cover == null }.map { it.index }})", frames.all { it.cover != null })
+        // Never two covers at once (the card's own is hidden while the page's travels).
+        // ([overlaysFrom]: once the window is that open, a page's own overlays split its picture.)
+        assertTrue("$name: never two covers: ${frames.filter { it.greenBlobs > 1 && it.window < overlaysFrom }.map { it.ms }}", frames.all { it.greenBlobs <= 1 || it.window >= overlaysFrom })
+        // It moves smoothly: from one frame to the next its middle moves less than 11 % of the screen
+        // (the journey's fastest frames: about 800 px in 300 ms)
+        // and its size changes by less than 12 %.
+        val w = compose.onRoot().captureToImage().width.toFloat()
+        for (k in 1 until covers.size) {
+            val a = covers[k - 1]; val b = covers[k]
+            val move = kotlin.math.hypot((b.exactCenterX() - a.exactCenterX()).toDouble(), (b.exactCenterY() - a.exactCenterY()).toDouble())
+            assertTrue("$name: jump at frame $k: ${a.flattenToString()} → ${b.flattenToString()}", move < maxMove * w)
+            // Its size changes by less than 12 % of its biggest a frame (growing from 56 to 260 the
+            // change is large against the small one, not against what it becomes).
+            val biggest = covers.maxOf { it.width() }
+            if (maxMove < 1.0) assertTrue("$name: size jump at frame $k: ${a.width()} → ${b.width()}", kotlin.math.abs(b.width() - a.width()) < 0.12f * biggest + 8)
+        }
+    }
+
+    @Test fun backIntoTheCard() {
+        var nav: NavHostController? = null
+        scene { n, _ -> nav = n }
+        open()
+        val opening = record("cover_open", 50)
+        checkJourney("opening", opening, skipFirst = true)
+        assertTrue("open: the page fills the screen", opening.last().window > 0.9f)
+        compose.runOnIdle { nav!!.popBackStack() }
+        val closing = record("cover_close", 40)
+        checkJourney("closing", closing)
+        // It ends in the card: the cover where the tile's is, the page gone.
+        val end = closing.last()
+        assertTrue("closing ends in the card: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
+    }
+
+    @Test fun gestureIntoTheCard() {
+        var dispatcher: OnBackPressedDispatcher? = null
+        scene { _, d -> dispatcher = d }
+        open()
+        repeat(50) { compose.mainClock.advanceTimeBy(16) }
+        compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+        val frames = ArrayList<Frame>()
+        for (k in 0..45) {
+            val p = k * 0.02f
+            compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+            compose.mainClock.advanceTimeBy(16)
+            frames += frame(k * 16L)
+            if (System.getProperty("shots") != null && k % 3 == 0) shot("cover_gesture_%02d".format(k))
+            if (k % 20 == 0) System.gc()
+        }
+        java.io.File(out, "cover_gesture.txt").writeText(frames.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        checkJourney("gesture", frames, skipFirst = true)
+        // Let go halfway: it opens again, smoothly, to the whole page.
+        compose.runOnIdle { dispatcher!!.dispatchOnBackCancelled() }
+        val back = (0 until 30).map { compose.mainClock.advanceTimeBy(16); frame(it * 16L) }
+        java.io.File(out, "cover_cancel.txt").writeText(back.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        // Let go, it opens again on Kalena's own way, as smoothly as the rest.
+        checkJourney("cancelled", back)
+        assertTrue("cancelled: whole page again", back.last().window > 0.9f)
+    }
+
+    /** An artist: from their circle to their photo across the top, and back into the circle. */
+    @Test fun artistIntoTheCircle() {
+        var nav: NavHostController? = null
+        scene(artist = true) { n, _ -> nav = n }
+        open()
+        val opening = record("cover_artist_open", 45)
+        // (The artist's header draws its bar's scrim, its icons and their name over the photo: the
+        // green measured is split by them and grows where the scrim fades into the card's clean
+        // picture, so here the journey's smoothness is the album's, measured above; checked: the
+        // cover always there, never two while it travels, and the end in the circle.)
+        checkJourney("artist opening", opening, skipFirst = true, maxMove = 1.0, overlaysFrom = 0.05f)
+        compose.runOnIdle { nav!!.popBackStack() }
+        val closing = record("cover_artist_close", 45)
+        checkJourney("artist closing", closing, maxMove = 1.0, overlaysFrom = 0.05f)
+        val end = closing.last()
+        assertTrue("artist closing ends in the circle: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
+    }
+
+    /**
+     * Jorge's video of 9-nov: back from an artist's page scrolled down, the photo (off the top)
+     * must not fly down onto the card as a big square: the page shrinks into the card instead.
+     */
+    @Test fun artistScrolledDownDoesNotFly() {
+        var nav: NavHostController? = null
+        scene(artist = true) { n, _ -> nav = n }
+        open()
+        repeat(50) { compose.mainClock.advanceTimeBy(16) }
+        val density = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.displayMetrics.density
+        compose.runOnIdle { artistList.dispatchRawDelta(900f * density) }
+        repeat(10) { compose.mainClock.advanceTimeBy(16) }
+        compose.runOnIdle { nav!!.popBackStack() }
+        val closing = record("cover_artist_scrolled", 40)
+        val w = compose.onRoot().captureToImage().width
+        // No big green square coming down: the green is never bigger than the card twice over.
+        val big = closing.filter { (it.cover?.width() ?: 0) > 0.3f * w }
+        assertTrue("a big picture flew: ${big.map { it.ms to it.cover?.flattenToString() }}", big.isEmpty())
+        assertTrue("it ends in the card: ${closing.last().cover?.flattenToString()} window ${closing.last().window}", closing.last().window < 0.1f)
+    }
+}

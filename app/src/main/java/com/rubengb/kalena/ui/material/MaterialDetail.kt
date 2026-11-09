@@ -300,7 +300,12 @@ fun MaterialCollectionPage(
         val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
         Layout(
             content = {
-                // 0: the cover.
+                // 0: the cover. Its corner for its width (28 big, 8 in the bar), for a page closing onto it.
+                androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalHeroCorner provides { w ->
+                    val big = with(density) { com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP.dp.toPx() }
+                    val small = with(density) { 36.dp.toPx() }
+                    with(density) { lerpF(28f, 8f, clamp01((big - w) / (big - small))).dp.toPx() }
+                }) {
                 Box(Modifier.clearAndSetSemantics {}) {
                     if (favoritesCover) FavoritesArt(Modifier.fillMaxSize())
                     else {
@@ -319,6 +324,7 @@ fun MaterialCollectionPage(
                         })
                     }
                 }
+                }
                 // 1: the title, 2: who.
                 Text(
                     title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
@@ -334,9 +340,10 @@ fun MaterialCollectionPage(
         ) { ms, c ->
             val cw = c.maxWidth.toFloat()
             val p = q()
-            val B = 260.dp.toPx()
+            // (CardTransform puts a loading page's cover here too: the same numbers.)
+            val B = com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP.dp.toPx()
             val sm = 36.dp.toPx()
-            val top0 = inset + 56.dp.toPx() + 4.dp.toPx()
+            val top0 = inset + com.rubengb.kalena.ui.navigation.COLLECTION_COVER_TOP_DP.dp.toPx()
             // Where the small cover and text land: centred together in the bar, 10 apart.
             val smallTitleW = textMeasurer.measure(title, smallTitle).size.width.toFloat()
             val smallWhoW = textMeasurer.measure(who, smallWho).size.width.toFloat()
@@ -471,9 +478,15 @@ fun MaterialArtistPage(
         Box(
             Modifier.fillMaxWidth().height(headDp).graphicsLayer {
                 val yy = y().coerceAtMost(headPx * 2)
-                translationY = -yy + yy * 0.45f
                 val s = 1f + 0.06f * q()
                 scaleX = s; scaleY = s
+                // Its lower edge on a whole pixel (Rubén's video of 9-nov: a light line between the
+                // photo or video and the page). Going up at 0,45 of the list and scaled from the
+                // middle, it fell between two pixels and that row came out lighter; with the edge
+                // rounded, measured in PageShots.artistEdge, there is none at any fold.
+                val h = size.height
+                val bottom = h / 2f + s * h / 2f + (-yy + yy * 0.45f)
+                translationY = kotlin.math.round(bottom) - (h / 2f + s * h / 2f)
                 // Jorge's video of 4-nov (tablet): the blurred copy behind the photo is drawn 1,3 times
                 // bigger and spilled out under the header, a light band across the buttons and «Lo que
                 // más escuchas» that moved with the list. Nothing of the header goes out of its band.

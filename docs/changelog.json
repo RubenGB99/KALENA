@@ -1,6 +1,36 @@
 {
   "versions": [
     {
+      "version": "3.0.10",
+      "date": "2026-11-09",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Material: álbumes, artistas y playlists se abren desde su portada y se cierran hacia ella en cualquier sitio de la app: la ventana se recoge hasta quedar en la portada y la portada, la misma imagen todo el rato, viaja a su tarjeta (y al revés al abrir), sin cambiar de imagen a mitad"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al volver desde una página desplazada hacia abajo (su portada fuera de la vista), la página se recoge hacia la tarjeta sin que ninguna imagen baje volando"
+        },
+        {
+          "type": "cambio",
+          "text": "Letras: de internet solo se usan letras por sílabas (Apple Music, lrc.red y otras); se quitan las fuentes palabra a palabra y por líneas (KuGou y LRCLIB). Sin letra por sílabas, se ve la guardada en Jellyfin"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: nueva fuente, lrc.red, con letras por sílabas (también voces de fondo) para muchas más canciones; se busca a la vez que la principal"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: las canciones que tenían la letra palabra a palabra o por líneas buscan la de sílabas la próxima vez que suenen (las elegidas o editadas a mano no se tocan)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: en la página de artista ya no sale una línea clara entre la foto o el vídeo y el fondo al deslizar"
+        }
+      ]
+    },
+    {
       "version": "3.0.9",
       "date": "2026-11-09",
       "changes": [
