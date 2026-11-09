@@ -89,7 +89,7 @@ import kotlinx.coroutines.launch
 enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol: String) {
     SOUND("Sonido", Icons.Rounded.GraphicEq, "graphic_eq"),
     PLAYBACK("Reproducción", Icons.Rounded.PlayArrow, "play_arrow"),
-    LYRICS("Letras", Icons.Rounded.FormatQuote, "format_quote"),
+    LYRICS("Letras", Icons.Rounded.FormatQuote, "lyrics"),
     CACHE("Descargas y espacio", Icons.Rounded.DownloadDone, "download_done"),
     APPEARANCE("Diseño", Icons.Rounded.Palette, "palette"),
     PLAYER("Reproductor", Icons.Rounded.Album, "album"),
