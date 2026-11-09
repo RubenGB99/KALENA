@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -145,6 +146,8 @@ fun MaterialPlayerOverlay(
         return lerpRect(from, target(), p)
     }
     val openRadius: () -> Float = { if (panel == null) 0f else lerpF(sideRadius, 0f, full().coerceIn(0f, 1f)) }
+    // The mini-player's colour (its surface, solid since 8-nov).
+    val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artLocal, morph.miniArt, origin, size) {
         val a = artLocal ?: return@LaunchedEffect
@@ -182,11 +185,16 @@ fun MaterialPlayerOverlay(
                     val radius = lerpF(miniRadius, openRadius(), p.coerceIn(0f, 1f))
                     shape = RoundRectShape(Rect(0f, 0f, t.width, r.height / s), radius / s)
                     clip = true
-                    alpha = ((p - 0.15f) / 0.4f).coerceIn(0f, 1f)
                 }
+                // The mini-player itself growing (Jorge, 9-nov: «el reproductor aparece desde la barra
+                // de ventanas y debería ser que el minirreproductor se expanda»): the box is solid in
+                // the mini's colour from the first frame (it was invisible until 15 % and then the
+                // player's top half faded in high on the screen), and the player comes in over it.
+                .drawBehind { drawRect(miniColour) }
                 // Nothing behind reacts while it is open.
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((morph.progress.value - 0.2f) / 0.4f).coerceIn(0f, 1f) }) {
             MaterialPlayerScreen(
                 onCollapse = onCollapse,
                 hideArt = { morph.progress.value < 1f || morph.progress.isRunning },
@@ -196,6 +204,7 @@ fun MaterialPlayerOverlay(
                 // In the side panel the window already keeps clear of the bars.
                 edgeInsets = panel == null || full() > 0.5f,
             )
+            }
         }
         // The flying cover.
         val a = artLocal
