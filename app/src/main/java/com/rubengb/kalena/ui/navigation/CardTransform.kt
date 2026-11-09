@@ -504,7 +504,9 @@ private fun MaterialCardPage(
                             layout(c.maxWidth, c.maxHeight) { placed.place(0, 0) }
                         }
                         .graphicsLayer {
-                            alpha = if (box() == null) 0f else 1f - (progress() / 0.35f).coerceIn(0f, 1f)
+                            // It stays a little longer (Jorge's video of 9-nov, tablet: past a third of
+                            // the way the box was the page not drawn yet, a big black square).
+                            alpha = if (box() == null) 0f else 1f - ((progress() - 0.2f) / 0.4f).coerceIn(0f, 1f)
                         },
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
