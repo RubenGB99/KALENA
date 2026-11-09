@@ -101,8 +101,11 @@ internal fun RadioPlayer(
     val container = LocalAppContainer.current
     val stations by container.radio.stations.collectAsStateWithLifecycle()
     val live = state.liveTitle?.takeIf { it.isNotBlank() }
+    // The phone (Jorge's list of 8-nov): no strip of stations, a bigger logo, texts and controls,
+    // and the timer and the devices as buttons under them.
+    val phone = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val logoSide = minOf(maxWidth * 0.62f, maxHeight * 0.40f, 340.dp)
+        val logoSide = if (phone) minOf(maxWidth * 0.84f, maxHeight * 0.48f, 420.dp) else minOf(maxWidth * 0.62f, maxHeight * 0.40f, 340.dp)
         Column(
             Modifier.fillMaxSize().widthIn(max = 560.dp).align(Alignment.TopCenter).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -115,7 +118,7 @@ internal fun RadioPlayer(
             Column(Modifier.fillMaxWidth().dockedBlock(1), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     station.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = (if (phone) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -129,7 +132,7 @@ internal fun RadioPlayer(
                 ) { now ->
                     Text(
                         now?.let(::nowLine) ?: " ",
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = if (phone) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
                         color = Color.White.copy(alpha = 0.75f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -141,10 +144,11 @@ internal fun RadioPlayer(
             Spacer(Modifier.height(12.dp))
             LiveBadge(Modifier.dockedBlock(2), state.isPlaying)
             Spacer(Modifier.height(12.dp))
-            RadioTransport(state, Modifier.dockedBlock(3))
+            RadioTransport(state, Modifier.dockedBlock(3), big = phone)
             Spacer(Modifier.height(20.dp))
-            StationRow(stations, state, Modifier.dockedBlock(4))
-            Spacer(Modifier.height(12.dp))
+            if (phone) RadioExtras(onTimer, onOutput, Modifier.dockedBlock(4))
+            else StationRow(stations, state, Modifier.dockedBlock(4))
+            Spacer(Modifier.height(if (phone) 20.dp else 12.dp))
         }
     }
 }
@@ -271,30 +275,57 @@ private fun StationLogoBig(station: Song, playing: Boolean, side: androidx.compo
 
 /** ⏮ ■ ⏭: the previous and the next station, and stop (▶ back to the live). */
 @Composable
-private fun RadioTransport(state: PlayerUiState, modifier: Modifier) {
+private fun RadioTransport(state: PlayerUiState, modifier: Modifier, big: Boolean = false) {
+    val button = if (big) 72.dp else 64.dp
+    val icon = if (big) 48.dp else 40.dp
+    val play = if (big) 92.dp else 76.dp
     val player = LocalAppContainer.current.player
     Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = player::previousSong, modifier = Modifier.size(64.dp)) {
-            Icon(Icons.Rounded.SkipPrevious, contentDescription = "Emisora anterior", tint = Color.White, modifier = Modifier.size(40.dp))
+        IconButton(onClick = player::previousSong, modifier = Modifier.size(button)) {
+            Icon(Icons.Rounded.SkipPrevious, contentDescription = "Emisora anterior", tint = Color.White, modifier = Modifier.size(icon))
         }
         Box(
             Modifier
-                .size(76.dp)
+                .size(play)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = com.rubengb.kalena.ui.components.GLASS_FILL))
                 .clickable(role = Role.Button, onClickLabel = if (state.isPlaying) "Detener" else "Escuchar en directo", onClick = player::togglePlayPause)
                 .semantics { contentDescription = if (state.isPlaying) "Detener" else "Escuchar en directo" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (state.isPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+            Icon(if (state.isPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(icon))
         }
-        IconButton(onClick = player::next, modifier = Modifier.size(64.dp)) {
-            Icon(Icons.Rounded.SkipNext, contentDescription = "Emisora siguiente", tint = Color.White, modifier = Modifier.size(40.dp))
+        IconButton(onClick = player::next, modifier = Modifier.size(button)) {
+            Icon(Icons.Rounded.SkipNext, contentDescription = "Emisora siguiente", tint = Color.White, modifier = Modifier.size(icon))
         }
+    }
+}
+
+/** The phone's timer and devices (Jorge's list of 8-nov), as Material's radio player has them. */
+@Composable
+private fun RadioExtras(onTimer: () -> Unit, onOutput: () -> Unit, modifier: Modifier) {
+    val timer by LocalAppContainer.current.sleepTimer.state.collectAsStateWithLifecycle()
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        RadioExtra(Icons.Rounded.Timer, sleepTimerLabel(timer), onTimer)
+        RadioExtra(Icons.Rounded.Speaker, "Dispositivos", onOutput)
+    }
+}
+
+@Composable
+private fun RadioExtra(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = com.rubengb.kalena.ui.components.GLASS_FILL)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
