@@ -205,9 +205,14 @@ fun Artwork(
         // already showed, from the caches only, under it while the big one comes (Jorge's list of
         // 8-nov: «cuando entras en un álbum se nota como carga la portada»). Never asked from the
         // network: if no smaller copy was ever seen, nothing.
+        // Jorge's video of 9-nov: it never showed. `still` is never null (a cover without a
+        // «Miniatura» is its own), so it always said no; and artists (asked without tag, with
+        // initials under: «DK») and animated covers were left out. The small copies are those of
+        // what the cards show standing still.
         val under = remember(ref, size, data, localFile) {
-            if (size.px < ArtSize.LARGE.px || ref?.tag == null || monogram != null || data !is String || data == animatedUrl || still != null || ref.type == com.rubengb.kalena.data.radio.Radio.URL_PICTURE) emptyList()
-            else listOf(ArtSize.MEDIUM, ArtSize.SMALL).map { JellyfinUrls.image(ref.itemId, ref.tag, it.px, ref.type) }
+            val small = still ?: ref
+            if (size.px < ArtSize.LARGE.px || small == null || data !is String || small.type == com.rubengb.kalena.data.radio.Radio.URL_PICTURE) emptyList()
+            else listOf(ArtSize.MEDIUM, ArtSize.SMALL).map { JellyfinUrls.image(small.itemId, small.tag, it.px, small.type) }
         }
         var underAt by remember(under) { mutableStateOf(0) }
         under.getOrNull(underAt)?.let { url ->

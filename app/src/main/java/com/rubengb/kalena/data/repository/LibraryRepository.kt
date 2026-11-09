@@ -128,7 +128,6 @@ class LibraryRepository(
                 api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.RANDOM).limit(60).images().build()).items
             }
         }
-        val genres = async { safe { api.musicGenres(query().sort(ItemQuery.SORT_NAME).limit(500).build()).items } }
         val forgotten = async {
             safe { api.items(songQuery().sort(ItemQuery.DATE_PLAYED).filters("IsPlayed").limit(200).build()).items }
         }
@@ -158,7 +157,8 @@ class LibraryRepository(
             playlists = all[4],
             mostPlayed = all[5],
             rediscover = all[6],
-            genres = genres.await(),
+            // «Según tu estado de ánimo» is gone (Jorge, 9-nov): its genres are not asked any more.
+            genres = emptyList(),
             forgotten = forgotten.await(),
             undiscovered = undiscovered.await(),
         )
@@ -206,18 +206,6 @@ class LibraryRepository(
             }
         }
 
-        val moods = Mood.entries.mapNotNull { mood ->
-            val matched = genres.filter { g -> g.name?.let(mood::matches) == true }
-            if (matched.isEmpty()) null
-            else SmartMix(
-                key = "mood_${mood.name}",
-                title = mood.title,
-                subtitle = "",
-                source = MixSource.Genres(matched.map { it.id }.take(40), mood),
-                mood = mood,
-            )
-        }
-
         val recentAlbumIds = recentAlbums.map { it.id }.toSet()
         val forgottenAlbums = albumsOf(forgotten.map { it.toSong() }, 40).filter { it.id !in recentAlbumIds }.take(16)
         val undiscoveredAlbums = albumsOf(undiscovered.map { it.toSong() }, 16)
@@ -234,7 +222,6 @@ class LibraryRepository(
         return HomeFeed(
             quickAccess = quick,
             smartMixes = smart + listOfNotNull(decadeMix),
-            moods = moods,
             forgotten = forgottenAlbums,
             undiscovered = undiscoveredAlbums,
             decade = decade,
