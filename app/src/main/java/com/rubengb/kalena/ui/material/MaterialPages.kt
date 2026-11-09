@@ -286,7 +286,11 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
         logo = com.rubengb.kalena.ui.artist.artistLogoUrl(ar, look),
-        wide = if (tablet) look?.wide?.url(2000) else null,
+        // Jorge, 9-nov (screenshots, tablet): Apple's picture first, as Galaxy — the video's first
+        // frame when there is one (the video fades in over the same picture, not over Jellyfin's
+        // photo: «se nota el salto de foto a vídeo»), else its wide picture or its header, when wide.
+        wide = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone)?.preview?.url(2000)
+            ?: if (tablet) (look?.wide ?: look?.header)?.takeIf { it.width >= it.height * 1.5f }?.url(2000) else null,
         name = ar.name,
         // The phone's header is tall: the photo (square) first; the tablet's is a wide band: the
         // background picture (wide) first (as Galaxy's heroJellyfinPicture).

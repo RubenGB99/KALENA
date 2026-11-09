@@ -510,11 +510,13 @@ fun MaterialArtistPage(
                 onPicture = readShape,
             )
             // The wide picture over the Jellyfin one, once it is there (until then, that one as always).
-            if (tablet && wide != null) coil3.compose.AsyncImage(
+            if (wide != null) coil3.compose.AsyncImage(
                 model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(wide).build(),
                 contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
+                // As the video's (Apple's pictures have the face near the middle: keeping the top
+                // showed Ana Mena's sky and hair).
+                alignment = androidx.compose.ui.BiasAlignment(0f, APPLE_KEEP_TOP),
                 onSuccess = { wideShown = true },
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     alpha = if (wideShown) 1f else 0f
@@ -526,7 +528,7 @@ fun MaterialArtistPage(
             // Galaxy's did: over the photo (its first frame shows meanwhile), still with «Reducir
             // movimiento» or the battery saver.
             if (video != null && !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion && !com.rubengb.kalena.ui.components.rememberPowerSaveMode()) {
-                com.rubengb.kalena.ui.artist.HeroVideo(video.url, aspect = if (tablet) 9f / 16f else 1f)
+                com.rubengb.kalena.ui.artist.HeroVideo(video.url, aspect = if (tablet) 9f / 16f else 1f, keepTop = APPLE_KEEP_TOP)
             }
             // brightness(1 → 0.45)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
@@ -687,3 +689,6 @@ private fun PlayBig(onClick: () -> Unit) {
 
 /** Width / height of artists' photos already seen, by picture: the header has its shape at once. */
 private val KNOWN_PHOTO_SHAPES = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+/** Where Apple's pictures and videos are cut in the header, from -1 (the top) to 1: near the middle. */
+private const val APPLE_KEEP_TOP = -0.2f

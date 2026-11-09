@@ -314,7 +314,7 @@ private val GALAXY_PHOTO_TOP = 48.dp
  * Kalena goes to the background and is let go when the header leaves the screen.
  */
 @Composable
-internal fun HeroVideo(url: String, aspect: Float) {
+internal fun HeroVideo(url: String, aspect: Float, keepTop: Float = WIDE_KEEP_TOP) {
     val context = LocalContext.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var ready by remember(url) { mutableStateOf(false) }
@@ -373,7 +373,7 @@ internal fun HeroVideo(url: String, aspect: Float) {
         val w = if (full * aspect < height) (height / aspect).toInt() else full
         val h = (w * aspect).toInt()
         val video = measurables.first().measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
-        layout(full, height) { video.place((full - w) / 2, ((height - h) * (1f + WIDE_KEEP_TOP) / 2f).toInt()) }
+        layout(full, height) { video.place((full - w) / 2, ((height - h) * (1f + keepTop) / 2f).toInt()) }
     }
 }
 
