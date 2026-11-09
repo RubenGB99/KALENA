@@ -140,7 +140,6 @@ data class DecadePick(val startYear: Int, val albums: List<Album>) {
 data class HomeFeed(
     val quickAccess: List<QuickItem> = emptyList(),
     val smartMixes: List<SmartMix> = emptyList(),
-    val moods: List<SmartMix> = emptyList(),
     val forgotten: List<Album> = emptyList(),
     val undiscovered: List<Album> = emptyList(),
     val decade: DecadePick? = null,
