@@ -56,12 +56,12 @@ fun MaterialPlaylistMark(ref: ArtworkRef?, localPath: String?, shape: Shape, mod
                 }
             },
         )
-        // The K: half the size it was, at the bottom (Jorge, 9-nov: «excesivo»; at the top it sat
-        // on the cards' ⋮).
+        // The K: half the size it was, in the top right corner (Jorge, 9-nov: «excesivo»; the
+        // playlists' cards have no ⋮ there now).
         if (w >= 80.dp) {
             val badge = (w * 0.11f).coerceAtLeast(22.dp)
             Box(
-                Modifier.align(Alignment.BottomEnd).padding(bottom = w * 0.045f + stroke, end = w * 0.045f + stroke).size(badge)
+                Modifier.align(Alignment.TopEnd).padding(top = w * 0.045f + stroke, end = w * 0.045f + stroke).size(badge)
                     .clip(CookieShape).background(deep.copy(alpha = 0.92f)),
                 contentAlignment = Alignment.Center,
             ) {
