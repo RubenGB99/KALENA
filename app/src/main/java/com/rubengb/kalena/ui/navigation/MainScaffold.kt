@@ -840,7 +840,8 @@ fun MainScaffold(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(start = 14.dp, end = 14.dp, bottom = BAR_MARGIN),
+                        // Longer (Jorge's list of 8-nov): 8 from each side, without touching them (it was 14).
+                        .padding(start = 8.dp, end = 8.dp, bottom = BAR_MARGIN),
                 ) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(
