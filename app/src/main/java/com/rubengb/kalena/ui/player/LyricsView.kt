@@ -76,7 +76,9 @@ class LyricsState(val result: LyricsResult?, val translation: List<String?>?, va
 @Composable
 fun rememberLyricsState(song: Song): LyricsState {
     val container = LocalAppContainer.current
-    var result by remember(song.id) { mutableStateOf<LyricsResult?>(null) }
+    // Jorge, 9-nov: changing song, the lyrics' card stood empty a moment. The lyrics of the songs
+    // around (see PrefetchLyrics) and of those seen lately are in memory: they show at once.
+    var result by remember(song.id) { mutableStateOf<LyricsResult?>(LyricsMemory.get(song.id)?.let { LyricsResult.Found(it) }) }
     // The lyrics are as they stay (Jellyfin's, or better ones from the internet): only then is a
     // new translation asked, so it is made once and not again for each version shown on the way.
     var settled by remember(song.id) { mutableStateOf(false) }
@@ -90,6 +92,7 @@ fun rememberLyricsState(song: Song): LyricsState {
         // Better ones from the internet (by syllables, word by word…), when there are.
         container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics)?.let { result = LyricsResult.Found(it) }
         settled = true
+        (result as? LyricsResult.Found)?.let { LyricsMemory.put(song.id, it.lyrics) }
     }
     // «Traducir letras» (Rubén, 16-oct): Spanish under each line, with the button over the lyrics.
     val translate by container.translator.enabled.collectAsStateWithLifecycle()
@@ -769,3 +772,32 @@ fun Modifier.extendLyricsBelow(extra: androidx.compose.ui.unit.Dp): Modifier = t
         layout(placeable.width, (placeable.height - px).coerceAtLeast(0)) { placeable.place(0, 0) }
     },
 )
+
+/** Lyrics already loaded, by song: the last few, for the card to show at once. */
+internal object LyricsMemory {
+    private val map = android.util.LruCache<String, com.rubengb.kalena.domain.model.Lyrics>(24)
+    fun get(id: String): com.rubengb.kalena.domain.model.Lyrics? = map.get(id)
+    fun put(id: String, lyrics: com.rubengb.kalena.domain.model.Lyrics) { map.put(id, lyrics) }
+}
+
+/**
+ * Loads ahead the lyrics of [songs] (the next and the previous one), as the player would, so a
+ * swipe or a skip finds them ready. One at a time, after a moment, and not again once known.
+ */
+@Composable
+fun PrefetchLyrics(songs: List<Song>) {
+    val container = LocalAppContainer.current
+    LaunchedEffect(songs.map { it.id }) {
+        kotlinx.coroutines.delay(1_500)
+        for (song in songs) {
+            if (LyricsMemory.get(song.id) != null) continue
+            runCatching {
+                var found = container.lyrics.onDevice(song)
+                val jellyfin = container.lyrics.lyricsFor(song)
+                (jellyfin as? LyricsResult.Found)?.let { found = it.lyrics }
+                container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics)?.let { found = it }
+                found?.let { LyricsMemory.put(song.id, it) }
+            }
+        }
+    }
+}
