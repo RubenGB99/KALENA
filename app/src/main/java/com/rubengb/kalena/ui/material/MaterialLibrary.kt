@@ -425,7 +425,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                             title = p.name,
                             subtitle = p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist",
                             pinned = pinned, downloaded = down,
-                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic) },
+                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
                             onOpen = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
                             onLong = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
                             onMore = { menu = true },
@@ -666,7 +666,7 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
     ) {
         Box(Modifier.size(84.dp)) {
             if (p.id == FAVORITES_ID) FavoritesCover(Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
-            else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(corner)), size = ArtSize.SMALL, shape = RoundedCornerShape(corner), localPath = p.localPath, monogram = if (round) p.title else null)
+            else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(corner)), size = ArtSize.SMALL, shape = RoundedCornerShape(corner), localPath = p.localPath, monogram = if (round) p.title else null, mark = if (p.kind == "playlist") com.rubengb.kalena.ui.components.CoverMark(p.title) else null)
             Box(
                 Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp).size(22.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.75f)),
                 contentAlignment = Alignment.Center,

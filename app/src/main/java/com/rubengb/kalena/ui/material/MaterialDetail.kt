@@ -207,6 +207,8 @@ fun MaterialCollectionPage(
     removeFromPlaylist: ((Int, Song) -> Unit)? = null,
     /** The ✓ of a song that is in a playlist (not inside a playlist itself). */
     markInPlaylist: Boolean = true,
+    /** A playlist: Kalena's frame and K on the cover. */
+    playlistMark: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -307,6 +309,8 @@ fun MaterialCollectionPage(
                         Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover)
                         // Animated covers move in the header, as Galaxy's album page (Jorge, 4-nov).
                         Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
+                        // A playlist's header: Kalena's mark on it (Jorge, 9-nov), as on its card.
+                        if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, RoundedCornerShape(0.dp))
                     }
                 }
                 // 1: the title, 2: who.
