@@ -103,7 +103,8 @@ private const val WAVE_SPEED = 0.6f
  * his video, One UI's waves go forward at about 270 px/s and Kalena's went at 90-130; with the
  * wider crests of point 11 this takes them there (a little slower in quiet parts, faster when loud).
  */
-private const val GALAXY_WAVE_SPEED = 0.27f
+// Jorge's list of 8-nov / video of 9-nov: «bajar un poquito la velocidad» (it was 0.27).
+private const val GALAXY_WAVE_SPEED = 0.21f
 /** How high the crests go with the music: quiet parts, loud parts (1 = [CREST_OF_BAR]). One UI's went 19-28 px. */
 private const val GALAXY_BEAT_LOW = 0.75f
 private const val GALAXY_BEAT_HIGH = 1.25f
@@ -275,8 +276,10 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
         drawLine(Color.White.copy(alpha = REST_ALPHA), Offset(restFrom, mid), Offset(size.width - inset, mid), bar, StrokeCap.Round)
     }
     val top = mid - bar / 2
-    val height = bar * CREST_OF_BAR * amp
     val span = x - inset
+    // Jorge's video of 9-nov: at the start of a song the few pixels played rose to the full height,
+    // a tall flame beside the dot. The crests grow with what has played, whole from [WAVE_FULL_FROM].
+    val height = bar * CREST_OF_BAR * amp * smooth((span / WAVE_FULL_FROM.dp.toPx()).coerceIn(0f, 1f))
     if (height > 0.5f && span > dot / 2 && w > 0f) {
         val step = 1.5f.dp.toPx()
         // Jorge's video of 4-nov: with little played (the first 20 s) the fixed rise and sink ate
@@ -354,6 +357,8 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
  * with no corner.
  */
 private const val WAVE_RISE = 44f
+/** Played length from which Galaxy's crests are their whole height (less: lower, a soft hump). */
+private const val WAVE_FULL_FROM = 72f
 private const val WAVE_INTO_DOT = 36f
 
 /** How much of the crests' height Galaxy's waves keep between two crests (a mound, as One UI's). */
