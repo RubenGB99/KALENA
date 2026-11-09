@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's launch logo in the palette's colour (Jorge's list of 8-nov), see SplashTint. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/kalena_splash_mask"
+    android:tint="#FFFF4F7B"
+    android:tintMode="src_in" />

@@ -78,6 +78,7 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
     var markIn by remember { mutableFloatStateOf(0f) }
     var fly by remember { mutableFloatStateOf(0f) }
     var bg by remember { mutableFloatStateOf(1f) }
+    var cookieAlpha by remember { mutableFloatStateOf(1f) }
     var origin by remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
     // Where the K goes, fixed when it starts flying: Inicio's K, or none (it fades where it is).
     var landing by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -119,17 +120,23 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
             bouncy.step(dt); shapeScale = if (flyAt < 0f) bouncy.x else shapeScale
             if (clock >= 160f) { mark.step(dt); markIn = mark.x }
             val real = (now - t0).toFloat()
-            val ready = StartIntroState.ready || real > 2_500f
-            if (flyAt < 0f && real >= 1_050f && ready) {
+            // Jorge's list of 8-nov: the end no longer looks for Inicio's K (it took longer, and at
+            // times stuck): as soon as the first screen is there (or 1.6 s at most), the cookie opens
+            // out and fades and the K grows a little as it goes.
+            val ready = StartIntroState.ready || real > 1_600f
+            if (flyAt < 0f && real >= 900f && ready) {
                 flyAt = clock; foldFrom = bouncy.x
-                // A frame for Inicio to say where its K is, if Inicio is the first screen.
-                landing = StartIntroState.homeLogo
+                landing = null
                 flying = true
             }
             if (flyAt >= 0f) {
                 val since = clock - flyAt
                 flySpring.step(dt); fly = flySpring.x
-                fold.step(dt); shapeScale = foldFrom * (1f - fold.x.coerceIn(0f, 1f)); rot += 2.2f * dt / 16.7f
+                fold.step(dt)
+                val open = fold.x.coerceIn(0f, 1f)
+                shapeScale = foldFrom * (1f + 2.2f * open)
+                cookieAlpha = (1f - open * 1.5f).coerceIn(0f, 1f)
+                rot += 1.2f * dt / 16.7f
                 bg = 1f - ((since - 60f) / 380f).coerceIn(0f, 1f).let { CubicEase(it) }
                 if (since >= 140f) { content.step(dt); StartIntroState.contentScale = 0.94f + 0.06f * content.x }
                 if (since > 700f && flySpring.done && bg <= 0f) break
@@ -139,8 +146,8 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
     }
 
     if (reduceMotion) return
-    // The teal of Android's launch logo (Kalena's own).
-    val androidK = com.rubengb.kalena.ui.components.KalenaLogoColor
+    // The colour of Android's launch logo (the palette's since Jorge's list of 8-nov, see SplashTint).
+    val androidK = StartIntroState.launchColour
     Canvas(
         Modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInWindow() }
@@ -161,7 +168,7 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
                     if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
                 }
                 path.close()
-                drawPath(path, scheme.primaryContainer)
+                drawPath(path, scheme.primaryContainer, alpha = cookieAlpha)
             }
         }
         // The K (84 × 93 at its full size). Jorge's video of 4-nov: it used to vanish after Android's
@@ -176,7 +183,7 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
         val f = fly
         val land = landing?.translate(-origin)
         val at = if (land != null) Offset(start.x + (land.center.x - start.x) * f, start.y + (land.center.y - start.y) * f) else start
-        val k = if (land != null) 1f + (land.height / h0 - 1f) * f else 1f - 0.4f * f.coerceIn(0f, 1f)
+        val k = if (land != null) 1f + (land.height / h0 - 1f) * f else 1f + 0.35f * f.coerceIn(0f, 1f)
         val s = pop * k
         val toCookie = (markIn * 1.6f).coerceIn(0f, 1f)
         val tint = lerp(lerp(androidK, scheme.onPrimaryContainer, toCookie), scheme.primary, if (land != null) f.coerceIn(0f, 1f) else 0f)

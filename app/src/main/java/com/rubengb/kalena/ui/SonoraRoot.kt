@@ -210,6 +210,16 @@ fun SonoraRoot(
                 if (!carMode) ButtonNavigationStrip(Modifier.align(Alignment.BottomCenter))
                 // Opening animation of Kalena, once per launch, over everything.
                 com.rubengb.kalena.ui.components.StartIntro()
+                // The next launches' logo in the colour in use (Jorge's list of 8-nov).
+                val launchTint = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) androidx.compose.material3.MaterialTheme.colorScheme.primary
+                    else com.rubengb.kalena.ui.theme.Sonora.colors.accent
+                val tintActivity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+                androidx.compose.runtime.LaunchedEffect(launchTint, com.rubengb.kalena.ui.components.StartIntroState.done) {
+                    if (com.rubengb.kalena.ui.components.StartIntroState.done && tintActivity != null) {
+                        kotlinx.coroutines.delay(1_500)
+                        com.rubengb.kalena.ui.components.SplashTint.follow(tintActivity, launchTint)
+                    }
+                }
             }
         }
     }

@@ -49,6 +49,10 @@ object StartIntroState {
     /** True once the opening animation has finished in this run of the app. */
     var done by mutableStateOf(false)
 
+    /** The colour of Android's launch logo this time (the palette's, see [SplashTint]): the opening starts from it. */
+    var launchColour by mutableStateOf(KalenaLogoColor)
+        internal set
+
     /** The screen shown first (Inicio, Coche or the login) has its content: the zoom can go. */
     var ready by mutableStateOf(false)
         private set
@@ -99,6 +103,7 @@ object StartIntroState {
      * activity Android rebuilt (from recents) skips it; a rebuild during the animation replays it.
      */
     fun onActivityCreated(activity: Activity, restored: Boolean) {
+        launchColour = SplashTint.launchColour(activity)
         if (done) return
         if (restored && !started) {
             done = true
@@ -186,11 +191,6 @@ fun StartIntro() {
     // The aurora's tones: the palette's three colours, one lighter and one deeper (Jorge, 4-nov:
     // «que dependa de lo que esté seleccionado en la paleta de colores»).
     val colors = Sonora.colors
-    // How light the palette is, 0–1: the lighter, the more shade under the white K.
-    val shadeAlpha = remember(colors.accent, colors.accentSecondary, colors.accentTertiary) {
-        val light = listOf(colors.accent, colors.accentSecondary, colors.accentTertiary).map { it.luminance() }.average().toFloat()
-        (SHADE_MIN + (light - 0.15f) / 0.45f * (SHADE_MAX - SHADE_MIN)).coerceIn(SHADE_MIN, SHADE_MAX)
-    }
     val tones = remember(colors.accent, colors.accentSecondary, colors.accentTertiary) {
         listOf(
             colors.accent,
@@ -335,24 +335,7 @@ fun StartIntro() {
         // nothing jumps), its note gives the hit a moment later and it fades just before Inicio.
         val logoAlpha = (1f - span(z, LOGO_FADE_FROM, LOGO_FADE_TO)).let { it * it }
         if (logoAlpha <= 0f) return@Canvas
-        // Contrast for the white K (Jorge, 4-nov: «en colores claros apenas se nota»): a soft shade
-        // of the screen's dark under it, stronger the lighter the palette (Grafito, Ámbar, Lima…),
-        // only as the aurora comes, so the start still matches Android's launch logo.
-        val shade = shadeAlpha * bloom * logoAlpha
-        if (shade > 0.01f) {
-            val reach = frameW * SHADE_REACH
-            drawCircle(
-                androidx.compose.ui.graphics.Brush.radialGradient(
-                    0f to background.copy(alpha = shade),
-                    0.55f to background.copy(alpha = shade * 0.6f),
-                    1f to background.copy(alpha = 0f),
-                    center = centre,
-                    radius = reach,
-                ),
-                radius = reach,
-                center = centre,
-            )
-        }
+        // No dark shade under the K any more (Jorge's list of 8-nov: «quitar el aura negra que tiene la K»).
         val hit = t - HIT_AT
         val logoScale = 1f - 0.06f * smooth(span(z, 900f, 1350f))
         scale(logoScale, pivot = centre) {
@@ -400,12 +383,14 @@ private fun DrawScope.drawAurora(tones: List<androidx.compose.ui.graphics.Color>
 /** One glow of the aurora: where its path is centred and how wide it goes (fractions of the screen), how fast, its size and strength. */
 private class AuroraGlow(val x: Float, val y: Float, val ax: Float, val ay: Float, val speed: Float, val phase: Float, val radius: Float, val opacity: Float)
 
+// Jorge's list of 8-nov: «que la aurora se mueva por la pantalla» — the glows travel across the whole
+// screen (their paths reach from edge to edge) and faster, instead of swaying round their places.
 private val AURORA = listOf(
-    AuroraGlow(0.30f, 0.30f, 0.28f, 0.22f, 0.9f, 0.0f, 0.85f, 0.60f),
-    AuroraGlow(0.72f, 0.45f, 0.26f, 0.30f, 0.7f, 2.1f, 0.75f, 0.50f),
-    AuroraGlow(0.45f, 0.72f, 0.30f, 0.24f, 1.1f, 4.2f, 0.80f, 0.55f),
-    AuroraGlow(0.62f, 0.22f, 0.22f, 0.18f, 1.3f, 1.0f, 0.55f, 0.38f),
-    AuroraGlow(0.25f, 0.85f, 0.24f, 0.16f, 0.8f, 3.3f, 0.70f, 0.50f),
+    AuroraGlow(0.50f, 0.40f, 0.42f, 0.38f, 1.6f, 0.0f, 0.80f, 0.60f),
+    AuroraGlow(0.50f, 0.55f, 0.40f, 0.42f, 1.3f, 2.1f, 0.72f, 0.50f),
+    AuroraGlow(0.50f, 0.60f, 0.44f, 0.36f, 1.9f, 4.2f, 0.76f, 0.55f),
+    AuroraGlow(0.50f, 0.35f, 0.40f, 0.30f, 2.2f, 1.0f, 0.55f, 0.40f),
+    AuroraGlow(0.50f, 0.70f, 0.42f, 0.26f, 1.5f, 3.3f, 0.66f, 0.50f),
 )
 
 /** The three official pieces in their places; arms turn on the end joined to the stem. */
@@ -435,7 +420,8 @@ private fun DrawScope.drawLogo(
             rotate(upperDeg, pivot = Offset(UPPER_PIVOT_X, UPPER_PIVOT_Y)) { piece(upper, UPPER_X, UPPER_Y, a, tint) }
             rotate(lowerDeg, pivot = Offset(LOWER_PIVOT_X, LOWER_PIVOT_Y)) { piece(lower, LOWER_X, LOWER_Y, a, tint) }
         }
-        if (white < 1f) pieces(alpha * (1f - white), null)
+        // The launch logo's colour (the palette's, Jorge's list of 8-nov), as Android drew it.
+        if (white < 1f) pieces(alpha * (1f - white), androidx.compose.ui.graphics.ColorFilter.tint(StartIntroState.launchColour, androidx.compose.ui.graphics.BlendMode.SrcIn))
         if (white > 0f) pieces(alpha * white, WHITE_TINT)
     }
 }
@@ -515,10 +501,6 @@ private const val REVEAL_FROM = 950f
 private const val AURORA_STRENGTH = 0.72f
 /** The K: white over [WHITE_MS], the note's hit at [HIT_AT] (the arms answer at [ARM_ANSWER] of the old fork), gone between these. */
 private const val WHITE_MS = 350f
-/** The shade under the white K: how strong (with a dark palette, with a light one) and how far it reaches (frames of the logo). */
-private const val SHADE_MIN = 0.35f
-private const val SHADE_MAX = 0.8f
-private const val SHADE_REACH = 0.95f
 private const val HIT_AT = 250f
 private const val ARM_ANSWER = 0.5f
 private const val LOGO_FADE_FROM = 1100f
