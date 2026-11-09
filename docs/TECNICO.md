@@ -431,3 +431,15 @@ PR #222–#224 y #226–#230 de Leo, fusionados en `leo/publicar-3.0.8`. El #225
 - Letras (#229): `LyricsMemory` (24) y `PrefetchLyrics` de la siguiente y la anterior.
 - Radio (#230): `LiveCover` solo recuerda respuestas (un fallo se reintenta a los 3 s), `closeTitle` y el orden «Canción - Artista».
 
+## 3.0.9 — Más fallos de Jorge (Leo, 9-nov noche)
+
+PR #232, #234–#239 de Leo, fusionados en `leo/publicar-3.0.9`. El #225 de Rubén (lrc.red) sigue fuera, esperando su OK; saldrá como 3.0.10.
+
+- Artista en Material (#232): `AppleVideo.preview` primero (el vídeo se funde sobre él), si no `look.wide`/`look.header` cuando es ≥ 1,5 : 1; recorte -0,2 (`HeroVideo(keepTop)`).
+- `MaterialPlaylistMark` (#234): K al 11 % arriba a la derecha; el marco es un trazo sobre el contorno de la forma recortado a ella; la cabecera pasa sus esquinas reales; sin ⋮ en las tarjetas de playlist (menú con pulsación larga). Galaxy `CoverMark`: K al 11 % (mín. 22 dp) desde 80 dp.
+- `Artwork` (#235): la capa de debajo de #204 nunca salía (`still()` nunca es null); ahora usa la «Miniatura» o la portada, también artistas sin `tag` y portadas animadas.
+- Ondas de Galaxy (#236): crestas 2,0/1,6/2,5, envolvente `0,3 + 0,7·colina` (máx. 57 %), subida ≥ 1/6, `WAVE_MOUND` 0,25, velocidad 0,19.
+- `ArtistPhotoWarmer` (#237): fotos de artistas a la caché de disco (400 px), una vez por ejecución, sin datos móviles.
+- Cola de Material (#238): la fila sujeta sin animación de colocación (se sumaba al desplazamiento del dedo), las demás sin fundidos; fondo `surfaceContainerHighest`.
+- Inicio (#239): fuera `HomeSection.MOODS`, `HomeFeed.moods`, su sección del reloj y su crédito; no se piden géneros para el Inicio.
+

@@ -1,6 +1,52 @@
 {
   "versions": [
     {
+      "version": "3.0.9",
+      "date": "2026-11-09",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Material: el vídeo del artista entra sobre su propio primer fotograma, sin salto desde la foto"
+        },
+        {
+          "type": "mejora",
+          "text": "Material (tablet): también la cabecera ancha de Apple Music del artista, recortada por el centro"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: la K de las portadas de playlist, más pequeña y arriba a la derecha; las tarjetas de playlist sin ⋮ (su menú, con pulsación larga)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: el marco de las portadas de playlist ya no falla en las esquinas"
+        },
+        {
+          "type": "cambio",
+          "text": "Galaxy: la K de las portadas de playlist, del mismo tamaño que en Material"
+        },
+        {
+          "type": "arreglo",
+          "text": "Las portadas grandes (álbum, artista, playlist) salen al momento con la miniatura que ya estaba cargada"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: ondas de la barra con la forma de las de One UI"
+        },
+        {
+          "type": "mejora",
+          "text": "Las fotos de los artistas se guardan en el móvil con Wi-Fi, para que la lista de Artistas no enseñe iniciales"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la canción que arrastras en la cola ya no salta sobre las demás y lleva fondo"
+        },
+        {
+          "type": "cambio",
+          "text": "Inicio: se quita «Según tu estado de ánimo»"
+        }
+      ]
+    },
+    {
       "version": "3.0.8",
       "date": "2026-11-09",
       "changes": [

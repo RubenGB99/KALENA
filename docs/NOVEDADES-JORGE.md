@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.9 — Más fallos del 9-nov (noche)
+- **Artistas en Material:** el vídeo entra sobre su propio fotograma (sin salto), la imagen ancha o la
+  cabecera de Apple en la tablet recortada por el centro, y las fotos de la lista guardadas en el
+  móvil con Wi-Fi.
+- **Portadas grandes:** salen al momento con la miniatura que ya estaba cargada.
+- **Playlists:** la K más pequeña y arriba a la derecha (igual en Galaxy), marco sin fallos en las
+  esquinas y tarjetas sin ⋮ (menú con pulsación larga).
+- **Galaxy:** ondas con la forma de las de One UI.
+- **Cola en Material:** la canción que arrastras ya no salta y lleva fondo.
+- **Inicio:** sin «Según tu estado de ánimo».
+
 ### 3.0.8 — Revisión de fallos del 9-nov
 - **Mover canciones** en la cola y al editar una playlist: ya se quedan donde las sueltas.
 - **Entradas:** la K empieza igual de grande que la de Android, en el color de tu paleta y sin el
