@@ -274,6 +274,11 @@ data class AppSettings(
      * fold while a list scrolls (as until now); off, they always stay whole. Both styles.
      */
     val collapseBars: Boolean = true,
+    /**
+     * The button on the left of the folded bar (Jorge's list of 8-nov): null, the page you are in
+     * (as until now); a section, always that one, and a touch takes you there («interactivo»).
+     */
+    val compactLeft: NavSection? = null,
     /** «Gestos de deslizamiento»: swiping a song to the right and to the left. */
     val swipeRight: SwipeAction = SwipeAction.QUEUE,
     val swipeLeft: SwipeAction = SwipeAction.FAVORITE,

@@ -620,6 +620,29 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         SettingSwitch("Compactar barras al desplazar", "Al bajar por una lista, las barras de abajo se encogen. Desactivado, se quedan siempre enteras.", s.collapseBars, { on ->
                             update { it.copy(collapseBars = on) }
                         })
+                        // Jorge's list of 8-nov: what the button on the left of the folded bar is.
+                        if (s.collapseBars) {
+                            Divider()
+                            var choosing by remember { mutableStateOf(false) }
+                            val left = s.compactLeft
+                            SettingClick(
+                                "Botón de la izquierda al compactar",
+                                if (left == null) "La página en la que estás" else "Interactivo: ${left.label}",
+                                onClick = { choosing = true },
+                                subtitle = "Con la barra compactada: el icono de la página en la que estás, o siempre una sección que eliges y te lleva a ella.",
+                            )
+                            if (choosing) {
+                                val sections = NavSection.shown(s.navSlots).filter { it != NavSection.IDENTIFY }
+                                ChoiceDialog(
+                                    title = "Botón de la izquierda",
+                                    options = listOf<NavSection?>(null) + sections,
+                                    selected = left,
+                                    label = { it?.let { n -> "Interactivo: ${n.label}" } ?: "La página en la que estás" },
+                                    onSelect = { pick -> update { it.copy(compactLeft = pick) }; choosing = false },
+                                    onDismiss = { choosing = false },
+                                )
+                            }
+                        }
                     }
                     SettingsGroup("Playlists") {
                         SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios.")

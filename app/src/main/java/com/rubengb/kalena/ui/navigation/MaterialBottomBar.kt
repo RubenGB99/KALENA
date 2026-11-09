@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.rubengb.kalena.ui.material.GlassKind
@@ -86,11 +87,15 @@ internal fun MaterialBottomArea(
         if (to !in pages.indices || to == page) return
         scope.launch { slide.snapTo(if (to > page) 1f else -1f); page = to; slide.animateTo(0f, MaterialSprings.spatial()) }
     }
-    // Folded with music, the bar keeps only the tab of the screen you are on.
-    val shownPage = (if (showMini && fold.progress.value > 0f && here >= 0) here else page).coerceIn(0, pages.lastIndex)
+    // Folded with music, the bar keeps only the tab of the screen you are on — or, «interactivo»
+    // (Jorge's list of 8-nov), the section chosen in Ajustes, wherever you are.
+    val fixedLeft = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.compactLeft
+    val folding = showMini && fold.progress.value > 0f
+    val fixedPage = if (fixedLeft != null) pages.indexOfFirst { p -> p.any { it.route::class == tabFor(fixedLeft).route::class } } else -1
+    val shownPage = (if (folding && fixedPage >= 0) fixedPage else if (folding && here >= 0) here else page).coerceIn(0, pages.lastIndex)
     val pageTabs = pages[shownPage]
     val tabs = pageTabs + bar.profile
-    val current = tabs.indexOfFirst(::selected).coerceAtLeast(0)
+    val current = (if (folding && fixedPage >= 0) tabs.indexOfFirst { it.route::class == tabFor(fixedLeft!!).route::class } else tabs.indexOfFirst(::selected)).coerceAtLeast(0)
     val onProfile = tabs.getOrNull(current)?.isProfile == true
     val c: () -> Float = { fold.progress.value.coerceIn(0f, 1f) }
 

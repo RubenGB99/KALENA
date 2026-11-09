@@ -80,6 +80,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             favorites = this[FAVORITES_ON] ?: d.favorites,
             identifyInSearch = this[IDENTIFY_IN_SEARCH],
             collapseBars = this[COLLAPSE_BARS] ?: d.collapseBars,
+            compactLeft = this[COMPACT_LEFT]?.let { n -> NavSection.entries.firstOrNull { it.name == n && it != NavSection.NONE && it != NavSection.OFFLINE } },
             swipeRight = enumOr(this[SWIPE_RIGHT], d.swipeRight),
             swipeLeft = enumOr(this[SWIPE_LEFT], d.swipeLeft),
             recapSeen = this[RECAP_SEEN]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: d.recapSeen,
@@ -178,6 +179,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val identifyInSearch = s.identifyInSearch
         if (identifyInSearch == null) remove(IDENTIFY_IN_SEARCH) else this[IDENTIFY_IN_SEARCH] = identifyInSearch
         this[COLLAPSE_BARS] = s.collapseBars
+        val compactLeft = s.compactLeft
+        if (compactLeft == null) remove(COMPACT_LEFT) else this[COMPACT_LEFT] = compactLeft.name
         this[SWIPE_RIGHT] = s.swipeRight.name
         this[SWIPE_LEFT] = s.swipeLeft.name
         this[RECAP_SEEN] = s.recapSeen.map { it.toString() }.toSet()
@@ -274,6 +277,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val FAVORITES_ON = booleanPreferencesKey("favorites_on")
         val IDENTIFY_IN_SEARCH = booleanPreferencesKey("identify_in_search")
         val COLLAPSE_BARS = booleanPreferencesKey("collapse_bars")
+        val COMPACT_LEFT = stringPreferencesKey("compact_left")
         val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
         val SWIPE_LEFT = stringPreferencesKey("swipe_left")
         val RECAP_SEEN = stringSetPreferencesKey("recap_seen")
