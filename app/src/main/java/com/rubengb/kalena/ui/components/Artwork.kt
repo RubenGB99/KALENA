@@ -261,7 +261,10 @@ fun Artwork(
                 },
             )
         }
-        if (mark != null) {
+        // Style Material: its own mark, the frame and the K in a cookie (Jorge, 9-nov).
+        if (mark != null && Sonora.visual.material) {
+            com.rubengb.kalena.ui.material.MaterialPlaylistMark(ref, localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref), shape)
+        } else if (mark != null) {
             // Kalena's logo takes this cover's most vivid colour (white until it is known).
             val vibrant = com.rubengb.kalena.ui.theme.rememberArtworkColors(
                 ref,
