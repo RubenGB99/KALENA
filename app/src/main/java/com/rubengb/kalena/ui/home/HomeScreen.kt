@@ -244,15 +244,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 }
             }
         }
-        HomeSection.MOODS -> if (feed.moods.isNotEmpty()) {
-            item(key = "moods") {
-                Column {
-                    SectionHeader(section.title, subtitle = "Música para cada momento")
-                    Carousel(feed.moods, key = { it.key }, spacing = 12.dp) { MoodCard(it, onClick = { onPlayMix(it) }) }
-                    Spacer(Modifier.height(16.dp))
-                }
-            }
-        }
         HomeSection.FORGOTTEN -> if (feed.forgotten.isNotEmpty()) {
             item(key = "forgotten") {
                 Column {

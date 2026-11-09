@@ -47,7 +47,6 @@ fun CreditsSheet(onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) SheetTitle("Créditos")
             Credit("Autores", "RubenGB y JorgeLion")
-            Credit("Ilustraciones de «Según tu estado de ánimo»", "RubenGB")
             Credit("Jellyfin", "El servidor multimedia libre donde vive tu música (jellyfin.org).")
             Credit("Shazam", "Reconoce las canciones en «Identificar canción». La huella de la grabación se calcula en el móvil como hacen SongRec y shazamio (licencia MIT); solo se envía esa huella.")
         }

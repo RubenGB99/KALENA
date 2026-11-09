@@ -23,6 +23,7 @@ import com.rubengb.kalena.data.settings.ProgressStyle
 import com.rubengb.kalena.ui.theme.KalenaMotion
 import com.rubengb.kalena.ui.theme.Sonora
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -104,7 +105,8 @@ private const val WAVE_SPEED = 0.6f
  * wider crests of point 11 this takes them there (a little slower in quiet parts, faster when loud).
  */
 // Jorge's list of 8-nov / video of 9-nov: «bajar un poquito la velocidad» (it was 0.27).
-private const val GALAXY_WAVE_SPEED = 0.21f
+// 9-nov: the longer waves travel 1.1 times as far a turn; 0.21 / 1.1 keeps their pace on screen.
+private const val GALAXY_WAVE_SPEED = 0.19f
 /** How high the crests go with the music: quiet parts, loud parts (1 = [CREST_OF_BAR]). One UI's went 19-28 px. */
 private const val GALAXY_BEAT_LOW = 0.75f
 private const val GALAXY_BEAT_HIGH = 1.25f
@@ -285,7 +287,9 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
         // Jorge's video of 4-nov: with little played (the first 20 s) the fixed rise and sink ate
         // the whole span and the bar stayed flat, where One UI's already waves. They now take at
         // most a third of what has played each.
-        val rise = minOf(WAVE_RISE.dp.toPx(), span * 0.35f)
+        // Jorge's screenshots of 9-nov (One UI's panel beside Kalena's, same song): One UI's start
+        // long and almost flat; at least the first sixth of what has played rises.
+        val rise = maxOf(minOf(WAVE_RISE.dp.toPx(), span * 0.35f), span * 0.17f)
         val into = minOf(WAVE_INTO_DOT.dp.toPx(), span * 0.3f)
         val (_, barChroma, barHue) = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb())
         GALAXY_LAYERS.forEach { layer ->
@@ -298,8 +302,11 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
                 // Soft at both ends, over fixed lengths: from the start, and into the dot.
                 // One long hill over what has played (point 11, as One UI): almost flat at the start,
                 // highest towards the middle, low again before the dot.
-                val hill = sin(PI * (d / span).coerceIn(0f, 1f)).toFloat().coerceAtLeast(0f)
-                val envelope = smooth((d / rise).coerceAtMost(1f)) * smooth(((x - px) / into).coerceIn(0f, 1f)) * (0.7f + 0.3f * hill)
+                // 9-nov: One UI's is one or two broad hills that stand out, highest a little past the
+                // middle, low elsewhere; Kalena's hill hardly showed (0.7 + 0.3) and its crests read
+                // as an even row. Now the hill leads, peaking at 57 %.
+                val hill = sin(PI * (d / span).coerceIn(0f, 1f).pow(1.25f)).toFloat().coerceAtLeast(0f)
+                val envelope = smooth((d / rise).coerceAtMost(1f)) * smooth(((x - px) / into).coerceIn(0f, 1f)) * (0.3f + 0.7f * hill)
                 val wave = sin(2 * PI * (d / w * layer.crests - phase * layer.speed + layer.shift)).toFloat()
                 // Rounded swells that flow into each other: no corner between two crests. 4-nov (his
                 // video beside One UI's card): One UI's are one filled mound with crests on it, about
@@ -362,7 +369,8 @@ private const val WAVE_FULL_FROM = 72f
 private const val WAVE_INTO_DOT = 36f
 
 /** How much of the crests' height Galaxy's waves keep between two crests (a mound, as One UI's). */
-private const val WAVE_MOUND = 0.3f
+// 9-nov: a little lower troughs (0.3), so the long crests stand out over the mound as One UI's.
+private const val WAVE_MOUND = 0.25f
 
 /**
  * Highest crest of Galaxy's waves, in bar thicknesses (G2: «como mucho 2 o 3 veces»; 26-oct, G4:
@@ -408,7 +416,9 @@ private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val
 // (L .78, 0.53) and #C8F7FA (L .94, 0.3, a little greener), almost solid; Kalena's pink and
 // yellow layers made it look violet.
 private val GALAXY_LAYERS = listOf(
-    WaveLayer(crests = 3.2f, speed = 3, shift = 0f, height = 1f, lightness = 0.76f, chroma = 0.83f, alpha = 0.85f),
-    WaveLayer(crests = 2.6f, speed = 3, shift = 0.4f, height = 0.85f, lightness = 0.78f, chroma = 0.53f, alpha = 0.8f),
-    WaveLayer(crests = 3.8f, speed = 4, shift = 0.7f, height = 0.7f, lightness = 0.94f, chroma = 0.3f, alpha = 0.75f, hue = -45f),
+    // 9-nov (One UI's beside Kalena's): longer waves, about two thirds of the crests (3.2, 2.6, 3.8),
+    // which cross unevenly instead of an even row.
+    WaveLayer(crests = 2.0f, speed = 2, shift = 0f, height = 1f, lightness = 0.76f, chroma = 0.83f, alpha = 0.85f),
+    WaveLayer(crests = 1.6f, speed = 2, shift = 0.4f, height = 0.85f, lightness = 0.78f, chroma = 0.53f, alpha = 0.8f),
+    WaveLayer(crests = 2.5f, speed = 3, shift = 0.7f, height = 0.7f, lightness = 0.94f, chroma = 0.3f, alpha = 0.75f, hue = -45f),
 )

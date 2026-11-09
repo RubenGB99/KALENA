@@ -430,8 +430,11 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                             pinned = pinned, downloaded = down,
                             cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
                             onOpen = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
-                            onLong = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
+                            // Jorge, 9-nov: no ⋮ on playlists (Kalena's K is in that corner); its menu
+                            // (with «Fijar arriba») opens on a long press.
+                            onLong = { menu = true },
                             onMore = { menu = true },
+                            more = false,
                         ) {
                             MaterialMenu(menu, { menu = false }, listOfNotNull(
                                 MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
@@ -714,6 +717,7 @@ private fun CoverCard(
     title: String, subtitle: String, pinned: Boolean, downloaded: Boolean,
     cover: @Composable (Modifier) -> Unit,
     onOpen: () -> Unit, onLong: () -> Unit, onMore: () -> Unit,
+    more: Boolean = true,
     menu: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -727,7 +731,7 @@ private fun CoverCard(
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(scheme.surfaceContainerHigh)) {
             cover(Modifier.fillMaxSize())
             Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
-                Box(
+                if (more) Box(
                     Modifier.size(36.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.55f)).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
                         .semantics { contentDescription = "Más opciones" },
                     contentAlignment = Alignment.Center,

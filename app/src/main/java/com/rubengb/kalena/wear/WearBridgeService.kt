@@ -242,7 +242,6 @@ class WearBridgeService : WearableListenerService() {
         val sections = listOf(
             com.rubengb.kalena.wearlink.WearSection("Tus playlists", playlists),
             com.rubengb.kalena.wearlink.WearSection("Mezclas para ti", mixes(home?.smartMixes.orEmpty())),
-            com.rubengb.kalena.wearlink.WearSection("Según tu ánimo", mixes(home?.moods.orEmpty())),
             com.rubengb.kalena.wearlink.WearSection("Escuchado hace poco", albums(home?.recentAlbums.orEmpty())),
             com.rubengb.kalena.wearlink.WearSection(
                 "Tus artistas",
@@ -257,7 +256,7 @@ class WearBridgeService : WearableListenerService() {
 
     /** A mix of Inicio by its key (from Inicio as it was last read; read again if it is not there). */
     private suspend fun mix(key: String): com.rubengb.kalena.data.repository.SmartMix? {
-        fun find(f: com.rubengb.kalena.data.repository.HomeFeed?) = f?.let { it.smartMixes + it.moods }?.firstOrNull { it.key == key }
+        fun find(f: com.rubengb.kalena.data.repository.HomeFeed?) = f?.smartMixes?.firstOrNull { it.key == key }
         return find(feed) ?: find(homeFeed())
     }
 

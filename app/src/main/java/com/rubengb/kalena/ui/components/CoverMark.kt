@@ -71,7 +71,9 @@ internal fun CoverMarkOverlay(
         if (w < LOGO_MIN_WIDTH) return@BoxWithConstraints
         val wPx = constraints.maxWidth.toFloat()
         val inset = (w * 0.065f).coerceIn(4.dp, 18.dp)
-        val logo = (w * 0.13f).coerceIn(9.dp, 30.dp)
+        // Jorge, 9-nov: as big as Material's K in its cookie (11 % of the cover, at least 22 dp,
+        // from 80 dp); smaller covers as before.
+        val logo = if (w >= 80.dp) (w * 0.11f).coerceAtLeast(22.dp) else (w * 0.13f).coerceIn(9.dp, 30.dp)
         // A soft shade from the logo's corner, so the white mark reads on light covers too
         // (no badge: the logo sits on the picture itself).
         val corner = if (round) Offset(wPx / 2f, 0f) else Offset(wPx, 0f)

@@ -6,7 +6,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.0.9 — La portada viaja, letras solo por sílabas (lrc.red) y la página de artista sin raya
+### 3.0.10 — La portada viaja, letras solo por sílabas (lrc.red) y la página de artista sin raya
 - **Abrir y cerrar álbumes, artistas y playlists (Material):** desde cualquier sitio de la app, la
   página se abre desde la portada que tocas y se cierra hacia ella. Al volver, la ventana se recoge
   hasta quedar en la portada de la página y esa portada, la misma imagen todo el rato, viaja hasta
@@ -19,6 +19,18 @@ versión y lo que cambia, sin detalles técnicos.
 - Las canciones que tenían la letra palabra a palabra o por líneas buscan la de sílabas la próxima
   vez que suenen. Las que elegiste o editaste a mano se quedan como están.
 - **Página de artista:** ya no sale una línea clara entre la foto (o el vídeo) y el fondo al deslizar.
+
+### 3.0.9 — Más fallos del 9-nov (noche)
+- **Artistas en Material:** el vídeo entra sobre su propio fotograma (sin salto), la imagen ancha o la
+  cabecera de Apple en la tablet recortada por el centro, y las fotos de la lista guardadas en el
+  móvil con Wi-Fi.
+- **Portadas grandes:** salen al momento con la miniatura que ya estaba cargada.
+- **Playlists:** la K más pequeña y arriba a la derecha (igual en Galaxy), marco sin fallos en las
+  esquinas y tarjetas sin ⋮ (menú con pulsación larga).
+- **Galaxy:** ondas con la forma de las de One UI.
+- **Cola en Material:** la canción que arrastras ya no salta y lleva fondo.
+- **Inicio:** sin «Según tu estado de ánimo».
+- **Volver** de una página en la que habías bajado: la foto ya no vuela sobre la lista.
 
 ### 3.0.8 — Revisión de fallos del 9-nov
 - **Mover canciones** en la cola y al editar una playlist: ya se quedan donde las sueltas.

@@ -100,6 +100,8 @@ class CardCoverShots : MaterialShots() {
         return f
     }
 
+    private val artistList = androidx.compose.foundation.lazy.LazyListState()
+
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
         fakeServerCovers()
         val green = greenCover()
@@ -140,7 +142,7 @@ class CardCoverShots : MaterialShots() {
                                 com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = green, face = green, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                                    contentPadding = PaddingValues(bottom = 120.dp),
+                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList,
                                 )
                             }
                         }
@@ -263,5 +265,26 @@ class CardCoverShots : MaterialShots() {
         checkJourney("artist closing", closing, maxMove = 1.0, overlaysFrom = 0.05f)
         val end = closing.last()
         assertTrue("artist closing ends in the circle: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
+    }
+
+    /**
+     * Jorge's video of 9-nov: back from an artist's page scrolled down, the photo (off the top)
+     * must not fly down onto the card as a big square: the page shrinks into the card instead.
+     */
+    @Test fun artistScrolledDownDoesNotFly() {
+        var nav: NavHostController? = null
+        scene(artist = true) { n, _ -> nav = n }
+        open()
+        repeat(50) { compose.mainClock.advanceTimeBy(16) }
+        val density = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.displayMetrics.density
+        compose.runOnIdle { artistList.dispatchRawDelta(900f * density) }
+        repeat(10) { compose.mainClock.advanceTimeBy(16) }
+        compose.runOnIdle { nav!!.popBackStack() }
+        val closing = record("cover_artist_scrolled", 40)
+        val w = compose.onRoot().captureToImage().width
+        // No big green square coming down: the green is never bigger than the card twice over.
+        val big = closing.filter { (it.cover?.width() ?: 0) > 0.3f * w }
+        assertTrue("a big picture flew: ${big.map { it.ms to it.cover?.flattenToString() }}", big.isEmpty())
+        assertTrue("it ends in the card: ${closing.last().cover?.flattenToString()} window ${closing.last().window}", closing.last().window < 0.1f)
     }
 }

@@ -315,7 +315,13 @@ fun MaterialCollectionPage(
                         // Animated covers move in the header, as Galaxy's album page (Jorge, 4-nov).
                         Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
                         // A playlist's header: Kalena's mark on it (Jorge, 9-nov), as on its card.
-                        if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, RoundedCornerShape(0.dp))
+                        // On the corners the header really has (28 → 8 as it scrolls, see the layer below).
+                        if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, remember {
+                            object : androidx.compose.ui.graphics.Shape {
+                                override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density) =
+                                    androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(with(density) { lerpF(28f, 8f, q()).dp.toPx() })))
+                            }
+                        })
                     }
                 }
                 }
@@ -523,11 +529,13 @@ fun MaterialArtistPage(
                 onPicture = readShape,
             )
             // The wide picture over the Jellyfin one, once it is there (until then, that one as always).
-            if (tablet && wide != null) coil3.compose.AsyncImage(
+            if (wide != null) coil3.compose.AsyncImage(
                 model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(wide).build(),
                 contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
+                // As the video's (Apple's pictures have the face near the middle: keeping the top
+                // showed Ana Mena's sky and hair).
+                alignment = androidx.compose.ui.BiasAlignment(0f, APPLE_KEEP_TOP),
                 onSuccess = { wideShown = true },
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     alpha = if (wideShown) 1f else 0f
@@ -539,7 +547,7 @@ fun MaterialArtistPage(
             // Galaxy's did: over the photo (its first frame shows meanwhile), still with «Reducir
             // movimiento» or the battery saver.
             if (video != null && !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion && !com.rubengb.kalena.ui.components.rememberPowerSaveMode()) {
-                com.rubengb.kalena.ui.artist.HeroVideo(video.url, aspect = if (tablet) 9f / 16f else 1f)
+                com.rubengb.kalena.ui.artist.HeroVideo(video.url, aspect = if (tablet) 9f / 16f else 1f, keepTop = APPLE_KEEP_TOP)
             }
             // brightness(1 → 0.45)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
@@ -700,3 +708,6 @@ private fun PlayBig(onClick: () -> Unit) {
 
 /** Width / height of artists' photos already seen, by picture: the header has its shape at once. */
 private val KNOWN_PHOTO_SHAPES = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+/** Where Apple's pictures and videos are cut in the header, from -1 (the top) to 1: near the middle. */
+private const val APPLE_KEEP_TOP = -0.2f

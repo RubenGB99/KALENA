@@ -88,7 +88,6 @@ enum class HomeHeaderStyle(val label: String) {
 enum class HomeSection(val title: String, val description: String? = null) {
     QUICK_ACCESS("Accesos rápidos", "Lo último que has escuchado, en una rejilla"),
     SMART_MIXES("Tus mezclas", "Mezcla del día, favoritas y una década"),
-    MOODS("Según tu estado de ánimo", "Agrupa tu música por ambiente"),
     RECENT_ALBUMS("Vuelve a escuchar"),
     FORGOTTEN("Hace tiempo que no suenan", "Álbumes que escuchaste hace mucho"),
     UNDISCOVERED("Aún por descubrir", "Álbumes con canciones que nunca has puesto"),

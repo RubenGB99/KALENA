@@ -474,6 +474,16 @@ private fun TravellingPicture(
                 // The page's header if it is laid out already, else where a header picture
                 // usually is (the whole width at the top), handing over softly in that case.
                 val hero = transform.heroOf(entryId, origin.itemId)
+                // Jorge's video of 9-nov: back from an artist's page scrolled down, its header (off
+                // the top) flew down onto the grid as a big square. A header mostly out of sight
+                // has no picture to fly: the page shrinks into the card, whose own picture shows.
+                // (Scrolled far enough, the header is not laid out at all: none, on a page that had
+                // opened all the way.)
+                val heroGone = hero == null && transform.isOpened(entryId)
+                if (heroGone || (hero != null && hero.first.bottom < bounds.top + hero.first.height * 0.3f)) {
+                    alpha = 0f
+                    return@graphicsLayer
+                }
                 val to = hero?.first ?: Rect(bounds.left, bounds.top, bounds.right, bounds.top + bounds.width)
                 val toRadius = hero?.second ?: 0f
                 val r = lerpRect(from, to, p)
@@ -563,7 +573,9 @@ private fun ease01(t: Float): Float {
  * the card's picture standing in until its own comes (the same picture). An artist's photo is
  * cropped to the card's shape on the way (its circle).
  *
- * Without the card on screen (scrolled away) or an unknown page: the earlier way, [boxMorph].
+ * Without the card on screen (scrolled away), the page's cover mostly out of sight (scrolled down)
+ * or an unknown page: the earlier way, [boxMorph], the page fading as it shrinks into the card,
+ * whose own picture shows (no picture laid over the page: Rubén did not want one on the way).
  */
 @Composable
 private fun MaterialCardPage(
@@ -589,6 +601,9 @@ private fun MaterialCardPage(
             val r = page.localBoundingBoxOf(spot.coordinates!!, clipBounds = false)
             return Triple(r, spot.corner?.invoke(r.width) ?: 0f, true)
         }
+        // Where a page's cover is going to be is only for a page still opening (loading): one
+        // that had opened and has none laid out has scrolled it away (Jorge's video of 9-nov).
+        if (transform.isOpened(entryId)) return null
         return with(density) {
             when (kind) {
                 PageKind.COLLECTION -> {
@@ -608,6 +623,11 @@ private fun MaterialCardPage(
         val card = transform.returnRectIn(origin, outer)?.takeIf { it.overlaps(full) && it.width > 0f && it.height > 0f } ?: return null
         val (hero, heroRadius, laidOut) = hero(page, full.width) ?: return null
         if (!hero.overlaps(full) || hero.width < 1f || hero.height < 1f) return null
+        // A cover mostly out of sight (an artist's page scrolled down: its photo gone off the top)
+        // does not fly down onto the card as a big square (Jorge's video of 9-nov): the page
+        // shrinks into the card the earlier way.
+        val seen = hero.intersect(full)
+        if (seen.height < hero.height * 0.3f || seen.width < hero.width * 0.3f) return null
         // The part of the cover with the card's shape (an artist's wide photo: the square with
         // their face, a little above the middle, as the header shows it).
         val ca = card.width / card.height
@@ -650,7 +670,11 @@ private fun MaterialCardPage(
     // Nor before the page knows where it is: its layer is set when it is placed, before it is told
     // where it was placed, so its first frame had no way to go (measured: a frame with nothing).
     var placed by remember { mutableStateOf(false) }
-    val travelling = active && standReady && placed && transform != null && origin != null && kind != null
+    // Whether the cover travels this time or the page shrinks the earlier way (no cover in sight),
+    // decided as the page starts going or coming, not changed on the way.
+    var coverWay by remember { mutableStateOf(true) }
+    LaunchedEffect(active, placed) { if (active && placed) coverWay = cover() != null }
+    val travelling = active && standReady && placed && coverWay && transform != null && origin != null && kind != null
     DisposableEffect(travelling) {
         val key = origin?.let { it.fromEntry to it.itemId }
         if (travelling && transform != null && key != null) transform.travelling = key
@@ -660,12 +684,12 @@ private fun MaterialCardPage(
     Box(Modifier.fillMaxSize().onGloballyPositioned { holder.coordinates = it }) {
         val ready = standReady && placed
         // The screen behind, dimmed a little while the window is big.
-        if (active) Box(Modifier.fillMaxSize().drawBehind { cover()?.let { drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f * it.open)) } })
+        if (active) Box(Modifier.fillMaxSize().drawBehind { if (coverWay) cover()?.let { drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f * it.open)) } })
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val g = cover()
+                    val g = if (coverWay) cover() else null
                     if (g == null) { boxMorph(active, transform, origin, holder, progress); return@graphicsLayer }
                     // Not before the travelling picture is there and the page knows where it is (the
                     // card's own shows meanwhile).
@@ -686,7 +710,7 @@ private fun MaterialCardPage(
                 .onGloballyPositioned { inside.coordinates = it; if (!placed && holder.coordinates?.isAttached == true) placed = true }
                 .background(surface),
         ) {
-            Box(Modifier.fillMaxSize().graphicsLayer { if (active && cover() == null && boxOf(active, transform, origin, holder, progress) != null) alpha = ((progress() - 0.12f) / 0.45f).coerceIn(0f, 1f) }) { content() }
+            Box(Modifier.fillMaxSize()) { content() }
             if (active && origin != null) {
                 // A page still loading: the card's picture where its cover is going to be.
                 Box(
@@ -697,7 +721,7 @@ private fun MaterialCardPage(
                             layout(c.maxWidth, c.maxHeight) { placed.place(st?.left?.roundToInt() ?: 0, st?.top?.roundToInt() ?: 0) }
                         }
                         .graphicsLayer {
-                            val g = cover()
+                            val g = if (coverWay) cover() else null
                             alpha = g?.standAlpha ?: 0f
                             shape = RoundedCornerShape(g?.standRadius ?: 0f)
                             clip = true
@@ -705,24 +729,6 @@ private fun MaterialCardPage(
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
                         Artwork(origin.ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, onPicture = { standReady = true })
-                    }
-                }
-                // The earlier way (no card on screen to travel into): the card's picture filling the box.
-                Box(
-                    Modifier
-                        .layout { m, c ->
-                            val b = boxOf(active, transform, origin, holder, progress)
-                            val h = if (b == null || c.maxWidth == 0) 1 else (b.first.height * c.maxWidth / b.first.width).toInt().coerceIn(1, c.maxHeight.coerceAtLeast(1) * 2)
-                            val placed = m.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, h))
-                            layout(c.maxWidth, c.maxHeight) { placed.place(0, 0) }
-                        }
-                        .graphicsLayer {
-                            alpha = if (cover() != null || boxOf(active, transform, origin, holder, progress) == null) 0f
-                            else 1f - ((progress() - 0.2f) / 0.4f).coerceIn(0f, 1f)
-                        },
-                ) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
-                        Artwork(origin.ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram)
                     }
                 }
             }
@@ -760,6 +766,9 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.boxMorph(active: Boo
         return
     }
     val (r, radius) = b
+    // The page fades as it shrinks, its background too: the card (not hidden) shows through it
+    // (with only its content fading, its background covered the card until the very end).
+    alpha = ((progress() - 0.12f) / 0.45f).coerceIn(0f, 1f)
     val scale = r.width / size.width
     transformOrigin = TransformOrigin(0f, 0f)
     translationX = r.left
