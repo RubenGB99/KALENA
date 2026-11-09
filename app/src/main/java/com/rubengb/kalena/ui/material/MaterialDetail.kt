@@ -419,6 +419,11 @@ fun MaterialArtistPage(
      * folds. Without one, or if it does not load, the name as always.
      */
     logo: String? = null,
+    /**
+     * Tablet: Apple Music's wide picture of the artist (as Galaxy's), filling the band (Jorge's
+     * video of 9-nov: «algunas imágenes anchas no se aplican y se ve el corte con ese difuminado»).
+     */
+    wide: String? = null,
 ) {
     // Jorge's video of 9-nov (tablet): while the photo came, its initials («WK» on purple) showed in
     // the header. Only an artist with no photo has them; else the copy already seen (the card's,
@@ -457,7 +462,8 @@ fun MaterialArtistPage(
                 clip = true
             },
         ) {
-            val wholeOnTablet = tablet && aspect in 0.01f..1.5f
+            var wideShown by remember(wide) { mutableStateOf(false) }
+            val wholeOnTablet = tablet && aspect in 0.01f..1.5f && !wideShown
             if (wholeOnTablet) {
                 // Not much wider than tall (most artists' photos): itself blurred across the band and
                 // whole in the middle, so heads are neither huge nor cut.
@@ -489,6 +495,19 @@ fun MaterialArtistPage(
                 // Animated pictures in Jellyfin (an artist's «video») move here.
                 animate = true,
                 onPicture = { d -> if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) aspect = d.intrinsicWidth.toFloat() / d.intrinsicHeight },
+            )
+            // The wide picture over the Jellyfin one, once it is there (until then, that one as always).
+            if (tablet && wide != null) coil3.compose.AsyncImage(
+                model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(wide).build(),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
+                onSuccess = { wideShown = true },
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    alpha = if (wideShown) 1f else 0f
+                    val r = q() * 14f * this.density
+                    renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
+                },
             )
             // Jorge, 4-nov: «si hay, en vez de la foto del artista que salga el vídeo banner», as
             // Galaxy's did: over the photo (its first frame shows meanwhile), still with «Reducir
