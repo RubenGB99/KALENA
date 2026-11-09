@@ -416,6 +416,10 @@ fun MaterialArtistPage(
      */
     logo: String? = null,
 ) {
+    // Jorge's video of 9-nov (tablet): while the photo came, its initials («WK» on purple) showed in
+    // the header. Only an artist with no photo has them; else the copy already seen (the card's,
+    // from the caches) is under the big one at once, and nothing until then.
+    val initials = name.takeIf { photo?.tag == null }
     val scheme = MaterialTheme.colorScheme
     var logoShown by remember(logo) { mutableStateOf(false) }
     val density = LocalDensity.current
@@ -453,7 +457,7 @@ fun MaterialArtistPage(
             if (wholeOnTablet) {
                 // Not much wider than tall (most artists' photos): itself blurred across the band and
                 // whole in the middle, so heads are neither huge nor cut.
-                Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = name)
+                Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null)
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
             }
             // The blur grows with the scroll in the drawing only (Jorge, 3-nov): reading it here
@@ -464,7 +468,7 @@ fun MaterialArtistPage(
             Artwork(
                 photo, contentDescription = null,
                 modifier = if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
-                size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = name,
+                size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null,
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
             )
             Artwork(
