@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -95,7 +96,9 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
     PLAYER("Reproductor", Icons.Rounded.Album, "album"),
     HOME("Inicio y barra", Icons.Rounded.Home, "home"),
     RADIO("Radio", Icons.Rounded.Radio, "radio"),
-    CONNECTION("Servidor y biblioteca", Icons.Rounded.Wifi, "wifi"),
+    /** Jorge's list of 8-nov: the library's own category (its tabs, Apple Music's pictures, collaborations). */
+    LIBRARY("Biblioteca", Icons.Rounded.LibraryMusic, "library_music"),
+    CONNECTION("Servidor", Icons.Rounded.Wifi, "wifi"),
     ABOUT("Acerca de Kalena", Icons.Rounded.Info, "info");
 
     companion object {
@@ -184,6 +187,10 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
         SettingsHomeGroup(
             "Cuenta",
             listOf(
+                SettingsHomeRow(
+                    SettingsCategory.LIBRARY,
+                    "${s.librarySections.count { !it.materialOnly }} pestañas · fotos y logos de Apple Music · colaboraciones",
+                ),
                 SettingsHomeRow(SettingsCategory.CONNECTION, connectionText(connection)),
                 SettingsHomeRow(SettingsCategory.ABOUT, "Versión ${BuildConfig.VERSION_NAME}"),
             ),
@@ -596,23 +603,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             })
                         }
                     }
-                    // Jorge, 4-nov: «opción de desactivar apartados de la página de la biblioteca»
-                    // (phone and tablet, both styles). At least one tab stays on.
-                    SettingsGroup("Biblioteca") {
-                        val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
-                        val tabsOn = s.librarySections.count { !it.materialOnly }
-                        com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || !it.materialOnly }.forEachIndexed { i, section ->
-                            if (i > 0) Divider()
-                            val on = section in s.librarySections
-                            SettingSwitch(
-                                section.title,
-                                if (on && !section.materialOnly && tabsOn == 1) "Tiene que quedar al menos un apartado." else section.description,
-                                on,
-                                { v -> update { it.copy(librarySections = if (v) it.librarySections + section else it.librarySections - section) } },
-                                enabled = !(on && !section.materialOnly && tabsOn == 1),
-                            )
-                        }
-                    }
                     SettingsGroup("Barra de abajo") {
                         NavBarSetting(s) { t -> update(t) }
                         Divider()
@@ -649,54 +639,30 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                 }
 
-                SettingsCategory.CONNECTION -> {
-                    SettingsGroup("Servidor") {
-                        SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para volver a comprobar.")
-                        Divider()
-                        SettingClick(
-                            "Direcciones del servidor",
-                            null,
-                            onClick = { dialog = Dialog.ENDPOINTS },
-                            subtitle = "Casa: ${active?.lanUrl ?: "—"}\nExterior: ${active?.wanUrl ?: "—"}",
-                        )
-                        Divider()
-                        SettingClick(
-                            "Elegir dirección",
-                            modeLabel(EndpointPolicy.effectiveMode(s.networkMode, lan, wan)),
-                            onClick = { dialog = Dialog.MODE },
-                            subtitle = "Cuál usar: la de casa, la exterior o la que responda.",
-                            enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
-                        )
-                        Divider()
-                        SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
-                        Divider()
-                        SettingClick(
-                            "Últimos intentos de conexión",
-                            null,
-                            onClick = { dialog = Dialog.CONNECTION_LOG },
-                            subtitle = "Qué dirección se probó, qué pasó y cuánto tardó. Sirve para ver por qué no conecta.",
-                        )
-                        if (wan != null && !wan.isHttps) {
-                            SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
+                SettingsCategory.LIBRARY -> {
+                    // Jorge, 4-nov: «opción de desactivar apartados de la página de la biblioteca»
+                    // (phone and tablet, both styles). At least one tab stays on.
+                    SettingsGroup("Pestañas") {
+                        val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+                        val tabsOn = s.librarySections.count { !it.materialOnly }
+                        com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || !it.materialOnly }.forEachIndexed { i, section ->
+                            if (i > 0) Divider()
+                            val on = section in s.librarySections
+                            SettingSwitch(
+                                section.title,
+                                if (on && !section.materialOnly && tabsOn == 1) "Tiene que quedar al menos un apartado." else section.description,
+                                on,
+                                { v -> update { it.copy(librarySections = if (v) it.librarySections + section else it.librarySections - section) } },
+                                enabled = !(on && !section.materialOnly && tabsOn == 1),
+                            )
                         }
                     }
-                    // What changes the library in Jellyfin itself.
+                    // Jorge's list of 8-nov: Apple Music's pictures and the collaborations, here (they
+                    // were under «Servidor y biblioteca»). Only for an administrator of Jellyfin.
                     val profile by container.users.profile.collectAsStateWithLifecycle()
                     val admin = profile?.isAdministrator == true
-                    // «Reiniciar reproducciones» (Rubén, 15-oct): once; then the button is gone for
-                    // good, also on the other devices (Jellyfin keeps that it was done).
-                    val reset by container.playsReset.progress.collectAsStateWithLifecycle()
-                    LaunchedEffect(s.playsResetDone) {
-                        if (!s.playsResetDone && container.playsReset.done()) update { it.copy(playsResetDone = true) }
-                    }
-                    LaunchedEffect(reset?.ok) {
-                        if (reset?.ok == true && !s.playsResetDone) {
-                            update { it.copy(playsResetDone = true) }
-                            messenger.show("Reproducciones reiniciadas")
-                        }
-                    }
-                    if (admin || !s.playsResetDone) SettingsGroup("Biblioteca") {
-                        if (admin) {
+                    if (admin) SettingsGroup("Apple Music y colaboraciones") {
+                        run {
                             val progress by container.artistPhotos.progress.collectAsStateWithLifecycle()
                             val p = progress
                             SettingClick(
@@ -745,8 +711,54 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 },
                             )
                         }
-                        if (!s.playsResetDone) {
-                            if (admin) Divider()
+                    }
+                }
+
+                SettingsCategory.CONNECTION -> {
+                    SettingsGroup("Servidor") {
+                        SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para volver a comprobar.")
+                        Divider()
+                        SettingClick(
+                            "Direcciones del servidor",
+                            null,
+                            onClick = { dialog = Dialog.ENDPOINTS },
+                            subtitle = "Casa: ${active?.lanUrl ?: "—"}\nExterior: ${active?.wanUrl ?: "—"}",
+                        )
+                        Divider()
+                        SettingClick(
+                            "Elegir dirección",
+                            modeLabel(EndpointPolicy.effectiveMode(s.networkMode, lan, wan)),
+                            onClick = { dialog = Dialog.MODE },
+                            subtitle = "Cuál usar: la de casa, la exterior o la que responda.",
+                            enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
+                        )
+                        Divider()
+                        SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+                        Divider()
+                        SettingClick(
+                            "Últimos intentos de conexión",
+                            null,
+                            onClick = { dialog = Dialog.CONNECTION_LOG },
+                            subtitle = "Qué dirección se probó, qué pasó y cuánto tardó. Sirve para ver por qué no conecta.",
+                        )
+                        if (wan != null && !wan.isHttps) {
+                            SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
+                        }
+                    }
+                    // «Reiniciar reproducciones» (Rubén, 15-oct): once; then the button is gone for
+                    // good, also on the other devices (Jellyfin keeps that it was done).
+                    val reset by container.playsReset.progress.collectAsStateWithLifecycle()
+                    LaunchedEffect(s.playsResetDone) {
+                        if (!s.playsResetDone && container.playsReset.done()) update { it.copy(playsResetDone = true) }
+                    }
+                    LaunchedEffect(reset?.ok) {
+                        if (reset?.ok == true && !s.playsResetDone) {
+                            update { it.copy(playsResetDone = true) }
+                            messenger.show("Reproducciones reiniciadas")
+                        }
+                    }
+                    if (!s.playsResetDone) SettingsGroup("Reproducciones") {
+                        run {
                             val r = reset
                             SettingClick(
                                 "Reiniciar todas las reproducciones",
