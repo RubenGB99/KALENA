@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.8 — Revisión de fallos del 9-nov
+- **Mover canciones** en la cola y al editar una playlist: ya se quedan donde las sueltas.
+- **Entradas:** la K empieza igual de grande que la de Android, en el color de tu paleta y sin el
+  fogonazo de fondo en Material (el color nuevo se ve desde el arranque siguiente).
+- **Material:** el mini se funde con el reproductor; la letra se funde con su tarjeta al cerrarla;
+  la tarjeta de la letra, sin «LETRA» y de 90 de alto; la carátula siguiente no vuelve a cargar al
+  deslizar; en la tablet, la imagen ancha del artista y sin parpadeo al cargar su foto.
+- **Letras:** la de la siguiente y la anterior se cargan antes.
+- **Radio:** la carátula de lo que suena sale más veces.
+
 ### 3.0.7 — Tu lista del 8-nov y los vídeos (Windows 1.6.2)
 - **Entradas:** el logo del arranque sale ya con el color de tu paleta, sin el salto raro de color.
   En Galaxy la aurora recorre la pantalla y la K no lleva la sombra negra; en Material el final abre
