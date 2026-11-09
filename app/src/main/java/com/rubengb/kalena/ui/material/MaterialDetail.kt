@@ -438,7 +438,19 @@ fun MaterialArtistPage(
     // The header takes the photo's own shape where it can (Rubén, 3-nov: «que la imagen no se vea
     // cortada»): on the phone as tall as the photo is at the screen's width, between the prototype's
     // 340 and a square; on the tablet a fixed band, the photo whole in it over itself blurred.
-    var aspect by remember(photo) { mutableFloatStateOf(0f) }
+    // Jorge, 9-nov: «dan como un pequeño parpadeo mientras cargan»: the shape was only known when the
+    // big photo came, and then the header changed (its height on the phone; on the tablet from
+    // filling the band to whole in the middle). Now it is read from the small copy (in the caches,
+    // at once) and remembered for the next time the page opens.
+    val shapeKey = photo?.toString()
+    var aspect by remember(photo) { mutableFloatStateOf(shapeKey?.let { KNOWN_PHOTO_SHAPES[it] } ?: 0f) }
+    val readShape: (android.graphics.drawable.Drawable) -> Unit = { d ->
+        if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
+            val a = d.intrinsicWidth.toFloat() / d.intrinsicHeight
+            if (kotlin.math.abs(a - aspect) > 0.02f) aspect = a
+            if (shapeKey != null) KNOWN_PHOTO_SHAPES[shapeKey] = a
+        }
+    }
     val screenW = LocalConfiguration.current.screenWidthDp.dp
     val headDp = if (tablet) 420.dp else if (aspect > 0f) (screenW / aspect).coerceIn(340.dp, screenW) else 340.dp
     val headPx = with(density) { headDp.toPx() }
@@ -480,6 +492,7 @@ fun MaterialArtistPage(
                 modifier = if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
                 size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null,
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
+                onPicture = readShape,
             )
             Artwork(
                 photo, contentDescription = null,
@@ -494,7 +507,7 @@ fun MaterialArtistPage(
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 // Animated pictures in Jellyfin (an artist's «video») move here.
                 animate = true,
-                onPicture = { d -> if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) aspect = d.intrinsicWidth.toFloat() / d.intrinsicHeight },
+                onPicture = readShape,
             )
             // The wide picture over the Jellyfin one, once it is there (until then, that one as always).
             if (tablet && wide != null) coil3.compose.AsyncImage(
@@ -671,3 +684,6 @@ private fun PlayBig(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) { MSym("play_arrow", size = 40.dp, fill = true, tint = scheme.onPrimary) }
 }
+
+/** Width / height of artists' photos already seen, by picture: the header has its shape at once. */
+private val KNOWN_PHOTO_SHAPES = java.util.concurrent.ConcurrentHashMap<String, Float>()
