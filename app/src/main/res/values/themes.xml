@@ -5,4 +5,14 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <!-- Android 13+ only (values-v31 gives them their launch logo); here so the names always exist. -->
+    <style name="Theme.Kalena.Splash.Kalena" parent="Theme.Kalena" />
+    <style name="Theme.Kalena.Splash.Sunset" parent="Theme.Kalena" />
+    <style name="Theme.Kalena.Splash.Aurora" parent="Theme.Kalena" />
+    <style name="Theme.Kalena.Splash.Ocean" parent="Theme.Kalena" />
+    <style name="Theme.Kalena.Splash.Violet" parent="Theme.Kalena" />
+    <style name="Theme.Kalena.Splash.Amber" parent="Theme.Kalena" />
+    <style name="Theme.Kalena.Splash.Lime" parent="Theme.Kalena" />
+    <style name="Theme.Kalena.Splash.Cherry" parent="Theme.Kalena" />
+    <style name="Theme.Kalena.Splash.Graphite" parent="Theme.Kalena" />
 </resources>
