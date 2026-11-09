@@ -617,12 +617,17 @@ private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: Libr
         if (w.value == 0f) { x.snapTo(ix); w.snapTo(iw) }
         else { launch { x.animateTo(ix, MaterialSprings.spatialFast()) }; launch { w.animateTo(iw, MaterialSprings.spatialFast()) } }
     }
-    Box(Modifier.fillMaxWidth().background(scheme.surface)) {
+    // The line under them goes all across (Jorge's video of 9-nov, tablet: with two tabs on, the
+    // 720-wide block of four left the line stopping half way); on the tablet each tab is at most
+    // 180 wide, from the left.
+    Box(
+        Modifier.fillMaxWidth().background(scheme.surface)
+            .drawBehind { drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx())) },
+    ) {
         Box(
-            Modifier.then(if (tablet) Modifier.width(720.dp) else Modifier.fillMaxWidth())
+            Modifier.then(if (tablet) Modifier.width((180 * tabsShown.size + 16).dp) else Modifier.fillMaxWidth())
                 .onGloballyPositioned { width = it.size.width.toFloat() }
                 .drawBehind {
-                    drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx()))
                     val h = 3.dp.toPx()
                     val r = 3.dp.toPx()
                     val path = Path().apply {
