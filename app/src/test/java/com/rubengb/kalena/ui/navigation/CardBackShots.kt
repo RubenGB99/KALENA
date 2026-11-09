@@ -126,8 +126,9 @@ class CardBackShots : MaterialShots() {
         // card's dark picture on the dark background, which the measure cannot tell apart.)
         for (i in 1 until shares.size) if (shares[i - 1] > 0.33f) assertTrue("jump between frames: $shares", shares[i - 1] - shares[i] < 0.06f)
         // Let go halfway, it grows back straight away and steadily (the spring kept it in the card
-        // for 150 ms; since 3.0.9 the way back is never faster than opening, CardCoverShots).
-        assertTrue("grows back when cancelled: $back", back[0] > 0.15f && back[2] > 0.3f && back.zipWithNext().all { (a, b) -> b >= a })
+        // for 150 ms; since 3.0.10 the way back is never faster than opening, CardCoverShots; this
+        // page has no cover, so it takes the earlier way, which fades whole as it goes).
+        assertTrue("grows back when cancelled: $back", back[0] > 0.1f && back[2] > 0.3f && back.zipWithNext().all { (a, b) -> b >= a })
         assertTrue("at 20 % of the gesture the page is still most of the screen: $shares", shares[10] > 0.7f)
     }
 }
