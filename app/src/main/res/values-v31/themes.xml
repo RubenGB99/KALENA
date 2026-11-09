@@ -45,4 +45,29 @@
     <style name="Theme.Kalena.Splash.Graphite" parent="Theme.Kalena">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_graphite</item>
     </style>
+    <!-- Light tones of each palette: the K of Material's opening in the cookie (Jorge, 9-nov). -->
+    <style name="Theme.Kalena.Splash.KalenaSoft" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_kalena_soft</item>
+    </style>
+    <style name="Theme.Kalena.Splash.SunsetSoft" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_sunset_soft</item>
+    </style>
+    <style name="Theme.Kalena.Splash.AuroraSoft" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_aurora_soft</item>
+    </style>
+    <style name="Theme.Kalena.Splash.OceanSoft" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_ocean_soft</item>
+    </style>
+    <style name="Theme.Kalena.Splash.VioletSoft" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_violet_soft</item>
+    </style>
+    <style name="Theme.Kalena.Splash.AmberSoft" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_amber_soft</item>
+    </style>
+    <style name="Theme.Kalena.Splash.LimeSoft" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_lime_soft</item>
+    </style>
+    <style name="Theme.Kalena.Splash.CherrySoft" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_cherry_soft</item>
+    </style>
 </resources>
