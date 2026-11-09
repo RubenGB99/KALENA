@@ -451,8 +451,8 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
 }
 
 /** A song's row in «Editar orden y canciones»: always the same key while it moves. */
-private const val ROW_PREFIX = "row:"
-private fun rowKey(song: Song): String = ROW_PREFIX + (song.playlistItemId ?: song.id)
+internal const val ROW_PREFIX = "row:"
+internal fun rowKey(song: Song): String = ROW_PREFIX + (song.playlistItemId ?: song.id)
 
 /**
  * A song in «Editar orden y canciones» (Jorge's note of 16-oct, point 7): ⊖ removes it; its handle
