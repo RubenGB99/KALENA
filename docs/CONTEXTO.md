@@ -18,7 +18,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   cambios van al PR con sus pruebas y capturas, y Rubén los recibe al publicar con su OK.
 
 ## Estado actual
-- **3.0.10 (9-nov, con el OK de Rubén):** en Material las páginas de álbum, artista y playlist se abren desde su portada y se cierran hacia ella (la ventana se recoge hasta la portada y la portada viaja a la tarjeta; ver TECNICO.md). Además, de internet solo letras por sílabas (lrc.red nueva; fuera KuGou y LRCLIB; sin sílabas, Jellyfin) y página de artista sin la línea bajo la foto. Ver TECNICO.md.
+- **3.0.10 (10-nov, publicada con el OK de Rubén, PR #233, run 42717717163):** en Material las páginas de álbum, artista y playlist se abren desde su portada y se cierran hacia ella (la ventana se recoge hasta la portada y la portada viaja a la tarjeta; ver TECNICO.md). Además, de internet solo letras por sílabas (lrc.red nueva; fuera KuGou y LRCLIB; sin sílabas, Jellyfin) y página de artista sin la línea bajo la foto. Ver TECNICO.md.
 - **3.0.9 (9-nov noche, OK de Jorge):** PR #232, #234–#239 y #241 de Leo. El #225 de Rubén (lrc.red) no entra: espera su OK y saldrá como 3.0.10.
 - **3.0.8 (9-nov, Jorge: «Compila y publica»):** revisión de fallos de Jorge, PR #222–#224 y #226–#230 de Leo. El #225 de Rubén (lrc.red) no entra: espera su OK y saldrá como 3.0.9.
 - **3.0.7 (9-nov, con el OK de Jorge; Windows 1.6.2):** lista de Jorge del 8-nov y sus vídeos, PR #199–#220 de Leo fusionados en `leo/publicar-3.0.7`. Ver TECNICO.md y NOVEDADES-JORGE.md. Pendiente: fotos de artistas que no salen (Camila Cabello, Enrique Iglesias); el diagnóstico del CI da 502 contra JELLYFIN_URL, se mirará desde el PC de Jorge.
