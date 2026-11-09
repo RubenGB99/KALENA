@@ -78,6 +78,8 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
     var markIn by remember { mutableFloatStateOf(0f) }
     var fly by remember { mutableFloatStateOf(0f) }
     var bg by remember { mutableFloatStateOf(1f) }
+    // From Android's launch background to the screen's colour (it jumped: 0B0B10 → 121212 → surface).
+    var tone by remember { mutableFloatStateOf(0f) }
     var cookieAlpha by remember { mutableFloatStateOf(1f) }
     var origin by remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
     // Where the K goes, fixed when it starts flying: Inicio's K, or none (it fades where it is).
@@ -116,6 +118,7 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
             val dt = minOf((now - last).toFloat(), 34f)
             last = now
             clock += dt
+            tone = (clock / 320f).coerceIn(0f, 1f)
             rot += dt * 0.05f
             bouncy.step(dt); shapeScale = if (flyAt < 0f) bouncy.x else shapeScale
             if (clock >= 160f) { mark.step(dt); markIn = mark.x }
@@ -154,7 +157,7 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
             .clearAndSetSemantics { contentDescription = "Kalena" },
     ) {
-        drawRect(scheme.surface, alpha = bg)
+        drawRect(lerp(SPLASH_BACKGROUND, scheme.surface, tone), alpha = bg)
         val c = center
         // The cookie.
         val r = 88.dp.toPx()
@@ -196,6 +199,9 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
 
 /** How high the K of Android's launch icon is, against the icon (its frame is half the icon; the K, 86 % of the frame). */
 private const val SYSTEM_K_OF_ICON = 0.39f
+
+/** Android's launch background (@color/kalena_background). */
+private val SPLASH_BACKGROUND = androidx.compose.ui.graphics.Color(0xFF0B0B10)
 
 /** The prototype's standard curve, cubic-bezier(.2, 0, 0, 1), sampled. */
 private fun CubicEase(p: Float): Float = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f).transform(p)

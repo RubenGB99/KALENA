@@ -124,7 +124,9 @@ object StartIntroState {
             view.iconView?.takeIf { it.width > 0 }?.let { icon ->
                 val at = IntArray(2)
                 icon.getLocationInWindow(at)
-                systemIconSize = icon.width.toFloat()
+                // Android draws the logo half as big again as the view it reports (Jorge's video of
+                // 9-nov, Samsung: its K 314 px high, ours started at 208 and jumped).
+                systemIconSize = icon.width * SYSTEM_DRAWN_SCALE
                 systemIconCenter = Offset(at[0] + icon.width / 2f, at[1] + icon.height / 2f)
             }
             removeSystemSplash = { view.remove() }
@@ -486,6 +488,8 @@ private const val BOUNCE = -0.0205f
 
 /** The frame takes the middle half of Android's launch icon (see kalena_splash_icon). */
 private const val FRAME_IN_ICON = 0.5f
+/** How much bigger Android draws its launch logo than its icon view says (measured, 314 / 208). */
+private const val SYSTEM_DRAWN_SCALE = 1.51f
 private val FALLBACK_ICON = 192.dp
 
 private const val ZOOM_FROM = 600f
