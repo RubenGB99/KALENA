@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.9 — Letras solo por sílabas (lrc.red) y la página de artista sin raya
+- **Letras:** de internet solo se usan letras por sílabas. Kalena busca también en lrc.red, un
+  catálogo gratuito de letras por sílabas (con voces de fondo) del que sacan las suyas muchas apps.
+  Las fuentes que daban la letra palabra a palabra o por líneas (KuGou y LRCLIB) se quitan: si no
+  hay letra por sílabas, se ve la que tengas guardada en Jellyfin.
+- Las canciones que tenían la letra palabra a palabra o por líneas buscan la de sílabas la próxima
+  vez que suenen. Las que elegiste o editaste a mano se quedan como están.
+- **Página de artista:** ya no sale una línea clara entre la foto (o el vídeo) y el fondo al deslizar.
+
 ### 3.0.8 — Revisión de fallos del 9-nov
 - **Mover canciones** en la cola y al editar una playlist: ya se quedan donde las sueltas.
 - **Entradas:** la K empieza igual de grande que la de Android, en el color de tu paleta y sin el
