@@ -102,12 +102,12 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(scheme.surfaceContainer)
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            // Jorge, 9-nov: without «LETRA» and a smaller frame (it was 20 × 16 with the label).
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Text("LETRA", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.4.sp), color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
         val l = found
         val i = index.coerceAtLeast(0)
         val tr = lyrics.translation?.getOrNull(i)?.takeIf { translate && it != null }
