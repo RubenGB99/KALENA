@@ -88,7 +88,21 @@ fun MaterialQueueSheet(state: PlayerUiState, onDismiss: () -> Unit) {
         } else {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp).padding(top = 4.dp), state = listState) {
                 items(next, key = { key(it) }) { e ->
-                    Box(Modifier.animateItem().draggedRow(reorder, key(e))) {
+                    // Jorge's video of 9-nov (3.0.8): the row held jumped onto the others at each
+                    // swap: its own placement animation added to the finger's offset (which already
+                    // makes up for the new place). The row held is not animated; the others slide,
+                    // without fades (their keys change with their place, a fade made them blink).
+                    val held = reorder.dragging == key(e)
+                    Box(
+                        Modifier.animateItem(
+                            fadeInSpec = null,
+                            fadeOutSpec = null,
+                            placementSpec = if (held) null else androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1)),
+                        ).draggedRow(reorder, key(e))
+                            // Jorge, 9-nov: a background on the song held, so the others do not show
+                            // through it as it passes over them.
+                            .then(if (held) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHighest) else Modifier),
+                    ) {
                         QueueRow(
                             e.song, current = false,
                             onClick = { container.player.skipTo(e.index) },
