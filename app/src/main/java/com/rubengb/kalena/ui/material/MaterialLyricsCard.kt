@@ -247,9 +247,13 @@ fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit) {
                 val box = Rect(r.left * (1 - q), r.top * (1 - q), size.width - (size.width - r.right) * (1 - q), size.height - (size.height - r.bottom) * (1 - q))
                 shape = object : androidx.compose.ui.graphics.Shape {
                     override fun createOutline(s: androidx.compose.ui.geometry.Size, l: androidx.compose.ui.unit.LayoutDirection, d: androidx.compose.ui.unit.Density) =
-                        androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(box, androidx.compose.ui.geometry.CornerRadius(28.dp.toPx() * (1f - p.value.coerceIn(0f, 1f)))))
+                        androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(box, androidx.compose.ui.geometry.CornerRadius(22.dp.toPx() * (1f - p.value.coerceIn(0f, 1f)))))
                 }
                 clip = true
+                // Jorge's video of 9-nov: closing, a dark blurred box sat over the card (which has its
+                // lines) and vanished at the end. The last third, it melts into the card under it
+                // (and, opening, grows out of it).
+                alpha = (p.value / 0.35f).coerceIn(0f, 1f)
             }
             .background(Color.Black)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { },
