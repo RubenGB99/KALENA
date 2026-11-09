@@ -31,8 +31,10 @@ sealed interface OnlineResult {
 }
 
 /**
- * Lyrics found on the internet (2.16.0, Rubén), best first: by syllables (karaoke), word by word,
- * by line, text only.
+ * Lyrics found on the internet (2.16.0, Rubén): only by syllables (karaoke). Rubén, 9-nov (3.0.8):
+ * «las fuentes que sean palabra por palabra y línea por línea fuera, no los quiero»; without lyrics
+ * by syllables, the ones kept in Jellyfin show (LyricsRepository), nothing from here. KuGou (word by
+ * word) and LRCLIB (by line) were taken out, and whatever comes not by syllables is left out.
  *
  * - **LyricsPlus**: Apple Music (syllables and background vocals), QQ Music, Musixmatch…
  * - **Apple Music through PaxSenix** (2.22.0): Apple's own lyrics again, as a backup when
@@ -45,8 +47,6 @@ sealed interface OnlineResult {
  *   de la letra»).
  * - **AMLL TTML DB** (2.22.0): lyrics made by hand by syllables by a community, for the same
  *   Apple Music song, when no source has Apple's own.
- * - **KuGou**: word by word; it has songs the others only have by line.
- * - **LRCLIB**: by line, when nothing better turned up.
  *
  * Only the title, artist, album and duration are sent, never the Jellyfin address or token. A
  * result is only taken when it is clearly that song: same title and the same duration (± 3 s).
@@ -62,7 +62,8 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         var best: Lyrics? = null
         fun consider(r: OnlineResult) {
             when (r) {
-                is OnlineResult.Found -> if (Lyrics.preference(r.lyrics) > Lyrics.preference(best)) best = r.lyrics
+                // By syllables only (Rubén, 9-nov).
+                is OnlineResult.Found -> if (wanted(r.lyrics) && Lyrics.preference(r.lyrics) > Lyrics.preference(best)) best = r.lyrics
                 OnlineResult.Failed -> failed = true
                 OnlineResult.NotFound -> Unit
             }
@@ -85,9 +86,6 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 if ((best?.level ?: -1) < Lyrics.SYLLABLE_LEVEL) consider(attempt { amllTtmlDb(id) })
             }
         }
-        // By syllables first, wherever they come from (Rubén, 16-oct); Apple's only at the same level.
-        if ((best?.level ?: -1) < Lyrics.SYLLABLE_LEVEL) consider(attempt { kugou(song) })
-        if ((best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
         best?.let { OnlineResult.Found(it.cleaned()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
     }
 
@@ -99,13 +97,12 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         fun found(r: OnlineResult) = (r as? OnlineResult.Found)?.lyrics
         val apple = async { runCatching { appleTrackId(song) }.getOrNull() }
         val plus = async { found(attempt { lyricsPlus(song) }) }
-        val kugou = async { found(attempt { kugou(song) }) }
-        val lrclib = async { found(attempt { lrcLib(song) }) }
         val red = async { found(attempt { lrcRed(song) }) }
         val id = apple.await()
         val pax = id?.let { async { found(attempt { appleViaPaxSenix(it, song) }) } }
         val amll = id?.let { async { found(attempt { amllTtmlDb(it) }) } }
-        listOfNotNull(plus.await(), pax?.await(), red.await(), amll?.await(), kugou.await(), lrclib.await())
+        listOfNotNull(plus.await(), pax?.await(), red.await(), amll?.await())
+            .filter { wanted(it) }
             .map { it.cleaned() }
             .distinctBy { it.source to it.lines.map { l -> l.text } }
     }
@@ -230,46 +227,6 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         return parseTtml(body, LRC_RED)?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
     }
 
-    // ------------------------------------------------------------------------------ KuGou
-
-    private suspend fun kugou(song: Song): OnlineResult {
-        val search = "https://lyrics.kugou.com/search".toHttpUrl().newBuilder()
-            .addQueryParameter("ver", "1").addQueryParameter("man", "yes").addQueryParameter("client", "pc")
-            .addQueryParameter("keyword", "${artistOf(song)} - ${song.title}")
-            .apply { if (song.durationMs > 0) addQueryParameter("duration", song.durationMs.toString()) }
-            .build()
-        val candidates = (json.parseToJsonElement(get(search) ?: return OnlineResult.NotFound).jsonObject["candidates"] as? JsonArray)
-            .orEmpty().mapNotNull { it as? JsonObject }
-        val pick = candidates.firstOrNull { c ->
-            sameTitle(c.str("song"), song.title) && sameDuration(c.long("duration"), song.durationMs)
-        } ?: return OnlineResult.NotFound
-        val download = "https://lyrics.kugou.com/download".toHttpUrl().newBuilder()
-            .addQueryParameter("ver", "1").addQueryParameter("client", "pc")
-            .addQueryParameter("id", pick.str("id") ?: return OnlineResult.NotFound)
-            .addQueryParameter("accesskey", pick.str("accesskey") ?: return OnlineResult.NotFound)
-            .addQueryParameter("fmt", "krc").addQueryParameter("charset", "utf8")
-            .build()
-        val content = json.parseToJsonElement(get(download) ?: return OnlineResult.NotFound).jsonObject.str("content")
-            ?: return OnlineResult.NotFound
-        val krc = decodeKrc(content) ?: return OnlineResult.NotFound
-        return parseKrc(krc, song.title)?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
-    }
-
-    // ------------------------------------------------------------------------------ LRCLIB
-
-    private suspend fun lrcLib(song: Song): OnlineResult {
-        val url = "https://lrclib.net/api/get".toHttpUrl().newBuilder()
-            .addQueryParameter("track_name", song.title)
-            .addQueryParameter("artist_name", artistOf(song))
-            .apply { song.album?.let { addQueryParameter("album_name", it) } }
-            .apply { if (song.durationMs > 0) addQueryParameter("duration", (song.durationMs / 1000).toString()) }
-            .build()
-        val obj = json.parseToJsonElement(get(url) ?: return OnlineResult.NotFound).jsonObject
-        val lyrics = obj.str("syncedLyrics")?.let { LrcParser.parse(it, "LRCLIB") }
-            ?: obj.str("plainLyrics")?.let { LrcParser.plain(it, "LRCLIB") }
-        return lyrics?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
-    }
-
     /** The body of a successful answer; null when the service says it has nothing (404). */
     private suspend fun get(url: HttpUrl, agent: String = USER_AGENT): String? = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).header("User-Agent", agent).build()
@@ -288,6 +245,13 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
 
     companion object {
         private const val USER_AGENT = "Kalena (personal Jellyfin music player)"
+
+        /**
+         * Whether lyrics from the internet are taken: only by syllables (Rubén, 9-nov: «las fuentes
+         * que sean palabra por palabra y línea por línea fuera»). Apple Music's karaoke timed by
+         * whole words counts as by syllables, as it always has (it is the same karaoke).
+         */
+        internal fun wanted(l: Lyrics): Boolean = l.level >= Lyrics.SYLLABLE_LEVEL
 
         /** The name lrc.red's lyrics are credited with (the lyrics' source). */
         internal const val LRC_RED = "lrc.red"
@@ -318,10 +282,6 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 .firstOrNull()
                 ?.str("isrc")
 
-        /** KuGou's lyrics files are scrambled with this public key (the same in every player that reads them). */
-        private val KRC_KEY = byteArrayOf(64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, -50, -46, 110, 105)
-
-        private val CREDIT = Regex("""^\s*(作词|作曲|编曲|词|曲|制作人|监制|Lyrics|Lyricist|Written|Composed|Composer|Producer|Arranged|Letra|Música|Musica|Producido)[^:：]{0,20}[:：]""", RegexOption.IGNORE_CASE)
 
         /** LyricsPlus's answer (its V2 format) as Kalena's lyrics, with the song it says it found. */
         internal fun parseLyricsPlus(obj: JsonObject): Parsed? {
@@ -547,71 +507,12 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         /** Some word of [line] is timed in more than one piece (syllables). */
         internal fun splitsWords(line: LyricLine): Boolean = Lyrics.splitsWords(line)
 
-        /** A KuGou lyrics file (base64, scrambled and compressed) as text; null if it is not one. */
-        internal fun decodeKrc(base64: String): String? = try {
-            val raw = java.util.Base64.getDecoder().decode(base64)
-            if (raw.size <= 4) null else {
-                val data = ByteArray(raw.size - 4) { i -> (raw[i + 4].toInt() xor KRC_KEY[i % KRC_KEY.size].toInt()).toByte() }
-                val inflater = java.util.zip.Inflater()
-                inflater.setInput(data)
-                val out = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
-                while (!inflater.finished()) {
-                    val n = inflater.inflate(buffer)
-                    if (n == 0 && (inflater.needsInput() || inflater.needsDictionary())) break
-                    out.write(buffer, 0, n)
-                }
-                inflater.end()
-                out.toString(Charsets.UTF_8.name()).removePrefix("﻿")
-            }
-        } catch (_: Exception) {
-            null
-        }
-
-        private val KRC_LINE = Regex("""^\[(\d+),(\d+)](.*)$""")
-        private val KRC_WORD = Regex("""<(\d+),(\d+),\d+>([^<]*)""")
-
-        /**
-         * A KuGou lyrics file (`[lineStart,lineLength]<offset,length,0>word…`, times in ms, word
-         * offsets from the line's start) word by word. The credits KuGou adds before the song
-         * («Title - Artist», «作词：…») are left out.
-         */
-        internal fun parseKrc(krc: String, title: String): Lyrics? {
-            val lines = ArrayList<LyricLine>()
-            for (raw in krc.lines()) {
-                val m = KRC_LINE.find(raw.trim()) ?: continue
-                val start = m.groupValues[1].toLong()
-                val text = StringBuilder()
-                val cues = ArrayList<LyricCue>()
-                for (w in KRC_WORD.findAll(m.groupValues[3])) {
-                    val piece = w.groupValues[3]
-                    val from = text.length + (piece.length - piece.trimStart().length)
-                    text.append(piece)
-                    val to = text.length - (piece.length - piece.trimEnd().length)
-                    val at = start + w.groupValues[1].toLong()
-                    if (to > from) cues += LyricCue(from, to, at, at + w.groupValues[2].toLong())
-                }
-                val lead = text.length - text.trimStart().length
-                val trimmed = text.toString().trim()
-                if (lines.size < 3 && isHeader(trimmed, title)) continue
-                if (CREDIT.containsMatchIn(trimmed)) continue
-                lines += LyricLine(trimmed, start, cues.map { it.copy(startChar = it.startChar - lead, endChar = it.endChar - lead) }.filter { it.endChar <= trimmed.length && it.startChar >= 0 })
-            }
-            if (lines.none { it.text.isNotBlank() }) return null
-            val sync = if (lines.any { it.cues.size >= 2 }) LyricsSync.WORD else LyricsSync.LINE
-            return Lyrics(lines, sync, "KuGou", syllables = sync == LyricsSync.WORD && lines.any { splitsWords(it) })
-        }
-
         /** [title] with the other apostrophe (’ ↔ '), or null when it has none. */
         internal fun otherApostrophe(title: String): String? = when {
             '\u2019' in title -> title.replace('\u2019', '\'')
             '\'' in title -> title.replace('\'', '\u2019')
             else -> null
         }
-
-        /** KuGou's first line, «Title - Artist». */
-        private fun isHeader(text: String, title: String): Boolean =
-            " - " in text && normalized(text).contains(normalized(title).ifEmpty { return false })
 
         /** The same song name, without what comes in brackets («(Remastered)», «[feat. …]»), accents or symbols. */
         /**

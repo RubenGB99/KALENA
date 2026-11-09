@@ -5,12 +5,20 @@
       "date": "2026-11-09",
       "changes": [
         {
-          "type": "mejora",
-          "text": "Letras: nueva fuente, lrc.red, con letras por sílabas (también voces de fondo) para muchas más canciones; se busca a la vez que la principal y gana la mejor sincronizada"
+          "type": "cambio",
+          "text": "Letras: de internet solo se usan letras por sílabas (Apple Music, lrc.red y otras); se quitan las fuentes palabra a palabra y por líneas (KuGou y LRCLIB). Sin letra por sílabas, se ve la guardada en Jellyfin"
         },
         {
           "type": "mejora",
-          "text": "Letras: las canciones que tenían la letra palabra a palabra o por líneas la vuelven a buscar la próxima vez que suenen (las elegidas o editadas a mano no se tocan)"
+          "text": "Letras: nueva fuente, lrc.red, con letras por sílabas (también voces de fondo) para muchas más canciones; se busca a la vez que la principal"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: las canciones que tenían la letra palabra a palabra o por líneas buscan la de sílabas la próxima vez que suenen (las elegidas o editadas a mano no se tocan)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: en la página de artista ya no sale una línea clara entre la foto o el vídeo y el fondo al deslizar"
         }
       ]
     },

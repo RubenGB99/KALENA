@@ -43,8 +43,9 @@ import kotlinx.coroutines.launch
 
 /**
  * «Versión de la letra» (Rubén, 13-oct): every version of this song's lyrics, from each place
- * (Apple Music, its backup, the community's by syllables, QQ Music or Musixmatch, KuGou,
- * LRCLIB, the one in Jellyfin), with how finely it is timed, how many lines and how it starts.
+ * (Apple Music, its backup, lrc.red, the community's by syllables, QQ Music or Musixmatch, the
+ * one in Jellyfin; from the internet only by syllables since 3.0.8), with how finely it is timed,
+ * how many lines and how it starts.
  * The one picked stays for this song; «Automática» lets Kalena choose again.
  */
 @OptIn(ExperimentalMaterial3Api::class)

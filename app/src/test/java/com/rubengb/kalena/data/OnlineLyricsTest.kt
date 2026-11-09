@@ -87,39 +87,6 @@ class OnlineLyricsTest {
     }
 
     @Test
-    fun kugouFileWordByWordWithoutCredits() {
-        val krc = """
-            [ti:Song]
-            [ar:Singer]
-            [0,2000]<0,500,0>Song <500,500,0>Title <1000,300,0>- <1300,700,0>Singer
-            [500,1500]<0,700,0>作词：<700,800,0>Someone
-            [10000,3000]<0,1000,0>First <1000,1200,0>words <2200,800,0>here
-            [14000,2000]<0,900,0>Sec<900,1100,0>ond
-        """.trimIndent()
-        val l = OnlineLyrics.parseKrc(krc, "Song Title")!!
-        assertEquals(listOf("First words here", "Second"), l.lines.map { it.text })
-        assertEquals(LyricsSync.WORD, l.sync)
-        assertEquals(11_000L, l.lines[0].cues[1].startMs)
-        assertEquals(12_200L, l.lines[0].cues[1].endMs)
-        assertEquals("KuGou", l.source)
-        assertTrue(l.syllables)
-    }
-
-    @Test
-    fun kugouFileIsUnscrambled() {
-        val text = "[1000,500]<0,500,0>Hola"
-        val deflater = java.util.zip.Deflater()
-        deflater.setInput(text.toByteArray())
-        deflater.finish()
-        val buf = ByteArray(1024)
-        val compressed = buf.copyOf(deflater.deflate(buf))
-        val key = byteArrayOf(64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, -50, -46, 110, 105)
-        val scrambled = "krc1".toByteArray() + ByteArray(compressed.size) { i -> (compressed[i].toInt() xor key[i % 16].toInt()).toByte() }
-        assertEquals(text, OnlineLyrics.decodeKrc(java.util.Base64.getEncoder().encodeToString(scrambled)))
-        assertNull(OnlineLyrics.decodeKrc("bm90IGEga3Jj"))
-    }
-
-    @Test
     fun creditLinesAreLeftOut() {
         val lrc = "[00:00.29]Produced by\uFF1A  Miley Cyrus/Kid Harpoon\n[00:01.00]Written by: Someone\n[00:01.50]作词：某人\n" +
             "[00:02.82]Let's go\n[00:06.94]I was written by the stars\n[00:09.00]Letra: Alguien\n"
@@ -323,5 +290,14 @@ class OnlineLyricsTest {
         assertTrue(agent, agent.startsWith("Kalena/"))
         assertTrue(agent, "https://github.com/RubenGB99/KALENA" in agent)
         assertTrue(agent, Regex("""[\w.+-]+@[\w-]+\.[\w.]+""").containsMatchIn(agent))
+    }
+
+    @Test fun onlyBySyllablesFromTheInternet() {
+        // Rubén, 9-nov: word by word and by line, out.
+        val words = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>midnight", "KuGou")!!
+        val lines = LrcParser.parse("[00:01.00]It's that midnight\n[00:03.00]Again", "LRCLIB")!!
+        assertFalse(OnlineLyrics.wanted(words))
+        assertFalse(OnlineLyrics.wanted(lines))
+        assertTrue(OnlineLyrics.wanted(OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)!!))
     }
 }

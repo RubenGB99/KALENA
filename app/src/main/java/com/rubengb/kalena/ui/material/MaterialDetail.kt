@@ -448,9 +448,15 @@ fun MaterialArtistPage(
         Box(
             Modifier.fillMaxWidth().height(headDp).graphicsLayer {
                 val yy = y().coerceAtMost(headPx * 2)
-                translationY = -yy + yy * 0.45f
                 val s = 1f + 0.06f * q()
                 scaleX = s; scaleY = s
+                // Its lower edge on a whole pixel (Rubén's video of 9-nov: a light line between the
+                // photo or video and the page). Going up at 0,45 of the list and scaled from the
+                // middle, it fell between two pixels and that row came out lighter; with the edge
+                // rounded, measured in PageShots.artistEdge, there is none at any fold.
+                val h = size.height
+                val bottom = h / 2f + s * h / 2f + (-yy + yy * 0.45f)
+                translationY = kotlin.math.round(bottom) - (h / 2f + s * h / 2f)
                 // Jorge's video of 4-nov (tablet): the blurred copy behind the photo is drawn 1,3 times
                 // bigger and spilled out under the header, a light band across the buttons and «Lo que
                 // más escuchas» that moved with the list. Nothing of the header goes out of its band.

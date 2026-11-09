@@ -14,7 +14,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   la referencia antes de tocar nada.
 
 ## Estado actual
-- **3.0.8 (9-nov, en PR, sin publicar hasta el OK de Rubén):** lrc.red como fuente de letras por sílabas (LyricsPlus caído y PaxSenix saturado ese día). Ver TECNICO.md.
+- **3.0.8 (9-nov, en PR, sin publicar hasta el OK de Rubén):** de internet solo letras por sílabas (lrc.red nueva; fuera KuGou y LRCLIB; sin sílabas, Jellyfin) y página de artista sin la línea bajo la foto. Ver TECNICO.md.
 - **3.0.7 (9-nov, con el OK de Jorge; Windows 1.6.2):** lista de Jorge del 8-nov y sus vídeos, PR #199–#220 de Leo fusionados en `leo/publicar-3.0.7`. Ver TECNICO.md y NOVEDADES-JORGE.md. Pendiente: fotos de artistas que no salen (Camila Cabello, Enrique Iglesias); el diagnóstico del CI da 502 contra JELLYFIN_URL, se mirará desde el PC de Jorge.
 - **3.0.6 (5-nov, publicada con el OK de Rubén, PR #198, run 41935063686):** karaoke en la vista previa de la letra y cambios de línea sin parpadeo, editar letra/versión/canción de vuelta en el menú de Material, logo del artista en Material (nunca se pasaba; Apple Music solo se pedía para el vídeo) y el gesto de atrás hacia la tarjeta sigue al dedo (vídeo de Rubén; `CardPage` cerraba con muelle). Ver TECNICO.md.
 - **3.0.5 (4-nov, con el OK de Rubén pasado por Jorge; reloj 1.15.3 y Windows 1.6.1 sin cambios):** PR #195–#196 de Leo — el gesto de atrás en la tablet usa las transiciones de verdad (`predictivePop*Transition`), la foto del artista de Material sin la «J» mientras carga, y la entrada de Material vuela a Inicio contando tiempo real (no el reloj frenado).
