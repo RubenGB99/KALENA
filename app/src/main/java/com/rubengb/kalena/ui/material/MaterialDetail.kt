@@ -310,7 +310,13 @@ fun MaterialCollectionPage(
                         // Animated covers move in the header, as Galaxy's album page (Jorge, 4-nov).
                         Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
                         // A playlist's header: Kalena's mark on it (Jorge, 9-nov), as on its card.
-                        if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, RoundedCornerShape(0.dp))
+                        // On the corners the header really has (28 → 8 as it scrolls, see the layer below).
+                        if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, remember {
+                            object : androidx.compose.ui.graphics.Shape {
+                                override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density) =
+                                    androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(with(density) { lerpF(28f, 8f, q()).dp.toPx() })))
+                            }
+                        })
                     }
                 }
                 // 1: the title, 2: who.

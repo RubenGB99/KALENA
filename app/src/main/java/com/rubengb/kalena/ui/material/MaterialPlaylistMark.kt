@@ -1,10 +1,12 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,15 +43,29 @@ fun MaterialPlaylistMark(ref: ArtworkRef?, localPath: String?, shape: Shape, mod
     val deep by animateColorAsState(Color(com.rubengb.kalena.ui.theme.rgbOfOklch(0.3f, c * 0.7f, hue)), tween(400), label = "markDeep")
     BoxWithConstraints(modifier.fillMaxSize().clearAndSetSemantics {}) {
         val w = maxWidth
-        Box(Modifier.fillMaxSize().border((w * 0.012f).coerceIn(1.5.dp, 3.dp), light.copy(alpha = 0.92f), shape))
+        val stroke = (w * 0.012f).coerceIn(1.5.dp, 3.dp)
+        // Jorge, 9-nov: the frame «tiene fallo en las esquinas» (a border apart from the cover's
+        // clip did not meet it at the corners). Now drawn on the cover's own outline: a stroke
+        // twice as thick on the edge, clipped to it, so only its inner half shows.
+        Box(
+            Modifier.fillMaxSize().drawWithCache {
+                val path = androidx.compose.ui.graphics.Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+                val px = stroke.toPx() * 2f
+                onDrawBehind {
+                    clipPath(path) { drawPath(path, light.copy(alpha = 0.92f), style = androidx.compose.ui.graphics.drawscope.Stroke(px)) }
+                }
+            },
+        )
+        // The K: half the size it was, in the top right corner (Jorge, 9-nov: «excesivo»; the
+        // playlists' cards have no ⋮ there now).
         if (w >= 80.dp) {
-            val badge = w * 0.2f
+            val badge = (w * 0.11f).coerceAtLeast(22.dp)
             Box(
-                Modifier.align(Alignment.TopEnd).padding(top = w * 0.06f, end = w * 0.06f).size(badge)
+                Modifier.align(Alignment.TopEnd).padding(top = w * 0.045f + stroke, end = w * 0.045f + stroke).size(badge)
                     .clip(CookieShape).background(deep.copy(alpha = 0.92f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(painterResource(R.drawable.kalena_logo_white), contentDescription = null, modifier = Modifier.size(badge * 0.52f), colorFilter = ColorFilter.tint(light))
+                Image(painterResource(R.drawable.kalena_logo_white), null, Modifier.size(badge * 0.54f), colorFilter = ColorFilter.tint(light))
             }
         }
     }
