@@ -79,6 +79,8 @@ class AuddRecognitionProvider(
 
     override val name = "audd"
 
+    override val needsToken = true
+
     private val client = baseClient.newBuilder()
         .retryOnConnectionFailure(false)
         .connectTimeout(10, TimeUnit.SECONDS)

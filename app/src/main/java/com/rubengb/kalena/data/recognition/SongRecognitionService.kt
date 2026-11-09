@@ -26,6 +26,9 @@ class SongRecognitionService(
     /** Debug-only trace (never audio, never credentials). */
     private val debugLog: (String) -> Unit = {},
 ) {
+    /** Whether the provider needs a token typed by the user (AudD); Shazam does not. */
+    val needsToken: Boolean get() = provider.needsToken
+
     fun recognize(clipMs: Long = CLIP_MS): Flow<RecognitionState> = channelFlow {
         send(RecognitionState.Preparing)
         when (val availability = provider.availability()) {
