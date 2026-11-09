@@ -105,8 +105,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             .clip(RoundedCornerShape(22.dp))
             .background(scheme.surfaceContainer)
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
-            // Jorge, 9-nov: without «LETRA» and a smaller frame (it was 20 × 16 with the label).
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
+            .padding(horizontal = 16.dp, vertical = 17.dp),
     ) {
         val l = found
         val i = index.coerceAtLeast(0)
