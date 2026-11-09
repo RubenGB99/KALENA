@@ -162,8 +162,11 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     val downloadedIds = LocalDownloadedIds.current
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
 
-    var tab by remember { mutableStateOf(LibraryTab.PLAYLISTS) }
-    var order by remember { mutableStateOf(Order.RECENT) }
+    // Kept while its page is in the back stack (Jorge, 9-nov: «al volver siempre se va a artistas»:
+    // back from an album opened from Álbumes, the tab started again as Playlists and, that one being
+    // off, the first one shown). The page's ViewModel remembers it; saved too, as the order.
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.state.value.tab) }
+    var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Order.RECENT) }
     // Galaxy's «Visualización» here too (Jorge, 3-nov): what you chose for each section; until
     // you choose, Material's own look (the prototype's covers, faces and songs).
     val settings by container.settings.settings.collectAsStateWithLifecycle()
