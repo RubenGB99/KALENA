@@ -1,6 +1,52 @@
 {
   "versions": [
     {
+      "version": "3.0.8",
+      "date": "2026-11-09",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Cola y editar playlist: al arrastrar una canción ya no vuelve a su sitio al soltarla"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el mini se funde con el reproductor al abrirlo y cerrarlo"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: la vista previa de la letra sin el texto «LETRA» y más pequeña (90 de alto)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Entradas: la K empieza igual de grande que la del logo de Android, en un color que va con tu paleta y sobre el mismo fondo, sin saltos"
+        },
+        {
+          "type": "mejora",
+          "text": "Material (tablet): la imagen ancha de Apple Music en la página del artista"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la foto del artista ya no parpadea mientras carga"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: al contraer la letra se funde con su tarjeta"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al deslizar a la siguiente canción su carátula no vuelve a cargar"
+        },
+        {
+          "type": "mejora",
+          "text": "Letras: la de la canción siguiente y la anterior se cargan antes, así la tarjeta no se queda vacía"
+        },
+        {
+          "type": "arreglo",
+          "text": "Radio: la carátula de lo que suena sale aunque falle una búsqueda, y con títulos escritos de otra forma"
+        }
+      ]
+    },
+    {
       "version": "3.0.7",
       "date": "2026-11-09",
       "changes": [

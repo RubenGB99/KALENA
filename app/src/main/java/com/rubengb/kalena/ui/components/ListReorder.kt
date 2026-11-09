@@ -42,11 +42,19 @@ class ListReorder internal constructor(
     var offset by mutableFloatStateOf(0f)
         private set
     private var scrolling: Job? = null
+
+    // After a swap, the list on screen still shows the old order until it is laid out again. A
+    // second finger event before that saw the old places and swapped the two back (Jorge's video
+    // of 9-nov: the song overlapped the others and, let go, stayed where it was). Until the row
+    // shows in its new place (or [SETTLE_NS] pass, if the list did not take the swap) no other.
+    private var waitIndex = -1
+    private var waitSince = 0L
     private var speed = 0f
 
     internal fun start(key: Any) {
         dragging = key
         offset = 0f
+        waitIndex = -1
     }
 
     internal fun drag(amount: Float) {
@@ -85,11 +93,17 @@ class ListReorder internal constructor(
         val key = dragging ?: return
         val items = state.layoutInfo.visibleItemsInfo
         val me = items.firstOrNull { it.key == key } ?: return
+        if (waitIndex >= 0) {
+            if (me.index == waitIndex && System.nanoTime() - waitSince < SETTLE_NS) return
+            waitIndex = -1
+        }
         val rows = items.filter { it.key == key || canMoveOver(it.key) }.map { ReorderRow(it.key, it.index, it.offset, it.size) }
         val target = items.firstOrNull { it.key == reorderTarget(rows, key, offset) } ?: return
         // What is left of the finger's movement stays the same.
         offset += (me.offset - target.offset).toFloat()
         onMove(key, target.key)
+        waitIndex = me.index
+        waitSince = System.nanoTime()
     }
 
     internal fun end() {
@@ -104,6 +118,7 @@ class ListReorder internal constructor(
     private companion object {
         const val EDGE = 160f
         const val SCROLL_STEP = 18f
+        const val SETTLE_NS = 200_000_000L
     }
 }
 

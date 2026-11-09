@@ -206,6 +206,26 @@ fun MaterialPlayerOverlay(
             )
             }
         }
+        // The mini's own texts and buttons ride at the top of the growing box and fade out by 25 %
+        // (and, closing, in from 25 %): Jorge's video of 9-nov (tablet) — the box was empty but for
+        // the cover half way, and the mini popped in at the end.
+        val mb = morph.miniBounds
+        val ghostShown by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value < 0.25f } }
+        if (mb != null && size.width > 0f && ghostShown) {
+            Box(
+                Modifier
+                    .size(with(density) { mb.width.toDp() }, with(density) { mb.height.toDp() })
+                    .graphicsLayer {
+                        val p = morph.progress.value
+                        val r = box()
+                        translationX = r.left
+                        translationY = r.top
+                        alpha = (1f - p / 0.25f).coerceIn(0f, 1f)
+                    },
+            ) {
+                MaterialMiniPlayer(onExpand = {}, ghost = true)
+            }
+        }
         // The flying cover.
         val a = artLocal
         val m = morph.miniArt
@@ -416,6 +436,10 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
             }
             // The lyrics' preview under the cover (Jorge's list of 8-nov; it was at the bottom,
             // under the extra buttons).
+            if (!radio && look.showLyrics) {
+                val pos = state.queue.indexOfFirst { it.index == state.currentIndex }
+                com.rubengb.kalena.ui.player.PrefetchLyrics(listOfNotNull(state.queue.getOrNull(pos + 1)?.song, state.queue.getOrNull(pos - 1)?.song).filterNot { Radio.isRadio(it.id) })
+            }
             val lyricsCard: @Composable () -> Unit = {
                 if (!radio && look.showLyrics) {
                     MaterialLyricsCard(
@@ -522,13 +546,16 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         // While changing: the old one leaves by −dir × w (from where the finger left it) and the new comes after it.
         val span = -dir * w - fromDx
         val xo: () -> Float = { if (leavingArt != null) fromDx + span * u.value else drag }
-        if (leavingArt != null) CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() })
+        // Each cover keeps its own picture as it changes role (Jorge's video of 9-nov: the next
+        // song's, loaded beside, was dropped when it became the shown one, which started again
+        // from Kalena's K and faded its picture in): keyed by the cover, Compose moves it.
+        if (leavingArt != null) androidx.compose.runtime.key(coverKey(leavingArt)) { CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() }) }
         // The neighbours, always laid out (out of sight until the swipe brings one in), so their
         // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
         // K on grey and the picture a second later).
-        CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && drag < 0f) 1f else 0f })
-        CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && drag > 0f) 1f else 0f })
-        CoverBox(
+        androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && drag < 0f) 1f else 0f }) }
+        androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && drag > 0f) 1f else 0f }) }
+        androidx.compose.runtime.key(coverKey(shownArt)) { CoverBox(
             shownArt, side, animate = true,
             modifier = Modifier
                 // Its place at rest, in the player's own (unscaled) coordinates.
@@ -537,9 +564,11 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
                     translationX = if (leavingArt != null) xo() + dir * w else drag
                     alpha = if (hideArt()) 0f else 1f
                 },
-        )
+        ) }
     }
 }
+
+private fun coverKey(art: com.rubengb.kalena.domain.model.ArtworkRef?): Any = art?.let { "${it.itemId}|${it.tag}" } ?: "none"
 
 @Composable
 private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier, animate: Boolean = false) {

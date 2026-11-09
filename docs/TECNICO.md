@@ -420,3 +420,14 @@ PR #199–#220 de Leo, fusionados en `leo/publicar-3.0.7` (#204 antes de #214, q
 - Barra compactada (#208): `compactLeft` (null = página actual; si no, sección fija). Ajustes → Biblioteca (#210). Biblioteca conserva la pestaña (#216) y línea de pestañas a todo lo ancho en tablet (#215). Accesos rápidos (#212). Sin traducción de letras (#200; queda el diálogo de la clave sin uso).
 - Windows 1.6.2 (#207): radio como en la tablet, `GalaxyBar` flotante, logo K, `galaxyTabs` y `libraryHidden` en `Store`.
 
+## 3.0.8 — Revisión de fallos de Jorge (Leo, 9-nov)
+
+PR #222–#224 y #226–#230 de Leo, fusionados en `leo/publicar-3.0.8`. El #225 de Rubén (lrc.red) queda fuera, esperando su OK; saldrá como 3.0.9.
+
+- `ListReorder` (#222): tras un intercambio espera a que la fila salga en su sitio nuevo (o 200 ms) antes de otro; un segundo evento del dedo con el diseño viejo deshacía el intercambio.
+- Material: copia fantasma del mini en la caja que crece (#223); tarjeta de la letra sin etiqueta, 90 de alto (#224); la letra completa se funde con la tarjeta en su último tercio y las `CoverBox` del carrusel van con `key` de su carátula (#228).
+- Entradas (#226): `systemIconSize` × 1,51 (Android dibuja el logo 1,5 veces su vista; medido 314 / 208 px en Samsung); 8 tonos claros `Theme.Kalena.Splash.*Soft`, elegidos en OKLab; Material sigue `onPrimaryContainer`; su fondo va del de Android a surface en 320 ms.
+- Artista en Material (#227): `ArtistLook.wide` en tablet; la forma de la foto se lee de la copia pequeña y se recuerda (`KNOWN_PHOTO_SHAPES`).
+- Letras (#229): `LyricsMemory` (24) y `PrefetchLyrics` de la siguiente y la anterior.
+- Radio (#230): `LiveCover` solo recuerda respuestas (un fallo se reintenta a los 3 s), `closeTitle` y el orden «Canción - Artista».
+

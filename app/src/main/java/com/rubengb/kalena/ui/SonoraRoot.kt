@@ -211,7 +211,8 @@ fun SonoraRoot(
                 // Opening animation of Kalena, once per launch, over everything.
                 com.rubengb.kalena.ui.components.StartIntro()
                 // The next launches' logo in the colour in use (Jorge's list of 8-nov).
-                val launchTint = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) androidx.compose.material3.MaterialTheme.colorScheme.primary
+                // Material: the K's colour in the opening's cookie (on-primary-container), what it turns into.
+                val launchTint = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer
                     else com.rubengb.kalena.ui.theme.Sonora.colors.accent
                 val tintActivity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
                 androidx.compose.runtime.LaunchedEffect(launchTint, com.rubengb.kalena.ui.components.StartIntroState.done) {

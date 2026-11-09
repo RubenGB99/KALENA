@@ -31,13 +31,28 @@ class LiveCover(
 
     private data class Result(val ref: ArtworkRef?)
 
+    /**
+     * Jorge, 9-nov: «aún teniendo la información de la canción, algunas veces no sale la carátula».
+     * A failed search (no connection a moment, a timeout) was remembered as «no cover» for as long
+     * as the app ran; now only an answer is remembered, and a failed one is tried again once.
+     */
     suspend fun find(artist: String?, title: String): ArtworkRef? {
         val key = norm(artist.orEmpty()) + "|" + norm(title)
         if (title.isBlank()) return null
         found[key]?.let { return it.ref }
-        val ref = runCatching { fromLibrary(artist, title) }.getOrNull() ?: runCatching { fromApple(artist, title) }.getOrNull()
-        found[key] = Result(ref)
-        return ref
+        repeat(2) { attempt ->
+            var failed = false
+            val ref = runCatching { fromLibrary(artist, title) }.onFailure { failed = true }.getOrNull()
+                ?: runCatching { fromApple(artist, title) }.onFailure { failed = true }.getOrNull()
+                // The station's order may be «Song - Artist».
+                ?: if (artist != null) runCatching { fromApple(title, artist) }.onFailure { failed = true }.getOrNull() else null
+            if (ref != null || !failed) {
+                found[key] = Result(ref)
+                return ref
+            }
+            if (attempt == 0) kotlinx.coroutines.delay(3_000)
+        }
+        return null
     }
 
     private suspend fun fromLibrary(artist: String?, title: String): ArtworkRef? {
@@ -52,11 +67,17 @@ class LiveCover(
             .addQueryParameter("limit", "10")
             .addQueryParameter("country", "es")
             .build()
-        val body = client.newCall(Request.Builder().url(url).build()).execute().use { r -> if (r.isSuccessful) r.body?.string() else null }
-            ?: return@withContext null
+        val body = client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            if (!r.isSuccessful) throw java.io.IOException("iTunes ${r.code}")
+            r.body?.string()
+        } ?: return@withContext null
         val results = (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
         val hit = results.firstOrNull { o ->
             same(o.str("trackName"), title) && (artist == null || sameArtist(o.str("artistName"), artist))
+        // Stations write titles their way (cut short, an extra word): one by the artist whose title
+        // starts like the station's, or the other way round.
+        } ?: results.firstOrNull { o ->
+            artist != null && sameArtist(o.str("artistName"), artist) && closeTitle(o.str("trackName"), title)
         } ?: return@withContext null
         val art = hit.str("artworkUrl100")?.takeIf { it.startsWith("https://") } ?: return@withContext null
         val big = art.replace("100x100bb", "600x600bb")
@@ -76,6 +97,12 @@ class LiveCover(
         private val SEPARATORS = Regex("(?i)\\s*(,|&|/|\\bfeat\\.?|\\bft\\.?|\\sx\\s|\\sy\\s)\\s*")
 
         fun same(a: String?, b: String?): Boolean = a != null && b != null && norm(a).isNotEmpty() && norm(a) == norm(b)
+
+        /** One title starts as the other (at least 5 letters): «Tusa» is not «Tusa (Remix)»'s miss. */
+        fun closeTitle(a: String?, b: String?): Boolean {
+            val x = norm(a ?: return false); val y = norm(b ?: return false)
+            return minOf(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x))
+        }
 
         /** One of the artists a station gives («Jay Wheeler, Omar Courtz») is the song's. */
         fun sameArtist(name: String?, said: String): Boolean {

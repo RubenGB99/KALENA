@@ -25,4 +25,13 @@ class LiveCoverTest {
         // Short names only count whole.
         assertFalse(LiveCover.sameArtist("Ana", "Mariana Seoane"))
     }
+
+    @Test
+    fun aTitleCutShortOrWithAnExtraWordIsClose() {
+        assertTrue(LiveCover.closeTitle("Despechá Remix", "Despechá"))
+        assertTrue(LiveCover.closeTitle("MONACO", "Monaco Versión Radio"))
+        // Too short to tell.
+        assertFalse(LiveCover.closeTitle("Tusa", "Tus ojos"))
+        assertFalse(LiveCover.closeTitle("Whistle", "Wild Ones"))
+    }
 }

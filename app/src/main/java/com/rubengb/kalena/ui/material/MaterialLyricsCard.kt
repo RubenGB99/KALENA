@@ -102,12 +102,12 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(scheme.surfaceContainer)
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
+            .padding(horizontal = 16.dp, vertical = 17.dp),
     ) {
-        Text("LETRA", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.4.sp), color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
         val l = found
         val i = index.coerceAtLeast(0)
         val tr = lyrics.translation?.getOrNull(i)?.takeIf { translate && it != null }
@@ -247,9 +247,13 @@ fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit) {
                 val box = Rect(r.left * (1 - q), r.top * (1 - q), size.width - (size.width - r.right) * (1 - q), size.height - (size.height - r.bottom) * (1 - q))
                 shape = object : androidx.compose.ui.graphics.Shape {
                     override fun createOutline(s: androidx.compose.ui.geometry.Size, l: androidx.compose.ui.unit.LayoutDirection, d: androidx.compose.ui.unit.Density) =
-                        androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(box, androidx.compose.ui.geometry.CornerRadius(28.dp.toPx() * (1f - p.value.coerceIn(0f, 1f)))))
+                        androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(box, androidx.compose.ui.geometry.CornerRadius(22.dp.toPx() * (1f - p.value.coerceIn(0f, 1f)))))
                 }
                 clip = true
+                // Jorge's video of 9-nov: closing, a dark blurred box sat over the card (which has its
+                // lines) and vanished at the end. The last third, it melts into the card under it
+                // (and, opening, grows out of it).
+                alpha = (p.value / 0.35f).coerceIn(0f, 1f)
             }
             .background(Color.Black)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { },
