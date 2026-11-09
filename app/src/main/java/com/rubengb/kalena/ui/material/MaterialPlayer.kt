@@ -436,6 +436,10 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
             }
             // The lyrics' preview under the cover (Jorge's list of 8-nov; it was at the bottom,
             // under the extra buttons).
+            if (!radio && look.showLyrics) {
+                val pos = state.queue.indexOfFirst { it.index == state.currentIndex }
+                com.rubengb.kalena.ui.player.PrefetchLyrics(listOfNotNull(state.queue.getOrNull(pos + 1)?.song, state.queue.getOrNull(pos - 1)?.song).filterNot { Radio.isRadio(it.id) })
+            }
             val lyricsCard: @Composable () -> Unit = {
                 if (!radio && look.showLyrics) {
                     MaterialLyricsCard(
