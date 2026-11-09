@@ -1,6 +1,100 @@
 {
   "versions": [
     {
+      "version": "3.0.7",
+      "date": "2026-11-09",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Radio (Galaxy): las carátulas de las canciones que suenan en la emisora"
+        },
+        {
+          "type": "cambio",
+          "text": "Letras: se quita la traducción (el botón y la clave de Gemini en Ajustes)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: icono de letra de Material, botón de «anterior» en el mini y los textos largos se desplazan para leerse enteros"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: barra de abajo sin etiquetas, con iconos del tamaño de Galaxy, sin cristal y de 64 de alto; en el móvil las barras dejan 8 de margen en los dos estilos"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: menú de las playlists (Editar orden y canciones, Renombrar, Cambiar portada, Eliminar) y marcas ✓ / ✓✓ / número en las canciones que ya están en playlists"
+        },
+        {
+          "type": "arreglo",
+          "text": "Las portadas de los álbumes salen al momento desde la copia guardada mientras llega la buena"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la vista previa de la letra, debajo de la carátula"
+        },
+        {
+          "type": "mejora",
+          "text": "Radio: cambios en el reproductor de la tablet y del móvil"
+        },
+        {
+          "type": "novedad",
+          "text": "Barra compactada: el botón de la izquierda puede ser la página en la que estás o una sección fija («Interactivo») que eliges en Ajustes"
+        },
+        {
+          "type": "novedad",
+          "text": "Identificar canciones con Shazam, como SongRec"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes → Biblioteca: las pestañas, las fotos y logos de Apple Music, mantenerlas al día y separar colaboraciones, juntas en su categoría"
+        },
+        {
+          "type": "mejora",
+          "text": "Entradas: el logo del arranque va con el color de la paleta elegida (sin el salto de color); en Galaxy la aurora recorre la pantalla y la K ya no lleva sombra negra; en Material el final abre la galleta y se funde, sin buscar la K de Inicio (ya no se queda pillada)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inicio: los accesos rápidos responden al primer toque en toda la tarjeta"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el reproductor crece desde el mini en vez de salir de la barra"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la página del artista ya no enseña un recuadro negro ni la inicial cuando hay foto"
+        },
+        {
+          "type": "arreglo",
+          "text": "Tablet: la línea de las pestañas de Biblioteca ocupa todo el ancho"
+        },
+        {
+          "type": "arreglo",
+          "text": "Biblioteca vuelve a la pestaña en la que estabas en vez de irse siempre a Artistas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: las carátulas de al lado se cargan antes, así al deslizar ya están"
+        },
+        {
+          "type": "arreglo",
+          "text": "Galaxy: el carrusel del reproductor cambia de canción con un fundido suave y ya no se queda a medias"
+        },
+        {
+          "type": "arreglo",
+          "text": "Galaxy: las ondas crecen con lo que llevas escuchado desde el principio de la canción y se mueven algo más despacio"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: las portadas de las playlists llevan el marco y la K de Kalena en una galleta, con los colores de la portada"
+        },
+        {
+          "type": "mejora",
+          "text": "Windows 1.6.2 (Galaxy): radio como en la tablet, barra flotante, logo K, y pestañas y filas de Biblioteca a elegir"
+        }
+      ]
+    },
+    {
       "version": "3.0.6",
       "date": "2026-11-04",
       "changes": [

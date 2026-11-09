@@ -6,6 +6,30 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.0.7 — Tu lista del 8-nov y los vídeos (Windows 1.6.2)
+- **Entradas:** el logo del arranque sale ya con el color de tu paleta, sin el salto raro de color.
+  En Galaxy la aurora recorre la pantalla y la K no lleva la sombra negra; en Material el final abre
+  la galleta y se funde, sin ir a buscar la K de Inicio (por eso tardaba y a veces se quedaba pillado).
+- **Material:** barra de abajo sin etiquetas, con iconos grandes y sin cristal; el reproductor crece
+  desde el mini; la vista previa de la letra va debajo de la carátula; menú propio en las playlists
+  (Editar orden y canciones, Renombrar, Cambiar portada, Eliminar) y marcas ✓ / ✓✓ / número en las
+  canciones que ya están en alguna; las portadas de playlist llevan el marco y la K en una galleta;
+  icono de letra de Material, «anterior» en el mini y los textos largos se desplazan.
+- **Galaxy:** el carrusel del reproductor cambia con un fundido suave y ya no se queda a medias; las
+  ondas crecen bien desde el principio de la canción y van algo más despacio; la radio enseña las
+  carátulas.
+- **Identificar con Shazam**, como SongRec.
+- **Barra compactada:** el botón de la izquierda puede ser la página en la que estás o una sección
+  fija que eliges («Interactivo»).
+- **Ajustes → Biblioteca:** las pestañas, las fotos y logos de Apple Music y las colaboraciones,
+  juntas en una categoría.
+- **Arreglos:** Biblioteca vuelve a la pestaña en la que estabas; portadas al momento desde la copia
+  guardada; página de artista sin recuadro negro ni inicial con foto; accesos rápidos al primer toque;
+  pestañas de la tablet a todo lo ancho; carátulas de al lado cargadas antes.
+- **Letras:** se quita la traducción.
+- **Windows 1.6.2 (Galaxy):** radio como en la tablet, barra flotante, logo K, y eliges qué pestañas y
+  filas de Biblioteca salen.
+
 ### 3.0.6 — Karaoke en la vista previa, logos de artistas, editar letras y el gesto de atrás
 - **Letra:** la vista previa del reproductor avanza como karaoke, palabra a palabra, y al pasar de
   línea la letra sube como un rollo (antes se quedaba en blanco un momento). En la letra completa,
