@@ -480,8 +480,48 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
 @Composable
 fun GeneralSettings(app: AppState) {
     Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // Review of Windows 1.4.0: the bar's sections are fixed now (Biblioteca and Radio), nothing to choose.
-        Text("Biblioteca", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+        // Jorge's list of 8-nov: Galaxy's sections at the top can be chosen again (four places), and
+        // the rows of its «Biblioteca», as the phone's «Apartados».
+        if (LocalLook.current.galaxy) {
+            Text("Barra de arriba", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+            SettingsCard {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Las secciones de la barra de arriba, de izquierda a derecha. Con «Nada» ese sitio queda libre.", style = Fluent.style(12, color = Fluent.textSecondary))
+                    val places = app.prefs.galaxyTabs
+                    places.forEachIndexed { i, now ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Posición ${i + 1}", style = Fluent.style(14), modifier = Modifier.weight(1f))
+                            val others = places.filterIndexed { j, _ -> j != i }.toSet() - "NADA"
+                            Dropdown(
+                                com.rubengb.kalena.desktop.data.GalaxyTab.entries.filter { it.name !in others }.map { it.name to it.label },
+                                now,
+                            ) { pick ->
+                                val next = places.toMutableList().also { it[i] = pick }
+                                if (next.all { it == "NADA" }) app.say("Al menos un sitio tiene que tener una sección")
+                                else app.updatePrefs { it.copy(galaxyTabs = next) }
+                            }
+                        }
+                    }
+                }
+            }
+            Text("Biblioteca", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 32.dp, bottom = 8.dp))
+            Text("Apartados", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            com.rubengb.kalena.desktop.data.LibraryRow.entries.forEach { row ->
+                SettingsCard {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(row.label, style = Fluent.style(14), modifier = Modifier.weight(1f))
+                        val hidden = app.prefs.libraryHidden
+                        Toggle(row.name !in hidden) { on ->
+                            val next = if (on) hidden - row.name else hidden + row.name
+                            if (next.size >= com.rubengb.kalena.desktop.data.LibraryRow.entries.size) app.say("Al menos un apartado tiene que quedar")
+                            else app.updatePrefs { it.copy(libraryHidden = next) }
+                        }
+                    }
+                }
+            }
+        } else {
+            Text("Biblioteca", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+        }
         Text("Playlists", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
         SettingsCard {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

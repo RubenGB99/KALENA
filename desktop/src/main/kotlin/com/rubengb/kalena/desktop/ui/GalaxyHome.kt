@@ -101,9 +101,11 @@ fun GalaxyHome(app: AppState) {
             }
             return@ScrollList
         }
-        item { HomeRow("Playlists", more = null) { PlaylistsRow(app, playlists) } }
-        item { HomeRow("Artistas", more = { app.go(Route.Library(LibraryTab.ARTISTS)) }) { FirstArtists(app, artists) } }
-        item { HomeRow("Álbumes", more = { app.go(Route.Library(LibraryTab.ALBUMS)) }) { FirstAlbums(app, albums) } }
+        // The rows chosen in Ajustes → Biblioteca (Jorge's list of 8-nov, as the phone's «Apartados»).
+        val hidden = app.prefs.libraryHidden
+        if ("PLAYLISTS" !in hidden) item { HomeRow("Playlists", more = null) { PlaylistsRow(app, playlists) } }
+        if ("ARTISTAS" !in hidden) item { HomeRow("Artistas", more = { app.go(Route.Library(LibraryTab.ARTISTS)) }) { FirstArtists(app, artists) } }
+        if ("ALBUMES" !in hidden) item { HomeRow("Álbumes", more = { app.go(Route.Library(LibraryTab.ALBUMS)) }) { FirstAlbums(app, albums) } }
     }
 }
 

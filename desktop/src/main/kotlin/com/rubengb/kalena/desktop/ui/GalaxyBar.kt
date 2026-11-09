@@ -116,6 +116,11 @@ import kotlin.math.roundToInt
 val PLAYER_BAR = 120.dp
 val LocalBottomInset = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 
+/** The floating bar (Jorge's list of 8-nov): its gap to the window's sides and bottom, its corners. */
+val FLOATING_BAR_SIDE = 24.dp
+val FLOATING_BAR_BOTTOM = 14.dp
+val FLOATING_BAR_CORNER = 18.dp
+
 /**
  * The pages under the bar (Shell draws them into it with `hazeSource`), so the bar blurs them:
  * real frosted glass, not only a tint (Jorge's review of Windows 1.5.0: covers and texts showed
@@ -128,7 +133,7 @@ val LocalBarHaze = androidx.compose.runtime.staticCompositionLocalOf<dev.chrisba
  * left side is empty).
  */
 @Composable
-fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, onQueue: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, onQueue: () -> Unit = {}, modifier: Modifier = Modifier, floating: Boolean = false) {
     val state = LocalPlayerState.current
     val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
     val radio = com.rubengb.kalena.desktop.data.Radio.isRadio(song?.id)
@@ -151,8 +156,11 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
         modifier.fillMaxWidth().height(PLAYER_BAR)
             .drawBehind {
                 // A soft shade upwards and the glass's light edge on top.
-                drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.4f)), startY = -30.dp.toPx(), endY = 0f), Offset(0f, -30.dp.toPx()), Size(size.width, 30.dp.toPx()))
+                if (!floating) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.4f)), startY = -30.dp.toPx(), endY = 0f), Offset(0f, -30.dp.toPx()), Size(size.width, 30.dp.toPx()))
             }
+            // Floating over the pages (Jorge's list of 8-nov): a little shorter and higher, its
+            // corners slightly round.
+            .then(if (floating) Modifier.clip(RoundedCornerShape(FLOATING_BAR_CORNER)) else Modifier)
             .then(glass)
             .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 0.45f to Color.Transparent))
             .drawBehind { drawRect(Color.White.copy(alpha = 0.1f), size = Size(size.width, 1.dp.toPx())) }

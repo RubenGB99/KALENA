@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
@@ -249,8 +250,11 @@ fun GalaxyTopBar(app: AppState, controls: WindowControls) {
                     if (!clean) {
                         Spacer(Modifier.width(10.dp))
                         Row(Modifier.fillMaxHeight()) {
-                            SectionTab(SectionIcon.LIBRARY, "Biblioteca", app.section == Route.Home && !searching, tabBar, Modifier.barHit("tab:lib")) { app.go(Route.Home) }
-                            SectionTab(SectionIcon.RADIO, "Radio", app.section == Route.Radio && !searching, tabBar, Modifier.barHit("tab:radio")) { app.go(Route.Radio) }
+                            // The sections chosen in Ajustes → Barra de arriba (Jorge's list of 8-nov).
+                            app.galaxyTabs.forEach { t ->
+                                val to = t.route()
+                                SectionTab(t, t.label, app.section == to && !searching, tabBar, Modifier.barHit("tab:${t.name}")) { app.goSection(to) }
+                            }
                         }
                     }
                 }
@@ -278,13 +282,15 @@ fun GalaxyTopBar(app: AppState, controls: WindowControls) {
 /** Galaxy's accent on Windows (the design's, Kalena's gold): the open section, «Ver todos ›»… */
 val GalaxyAccent = Color(0xFFE8B27A)
 
-/** «Kalena» in the middle of the bar, its K the official logo (32, the logo 30); only the logo when it does not fit. */
+/** «Kalena» in the middle of the bar, its K the official logo (32, the logo 34, 6 over the line); only the logo when it does not fit. */
 @Composable
 private fun KalenaWordmark(withName: Boolean) {
     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics { contentDescription = "Kalena" }) {
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource("kalena/kalena_logo_white.png"), null,
-            modifier = Modifier.height(30.dp).padding(bottom = 3.dp),
+            // Jorge's list of 8-nov: a little bigger (it reads as the capital of «alena») and higher,
+            // its foot on the letters' line instead of under it.
+            modifier = Modifier.height(40.dp).padding(bottom = 6.dp),
         )
         if (withName) Text(
             "alena",
@@ -359,14 +365,22 @@ internal fun Modifier.galaxyGlass(shape: androidx.compose.ui.graphics.Shape): Mo
     .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.White.copy(alpha = 0.05f), 0.45f to Color.Transparent), shape)
     .border(1.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f))), shape)
 
-private enum class SectionIcon { LIBRARY, RADIO }
+/** Where a section of the bar at the top goes. */
+private fun com.rubengb.kalena.desktop.data.GalaxyTab.route(): Route = when (this) {
+    com.rubengb.kalena.desktop.data.GalaxyTab.RADIO -> Route.Radio
+    com.rubengb.kalena.desktop.data.GalaxyTab.PLAYLISTS -> Route.Playlists
+    com.rubengb.kalena.desktop.data.GalaxyTab.ARTISTAS -> Route.Library(LibraryTab.ARTISTS)
+    com.rubengb.kalena.desktop.data.GalaxyTab.ALBUMES -> Route.Library(LibraryTab.ALBUMS)
+    com.rubengb.kalena.desktop.data.GalaxyTab.CANCIONES -> Route.Library(LibraryTab.SONGS)
+    else -> Route.Home
+}
 
 /**
  * A section of the bar (Biblioteca, Radio): the phone's icon (Biblioteca filled while open) and its
  * name in ZunekiKalena; under the open one, a 36 × 4 bar in [barColour].
  */
 @Composable
-private fun SectionTab(icon: SectionIcon, label: String, selected: Boolean, barColour: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun SectionTab(icon: com.rubengb.kalena.desktop.data.GalaxyTab, label: String, selected: Boolean, barColour: Color, modifier: Modifier, onClick: () -> Unit) {
     val colour = if (selected) GalaxyText else GalaxyTextSecondary
     val bar by androidx.compose.animation.animateColorAsState(barColour, androidx.compose.animation.core.tween(600), label = "tabBar")
     Box(
@@ -378,8 +392,12 @@ private fun SectionTab(icon: SectionIcon, label: String, selected: Boolean, barC
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             when (icon) {
-                SectionIcon.LIBRARY -> LibraryIcon(filled = selected, tint = colour, modifier = Modifier.size(26.dp))
-                SectionIcon.RADIO -> Icon(Icons.Rounded.Radio, null, tint = colour, modifier = Modifier.size(26.dp))
+                com.rubengb.kalena.desktop.data.GalaxyTab.RADIO -> Icon(Icons.Rounded.Radio, null, tint = colour, modifier = Modifier.size(26.dp))
+                com.rubengb.kalena.desktop.data.GalaxyTab.PLAYLISTS -> Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = colour, modifier = Modifier.size(26.dp))
+                com.rubengb.kalena.desktop.data.GalaxyTab.ARTISTAS -> Icon(Icons.Rounded.Mic, null, tint = colour, modifier = Modifier.size(26.dp))
+                com.rubengb.kalena.desktop.data.GalaxyTab.ALBUMES -> Icon(Icons.Rounded.Album, null, tint = colour, modifier = Modifier.size(26.dp))
+                com.rubengb.kalena.desktop.data.GalaxyTab.CANCIONES -> Icon(Icons.Rounded.MusicNote, null, tint = colour, modifier = Modifier.size(26.dp))
+                else -> LibraryIcon(filled = selected, tint = colour, modifier = Modifier.size(26.dp))
             }
             Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 21.sp, color = colour))
         }

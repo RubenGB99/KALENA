@@ -43,7 +43,23 @@ data class Prefs(
     val radio: List<RadioStation> = emptyList(),
     /** Jorge's four were already looked for once. */
     val radioSeeded: Boolean = false,
+    /**
+     * Galaxy's sections in the bar at the top (Jorge's list of 8-nov: «añadir las demás categorías
+     * y poderlas elegir en las pestañas»), four places of [GalaxyTab] names («NADA» leaves one
+     * empty). Biblioteca and Radio as until now.
+     */
+    val galaxyTabs: List<String> = listOf("BIBLIOTECA", "RADIO", "NADA", "NADA"),
+    /** Galaxy's «Biblioteca» rows that are off ([LibraryRow] names), as the phone's «Apartados». */
+    val libraryHidden: Set<String> = emptySet(),
 )
+
+/** What a place of Galaxy's bar at the top can open (Jorge's list of 8-nov). */
+enum class GalaxyTab(val label: String) {
+    BIBLIOTECA("Biblioteca"), RADIO("Radio"), PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes"), CANCIONES("Canciones"), NADA("Nada"),
+}
+
+/** The rows of Galaxy's «Biblioteca» (Jorge's list of 8-nov: chosen as on the phone). */
+enum class LibraryRow(val label: String) { PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes") }
 
 /** How a section shows its things (Windows list 2, G6, as the phone's «Visualización»). */
 @Serializable
