@@ -53,7 +53,12 @@ class IdentifyViewModel(
     val state: StateFlow<IdentifyUiState> = _state.asStateFlow()
 
     /** Whether a test token is saved. */
-    val configured: StateFlow<Boolean?> = tokens.configured.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val configured: StateFlow<Boolean?> =
+        if (!recognition.needsToken) kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(true).asStateFlow()
+        else tokens.configured.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** AudD's test phase (its panel with the test record and the token); not with Shazam. */
+    val trialPhase: Boolean get() = recognition.needsToken
 
     val trialCount: StateFlow<Int> = trialLog.count
 

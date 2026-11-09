@@ -993,10 +993,12 @@ private fun ArtworkView(
                         // The neighbour slides into the middle and stays there until the song changes.
                         swap.landing = if (goNext) swap.next?.id else swap.prev?.id
                         val travel = w * (1f + CAROUSEL_GAP)
-                        swipe.animateTo(if (goNext) -travel else travel, settle, initialVelocity = v)
+                        // A short slide (the soft spring took long to settle, and the song is asked for after it).
+                        swipe.animateTo(if (goNext) -travel else travel, tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                         if (goNext) container.player.next() else container.player.previousSong()
-                        // If it never comes (an error, the end of the queue), back to its place.
-                        delay(1_500)
+                        // If it never comes (an error, the end of the queue), back to its place; the
+                        // player can take a while to change, so not too soon (it went back at 1.5 s).
+                        delay(3_000)
                         if (swap.landing != null) {
                             swap.landing = null
                             swipe.animateTo(0f, settle)
@@ -1157,8 +1159,13 @@ private fun ArtworkView(
                 // The song swiped to has come: in the middle at once (no frame of it to the side).
                 val o = if (swap.landing != null && swap.landing == song.id) 0f else swipe.value
                 translationX = o + side * w * (1f + CAROUSEL_GAP)
-                // A neighbour only shows on its own side, while it is coming in.
-                alpha = if (side == 0 || (side > 0 && o < 0f) || (side < 0 && o > 0f)) 1f else 0f
+                // A neighbour only shows on its own side, while it is coming in; and each one fades as
+                // it goes out to a side (Jorge's video of 9-nov: the cover just left stayed as a strip at
+                // the screen's edge, beside the margin, until the song really changed).
+                val travel = w * (1f + CAROUSEL_GAP)
+                val at = o + side * travel
+                val gone = (kotlin.math.abs(at) / travel - 0.55f).coerceIn(0f, 0.45f) / 0.45f
+                alpha = if (side == 0 || (side > 0 && o < 0f) || (side < 0 && o > 0f)) 1f - gone else 0f
                 scaleX = scaleState.value
                 scaleY = scaleState.value
                 shadowElevation = shadowPx
@@ -1345,32 +1352,7 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
         }
         // Over the lyrics (as in Apple Music): favourite and the player's options, in round buttons.
         if (onMore != null) {
-            // «Traducir letras» in the place of the heart (Rubén, 16-oct): the Spanish under each line.
-            val translator = LocalAppContainer.current.translator
-            val translating by translator.enabled.collectAsStateWithLifecycle()
-            val working by translator.working.collectAsStateWithLifecycle()
-            Box(
-                Modifier.size(36.dp).clip(CircleShape)
-                    .background(if (translating) Color.White else Color.White.copy(alpha = 0.18f))
-                    .clickable(role = Role.Button, onClickLabel = if (translating) "Quitar la traducción" else "Traducir la letra") { translator.toggle() },
-                contentAlignment = Alignment.Center,
-            ) {
-                // Being translated: a thin turning ring round the button, so it is seen to be on its way.
-                if (translating && song.id in working) {
-                    androidx.compose.material3.CircularProgressIndicator(
-                        color = Color.Black.copy(alpha = 0.45f),
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(34.dp).semantics { contentDescription = "Traduciendo" },
-                    )
-                }
-                Icon(
-                    Icons.Rounded.Translate,
-                    contentDescription = if (translating) "Traducción activada" else "Traducir",
-                    tint = if (translating) Color.Black else Color.White,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(Modifier.width(10.dp))
+            // No «Traducir» since Jorge's list of 8-nov («Quitar las traducciones de las letras»).
             Box(
                 Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
                     .clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore),

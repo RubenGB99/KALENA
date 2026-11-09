@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -145,6 +146,8 @@ fun MaterialPlayerOverlay(
         return lerpRect(from, target(), p)
     }
     val openRadius: () -> Float = { if (panel == null) 0f else lerpF(sideRadius, 0f, full().coerceIn(0f, 1f)) }
+    // The mini-player's colour (its surface, solid since 8-nov).
+    val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artLocal, morph.miniArt, origin, size) {
         val a = artLocal ?: return@LaunchedEffect
@@ -182,11 +185,16 @@ fun MaterialPlayerOverlay(
                     val radius = lerpF(miniRadius, openRadius(), p.coerceIn(0f, 1f))
                     shape = RoundRectShape(Rect(0f, 0f, t.width, r.height / s), radius / s)
                     clip = true
-                    alpha = ((p - 0.15f) / 0.4f).coerceIn(0f, 1f)
                 }
+                // The mini-player itself growing (Jorge, 9-nov: «el reproductor aparece desde la barra
+                // de ventanas y debería ser que el minirreproductor se expanda»): the box is solid in
+                // the mini's colour from the first frame (it was invisible until 15 % and then the
+                // player's top half faded in high on the screen), and the player comes in over it.
+                .drawBehind { drawRect(miniColour) }
                 // Nothing behind reacts while it is open.
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((morph.progress.value - 0.2f) / 0.4f).coerceIn(0f, 1f) }) {
             MaterialPlayerScreen(
                 onCollapse = onCollapse,
                 hideArt = { morph.progress.value < 1f || morph.progress.isRunning },
@@ -196,6 +204,7 @@ fun MaterialPlayerOverlay(
                 // In the side panel the window already keeps clear of the bars.
                 edgeInsets = panel == null || full() > 0.5f,
             )
+            }
         }
         // The flying cover.
         val a = artLocal
@@ -391,12 +400,7 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.SpaceAround) {
                         ExtraButton("bedtime", "Temporizador", false) { showTimer = true }
                         ExtraButton("speaker_group", "Kalena Connect", false) { showDevices = true }
-                        val ctx = androidx.compose.ui.platform.LocalContext.current
-                        ExtraButton("share", "Compartir", false) {
-                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(android.content.Intent.EXTRA_TEXT, "Escuchando ${raw.title} en Kalena" + (state.liveTitle?.let { ": $it" } ?: ""))
-                            runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Compartir")) }
-                        }
+                        // No «Compartir» since Jorge's list of 8-nov.
                     }
                 } else {
                     MaterialExtras(
@@ -408,25 +412,32 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                         showShuffleRepeat = true,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     )
-                    if (look.showLyrics) {
-                        MaterialLyricsCard(
-                            song,
-                            onOpen = { lyricsOpen = true },
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
-                        )
-                    }
                 }
-        
+            }
+            // The lyrics' preview under the cover (Jorge's list of 8-nov; it was at the bottom,
+            // under the extra buttons).
+            val lyricsCard: @Composable () -> Unit = {
+                if (!radio && look.showLyrics) {
+                    MaterialLyricsCard(
+                        song,
+                        onOpen = { lyricsOpen = true },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
+                    )
+                }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 if (maxWidth > maxHeight && maxWidth >= 640.dp) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                        stageBox(Modifier.weight(1f).fillMaxHeight())
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            stageBox(Modifier.weight(1f).fillMaxWidth())
+                            lyricsCard()
+                        }
                         Column(Modifier.weight(1f).widthIn(max = 520.dp), verticalArrangement = Arrangement.Center) { controls() }
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         stageBox(Modifier.weight(1f).fillMaxWidth())
+                        lyricsCard()
                         controls()
                     }
                 }
@@ -512,11 +523,11 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         val span = -dir * w - fromDx
         val xo: () -> Float = { if (leavingArt != null) fromDx + span * u.value else drag }
         if (leavingArt != null) CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() })
-        // The neighbour peeking in while swiping.
-        if (leavingArt == null && drag != 0f) {
-            val d = if (drag < 0) 1 else -1
-            CoverBox(if (d > 0) nextArt else prevArt, side, Modifier.graphicsLayer { translationX = drag + d * w })
-        }
+        // The neighbours, always laid out (out of sight until the swipe brings one in), so their
+        // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
+        // K on grey and the picture a second later).
+        CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && drag < 0f) 1f else 0f })
+        CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && drag > 0f) 1f else 0f })
         CoverBox(
             shownArt, side, animate = true,
             modifier = Modifier
@@ -651,8 +662,9 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
 private fun TitleTexts(song: Song, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
-        Text(song.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(song.artistLine, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
+        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), scheme.onSurface, Modifier.fillMaxWidth())
+        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
     }
 }
 

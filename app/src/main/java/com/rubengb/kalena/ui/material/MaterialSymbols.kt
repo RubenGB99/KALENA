@@ -106,8 +106,15 @@ fun MSym(
  */
 @Composable
 fun MaterialInPlaylistMark(songId: String) {
-    val inPlaylist = songId in com.rubengb.kalena.ui.components.LocalPlaylistSongIds.current
-    Box(Modifier.size(width = 18.dp, height = 18.dp).semantics { if (inPlaylist) contentDescription = "En una playlist" }, contentAlignment = Alignment.Center) {
-        if (inPlaylist) MSym("check", size = 18.dp, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
+    // ✓ in one, ✓✓ in two, the number from three (Jorge's list of 8-nov).
+    val n = com.rubengb.kalena.ui.components.LocalPlaylistSongCounts.current[songId]
+        ?: if (songId in com.rubengb.kalena.ui.components.LocalPlaylistSongIds.current) 1 else 0
+    val tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    Box(Modifier.size(width = 18.dp, height = 18.dp).semantics { if (n > 0) contentDescription = com.rubengb.kalena.ui.components.inPlaylistsLabel(n) }, contentAlignment = Alignment.Center) {
+        when {
+            n >= 3 -> Text("$n", style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = tint, maxLines = 1)
+            n == 2 -> MSym("done_all", size = 18.dp, tint = tint)
+            n == 1 -> MSym("check", size = 18.dp, tint = tint)
+        }
     }
 }

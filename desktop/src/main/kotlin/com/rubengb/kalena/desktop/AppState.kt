@@ -128,6 +128,12 @@ class AppState(
         get() = prefs.navPositions.mapNotNull { n -> com.rubengb.kalena.desktop.data.NavSection.entries.firstOrNull { it.name == n } }
             .filter { it != com.rubengb.kalena.desktop.data.NavSection.NADA }
 
+    /** Galaxy's sections at the top (Ajustes → Barra de arriba), without the empty places, never none. */
+    val galaxyTabs: List<com.rubengb.kalena.desktop.data.GalaxyTab>
+        get() = prefs.galaxyTabs.mapNotNull { n -> com.rubengb.kalena.desktop.data.GalaxyTab.entries.firstOrNull { it.name == n } }
+            .filter { it != com.rubengb.kalena.desktop.data.GalaxyTab.NADA }.distinct()
+            .ifEmpty { listOf(com.rubengb.kalena.desktop.data.GalaxyTab.BIBLIOTECA) }
+
     val playlistNames: com.rubengb.kalena.desktop.data.PlaylistNames
         get() = com.rubengb.kalena.desktop.data.PlaylistNames.entries.firstOrNull { it.name == prefs.playlistNames }
             ?: com.rubengb.kalena.desktop.data.PlaylistNames.COVER_COUNT_BELOW
@@ -206,6 +212,17 @@ class AppState(
         if (r == Route.Settings && route == Route.Settings) return
         if (r == Route.Updates && route == Route.Updates) return
         if (r == Route.Profile) loadProfile()
+        stack.add(r)
+    }
+
+    /**
+     * A section of Galaxy's bar at the top (Jorge's list of 8-nov: they can be chosen): it starts
+     * its own history, as Biblioteca and Radio always did.
+     */
+    fun goSection(r: Route) {
+        fullPlayer = false
+        if (stack.size == 1 && route == r) return
+        stack.clear()
         stack.add(r)
     }
 

@@ -162,8 +162,11 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     val downloadedIds = LocalDownloadedIds.current
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
 
-    var tab by remember { mutableStateOf(LibraryTab.PLAYLISTS) }
-    var order by remember { mutableStateOf(Order.RECENT) }
+    // Kept while its page is in the back stack (Jorge, 9-nov: «al volver siempre se va a artistas»:
+    // back from an album opened from Álbumes, the tab started again as Playlists and, that one being
+    // off, the first one shown). The page's ViewModel remembers it; saved too, as the order.
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.state.value.tab) }
+    var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Order.RECENT) }
     // Galaxy's «Visualización» here too (Jorge, 3-nov): what you chose for each section; until
     // you choose, Material's own look (the prototype's covers, faces and songs).
     val settings by container.settings.settings.collectAsStateWithLifecycle()
@@ -425,7 +428,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                             title = p.name,
                             subtitle = p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist",
                             pinned = pinned, downloaded = down,
-                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic) },
+                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
                             onOpen = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
                             onLong = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
                             onMore = { menu = true },
@@ -617,12 +620,17 @@ private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: Libr
         if (w.value == 0f) { x.snapTo(ix); w.snapTo(iw) }
         else { launch { x.animateTo(ix, MaterialSprings.spatialFast()) }; launch { w.animateTo(iw, MaterialSprings.spatialFast()) } }
     }
-    Box(Modifier.fillMaxWidth().background(scheme.surface)) {
+    // The line under them goes all across (Jorge's video of 9-nov, tablet: with two tabs on, the
+    // 720-wide block of four left the line stopping half way); on the tablet each tab is at most
+    // 180 wide, from the left.
+    Box(
+        Modifier.fillMaxWidth().background(scheme.surface)
+            .drawBehind { drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx())) },
+    ) {
         Box(
-            Modifier.then(if (tablet) Modifier.width(720.dp) else Modifier.fillMaxWidth())
+            Modifier.then(if (tablet) Modifier.width((180 * tabsShown.size + 16).dp) else Modifier.fillMaxWidth())
                 .onGloballyPositioned { width = it.size.width.toFloat() }
                 .drawBehind {
-                    drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx()))
                     val h = 3.dp.toPx()
                     val r = 3.dp.toPx()
                     val path = Path().apply {
@@ -666,7 +674,7 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
     ) {
         Box(Modifier.size(84.dp)) {
             if (p.id == FAVORITES_ID) FavoritesCover(Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
-            else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(corner)), size = ArtSize.SMALL, shape = RoundedCornerShape(corner), localPath = p.localPath, monogram = if (round) p.title else null)
+            else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(corner)), size = ArtSize.SMALL, shape = RoundedCornerShape(corner), localPath = p.localPath, monogram = if (round) p.title else null, mark = if (p.kind == "playlist") com.rubengb.kalena.ui.components.CoverMark(p.title) else null)
             Box(
                 Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp).size(22.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.75f)),
                 contentAlignment = Alignment.Center,

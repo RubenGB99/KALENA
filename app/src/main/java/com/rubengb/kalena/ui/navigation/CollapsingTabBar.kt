@@ -235,7 +235,11 @@ private fun HidingBar(hide: () -> Float, collapsed: Boolean, destination: NavDes
 private fun SectionPill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator, collapse: TabBarCollapse) {
     val topLevels = rememberTopLevels()
     val tabRoute = navigator.currentTabRoute()
-    val section = topLevels.firstOrNull { item -> item.openPage == null && destination?.hierarchy?.any { item.matches(it) } == true }
+    // «Interactivo» (Jorge's list of 8-nov): always the section chosen in Ajustes, a touch takes there.
+    val fixed = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.compactLeft
+        ?.let { s -> topLevels.firstOrNull { it.route::class == tabFor(s).route::class } }
+    val section = fixed
+        ?: topLevels.firstOrNull { item -> item.openPage == null && destination?.hierarchy?.any { item.matches(it) } == true }
         ?: topLevels.firstOrNull { item -> item.openPage == null && tabRoute != null && item.route::class == tabRoute::class }
         ?: topLevels.firstOrNull { it.openPage == null }
         ?: return

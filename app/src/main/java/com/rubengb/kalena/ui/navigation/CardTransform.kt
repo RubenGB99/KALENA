@@ -164,12 +164,17 @@ class CardTransform {
         val item = itemOf(target) ?: return false
         if (tap == Offset.Unspecified || System.currentTimeMillis() - tapAt > TAP_FRESH_MS) return false
         val reach = TAP_REACH_DP * density
-        val found = spots.values
+        val candidates = spots.values
             .filter { it.entryId == initial.id && it.ref.itemId == item }
             .mapNotNull { s -> s.rect()?.let { s to it } }
             .map { (s, r) -> Triple(s, r, distance(r, tap)) }
-            .filter { it.third <= reach }
-            .minByOrNull { it.third } ?: return false
+        // The nearest within reach; else, when that album, artist or playlist has only one cover on
+        // the page, that one (Jorge's video of 9-nov: a touch on the name of a tile of «accesos
+        // rápidos», far from its small cover, opened the page with a plain fade, and back it faded
+        // over Inicio instead of going into its tile).
+        val found = candidates.filter { it.third <= reach }.minByOrNull { it.third }
+            ?: candidates.singleOrNull()?.takeIf { it.third <= reach * 3 }
+            ?: return false
         val (spot, rect) = found
         origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram)
         return true
@@ -499,7 +504,9 @@ private fun MaterialCardPage(
                             layout(c.maxWidth, c.maxHeight) { placed.place(0, 0) }
                         }
                         .graphicsLayer {
-                            alpha = if (box() == null) 0f else 1f - (progress() / 0.35f).coerceIn(0f, 1f)
+                            // It stays a little longer (Jorge's video of 9-nov, tablet: past a third of
+                            // the way the box was the page not drawn yet, a big black square).
+                            alpha = if (box() == null) 0f else 1f - ((progress() - 0.2f) / 0.4f).coerceIn(0f, 1f)
                         },
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {

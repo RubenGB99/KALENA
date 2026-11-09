@@ -201,6 +201,29 @@ fun Artwork(
             tint = colors.textPrimary.copy(alpha = 0.35f),
             modifier = Modifier.fillMaxSize(0.38f),
         )
+        // A big cover (an album's or playlist's header, the player): the smaller copy the card
+        // already showed, from the caches only, under it while the big one comes (Jorge's list of
+        // 8-nov: «cuando entras en un álbum se nota como carga la portada»). Never asked from the
+        // network: if no smaller copy was ever seen, nothing.
+        val under = remember(ref, size, data, localFile) {
+            if (size.px < ArtSize.LARGE.px || ref?.tag == null || monogram != null || data !is String || data == animatedUrl || still != null || ref.type == com.rubengb.kalena.data.radio.Radio.URL_PICTURE) emptyList()
+            else listOf(ArtSize.MEDIUM, ArtSize.SMALL).map { JellyfinUrls.image(ref.itemId, ref.tag, it.px, ref.type) }
+        }
+        var underAt by remember(under) { mutableStateOf(0) }
+        under.getOrNull(underAt)?.let { url ->
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(url)
+                    .networkCachePolicy(coil3.request.CachePolicy.DISABLED)
+                    .decoderFactory(BitmapFactoryDecoder.Factory())
+                    .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = alignment,
+                modifier = Modifier.fillMaxSize(),
+                onError = { underAt++ },
+            )
+        }
         if (data != null && !rejected) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
@@ -238,7 +261,10 @@ fun Artwork(
                 },
             )
         }
-        if (mark != null) {
+        // Style Material: its own mark, the frame and the K in a cookie (Jorge, 9-nov).
+        if (mark != null && Sonora.visual.material) {
+            com.rubengb.kalena.ui.material.MaterialPlaylistMark(ref, localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref), shape)
+        } else if (mark != null) {
             // Kalena's logo takes this cover's most vivid colour (white until it is known).
             val vibrant = com.rubengb.kalena.ui.theme.rememberArtworkColors(
                 ref,

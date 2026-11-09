@@ -36,6 +36,11 @@ class PlaylistMembership(
     /** Ids of the songs that are in some playlist. */
     val songIds: StateFlow<Set<String>> = _songIds.asStateFlow()
 
+    private val _songCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    /** In how many of your playlists each song is (Jorge's list of 8-nov: ✓, ✓✓ for two, the number from three). */
+    val songCounts: StateFlow<Map<String, Int>> = _songCounts.asStateFlow()
+
     private val lock = Mutex()
     private var running: Job? = null
 
@@ -87,6 +92,9 @@ class PlaylistMembership(
     private fun publish(map: Map<String, Set<String>>) {
         byPlaylist.value = map
         _songIds.value = map.values.flatMapTo(HashSet()) { it }
+        val counts = HashMap<String, Int>()
+        for (songs in map.values) for (id in songs) counts[id] = (counts[id] ?: 0) + 1
+        _songCounts.value = counts
     }
 
     private companion object {

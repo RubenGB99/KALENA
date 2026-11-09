@@ -9,6 +9,9 @@ interface RecognitionProvider {
     /** Short name stored with each test record ("audd"). */
     val name: String
 
+    /** Whether it needs a token typed by the user (AudD's test phase); Shazam needs none. */
+    val needsToken: Boolean get() = false
+
     suspend fun availability(): ProviderAvailability
 
     suspend fun identify(clip: AudioClip): ProviderResult

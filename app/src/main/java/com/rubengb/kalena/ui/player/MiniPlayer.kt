@@ -202,7 +202,10 @@ fun MiniPlayer(
                         // first frame of opening had no cover at all (OpenShots, 3-nov; every style, Rubén's OK).
                         .graphicsLayer { alpha = if (ghost || (morph.progress.value > 0f && morph.travellerShown)) 0f else 1f },
                 ) {
-                    Crossfade(targetState = song.artwork, animationSpec = KalenaMotion.change(), label = "miniCover") { ref ->
+                    // A station: the cover of what is on when it is known (Jorge's list of 8-nov: Material
+                    // showed it, Galaxy only the logo), else its logo.
+                    val radioCover = if (radio) com.rubengb.kalena.ui.material.rememberRadioCover(state.liveTitle) else null
+                    Crossfade(targetState = radioCover ?: song.artwork, animationSpec = KalenaMotion.change(), label = "miniCover") { ref ->
                         Artwork(ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = CircleShape)
                     }
                 }

@@ -407,3 +407,16 @@ rehizo cada pieza que venía de Galaxy:
 - Causa: `CardPage` (Material) cerraba con el muelle del prototipo (0,8 / 380). El gesto predictivo reproduce la transición según su avance, repartido sobre la duración total del muelle, y el muelle hace casi todo su recorrido en el primer cuarto: con un 30 % del gesto, la página ya estaba en la tarjeta (ancho 0,09 de la pantalla).
 - Arreglo: al volver, `tween(CARD_CLOSE_MS, FollowEasing)`, con `FollowEasing = CubicBezier(0,3; 0,3; 0,5; 1)` (casi uno a uno con el dedo y final suave). El muelle se queda para abrir y para crecer al cancelar.
 - `CardBackShots` (navigation): el NavHost con las mismas transiciones que la app, `CardPage` real y el dedo avanzando un 2 % cada 16 ms. Mide el ancho de la página en cada fotograma: ninguno pierde más de un 6 %, al 20 % del gesto sigue por encima del 70 % y 100 ms después de cancelar ya ha crecido. Con el muelle falla (ancho 0,32 → 0,09 en un paso; 150 ms parada en la tarjeta al cancelar).
+
+## 3.0.7 — Lista de Jorge del 8-nov y vídeos (Leo, 8/9-nov; Windows 1.6.2)
+
+PR #199–#220 de Leo, fusionados en `leo/publicar-3.0.7` (#204 antes de #214, que se apoya en él).
+
+- Entradas (#211): `SplashTint` llama a `setSplashScreenTheme` (Android 13+) con un tema por paleta (`kalena_splash_*`, `<bitmap>` teñido sobre `kalena_splash_mask`); el icono de la pantalla de inicio no cambia. Galaxy: la aurora recorre la pantalla, sin sombra bajo la K. Material: el final abre la galleta y se funde, sin buscar la posición de la K de Inicio.
+- Shazam (#209): `ShazamSignature` (16 kHz, Hanning 2048, FFT cada 128 muestras, picos por bandas, formato binario con CRC32, probado en `ShazamSignatureTest`) y `ShazamRecognitionProvider` contra `amp.shazam.com/discovery/v5`.
+- Material: barra (#202) sin etiquetas, iconos del tamaño de Galaxy, sin cristal, 64 de alto, margen de 8 en el móvil (también Galaxy); reproductor que crece desde el mini sólido (#213); letra bajo la carátula (#205); menú de playlist y marcas ✓/✓✓/número con `PlaylistMembership` (#203); `MaterialPlaylistMark` (#220): marco claro y K en `CookieShape` desde 80 dp, con el color vivo de la portada en OKLCH, dibujado por `Artwork` cuando hay `mark` y el estilo es Material; carátulas vecinas precargadas (#217).
+- Portadas (#204): capa de debajo solo de caché (`networkCachePolicy(DISABLED)`); la página de artista (#214) se apoya en ella para no enseñar recuadro negro ni inicial con foto.
+- Galaxy: carrusel con fundido, tween de 240 ms y plan B a los 3 s (#218); ondas que crecen con lo reproducido, velocidad 0,21 (#219); radio con carátulas (#199).
+- Barra compactada (#208): `compactLeft` (null = página actual; si no, sección fija). Ajustes → Biblioteca (#210). Biblioteca conserva la pestaña (#216) y línea de pestañas a todo lo ancho en tablet (#215). Accesos rápidos (#212). Sin traducción de letras (#200; queda el diálogo de la clave sin uso).
+- Windows 1.6.2 (#207): radio como en la tablet, `GalaxyBar` flotante, logo K, `galaxyTabs` y `libraryHidden` en `Store`.
+

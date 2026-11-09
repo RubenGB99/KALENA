@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -50,6 +51,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -175,7 +177,13 @@ fun SongRow(
             // kept in every row, so «⋮» stays in line from one row to the next.
             if (showInPlaylist && !bare) {
                 Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
-                    if (inPlaylist) Icon(Icons.Rounded.Check, contentDescription = "En una playlist", tint = colors.accent, modifier = Modifier.size(16.dp))
+                    // ✓ in one, ✓✓ in two, the number from three (Jorge's list of 8-nov).
+                    val n = if (!inPlaylist) 0 else LocalPlaylistSongCounts.current[song.id] ?: 1
+                    when {
+                        n >= 3 -> Text("$n", style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = colors.accent, maxLines = 1, modifier = Modifier.semantics { contentDescription = inPlaylistsLabel(n) })
+                        n == 2 -> Icon(Icons.Rounded.DoneAll, contentDescription = inPlaylistsLabel(n), tint = colors.accent, modifier = Modifier.size(16.dp))
+                        n == 1 -> Icon(Icons.Rounded.Check, contentDescription = inPlaylistsLabel(n), tint = colors.accent, modifier = Modifier.size(16.dp))
+                    }
                 }
             }
         }

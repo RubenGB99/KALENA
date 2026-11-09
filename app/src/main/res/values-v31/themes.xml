@@ -13,4 +13,36 @@
         <item name="android:windowSplashScreenBackground">@color/kalena_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_icon</item>
     </style>
+    <!--
+      The launch logo in each palette's colour (Jorge's list of 8-nov: «el icono acorde a la paleta,
+      así evitamos el salto de color»). Kalena picks one with SplashScreen.setSplashScreenTheme
+      (Android 13+) for the next launches: see SplashTint.
+    -->
+    <style name="Theme.Kalena.Splash.Kalena" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_kalena</item>
+    </style>
+    <style name="Theme.Kalena.Splash.Sunset" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_sunset</item>
+    </style>
+    <style name="Theme.Kalena.Splash.Aurora" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_aurora</item>
+    </style>
+    <style name="Theme.Kalena.Splash.Ocean" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_ocean</item>
+    </style>
+    <style name="Theme.Kalena.Splash.Violet" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_violet</item>
+    </style>
+    <style name="Theme.Kalena.Splash.Amber" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_amber</item>
+    </style>
+    <style name="Theme.Kalena.Splash.Lime" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_lime</item>
+    </style>
+    <style name="Theme.Kalena.Splash.Cherry" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_cherry</item>
+    </style>
+    <style name="Theme.Kalena.Splash.Graphite" parent="Theme.Kalena">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kalena_splash_graphite</item>
+    </style>
 </resources>

@@ -229,7 +229,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
         if (history.isNotEmpty() && !state.isBusy()) {
             HistorySection(history, preview, highlighted = found?.song, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
         }
-        if (configured == true && !state.isBusy()) {
+        if (configured == true && vm.trialPhase && !state.isBusy()) {
             Spacer(Modifier.height(24.dp))
             TrialSection(trialCount, export = vm::exportTrialLog, onClear = vm::clearTrialLog, onForgetToken = vm::forgetToken)
         }

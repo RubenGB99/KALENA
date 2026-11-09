@@ -182,7 +182,7 @@ internal fun TabIcon(item: TopLevel, selected: Boolean, tint: Color, avatar: and
 }
 
 /** Tab for a configurable slot. Every section maps to a real screen. */
-private fun tabFor(section: NavSection): TopLevel = when (section) {
+internal fun tabFor(section: NavSection): TopLevel = when (section) {
     NavSection.HOME -> TopLevel(HomeRoute, section.label, NavIcons.Home, NavIcons.HomeFilled) { it.hasRoute(HomeRoute::class) }
     NavSection.SEARCH -> TopLevel(SearchRoute, section.label, Icons.Rounded.Search) { it.hasRoute(SearchRoute::class) }
     NavSection.LIBRARY -> TopLevel(LibraryRoute(), section.label, NavIcons.Library, NavIcons.LibraryFilled) { it.hasRoute(LibraryRoute::class) }
@@ -433,7 +433,10 @@ fun MainScaffold(
     val navInsets = WindowInsets.navigationBars.asPaddingValues()
     val hazeState = remember { HazeState() }
     val miniSpace by animateDpAsState(if (showMini) com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT + 10.dp else 0.dp, label = "miniSpace")
-    val miniVisible = showMini
+    // Tablet, on Radio (Jorge's list of 8-nov): no mini-player; the «Ahora suena» card has all the
+    // controls. On any other page it is there again.
+    val onRadioPage = destination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
+    val miniVisible = showMini && !(mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET && onRadioPage)
 
     // Tablet mode can show the player as a panel docked on the right instead of full screen.
     // Tablet: the mini-player always opens the integrated view (panel docked on the right); the
@@ -496,6 +499,7 @@ fun MainScaffold(
 
     val downloadedIds by container.offline.downloadedIds.collectAsStateWithLifecycle()
     val playlistSongIds by container.playlistMembership.songIds.collectAsStateWithLifecycle()
+    val playlistSongCounts by container.playlistMembership.songCounts.collectAsStateWithLifecycle()
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
     val offlineCollectionIds = remember(offlineCollections) { offlineCollections.map { it.id }.toSet() }
 
@@ -508,6 +512,7 @@ fun MainScaffold(
         com.rubengb.kalena.ui.material.LocalExpandPlayer provides { playerExpanded = true },
         com.rubengb.kalena.ui.components.LocalDownloadedIds provides downloadedIds,
         com.rubengb.kalena.ui.components.LocalPlaylistSongIds provides playlistSongIds,
+        com.rubengb.kalena.ui.components.LocalPlaylistSongCounts provides playlistSongCounts,
         com.rubengb.kalena.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
         Box(
@@ -840,7 +845,8 @@ fun MainScaffold(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(start = 14.dp, end = 14.dp, bottom = BAR_MARGIN),
+                        // Longer (Jorge's list of 8-nov): 8 from each side, without touching them (it was 14).
+                        .padding(start = 8.dp, end = 8.dp, bottom = BAR_MARGIN),
                 ) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(

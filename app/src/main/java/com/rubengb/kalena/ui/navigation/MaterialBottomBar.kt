@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.rubengb.kalena.ui.material.GlassKind
@@ -36,6 +37,13 @@ import com.rubengb.kalena.ui.material.materialGlass
 import kotlin.math.roundToInt
 
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+/**
+ * Jorge's list of 8-nov: the bar as high as Galaxy's (64, it was 72) and, as Galaxy's, longer —
+ * 8 from each side of the phone instead of 16 (the mini-player and the folded buttons too).
+ */
+private const val BAR_H = 64f
+private const val BAR_SIDE = 8f
 
 /** Room the bottom area takes over the lists (the prototype's screens end 184 above the bottom). */
 internal val MATERIAL_BOTTOM_SPACE = 184.dp
@@ -79,11 +87,15 @@ internal fun MaterialBottomArea(
         if (to !in pages.indices || to == page) return
         scope.launch { slide.snapTo(if (to > page) 1f else -1f); page = to; slide.animateTo(0f, MaterialSprings.spatial()) }
     }
-    // Folded with music, the bar keeps only the tab of the screen you are on.
-    val shownPage = (if (showMini && fold.progress.value > 0f && here >= 0) here else page).coerceIn(0, pages.lastIndex)
+    // Folded with music, the bar keeps only the tab of the screen you are on — or, «interactivo»
+    // (Jorge's list of 8-nov), the section chosen in Ajustes, wherever you are.
+    val fixedLeft = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.compactLeft
+    val folding = showMini && fold.progress.value > 0f
+    val fixedPage = if (fixedLeft != null) pages.indexOfFirst { p -> p.any { it.route::class == tabFor(fixedLeft).route::class } } else -1
+    val shownPage = (if (folding && fixedPage >= 0) fixedPage else if (folding && here >= 0) here else page).coerceIn(0, pages.lastIndex)
     val pageTabs = pages[shownPage]
     val tabs = pageTabs + bar.profile
-    val current = tabs.indexOfFirst(::selected).coerceAtLeast(0)
+    val current = (if (folding && fixedPage >= 0) tabs.indexOfFirst { it.route::class == tabFor(fixedLeft!!).route::class } else tabs.indexOfFirst(::selected)).coerceAtLeast(0)
     val onProfile = tabs.getOrNull(current)?.isProfile == true
     val c: () -> Float = { fold.progress.value.coerceIn(0f, 1f) }
 
@@ -168,27 +180,27 @@ internal fun MaterialBottomArea(
         // Bar rect.
         val navW: Float; val navH: Float; val navX: Float
         if (hasMini) {
-            navW = lerp(W - px(32f), px(56f), cc); navH = lerp(px(72f), px(56f), cc); navX = lerp(px(16f), px(12f), cc)
+            navW = lerp(W - px(2 * BAR_SIDE), px(56f), cc); navH = lerp(px(BAR_H), px(56f), cc); navX = lerp(px(BAR_SIDE), px(BAR_SIDE), cc)
         } else {
-            navW = lerp(W - px(32f), minOf(W - px(32f), px(312f)), cc); navH = lerp(px(72f), px(60f), cc); navX = (W - navW) / 2f
+            navW = lerp(W - px(2 * BAR_SIDE), minOf(W - px(2 * BAR_SIDE), px(312f)), cc); navH = lerp(px(BAR_H), px(56f), cc); navX = (W - navW) / 2f
         }
         val navP = barM.first().measure(Constraints.fixed(navW.roundToInt(), navH.roundToInt()))
         // Mini rect.
-        val side = px(12f + 56f + 8f)
+        val side = px(BAR_SIDE + 56f + 8f)
         val showP = hasMini && !onProfile
-        val miniL = if (hasMini) lerp(px(12f), side, cc) else px(12f)
-        val miniR = if (hasMini) lerp(px(12f), if (showP) side else px(12f), cc) else px(12f)
+        val miniL = if (hasMini) lerp(px(BAR_SIDE), side, cc) else px(BAR_SIDE)
+        val miniR = if (hasMini) lerp(px(BAR_SIDE), if (showP) side else px(BAR_SIDE), cc) else px(BAR_SIDE)
         val miniH = if (hasMini) lerp(px(64f), px(56f), cc) else px(64f)
-        val miniB = if (hasMini) lerp(px(12f + 72f + 8f), px(12f), cc) else px(12f) + navH + px(8f)
+        val miniB = if (hasMini) lerp(px(12f + BAR_H + 8f), px(12f), cc) else px(12f) + navH + px(8f)
         val miniP = miniM.firstOrNull()?.measure(Constraints.fixed((W - miniL - miniR).roundToInt().coerceAtLeast(0), miniH.roundToInt()))
         val profP = profileM.firstOrNull()?.measure(Constraints.fixed(px(56f).roundToInt(), px(56f).roundToInt()))
         bottom = px(12f)
-        val height = (px(12f + 72f + 8f + 64f)).roundToInt()
+        val height = (px(12f + BAR_H + 8f + 64f)).roundToInt()
         layout(constraints.maxWidth, height) {
             navP.placeWithLayer(navX.roundToInt(), (height - bottom - navH).roundToInt()) {}
             profP?.let {
                 val pv = if (showP) ((cc - 0.35f) / 0.65f).coerceIn(0f, 1f) else 0f
-                it.placeWithLayer((W - px(12f) - it.width).roundToInt(), (height - bottom - it.height).roundToInt()) {
+                it.placeWithLayer((W - px(BAR_SIDE) - it.width).roundToInt(), (height - bottom - it.height).roundToInt()) {
                     alpha = pv; scaleX = lerp(0.7f, 1f, pv); scaleY = lerp(0.7f, 1f, pv)
                 }
             }

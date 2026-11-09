@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -89,13 +90,15 @@ import kotlinx.coroutines.launch
 enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol: String) {
     SOUND("Sonido", Icons.Rounded.GraphicEq, "graphic_eq"),
     PLAYBACK("Reproducción", Icons.Rounded.PlayArrow, "play_arrow"),
-    LYRICS("Letras", Icons.Rounded.FormatQuote, "format_quote"),
+    LYRICS("Letras", Icons.Rounded.FormatQuote, "lyrics"),
     CACHE("Descargas y espacio", Icons.Rounded.DownloadDone, "download_done"),
     APPEARANCE("Diseño", Icons.Rounded.Palette, "palette"),
     PLAYER("Reproductor", Icons.Rounded.Album, "album"),
     HOME("Inicio y barra", Icons.Rounded.Home, "home"),
     RADIO("Radio", Icons.Rounded.Radio, "radio"),
-    CONNECTION("Servidor y biblioteca", Icons.Rounded.Wifi, "wifi"),
+    /** Jorge's list of 8-nov: the library's own category (its tabs, Apple Music's pictures, collaborations). */
+    LIBRARY("Biblioteca", Icons.Rounded.LibraryMusic, "library_music"),
+    CONNECTION("Servidor", Icons.Rounded.Wifi, "wifi"),
     ABOUT("Acerca de Kalena", Icons.Rounded.Info, "info");
 
     companion object {
@@ -158,7 +161,7 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
                     "${s.wifiQuality.label} · Crossfade ${if (s.crossfadeEnabled) "${s.crossfadeSeconds} s" else "no"} · Ecualizador ${if (s.eqEnabled) "sí" else "no"}",
                 ),
                 SettingsHomeRow(SettingsCategory.PLAYBACK, "Reproducción automática ${if (s.continueWithInstantMix) "sí" else "no"} · auriculares · gestos"),
-                SettingsHomeRow(SettingsCategory.LYRICS, "Cómo se ven, de dónde salen y traducción"),
+                SettingsHomeRow(SettingsCategory.LYRICS, "Cómo se ven y de dónde salen"),
                 SettingsHomeRow(
                     SettingsCategory.CACHE,
                     if (s.autoCacheEnabled) "Descargas · caché de ${cacheLabel(s.autoCacheLimitMb)}" else "Descargas · caché desactivada",
@@ -184,6 +187,10 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
         SettingsHomeGroup(
             "Cuenta",
             listOf(
+                SettingsHomeRow(
+                    SettingsCategory.LIBRARY,
+                    "${s.librarySections.count { !it.materialOnly }} pestañas · fotos y logos de Apple Music · colaboraciones",
+                ),
                 SettingsHomeRow(SettingsCategory.CONNECTION, connectionText(connection)),
                 SettingsHomeRow(SettingsCategory.ABOUT, "Versión ${BuildConfig.VERSION_NAME}"),
             ),
@@ -523,24 +530,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             )
                         }
                     }
-                    // «Traducir letras» (Rubén, 16-oct): the key for the button over the lyrics.
-                    SettingsGroup("Traducción") {
-                        val configured by container.geminiKey.configured.collectAsStateWithLifecycle(false)
-                        val refused by container.geminiKey.invalid.collectAsStateWithLifecycle(false)
-                        val usedUp by container.geminiKey.exhaustedDay.collectAsStateWithLifecycle(null)
-                        val today = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) }
-                        SettingClick(
-                            "Clave de Gemini",
-                            when {
-                                !configured -> "Sin clave"
-                                refused -> "Google no acepta la clave"
-                                usedUp == today -> "Agotadas por hoy"
-                                else -> "Guardada"
-                            },
-                            onClick = { dialog = Dialog.GEMINI_KEY },
-                            subtitle = "Para el botón de traducir la letra. Gratis con tu clave de Google; solo se envía la letra.",
-                        )
-                    }
                 }
 
                 SettingsCategory.CACHE -> {
@@ -614,9 +603,46 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             })
                         }
                     }
+                    SettingsGroup("Barra de abajo") {
+                        NavBarSetting(s) { t -> update(t) }
+                        Divider()
+                        // Jorge's list of 26-oct, point 2.
+                        SettingSwitch("Compactar barras al desplazar", "Al bajar por una lista, las barras de abajo se encogen. Desactivado, se quedan siempre enteras.", s.collapseBars, { on ->
+                            update { it.copy(collapseBars = on) }
+                        })
+                        // Jorge's list of 8-nov: what the button on the left of the folded bar is.
+                        if (s.collapseBars) {
+                            Divider()
+                            var choosing by remember { mutableStateOf(false) }
+                            val left = s.compactLeft
+                            SettingClick(
+                                "Botón de la izquierda al compactar",
+                                if (left == null) "La página en la que estás" else "Interactivo: ${left.label}",
+                                onClick = { choosing = true },
+                                subtitle = "Con la barra compactada: el icono de la página en la que estás, o siempre una sección que eliges y te lleva a ella.",
+                            )
+                            if (choosing) {
+                                val sections = NavSection.shown(s.navSlots).filter { it != NavSection.IDENTIFY }
+                                ChoiceDialog(
+                                    title = "Botón de la izquierda",
+                                    options = listOf<NavSection?>(null) + sections,
+                                    selected = left,
+                                    label = { it?.let { n -> "Interactivo: ${n.label}" } ?: "La página en la que estás" },
+                                    onSelect = { pick -> update { it.copy(compactLeft = pick) }; choosing = false },
+                                    onDismiss = { choosing = false },
+                                )
+                            }
+                        }
+                    }
+                    SettingsGroup("Playlists") {
+                        SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios.")
+                    }
+                }
+
+                SettingsCategory.LIBRARY -> {
                     // Jorge, 4-nov: «opción de desactivar apartados de la página de la biblioteca»
                     // (phone and tablet, both styles). At least one tab stays on.
-                    SettingsGroup("Biblioteca") {
+                    SettingsGroup("Pestañas") {
                         val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
                         val tabsOn = s.librarySections.count { !it.materialOnly }
                         com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || !it.materialOnly }.forEachIndexed { i, section ->
@@ -631,67 +657,12 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             )
                         }
                     }
-                    SettingsGroup("Barra de abajo") {
-                        NavBarSetting(s) { t -> update(t) }
-                        Divider()
-                        // Jorge's list of 26-oct, point 2.
-                        SettingSwitch("Compactar barras al desplazar", "Al bajar por una lista, las barras de abajo se encogen. Desactivado, se quedan siempre enteras.", s.collapseBars, { on ->
-                            update { it.copy(collapseBars = on) }
-                        })
-                    }
-                    SettingsGroup("Playlists") {
-                        SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios.")
-                    }
-                }
-
-                SettingsCategory.CONNECTION -> {
-                    SettingsGroup("Servidor") {
-                        SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para volver a comprobar.")
-                        Divider()
-                        SettingClick(
-                            "Direcciones del servidor",
-                            null,
-                            onClick = { dialog = Dialog.ENDPOINTS },
-                            subtitle = "Casa: ${active?.lanUrl ?: "—"}\nExterior: ${active?.wanUrl ?: "—"}",
-                        )
-                        Divider()
-                        SettingClick(
-                            "Elegir dirección",
-                            modeLabel(EndpointPolicy.effectiveMode(s.networkMode, lan, wan)),
-                            onClick = { dialog = Dialog.MODE },
-                            subtitle = "Cuál usar: la de casa, la exterior o la que responda.",
-                            enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
-                        )
-                        Divider()
-                        SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
-                        Divider()
-                        SettingClick(
-                            "Últimos intentos de conexión",
-                            null,
-                            onClick = { dialog = Dialog.CONNECTION_LOG },
-                            subtitle = "Qué dirección se probó, qué pasó y cuánto tardó. Sirve para ver por qué no conecta.",
-                        )
-                        if (wan != null && !wan.isHttps) {
-                            SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
-                        }
-                    }
-                    // What changes the library in Jellyfin itself.
+                    // Jorge's list of 8-nov: Apple Music's pictures and the collaborations, here (they
+                    // were under «Servidor y biblioteca»). Only for an administrator of Jellyfin.
                     val profile by container.users.profile.collectAsStateWithLifecycle()
                     val admin = profile?.isAdministrator == true
-                    // «Reiniciar reproducciones» (Rubén, 15-oct): once; then the button is gone for
-                    // good, also on the other devices (Jellyfin keeps that it was done).
-                    val reset by container.playsReset.progress.collectAsStateWithLifecycle()
-                    LaunchedEffect(s.playsResetDone) {
-                        if (!s.playsResetDone && container.playsReset.done()) update { it.copy(playsResetDone = true) }
-                    }
-                    LaunchedEffect(reset?.ok) {
-                        if (reset?.ok == true && !s.playsResetDone) {
-                            update { it.copy(playsResetDone = true) }
-                            messenger.show("Reproducciones reiniciadas")
-                        }
-                    }
-                    if (admin || !s.playsResetDone) SettingsGroup("Biblioteca") {
-                        if (admin) {
+                    if (admin) SettingsGroup("Apple Music y colaboraciones") {
+                        run {
                             val progress by container.artistPhotos.progress.collectAsStateWithLifecycle()
                             val p = progress
                             SettingClick(
@@ -740,8 +711,54 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 },
                             )
                         }
-                        if (!s.playsResetDone) {
-                            if (admin) Divider()
+                    }
+                }
+
+                SettingsCategory.CONNECTION -> {
+                    SettingsGroup("Servidor") {
+                        SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para volver a comprobar.")
+                        Divider()
+                        SettingClick(
+                            "Direcciones del servidor",
+                            null,
+                            onClick = { dialog = Dialog.ENDPOINTS },
+                            subtitle = "Casa: ${active?.lanUrl ?: "—"}\nExterior: ${active?.wanUrl ?: "—"}",
+                        )
+                        Divider()
+                        SettingClick(
+                            "Elegir dirección",
+                            modeLabel(EndpointPolicy.effectiveMode(s.networkMode, lan, wan)),
+                            onClick = { dialog = Dialog.MODE },
+                            subtitle = "Cuál usar: la de casa, la exterior o la que responda.",
+                            enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
+                        )
+                        Divider()
+                        SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+                        Divider()
+                        SettingClick(
+                            "Últimos intentos de conexión",
+                            null,
+                            onClick = { dialog = Dialog.CONNECTION_LOG },
+                            subtitle = "Qué dirección se probó, qué pasó y cuánto tardó. Sirve para ver por qué no conecta.",
+                        )
+                        if (wan != null && !wan.isHttps) {
+                            SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
+                        }
+                    }
+                    // «Reiniciar reproducciones» (Rubén, 15-oct): once; then the button is gone for
+                    // good, also on the other devices (Jellyfin keeps that it was done).
+                    val reset by container.playsReset.progress.collectAsStateWithLifecycle()
+                    LaunchedEffect(s.playsResetDone) {
+                        if (!s.playsResetDone && container.playsReset.done()) update { it.copy(playsResetDone = true) }
+                    }
+                    LaunchedEffect(reset?.ok) {
+                        if (reset?.ok == true && !s.playsResetDone) {
+                            update { it.copy(playsResetDone = true) }
+                            messenger.show("Reproducciones reiniciadas")
+                        }
+                    }
+                    if (!s.playsResetDone) SettingsGroup("Reproducciones") {
+                        run {
                             val r = reset
                             SettingClick(
                                 "Reiniciar todas las reproducciones",

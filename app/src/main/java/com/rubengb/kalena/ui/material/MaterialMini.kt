@@ -271,10 +271,23 @@ fun MaterialMiniPlayer(
                     alpha = fadeOf(dragX) * textA.value
                 },
             ) {
-                Text(song.title, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
+                com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.labelLarge, scheme.onSurface, Modifier.fillMaxWidth())
+                com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
             }
             Spacer(Modifier.width(12.dp))
+            // «Previous» before play (Jorge's list of 8-nov); folding, it goes as «next» does.
+            if (f < 1f) {
+                Box(Modifier.width(lerpDp(48.dp, 0.dp, f)).clipToBounds().graphicsLayer { alpha = (1f - f * 2f).coerceIn(0f, 1f) }) {
+                    Box(Modifier.requiredWidth(48.dp)) {
+                        MiniControl(
+                            "skip_previous", "Anterior", touchable = !ghost && f < 0.5f, dimmed = false,
+                            onClick = { if (radio) container.player.previousSong() else container.player.previous() },
+                        )
+                    }
+                }
+                Spacer(Modifier.width(lerpDp(12.dp, 0.dp, f)))
+            }
             MiniControl(
                 if (state.isPlaying) "pause" else "play_arrow",
                 if (state.isPlaying) "Pausar" else "Reproducir",
