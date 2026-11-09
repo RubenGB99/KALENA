@@ -5,6 +5,10 @@
       "date": "2026-11-09",
       "changes": [
         {
+          "type": "mejora",
+          "text": "Material: álbumes, artistas y playlists se abren desde su portada y se cierran hacia ella en cualquier sitio de la app: la ventana se recoge hasta quedar en la portada y la portada, la misma imagen todo el rato, viaja a su tarjeta (y al revés al abrir), sin cambiar de imagen a mitad"
+        },
+        {
           "type": "cambio",
           "text": "Letras: de internet solo se usan letras por sílabas (Apple Music, lrc.red y otras); se quitan las fuentes palabra a palabra y por líneas (KuGou y LRCLIB). Sin letra por sílabas, se ve la guardada en Jellyfin"
         },

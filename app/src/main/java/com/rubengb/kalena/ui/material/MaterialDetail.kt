@@ -300,7 +300,12 @@ fun MaterialCollectionPage(
         val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
         Layout(
             content = {
-                // 0: the cover.
+                // 0: the cover. Its corner for its width (28 big, 8 in the bar), for a page closing onto it.
+                androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalHeroCorner provides { w ->
+                    val big = with(density) { com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP.dp.toPx() }
+                    val small = with(density) { 36.dp.toPx() }
+                    with(density) { lerpF(28f, 8f, clamp01((big - w) / (big - small))).dp.toPx() }
+                }) {
                 Box(Modifier.clearAndSetSemantics {}) {
                     if (favoritesCover) FavoritesArt(Modifier.fillMaxSize())
                     else {
@@ -312,6 +317,7 @@ fun MaterialCollectionPage(
                         // A playlist's header: Kalena's mark on it (Jorge, 9-nov), as on its card.
                         if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, RoundedCornerShape(0.dp))
                     }
+                }
                 }
                 // 1: the title, 2: who.
                 Text(
@@ -328,9 +334,10 @@ fun MaterialCollectionPage(
         ) { ms, c ->
             val cw = c.maxWidth.toFloat()
             val p = q()
-            val B = 260.dp.toPx()
+            // (CardTransform puts a loading page's cover here too: the same numbers.)
+            val B = com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP.dp.toPx()
             val sm = 36.dp.toPx()
-            val top0 = inset + 56.dp.toPx() + 4.dp.toPx()
+            val top0 = inset + com.rubengb.kalena.ui.navigation.COLLECTION_COVER_TOP_DP.dp.toPx()
             // Where the small cover and text land: centred together in the bar, 10 apart.
             val smallTitleW = textMeasurer.measure(title, smallTitle).size.width.toFloat()
             val smallWhoW = textMeasurer.measure(who, smallWho).size.width.toFloat()

@@ -6,7 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.0.9 — Letras solo por sílabas (lrc.red) y la página de artista sin raya
+### 3.0.9 — La portada viaja, letras solo por sílabas (lrc.red) y la página de artista sin raya
+- **Abrir y cerrar álbumes, artistas y playlists (Material):** desde cualquier sitio de la app, la
+  página se abre desde la portada que tocas y se cierra hacia ella. Al volver, la ventana se recoge
+  hasta quedar en la portada de la página y esa portada, la misma imagen todo el rato, viaja hasta
+  su tarjeta (con sombra; la de la tarjeta no se ve mientras, así no hay dos). Al abrir, al revés.
+  Con el gesto de atrás sigue al dedo, y si lo sueltas a mitad vuelve suave.
 - **Letras:** de internet solo se usan letras por sílabas. Kalena busca también en lrc.red, un
   catálogo gratuito de letras por sílabas (con voces de fondo) del que sacan las suyas muchas apps.
   Las fuentes que daban la letra palabra a palabra o por líneas (KuGou y LRCLIB) se quitan: si no
