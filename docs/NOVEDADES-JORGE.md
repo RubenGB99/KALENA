@@ -16,6 +16,7 @@ versión y lo que cambia, sin detalles técnicos.
 - **Galaxy:** ondas con la forma de las de One UI.
 - **Cola en Material:** la canción que arrastras ya no salta y lleva fondo.
 - **Inicio:** sin «Según tu estado de ánimo».
+- **Volver** de una página en la que habías bajado: la foto ya no vuela sobre la lista.
 
 ### 3.0.8 — Revisión de fallos del 9-nov
 - **Mover canciones** en la cola y al editar una playlist: ya se quedan donde las sueltas.

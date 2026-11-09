@@ -433,7 +433,7 @@ PR #222–#224 y #226–#230 de Leo, fusionados en `leo/publicar-3.0.8`. El #225
 
 ## 3.0.9 — Más fallos de Jorge (Leo, 9-nov noche)
 
-PR #232, #234–#239 de Leo, fusionados en `leo/publicar-3.0.9`. El #225 de Rubén (lrc.red) sigue fuera, esperando su OK; saldrá como 3.0.10.
+PR #232, #234–#239 y #241 de Leo, fusionados en `leo/publicar-3.0.9`. El #225 de Rubén (lrc.red) sigue fuera, esperando su OK; saldrá como 3.0.10.
 
 - Artista en Material (#232): `AppleVideo.preview` primero (el vídeo se funde sobre él), si no `look.wide`/`look.header` cuando es ≥ 1,5 : 1; recorte -0,2 (`HeroVideo(keepTop)`).
 - `MaterialPlaylistMark` (#234): K al 11 % arriba a la derecha; el marco es un trazo sobre el contorno de la forma recortado a ella; la cabecera pasa sus esquinas reales; sin ⋮ en las tarjetas de playlist (menú con pulsación larga). Galaxy `CoverMark`: K al 11 % (mín. 22 dp) desde 80 dp.
@@ -442,4 +442,4 @@ PR #232, #234–#239 de Leo, fusionados en `leo/publicar-3.0.9`. El #225 de Rub�
 - `ArtistPhotoWarmer` (#237): fotos de artistas a la caché de disco (400 px), una vez por ejecución, sin datos móviles.
 - Cola de Material (#238): la fila sujeta sin animación de colocación (se sumaba al desplazamiento del dedo), las demás sin fundidos; fondo `surfaceContainerHighest`.
 - Inicio (#239): fuera `HomeSection.MOODS`, `HomeFeed.moods`, su sección del reloj y su crédito; no se piden géneros para el Inicio.
-
+- Volver (#241): `CardTransform` no hace volar la foto de la cabecera si está casi fuera de pantalla o ya no compuesta en una página abierta del todo.

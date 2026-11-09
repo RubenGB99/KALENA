@@ -43,6 +43,10 @@
         {
           "type": "cambio",
           "text": "Inicio: se quita «Según tu estado de ánimo»"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al volver de una página en la que habías bajado, la foto de la cabecera ya no vuela sobre la lista"
         }
       ]
     },
