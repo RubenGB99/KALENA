@@ -542,13 +542,16 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         // While changing: the old one leaves by −dir × w (from where the finger left it) and the new comes after it.
         val span = -dir * w - fromDx
         val xo: () -> Float = { if (leavingArt != null) fromDx + span * u.value else drag }
-        if (leavingArt != null) CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() })
+        // Each cover keeps its own picture as it changes role (Jorge's video of 9-nov: the next
+        // song's, loaded beside, was dropped when it became the shown one, which started again
+        // from Kalena's K and faded its picture in): keyed by the cover, Compose moves it.
+        if (leavingArt != null) androidx.compose.runtime.key(coverKey(leavingArt)) { CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() }) }
         // The neighbours, always laid out (out of sight until the swipe brings one in), so their
         // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
         // K on grey and the picture a second later).
-        CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && drag < 0f) 1f else 0f })
-        CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && drag > 0f) 1f else 0f })
-        CoverBox(
+        androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && drag < 0f) 1f else 0f }) }
+        androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && drag > 0f) 1f else 0f }) }
+        androidx.compose.runtime.key(coverKey(shownArt)) { CoverBox(
             shownArt, side, animate = true,
             modifier = Modifier
                 // Its place at rest, in the player's own (unscaled) coordinates.
@@ -557,9 +560,11 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
                     translationX = if (leavingArt != null) xo() + dir * w else drag
                     alpha = if (hideArt()) 0f else 1f
                 },
-        )
+        ) }
     }
 }
+
+private fun coverKey(art: com.rubengb.kalena.domain.model.ArtworkRef?): Any = art?.let { "${it.itemId}|${it.tag}" } ?: "none"
 
 @Composable
 private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier, animate: Boolean = false) {
