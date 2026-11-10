@@ -89,21 +89,16 @@ fun OfflineScreen(contentPadding: PaddingValues) {
             val connection by container.endpoints.state.collectAsStateWithLifecycle()
             val online = connection is com.rubengb.kalena.data.network.ConnectionState.Connected
             // Contextual screen: "Sin conexión" when Jellyfin is unreachable, "Descargas" when opened from the library.
-            Text(if (online) "Descargas" else "Sin conexión", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Sin conexión"), color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
-            if (!online) {
-                Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        if (connection is com.rubengb.kalena.data.network.ConnectionState.Offline) "El móvil no tiene conexión. Puedes escuchar lo que está guardado en el dispositivo."
-                        else "No se puede conectar con Jellyfin. Puedes escuchar lo que está guardado en el dispositivo; se sigue intentando.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Sonora.colors.textSecondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    com.rubengb.kalena.ui.components.TextButton(onClick = { container.endpoints.refresh() }) { Text("Reintentar") }
-                }
+            // As Material's (Jorge, 10-nov): no explanation under the title; only «Reintentar»
+            // beside it while Jellyfin cannot be reached.
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (online) "Descargas" else "Sin conexión",
+                    style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Sin conexión"),
+                    color = Sonora.colors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!online) com.rubengb.kalena.ui.components.TextButton(onClick = { container.endpoints.refresh() }) { Text("Reintentar") }
             }
             Text(
                 "${com.rubengb.kalena.core.pluralEs(completed.size, "canción", "canciones")} · ${formatBytes(totalBytes)}",
