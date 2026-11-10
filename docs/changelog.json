@@ -5,6 +5,10 @@
       "date": "2026-11-10",
       "changes": [
         {
+          "type": "novedad",
+          "text": "Material, letra completa: los coros salen bajo su línea, más pequeños y suaves, como en Apple Music. Aparecen cuando se canta esa línea, se iluminan palabra a palabra y desaparecen al acabar"
+        },
+        {
           "type": "arreglo",
           "text": "Fotos de artistas: un artista cuya foto de Jellyfin no carga ya no se queda como un cuadrado de color vacío (pasaba desde la 3.1.0, por ejemplo con Céline Dion en Inicio)"
         },

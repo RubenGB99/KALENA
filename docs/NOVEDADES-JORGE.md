@@ -6,7 +6,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.1.1 — La foto del artista que no cargaba
+### 3.1.1 — Coros en la letra y fotos de artistas
+- **Coros (Material):** en la letra completa salen bajo su línea, más pequeños y suaves, como en
+  Apple Music: aparecen cuando se canta esa línea, se iluminan palabra a palabra y desaparecen al acabar.
 - **Fotos de artistas:** un artista cuya foto no carga ya no se queda como un cuadrado de color
   vacío (pasaba desde la 3.1.0). Ahora va primero la foto de Apple Music, la misma que en su
   página. Si Apple no la tiene, la de Jellyfin, y solo si no hay ninguna, sus iniciales.
