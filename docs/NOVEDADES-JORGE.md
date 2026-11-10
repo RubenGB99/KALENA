@@ -20,6 +20,7 @@ versión y lo que cambia, sin detalles técnicos.
   sin conexión todavía), se vuelve a intentar sola cuando hay conexión, en vez de quedarse así.
 - **Imágenes más rápidas:** al abrir Kalena, las portadas de los accesos rápidos de Inicio salen ya
   puestas. Y en toda la app, lo que ya estaba en el móvil sale al momento, sin aparecer poco a poco.
+- **Letra completa (Material):** arriba, las líneas que suben se difuminan en vez de verse cortadas.
 
 ### 3.0.10 — La portada viaja, letras solo por sílabas (lrc.red) y la página de artista sin raya
 - **Abrir y cerrar álbumes, artistas y playlists (Material):** desde cualquier sitio de la app, la

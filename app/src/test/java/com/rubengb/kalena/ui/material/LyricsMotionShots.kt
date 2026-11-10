@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import com.rubengb.kalena.data.repository.LyricsRepository
 import com.rubengb.kalena.data.repository.LyricsResult
 import com.rubengb.kalena.domain.model.LyricCue
@@ -114,5 +115,49 @@ class LyricsMotionShots : MaterialShots() {
         // The new line lit within 200 ms of being sung (it was 300).
         val lights = rows.filter { it.first > lineMs + 100 }.first { it.second in 1..3000 }.first
         assertTrue("the new line lights at ${lights - lineMs} ms", lights - lineMs <= 200)
+    }
+
+    /**
+     * Rubén, 10-nov (a capture of «I Drove All Night»): the lines going up were cut sharp under the
+     * header. Scrolled into the song, the brightest text of each row of pixels from the header down:
+     * at the list's top edge it must fade in, not start at full strength.
+     */
+    @Test fun topEdgeFades() {
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        repeat(40) { compose.mainClock.advanceTimeBy(16) }
+        position(4 * lineMs + 600)
+        repeat(120) { compose.mainClock.advanceTimeBy(16) }
+        compose.onRoot().captureToImage() // (the first capture after the clock moves can miss content)
+        val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+        if (System.getProperty("shots") != null) shot("lyrics_top_fade")
+        // The header ends where its row of pixels is followed by the list: the list's text is the
+        // big one; the brightest pixel of each row from 10 % to 45 % of the height.
+        val rows = ((bmp.height * 0.05f).toInt() until (bmp.height * 0.45f).toInt()).map { y ->
+            // How much the text stands out of the background in this row: brightest minus the middle.
+            val l = (0 until bmp.width step 2).map { x -> val c = bmp.getPixel(x, y); (((c shr 16) and 0xFF) * 3 + ((c shr 8) and 0xFF) * 6 + (c and 0xFF)) / 10 }.sorted()
+            y to (l.last() - l[l.size / 2])
+        }
+        java.io.File(out, "lyrics_top_fade.txt").writeText(rows.joinToString("\n") { "${it.first} ${it.second}" })
+        val density = bmp.width / 400f
+        // The list's top edge.
+        val top = compose.onNodeWithTag("lyricsList", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top.toInt()
+        println("bands of 4 dp from the list's top: " + (0 until 30).map { k -> rows.filter { it.first in top + (k * 4 * density).toInt() until top + ((k + 1) * 4 * density).toInt() }.maxOfOrNull { it.second } ?: -1 })
+        // The lines already sung are all as dim as each other: cut by the top edge (12–20 dp
+        // from it) one must stand out much less than one further down (28–52 dp). Without the
+        // fade: 55 against 56; with it, 19 against 51.
+        fun band(from: Int, to: Int) = rows.filter { it.first in top + (from * density).toInt() until top + (to * density).toInt() }.maxOfOrNull { it.second } ?: 0
+        val edge = band(12, 20)
+        val inside = band(28, 52)
+        println("list top at $top px: text standing out 12–20 dp from it $edge, 28–52 dp $inside")
+        bmp.recycle()
+        assertTrue("the top edge fades: $edge vs $inside", edge < inside * 0.5f)
     }
 }
