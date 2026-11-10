@@ -11,6 +11,10 @@
         {
           "type": "arreglo",
           "text": "Una canción cuya letra no se puede revisar ya no frena las demás: se vuelve a intentar al final y, tras tres intentos, se deja como estaba"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: el aviso «Sin conexión · Usando lo guardado» (con su mayúscula) es ahora un chip de Material"
         }
       ]
     },

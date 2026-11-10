@@ -12,6 +12,7 @@ versión y lo que cambia, sin detalles técnicos.
   muestra el progreso, y si estaba esperando, al abrir Kalena continúa al momento.
 - Una canción cuya letra no se puede revisar ya no frena las demás: se reintenta al final y, tras tres
   intentos, se deja como estaba.
+- **Material:** el aviso «Sin conexión · Usando lo guardado» es ahora un chip de Material.
 
 ### 3.1.3 — Las últimas pantallas, a Material
 - **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas
