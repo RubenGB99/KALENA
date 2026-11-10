@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.3 — «Sin conexión» en Material
+- **Sin conexión (Material):** con el diseño de Material, como Biblioteca, y sin la explicación bajo
+  el título; solo el botón «Reintentar» cuando no hay conexión.
+
 ### 3.1.2 — Coros en la letra, lrc.red primero, fotos de artistas y gráfica que se toca
 - **Estadísticas:** en la gráfica de minutos, toca una barra (o desliza el dedo) para ver los minutos
   de ese día o mes; desde ahí puedes abrir ese mes o esa semana.

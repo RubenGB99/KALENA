@@ -618,13 +618,19 @@ internal fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
  * 72 wide, 24 narrower than its tab, rounded on top) moving on the spatial-fast spring.
  */
 @Composable
-private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) {
+private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) =
+    MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet)
+
+/** [LibraryTabs] for any list of [labels] (also «Sin conexión», 3.1.3). */
+@Composable
+internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean) {
+    val tabsShown = labels.mapIndexed { i, l -> i to l }
+    val current = index
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     var width by remember { mutableFloatStateOf(0f) }
     val x = remember { Animatable(0f) }
     val w = remember { Animatable(0f) }
-    val index = tabsShown.indexOfFirst { it.first == current }
     LaunchedEffect(index, width) {
         if (width <= 0f) return@LaunchedEffect
         val pad = with(density) { 8.dp.toPx() }

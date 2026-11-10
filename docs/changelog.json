@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.1.3",
+      "date": "2026-11-10",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Material: la pantalla «Sin conexión» (y «Descargas») con el diseño de Material: título como el de Biblioteca, sus pestañas, filas de canciones y botones de Material, y un aviso vacío con icono"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, «Sin conexión»: sin la explicación debajo del título; solo el botón «Reintentar» mientras no hay conexión con Jellyfin"
+        }
+      ]
+    },
+    {
       "version": "3.1.2",
       "date": "2026-11-10",
       "changes": [
