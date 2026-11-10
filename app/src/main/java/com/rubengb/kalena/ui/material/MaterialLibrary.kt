@@ -145,15 +145,23 @@ private const val FAVORITES_ID = "kalena:favoritas"
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator) {
+fun MaterialLibraryScreen(
+    contentPadding: PaddingValues,
+    navigator: AppNavigator,
+    /**
+     * One section of Biblioteca on its own (3.1.3: «Canciones», «Álbumes», «Artistas» or «Playlists»
+     * fixed in the bar, Rubén 10-nov: they still opened Galaxy's): its title, no tabs, no pins.
+     */
+    only: LibraryTab? = null,
+) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val scheme = MaterialTheme.colorScheme
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val vm: LibraryViewModel = viewModel(key = "material-library") {
-        LibraryViewModel(container.library, container.playlists, container.sync, container.player, null, LibraryTab.PLAYLISTS)
+    val vm: LibraryViewModel = viewModel(key = "material-library" + (only?.name ?: "")) {
+        LibraryViewModel(container.library, container.playlists, container.sync, container.player, null, only ?: LibraryTab.PLAYLISTS)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
@@ -173,8 +181,9 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     // you choose, Material's own look (the prototype's covers, faces and songs).
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     // Only the sections switched on in Ajustes (Jorge, 4-nov); never none.
-    val tabsShown = ALL_TABS.filter { it.first.section in settings.librarySections }.ifEmpty { ALL_TABS }
-    val pinsOn = com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
+    val tabsShown = if (only != null) ALL_TABS.filter { it.first == only }
+        else ALL_TABS.filter { it.first.section in settings.librarySections }.ifEmpty { ALL_TABS }
+    val pinsOn = only == null && com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
     var viewSheet by remember { mutableStateOf(false) }
     // The section's own search (Jorge, 3-nov): only when Buscar is not in the bar.
     val ownSearch = !com.rubengb.kalena.ui.library.searchInBar(settings)
@@ -352,9 +361,9 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    Text("Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
                     if (ownSearch) IconButton48("search", "Buscar en la biblioteca") { searching = true }
-                    IconButton48("add", "Nueva playlist") { newPlaylist = true }
+                    if (only == null || only == LibraryTab.PLAYLISTS) IconButton48("add", "Nueva playlist") { newPlaylist = true }
                 }
             }
         }
@@ -618,13 +627,19 @@ internal fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
  * 72 wide, 24 narrower than its tab, rounded on top) moving on the spatial-fast spring.
  */
 @Composable
-private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) {
+private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) =
+    MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet)
+
+/** [LibraryTabs] for any list of [labels] (also «Sin conexión», 3.1.3). */
+@Composable
+internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean, start: androidx.compose.ui.unit.Dp = 0.dp) {
+    val tabsShown = labels.mapIndexed { i, l -> i to l }
+    val current = index
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     var width by remember { mutableFloatStateOf(0f) }
     val x = remember { Animatable(0f) }
     val w = remember { Animatable(0f) }
-    val index = tabsShown.indexOfFirst { it.first == current }
     LaunchedEffect(index, width) {
         if (width <= 0f) return@LaunchedEffect
         val pad = with(density) { 8.dp.toPx() }
@@ -642,7 +657,8 @@ private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: Libr
             .drawBehind { drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx())) },
     ) {
         Box(
-            Modifier.then(if (tablet) Modifier.width((180 * tabsShown.size + 16).dp) else Modifier.fillMaxWidth())
+            // start: where a centred page's column begins (Sin conexión on the tablet, 3.1.3).
+            Modifier.padding(start = start).then(if (tablet) Modifier.width((180 * tabsShown.size + 16).dp) else Modifier.fillMaxWidth())
                 .onGloballyPositioned { width = it.size.width.toFloat() }
                 .drawBehind {
                     val h = 3.dp.toPx()

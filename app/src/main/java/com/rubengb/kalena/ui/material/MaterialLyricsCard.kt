@@ -119,7 +119,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     val rise = with(LocalDensity.current) { 10.dp.roundToPx() }
     // The voice's place, frame by frame, for the line filling word by word (read only in drawing).
     val voice = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    if (found?.sync == LyricsSync.WORD) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { voice.longValue = container.player.currentPositionNow() } }
+    if (found?.sync == LyricsSync.WORD) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
     val lineStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(600), fontSize = 20.sp, lineHeight = 28.sp)
     Column(
         modifier
@@ -428,7 +428,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 val voice = remember(i) { androidx.compose.runtime.mutableLongStateOf(container.player.currentPositionNow()) }
                 // The background vocals' words, while this line is sung.
                 val backWords = if (synced && i == now && lyrics?.sync == LyricsSync.WORD && line.background != null) remember(lyrics, i) { lyrics.backgroundWords(i) } else emptyList()
-                if (words.isNotEmpty() || backWords.isNotEmpty()) LaunchedEffect(i) { while (true) androidx.compose.runtime.withFrameMillis { voice.longValue = container.player.currentPositionNow() } }
+                if (words.isNotEmpty() || backWords.isNotEmpty()) LaunchedEffect(i) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
                 if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
                     text = line.text,
                     sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, line.text.length, voice.longValue) },

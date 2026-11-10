@@ -161,6 +161,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             // Karaoke only with real word timings: line-synced lyrics are never filled by estimate.
             karaoke = settings.lyricsKaraoke && r.lyrics.sync == LyricsSync.WORD,
             positionNow = { container.player.currentPositionNow() },
+            positionAt = { container.player.voicePosition(it) },
             isPlaying = { container.player.state.value.isPlaying },
             onSeek = { container.player.seekTo(it) },
             modifier = modifier,
@@ -228,6 +229,8 @@ private fun SyncedLyrics(
     highlight: Boolean,
     karaoke: Boolean,
     positionNow: () -> Long,
+    /** The place for the frame at its time ([com.rubengb.kalena.player.VoiceClock]). */
+    positionAt: (Long) -> Long = { positionNow() },
     isPlaying: () -> Boolean,
     onSeek: (Long) -> Unit,
     modifier: Modifier,
@@ -240,7 +243,7 @@ private fun SyncedLyrics(
     var position by remember { mutableLongStateOf(positionNow()) }
     LaunchedEffect(lyrics) {
         while (true) {
-            withFrameMillis { position = positionNow() }
+            withFrameMillis { t -> position = positionAt(t) }
             if (!isPlaying()) kotlinx.coroutines.delay(250)
         }
     }
@@ -675,7 +678,7 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
     var position by remember { mutableLongStateOf(container.player.currentPositionNow()) }
     LaunchedEffect(l) {
         while (true) {
-            withFrameMillis { position = container.player.currentPositionNow() }
+            withFrameMillis { t -> position = container.player.voicePosition(t) }
             if (!container.player.state.value.isPlaying) kotlinx.coroutines.delay(250)
         }
     }

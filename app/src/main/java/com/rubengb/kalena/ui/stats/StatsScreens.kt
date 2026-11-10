@@ -130,7 +130,8 @@ interface StatsLook {
 
 private val PAGE_MAX = 640.dp
 
-private fun Modifier.page(look: StatsLook) = this.fillMaxWidth().widthIn(max = PAGE_MAX).padding(horizontal = look.gutter)
+// widthIn before fillMaxWidth: the other way round the page took a tablet's whole width (3.1.3).
+private fun Modifier.page(look: StatsLook) = this.widthIn(max = PAGE_MAX).fillMaxWidth().padding(horizontal = look.gutter)
 
 /** The summary of a period: [start] null, the current one, whose week, month or year can be chosen. */
 @Composable

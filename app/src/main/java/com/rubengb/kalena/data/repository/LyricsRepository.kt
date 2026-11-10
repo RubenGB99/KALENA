@@ -141,31 +141,39 @@ class LyricsRepository(
      * Syllables are saved as words (what an LRC file can keep in Jellyfin); Kalena keeps the
      * syllables on the device.
      */
-    suspend fun better(song: Song, current: Lyrics?): Lyrics? {
+    suspend fun better(song: Song, current: Lyrics?): Lyrics? = betterOrNot(song, current, wait = false)?.first
+
+    /**
+     * [better], and with [wait] the saving in Jellyfin is waited for: the lyrics found (or null)
+     * and whether they were saved there. Null: the internet could not be asked (nothing known).
+     */
+    private suspend fun betterOrNot(song: Song, current: Lyrics?, wait: Boolean): Pair<Lyrics?, Boolean>? {
         val s = settings.current
-        if (!s.onlineLyrics) return null
+        if (!s.onlineLyrics) return null to false
         // Edited by the user: kept as they are; on the device that edited them, with their syllables.
         if (current?.edited == true) {
-            return onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } }
+            return onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } } to false
         }
         // Whether they were edited could not be read from Jellyfin: nothing is replaced, nor saved.
-        if (current != null && song.id in unknownMarks) return null
+        if (current != null && song.id in unknownMarks) return null to false
         val base = current?.level ?: -1
         // lrc.red's by syllables: nothing better (Rubén, 10-nov, 15:38: lrc.red first). Apple
         // Music's are no longer final: lrc.red's take their place.
-        if (base >= Lyrics.SYLLABLE_LEVEL && current?.source == OnlineLyrics.LRC_RED) return null
+        if (base >= Lyrics.SYLLABLE_LEVEL && current?.source == OnlineLyrics.LRC_RED) return null to false
         val entry = onlineFor(song) ?: return null
-        val found = entry.lyrics?.cleaned() ?: return null
-        if (found.edited) return found
+        val found = entry.lyrics?.cleaned() ?: return null to false
+        if (found.edited) return found to false
         val choice = choose(current, found, entry.savedLevel, serverLevels[song.id], s.saveOnlineLyrics)
-        if (!choice.use) return null
+        if (!choice.use) return null to false
         memory.put(song.id, Entry(LyricsResult.Found(found), System.currentTimeMillis()))
         val server = serverLevels[song.id]
-        if (choice.save && server != null && scope != null) {
+        var saved = false
+        if (choice.save && server != null && (scope != null || wait)) {
             serverLevels[song.id] = minOf(found.level, Lyrics.WORD_LEVEL)
-            scope.launch { saveInJellyfin(song, found, server) }
+            if (wait) saved = saveInJellyfin(song, found, server)
+            else scope!!.launch { saveInJellyfin(song, found, server) }
         }
-        return found
+        return found to saved
     }
 
     /**
@@ -181,6 +189,48 @@ class LyricsRepository(
             is LyricsResult.Error -> return
         }
         better(song, current)
+    }
+
+    /** What [upgrade] did with a song. */
+    enum class Upgrade {
+        /** Better lyrics found and saved in Jellyfin. */
+        SAVED,
+        /** Nothing to do: none better, already the best, or chosen or edited by hand. */
+        KEPT,
+        /** Jellyfin or the internet could not be asked: to be tried again. */
+        FAILED,
+    }
+
+    /**
+     * «Mejorar todas las letras» (3.1.3, Rubén, 10-nov, 18:51): [improve] for a song of the
+     * library that may not be playing, waiting until it is saved in Jellyfin. Jellyfin's lyrics
+     * are asked for directly, so the lyrics kept for reading (and those of downloads) are left as
+     * they were. The same rules as when a song plays: only better ones, never over lyrics chosen
+     * or edited by hand.
+     */
+    suspend fun upgrade(song: Song): Upgrade {
+        if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) return Upgrade.KEPT
+        val current = when (val r = fromJellyfin(song)) {
+            is LyricsResult.Found -> r.lyrics
+            LyricsResult.NotFound -> null
+            is LyricsResult.Error -> return Upgrade.FAILED
+        }
+        serverLevels[song.id] = current?.level ?: -1
+        val (_, saved) = betterOrNot(song, current, wait = true) ?: return Upgrade.FAILED
+        if (saved) {
+            memory.remove(song.id)
+            _revision.value++
+        }
+        return if (saved) Upgrade.SAVED else Upgrade.KEPT
+    }
+
+    /** Whether lyrics can be saved in Jellyfin by this user (an administrator, or allowed to manage lyrics); null: unknown now. */
+    suspend fun maySaveInJellyfin(): Boolean? = try {
+        session?.activeSession()?.userId?.let { mayManageLyrics(it) } ?: false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     /** What the internet has for [song]: kept 30 days (3 when it had nothing); without connection, the last answer. */
@@ -448,31 +498,34 @@ class LyricsRepository(
     }
 
     /** Saves [lyrics] found on the internet as the song's lyrics in Jellyfin. */
-    private suspend fun saveInJellyfin(song: Song, lyrics: Lyrics, previous: Int) {
-        try {
+    private suspend fun saveInJellyfin(song: Song, lyrics: Lyrics, previous: Int): Boolean {
+        return try {
             // Never over lyrics edited by hand: the mark read again from Jellyfin just before.
             val mark = readEditedMark(song.id)
             if (mark == null || mark.text.isNotEmpty()) {
                 serverLevels[song.id] = previous
-                return
+                return false
             }
             val userId = session?.activeSession()?.userId
             if (userId == null || !mayManageLyrics(userId)) {
                 serverLevels[song.id] = previous
-                return
+                return false
             }
             if (upload(song, userId, lyrics)) {
                 // Marked as saved (what is kept is the answer before cleaning; [lyrics] is cleaned).
                 onlineStored(song.id)?.takeIf { it.lyrics == lyrics || it.lyrics?.cleaned() == lyrics }
                     ?.let { remember(song.id, it.copy(savedLevel = minOf(lyrics.level, Lyrics.WORD_LEVEL))) }
+                true
             } else {
                 serverLevels[song.id] = previous
+                false
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // Not saved this time (no connection, server error): tried again next time it plays.
             serverLevels[song.id] = previous
+            false
         }
     }
 

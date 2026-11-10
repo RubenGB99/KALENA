@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -53,9 +54,14 @@ import com.rubengb.kalena.ui.theme.AdaptiveRoundedShape
 object MaterialStatsLook : StatsLook {
     @Composable override fun colors(): StatsColors {
         val s = MaterialTheme.colorScheme
+        // Rubén, 10-nov, 18:27: up in green and down in red, whatever is playing. Contrast measured
+        // on surface, surface-container and -high: dark ≥ 7,2 (green) and ≥ 5,0 (red); light ≥ 4,3 and ≥ 5,0.
+        val dark = s.surface.luminance() < 0.5f
         return StatsColors(
             fg = s.onSurface, fgVariant = s.onSurfaceVariant, accent = s.primary, chart = s.primary,
-            track = s.surfaceContainerHighest, up = s.primary, down = s.error,
+            track = s.surfaceContainerHighest,
+            up = if (dark) Color(0xFF5BD27A) else Color(0xFF188038),
+            down = if (dark) Color(0xFFFF6B6B) else Color(0xFFC5221F),
             newBg = s.tertiaryContainer, newFg = s.onTertiaryContainer,
         )
     }

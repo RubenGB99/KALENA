@@ -40,7 +40,8 @@ fun InfoSection(title: String, source: String?, modifier: Modifier = Modifier, c
 
 /** File properties exactly as reported by Jellyfin; unknown values are shown as such. */
 @Composable
-fun FileInfoRows(file: FileAudioInfo) {
+fun FileInfoRows(file: FileAudioInfo, row: (@Composable (String, String) -> Unit)? = null) {
+    @Suppress("LocalVariableName") val InfoRow: @Composable (String, String) -> Unit = row ?: { l, v -> InfoRow(l, v) }
     val unknown = "No reportado"
     InfoRow("Códec", AudioQualityFormatter.codecName(file.codec, file.container) ?: unknown)
     InfoRow("Contenedor", file.container?.uppercase(Locale.ROOT) ?: unknown)
