@@ -780,17 +780,7 @@ internal fun CoverCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     // White with a soft shadow of its own, so it reads on light covers (measured: CardMoreShots).
-                    Text(
-                        "more_vert",
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontFamily = MaterialSymbols.family(false, 500, 24), fontWeight = androidx.compose.ui.text.font.FontWeight(500),
-                            fontSize = (24f / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp, color = Color.White,
-                            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 0f), 7f),
-                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
-                        ),
-                        maxLines = 1, softWrap = false,
-                        modifier = Modifier.wrapContentSize(unbounded = true).clearAndSetSemantics {},
-                    )
+                    MSym("more_vert", tint = Color.White, weight = 500, shadow = OverPictureShadow)
                 }
                 menu()
             }
