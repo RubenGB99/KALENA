@@ -775,6 +775,41 @@ internal fun CoverCard(
                 // In the bite out of the cover's corner, on the page.
                 CardMore.NOTCH -> dots(Modifier.align(Alignment.TopEnd).offset(x = 18.dp - NOTCH_CENTRE, y = NOTCH_CENTRE - 18.dp), null)
                 CardMore.BELOW -> if (!more) dots(Modifier.align(Alignment.TopEnd), null)
+                // The bare symbol in white with a soft shadow of its own: no circle.
+                CardMore.BARE -> Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                    if (more) Box(
+                        Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
+                            .semantics { contentDescription = "Más opciones" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "more_vert",
+                            style = androidx.compose.ui.text.TextStyle(
+                                fontFamily = MaterialSymbols.family(false, 600, 24), fontSize = 24.sp, color = Color.White,
+                                shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1f), 6f),
+                            ),
+                        )
+                    }
+                    menu()
+                }
+                // A soft dark fade from the corner (as photos in Google's apps), the symbol in white on it.
+                CardMore.SCRIM -> {
+                    if (more) Box(
+                        Modifier.align(Alignment.TopEnd).size(72.dp).drawBehind {
+                            drawRect(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.38f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width))
+                        },
+                    )
+                    Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                        if (more) Box(
+                            Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
+                                .semantics { contentDescription = "Más opciones" },
+                            contentAlignment = Alignment.Center,
+                        ) { MSym("more_vert", tint = Color.White) }
+                        menu()
+                    }
+                }
+                // No symbol: the menu with a long press (pinning goes into it).
+                CardMore.NONE -> Box(Modifier.align(Alignment.TopEnd)) { menu() }
             }
         }
         Row(verticalAlignment = Alignment.Top) {
@@ -801,6 +836,12 @@ internal enum class CardMore {
     NOTCH,
     /** Beside the name, under the cover. */
     BELOW,
+    /** The symbol alone in white, with a soft shadow of its own. */
+    BARE,
+    /** A soft dark fade from the corner, the symbol in white. */
+    SCRIM,
+    /** Nothing on the cover: a long press opens the menu. */
+    NONE,
 }
 
 /** The one in use (the pictures of the options set it). */

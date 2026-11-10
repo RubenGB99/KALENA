@@ -22,8 +22,8 @@ class CardMoreShots : MaterialShots() {
         cardMore = style
         fakeServerCovers()
         val cards = listOf(
-            Triple("cv-olivia", "you seem pretty sad fo…", "Olivia Rodrigo"), Triple("cv-wild", "WILDCHILD", "Alex Warren"),
-            Triple("cv-katseye", "WILD", "KATSEYE"), Triple("cv-danna", "WET DREAMS", "DANNA"),
+            Triple("cv-adele", "30", "Adele"), Triple("cv-imagine", "Mercury - Act 1", "Imagine Dragons"),
+            Triple("cv-katseye2", "BEAUTIFUL CHAOS", "KATSEYE"), Triple("cv-shawn", "Shawn Mendes", "Shawn Mendes"),
         )
         setMaterial(0xFFB4635A.toInt()) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -48,4 +48,7 @@ class CardMoreShots : MaterialShots() {
     @Test fun now() = grid(CardMore.OVERLAY, "card_more_now")
     @Test fun notch() = grid(CardMore.NOTCH, "card_more_notch")
     @Test fun below() = grid(CardMore.BELOW, "card_more_below")
+    @Test fun bare() = grid(CardMore.BARE, "card_more_bare")
+    @Test fun scrim() = grid(CardMore.SCRIM, "card_more_scrim")
+    @Test fun none() = grid(CardMore.NONE, "card_more_none")
 }
