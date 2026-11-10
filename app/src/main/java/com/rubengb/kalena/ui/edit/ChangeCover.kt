@@ -30,7 +30,13 @@ import kotlinx.coroutines.withContext
  * Administrators only: the menus only offer it to them. Returns the function that starts it.
  */
 @Composable
-fun rememberChangeCover(itemId: String, song: Boolean, onDone: () -> Unit = {}): () -> Unit {
+fun rememberChangeCover(
+    itemId: String,
+    song: Boolean,
+    /** An artist's photo (Jorge, 10-nov): then always that one, never Apple Music's over it. */
+    artist: Boolean = false,
+    onDone: () -> Unit = {},
+): () -> Unit {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val context = LocalContext.current
@@ -57,11 +63,11 @@ fun rememberChangeCover(itemId: String, song: Boolean, onDone: () -> Unit = {}):
     picked?.let { uri ->
         AlertDialog(
             onDismissRequest = { picked = null },
-            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Cambiar la carátula?") },
+            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(if (artist) "¿Cambiar la foto?" else "¿Cambiar la carátula?") },
             text = {
                 val big = info?.takeIf { it.big }
                 Text(
-                    "La carátula actual se perderá. La nueva se guarda en Jellyfin y se verá en todas tus apps." +
+                    (if (artist) "La foto actual se perderá. La nueva se guarda en Jellyfin y Kalena la usará siempre en lugar de la de Apple Music." else "La carátula actual se perderá. La nueva se guarda en Jellyfin y se verá en todas tus apps.") +
                         (big?.let { "\n\nLa imagen es muy grande (${it.megabytes} MB) y se sube tal cual para que siga animada. ¿Subirla igualmente?" } ?: ""),
                 )
             },
@@ -75,9 +81,13 @@ fun rememberChangeCover(itemId: String, song: Boolean, onDone: () -> Unit = {}):
                         when (r) {
                             is Outcome.Success -> {
                                 if (song) container.saveCustomCovers()
+                                if (artist) {
+                                    com.rubengb.kalena.data.edit.CustomArtistPhotos.ids = com.rubengb.kalena.data.edit.CustomArtistPhotos.ids + itemId
+                                    container.saveCustomArtistPhotos()
+                                }
                                 container.library.invalidate()
                                 container.player.refreshNowPlaying()
-                                messenger.show("Carátula cambiada")
+                                messenger.show(if (artist) "Foto cambiada" else "Carátula cambiada")
                                 onDone()
                             }
                             is Outcome.Failure -> messenger.show(r.error.message)

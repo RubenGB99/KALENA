@@ -46,6 +46,8 @@ class ArtistPhotos(
     private val scope: CoroutineScope,
     /** Which of Apple's pictures to put in Jellyfin (Ajustes, Jorge's note of 16-oct, point 11). */
     private val pictures: () -> Set<com.rubengb.kalena.data.settings.ApplePicture> = { com.rubengb.kalena.data.settings.ApplePicture.entries.toSet() },
+    /** Style Galaxy: a photo changed by hand is kept (Jorge, 11-nov: Apple's prevails only in Material). */
+    private val galaxy: () -> Boolean = { false },
 ) {
     /** Who «Cambiar» goes through (point 11). */
     sealed interface Who {
@@ -152,7 +154,12 @@ class ArtistPhotos(
     private data class Sent(val photos: Int, val logos: Int, val others: Int)
 
     /** Saves in Jellyfin each of Apple's pictures of [artist] that is missing there or changed. */
-    private suspend fun sync(artist: Artist, look: ArtistLook, kinds: Set<com.rubengb.kalena.data.settings.ApplePicture>): Sent = lock.withLock {
+    private suspend fun sync(artist: Artist, look: ArtistLook, allKinds: Set<com.rubengb.kalena.data.settings.ApplePicture>): Sent = lock.withLock {
+        // Galaxy: a photo changed by hand (Jorge, 10-nov) is not replaced by Apple's (nor its wide
+        // one); in Material Apple's prevails (11-nov).
+        val kinds = if (galaxy() && com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artist.id)) {
+            allKinds - com.rubengb.kalena.data.settings.ApplePicture.PHOTO - com.rubengb.kalena.data.settings.ApplePicture.WIDE
+        } else allKinds
         val wanted = listOfNotNull(
             look.photo?.takeIf { com.rubengb.kalena.data.settings.ApplePicture.PHOTO in kinds }?.let { Triple(PRIMARY, it.url(1500), artist.artwork?.tag) },
             look.wide?.takeIf { com.rubengb.kalena.data.settings.ApplePicture.WIDE in kinds }?.let { Triple(BACKDROP, it.url(1920), artist.backdrop?.tag) },
