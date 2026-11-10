@@ -71,6 +71,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -370,7 +371,9 @@ fun FullPlayer(
                     toPanel = docked == null,
                     docked = docked,
                 )
-            } else if (wide || landscape) {
+            } else if ((wide || landscape) && !galaxy) {
+                // Galaxy on a tablet (Jorge, 10-nov): no split screen, the phone's player (below),
+                // in a column of a phone's width in the middle.
                 // Tablet, Inmersivo (Rubén's reform, 26-oct): unfolding from the integrated view, the
                 // cover and the controls travel from the panel to their half, and the lyrics or the
                 // queue come in last, sliding in a little.
@@ -469,7 +472,12 @@ fun FullPlayer(
                 // than Galaxy's, so each phone has its own fixed measures.
                 val gap = if (galaxy) maxHeight * GALAXY_GAP else if (reform) maxHeight * com.rubengb.kalena.ui.theme.ImmersiveLayout.GAP else 0.dp
                 androidx.compose.runtime.CompositionLocalProvider(LocalPlayerGap provides gap) {
-                Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
+                val asPhone = galaxy && (wide || landscape)
+                Column(
+                    Modifier
+                        .then(if (asPhone) Modifier.align(Alignment.TopCenter).fillMaxHeight().widthIn(max = GALAXY_TABLET_COLUMN) else Modifier.fillMaxSize())
+                        .then(watchTouches).padding(horizontal = 24.dp),
+                ) {
                     // With the lyrics open, no top bar: the header above the lyrics has what it needs
                     // (as in Apple Music); swiping down still closes the player. It folds with the
                     // cover's own time and curve: on its own timing the small cover's row kept
@@ -688,6 +696,9 @@ internal val LocalPlayerGap = androidx.compose.runtime.staticCompositionLocalOf 
 
 /** Galaxy: each extra gap, as a share of the player's height (about 25 dp on a 844 dp phone). */
 private const val GALAXY_GAP = 0.03f
+
+/** Galaxy's player on a tablet: the phone's, this wide at most, in the middle (Jorge, 10-nov). */
+private val GALAXY_TABLET_COLUMN = 560.dp
 
 /** The cover's way between its place and the small one over the lyrics or the queue, in ms. */
 private const val PANEL_MS = 420
