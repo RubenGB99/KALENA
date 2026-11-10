@@ -11,6 +11,22 @@
         {
           "type": "cambio",
           "text": "Material, «Sin conexión»: sin la explicación debajo del título; solo el botón «Reintentar» mientras no hay conexión con Jellyfin"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: «Actualizaciones» con el diseño de Material: la versión instalada y «Buscar» arriba, y cada versión en su tarjeta, la última abierta, con sus novedades y arreglos"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la página de una canción con el diseño de Material: portada grande, «Reproducir», favorito, cola y playlist, y sus detalles, su archivo y su letra en grupos como los de Ajustes"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: «Identificar canción» con el título y los colores de Material"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: Canciones, Álbumes, Artistas o Playlists fijados en la barra se abren como en Biblioteca de Material, con su título, sin pestañas"
         }
       ]
     },

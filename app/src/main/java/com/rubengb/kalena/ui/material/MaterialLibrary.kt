@@ -145,15 +145,23 @@ private const val FAVORITES_ID = "kalena:favoritas"
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator) {
+fun MaterialLibraryScreen(
+    contentPadding: PaddingValues,
+    navigator: AppNavigator,
+    /**
+     * One section of Biblioteca on its own (3.1.3: «Canciones», «Álbumes», «Artistas» or «Playlists»
+     * fixed in the bar, Rubén 10-nov: they still opened Galaxy's): its title, no tabs, no pins.
+     */
+    only: LibraryTab? = null,
+) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val scheme = MaterialTheme.colorScheme
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val vm: LibraryViewModel = viewModel(key = "material-library") {
-        LibraryViewModel(container.library, container.playlists, container.sync, container.player, null, LibraryTab.PLAYLISTS)
+    val vm: LibraryViewModel = viewModel(key = "material-library" + (only?.name ?: "")) {
+        LibraryViewModel(container.library, container.playlists, container.sync, container.player, null, only ?: LibraryTab.PLAYLISTS)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
@@ -173,8 +181,9 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     // you choose, Material's own look (the prototype's covers, faces and songs).
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     // Only the sections switched on in Ajustes (Jorge, 4-nov); never none.
-    val tabsShown = ALL_TABS.filter { it.first.section in settings.librarySections }.ifEmpty { ALL_TABS }
-    val pinsOn = com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
+    val tabsShown = if (only != null) ALL_TABS.filter { it.first == only }
+        else ALL_TABS.filter { it.first.section in settings.librarySections }.ifEmpty { ALL_TABS }
+    val pinsOn = only == null && com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
     var viewSheet by remember { mutableStateOf(false) }
     // The section's own search (Jorge, 3-nov): only when Buscar is not in the bar.
     val ownSearch = !com.rubengb.kalena.ui.library.searchInBar(settings)
@@ -352,9 +361,9 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    Text("Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
                     if (ownSearch) IconButton48("search", "Buscar en la biblioteca") { searching = true }
-                    IconButton48("add", "Nueva playlist") { newPlaylist = true }
+                    if (only == null || only == LibraryTab.PLAYLISTS) IconButton48("add", "Nueva playlist") { newPlaylist = true }
                 }
             }
         }

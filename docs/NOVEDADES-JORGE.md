@@ -6,7 +6,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.1.3 — «Sin conexión» en Material
+### 3.1.3 — Las últimas pantallas, a Material
+- **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas
+  en la barra, con el diseño de Material.
 - **Sin conexión (Material):** con el diseño de Material, como Biblioteca, y sin la explicación bajo
   el título; solo el botón «Reintentar» cuando no hay conexión.
 
