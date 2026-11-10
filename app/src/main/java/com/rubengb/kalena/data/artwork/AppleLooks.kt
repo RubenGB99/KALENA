@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -90,8 +91,11 @@ private data class Kept<T>(val look: T?, val at: Long)
 class AppleLooks(client: OkHttpClient, private val json: Json, private val store: JsonDiskCache?) {
 
     private val client = client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
-    private val lock = Mutex()
-    private val memory = HashMap<String, Any?>()
+    // One question at a time per artist or album, four to Apple at once (3.1.2: artists' cards
+    // ask for their photo too, Rubén 10-nov; one lock for all held a grid of them in a queue).
+    private val locks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+    private val network = kotlinx.coroutines.sync.Semaphore(4)
+    private val memory: MutableMap<String, Any?> = java.util.Collections.synchronizedMap(HashMap())
 
     /** Apple Music's country: the device's, or the US one. */
     private val country: String = Locale.getDefault().country.lowercase().takeIf { it.length == 2 } ?: "us"
@@ -129,6 +133,27 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         )
     }
 
+    /**
+     * What is known of the artist kept under [key] (by [artist]'s page or an earlier question),
+     * without asking Apple: null when nothing fresh is kept; [Known.look] null when Apple Music
+     * does not have them.
+     */
+    suspend fun knownArtist(key: String): Known? {
+        val k = "artist$MATCHING.$FIELDS:$key"
+        return locks.getOrPut(k) { Mutex() }.withLock {
+            val kept = store?.get(k, Kept.serializer(ArtistLook.serializer()))
+            val now = System.currentTimeMillis()
+            val fresh = kept != null && now - kept.at < if (kept.look != null) FOUND_KEEP_MS else MISSING_KEEP_MS
+            when {
+                memory.containsKey(k) && (fresh || kept == null) -> Known(memory[k] as ArtistLook?)
+                kept != null && fresh -> Known(kept.look)
+                else -> null
+            }
+        }
+    }
+
+    data class Known(val look: ArtistLook?)
+
     suspend fun album(key: String, title: String, artist: String): AlbumLook? = cached("album:$key", AlbumLook.serializer()) {
         val id = search("$artist $title", "album") { r ->
             same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
@@ -159,7 +184,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         serializer: kotlinx.serialization.KSerializer<T>,
         maxAgeMs: Long = FOUND_KEEP_MS,
         load: suspend () -> T?,
-    ): T? = lock.withLock {
+    ): T? = locks.getOrPut(key) { Mutex() }.withLock {
         val kept = store?.get(key, Kept.serializer(serializer))
         val now = System.currentTimeMillis()
         val fresh = kept != null && now - kept.at < if (kept.look != null) maxAgeMs else MISSING_KEEP_MS
@@ -169,7 +194,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             return@withLock kept.look
         }
         val loaded = try {
-            load()
+            network.withPermit { load() }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

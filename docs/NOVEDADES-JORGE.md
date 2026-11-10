@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.2 — Coros en la letra, lrc.red primero, fotos de artistas y gráfica que se toca
+- **Estadísticas:** en la gráfica de minutos, toca una barra (o desliza el dedo) para ver los minutos
+  de ese día o mes; desde ahí puedes abrir ese mes o esa semana.
+- **Letras:** lrc.red pasa a ser la primera fuente; si tiene la canción por sílabas, va antes que
+  la de Apple Music y que la guardada en Jellyfin, y se guarda en Jellyfin. «Versión de la letra» ya no repite el título ni lleva la explicación.
+- **Coros (Material):** en la letra completa salen bajo su línea, más pequeños y suaves, como en
+  Apple Music: aparecen cuando se canta esa línea, se iluminan palabra a palabra y desaparecen al acabar.
+- **Fotos de artistas:** un artista cuya foto no carga ya no se queda como un cuadrado de color
+  vacío (pasaba desde la 3.1.0). Ahora va primero la foto de Apple Music, la misma que en su
+  página. Si Apple no la tiene, la de Jellyfin, y solo si no hay ninguna, sus iniciales.
+
 ### 3.1.1 — Galaxy se pone al día (10-nov)
 - **Estadísticas de escucha en Galaxy**, desde el icono de arriba a la derecha del Perfil.
 - **Reproductor de Galaxy:** barra con la vista previa de la letra.

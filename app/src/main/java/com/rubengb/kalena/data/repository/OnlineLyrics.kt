@@ -56,8 +56,16 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
     private val client = client.newBuilder().callTimeout(12, TimeUnit.SECONDS).build()
 
     suspend fun find(song: Song): OnlineResult = kotlinx.coroutines.coroutineScope {
-        // lrc.red at the same time as LyricsPlus: it does not wait for the others to fail.
+        // lrc.red first (Rubén, 10-nov, 15:38: «prioriza en las lyrics que el proveedor sea
+        // lrc.red»): asked at the same time as LyricsPlus, and if it has the song by syllables it
+        // is the one, whatever the others have; LyricsPlus is not waited for.
         val red = async { attempt { lrcRed(song) } }
+        val plus = async { attempt { lyricsPlus(song) } }
+        val fromRed = red.await()
+        if (fromRed is OnlineResult.Found && wanted(fromRed.lyrics)) {
+            plus.cancel()
+            return@coroutineScope OnlineResult.Found(fromRed.lyrics.cleaned())
+        }
         var failed = false
         var best: Lyrics? = null
         fun consider(r: OnlineResult) {
@@ -68,8 +76,8 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 OnlineResult.NotFound -> Unit
             }
         }
-        consider(attempt { lyricsPlus(song) })
-        consider(red.await())
+        consider(fromRed)
+        consider(plus.await())
         // Apple's lyrics from a second place when LyricsPlus did not give their karaoke (Rubén,
         // 13-oct), and then the community's by syllables for that same Apple Music song.
         if (best?.appleTimed != true || best!!.level < Lyrics.SYLLABLE_LEVEL) {
@@ -101,7 +109,8 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         val id = apple.await()
         val pax = id?.let { async { found(attempt { appleViaPaxSenix(it, song) }) } }
         val amll = id?.let { async { found(attempt { amllTtmlDb(it) }) } }
-        listOfNotNull(plus.await(), pax?.await(), red.await(), amll?.await())
+        // lrc.red's first (Rubén, 10-nov).
+        listOfNotNull(red.await(), plus.await(), pax?.await(), amll?.await())
             .filter { wanted(it) }
             .map { it.cleaned() }
             .distinctBy { it.source to it.lines.map { l -> l.text } }

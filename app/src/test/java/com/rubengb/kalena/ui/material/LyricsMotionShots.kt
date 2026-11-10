@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import com.rubengb.kalena.data.repository.LyricsRepository
 import com.rubengb.kalena.data.repository.LyricsResult
@@ -39,9 +40,9 @@ class LyricsMotionShots : MaterialShots() {
         LyricsSync.WORD, "Prueba",
     )
 
-    private fun inject(repo: LyricsRepository, id: String) {
+    private fun inject(repo: LyricsRepository, id: String, lyrics: Lyrics = lyrics()) {
         val entry = Class.forName("com.rubengb.kalena.data.repository.LyricsRepository\$Entry").getDeclaredConstructor(LyricsResult::class.java, Long::class.javaPrimitiveType).apply { isAccessible = true }
-            .newInstance(LyricsResult.Found(lyrics()), System.currentTimeMillis())
+            .newInstance(LyricsResult.Found(lyrics), System.currentTimeMillis())
         val f = LyricsRepository::class.java.getDeclaredField("memory").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST") (f.get(repo) as android.util.LruCache<String, Any>).put(id, entry)
     }
@@ -159,5 +160,42 @@ class LyricsMotionShots : MaterialShots() {
         println("list top at $top px: text standing out 12–20 dp from it $edge, 28–52 dp $inside")
         bmp.recycle()
         assertTrue("the top edge fades: $edge vs $inside", edge < inside * 0.5f)
+    }
+
+    /**
+     * Rubén, 10-nov, 15:30: «¿por qué no salen los coros?… como en Apple Music, que aparece cuando le
+     * toca y al acabar desaparece». The second line has background vocals: they must be there while
+     * it is sung, and not before nor after.
+     */
+    @Test fun backgroundVocalsOnlyWhileTheirLineIsSung() {
+        val base = lyrics()
+        val withBack = base.copy(lines = base.lines.mapIndexed { i, l ->
+            if (i != 1) l else {
+                val t = "(ooh, baby)"
+                l.copy(background = LyricLine(t, l.startMs!! + 1_000, listOf(LyricCue(1, 4, l.startMs!! + 1_000, l.startMs!! + 1_600), LyricCue(6, 10, l.startMs!! + 1_600, l.startMs!! + 2_400))))
+            }
+        })
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, withBack); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        fun at(ms: Long): Int {
+            position(ms)
+            repeat(50) { compose.mainClock.advanceTimeBy(16) }
+            return compose.onAllNodesWithText("ooh, baby", substring = true).fetchSemanticsNodes().size
+        }
+        val before = at(500)
+        val during = at(lineMs + 1_500)
+        if (System.getProperty("shots") != null) shot("lyrics_coros")
+        val after = at(2 * lineMs + 800)
+        println("background vocals: before their line $before, while it is sung $during, after $after")
+        assertTrue("not before: $before", before == 0)
+        assertTrue("while it is sung: $during", during > 0)
+        assertTrue("not after: $after", after == 0)
     }
 }

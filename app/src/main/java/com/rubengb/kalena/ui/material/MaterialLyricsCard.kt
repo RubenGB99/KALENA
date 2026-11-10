@@ -426,7 +426,9 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 // The player's position is no state of its own: nothing redrew the line since #167
                 // took away the list's mask, which used to redraw everything on every frame.
                 val voice = remember(i) { androidx.compose.runtime.mutableLongStateOf(container.player.currentPositionNow()) }
-                if (words.isNotEmpty()) LaunchedEffect(i) { while (true) androidx.compose.runtime.withFrameMillis { voice.longValue = container.player.currentPositionNow() } }
+                // The background vocals' words, while this line is sung.
+                val backWords = if (synced && i == now && lyrics?.sync == LyricsSync.WORD && line.background != null) remember(lyrics, i) { lyrics.backgroundWords(i) } else emptyList()
+                if (words.isNotEmpty() || backWords.isNotEmpty()) LaunchedEffect(i) { while (true) androidx.compose.runtime.withFrameMillis { voice.longValue = container.player.currentPositionNow() } }
                 if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
                     text = line.text,
                     sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, line.text.length, voice.longValue) },
@@ -438,6 +440,34 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                     glow = false,
                 )
                 else Text(line.text, style = lineStyle, color = Color.White)
+                // Background vocals («coros», Rubén 10-nov, 15:30: they never showed in Material):
+                // under their line while it is sung, as Galaxy and Apple Music show them: smaller,
+                // without the parentheses, much quieter than the line, lit word by word with their
+                // own times. Before, Material's lyrics drew only the line.
+                val back = line.background
+                if (back != null && back.text.isNotBlank()) androidx.compose.animation.AnimatedVisibility(
+                    visible = !synced || i == now,
+                    enter = androidx.compose.animation.expandVertically(tween(350, easing = CubicBezierEasing(0.33f, 0f, 0.22f, 1f))) +
+                        androidx.compose.animation.fadeIn(tween(300, delayMillis = 150)),
+                    exit = androidx.compose.animation.shrinkVertically(tween(300)) + androidx.compose.animation.fadeOut(tween(300)),
+                    label = "coros",
+                ) {
+                    val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f)
+                    val (backText, backCues) = remember(back.text, backWords) { com.rubengb.kalena.domain.model.Lyrics.unwrapBackground(back.text, backWords) }
+                    if (backCues.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
+                        text = backText,
+                        sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(backCues, backText.length, voice.longValue) },
+                        style = backStyle,
+                        modifier = Modifier.padding(top = 8.dp),
+                        dimColor = Color.White.copy(alpha = BACK_DIM),
+                        litColor = Color.White.copy(alpha = BACK_LIT),
+                        words = backCues,
+                        positionMs = { voice.longValue },
+                        motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
+                        glow = false,
+                    )
+                    else Text(backText, style = backStyle, color = Color.White.copy(alpha = BACK_LIT), modifier = Modifier.padding(top = 8.dp))
+                }
                 if (translateOn) {
                     val tr = translation?.getOrNull(i)
                     val wait = tr == null || tr == "…"
@@ -459,4 +489,10 @@ private val keepSpacer: @Composable () -> Unit = { Spacer(Modifier.height(0.dp))
 
 /** How tall the fade at the top of the full lyrics is (about two thirds of a line). */
 private val LYRICS_TOP_FADE = 56.dp
+
+// Background vocals as Galaxy draws them (measured on Apple Music's recording, 13-oct): 65 % of the
+// line's size, unlit 28 % and lit 47 % of white.
+private const val BACK_SIZE = 0.65f
+private const val BACK_DIM = 0.28f
+private const val BACK_LIT = 0.47f
 

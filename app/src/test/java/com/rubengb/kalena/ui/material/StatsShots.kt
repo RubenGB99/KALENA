@@ -22,6 +22,12 @@ import com.rubengb.kalena.ui.theme.SonoraTheme
 import com.rubengb.kalena.ui.theme.VisualPrefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipe
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -154,6 +160,33 @@ class StatsShots : MaterialShots() {
         setStyle(true) { MaterialProfileScreen(PaddingValues()) }
         settle()
         shot("stats_m_profile")
+    }
+
+    /** Rubén, 10-nov, 16:06: «con los gráficos no puedo interactuar y ver las cifras de otros días y meses». */
+    @Test fun barsCanBePicked() {
+        // (Two earlier months of this year with listening are needed: from March on.)
+        assumeTrue(today.monthValue >= 3)
+        seed()
+        val year = today.withDayOfYear(1)
+        setStyle(true) { StatsListScreen(MaterialStatsLook, "MINUTES", "YEAR", year.toString(), PaddingValues()) }
+        settle()
+        // (The history is read on other threads: until the chart is there.)
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("minutesBars", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        // At first, the busiest month; then the finger on another one (the one before this month).
+        val bars = compose.onNodeWithTag("minutesBars", useUnmergedTree = true)
+        val month = today.monthValue - 2 // 0-based: last month
+        bars.performTouchInput { click(androidx.compose.ui.geometry.Offset(width * (month + 0.5f) / 12f, height / 2f)) }
+        settle()
+        val name = java.time.Month.of(month + 1).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale("es", "ES")).replaceFirstChar { it.uppercase() }
+        compose.onNodeWithText("$name:", substring = true).assertExists()
+        // And it opens that month.
+        compose.onNodeWithText("Ver ${name.lowercase()}").assertExists()
+        if (System.getProperty("shots") != null) shot("stats_m_picked")
+        // Sliding the finger along: the figure follows.
+        bars.performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * 0.05f, height / 2f), androidx.compose.ui.geometry.Offset(width * (month - 1 + 0.5f) / 12f, height / 2f), 300) }
+        settle()
+        val before = java.time.Month.of(month).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale("es", "ES")).replaceFirstChar { it.uppercase() }
+        compose.onNodeWithText("$before:", substring = true).assertExists()
     }
 
     @Test fun galaxyProfile() {

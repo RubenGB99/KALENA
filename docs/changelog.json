@@ -1,6 +1,40 @@
 {
   "versions": [
     {
+      "version": "3.1.2",
+      "date": "2026-11-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Material, letra completa: los coros salen bajo su línea, más pequeños y suaves, como en Apple Music. Aparecen cuando se canta esa línea, se iluminan palabra a palabra y desaparecen al acabar"
+        },
+        {
+          "type": "mejora",
+          "text": "Estadísticas, minutos: toca una barra de la gráfica (o desliza el dedo por ellas) para ver los minutos de ese día o mes. Desde un mes del año o un día del mes puedes abrir las estadísticas de ese mes o de esa semana"
+        },
+        {
+          "type": "cambio",
+          "text": "Letras: lrc.red pasa a ser la primera fuente. Si tiene la canción por sílabas, se usa esa antes que la de Apple Music y que la guardada en Jellyfin, y se guarda en Jellyfin (con «Guardar en Jellyfin»). Cada canción la busca la próxima vez que suene; las editadas o elegidas a mano no se tocan"
+        },
+        {
+          "type": "cambio",
+          "text": "«Versión de la letra»: sin el título repetido ni la explicación de debajo; las de lrc.red salen las primeras"
+        },
+        {
+          "type": "arreglo",
+          "text": "Fotos de artistas: un artista cuya foto de Jellyfin no carga ya no se queda como un cuadrado de color vacío (pasaba desde la 3.1.0, por ejemplo con Céline Dion en Inicio)"
+        },
+        {
+          "type": "mejora",
+          "text": "Fotos de artistas: primero la de Apple Music (la misma que en su página) y, si Apple no la tiene, la de Jellyfin; solo si tampoco hay ninguna, sus iniciales. Se puede desactivar en Ajustes con la casilla «Foto del artista» de las fotos de Apple Music"
+        },
+        {
+          "type": "mejora",
+          "text": "Las búsquedas en Apple Music (fotos, logos y fondos de artistas, colores de álbumes) se hacen de varias a la vez en vez de una detrás de otra"
+        }
+      ]
+    },
+    {
       "version": "3.1.1",
       "date": "2026-11-10",
       "changes": [

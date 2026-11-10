@@ -31,6 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -425,7 +430,7 @@ fun StatsListScreen(look: StatsLook, section: String, kind: String, start: Strin
         }
         if (ranked == null) {
             item(key = "chart") {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { MinutesChart(look, s, state.today, Modifier.page(look)) }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { MinutesChart(look, s, state.today, actions, Modifier.page(look)) }
             }
         } else if (ranked.isEmpty()) {
             item(key = "empty") {
@@ -476,26 +481,59 @@ private fun RankedRow(look: StatsLook, section: StatsSection, r: ListeningStats.
     }
 }
 
-/** The minutes' page: the bars of the period with their labels, the average and the busiest part. */
+/**
+ * The minutes' page: the bars of the period with their labels, the average and the busiest part.
+ * The bars can be touched (Rubén, 10-nov, 16:06: «con los gráficos no puedo interactuar y ver las
+ * cifras de otros días y meses»): a tap, or the finger sliding along them, picks one and its
+ * figure shows above; a day of a month or a month of a year can be opened from there.
+ */
 @Composable
-private fun MinutesChart(look: StatsLook, s: ListeningStats, today: java.time.LocalDate, modifier: Modifier) {
+private fun MinutesChart(look: StatsLook, s: ListeningStats, today: java.time.LocalDate, actions: StatsActions, modifier: Modifier) {
     val c = look.colors()
     val t = look.type()
     val busiest = s.busiest?.let { s.parts.indexOf(it) } ?: -1
+    var picked by androidx.compose.runtime.saveable.rememberSaveable(s.period) { androidx.compose.runtime.mutableIntStateOf(busiest) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun pick(x: Float, width: Int) {
+        val n = s.parts.size
+        if (n == 0 || width <= 0) return
+        val i = (x / width * n).toInt().coerceIn(0, n - 1)
+        if (i != picked) { picked = i; haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
+    }
     look.Card(modifier, onClick = null, label = when (s.period.kind) { StatsPeriod.Kind.YEAR -> "Minutos por mes"; else -> "Minutos por día" }) {
-        val max = s.parts.maxOfOrNull { it.minutes } ?: 0
-        if (max > 0) Text(StatsText.shortMinutes(max), style = t.label, color = c.fgVariant, modifier = Modifier.padding(top = 8.dp))
-        Bars(
-            s.parts.map { it.minutes }, c,
-            Modifier.fillMaxWidth().height(160.dp).padding(top = 6.dp)
+        // The part picked: what it is and its minutes (at first, the busiest).
+        val shown = picked.takeIf { it in s.parts.indices }
+        Text(
+            shown?.let { StatsText.part(s, it) } ?: "Toca una barra para ver sus minutos",
+            style = t.rowTitle, color = if (shown != null) c.fg else c.fgVariant,
+            modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+        )
+        // Bars and their labels, one area to touch (a bar, or its letter or number under it).
+        Column(
+            Modifier.fillMaxWidth()
+                .testTag("minutesBars")
+                .pointerInput(s.period) { detectTapGestures { pick(it.x, size.width) } }
+                .pointerInput(s.period) { detectHorizontalDragGestures { change, _ -> pick(change.position.x, size.width) } }
                 .semantics { contentDescription = s.parts.filter { it.minutes > 0 }.joinToString { "${it.label}: ${StatsText.shortMinutes(it.minutes)}" }.ifEmpty { "Sin escuchas" } },
-            highlight = busiest,
-        )
-        // The labels under the bars: every day of a week, every month of a year, some days of a month.
-        BarLabels(
-            s.parts.mapIndexed { i, p -> p.label.takeIf { s.period.kind != StatsPeriod.Kind.MONTH || i == 0 || (i + 1) % 5 == 0 } },
-            t.label, c.fgVariant, busiest, c.fg, Modifier.fillMaxWidth().padding(top = 6.dp),
-        )
+        ) {
+            Bars(s.parts.map { it.minutes }, c, Modifier.fillMaxWidth().height(160.dp).padding(top = 10.dp), highlight = shown ?: busiest)
+            // The labels under the bars: every day of a week, every month of a year, some days of a
+            // month (and the one picked, whatever it is).
+            BarLabels(
+                s.parts.mapIndexed { i, p -> p.label.takeIf { i == shown || s.period.kind != StatsPeriod.Kind.MONTH || i == 0 || (i + 1) % 5 == 0 } },
+                t.label, c.fgVariant, shown ?: busiest, c.fg, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
+            )
+        }
+        // A month of the year, or the week of a day of a month: its own statistics.
+        val opens = shown?.let { StatsText.partPeriod(s, it) }
+        if (opens != null && s.parts[shown].minutes > 0) Row(
+            Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(c.track)
+                .clickable(role = Role.Button) { actions.openPeriod(opens) }.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(StatsText.openPart(opens, today), style = t.label, color = c.fg)
+            look.Icon(StatsIcon.CHEVRON, c.fgVariant, 18.dp)
+        }
         val lines = listOfNotNull(StatsText.average(s, today), StatsText.busiest(s))
         if (lines.isNotEmpty()) Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             lines.forEach { Text(it, style = t.body, color = c.fg) }

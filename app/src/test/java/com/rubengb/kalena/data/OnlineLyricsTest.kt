@@ -300,4 +300,69 @@ class OnlineLyricsTest {
         assertFalse(OnlineLyrics.wanted(lines))
         assertTrue(OnlineLyrics.wanted(OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)!!))
     }
+
+    // ------------------------------------------------------------- lrc.red first (3.1.2)
+
+    /** The internet, made up: lrc.red with [red] (or nothing), LyricsPlus with Apple's syllables. */
+    private fun internet(red: Boolean, asked: MutableList<String> = mutableListOf()) = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+        val url = chain.request().url
+        asked += url.host + url.encodedPath
+        val body = when {
+            url.host == "lrc.red" && url.encodedPath == "/search.json" -> if (red) lrcRedHits else """{"hits":[]}"""
+            url.host == "lrc.red" -> lrcRedTtml
+            url.host.startsWith("lyricsplus") -> lyricsPlus.replace("Hello There", "Neon Rain").replace("Someone", "Mira Sol").replace("180.4", "200.8")
+            else -> null
+        }
+        okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(if (body == null) 404 else 200).message("")
+            .body(okhttp3.ResponseBody.Companion.run { (body ?: "").toResponseBody() })
+            .build()
+    }.build()
+
+    private val neonRain = com.rubengb.kalena.domain.model.Song(
+        id = "s1", title = "Neon Rain", artists = listOf(com.rubengb.kalena.domain.model.ArtistRef("a1", "Mira Sol")), albumArtist = "Mira Sol",
+        album = "A", albumId = "al1", durationMs = 200_800, trackNumber = 1, discNumber = 1, year = 2024, artwork = null,
+        isFavorite = false, playCount = 0, container = "flac", trackGainDb = null, albumGainDb = null, hasLyrics = false,
+    )
+
+    /** Rubén, 10-nov, 15:38: «prioriza en las lyrics que el proveedor sea lrc.red», over Apple Music's. */
+    @Test fun lrcRedFirst() = kotlinx.coroutines.runBlocking {
+        val found = OnlineLyrics(internet(red = true), Json { ignoreUnknownKeys = true }).find(neonRain)
+        assertTrue("$found", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        assertEquals("lrc.red", (found as com.rubengb.kalena.data.repository.OnlineResult.Found).lyrics.source)
+    }
+
+    /** Without lrc.red's, the others' by syllables (Apple Music's from LyricsPlus here). */
+    @Test fun withoutLrcRedTheOthers() = kotlinx.coroutines.runBlocking {
+        val found = OnlineLyrics(internet(red = false), Json { ignoreUnknownKeys = true }).find(neonRain)
+        assertTrue("$found", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        assertTrue((found as com.rubengb.kalena.data.repository.OnlineResult.Found).lyrics.fromApple)
+    }
+
+    /** «Versión de la letra»: lrc.red's listed first. */
+    @Test fun lrcRedFirstAmongTheVersions() = kotlinx.coroutines.runBlocking {
+        val all = OnlineLyrics(internet(red = true), Json { ignoreUnknownKeys = true }).all(neonRain)
+        assertEquals("lrc.red", all.first().source)
+    }
+
+    /**
+     * Rubén, 10-nov, 15:42: «incluso en las que ya están guardadas en Jellyfin, todas, y que se
+     * guarde la nueva lyrics de lrc.red en Jellyfin».
+     */
+    @Test fun lrcRedReplacesJellyfinsAndIsSavedThere() {
+        val red = OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)!!
+        val choose = com.rubengb.kalena.data.repository.LyricsRepository.Companion::choose
+        // Jellyfin's, word by word (as Kalena saved Apple Music's there before): replaced and saved.
+        val jellyfins = LrcParser.parse("[00:04.34]<00:04.34>Lluvia <00:05.56>neón\n[00:06.50]<00:06.50>Bajo <00:07.00>la <00:07.60>luz", "Jellyfin")!!
+        assertEquals(com.rubengb.kalena.data.repository.LyricsRepository.Companion.Choice(use = true, save = true), choose(jellyfins, red, null, Lyrics.WORD_LEVEL, true))
+        // Apple Music's by syllables (on the device): replaced too.
+        val apple = red.copy(source = "Apple Music")
+        assertTrue(choose(apple, red, null, Lyrics.WORD_LEVEL, true).use)
+        // Saved once: not again.
+        assertFalse(choose(jellyfins, red, Lyrics.WORD_LEVEL, Lyrics.WORD_LEVEL, true).save)
+        // «Guardar en Jellyfin» off: shown, not saved.
+        assertEquals(com.rubengb.kalena.data.repository.LyricsRepository.Companion.Choice(use = true, save = false), choose(jellyfins, red, null, Lyrics.WORD_LEVEL, false))
+        // lrc.red's already: Apple Music's do not take their place.
+        assertFalse(choose(red, apple, null, Lyrics.WORD_LEVEL, true).use)
+    }
 }
