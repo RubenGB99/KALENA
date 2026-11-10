@@ -190,6 +190,7 @@ class AppContainer(private val app: Application) {
         JsonDiskCache(File(app.filesDir, "apple-uploads"), json),
         appScope,
         pictures = { settings.current.applePictures },
+        galaxy = { settings.current.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY },
     )
     val users = UserRepository(app, api, sessionManager, settings, cache)
     /** «Editar» in a song's menu: the details, saved in Jellyfin. */
