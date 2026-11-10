@@ -43,10 +43,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -335,9 +338,26 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     }
     val blink = rememberInfiniteTransition(label = "trWait")
     val waitAlpha by blink.animateFloat(0.35f, 0.12f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "trWaitA")
+    // The top edge fades out instead of cutting the lines in half under the header (Rubén, 10-nov:
+    // «arriba cuando llega la letra se ve cortada… que se viese difuminado»). Only once the list
+    // has moved: at rest the first line stands whole below it.
+    val topFade by androidx.compose.animation.core.animateFloatAsState(if (list.canScrollBackward) 1f else 0f, tween(250), label = "topFade")
     LazyColumn(
         modifier
-            .onSizeChanged { height = it.height },
+            .onSizeChanged { height = it.height }
+            .testTag("lyricsList")
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                if (topFade > 0f) {
+                    val edge = LYRICS_TOP_FADE.toPx()
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Black.copy(alpha = 1f - topFade), Color.Black), startY = 0f, endY = edge),
+                        size = androidx.compose.ui.geometry.Size(size.width, edge),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                }
+            },
         state = list,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = with(density) { (height * 0.55f).toDp() }),
     ) {
@@ -417,3 +437,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
 
 @Suppress("unused")
 private val keepSpacer: @Composable () -> Unit = { Spacer(Modifier.height(0.dp)) }
+
+/** How tall the fade at the top of the full lyrics is (about two thirds of a line). */
+private val LYRICS_TOP_FADE = 56.dp
+

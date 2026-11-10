@@ -35,6 +35,10 @@
         {
           "type": "arreglo",
           "text": "Portadas y fotos que fallan al cargar se reintentan solas cada vez más espaciado (de 4 s a 1 min) cuando vuelve la conexión, en toda la app; antes solo se reintentaba una vez"
+        },
+        {
+          "type": "mejora",
+          "text": "Material, letra completa: arriba, bajo el título de la canción, las líneas que suben se difuminan en vez de verse cortadas"
         }
       ]
     },
