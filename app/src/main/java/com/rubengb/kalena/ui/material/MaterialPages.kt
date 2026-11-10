@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.data.artwork.forArtist
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
 import androidx.compose.foundation.background
@@ -268,7 +269,13 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     val ar = d.artist
     val fav = rememberIsFavorite(ar.id, ar.isFavorite)
     val toggleFav = rememberFavoriteToggler()
-    val (menu, sheets) = rememberPageMenu("artist", ar.id, ar.name, null, ar.artwork, null, emptyList(), null)
+    // «Cambiar foto» (Jorge, 10-nov): administrators only, as the other edits.
+    val profile by container.users.profile.collectAsStateWithLifecycle()
+    val changePhoto = com.rubengb.kalena.ui.edit.rememberChangeCover(ar.id, song = false, artist = true, onDone = vm::load)
+    val (menu, sheets) = rememberPageMenu(
+        "artist", ar.id, ar.name, null, ar.artwork, null, emptyList(), null,
+        extra = listOfNotNull(if (profile?.isAdministrator == true) MenuEntry("image", "Cambiar foto") { changePhoto() } else null),
+    )
     sheets()
     // The artist's video banner (Apple Music): always on a tablet, on a phone with «Vídeo del
     // artista en el móvil» (Ajustes → Diseño → Páginas de artista).
@@ -281,6 +288,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     androidx.compose.runtime.LaunchedEffect(ar.id) {
         look = runCatching {
             container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
+                ?.forArtist(ar.id)
         }.getOrNull()
     }
     MaterialArtistPage(

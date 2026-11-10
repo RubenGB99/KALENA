@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.AddAPhoto
+import com.rubengb.kalena.data.artwork.forArtist
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.rubengb.kalena.ui.components.TextButton
@@ -148,11 +150,14 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         artist.id, artist.name, (detail.albums + detail.singlesAndEps).map { it.title },
                         songs = detail.topSongs.map { it.title },
                     )
-                    look = found
+                    look = found?.forArtist(artist.id)
                     if (found != null && keepUpToDate) container.artistPhotos.syncOne(artist, found)
                 }
             }
             val apple = settings.appleLooks
+            // «Cambiar foto» (Jorge, 10-nov): administrators only, as the other edits.
+            val changePhoto = com.rubengb.kalena.ui.edit.rememberChangeCover(artist.id, song = false, artist = true, onDone = vm::load)
+            val admin = profile?.isAdministrator == true
             // «Modo inmersivo» (Rubén, 15-oct): the header's latest looks only when it is on.
             val immersive = settings.immersiveMode
             val phoneVideo = immersive && settings.artistVideoPhone
@@ -206,6 +211,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                             // White with a black triangle, as Apple Music's (Rubén, 13-oct).
                             HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                            if (admin) HeroRoundButton("Cambiar foto", onClick = changePhoto) {
+                                Icon(Icons.Rounded.AddAPhoto, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                            }
                             if (Sonora.visual.favorites) {
                                 HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
                                     com.rubengb.kalena.ui.components.FavoriteIcon(
@@ -229,7 +237,12 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             placeholderIcon = Icons.Rounded.Person,
                             monogram = artist.name,
                             galaxy = galaxy,
-                            topActions = { FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) }) },
+                            topActions = {
+                                if (admin) androidx.compose.material3.IconButton(onClick = changePhoto) {
+                                    Icon(Icons.Rounded.AddAPhoto, contentDescription = "Cambiar foto", tint = Sonora.colors.textPrimary)
+                                }
+                                FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) })
+                            },
                         ) {
                             PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                             ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })

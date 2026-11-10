@@ -37,6 +37,17 @@ object CustomSongCovers {
     var ids: Set<String> = emptySet()
 }
 
+/**
+ * The artists whose photo was changed by hand in Kalena (Jorge, 10-nov): their photo in Jellyfin is
+ * the one shown everywhere, never Apple Music's over it, and Apple's is never sent over it.
+ */
+object CustomArtistPhotos {
+    @Volatile
+    var ids: Set<String> = emptySet()
+
+    fun has(artistId: String?) = artistId != null && artistId in ids
+}
+
 /** An album's details that can be edited from Kalena. */
 @Serializable
 data class AlbumInfo(

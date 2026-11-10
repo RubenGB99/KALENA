@@ -203,7 +203,8 @@ fun Artwork(
     // looked up the first time, and if Apple has none. Only if «Foto del artista» of Apple Music
     // is still ticked in Ajustes.
     val jellyfinGaveUp = monogram != null && (!byName || asked) && (data == null || rejected || failedAll)
-    val appleWanted = monogram != null && com.rubengb.kalena.data.settings.ApplePicture.PHOTO in container.settings.settings.collectAsState().value.applePictures
+    // Not over a photo changed by hand (Jorge, 10-nov).
+    val appleWanted = monogram != null && !com.rubengb.kalena.data.edit.CustomArtistPhotos.has(ref?.itemId) && com.rubengb.kalena.data.settings.ApplePicture.PHOTO in container.settings.settings.collectAsState().value.applePictures
     var appleFailed by remember(monogram) { mutableStateOf(false) }
     val appleUrl = if (appleWanted && monogram != null) {
         androidx.compose.runtime.produceState<String?>(null, monogram, size) {
@@ -497,6 +498,7 @@ private val NO_COVER_GRAPHITE = Brush.linearGradient(listOf(Color(0xFF34353B), C
  * artist of exactly that name.
  */
 internal suspend fun appleArtistPhoto(container: com.rubengb.kalena.di.AppContainer, artistId: String?, name: String, px: Int): String? {
+    if (com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artistId)) return null
     val looks = container.appleLooks
     val byName = "name:" + name.lowercase()
     // What is already kept first (theirs, then by name): no question to anyone.

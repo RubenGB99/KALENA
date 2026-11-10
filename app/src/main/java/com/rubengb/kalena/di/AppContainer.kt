@@ -229,6 +229,12 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.wear.WearStates.forget(app)
     }
 
+    /** Keeps on disk which artists have a photo changed by hand (read at once on the next start). */
+    suspend fun saveCustomArtistPhotos() {
+        val ids = com.rubengb.kalena.data.edit.CustomArtistPhotos.ids
+        kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { File(app.filesDir, "custom_artist_photos.txt").writeText(ids.joinToString("\n")) } }
+    }
+
     /** Keeps on disk which songs have a cover of their own (read at once on the next start). */
     suspend fun saveCustomCovers() {
         val ids = com.rubengb.kalena.data.edit.CustomSongCovers.ids
@@ -363,12 +369,17 @@ class AppContainer(private val app: Application) {
             File(app.filesDir, "avatar.jpg").delete()
             File(app.filesDir, "custom_covers.txt").delete()
             com.rubengb.kalena.data.edit.CustomSongCovers.ids = emptySet()
+            File(app.filesDir, "custom_artist_photos.txt").delete()
+            com.rubengb.kalena.data.edit.CustomArtistPhotos.ids = emptySet()
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
         }
         // The songs with a cover of their own (2.35.0): the last known list at once, from disk.
         val customCovers = File(app.filesDir, "custom_covers.txt")
         com.rubengb.kalena.data.edit.CustomSongCovers.ids =
             runCatching { customCovers.takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }?.toSet() }.getOrNull().orEmpty()
+        val customArtists = File(app.filesDir, "custom_artist_photos.txt")
+        com.rubengb.kalena.data.edit.CustomArtistPhotos.ids =
+            runCatching { customArtists.takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }?.toSet() }.getOrNull().orEmpty()
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         sync.start()
         widgetUpdater.start()
