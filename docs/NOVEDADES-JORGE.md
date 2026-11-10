@@ -6,11 +6,22 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.1.3 — Retoques de Galaxy (10-nov, tarde)
+### 3.1.4 — Retoques de Galaxy (10-nov, tarde)
 - **Reproductor de Galaxy:** carátula más grande y barra de letra del ancho de la de progreso.
 - **Tablet:** el panel del reproductor como el del móvil (letra y cola) y la barra de pestañas más baja.
 - **Estadísticas en Galaxy:** subidas en verde y bajadas en rojo.
 - **Playlists:** la K un poco más grande.
+### 3.1.3 — Las últimas pantallas, a Material
+- **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas
+  en la barra, con el diseño de Material.
+- **Sin conexión (Material):** con el diseño de Material, como Biblioteca, y sin la explicación bajo
+  el título; solo el botón «Reintentar» cuando no hay conexión.
+- **Tablet:** Estadísticas de escucha, Actualizaciones, la página de una canción y Sin conexión ya
+  no se estiran a toda la pantalla; van en una columna centrada.
+- **Estadísticas (Material):** en las listas, lo que sube de puesto va en verde y lo que baja, en rojo.
+- **Letras:** el relleno por sílabas ya no da tirones ni vuelve atrás de vez en cuando.
+- **Mejorar todas las letras** (Ajustes › Letras, si eres administrador): pone a toda la biblioteca la letra más
+  exacta (lrc.red primero) y la guarda en Jellyfin, poco a poco y con Wi-Fi. Se puede pausar y desaparece al acabar.
 
 ### 3.1.2 — Coros en la letra, lrc.red primero, fotos de artistas y gráfica que se toca
 - **Estadísticas:** en la gráfica de minutos, toca una barra (o desliza el dedo) para ver los minutos

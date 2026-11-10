@@ -278,7 +278,9 @@ private fun IdentifyUiState.isBusy() =
  */
 @Composable
 private fun TopRow(modifier: Modifier = Modifier) {
-    val base = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, TITLE)
+    // Style Material (3.1.3): its screens' title, as «Biblioteca» or «Perfil»; Galaxy: ZunekiKalena.
+    val base = if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialTitles.screen(com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT)
+        else com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, TITLE)
     var scale by remember { mutableFloatStateOf(1f) }
     var fits by remember { mutableStateOf(false) }
     Text(
@@ -652,7 +654,7 @@ private fun Status(
                 Button(
                     onClick = onAction,
                     shape = KalenaShapes.pill,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = onAccent()),
                 ) { Text(action) }
             }
         }
@@ -694,7 +696,7 @@ private fun TokenSetup(onSave: (String) -> Unit, saveFailed: Boolean) {
             onClick = { onSave(token); token = "" },
             enabled = token.isNotBlank(),
             shape = KalenaShapes.pill,
-            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = onAccent()),
         ) { Text("Guardar") }
     }
 }
@@ -758,9 +760,9 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
                 Button(
                     onClick = { preview.toggle(previewUrl) },
                     shape = KalenaShapes.pill,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = onAccent()),
                 ) {
-                    PreviewIcon(playing, playing && preview.loading, tint = Color.White, described = false)
+                    PreviewIcon(playing, playing && preview.loading, tint = onAccent(), described = false)
                     Spacer(Modifier.width(6.dp))
                     Text(if (playing) "Detener" else "Escuchar 30 s")
                 }
@@ -1046,3 +1048,8 @@ private fun Context.findActivity(): Activity? {
 
 /** How often the history is brought up to date with the other devices while the screen is shown. */
 private const val HISTORY_REFRESH_MS = 30_000L
+
+/** What goes on the accent: white in Galaxy; in style Material, the scheme's on-primary (3.1.3). */
+@Composable
+private fun onAccent(): Color = if (Sonora.visual.material) MaterialTheme.colorScheme.onPrimary else Color.White
+

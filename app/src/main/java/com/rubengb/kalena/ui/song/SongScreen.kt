@@ -105,29 +105,7 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
             val isFav = rememberIsFavorite(song.id, song.isFavorite)
             if (addToPlaylist) AddToPlaylistSheet(listOf(song.id), onDismiss = { addToPlaylist = false })
             var lyricsPreview by remember(song.id) { mutableStateOf<String?>(null) }
-            LaunchedEffect(song.id) {
-                val r = container.lyrics.lyricsFor(song).let { j ->
-                    container.lyrics.better(song, (j as? LyricsResult.Found)?.lyrics)?.let { LyricsResult.Found(it) } ?: j
-                }
-                lyricsPreview = when (r) {
-                    is LyricsResult.Found -> buildString {
-                        append(
-                            when (r.lyrics.sync) {
-                                LyricsSync.WORD -> if (r.lyrics.syllables) "Karaoke por sílabas" else "Sincronizada palabra por palabra"
-                                LyricsSync.LINE -> "Sincronizada por líneas"
-                                LyricsSync.NONE -> "Sin sincronizar"
-                            }
-                        )
-                        append(" · fuente: ").append(r.lyrics.source)
-                        if (r.lyrics.edited) append(" (editada)")
-                        append("\n\n")
-                        append(r.lyrics.lines.take(8).joinToString("\n") { it.text })
-                        if (r.lyrics.lines.size > 8) append("\n…")
-                    }
-                    LyricsResult.NotFound -> "Esta canción no tiene letra en Jellyfin."
-                    is LyricsResult.Error -> r.error.message
-                }
-            }
+            LaunchedEffect(song.id) { lyricsPreview = songLyricsPreview(container, song) }
             var pickArtists by remember { mutableStateOf(false) }
             if (pickArtists) {
                 com.rubengb.kalena.ui.components.ArtistPickerSheet(
@@ -217,5 +195,30 @@ fun SongScreen(songId: String, contentPadding: PaddingValues) {
                 }
             }
         }
+    }
+}
+
+/** The lyrics as «Canción» shows them: how they are timed, where from, and their first lines (both styles). */
+internal suspend fun songLyricsPreview(container: com.rubengb.kalena.di.AppContainer, song: com.rubengb.kalena.domain.model.Song): String {
+    val r = container.lyrics.lyricsFor(song).let { j ->
+        container.lyrics.better(song, (j as? LyricsResult.Found)?.lyrics)?.let { LyricsResult.Found(it) } ?: j
+    }
+    return when (r) {
+        is LyricsResult.Found -> buildString {
+            append(
+                when (r.lyrics.sync) {
+                    LyricsSync.WORD -> if (r.lyrics.syllables) "Karaoke por sílabas" else "Sincronizada palabra por palabra"
+                    LyricsSync.LINE -> "Sincronizada por líneas"
+                    LyricsSync.NONE -> "Sin sincronizar"
+                }
+            )
+            append(" · fuente: ").append(r.lyrics.source)
+            if (r.lyrics.edited) append(" (editada)")
+            append("\n\n")
+            append(r.lyrics.lines.take(8).joinToString("\n") { it.text })
+            if (r.lyrics.lines.size > 8) append("\n…")
+        }
+        LyricsResult.NotFound -> "Esta canción no tiene letra en Jellyfin."
+        is LyricsResult.Error -> r.error.message
     }
 }

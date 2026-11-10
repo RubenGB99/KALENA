@@ -590,7 +590,7 @@ private fun ChangeGroup(kind: ChangeBlock.Kind, items: List<ChangelogItem>) {
 private const val COLLAPSED_ITEMS = 4
 
 /** "Hoy", "Ayer", "Hace 3 días" or "5 oct 2026". */
-private fun dateLabel(iso: String): String? {
+internal fun dateLabel(iso: String): String? {
     val date = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return null
     val days = ChronoUnit.DAYS.between(date, LocalDate.now())
     return when {

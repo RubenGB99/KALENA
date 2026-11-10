@@ -1,7 +1,7 @@
 {
   "versions": [
     {
-      "version": "3.1.3",
+      "version": "3.1.4",
       "date": "2026-11-10",
       "changes": [
         {
@@ -23,6 +23,60 @@
         {
           "type": "cambio",
           "text": "Portadas de playlist: la K un poco más grande, sobre todo en tablet"
+        }
+      ]
+    },
+    {
+      "version": "3.1.3",
+      "date": "2026-11-10",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Material: la pantalla «Sin conexión» (y «Descargas») con el diseño de Material: título como el de Biblioteca, sus pestañas, filas de canciones y botones de Material, y un aviso vacío con icono"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, «Sin conexión»: sin la explicación debajo del título; solo el botón «Reintentar» mientras no hay conexión con Jellyfin"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: «Actualizaciones» con el diseño de Material: la versión instalada y «Buscar» arriba, y cada versión en su tarjeta, la última abierta, con sus novedades y arreglos"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la página de una canción con el diseño de Material: portada grande, «Reproducir», favorito, cola y playlist, y sus detalles, su archivo y su letra en grupos como los de Ajustes"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: «Identificar canción» con el título y los colores de Material"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: Canciones, Álbumes, Artistas o Playlists fijados en la barra se abren como en Biblioteca de Material, con su título, sin pestañas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Tablet: «Estadísticas de escucha» y sus listas ya no ocupan toda la pantalla; van en una columna centrada"
+        },
+        {
+          "type": "mejora",
+          "text": "Tablet, Material: «Actualizaciones», la página de una canción y «Sin conexión» en una columna centrada, como Ajustes y el perfil"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, Estadísticas de escucha: lo que sube de puesto, con su flecha y número en verde; lo que baja, en rojo"
+        },
+        {
+          "type": "arreglo",
+          "text": "Letras por sílabas: el relleno ya no da tirones ni vuelve atrás de vez en cuando (pasaba en muchas canciones)"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes › Letras › «Mejorar todas las letras»: pone a todas las canciones de la biblioteca la letra más exacta (lrc.red primero) y la guarda en Jellyfin, poco a poco y con Wi-Fi, aunque cierres Kalena; se puede pausar y desaparece al terminar. Las canciones que añadas después se mejoran solas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material, Buscar: dos canciones identificadas a la vez ya no pueden cerrar la pantalla"
         }
       ]
     },

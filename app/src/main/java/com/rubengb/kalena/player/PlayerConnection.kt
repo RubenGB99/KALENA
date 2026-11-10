@@ -245,6 +245,17 @@ class PlayerConnection(
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) controller?.currentPosition ?: _position.value
         else _position.value
 
+    private val voiceClock = VoiceClock()
+
+    /**
+     * The place for lyrics drawn at [frameMs] (withFrameMillis's frame time), on the main thread:
+     * [currentPositionNow] without its jumps every 3 s ([VoiceClock], 3.1.3).
+     */
+    fun voicePosition(frameMs: Long): Long {
+        val speed = if (isRemote) 1f else controller?.playbackParameters?.speed ?: 1f
+        return voiceClock.at(frameMs, currentPositionNow(), _state.value.isPlaying, speed)
+    }
+
     /** The position read on the main thread, from anywhere (exact, for the watch). */
     suspend fun positionOnMain(): Long =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { currentPositionNow() }

@@ -1358,7 +1358,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
-        screen<UpdatesRoute> { com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
+        screen<UpdatesRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialUpdatesScreen(padding) else com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
         // «Estadísticas de escucha» (3.1.0): the same pages, each style dressed its own way.
         screen<StatsRoute> {
             val r = it.toRoute<StatsRoute>()
@@ -1380,16 +1380,16 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialPlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
             else PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
         }
-        screen<SongRoute> { SongScreen(it.toRoute<SongRoute>().id, padding) }
-        screen<SongsRoute> { LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
-        screen<AlbumsRoute> { LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
-        screen<ArtistsRoute> { LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
-        screen<PlaylistsRoute> { LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
+        screen<SongRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSongScreen(it.toRoute<SongRoute>().id, padding) else SongScreen(it.toRoute<SongRoute>().id, padding) }
+        screen<SongsRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
+        screen<AlbumsRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
+        screen<ArtistsRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ARTISTS) else LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
+        screen<PlaylistsRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
         screen<FavoritesRoute> {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
             else LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
-        screen<OfflineRoute> { com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
+        screen<OfflineRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialOfflineScreen(padding) else com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
         // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
         // Galaxy has Material's Radio screen too (Jorge, 3-nov, with Rubén's OK).
         screen<RadioRoute> { if (Sonora.visual.material || Sonora.visual.galaxy) com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
