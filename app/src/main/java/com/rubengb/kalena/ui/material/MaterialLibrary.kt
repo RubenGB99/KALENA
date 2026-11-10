@@ -157,6 +157,8 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
+    // Read here (the list below is not composable): Favoritos on (Ajustes → Reproducción).
+    val favoritesShown = com.rubengb.kalena.ui.theme.Sonora.visual.favorites
     LaunchedEffect(Unit) { runCatching { container.libraryPins.load() } }
     val downloadedCollections = LocalDownloadedCollections.current
     val downloadedIds = LocalDownloadedIds.current
@@ -357,7 +359,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
             }
         }
         // Favoritos off: a «Favoritas» pinned before is not shown either.
-        val shownPins = if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) pins else pins.filter { it.id != FAVORITES_ID }
+        val shownPins = if (favoritesShown) pins else pins.filter { it.id != FAVORITES_ID }
         if (pinsOn && shownPins.isNotEmpty()) item(key = "pins") {
             LazyRow(
                 Modifier.padding(top = 4.dp, bottom = 8.dp),
@@ -403,7 +405,7 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
             LibraryTab.PLAYLISTS -> {
                 val favorites = PlaylistRow(FAVORITES_ID, "Favoritas", favoritesCount, null)
                 // Favoritos off (Ajustes → Reproducción): no «Favoritas», as Galaxy (Jorge, 10-nov).
-                val all = (if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) listOf(favorites) else emptyList()) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
+                val all = (if (favoritesShown) listOf(favorites) else emptyList()) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
                 val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
                 val cells: List<Any> = (if (onlyDown) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
                 if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { p ->
