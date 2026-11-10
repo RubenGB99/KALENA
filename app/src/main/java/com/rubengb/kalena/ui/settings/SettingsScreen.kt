@@ -182,15 +182,16 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
                     "${s.homeSections.size} de ${com.rubengb.kalena.data.settings.HomeSection.entries.size} secciones · " +
                         NavSection.shown(s.navSlots).joinToString(" · ") { it.label },
                 ),
+                // Jorge, 10-nov: Biblioteca under Aspecto (it was under Cuenta).
+                SettingsHomeRow(
+                    SettingsCategory.LIBRARY,
+                    "${s.librarySections.count { !it.materialOnly }} pestañas · fotos y logos de Apple Music · colaboraciones",
+                ),
             ),
         ),
         SettingsHomeGroup(
             "Cuenta",
             listOf(
-                SettingsHomeRow(
-                    SettingsCategory.LIBRARY,
-                    "${s.librarySections.count { !it.materialOnly }} pestañas · fotos y logos de Apple Music · colaboraciones",
-                ),
                 SettingsHomeRow(SettingsCategory.CONNECTION, connectionText(connection)),
                 SettingsHomeRow(SettingsCategory.ABOUT, "Versión ${BuildConfig.VERSION_NAME}"),
             ),
