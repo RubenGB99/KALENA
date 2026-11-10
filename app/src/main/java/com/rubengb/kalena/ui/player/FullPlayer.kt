@@ -424,7 +424,9 @@ fun FullPlayer(
                 // Galaxy (Jorge's note of 22-oct, G5): the controls never step aside.
                 val lyricsImmersive = !galaxy && panel == PlayerPanel.LYRICS && previewLyrics?.first == song.id
                 // Galaxy on a tablet (G6): no lyrics in the side panel, only in the full-screen player.
-                val panelLyrics = !(galaxy && docked != null)
+                // Jorge, 10-nov: Galaxy's panel beside the app on a tablet, as the phone's — the lyrics
+                // bar and the lyrics and queue buttons (G6 had left the lyrics out of it).
+                val panelLyrics = true
                 if (!panelLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
                 if (song.isRadio && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
                 var controlsHidden by remember { mutableStateOf(false) }
@@ -657,7 +659,7 @@ fun FullPlayer(
                                 onPanel = { panel = if (panel == it) PlayerPanel.NONE else it },
                                 onQuality = { showDevices = true },
                                 // Docked on a tablet: no queue in the panel (Rubén, 15-oct).
-                                showQueue = docked == null,
+                                showQueue = docked == null || galaxy,
                                 showLyricsButton = panelLyrics && !song.isRadio,
                             )
                             // Material (prototype): the lyrics' card at the bottom; it opens them whole.
