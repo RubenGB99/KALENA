@@ -23,6 +23,15 @@ jobs:
       - name: StatsShots
         shell: bash
         run: ./gradlew :app:testDebugUnitTest --tests '*StatsShots*' -Pshots
+      # The proxy on Leo's side cannot fetch artifacts: Galaxy's pictures, small, in the log.
+      - name: Galaxy shots into the log
+        if: always()
+        shell: bash
+        run: |
+          for f in $(find app/build/material-shots -name 'stats_g_*.png' -o -name 'stats_m_week.png' | sort); do
+            convert "$f" -resize 540x -quality 70 /tmp/s.jpg
+            echo "===SHOT $(basename "$f")"; base64 -w0 /tmp/s.jpg; echo; echo "===END"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
