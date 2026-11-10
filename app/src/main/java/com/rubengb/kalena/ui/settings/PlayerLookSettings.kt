@@ -115,13 +115,16 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         enabled = s.showLyrics,
     ); div()
     SettingSwitch("Resaltar la línea actual", "La línea que suena, más brillante que las demás.", s.lyricsHighlight, { v -> update { it.copy(lyricsHighlight = v) } }, enabled = s.showLyrics); div()
-    SettingSwitch(
-        "Modo karaoke",
-        "Ilumina la letra palabra a palabra cuando la letra lo permite.",
-        s.lyricsKaraoke,
-        { v -> update { it.copy(lyricsKaraoke = v) } },
-        enabled = s.showLyrics,
-    ); div()
+    // Galaxy draws the lyrics line by line, as Spotify (Jorge, 10-nov): no karaoke to choose there.
+    if (!com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) {
+        SettingSwitch(
+            "Modo karaoke",
+            "Ilumina la letra palabra a palabra cuando la letra lo permite.",
+            s.lyricsKaraoke,
+            { v -> update { it.copy(lyricsKaraoke = v) } },
+            enabled = s.showLyrics,
+        ); div()
+    }
     SettingSwitch("Desplazamiento suave", "Anima el paso de una línea a otra.", s.lyricsSmoothScroll, { v -> update { it.copy(lyricsSmoothScroll = v) } }, enabled = s.showLyrics)
 
     when (dialog) {

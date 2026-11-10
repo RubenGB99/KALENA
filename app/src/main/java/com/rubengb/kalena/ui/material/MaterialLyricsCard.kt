@@ -125,7 +125,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     val rise = with(LocalDensity.current) { 10.dp.roundToPx() }
     // The voice's place, frame by frame, for the line filling word by word (read only in drawing).
     val voice = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    if (found?.sync == LyricsSync.WORD) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
+    if (found?.sync == LyricsSync.WORD && look == null) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
     val lineStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(600), fontSize = 20.sp, lineHeight = 28.sp)
     Column(
         modifier
@@ -206,7 +206,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         val isNow = role == 0
                         val isTr = role == 1
                         // Timed by words: the line being sung fills word by word, as the lyrics whole.
-                        val words = if (isNow && l.sync == LyricsSync.WORD) remember(l, line) { l.karaokeWords(line) } else emptyList()
+                        // Galaxy's bar (a [look]): the whole line, as Spotify (Jorge, 10-nov).
+                        val words = if (isNow && l.sync == LyricsSync.WORD && look == null) remember(l, line) { l.karaokeWords(line) } else emptyList()
                         if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
                             text = text,
                             sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, text.length, voice.longValue) },

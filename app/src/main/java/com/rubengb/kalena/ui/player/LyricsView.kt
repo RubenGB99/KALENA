@@ -159,7 +159,8 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
             highlight = settings.lyricsHighlight,
             // Karaoke only with real word timings: line-synced lyrics are never filled by estimate.
-            karaoke = settings.lyricsKaraoke && r.lyrics.sync == LyricsSync.WORD,
+            // Galaxy: line by line, as Spotify (Jorge, 10-nov), never by words or syllables (Material's).
+            karaoke = settings.lyricsKaraoke && r.lyrics.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy,
             positionNow = { container.player.currentPositionNow() },
             positionAt = { container.player.voicePosition(it) },
             isPlaying = { container.player.state.value.isPlaying },
