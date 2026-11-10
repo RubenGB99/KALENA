@@ -621,7 +621,7 @@ class LyricsRepository(
             return Choice(true, save)
         }
 
-        /** 6 (3.1.1): lrc.red first; older answers are looked for again. */
+        /** 6 (3.1.2): lrc.red first; older answers are looked for again. */
         const val ONLINE_FORMAT = 6
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */

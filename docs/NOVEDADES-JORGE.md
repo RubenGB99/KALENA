@@ -6,7 +6,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.1.1 — Coros en la letra, lrc.red primero y fotos de artistas
+### 3.1.2 — Coros en la letra, lrc.red primero, fotos de artistas y gráfica que se toca
 - **Estadísticas:** en la gráfica de minutos, toca una barra (o desliza el dedo) para ver los minutos
   de ese día o mes; desde ahí puedes abrir ese mes o esa semana.
 - **Letras:** lrc.red pasa a ser la primera fuente; si tiene la canción por sílabas, va antes que
@@ -16,6 +16,16 @@ versión y lo que cambia, sin detalles técnicos.
 - **Fotos de artistas:** un artista cuya foto no carga ya no se queda como un cuadrado de color
   vacío (pasaba desde la 3.1.0). Ahora va primero la foto de Apple Music, la misma que en su
   página. Si Apple no la tiene, la de Jellyfin, y solo si no hay ninguna, sus iniciales.
+
+### 3.1.1 — Galaxy se pone al día (10-nov)
+- **Estadísticas de escucha en Galaxy**, desde el icono de arriba a la derecha del Perfil.
+- **Reproductor de Galaxy:** barra con la vista previa de la letra.
+- **Reproductor:** el artista lleva a su página (eliges si hay varios); el título no hace nada.
+- **Página de artista:** marcas de playlist en sus canciones y nombres que se mueven.
+- **Playlists:** la K igual en los dos estilos; en Material, marco de un color y siguiendo «Nombre de
+  las playlists»; Favoritos desactivado igual que en Galaxy.
+- **Barra compactada de Galaxy:** con «La página en la que estás» el botón no hace nada.
+- **Ajustes:** Biblioteca, en Aspecto.
 
 ### 3.1.0 — Estadísticas de escucha
 - **Estadísticas de escucha** (Material; la de Galaxy la hará Leo), al estilo de las de Spotify: se

@@ -157,6 +157,8 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
+    // Read here (the list below is not composable): Favoritos on (Ajustes → Reproducción).
+    val favoritesShown = com.rubengb.kalena.ui.theme.Sonora.visual.favorites
     LaunchedEffect(Unit) { runCatching { container.libraryPins.load() } }
     val downloadedCollections = LocalDownloadedCollections.current
     val downloadedIds = LocalDownloadedIds.current
@@ -356,13 +358,15 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                 }
             }
         }
-        if (pinsOn && pins.isNotEmpty()) item(key = "pins") {
+        // Favoritos off: a «Favoritas» pinned before is not shown either.
+        val shownPins = if (favoritesShown) pins else pins.filter { it.id != FAVORITES_ID }
+        if (pinsOn && shownPins.isNotEmpty()) item(key = "pins") {
             LazyRow(
                 Modifier.padding(top = 4.dp, bottom = 8.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(pins, key = { it.kind + it.id }) { p ->
+                items(shownPins, key = { it.kind + it.id }) { p ->
                     PinTile(p, pop = popped == p.kind + p.id, onOpen = {
                         when (p.kind) {
                             "artist" -> navigator.openArtist(p.id)
@@ -400,7 +404,8 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
         when (shownTab) {
             LibraryTab.PLAYLISTS -> {
                 val favorites = PlaylistRow(FAVORITES_ID, "Favoritas", favoritesCount, null)
-                val all = listOf(favorites) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
+                // Favoritos off (Ajustes → Reproducción): no «Favoritas», as Galaxy (Jorge, 10-nov).
+                val all = (if (favoritesShown) listOf(favorites) else emptyList()) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
                 val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
                 val cells: List<Any> = (if (onlyDown) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
                 if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { p ->
@@ -414,6 +419,9 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                             onClick = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
                             onLongClick = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
                             offline = p.id in downloadedCollections,
+                            // A playlist (not Favoritas): Kalena's frame and K, and its name where
+                            // «Nombre de las playlists» says (Jorge, 10-nov), as in Galaxy.
+                            mark = p.playlist?.let { com.rubengb.kalena.ui.components.CoverMark(p.name, outline = true) },
                         ),
                         chosen!!.mode,
                     )
@@ -424,9 +432,12 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                         var menu by remember { mutableStateOf(false) }
                         val pinned = isPinned("playlist", p.id)
                         val down = p.id in downloadedCollections
+                        // «Nombre de las playlists» (Jorge, 10-nov): what goes under the cover.
+                        val names = com.rubengb.kalena.ui.theme.Sonora.visual.playlistNames
+                        val isList = p.playlist != null
                         CoverCard(
-                            title = p.name,
-                            subtitle = p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist",
+                            title = if (!isList || names.nameBelow) p.name else "",
+                            subtitle = if (!isList || names.countBelow) p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist" else "",
                             pinned = pinned, downloaded = down,
                             cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
                             onOpen = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
@@ -739,12 +750,13 @@ private fun CoverCard(
                 menu()
             }
         }
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // A playlist whose name is not wanted under it (Ajustes → «Nombre de las playlists»).
+        if (title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
             if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
         }
-        Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier)
     }
 }
 

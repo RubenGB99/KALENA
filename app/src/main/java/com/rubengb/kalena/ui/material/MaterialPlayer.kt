@@ -680,7 +680,8 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
                 if (pinned) { container.radio.remove(st.uuid); messenger.show("${st.shownName} quitada de tus emisoras") }
                 else { container.radio.add(st); messenger.show("${st.shownName} añadida a tus emisoras") }
             }
-        } else {
+        } else if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) {
+            // Favoritos off: no heart (as Galaxy).
             IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
         }
     }
@@ -693,7 +694,10 @@ private fun TitleTexts(song: Song, modifier: Modifier) {
     Column(modifier) {
         // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
         com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), scheme.onSurface, Modifier.fillMaxWidth())
-        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+        // Jorge, 10-nov: the artist goes to their page (a short list to choose with several); the
+        // title does nothing.
+        if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+        else com.rubengb.kalena.ui.components.PlayerArtistLine(song.artists, song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
     }
 }
 

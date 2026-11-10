@@ -91,7 +91,7 @@ private data class Kept<T>(val look: T?, val at: Long)
 class AppleLooks(client: OkHttpClient, private val json: Json, private val store: JsonDiskCache?) {
 
     private val client = client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
-    // One question at a time per artist or album, four to Apple at once (3.1.1: artists' cards
+    // One question at a time per artist or album, four to Apple at once (3.1.2: artists' cards
     // ask for their photo too, Rubén 10-nov; one lock for all held a grid of them in a queue).
     private val locks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
     private val network = kotlinx.coroutines.sync.Semaphore(4)

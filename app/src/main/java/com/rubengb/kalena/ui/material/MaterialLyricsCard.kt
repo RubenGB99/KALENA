@@ -79,9 +79,28 @@ import androidx.compose.animation.togetherWith
  * the second 40 later). Its height never changes (nothing moves when lyrics load or a song has
  * none). A tap opens the lyrics whole ([MaterialLyricsFull]).
  */
+/**
+ * How the card is drawn in style Galaxy (Jorge, 10-nov: «una barra con el estilo de los controles»):
+ * the controls' see-through white, white text and the app's own letters.
+ */
+@androidx.compose.runtime.Immutable
+data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?)
+
+val GalaxyLyricsCardLook = LyricsCardLook(
+    background = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f),
+    fg = androidx.compose.ui.graphics.Color.White,
+    fgVariant = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f),
+    corner = 28.dp,
+    // The same letters as Material's card, so the text is as big (Jorge, 10-nov).
+    family = GoogleSansFlex,
+)
+
 @Composable
-fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
+fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modifier, look: LyricsCardLook? = null) {
+    val m3 = MaterialTheme.colorScheme
+    // Galaxy's colours through the same names (the rest of the card reads `scheme`).
+    val scheme = if (look == null) m3 else m3.copy(onSurface = look.fg, onSurfaceVariant = look.fgVariant, surfaceContainer = look.background)
+    val family = if (look == null) GoogleSansFlex else look.family ?: androidx.compose.ui.text.font.FontFamily.Default
     val container = LocalAppContainer.current
     val lyrics = rememberLyricsState(song)
     val found = (lyrics.result as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
@@ -101,11 +120,11 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     // The voice's place, frame by frame, for the line filling word by word (read only in drawing).
     val voice = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     if (found?.sync == LyricsSync.WORD) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { voice.longValue = container.player.currentPositionNow() } }
-    val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(600), fontSize = 20.sp, lineHeight = 28.sp)
+    val lineStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(600), fontSize = 20.sp, lineHeight = 28.sp)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(look?.corner ?: 22.dp))
             .background(scheme.surfaceContainer)
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
             // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
@@ -123,7 +142,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                 val measurer = androidx.compose.ui.text.rememberTextMeasurer()
                 val widthPx = constraints.maxWidth
                 val roomPx = constraints.maxHeight
-                val trStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 15.sp, lineHeight = 20.sp)
+                val trStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(500), fontSize = 15.sp, lineHeight = 20.sp)
                 val blocks = remember(i, l, tr, translate, widthPx, roomPx) {
                     val out = ArrayList<Triple<String, TextStyle, Int>>()
                     var used = 0

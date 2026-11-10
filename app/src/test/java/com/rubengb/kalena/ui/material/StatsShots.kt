@@ -13,6 +13,7 @@ import com.rubengb.kalena.data.recap.ListeningLog
 import com.rubengb.kalena.ui.navigation.AppNavigator
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalNavigator
+import com.rubengb.kalena.ui.stats.GalaxyStatsLook
 import com.rubengb.kalena.ui.stats.StatsListScreen
 import com.rubengb.kalena.ui.stats.StatsLook
 import com.rubengb.kalena.ui.stats.StatsSummaryScreen
@@ -108,7 +109,7 @@ class StatsShots : MaterialShots() {
     private fun summary(material: Boolean, kind: String, name: String) {
         assumeTrue(System.getProperty("shots") != null)
         seed()
-        val look: StatsLook = MaterialStatsLook
+        val look: StatsLook = if (material) MaterialStatsLook else GalaxyStatsLook
         setStyle(material) { StatsSummaryScreen(look, kind, null, PaddingValues()) }
         settle()
         shot(name)
@@ -117,7 +118,7 @@ class StatsShots : MaterialShots() {
     private fun list(material: Boolean, section: String, kind: String, start: LocalDate, name: String) {
         assumeTrue(System.getProperty("shots") != null)
         seed()
-        val look: StatsLook = MaterialStatsLook
+        val look: StatsLook = if (material) MaterialStatsLook else GalaxyStatsLook
         setStyle(material) { StatsListScreen(look, section, kind, start.toString(), PaddingValues()) }
         settle()
         shot(name)
@@ -126,6 +127,8 @@ class StatsShots : MaterialShots() {
     @Test fun materialWeek() = summary(true, "WEEK", "stats_m_week")
     @Test fun materialMonth() = summary(true, "MONTH", "stats_m_month")
     @Test fun materialYear() = summary(true, "YEAR", "stats_m_year")
+    @Test fun galaxyWeek() = summary(false, "WEEK", "stats_g_week")
+    @Test fun galaxyYear() = summary(false, "YEAR", "stats_g_year")
 
     @Test fun materialSongs() = list(true, "SONGS", "WEEK", monday, "stats_m_songs")
     @Test fun materialArtists() = list(true, "ARTISTS", "WEEK", monday.minusWeeks(1), "stats_m_artists")
@@ -133,6 +136,8 @@ class StatsShots : MaterialShots() {
     @Test fun materialMinutesWeek() = list(true, "MINUTES", "WEEK", monday.minusWeeks(1), "stats_m_minutes_week")
     @Test fun materialMinutesMonth() = list(true, "MINUTES", "MONTH", today.withDayOfMonth(1).minusMonths(1), "stats_m_minutes_month")
     @Test fun materialMinutesYear() = list(true, "MINUTES", "YEAR", today.withDayOfYear(1), "stats_m_minutes_year")
+    @Test fun galaxySongs() = list(false, "SONGS", "WEEK", monday, "stats_g_songs")
+    @Test fun galaxyMinutes() = list(false, "MINUTES", "MONTH", today.withDayOfMonth(1), "stats_g_minutes")
 
     @Test fun materialEarlierWeek() {
         assumeTrue(System.getProperty("shots") != null)
@@ -182,5 +187,13 @@ class StatsShots : MaterialShots() {
         settle()
         val before = java.time.Month.of(month).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale("es", "ES")).replaceFirstChar { it.uppercase() }
         compose.onNodeWithText("$before:", substring = true).assertExists()
+    }
+
+    @Test fun galaxyProfile() {
+        assumeTrue(System.getProperty("shots") != null)
+        seed()
+        setStyle(false) { com.rubengb.kalena.ui.profile.ProfileScreen(PaddingValues()) }
+        settle()
+        shot("stats_g_profile")
     }
 }

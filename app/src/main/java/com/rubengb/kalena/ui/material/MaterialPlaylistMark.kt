@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.draw.drawWithCache
@@ -35,7 +37,11 @@ import com.rubengb.kalena.domain.model.ArtworkRef
  * frame's. Galaxy keeps its own mark (CoverMarkOverlay). Put it over the cover, the same size.
  */
 @Composable
-fun MaterialPlaylistMark(ref: ArtworkRef?, localPath: String?, shape: Shape, modifier: Modifier = Modifier) {
+fun MaterialPlaylistMark(
+    ref: ArtworkRef?, localPath: String?, shape: Shape, modifier: Modifier = Modifier,
+    /** The name written on the cover (Ajustes → «Nombre de las playlists»), or none. */
+    title: String? = null,
+) {
     val vivid = com.rubengb.kalena.ui.theme.rememberArtworkColors(ref, localPath, fallback = com.rubengb.kalena.ui.theme.LogoFallbackColors).vibrant
     val (_, chroma, hue) = com.rubengb.kalena.ui.theme.oklchOf(vivid.toArgb())
     val c = chroma.coerceAtMost(0.16f)
@@ -56,6 +62,23 @@ fun MaterialPlaylistMark(ref: ArtworkRef?, localPath: String?, shape: Shape, mod
                 }
             },
         )
+        // The name on the cover when «Nombre de las playlists» says so (Jorge, 10-nov: in Material it
+        // went its own way), over a shade kept inside the frame, as the wide cards'.
+        if (title != null && w >= 96.dp) {
+            Box(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().fillMaxHeight(0.5f).padding(stroke)
+                    .clip(shape)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))),
+            )
+            androidx.compose.material3.Text(
+                title,
+                style = com.rubengb.kalena.ui.theme.overCoverStyle(androidx.compose.material3.MaterialTheme.typography.titleMedium),
+                color = Color.White,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = w * 0.065f, end = w * 0.065f, bottom = w * 0.06f),
+            )
+        }
         // The K: half the size it was, in the top right corner (Jorge, 9-nov: «excesivo»; the
         // playlists' cards have no ⋮ there now).
         if (w >= 80.dp) {
@@ -65,7 +88,8 @@ fun MaterialPlaylistMark(ref: ArtworkRef?, localPath: String?, shape: Shape, mod
                     .clip(CookieShape).background(deep.copy(alpha = 0.92f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(painterResource(R.drawable.kalena_logo_white), null, Modifier.size(badge * 0.54f), colorFilter = ColorFilter.tint(light))
+                // The K 68 % of its cookie (it was 54 %): 7.5 % of the cover, as Galaxy's (Jorge, 10-nov).
+                Image(painterResource(R.drawable.kalena_logo_white), null, Modifier.size(badge * 0.68f), colorFilter = ColorFilter.tint(light))
             }
         }
     }

@@ -301,7 +301,7 @@ class OnlineLyricsTest {
         assertTrue(OnlineLyrics.wanted(OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)!!))
     }
 
-    // ------------------------------------------------------------- lrc.red first (3.1.1)
+    // ------------------------------------------------------------- lrc.red first (3.1.2)
 
     /** The internet, made up: lrc.red with [red] (or nothing), LyricsPlus with Apple's syllables. */
     private fun internet(red: Boolean, asked: MutableList<String> = mutableListOf()) = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
