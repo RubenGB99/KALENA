@@ -22,6 +22,7 @@ import com.rubengb.kalena.ui.theme.VisualPrefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -164,6 +165,8 @@ class StatsShots : MaterialShots() {
         val year = today.withDayOfYear(1)
         setStyle(true) { StatsListScreen(MaterialStatsLook, "MINUTES", "YEAR", year.toString(), PaddingValues()) }
         settle()
+        // (The history is read on other threads: until the chart is there.)
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("minutesBars", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         // At first, the busiest month; then the finger on another one (the one before this month).
         val bars = compose.onNodeWithTag("minutesBars", useUnmergedTree = true)
         val month = today.monthValue - 2 // 0-based: last month

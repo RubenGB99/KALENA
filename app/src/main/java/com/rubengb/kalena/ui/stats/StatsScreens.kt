@@ -508,21 +508,22 @@ private fun MinutesChart(look: StatsLook, s: ListeningStats, today: java.time.Lo
             style = t.rowTitle, color = if (shown != null) c.fg else c.fgVariant,
             modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
         )
-        Bars(
-            s.parts.map { it.minutes }, c,
-            Modifier.fillMaxWidth().height(160.dp).padding(top = 10.dp)
+        // Bars and their labels, one area to touch (a bar, or its letter or number under it).
+        Column(
+            Modifier.fillMaxWidth()
                 .testTag("minutesBars")
                 .pointerInput(s.period) { detectTapGestures { pick(it.x, size.width) } }
                 .pointerInput(s.period) { detectHorizontalDragGestures { change, _ -> pick(change.position.x, size.width) } }
                 .semantics { contentDescription = s.parts.filter { it.minutes > 0 }.joinToString { "${it.label}: ${StatsText.shortMinutes(it.minutes)}" }.ifEmpty { "Sin escuchas" } },
-            highlight = shown ?: busiest,
-        )
-        // The labels under the bars: every day of a week, every month of a year, some days of a month
-        // (and the one picked, whatever it is).
-        BarLabels(
-            s.parts.mapIndexed { i, p -> p.label.takeIf { i == shown || s.period.kind != StatsPeriod.Kind.MONTH || i == 0 || (i + 1) % 5 == 0 } },
-            t.label, c.fgVariant, shown ?: busiest, c.fg, Modifier.fillMaxWidth().padding(top = 6.dp),
-        )
+        ) {
+            Bars(s.parts.map { it.minutes }, c, Modifier.fillMaxWidth().height(160.dp).padding(top = 10.dp), highlight = shown ?: busiest)
+            // The labels under the bars: every day of a week, every month of a year, some days of a
+            // month (and the one picked, whatever it is).
+            BarLabels(
+                s.parts.mapIndexed { i, p -> p.label.takeIf { i == shown || s.period.kind != StatsPeriod.Kind.MONTH || i == 0 || (i + 1) % 5 == 0 } },
+                t.label, c.fgVariant, shown ?: busiest, c.fg, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
+            )
+        }
         // A month of the year, or the week of a day of a month: its own statistics.
         val opens = shown?.let { StatsText.partPeriod(s, it) }
         if (opens != null && s.parts[shown].minutes > 0) Row(
