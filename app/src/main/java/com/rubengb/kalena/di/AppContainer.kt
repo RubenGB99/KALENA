@@ -6,6 +6,7 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import okio.Path.Companion.toOkioPath
 import coil3.request.crossfade
+import coil3.request.transitionFactory
 import com.rubengb.kalena.data.cache.JsonDiskCache
 import com.rubengb.kalena.data.jellyfin.DeviceIdentity
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
@@ -198,24 +199,7 @@ class AppContainer(private val app: Application) {
         lyrics.invalidate()
     }
 
-    val imageLoader: ImageLoader = ImageLoader.Builder(app)
-        .memoryCache { MemoryCache.Builder().maxSizePercent(app, 0.20).build() }
-        .diskCache {
-            DiskCache.Builder()
-                .directory(File(app.cacheDir, "images").toOkioPath())
-                .maxSizeBytes(300L * 1024 * 1024)
-                .build()
-        }
-        .crossfade(true)
-        .components {
-            // Jellyfin image URLs carry a content tag, so they are cached whatever the headers say
-            // (Coil 3's default: cache headers are not followed).
-            add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { imageClient }))
-            // Animated covers (animated WebP and GIF): Android's own decoder from Android 9 on.
-            if (android.os.Build.VERSION.SDK_INT >= 28) add(coil3.gif.AnimatedImageDecoder.Factory())
-            else add(coil3.gif.GifDecoder.Factory())
-        }
-        .build()
+    val imageLoader: ImageLoader = kalenaImageLoader(app, { imageClient }, File(app.cacheDir, "images"))
 
     /** Photos of artists whose card has none, from another card of theirs. */
     val artistPhotoByName = com.rubengb.kalena.data.artwork.ArtistPhotoByName(api, sessionManager)
@@ -279,6 +263,14 @@ class AppContainer(private val app: Application) {
     val listeningLog by lazy { com.rubengb.kalena.data.recap.ListeningLog(File(app.filesDir, "listening"), json) }
     val listeningLogSync by lazy {
         com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
+    }
+    /** «Estadísticas de escucha»: the whole history, kept in memory while its pages are used. */
+    val listeningHistory by lazy {
+        com.rubengb.kalena.data.recap.ListeningHistory(
+            own = { listeningLog.year(it) },
+            everywhere = { listeningLogSync.year(it) },
+            owner = { sessionManager.activeSession()?.userId },
+        )
     }
     /** «Reiniciar reproducciones»: Jellyfin's play counts and Kalena's history, once (Ajustes). */
     val playsReset by lazy {
@@ -458,3 +450,37 @@ class AppContainer(private val app: Application) {
         const val LYRICS_CACHE_MAX = 3000
     }
 }
+
+/**
+ * Kalena's picture loader (also built by the tests, the same way): a memory cache of a fifth of
+ * the app's memory, 300 MB on disk, and Jellyfin's pictures through [client].
+ */
+fun kalenaImageLoader(context: android.content.Context, client: () -> OkHttpClient, dir: File): ImageLoader = ImageLoader.Builder(context)
+    .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.20).build() }
+    .diskCache {
+        DiskCache.Builder()
+            .directory(dir.toOkioPath())
+            .maxSizeBytes(300L * 1024 * 1024)
+            .build()
+    }
+    // A picture from the server fades in; one already on the phone (disk) shows at once, as one
+    // still in memory always did (Rubén, 10-nov: «que salga la foto rápido»).
+    .transitionFactory(NetworkOnlyCrossfade)
+    .components {
+        // Jellyfin image URLs carry a content tag, so they are cached whatever the headers say
+        // (Coil 3's default: cache headers are not followed).
+        add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { client() }))
+        // Animated covers (animated WebP and GIF): Android's own decoder from Android 9 on.
+        if (android.os.Build.VERSION.SDK_INT >= 28) add(coil3.gif.AnimatedImageDecoder.Factory())
+        else add(coil3.gif.GifDecoder.Factory())
+    }
+    .build()
+
+/** Coil's cross-fade (200 ms) only for pictures that came over the network. */
+object NetworkOnlyCrossfade : coil3.transition.Transition.Factory {
+    private val fade = coil3.transition.CrossfadeTransition.Factory()
+    override fun create(target: coil3.transition.TransitionTarget, result: coil3.request.ImageResult): coil3.transition.Transition =
+        if (result is coil3.request.SuccessResult && result.dataSource == coil3.decode.DataSource.NETWORK) fade.create(target, result)
+        else coil3.transition.Transition.Factory.NONE.create(target, result)
+}
+

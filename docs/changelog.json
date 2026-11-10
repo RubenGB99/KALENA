@@ -1,6 +1,44 @@
 {
   "versions": [
     {
+      "version": "3.1.0",
+      "date": "2026-11-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Material: estadísticas de escucha, como las de Spotify: de esta semana, este mes o este año, con tus minutos, tu artista, canción y álbum top (con cuántos puestos han subido o bajado) y las cifras del periodo"
+        },
+        {
+          "type": "novedad",
+          "text": "Estadísticas de escucha: cada tarjeta abre su lista (canciones, artistas y álbumes top, con sus reproducciones) y los minutos por día o por mes en una gráfica, con la media y el día que más escuchaste. Toca una canción para ponerla o un artista o álbum para abrirlo"
+        },
+        {
+          "type": "novedad",
+          "text": "Estadísticas de escucha: debajo, las semanas, meses y años anteriores en los que escuchaste algo, para abrir los de cada uno. Cuentan lo escuchado en todos tus dispositivos"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: las estadísticas se abren desde un icono arriba a la derecha del Perfil, junto al título; la tarjeta «Tu mes en Kalena» desaparece"
+        },
+        {
+          "type": "mejora",
+          "text": "Inicio: al abrir Kalena, las portadas de los accesos rápidos (las píldoras) se leen del móvil mientras se monta la pantalla y salen ya puestas, sin esperar ni aparecer poco a poco"
+        },
+        {
+          "type": "mejora",
+          "text": "Portadas y fotos que ya estaban en el móvil salen al momento en toda la app, sin el fundido de 0,2 s que antes llevaban; el fundido queda solo para las que llegan del servidor"
+        },
+        {
+          "type": "arreglo",
+          "text": "Fotos de artistas: ya no salen las iniciales mientras llega la foto, solo si de verdad no tiene. Una foto que no se pudo pedir (sin conexión al abrir Kalena, un fallo del servidor) se vuelve a pedir en cuanto hay conexión, en vez de quedarse con las iniciales hasta cerrar la app"
+        },
+        {
+          "type": "arreglo",
+          "text": "Portadas y fotos que fallan al cargar se reintentan solas cada vez más espaciado (de 4 s a 1 min) cuando vuelve la conexión, en toda la app; antes solo se reintentaba una vez"
+        }
+      ]
+    },
+    {
       "version": "3.0.10",
       "date": "2026-11-09",
       "changes": [

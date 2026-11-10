@@ -4,6 +4,7 @@ import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import kotlinx.coroutines.launch
 import com.rubengb.kalena.di.AppContainer
 
 class KalenaApp : Application(), SingletonImageLoader.Factory {
@@ -17,6 +18,19 @@ class KalenaApp : Application(), SingletonImageLoader.Factory {
         // Closed by an error a moment ago: nothing starts until its screen is seen (MainActivity).
         if (com.rubengb.kalena.core.CrashLog.recent(this) != null) return
         container // eager init: starts network monitoring, session restore and sync
+        // Inicio's first covers (its pills) from the phone into memory while the screen is built.
+        container.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val feed = container.library.cachedHomeFeed() ?: return@runCatching
+                val pills = feed.quickAccess.filter { it.localCover == null }
+                com.rubengb.kalena.data.artwork.ArtworkPrefetch.warm(
+                    this@KalenaApp, container.imageLoader,
+                    pills.mapNotNull { it.artwork },
+                    com.rubengb.kalena.ui.components.ArtSize.SMALL.px,
+                    software = pills.filter { it.kind == com.rubengb.kalena.domain.model.ContextType.ARTIST }.mapNotNull { it.artwork }.toSet(),
+                )
+            }
+        }
         com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
         com.rubengb.kalena.data.artwork.ArtistPhotosWorker.schedule(this)
         removeLyricsAi()

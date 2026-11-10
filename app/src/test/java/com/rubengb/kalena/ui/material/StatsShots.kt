@@ -1,0 +1,153 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.rememberNavController
+import com.rubengb.kalena.data.recap.ListeningLog
+import com.rubengb.kalena.ui.navigation.AppNavigator
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalNavigator
+import com.rubengb.kalena.ui.stats.StatsListScreen
+import com.rubengb.kalena.ui.stats.StatsLook
+import com.rubengb.kalena.ui.stats.StatsSummaryScreen
+import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.SonoraTheme
+import com.rubengb.kalena.ui.theme.VisualPrefs
+import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
+
+/**
+ * «Estadísticas de escucha» (3.1.0) drawn by the real code (Material), with a history of
+ * listens over the last months: the summary of week, month and year, its lists, an earlier week
+ * and the profiles' card. Run with -Pshots.
+ */
+class StatsShots : MaterialShots() {
+    private val zone = ZoneId.systemDefault()
+    private val today = LocalDate.now(zone)
+    private val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
+    private data class S(val title: String, val artist: String, val album: String)
+
+    private val songs = listOf(
+        S("we can't be friends (wait for your love)", "Ariana Grande", "eternal sunshine"),
+        S("I LUV IT (feat. Playboi Carti)", "Camila Cabello", "C,XOXO"),
+        S("Into You", "Ariana Grande", "Dangerous Woman"),
+        S("Sorry Papi", "Topic", "Sorry Papi"),
+        S("SUPERESTRELLA", "Aitana", "Alpha"),
+        S("hate that i made you love me", "Ariana Grande", "eternal sunshine"),
+        S("DtMF", "Bad Bunny", "DeBÍ TiRAR MáS FOToS"),
+        S("Shameless", "Camila Cabello", "Romance"),
+        S("Columbia", "Quevedo", "Columbia"),
+        S("Berghain", "ROSALÍA", "LUX"),
+        S("Believer", "Imagine Dragons", "Evolve"),
+        S("Night Changes", "One Direction", "FOUR"),
+    )
+
+    private fun play(day: LocalDate, minute: Int, s: S, ms: Long = 200_000) = ListeningLog.Play(
+        day.atTime(18, 0).plusMinutes(minute.toLong()).atZone(zone).toInstant().toEpochMilli(),
+        "id-${s.title}", s.title, listOf(s.artist), artistId = "ar-${s.artist}", album = s.album, albumId = "al-${s.album}",
+        ms = ms, dur = 200_000,
+    )
+
+    /** About four months of listening: more each day this week, a different favourite each week. */
+    private fun seed() = runBlocking {
+        val log = container.listeningLog
+        var d = today.minusDays(130)
+        var n = 0
+        while (!d.isAfter(today)) {
+            val weekIndex = (java.time.temporal.ChronoUnit.WEEKS.between(d, today)).toInt()
+            val perDay = ((d.dayOfMonth * 7 + d.monthValue * 3) % 9) + if (!d.isBefore(monday)) 6 else 0
+            repeat(perDay) { k ->
+                // The week's favourite turns: each week a different song leads.
+                val pick = if (k % 3 == 0) songs[weekIndex % songs.size] else songs[(k * 5 + d.dayOfYear) % songs.size]
+                log.record(play(d, k * 4, pick))
+                n++
+            }
+            d = d.plusDays(1)
+        }
+        println("seeded $n listens")
+    }
+
+    private fun setStyle(material: Boolean, content: @Composable () -> Unit) {
+        compose.setContent {
+            CompositionLocalProvider(LocalAppContainer provides container) {
+                SonoraTheme(visual = VisualPrefs(material = material), materialScheme = if (material) CoverScheme.colorScheme(0xFF3D7F7E.toInt()) else null) {
+                    val nav = rememberNavController()
+                    val navigator = remember(nav) { AppNavigator(nav) {} }
+                    CompositionLocalProvider(LocalNavigator provides navigator) {
+                        Box(Modifier.fillMaxSize().background(if (material) androidx.compose.material3.MaterialTheme.colorScheme.surface else Sonora.colors.background)) { content() }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun settle() {
+        repeat(40) { compose.mainClock.advanceTimeBy(100); Thread.sleep(5) }
+        compose.waitForIdle()
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+    }
+
+    private fun summary(material: Boolean, kind: String, name: String) {
+        assumeTrue(System.getProperty("shots") != null)
+        seed()
+        val look: StatsLook = MaterialStatsLook
+        setStyle(material) { StatsSummaryScreen(look, kind, null, PaddingValues()) }
+        settle()
+        shot(name)
+    }
+
+    private fun list(material: Boolean, section: String, kind: String, start: LocalDate, name: String) {
+        assumeTrue(System.getProperty("shots") != null)
+        seed()
+        val look: StatsLook = MaterialStatsLook
+        setStyle(material) { StatsListScreen(look, section, kind, start.toString(), PaddingValues()) }
+        settle()
+        shot(name)
+    }
+
+    @Test fun materialWeek() = summary(true, "WEEK", "stats_m_week")
+    @Test fun materialMonth() = summary(true, "MONTH", "stats_m_month")
+    @Test fun materialYear() = summary(true, "YEAR", "stats_m_year")
+
+    @Test fun materialSongs() = list(true, "SONGS", "WEEK", monday, "stats_m_songs")
+    @Test fun materialArtists() = list(true, "ARTISTS", "WEEK", monday.minusWeeks(1), "stats_m_artists")
+    @Test fun materialAlbums() = list(true, "ALBUMS", "MONTH", today.withDayOfMonth(1), "stats_m_albums")
+    @Test fun materialMinutesWeek() = list(true, "MINUTES", "WEEK", monday.minusWeeks(1), "stats_m_minutes_week")
+    @Test fun materialMinutesMonth() = list(true, "MINUTES", "MONTH", today.withDayOfMonth(1).minusMonths(1), "stats_m_minutes_month")
+    @Test fun materialMinutesYear() = list(true, "MINUTES", "YEAR", today.withDayOfYear(1), "stats_m_minutes_year")
+
+    @Test fun materialEarlierWeek() {
+        assumeTrue(System.getProperty("shots") != null)
+        seed()
+        setStyle(true) { StatsSummaryScreen(MaterialStatsLook, "WEEK", monday.minusWeeks(3).toString(), PaddingValues()) }
+        settle()
+        shot("stats_m_earlier")
+    }
+
+    @Test fun emptyWeek() {
+        assumeTrue(System.getProperty("shots") != null)
+        setStyle(true) { StatsSummaryScreen(MaterialStatsLook, "WEEK", null, PaddingValues()) }
+        settle()
+        shot("stats_m_empty")
+    }
+
+    @Test fun profiles() {
+        assumeTrue(System.getProperty("shots") != null)
+        seed()
+        setStyle(true) { MaterialProfileScreen(PaddingValues()) }
+        settle()
+        shot("stats_m_profile")
+    }
+}

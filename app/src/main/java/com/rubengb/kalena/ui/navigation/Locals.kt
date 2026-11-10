@@ -20,6 +20,10 @@ interface Navigator {
     fun openSettings(category: String? = null)
     fun openEqualizer()
     fun openUpdates() {}
+    /** «Estadísticas de escucha»: the current period ([start] null) or an earlier one. */
+    fun openStats(kind: String = "WEEK", start: String? = null) {}
+    /** One of its lists (MINUTES, SONGS, ARTISTS, ALBUMS) of a period. */
+    fun openStatsList(section: String, kind: String, start: String) {}
     fun openPlayer()
     fun openLibrary(search: String? = null)
     fun openOffline()

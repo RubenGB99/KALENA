@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,13 +77,13 @@ import kotlin.math.sin
 
 /**
  * Perfil in style Material (prototype, 2-nov): your photo in Expressive's 9-lobed «cookie», your
- * name and server, two figures (hours heard this month, songs in the library), «Tu <mes> en
- * Kalena» — the month's summary, which takes the old Recap's place —, the shortcuts (Ajustes,
+ * name and server, two figures (hours heard this month, songs in the library), «Estadísticas
+ * de escucha» (3.1.0, in place of «Tu <mes> en Kalena»), the shortcuts (Ajustes,
  * Actualizaciones, Acerca de) and «Cerrar sesión». It is a tab: the
  * bar stays.
  */
 @Composable
-fun MaterialProfileScreen(contentPadding: PaddingValues, onOpenMonth: (YearMonth) -> Unit) {
+fun MaterialProfileScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
@@ -117,12 +119,21 @@ fun MaterialProfileScreen(contentPadding: PaddingValues, onOpenMonth: (YearMonth
         onConfirm = { container.appScope.launch { container.sessionManager.logout { container.api.logout() } } },
         onDismiss = { confirmLogout = false },
     )
-    val monthName = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.forLanguageTag("es-ES"))
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = contentPadding.calculateBottomPadding() + 16.dp),
     ) {
-        Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
+        // «Estadísticas de escucha» as an icon at the top right (Rubén, 10-nov, 13:21: «mejor que sea
+        // un icono en el perfil arriba a la derecha»), level with the title.
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(scheme.secondaryContainer)
+                    .clickable(role = Role.Button, onClickLabel = com.rubengb.kalena.ui.stats.StatsText.TITLE) { navigator.openStats() }
+                    .semantics { contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE },
+                contentAlignment = Alignment.Center,
+            ) { MSym("bar_chart", tint = scheme.onSecondaryContainer) }
+        }
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                 Box {
@@ -156,8 +167,6 @@ fun MaterialProfileScreen(contentPadding: PaddingValues, onOpenMonth: (YearMonth
                 Stat(n(counts?.albums), "álbumes", Modifier.weight(1f))
                 Stat(n(counts?.artists), "artistas", Modifier.weight(1f))
             }
-            // The month's summary (instead of the old Recap).
-            MonthCard(monthName, plays, onOpen = { onOpenMonth(month) }, modifier = Modifier.padding(top = 8.dp))
             Group(Modifier.padding(top = 8.dp)) {
                 Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "Solo en esta app; tu usuario de Jellyfin no cambia") { editingName = true }
                 // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
@@ -209,38 +218,14 @@ private fun Stat(value: String, label: String, modifier: Modifier) {
 }
 
 /**
- * What the month's card says under its title: hours, songs and the artist heard most
- * («0 h · 1 canciones · Emilia»), or that nothing was heard yet. Shared with Galaxy's Perfil.
+ * What «Tu <mes> en Kalena» says under its title: hours, songs and the artist heard most
+ * («0 h · 1 canciones · Emilia»), or that nothing was heard yet. Galaxy's Perfil uses it.
  */
 fun monthLine(plays: List<ListeningLog.Play>?): String {
     val songs = plays?.map { it.id }?.distinct()?.size
     val topArtist = plays?.flatMap { p -> p.artists.take(1).map { it to p.ms } }?.groupBy({ it.first }, { it.second })?.maxByOrNull { it.value.sum() }?.key
     val hours = plays?.let { it.sumOf { p -> p.ms } / 3_600_000 }
     return listOfNotNull(hours?.let { "$it h" }, songs?.let { "$it canciones" }, topArtist).joinToString(" · ").ifEmpty { "Aún no has escuchado nada este mes" }
-}
-
-/** «Tu <mes> en Kalena»: the month's colours behind, what it holds, and play to open it. */
-@Composable
-private fun MonthCard(monthName: String, plays: List<ListeningLog.Play>?, onOpen: () -> Unit, modifier: Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)))
-            .clickable(role = Role.Button, onClickLabel = "Ver tu mes", onClick = onOpen),
-    ) {
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 80.dp, bottom = 16.dp)) {
-            Text("TU RESUMEN", style = MaterialTheme.typography.labelSmall, color = scheme.onPrimaryContainer.copy(alpha = 0.8f))
-            // «noviembre», «septiembre»: the title's size lets the longest months fit on a phone.
-            Text("Tu $monthName en Kalena", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = scheme.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                monthLine(plays),
-                style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimaryContainer.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box(Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).clip(CircleShape).background(scheme.onPrimaryContainer), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = scheme.primaryContainer)
-        }
-    }
 }
 
 @Composable

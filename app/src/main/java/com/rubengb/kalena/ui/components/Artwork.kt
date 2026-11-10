@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.flow.first
 import coil3.decode.BitmapFactoryDecoder
 import coil3.asDrawable
 import coil3.request.ImageRequest
@@ -109,10 +110,19 @@ fun Artwork(
     // of theirs, if Jellyfin has one (Rubén's note of 19-oct).
     var byName by remember(ref, monogram) { mutableStateOf(monogram != null && ref?.tag == null) }
     val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    // Each new try after a failure (no connection, a timeout) asks again for what failed.
+    var round by remember(ref, monogram) { mutableStateOf(0) }
+    // Whether the question by name has an answer yet: until then no initials (Rubén, 10-nov:
+    // they showed for a moment, or for good, on artists whose photo was coming).
+    var asked by remember(ref, monogram) { mutableStateOf(false) }
+    val backdropLookup = Sonora.visual.material
     val otherCard = if (byName && monogram != null) {
         run {
-            val backdrop = Sonora.visual.material
-            androidx.compose.runtime.produceState<ArtworkRef?>(null, monogram, backdrop) { value = container.artistPhotoByName.photo(monogram, backdrop) }.value
+            val backdrop = backdropLookup
+            androidx.compose.runtime.produceState<ArtworkRef?>(null, monogram, backdrop, round) {
+                value = container.artistPhotoByName.photo(monogram, backdrop)
+                asked = true
+            }.value
         }
     } else null
     // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
@@ -133,22 +143,42 @@ fun Artwork(
             // A logo of «Emisoras de Kalena»: the copy inside the app first (Jorge, 3-nov).
             com.rubengb.kalena.data.radio.Radio.bundledLogoUri(ref),
             com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) },
-            still?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) },
+            // The same address ArtworkPrefetch reads ahead into memory.
+            ref?.let { com.rubengb.kalena.data.artwork.ArtworkPrefetch.url(it, size.px) },
             ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) },
         ).distinct()
     }
+    // The question by name failed (not answered: no connection, a timeout): asked again later.
+    androidx.compose.runtime.LaunchedEffect(asked, round) {
+        if (monogram == null || !byName || !asked || otherCard != null) return@LaunchedEffect
+        if (container.artistPhotoByName.isKnown(monogram, backdropLookup)) return@LaunchedEffect
+        kotlinx.coroutines.delay(artworkRetryDelay(round))
+        container.endpoints.state.first { it is com.rubengb.kalena.data.network.ConnectionState.Connected }
+        round++
+    }
     var attempt by remember(candidates) { mutableStateOf(0) }
     var failedAll by remember(candidates) { mutableStateOf(false) }
-    // All failed: once more a little later, from the server's (the connection may be back).
+    // Whether the last failure was Jellyfin saying the picture is not there (404): an answer, not
+    // a failure to ask again and again.
+    var missing by remember(candidates) { mutableStateOf(false) }
+    var tries by remember(candidates) { mutableStateOf(0) }
+    // All failed: again a little later, from the server's, once there is a connection (Rubén,
+    // 10-nov: «que cargue las imágenes bien por todos lados»; before, only one more try 4 s later,
+    // so a picture that failed while the connection was coming stayed as initials or a K).
     androidx.compose.runtime.LaunchedEffect(failedAll) {
         if (!failedAll) return@LaunchedEffect
-        kotlinx.coroutines.delay(ARTWORK_RETRY_MS)
+        if (missing && tries >= 1) return@LaunchedEffect
+        kotlinx.coroutines.delay(artworkRetryDelay(tries))
+        container.endpoints.state.first { it is com.rubengb.kalena.data.network.ConnectionState.Connected }
+        tries++
+        round++
         val firstUrl = candidates.indexOfFirst { it is String && it != animatedUrl }
-        if (firstUrl >= 0) attempt = firstUrl
+        if (firstUrl >= 0) { attempt = firstUrl; failedAll = false }
     }
     val data: Any? = candidates.getOrNull(attempt)
     val isAnimated = animatedUrl != null && data == animatedUrl
-    val onFailed: () -> Unit = {
+    val onFailed: (Throwable?) -> Unit = { error ->
+        missing = (error as? coil3.network.HttpException)?.response?.code == 404
         when {
             attempt < candidates.lastIndex -> attempt++
             monogram != null && !byName -> byName = true
@@ -187,7 +217,9 @@ fun Artwork(
         contentAlignment = Alignment.Center,
     ) {
         if (monogram != null) {
-            Monogram(monogram)
+            // The initials only once it is known there is no photo: while it comes, the plain colour.
+            val settled = (!byName || asked) && (data == null || rejected || failedAll)
+            Monogram(monogram, letters = settled)
         } else if (kalenaMark && (iconBehind || !shown)) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white),
@@ -237,7 +269,7 @@ fun Artwork(
                     // A picture asked without its tag (an artist by id) could change in Jellyfin
                     // without its address changing: not kept on disk, so a new one shows (point 1).
                     .apply { if (data is String && !data.contains("tag=")) diskCachePolicy(coil3.request.CachePolicy.DISABLED) }
-                    .crossfade(true)
+                    // The loader's fade: only for pictures from the server, never from the disk.
                     // Pixels are read to spot a "no photo" picture, so not a hardware bitmap.
                     .apply { if (monogram != null) allowHardware(false) }
                     // Everywhere else a cover stands still, even if Jellyfin sends the animated
@@ -248,7 +280,7 @@ fun Artwork(
                 contentScale = ContentScale.Crop,
                 alignment = alignment,
                 modifier = Modifier.fillMaxSize(),
-                onError = { onFailed() },
+                onError = { onFailed(it.result.throwable) },
                 onSuccess = if (monogram == null && !isAnimated && onPicture == null && iconBehind) null else { state ->
                     shown = true
                     onPicture?.invoke(state.result.image.asDrawable(context.resources))
@@ -384,7 +416,7 @@ internal fun monogramOf(name: String): String =
  * the name, so each artist keeps the same colour (like contacts in One UI).
  */
 @Composable
-private fun Monogram(name: String) {
+private fun Monogram(name: String, letters: Boolean = true) {
     val hue = ((name.lowercase().hashCode() % 360) + 360) % 360f
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
@@ -401,7 +433,7 @@ private fun Monogram(name: String) {
     ) {
         val initials = monogramOf(name)
         val side = minOf(maxWidth, maxHeight)
-        androidx.compose.material3.Text(
+        if (letters) androidx.compose.material3.Text(
             initials,
             color = Color.White.copy(alpha = 0.94f),
             fontSize = (side.value * if (initials.length > 1) 0.34f else 0.42f).sp,
@@ -414,6 +446,9 @@ private fun Monogram(name: String) {
 
 /** How long a cover that could not be loaded waits before one more try. */
 private const val ARTWORK_RETRY_MS = 4_000L
+
+/** The wait before try [tries] + 1 of a picture that failed: 4 s, 8 s, 16 s… never more than a minute. */
+internal fun artworkRetryDelay(tries: Int): Long = (ARTWORK_RETRY_MS shl tries.coerceIn(0, 4)).coerceAtMost(60_000L)
 
 /** The background of a song or album with no cover: graphite, lighter at the top left. */
 private val NO_COVER_GRAPHITE = Brush.linearGradient(listOf(Color(0xFF34353B), Color(0xFF1C1D21)))

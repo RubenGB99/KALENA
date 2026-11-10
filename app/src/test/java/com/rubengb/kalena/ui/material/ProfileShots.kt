@@ -28,7 +28,7 @@ class ProfileShots : MaterialShots() {
         setMaterial(0xFF3D7F7E.toInt()) {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) { MaterialProfileScreen(androidx.compose.foundation.layout.PaddingValues()) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator) { MaterialProfileScreen(androidx.compose.foundation.layout.PaddingValues()) }
         }
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("profile")

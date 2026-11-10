@@ -1351,22 +1351,22 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             ) else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
         screen<ProfileRoute> {
-            if (Sonora.visual.material) {
-                // «Tu mes en Kalena» over everything (bar included), as stories.
-                var month by remember { mutableStateOf<java.time.YearMonth?>(null) }
-                com.rubengb.kalena.ui.material.MaterialProfileScreen(padding, onOpenMonth = { month = it })
-                month?.let { m ->
-                    androidx.compose.ui.window.Dialog(
-                        onDismissRequest = { month = null },
-                        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-                    ) { com.rubengb.kalena.ui.material.MaterialMonthStory(m, onClose = { month = null }) }
-                }
-            } else ProfileScreen(padding)
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialProfileScreen(padding)
+            else ProfileScreen(padding)
         }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
         screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
         screen<UpdatesRoute> { com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
+        // «Estadísticas de escucha» (3.1.0): the same pages, each style dressed its own way.
+        screen<StatsRoute> {
+            val r = it.toRoute<StatsRoute>()
+            com.rubengb.kalena.ui.stats.StatsSummaryScreen(statsLook(), r.kind, r.start, padding)
+        }
+        screen<StatsListRoute> {
+            val r = it.toRoute<StatsListRoute>()
+            com.rubengb.kalena.ui.stats.StatsListScreen(statsLook(), r.section, r.kind, r.start, padding)
+        }
         detailScreen<AlbumRoute>(nav, cardTransform) {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialAlbumScreen(it.toRoute<AlbumRoute>().id, padding)
             else AlbumScreen(it.toRoute<AlbumRoute>().id, padding)
@@ -1667,3 +1667,10 @@ private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
         com.rubengb.kalena.ui.profile.UserAvatar(size = com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT - 10.dp, decorative = true)
     }
 }
+
+/**
+ * How «Estadísticas de escucha» is drawn: Material's for now. Galaxy's (Rubén, 10-nov: «que lo
+ * haga Leo») plugs in here with its own [com.rubengb.kalena.ui.stats.StatsLook].
+ */
+@Composable
+private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook = com.rubengb.kalena.ui.material.MaterialStatsLook

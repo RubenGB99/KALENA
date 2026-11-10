@@ -6,6 +6,21 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.0 — Estadísticas de escucha
+- **Estadísticas de escucha** (Material; la de Galaxy la hará Leo), al estilo de las de Spotify: se
+  abren con el icono de barras arriba a la derecha del Perfil. Arriba eliges **Semana, Mes o Año** y ves tus minutos, tu artista, canción y
+  álbum top (con cuántos puestos han subido ▲ o bajado ▼) y las cifras del periodo.
+- Cada tarjeta abre su lista: **canciones, artistas y álbumes top** con sus reproducciones, y los
+  **minutos** en una gráfica por día (o por mes), con la media y el día que más escuchaste. Tocar
+  una canción la pone; un artista o un álbum, lo abre.
+- Debajo, las **semanas, meses y años anteriores** en los que escuchaste algo.
+- Cuenta lo que escuchas en todos tus dispositivos. En Material ya no está «Tu mes en Kalena».
+- **Fotos de artistas y portadas (en toda la app):** ya no salen las iniciales del artista mientras
+  llega su foto, solo si de verdad no tiene. Y si una imagen no carga (por ejemplo, al abrir la app
+  sin conexión todavía), se vuelve a intentar sola cuando hay conexión, en vez de quedarse así.
+- **Imágenes más rápidas:** al abrir Kalena, las portadas de los accesos rápidos de Inicio salen ya
+  puestas. Y en toda la app, lo que ya estaba en el móvil sale al momento, sin aparecer poco a poco.
+
 ### 3.0.10 — La portada viaja, letras solo por sílabas (lrc.red) y la página de artista sin raya
 - **Abrir y cerrar álbumes, artistas y playlists (Material):** desde cualquier sitio de la app, la
   página se abre desde la portada que tocas y se cierra hacia ella. Al volver, la ventana se recoge
