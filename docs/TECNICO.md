@@ -486,3 +486,15 @@ PR #232, #234–#239 y #241 de Leo, fusionados en `leo/publicar-3.0.9`. El #225 
   - Robolectric no da los tiempos del móvil (cada captura tarda ~100 ms). Lo que sí mide: peticiones y si sale de memoria. Si en el móvil sigue tardando, hace falta un vídeo para medirlo fotograma a fotograma.
 - Letra completa de Material (captura de Rubén, 13:38, «I Drove All Night»: «arriba cuando llega la letra se ve cortada… que se viese difuminado»). `LyricsLines` se dibuja fuera de pantalla (`CompositingStrategy.Offscreen`) y su borde de arriba se funde con un degradado `DstIn` de 56 dp (`LYRICS_TOP_FADE`). Solo cuando la lista ya se ha movido (`canScrollBackward`, 250 ms): en reposo, la primera línea se ve entera. `LyricsMotionShots.topEdgeFades`: líneas ya cantadas (todas igual de tenues), cuánto destacan del fondo a 12–20 dp del borde frente a 28–52 dp. Sin difuminar: 55 frente a 56; con él, 19 frente a 51. Etiqueta `lyricsList` para localizar la lista en la prueba.
 
+## 3.1.1 — Galaxy al día (Leo, 10-nov)
+
+PR #243, #245–#250 de Leo, fusionados en `leo/publicar-3.1.1`.
+
+- Estadísticas en Galaxy (#245, encargo de Rubén en #69): `GalaxyStatsLook`; `statsLook()` por estilo; icono `BarChart` de cristal arriba a la derecha del Perfil de Galaxy en lugar de `MonthCard`. Borrados `MaterialMonth.kt`, `monthLine`, `MonthSummaryTest` y la prueba `story`; vuelven las capturas de Galaxy de `StatsShots`.
+- Playlists (#243): K al 7,5 % en los dos estilos; en Material la sombra del nombre va dentro del marco; `MaterialPlaylistMark(title)` y `mark` en las vistas de Biblioteca de Material, que siguen `playlistNames`; con Favoritos desactivado, Material oculta «Favoritas», corazones y «Me gusta».
+- Barra compactada de Galaxy (#246): `RoundPill(onClick = null)` con «La página en la que estás».
+- Ajustes (#247): Biblioteca en Aspecto.
+- Artista (#248): `SongRow(marksWhenBare, marquee)`; Material con `MarqueeText`.
+- Reproductor (#249): `PlayerArtistLine` (una página o `ArtistPickerSheet`); el título sin acción.
+- Galaxy (#250): `MaterialLyricsCard(look = GalaxyLyricsCardLook)` entre la carátula y el título.
+
