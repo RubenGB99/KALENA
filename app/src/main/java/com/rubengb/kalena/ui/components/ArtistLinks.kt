@@ -113,7 +113,8 @@ fun List<ArtistRef>.withPages(): List<ArtistRef> = filter { it.id != null }.dist
  */
 @Composable
 fun ArtistPickerSheet(artists: List<ArtistRef>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    KalenaSheet(onDismiss, SheetHeader.Plain(Icons.Rounded.Person, "Artistas", "Elige a cuál ir")) {
+    // Material: no header over its own «Artistas» (Rubén, 11-nov, 00:18: «aquí eliminar esto»).
+    KalenaSheet(onDismiss, if (Sonora.visual.material) null else SheetHeader.Plain(Icons.Rounded.Person, "Artistas", "Elige a cuál ir")) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             if (!LocalSheetTinted.current) Text(
                 "Artistas",

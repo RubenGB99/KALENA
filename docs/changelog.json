@@ -19,6 +19,14 @@
         {
           "type": "cambio",
           "text": "Letras: lrc.red por sílabas tiene prioridad en todas las canciones, también en las que editaste a mano (las demás fuentes no tocan las editadas). «Mejorar todas las letras» vuelve a mirar una vez toda la biblioteca con esta regla, casi todo sin preguntar a internet"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material, página de una canción: «Reproducir» ya no se corta en móviles estrechos o con letra grande; los botones de Material nunca cortan su texto"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: al elegir artista, sin la cabecera repetida «Artistas · Elige a cuál ir»"
         }
       ]
     },

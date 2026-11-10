@@ -73,7 +73,12 @@ class LyricsUpgradeWorker(context: Context, params: WorkerParameters) : Coroutin
         val upgrade = (applicationContext as KalenaApp).container.lyricsUpgrade
         return kotlinx.coroutines.coroutineScope {
             val follow = launch {
-                upgrade.status.collect { st -> runCatching { setForeground(info(st)) } }
+                // At most once a second: Android drops a notification updated faster (when the songs go
+                // by from what is kept, 150 in a few hundredths of a second).
+                upgrade.status.collect { st ->
+                    runCatching { setForeground(info(st)) }
+                    kotlinx.coroutines.delay(1_000)
+                }
             }
             try { block() } finally { follow.cancel() }
         }

@@ -15,6 +15,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Material:** el aviso «Sin conexión · Usando lo guardado» es ahora un chip de Material.
 - **Letras:** lrc.red por sílabas manda en todas las canciones, también en las letras editadas a mano; las demás
   fuentes siguen sin tocar las editadas.
+- **Material:** «Reproducir» ya no se corta en móviles estrechos o con letra grande; al elegir artista, sin la
+  cabecera repetida.
 
 ### 3.1.3 — Las últimas pantallas, a Material
 - **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas

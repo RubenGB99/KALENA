@@ -123,13 +123,22 @@ fun MaterialSongScreen(
                 }
             }
             item(key = "actions") {
-                Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MaterialButton("Reproducir", "play_arrow", filled = true, iconFill = true, modifier = Modifier.weight(1f), onClick = {
-                        container.player.play(listOf(song), 0, PlaybackContext(ContextType.SONG, song.id, song.title))
-                    })
-                    RoundAction(if (isFav) "favorite" else "favorite_border", if (isFav) "Quitar de favoritos" else "Añadir a favoritos", on = isFav) { toggleFavorite(song.id, isFav) }
-                    RoundAction("queue_music", "Añadir a la cola") { container.player.addToQueue(listOf(song)) }
-                    RoundAction("playlist_add", "Añadir a una playlist") { addToPlaylist = true }
+                // Rubén, 11-nov, 00:17-00:21: «Reproduci» on his phone (narrow, large text), and no
+                // button on a row of its own: always in one row; when tight, its sides narrower and,
+                // if still needed, smaller letters (never cut).
+                val needed = materialButtonWidth("Reproducir") + (56.dp + 8.dp) * 3
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 20.dp)) {
+                    val sides = if (maxWidth >= needed) 24.dp else 16.dp
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        MaterialButton(
+                            "Reproducir", "play_arrow", filled = true, iconFill = true, modifier = Modifier.weight(1f),
+                            sides = sides,
+                            onClick = { container.player.play(listOf(song), 0, PlaybackContext(ContextType.SONG, song.id, song.title)) },
+                        )
+                        RoundAction(if (isFav) "favorite" else "favorite_border", if (isFav) "Quitar de favoritos" else "Añadir a favoritos", on = isFav) { toggleFavorite(song.id, isFav) }
+                        RoundAction("queue_music", "Añadir a la cola") { container.player.addToQueue(listOf(song)) }
+                        RoundAction("playlist_add", "Añadir a una playlist") { addToPlaylist = true }
+                    }
                 }
             }
             item(key = "song") {
