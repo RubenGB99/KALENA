@@ -84,7 +84,7 @@ import androidx.compose.animation.togetherWith
  * the controls' see-through white, white text and the app's own letters.
  */
 @androidx.compose.runtime.Immutable
-data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?)
+data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?, val vertical: androidx.compose.ui.unit.Dp = 17.dp)
 
 val GalaxyLyricsCardLook = LyricsCardLook(
     background = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f),
@@ -93,6 +93,8 @@ val GalaxyLyricsCardLook = LyricsCardLook(
     corner = 28.dp,
     // The same letters as Material's card, so the text is as big (Jorge, 10-nov).
     family = GoogleSansFlex,
+    // Jorge, 10-nov (3.1.1): less tall, 72 (56 of text and 8 above and below).
+    vertical = 8.dp,
 )
 
 @Composable
@@ -128,7 +130,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             .background(scheme.surfaceContainer)
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
             // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
-            .padding(horizontal = 16.dp, vertical = 17.dp),
+            .padding(horizontal = 16.dp, vertical = look?.vertical ?: 17.dp),
     ) {
         val l = found
         val i = index.coerceAtLeast(0)
