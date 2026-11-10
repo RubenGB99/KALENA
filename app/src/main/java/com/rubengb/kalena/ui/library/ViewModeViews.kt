@@ -232,7 +232,14 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         ) {
             // The name is already written over the picture here: only the logo.
             Art(Modifier.fillMaxSize(), KalenaShapes.art, mark = item.mark?.copy(title = null))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
+            // Style Material: the shade for the name stays inside Kalena's frame, which keeps one
+            // colour all round (Jorge, 10-nov: «que no tenga degradado»; the shade darkened its lower part).
+            val framed = com.rubengb.kalena.ui.theme.Sonora.visual.material && item.mark != null
+            Box(
+                Modifier.fillMaxSize()
+                    .then(if (framed) Modifier.padding(3.dp).clip(KalenaShapes.art) else Modifier)
+                    .background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))),
+            )
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
                 Text(item.title, style = if (item.mark != null) com.rubengb.kalena.ui.theme.overCoverStyle(MaterialTheme.typography.titleMedium) else item.titleStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The view's own text is the name on the cover; the setting only decides the count.

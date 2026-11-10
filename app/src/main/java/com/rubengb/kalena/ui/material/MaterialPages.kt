@@ -107,7 +107,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
     val (menu, sheets) = rememberPageMenu(
         "album", a.id, a.title, a.artistLine, a.artwork, null, d.songs, OfflineCollection.Type.ALBUM,
         extra = listOfNotNull(
-            MenuEntry("favorite", if (fav) "Quitar de favoritos" else "Añadir a favoritos", checked = fav) { toggleFav(a.id, fav) },
+            if (!com.rubengb.kalena.ui.theme.Sonora.visual.favorites) null else MenuEntry("favorite", if (fav) "Quitar de favoritos" else "Añadir a favoritos", checked = fav) { toggleFav(a.id, fav) },
             a.artists.firstOrNull { it.id != null }?.let { ar -> MenuEntry("person", "Ir al artista") { navigator.openArtist(ar.id!!) } },
         ),
     )

@@ -608,7 +608,8 @@ fun MaterialArtistPage(
         LaunchedEffect(favorite) { if (beat.value == 1f && favorite) { beat.animateTo(1.3f, tween(130)); beat.animateTo(1f, tween(190, easing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f))) } }
         PageBar(onBack, Color.White, pill) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                BarIcon(
+                // Favoritos off: no heart (as Galaxy).
+                if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) BarIcon(
                     "favorite", if (favorite) "Quitar de favoritos" else "Artista favorito", if (favorite) Color(0xFFFF8FA3) else Color.White, pill, onFavorite, fill = favorite,
                     iconModifier = Modifier.graphicsLayer { scaleX = beat.value; scaleY = beat.value },
                 )

@@ -680,7 +680,8 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
                 if (pinned) { container.radio.remove(st.uuid); messenger.show("${st.shownName} quitada de tus emisoras") }
                 else { container.radio.add(st); messenger.show("${st.shownName} añadida a tus emisoras") }
             }
-        } else {
+        } else if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) {
+            // Favoritos off: no heart (as Galaxy).
             IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
         }
     }
