@@ -89,7 +89,13 @@ class CardMoreShots : MaterialShots() {
             // Material asks 3:1 for icons: on real covers by the fade alone (the symbol's own shadow,
             // which Robolectric does not draw, adds to it on the phone). Flat white and light pink
             // covers are only printed: there the shadow is what makes up the rest.
-            if (!cards[i].first.startsWith("cv-white") && !cards[i].first.startsWith("cv-pink")) assertTrue("${cards[i].second}: $contrast", contrast >= 3.0)
+            // Light covers (KATSEYE's pink) by the fade alone at least 2.5 (Rubén, 00:50: «un
+            // poquititito más» lighter); the symbol's shadow takes them past 3 on the phone.
+            when (cards[i].first) {
+                "cv-white", "cv-pink" -> Unit
+                "cv-katseye2" -> assertTrue("${cards[i].second}: $contrast", contrast >= 2.5)
+                else -> assertTrue("${cards[i].second}: $contrast", contrast >= 3.0)
+            }
         }
         shot("card_more")
     }

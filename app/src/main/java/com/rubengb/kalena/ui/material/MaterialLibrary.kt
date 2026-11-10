@@ -767,7 +767,7 @@ internal fun CoverCard(
                     Modifier.align(Alignment.TopEnd).size(SCRIM).drawBehind {
                         drawRect(Brush.radialGradient(
                             // Light (Rubén, 00:42: «se nota demasiado lo oscuro»): the symbol's own soft shadow does the rest.
-                            0f to Color.Black.copy(alpha = 0.42f), 0.55f to Color.Black.copy(alpha = 0.3f), 0.8f to Color.Black.copy(alpha = 0.1f), 1f to Color.Transparent,
+                            0f to Color.Black.copy(alpha = 0.36f), 0.55f to Color.Black.copy(alpha = 0.25f), 0.8f to Color.Black.copy(alpha = 0.08f), 1f to Color.Transparent,
                             center = Offset(size.width, 0f), radius = size.width,
                         ))
                     },
