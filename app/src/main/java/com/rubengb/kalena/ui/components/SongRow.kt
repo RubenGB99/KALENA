@@ -99,12 +99,17 @@ fun SongRow(
     bare: Boolean = false,
     /** The check after «⋮» when the song is in some playlist (not inside a playlist itself). */
     showInPlaylist: Boolean = true,
+    /** The ✓ / ✓✓ / number also on a [bare] row (an artist's songs, Jorge 10-nov). */
+    marksWhenBare: Boolean = false,
+    /** Titles that do not fit move instead of ending in «…» (an artist's songs, Jorge 10-nov). */
+    marquee: Boolean = false,
 ) {
     // «Favoritos» off: no swipe or accessibility action to favourite.
     @Suppress("NAME_SHADOWING")
     val onToggleFavorite = onToggleFavorite.takeIf { Sonora.visual.favorites }
     val downloaded = song.id in LocalDownloadedIds.current
-    val inPlaylist = showInPlaylist && !bare && song.id in LocalPlaylistSongIds.current
+    val marks = showInPlaylist && (!bare || marksWhenBare)
+    val inPlaylist = marks && song.id in LocalPlaylistSongIds.current
     val haptics = LocalHapticFeedback.current
     val colors = Sonora.colors
     val content: @Composable () -> Unit = {
@@ -144,20 +149,15 @@ fun SongRow(
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    song.title,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    color = if (isCurrent) colors.accent else colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                val titleStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+                val titleColor = if (isCurrent) colors.accent else colors.textPrimary
+                if (marquee) {
+                    MarqueeText(song.title, titleStyle, titleColor)
+                    MarqueeText(subtitle, MaterialTheme.typography.bodySmall, colors.textSecondary)
+                } else {
+                    Text(song.title, style = titleStyle, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             if (downloaded && !bare) {
                 Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = colors.textSecondary, modifier = Modifier.size(16.dp))
@@ -175,7 +175,7 @@ fun SongRow(
             }
             // After «⋮»: in some playlist (Jorge's review of 2.57.0); it only tells. Its room is
             // kept in every row, so «⋮» stays in line from one row to the next.
-            if (showInPlaylist && !bare) {
+            if (marks) {
                 Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
                     // ✓ in one, ✓✓ in two, the number from three (Jorge's list of 8-nov).
                     val n = if (!inPlaylist) 0 else LocalPlaylistSongCounts.current[song.id] ?: 1
