@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.animation.animateContentSize
@@ -275,8 +276,10 @@ fun FullPlayer(
     // behind on 28-oct («no me convence») for a new design, Material Galaxy. Its code stays only
     // because Galaxy's carousel (Jorge's G1) was built on top of it.
     val reform = false
+    val playerHaze = remember { dev.chrisbanes.haze.HazeState() }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalGalaxyPlayer provides galaxy,
+        com.rubengb.kalena.ui.theme.LocalPlayerHaze provides playerHaze.takeIf { galaxy },
         LocalReform provides reform,
         LocalPlayerAccent provides colors.signature.takeIf { reform && look.coverColorControls },
         LocalCoverSignature provides colors.signature,
@@ -286,7 +289,8 @@ fun FullPlayer(
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
     val wide = docked == null && LocalLayoutClass.current == LayoutClass.EXPANDED
         // Changing the style with the player open fades from one background to the other.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha() }) {
+        // Galaxy: the source of the frosted controls' blur (Jorge, 10-nov).
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha() }.then(if (galaxy) Modifier.hazeSource(playerHaze) else Modifier)) {
         androidx.compose.animation.Crossfade(galaxy, animationSpec = tween(KalenaMotion.LONG), label = "playerStyle") { isGalaxy ->
             if (isGalaxy) {
                 // Coche is landscape on a phone: the glows laid out as on the tablet.

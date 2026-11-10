@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.theme.LocalPlayerHaze
+import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -266,7 +268,7 @@ fun TransportControls(
         }
         androidx.compose.material3.IconButton(
             onClick = { if (!galaxy) prevTaps++; onPrevious() },
-            modifier = Modifier.size(skip).pressScale(prevSource).then(if (galaxy) Modifier.flashCircle { 0.1f + 0.16f * prevFlash() } else Modifier),
+            modifier = Modifier.size(skip).pressScale(prevSource).then(if (galaxy) Modifier.galaxyGlass { prevFlash() } else Modifier),
             interactionSource = prevSource,
         ) {
             SkipIcon(
@@ -286,7 +288,7 @@ fun TransportControls(
                 .size(main)
                 .pressScale(playSource, pressedScale = 0.92f)
                 // Galaxy (22-oct, G8): no white circle; a see-through one as the arrows', lit when pressed.
-                .then(if (galaxy) Modifier.flashCircle { 0.1f + 0.16f * playFlash() } else Modifier)
+                .then(if (galaxy) Modifier.galaxyGlass { playFlash() } else Modifier)
                 .clip(CircleShape)
                 .then(if (galaxy) Modifier else Modifier.background(playColor))
                 .clickable(interactionSource = playSource, indication = null, role = Role.Button, onClick = onPlayPause),
@@ -306,7 +308,7 @@ fun TransportControls(
         }
         androidx.compose.material3.IconButton(
             onClick = { if (!galaxy) nextTaps++; onNext() },
-            modifier = Modifier.size(skip).pressScale(nextSource).then(if (galaxy) Modifier.flashCircle { 0.1f + 0.16f * nextFlash() } else Modifier),
+            modifier = Modifier.size(skip).pressScale(nextSource).then(if (galaxy) Modifier.galaxyGlass { nextFlash() } else Modifier),
             enabled = state.hasNext,
             interactionSource = nextSource,
         ) {
@@ -495,6 +497,18 @@ private fun rememberPressFlash(source: MutableInteractionSource): () -> Float {
 }
 
 /** A see-through white circle behind a button, as lit as [alpha] says (read when drawing). */
+/**
+ * Galaxy's round buttons (Jorge, 10-nov): frosted glass as the tab bar and the mini-player, over
+ * the player's own background, lit a little when pressed.
+ */
+@Composable
+private fun Modifier.galaxyGlass(flash: () -> Float): Modifier =
+    this.then(Modifier.liquidGlassCircle()).flashCircle { 0.16f * flash() }
+
+@Composable
+private fun Modifier.liquidGlassCircle(): Modifier =
+    liquidGlass(CircleShape, state = LocalPlayerHaze.current)
+
 private fun Modifier.flashCircle(alpha: () -> Float): Modifier = drawBehind {
     val a = alpha()
     if (a > 0f) drawCircle(Color.White.copy(alpha = a), radius = size.minDimension / 2f)
