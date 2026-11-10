@@ -508,4 +508,10 @@ PR #232, #234–#239 y #241 de Leo, fusionados en `leo/publicar-3.0.9`. El #225 
   - `ONLINE_FORMAT` 6: lo guardado antes se vuelve a buscar, salvo que ya sea de lrc.red; lo editado o elegido a mano, nunca.
   - Pruebas `OnlineLyricsTest`: `lrcRedFirst` (con Apple por sílabas también disponible, sale lrc.red; antes ganaba Apple por `preference`), `withoutLrcRedTheOthers` y `lrcRedFirstAmongTheVersions`.
 - «Versión de la letra» (`LyricsVersionsSheet`): fuera el título repetido y la explicación («siempre la de Apple Music si existe», que además ya no es así). La cabecera ya dice «Versión de la letra» y la canción.
+- Captura de Rubén, 15:51 («Artistas top» en la 3.1.0: Aitana, Quevedo, Julie Bergan y Becky G como círculos de color vacíos; «no lo soporto»). Es el mismo fallo de la 3.1.0 (arreglado arriba). Además, la foto de Apple de un artista se busca como la busca su página: `appleArtistPhoto`.
+  - Primero lo ya guardado: lo de su id (lo que encontró su página o una tarjeta antes) y luego lo de su nombre. Sin preguntar a nadie.
+  - Si no hay nada, con su id en Jellyfin y sus álbumes de allí (`artistAlbumsForBrowse`): la misma clave que su página. Así no se coge a otro artista con el mismo nombre; con solo el nombre, Apple tiene que tener un único artista que se llame así, y con «Aitana» o «Quevedo» puede no ser así.
+  - Si tampoco, por nombre.
+  - `AppleLooks.knownArtist(clave)`: lo guardado y aún válido, sin preguntar a Apple.
+  - Prueba `ArtistInitialsShots.theirPagesApplePhoto`.
 

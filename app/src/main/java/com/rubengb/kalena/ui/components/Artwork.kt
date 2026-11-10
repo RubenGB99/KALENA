@@ -208,7 +208,7 @@ fun Artwork(
     val appleUrl = if (appleWanted && monogram != null) {
         androidx.compose.runtime.produceState<String?>(null, monogram, size) {
             value = try {
-                container.appleLooks.artist("name:" + monogram.trim().lowercase(), monogram.trim())?.photo?.url(size.px)
+                appleArtistPhoto(container, ref?.itemId, monogram.trim(), size.px)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -485,3 +485,24 @@ internal fun artworkRetryDelay(tries: Int): Long = (ARTWORK_RETRY_MS shl tries.c
 
 /** The background of a song or album with no cover: graphite, lighter at the top left. */
 private val NO_COVER_GRAPHITE = Brush.linearGradient(listOf(Color(0xFF34353B), Color(0xFF1C1D21)))
+
+/**
+ * An artist's photo in Apple Music. With their id in Jellyfin, the same look their page asks for
+ * (the same key, checked against their albums there, so another artist with the same name is
+ * never taken: Rubén's «Artistas top» of 10-nov, Aitana and Quevedo as empty circles); what their
+ * page or an earlier card found is used without asking again. With only a name, Apple's only
+ * artist of exactly that name.
+ */
+internal suspend fun appleArtistPhoto(container: com.rubengb.kalena.di.AppContainer, artistId: String?, name: String, px: Int): String? {
+    val looks = container.appleLooks
+    val byName = "name:" + name.lowercase()
+    // What is already kept first (theirs, then by name): no question to anyone.
+    if (artistId != null) looks.knownArtist(artistId)?.look?.photo?.let { return it.url(px) }
+    looks.knownArtist(byName)?.look?.photo?.let { return it.url(px) }
+    if (artistId != null && looks.knownArtist(artistId) == null) {
+        val albums = runCatching { container.library.artistAlbumsForBrowse(artistId).map { it.title } }.getOrDefault(emptyList())
+        looks.artist(artistId, name, albums)?.photo?.let { return it.url(px) }
+    }
+    return looks.artist(byName, name)?.photo?.url(px)
+}
+

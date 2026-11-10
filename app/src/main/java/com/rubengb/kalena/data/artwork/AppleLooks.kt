@@ -133,6 +133,27 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         )
     }
 
+    /**
+     * What is known of the artist kept under [key] (by [artist]'s page or an earlier question),
+     * without asking Apple: null when nothing fresh is kept; [Known.look] null when Apple Music
+     * does not have them.
+     */
+    suspend fun knownArtist(key: String): Known? {
+        val k = "artist$MATCHING.$FIELDS:$key"
+        return locks.getOrPut(k) { Mutex() }.withLock {
+            val kept = store?.get(k, Kept.serializer(ArtistLook.serializer()))
+            val now = System.currentTimeMillis()
+            val fresh = kept != null && now - kept.at < if (kept.look != null) FOUND_KEEP_MS else MISSING_KEEP_MS
+            when {
+                memory.containsKey(k) && (fresh || kept == null) -> Known(memory[k] as ArtistLook?)
+                kept != null && fresh -> Known(kept.look)
+                else -> null
+            }
+        }
+    }
+
+    data class Known(val look: ArtistLook?)
+
     suspend fun album(key: String, title: String, artist: String): AlbumLook? = cached("album:$key", AlbumLook.serializer()) {
         val id = search("$artist $title", "album") { r ->
             same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)

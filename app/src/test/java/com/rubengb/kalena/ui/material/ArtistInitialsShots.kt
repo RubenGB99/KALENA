@@ -145,4 +145,44 @@ class ArtistInitialsShots : MaterialShots() {
         }
         assertTrue("Apple's photo shows: $red red pixels", red > 50)
     }
+
+    /**
+     * Rubén's «Artistas top» of 10-nov, 15:51 (Aitana, Quevedo, Julie Bergan, Becky G as empty
+     * circles): an artist known by their id in Jellyfin takes the photo their page found in Apple
+     * Music (kept under that id), with no question by name.
+     */
+    @Test fun theirPagesApplePhoto() {
+        val blue = java.io.File(out, "covers/apple-blue.png").also { f ->
+            f.parentFile!!.mkdirs()
+            val b = android.graphics.Bitmap.createBitmap(120, 120, android.graphics.Bitmap.Config.ARGB_8888)
+            b.eraseColor(android.graphics.Color.BLUE)
+            f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val looks = container.appleLooks
+        val memory = looks.javaClass.getDeclaredField("memory").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST") (memory.get(looks) as MutableMap<String, Any?>)["artist2.2:ar-aitana"] =
+            com.rubengb.kalena.data.artwork.ArtistLook(photo = com.rubengb.kalena.data.artwork.AppleArt(blue.absolutePath, 120, 120))
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        coil3.SingletonImageLoader.setUnsafe(
+            coil3.ImageLoader.Builder(ctx).components {
+                add(coil3.intercept.Interceptor { chain ->
+                    if ((chain.request.data as? String)?.startsWith("http") == true) coil3.request.ErrorResult(null, chain.request, java.io.IOException("no server"))
+                    else chain.proceed()
+                })
+            }.build(),
+        )
+        compose.mainClock.autoAdvance = false
+        setMaterial(null) {
+            Artwork(ArtworkRef("ar-aitana", null), contentDescription = null, modifier = Modifier.size(64.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = "Aitana")
+        }
+        var blueSeen = 0
+        for (i in 0 until 100) {
+            compose.mainClock.advanceTimeBy(50); Thread.sleep(20)
+            val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+            blueSeen = (0 until bmp.width step 3).sumOf { x -> (0 until bmp.height step 3).count { y -> bmp.getPixel(x, y) == android.graphics.Color.BLUE } }
+            bmp.recycle()
+            if (blueSeen > 50) { println("their page's Apple photo after ${(i + 1) * 50} ms of clock"); break }
+        }
+        assertTrue("their page's Apple photo shows: $blueSeen", blueSeen > 50)
+    }
 }
