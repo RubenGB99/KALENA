@@ -694,7 +694,10 @@ private fun TitleTexts(song: Song, modifier: Modifier) {
     Column(modifier) {
         // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
         com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), scheme.onSurface, Modifier.fillMaxWidth())
-        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+        // Jorge, 10-nov: the artist goes to their page (a short list to choose with several); the
+        // title does nothing.
+        if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+        else com.rubengb.kalena.ui.components.PlayerArtistLine(song.artists, song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
     }
 }
 

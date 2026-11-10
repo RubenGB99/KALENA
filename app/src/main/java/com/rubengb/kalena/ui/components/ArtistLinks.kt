@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,6 +72,33 @@ fun ArtistLinksText(
     }
     if (marquee) MarqueeText(text, style, color, modifier)
     else Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier)
+}
+
+/**
+ * The player's artist line (Jorge, 10-nov, Material and Galaxy): a touch goes to the artist's page,
+ * or, with several, opens a short list to choose which. Artists without a page are not offered.
+ */
+@Composable
+fun PlayerArtistLine(
+    artists: List<ArtistRef>,
+    fallback: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    marquee: Boolean = true,
+) {
+    val navigator = com.rubengb.kalena.ui.navigation.LocalNavigator.current
+    val withPages = artists.withPages()
+    var picking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (picking) ArtistPickerSheet(withPages, onPick = { id -> picking = false; navigator.openArtist(id) }, onDismiss = { picking = false })
+    val text = artists.joinToString(", ") { it.name }.ifBlank { fallback }
+    val tap = when {
+        withPages.size == 1 -> Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ir al artista") { navigator.openArtist(withPages.first().id!!) }
+        withPages.size > 1 -> Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Elegir artista") { picking = true }
+        else -> Modifier
+    }
+    if (marquee) MarqueeText(text, style, color, modifier, textModifier = tap)
+    else Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.then(tap))
 }
 
 /** A link that looks like the text around it, also when focused, hovered or pressed. */
