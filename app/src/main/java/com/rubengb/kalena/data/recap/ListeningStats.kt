@@ -36,7 +36,7 @@ data class ListeningStats(
      * nothing was heard in the period before: there is nothing to compare with).
      */
     data class Ranked(val place: Int, val entry: RecapStats.Entry, val move: Move?) {
-        /** The picture: the cover (songs, albums) or the artist's photo. */
+        /** The picture: the cover (songs, albums) or the artist's photo (asked by id; by name if it has none). */
         val art: ArtworkRef? get() = entry.art ?: entry.id?.let { ArtworkRef(it, null) }
     }
 
@@ -119,7 +119,7 @@ data class ListeningStats(
 
         private fun rankSongs(plays: List<ListeningLog.Play>) = rank(plays, { listOf(it.id) }) { k, ps ->
             val p = ps.last()
-            RecapStats.Entry(k, p.title, p.artists.joinToString(", "), ps.size, ps.sumOf { it.ms } / 60_000, p.art, p.id)
+            RecapStats.Entry(k, p.title, p.artists.joinToString(", "), ps.size, ps.sumOf { it.ms } / 60_000, coverOf(ps), p.id)
         }
 
         private fun rankArtists(plays: List<ListeningLog.Play>) = rank(plays, { it.artists }) { k, ps ->
@@ -128,8 +128,15 @@ data class ListeningStats(
 
         private fun rankAlbums(plays: List<ListeningLog.Play>) = rank(plays, { listOfNotNull(it.albumId ?: it.album) }) { k, ps ->
             val p = ps.last()
-            RecapStats.Entry(k, p.album ?: k, p.artists.firstOrNull(), ps.size, ps.sumOf { it.ms } / 60_000, p.art, p.albumId)
+            RecapStats.Entry(k, p.album ?: k, p.artists.firstOrNull(), ps.size, ps.sumOf { it.ms } / 60_000, coverOf(ps), p.albumId)
         }
+
+        /**
+         * The cover of a song or album: the one kept with its latest listen that has one, else the
+         * album's picture (a song in Jellyfin rarely has a picture of its own).
+         */
+        private fun coverOf(ps: List<ListeningLog.Play>): ArtworkRef? =
+            ps.asReversed().firstNotNullOfOrNull { it.art } ?: ps.asReversed().firstNotNullOfOrNull { it.albumId }?.let { ArtworkRef(it, null) }
 
         private fun withMoves(now: List<RecapStats.Entry>, before: List<RecapStats.Entry>): List<Ranked> {
             val was = before.withIndex().associate { (i, e) -> e.key to i + 1 }

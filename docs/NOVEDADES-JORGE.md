@@ -15,6 +15,9 @@ versión y lo que cambia, sin detalles técnicos.
   una canción la pone; un artista o un álbum, lo abre.
 - Debajo, las **semanas, meses y años anteriores** en los que escuchaste algo.
 - Cuenta lo que escuchas en todos tus dispositivos. En Material sustituye a «Tu mes en Kalena».
+- **Fotos de artistas y portadas (en toda la app):** ya no salen las iniciales del artista mientras
+  llega su foto, solo si de verdad no tiene. Y si una imagen no carga (por ejemplo, al abrir la app
+  sin conexión todavía), se vuelve a intentar sola cuando hay conexión, en vez de quedarse así.
 
 ### 3.0.10 — La portada viaja, letras solo por sílabas (lrc.red) y la página de artista sin raya
 - **Abrir y cerrar álbumes, artistas y playlists (Material):** desde cualquier sitio de la app, la

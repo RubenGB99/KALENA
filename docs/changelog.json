@@ -19,6 +19,14 @@
         {
           "type": "cambio",
           "text": "Material: en el Perfil, la tarjeta «Estadísticas de escucha» (con lo de esta semana) sustituye a «Tu mes en Kalena»"
+        },
+        {
+          "type": "arreglo",
+          "text": "Fotos de artistas: ya no salen las iniciales mientras llega la foto, solo si de verdad no tiene. Una foto que no se pudo pedir (sin conexión al abrir Kalena, un fallo del servidor) se vuelve a pedir en cuanto hay conexión, en vez de quedarse con las iniciales hasta cerrar la app"
+        },
+        {
+          "type": "arreglo",
+          "text": "Portadas y fotos que fallan al cargar se reintentan solas cada vez más espaciado (de 4 s a 1 min) cuando vuelve la conexión, en toda la app; antes solo se reintentaba una vez"
         }
       ]
     },

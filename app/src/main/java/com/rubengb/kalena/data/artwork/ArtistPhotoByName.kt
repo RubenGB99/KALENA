@@ -1,5 +1,6 @@
 package com.rubengb.kalena.data.artwork
 
+import com.rubengb.kalena.data.jellyfin.dto.BaseItemDto
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
 import com.rubengb.kalena.data.session.SessionManager
 import com.rubengb.kalena.domain.model.ArtworkRef
@@ -14,10 +15,22 @@ import java.util.concurrent.ConcurrentHashMap
  * artist in each library their music is in; the one in the lists may have no photo while another
  * has it. Asking Jellyfin for the artist by name gives that one, as its own web does. Asked once
  * per name while Kalena is open, a few at a time.
+ *
+ * Only Jellyfin's answers are kept (a photo, or that there is none). A failed question (no
+ * connection yet, a timeout, the server busy) is not (Rubén, 10-nov: «a veces me sale la típica
+ * imagen con las iniciales»): kept, it left that artist with initials until Kalena was closed.
  */
-class ArtistPhotoByName(private val api: JellyfinApi, private val session: SessionManager) {
+class ArtistPhotoByName(
+    private val lookup: suspend (name: String, userId: String) -> BaseItemDto,
+    private val userId: () -> String?,
+) {
+    constructor(api: JellyfinApi, session: SessionManager) : this(
+        lookup = { name, user -> api.artistByName(name, user) },
+        userId = { session.activeSession()?.userId },
+    )
+
     private val known = ConcurrentHashMap<String, Result>()
-    private val slots = Semaphore(3)
+    private val slots = Semaphore(4)
 
     private class Result(val ref: ArtworkRef?)
 
@@ -29,20 +42,25 @@ class ArtistPhotoByName(private val api: JellyfinApi, private val session: Sessi
         val key = (if (backdrop) "b:" else "") + name.trim().lowercase()
         if (key.isEmpty()) return null
         known[key]?.let { return it.ref }
-        val userId = session.activeSession()?.userId ?: return null
+        val user = userId() ?: return null
         return slots.withPermit {
             known[key]?.let { return@withPermit it.ref }
-            val ref = try {
-                val dto = api.artistByName(name.trim(), userId)
-                dto.imageTags?.get("Primary")?.let { ArtworkRef(dto.id, it) }
+            try {
+                val dto = lookup(name.trim(), user)
+                val ref = dto.imageTags?.get("Primary")?.let { ArtworkRef(dto.id, it) }
                     ?: if (backdrop) dto.backdropImageTags?.firstOrNull()?.let { ArtworkRef(dto.id, it, "Backdrop") } else null
+                known[key] = Result(ref)
+                ref
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                // Jellyfin says there is no such artist: that is an answer. Anything else is not.
+                if ((e as? retrofit2.HttpException)?.code() == 404) known[key] = Result(null)
                 null
             }
-            known[key] = Result(ref)
-            ref
         }
     }
+
+    /** Whether [name] has been answered already (a later question would not ask Jellyfin). */
+    fun isKnown(name: String, backdrop: Boolean = false): Boolean = known.containsKey((if (backdrop) "b:" else "") + name.trim().lowercase())
 }
