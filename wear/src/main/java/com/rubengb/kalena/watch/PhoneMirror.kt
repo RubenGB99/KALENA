@@ -20,6 +20,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaStyleNotificationHelper
+import androidx.wear.ongoing.OngoingActivity
+import androidx.wear.ongoing.Status
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.rubengb.kalena.wearlink.WearAction
@@ -114,7 +117,7 @@ object PhoneMirror {
 
     @SuppressLint("MissingPermission")
     private fun notify(context: Context, state: WearState) {
-        if (session == null) return
+        val s = session ?: return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -128,13 +131,23 @@ object PhoneMirror {
             .setContentTitle(state.title ?: "Kalena")
             .setContentText(state.artist)
             .setLargeIcon(art?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() })
-            // No media style (Jorge, 4-nov): with it a touch opened the watch's own player; as a
-            // plain notice of music it opens Kalena. The session stays, for the face's icon.
+            // Media style again (Jorge, 10-nov): without it the watch took it for a plain notice,
+            // as a WhatsApp, with no icon on the face. The touch is Kalena's by the ongoing
+            // activity below, as Symfonium does (on 4-nov, media style alone opened the
+            // system's player).
+            .setStyle(MediaStyleNotificationHelper.MediaStyle(s))
             .setColor(ContextCompat.getColor(context, R.color.kalena_icon_background))
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(openKalena(context))
+        val name = state.title ?: "Kalena"
+        OngoingActivity.Builder(context, ID, builder)
+            .setTouchIntent(openKalena(context))
+            .setStaticIcon(R.drawable.ic_launcher_monochrome)
+            .setStatus(Status.Builder().addTemplate("#title#").addPart("title", Status.TextPart(name)).build())
+            .build()
+            .apply(context)
         try {
             NotificationManagerCompat.from(context).notify(ID, builder.build())
         } catch (_: SecurityException) {
