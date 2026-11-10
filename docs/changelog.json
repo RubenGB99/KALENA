@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "3.1.3",
+      "date": "2026-11-10",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Galaxy: con la barra de letra, la carátula más grande, la barra de letra del ancho de la de progreso y más baja, y el título y la barra un poco más abajo"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy en tablet: el panel del reproductor junto a la app como el del móvil, con la barra de letra y los botones de letra y cola"
+        },
+        {
+          "type": "cambio",
+          "text": "Estadísticas en Galaxy: lo que sube de puesto en verde y lo que baja en rojo"
+        },
+        {
+          "type": "cambio",
+          "text": "Tablet: la barra de pestañas más baja (64)"
+        },
+        {
+          "type": "cambio",
+          "text": "Portadas de playlist: la K un poco más grande, sobre todo en tablet"
+        }
+      ]
+    },
+    {
       "version": "3.1.2",
       "date": "2026-11-10",
       "changes": [

@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.3 — Retoques de Galaxy (10-nov, tarde)
+- **Reproductor de Galaxy:** carátula más grande y barra de letra del ancho de la de progreso.
+- **Tablet:** el panel del reproductor como el del móvil (letra y cola) y la barra de pestañas más baja.
+- **Estadísticas en Galaxy:** subidas en verde y bajadas en rojo.
+- **Playlists:** la K un poco más grande.
+
 ### 3.1.2 — Coros en la letra, lrc.red primero, fotos de artistas y gráfica que se toca
 - **Estadísticas:** en la gráfica de minutos, toca una barra (o desliza el dedo) para ver los minutos
   de ese día o mes; desde ahí puedes abrir ese mes o esa semana.

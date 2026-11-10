@@ -532,3 +532,12 @@ PR #243, #245–#250 de Leo, fusionados en `leo/publicar-3.1.1`.
   - Un mes del año abre ese mes, y un día del mes abre su semana (`partPeriod`, «Ver octubre», «Ver la semana del 2–8 nov»).
   - `StatsShots.barsCanBePicked`: un toque en el mes pasado muestra su cifra y «Ver …»; al deslizar hasta el anterior, la cifra lo sigue.
 
+## 3.1.3 — Retoques de Galaxy (Leo, 10-nov tarde)
+
+PR #253, #255, #257, #258 y #259 de Leo, fusionados en `leo/publicar-3.1.3`. El #254 de Rubén (que se llamaba 3.1.3) no entra: pasaría a 3.1.4.
+
+- Reproductor de Galaxy (#253): `LyricsCardLook.vertical` 8 (72 de alto), sin margen lateral; `PlaybackBlock(tight)` deja 6 + 0,4·gap bajo la barra.
+- Estadísticas de Galaxy (#255): `up`/`down` con los tonos de Material.
+- Tablet (#257): `TABLET_BAR_HEIGHT` 64. (#258): en el panel acoplado de Galaxy `panelLyrics` y la cola.
+- Playlists (#259): K al 8,5 % (mín. 20 dp) en los dos estilos; galleta de Material 12,5 % (mín. 29).
+
