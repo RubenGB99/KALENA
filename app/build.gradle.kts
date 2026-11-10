@@ -27,7 +27,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "3.1.3"
+        versionName = "3.1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no

@@ -34,6 +34,16 @@ class KalenaApp : Application(), SingletonImageLoader.Factory {
         com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
         com.rubengb.kalena.data.artwork.ArtistPhotosWorker.schedule(this)
         removeLyricsAi()
+        // «Mejorar todas las letras» going on and waiting for its turn: Kalena on screen starts it now (3.1.4).
+        container.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+                override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
+                    container.appScope.launch {
+                        runCatching { com.rubengb.kalena.data.lyrics.LyricsUpgradeWorker.resume(this@KalenaApp, container.lyricsUpgrade) }
+                    }
+                }
+            })
+        }
     }
 
     /**

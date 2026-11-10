@@ -75,6 +75,12 @@
             </intent-filter>
         </service>
 
+        <!-- «Mejorar todas las letras»: WorkManager's long work in the foreground, a data sync (3.1.4). -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
         <service
             android:name=".offline.KalenaDownloadService"
             android:exported="false"

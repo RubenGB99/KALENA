@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.4 — Mejorar todas las letras, sin pararse
+
+- **Mejorar todas las letras** ya no se queda parado a mitad: sigue hasta el final con una notificación que
+  muestra el progreso, y si estaba esperando, al abrir Kalena continúa al momento.
+- Una canción cuya letra no se puede revisar ya no frena las demás: se reintenta al final y, tras tres
+  intentos, se deja como estaba.
+
 ### 3.1.3 — Las últimas pantallas, a Material
 - **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas
   en la barra, con el diseño de Material.

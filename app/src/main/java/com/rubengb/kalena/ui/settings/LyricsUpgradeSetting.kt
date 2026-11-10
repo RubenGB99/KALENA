@@ -68,7 +68,9 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
         val counted = status.total > 0
         val line = when {
             !counted -> "Contando las canciones…"
-            else -> "${number(status.done)} de ${number(status.total)} canciones · ${number(status.saved)} mejoradas"
+            else -> "${number(status.done)} de ${number(status.total)} canciones · ${number(status.saved)} mejoradas" +
+                // Songs that could not be asked even after trying again (left as they were).
+                if (status.gaveUp > 0) " · ${number(status.gaveUp)} sin poder revisar" else ""
         }
         Line(
             if (status.paused) "Mejora de letras en pausa" else "Mejorando las letras",

@@ -18,6 +18,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   cambios van al PR con sus pruebas y capturas, y Rubén los recibe al publicar con su OK.
 
 ## Estado actual
+- **3.1.4 (10-nov, PR pendiente del OK de Rubén):** «Mejorar todas las letras» se quedaba parado (138 de 153): ahora trabajo en primer plano con notificación de progreso, se relanza al abrir Kalena y una canción que falla no frena las demás (3 intentos).
 - **3.1.3 (10-nov, publicada, #254):** pantallas que quedaban en Galaxy, a Material: «Sin conexión» (sin la explicación bajo el título), Actualizaciones, la página de una canción, Identificar y las secciones de Biblioteca fijadas en la barra. En la tablet, Estadísticas, Actualizaciones, Canción y Sin conexión en columna centrada (`TabletShots`). Estadísticas (Material): subidas en verde, bajadas en rojo. Letra por sílabas sin tirones (`VoiceClock`). «Mejorar todas las letras» en Ajustes › Letras (`LyricsUpgrade`, `LyricsUpgradeWorker`).
 - **3.1.2 (10-nov, publicada con el OK de Rubén, PR #252, run 42843924267):** la foto de artista que no carga ya no deja un cuadrado vacío (fallo de la 3.1.0; captura de Céline Dion en Inicio), y la foto de Apple Music va por delante de la de Jellyfin (Rubén, 15:01). Coros en la letra completa de Material. Letras: lrc.red primero (antes que Apple Music); «Versión de la letra» sin título repetido. Gráfica de minutos que se toca. Ver TECNICO.md.
 - **3.1.1 (10-nov, OK de Jorge):** PR #243, #245–#250 de Leo (estadísticas en Galaxy y repaso de Jorge).

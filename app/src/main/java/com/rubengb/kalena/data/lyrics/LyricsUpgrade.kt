@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -51,6 +52,10 @@ class LyricsUpgrade(
         val saved: Int = 0,
         /** When every song was done for the first time (then the button is gone for good). */
         val finishedAt: Long? = null,
+        /** Songs that could not be asked yet, and how many times they failed. */
+        val tries: Map<String, Int> = emptyMap(),
+        /** Songs left as they were after failing [MAX_TRIES] times. */
+        val gaveUp: Int = 0,
     ) {
         val finished: Boolean get() = finishedAt != null
     }
@@ -91,47 +96,93 @@ class LyricsUpgrade(
 
     suspend fun pause(paused: Boolean) { load(); update { it.copy(paused = paused) } }
 
+    /** How a turn of [run] ended. */
+    enum class Outcome {
+        /** Every song done. */
+        FINISHED,
+        /** Time's up: more to do now. */
+        MORE,
+        /** Several songs failed in a row (no connection, Jellyfin down): to try again in a while. */
+        STALLED,
+        /** Not started, or paused. */
+        OFF,
+        /** Another turn is running (the work and the daily one at the same time). */
+        BUSY,
+    }
+
     /**
      * Goes on with the songs not done yet until all are, [budgetMs] has passed or it is paused.
-     * True when every song is done.
+     *
+     * A song that cannot be done is passed over and asked again in later turns; after
+     * [MAX_TRIES] it counts as done without changes, so one song never holds back the rest
+     * (3.1.3, Rubén, 21:02: «lleva más de 5 minutos ahí parado»). [MAX_FAILURES] in a row are
+     * songs never tried before are the connection, not the songs: the turn stops and those tries
+     * do not count.
      */
-    suspend fun run(budgetMs: Long, now: () -> Long = System::currentTimeMillis): Boolean = runLock.withLock {
-        load()
-        if (!_status.value.started || _status.value.paused) return@withLock false
-        val since = now()
-        val songs = try {
-            allSongs()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            return@withLock false
-        }
-        val ids = songs.mapTo(HashSet()) { it.id }
-        // Songs that left the library no longer count.
-        doneIds.retainAll(ids)
-        update { it.copy(total = songs.size, done = doneIds.size) }
-        var failures = 0
-        for (song in songs) {
-            if (song.id in doneIds) continue
-            if (now() - since >= budgetMs || _status.value.paused) return@withLock false
-            when (val result = upgradeSong(song)) {
-                LyricsRepository.Upgrade.FAILED -> {
-                    // No connection or the server down: stop here, try again later.
-                    if (++failures >= MAX_FAILURES) return@withLock false
-                }
-                else -> {
-                    failures = 0
-                    doneIds += song.id
-                    withContext(Dispatchers.IO) { runCatching { doneFile.appendText(song.id + "\n") } }
-                    val done = doneIds.size
-                    update { it.copy(done = done, saved = it.saved + if (result == LyricsRepository.Upgrade.SAVED) 1 else 0) }
-                }
+    suspend fun run(budgetMs: Long, now: () -> Long = System::currentTimeMillis): Outcome {
+        if (!runLock.tryLock()) return Outcome.BUSY
+        try {
+            load()
+            if (!_status.value.started || _status.value.paused) return Outcome.OFF
+            val since = now()
+            val songs = try {
+                allSongs()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return Outcome.STALLED
             }
-            delay(pauseMs)
+            val ids = songs.mapTo(HashSet()) { it.id }
+            // Songs that left the library no longer count.
+            doneIds.retainAll(ids)
+            update { it.copy(total = songs.size, done = doneIds.size, tries = it.tries.filterKeys { k -> k in ids }) }
+            // The ones never tried first; those that failed before, at the end.
+            val pending = songs.filter { it.id !in doneIds }.sortedBy { _status.value.tries[it.id] ?: 0 }
+            val streak = ArrayList<String>()
+            for (song in pending) {
+                if (now() - since >= budgetMs) return Outcome.MORE
+                if (_status.value.paused) return Outcome.OFF
+                val result = withTimeoutOrNull(SONG_TIMEOUT_MS) { upgradeSong(song) } ?: LyricsRepository.Upgrade.FAILED
+                if (result == LyricsRepository.Upgrade.FAILED) {
+                    if ((_status.value.tries[song.id] ?: 0) > 0) {
+                        // It failed before too: the song (when only those are left, they are not taken for the connection).
+                        countFailures(mutableListOf(song.id))
+                    } else {
+                        streak += song.id
+                        // So many new ones in a row: the connection, and none of them counts against its song.
+                        if (streak.size >= MAX_FAILURES) return Outcome.STALLED
+                    }
+                } else {
+                    // The ones that failed just before were not the connection after all: they count.
+                    countFailures(streak)
+                    markDone(song.id, saved = result == LyricsRepository.Upgrade.SAVED, gaveUp = false)
+                }
+                delay(pauseMs)
+            }
+            countFailures(streak)
+            val all = doneIds.containsAll(ids)
+            if (all && _status.value.finishedAt == null) { val at = now(); update { it.copy(finishedAt = at) } }
+            return if (all) Outcome.FINISHED else Outcome.MORE
+        } finally {
+            runLock.unlock()
         }
-        val all = doneIds.containsAll(ids)
-        if (all && _status.value.finishedAt == null) { val at = now(); update { it.copy(finishedAt = at) } }
-        all
+    }
+
+    /** A try more for each of [ids]; left as they were at [MAX_TRIES]. */
+    private suspend fun countFailures(ids: MutableList<String>) {
+        for (id in ids) {
+            val tries = (_status.value.tries[id] ?: 0) + 1
+            if (tries >= MAX_TRIES) markDone(id, saved = false, gaveUp = true)
+            else update { it.copy(tries = it.tries + (id to tries)) }
+        }
+        ids.clear()
+    }
+
+    private suspend fun markDone(id: String, saved: Boolean, gaveUp: Boolean) {
+        doneIds += id
+        withContext(Dispatchers.IO) { runCatching { doneFile.appendText(id + "\n") } }
+        val done = doneIds.size
+        update { it.copy(done = done, saved = it.saved + (if (saved) 1 else 0), gaveUp = it.gaveUp + (if (gaveUp) 1 else 0), tries = it.tries - id) }
     }
 
     private suspend fun allSongs(): List<Song> {
@@ -150,5 +201,9 @@ class LyricsUpgrade(
         const val PAUSE_MS = 3_000L
         private const val PAGE = 500
         private const val MAX_FAILURES = 5
+        /** A song that fails this many times (in different turns or not) is left as it was. */
+        const val MAX_TRIES = 3
+        /** No song takes more (each question to the internet gives up at 12 s; Jellyfin's at 10). */
+        const val SONG_TIMEOUT_MS = 90_000L
     }
 }
