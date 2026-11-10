@@ -96,8 +96,13 @@ class ArtistInitialsShots : MaterialShots() {
         assertTrue("its initials in the end, not an empty square: $seen", seen.takeLast(10).all { it > 0 })
     }
 
-    /** When Jellyfin has no photo that loads, the artist's photo in Apple Music (as their page shows it). */
-    @Test fun applesPhotoWhenJellyfinHasNone() {
+    /** Apple Music's photo of the artist, when Jellyfin has none that loads (and, since 15:01, before Jellyfin's). */
+    @Test fun applesPhotoWhenJellyfinHasNone() = applesPhoto(jellyfinWorks = false)
+
+    /** Rubén, 10-nov, 15:01: «prioriza las imágenes de Apple Music sobre las de Jellyfin». */
+    @Test fun applesPhotoBeforeJellyfins() = applesPhoto(jellyfinWorks = true)
+
+    private fun applesPhoto(jellyfinWorks: Boolean) {
         // «Apple Music» here: a red picture kept as if it had been looked up already.
         val redFile = java.io.File(out, "covers/apple-red.png").also { f ->
             f.parentFile!!.mkdirs()
@@ -107,15 +112,22 @@ class ArtistInitialsShots : MaterialShots() {
         }
         val looks = container.appleLooks
         val memory = looks.javaClass.getDeclaredField("memory").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST") (memory.get(looks) as HashMap<String, Any?>)["artist2.2:name:camila cabello"] =
+        @Suppress("UNCHECKED_CAST") (memory.get(looks) as MutableMap<String, Any?>)["artist2.2:name:camila cabello"] =
             com.rubengb.kalena.data.artwork.ArtistLook(photo = com.rubengb.kalena.data.artwork.AppleArt(redFile.absolutePath, 120, 120))
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
-        // Jellyfin's pictures fail; files (Apple's, here) load.
+        // Jellyfin's pictures (a green one) fail or load; files (Apple's, here) load.
+        val green = java.io.File(out, "covers/jellyfin-green.png").also { f ->
+            val b = android.graphics.Bitmap.createBitmap(120, 120, android.graphics.Bitmap.Config.ARGB_8888)
+            b.eraseColor(android.graphics.Color.GREEN)
+            f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
         coil3.SingletonImageLoader.setUnsafe(
             coil3.ImageLoader.Builder(ctx).components {
                 add(coil3.intercept.Interceptor { chain ->
-                    if ((chain.request.data as? String)?.startsWith("http") == true) coil3.request.ErrorResult(null, chain.request, java.io.IOException("no server"))
-                    else chain.proceed()
+                    if ((chain.request.data as? String)?.startsWith("http") == true) {
+                        if (jellyfinWorks) chain.withRequest(chain.request.newBuilder().data(green).build()).proceed()
+                        else coil3.request.ErrorResult(null, chain.request, java.io.IOException("no server"))
+                    } else chain.proceed()
                 })
             }.build(),
         )

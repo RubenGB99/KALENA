@@ -10,7 +10,11 @@
         },
         {
           "type": "mejora",
-          "text": "Fotos de artistas: si Jellyfin no tiene una foto del artista que cargue, se usa su foto de Apple Music, como en su página; solo si tampoco la hay salen sus iniciales"
+          "text": "Fotos de artistas: primero la de Apple Music (la misma que en su página) y, si Apple no la tiene, la de Jellyfin; solo si tampoco hay ninguna, sus iniciales. Se puede desactivar en Ajustes con la casilla «Foto del artista» de las fotos de Apple Music"
+        },
+        {
+          "type": "mejora",
+          "text": "Las búsquedas en Apple Music (fotos, logos y fondos de artistas, colores de álbumes) se hacen de varias a la vez en vez de una detrás de otra"
         }
       ]
     },

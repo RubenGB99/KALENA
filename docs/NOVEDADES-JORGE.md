@@ -8,8 +8,8 @@ versión y lo que cambia, sin detalles técnicos.
 
 ### 3.1.1 — La foto del artista que no cargaba
 - **Fotos de artistas:** un artista cuya foto no carga ya no se queda como un cuadrado de color
-  vacío (pasaba desde la 3.1.0). Si Jellyfin no tiene ninguna foto suya que cargue, se usa la de
-  Apple Music, como en su página; solo si tampoco la hay salen sus iniciales.
+  vacío (pasaba desde la 3.1.0). Ahora va primero la foto de Apple Music, la misma que en su
+  página. Si Apple no la tiene, la de Jellyfin, y solo si no hay ninguna, sus iniciales.
 
 ### 3.1.0 — Estadísticas de escucha
 - **Estadísticas de escucha** (Material; la de Galaxy la hará Leo), al estilo de las de Spotify: se
