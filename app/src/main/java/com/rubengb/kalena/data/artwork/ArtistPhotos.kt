@@ -152,11 +152,7 @@ class ArtistPhotos(
     private data class Sent(val photos: Int, val logos: Int, val others: Int)
 
     /** Saves in Jellyfin each of Apple's pictures of [artist] that is missing there or changed. */
-    private suspend fun sync(artist: Artist, look: ArtistLook, allKinds: Set<com.rubengb.kalena.data.settings.ApplePicture>): Sent = lock.withLock {
-        // A photo changed by hand (Jorge, 10-nov) is never replaced by Apple's (nor its wide one).
-        val kinds = if (com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artist.id)) {
-            allKinds - com.rubengb.kalena.data.settings.ApplePicture.PHOTO - com.rubengb.kalena.data.settings.ApplePicture.WIDE
-        } else allKinds
+    private suspend fun sync(artist: Artist, look: ArtistLook, kinds: Set<com.rubengb.kalena.data.settings.ApplePicture>): Sent = lock.withLock {
         val wanted = listOfNotNull(
             look.photo?.takeIf { com.rubengb.kalena.data.settings.ApplePicture.PHOTO in kinds }?.let { Triple(PRIMARY, it.url(1500), artist.artwork?.tag) },
             look.wide?.takeIf { com.rubengb.kalena.data.settings.ApplePicture.WIDE in kinds }?.let { Triple(BACKDROP, it.url(1920), artist.backdrop?.tag) },

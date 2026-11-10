@@ -1,6 +1,5 @@
 package com.rubengb.kalena.ui.material
 
-import com.rubengb.kalena.data.artwork.forArtist
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
 import androidx.compose.foundation.background
@@ -288,7 +287,6 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     androidx.compose.runtime.LaunchedEffect(ar.id) {
         look = runCatching {
             container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
-                ?.forArtist(ar.id)
         }.getOrNull()
     }
     MaterialArtistPage(
