@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.components.ArtSize
@@ -63,5 +66,71 @@ class ArtistInitialsShots : MaterialShots() {
 
     @Test fun picturesThatFailAreAskedAgainLessAndLessOften() {
         assertEquals(listOf(4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L), (0..5).map { artworkRetryDelay(it) })
+    }
+
+    /** Rubén's capture of 10-nov, 14:41: Céline Dion's pill on Inicio, an artist whose card has no photo (no reference at all). */
+    @Test fun artistWithNoPictureAtAll() {
+        server(fails = true)
+        compose.mainClock.autoAdvance = false
+        setMaterial(null) {
+            Artwork(null, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = "Camila Cabello")
+        }
+        val seen = (1..60).map { compose.mainClock.advanceTimeBy(50); Thread.sleep(10); initials() }
+        println("no reference, frame by frame: $seen")
+        assertTrue("its initials, not an empty square: $seen", seen.last() > 0)
+    }
+
+    /**
+     * The same pill when the artist's card does have a picture in Jellyfin but it does not load. In
+     * 3.1.0 the last failure only asked by name, never said that everything had failed: the
+     * square stayed empty for good.
+     */
+    @Test fun artistWhosePictureFails() {
+        server(fails = true)
+        compose.mainClock.autoAdvance = false
+        setMaterial(null) {
+            Artwork(ArtworkRef("ar-celine", "t1"), contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = "Camila Cabello")
+        }
+        val seen = (1..100).map { compose.mainClock.advanceTimeBy(50); Thread.sleep(20); initials() }
+        println("a picture that fails, frame by frame: $seen")
+        assertTrue("its initials in the end, not an empty square: $seen", seen.takeLast(10).all { it > 0 })
+    }
+
+    /** When Jellyfin has no photo that loads, the artist's photo in Apple Music (as their page shows it). */
+    @Test fun applesPhotoWhenJellyfinHasNone() {
+        // «Apple Music» here: a red picture kept as if it had been looked up already.
+        val redFile = java.io.File(out, "covers/apple-red.png").also { f ->
+            f.parentFile!!.mkdirs()
+            val b = android.graphics.Bitmap.createBitmap(120, 120, android.graphics.Bitmap.Config.ARGB_8888)
+            b.eraseColor(android.graphics.Color.RED)
+            f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val looks = container.appleLooks
+        val memory = looks.javaClass.getDeclaredField("memory").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST") (memory.get(looks) as HashMap<String, Any?>)["artist2.2:name:camila cabello"] =
+            com.rubengb.kalena.data.artwork.ArtistLook(photo = com.rubengb.kalena.data.artwork.AppleArt(redFile.absolutePath, 120, 120))
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        // Jellyfin's pictures fail; files (Apple's, here) load.
+        coil3.SingletonImageLoader.setUnsafe(
+            coil3.ImageLoader.Builder(ctx).components {
+                add(coil3.intercept.Interceptor { chain ->
+                    if ((chain.request.data as? String)?.startsWith("http") == true) coil3.request.ErrorResult(null, chain.request, java.io.IOException("no server"))
+                    else chain.proceed()
+                })
+            }.build(),
+        )
+        compose.mainClock.autoAdvance = false
+        setMaterial(null) {
+            Artwork(ArtworkRef("ar-celine", "t1"), contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = "Camila Cabello")
+        }
+        var red = 0
+        for (i in 0 until 100) {
+            compose.mainClock.advanceTimeBy(50); Thread.sleep(20)
+            val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+            red = (0 until bmp.width step 3).sumOf { x -> (0 until bmp.height step 3).count { y -> bmp.getPixel(x, y) == android.graphics.Color.RED } }
+            bmp.recycle()
+            if (red > 50) { println("Apple's photo after ${(i + 1) * 50} ms of clock"); break }
+        }
+        assertTrue("Apple's photo shows: $red red pixels", red > 50)
     }
 }

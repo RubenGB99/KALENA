@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.1.1",
+      "date": "2026-11-10",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Fotos de artistas: un artista cuya foto de Jellyfin no carga ya no se queda como un cuadrado de color vacío (pasaba desde la 3.1.0, por ejemplo con Céline Dion en Inicio)"
+        },
+        {
+          "type": "mejora",
+          "text": "Fotos de artistas: si Jellyfin no tiene una foto del artista que cargue, se usa su foto de Apple Music, como en su página; solo si tampoco la hay salen sus iniciales"
+        }
+      ]
+    },
+    {
       "version": "3.1.0",
       "date": "2026-11-10",
       "changes": [

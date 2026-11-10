@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.1 — La foto del artista que no cargaba
+- **Fotos de artistas:** un artista cuya foto no carga ya no se queda como un cuadrado de color
+  vacío (pasaba desde la 3.1.0). Si Jellyfin no tiene ninguna foto suya que cargue, se usa la de
+  Apple Music, como en su página; solo si tampoco la hay salen sus iniciales.
+
 ### 3.1.0 — Estadísticas de escucha
 - **Estadísticas de escucha** (Material; la de Galaxy la hará Leo), al estilo de las de Spotify: se
   abren con el icono de barras arriba a la derecha del Perfil. Arriba eliges **Semana, Mes o Año** y ves tus minutos, tu artista, canción y

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -181,7 +182,10 @@ fun Artwork(
         missing = (error as? coil3.network.HttpException)?.response?.code == 404
         when {
             attempt < candidates.lastIndex -> attempt++
-            monogram != null && !byName -> byName = true
+            // The last of this card's pictures failed too: ask by name, and count it as failed
+            // (Rubén's capture of 10-nov, 14:41: Céline Dion's pill stayed an empty square — with
+            // nothing new to try, nothing ever said that everything had failed).
+            monogram != null && !byName -> { byName = true; failedAll = true }
             !failedAll -> failedAll = true
         }
     }
@@ -193,6 +197,25 @@ fun Artwork(
     androidx.compose.runtime.LaunchedEffect(moving, paused) {
         moving?.let { if (paused) it.stop() else it.start() }
     }
+    // An artist Jellyfin has no photo of that loads (not on their card, not on another of the
+    // same name): their photo in Apple Music, if «Fotos de Apple Music» allows it (Rubén, 10-nov:
+    // «nunca carga esa imagen»). Only once Jellyfin has given up, and only for artists.
+    val jellyfinGaveUp = monogram != null && (!byName || asked) && (data == null || rejected || failedAll)
+    val appleWanted = monogram != null && com.rubengb.kalena.data.settings.ApplePicture.PHOTO in container.settings.settings.collectAsState().value.applePictures
+    var appleAsked by remember(monogram) { mutableStateOf(false) }
+    var appleFailed by remember(monogram) { mutableStateOf(false) }
+    val appleUrl = if (appleWanted && monogram != null && (jellyfinGaveUp || appleAsked)) {
+        androidx.compose.runtime.produceState<String?>(null, monogram, size) {
+            value = try {
+                container.appleLooks.artist("name:" + monogram.trim().lowercase(), monogram.trim())?.photo?.url(size.px)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            appleAsked = true
+        }.value
+    } else null
     Box(
         modifier = modifier
             .then(spot)
@@ -218,8 +241,17 @@ fun Artwork(
     ) {
         if (monogram != null) {
             // The initials only once it is known there is no photo: while it comes, the plain colour.
-            val settled = (!byName || asked) && (data == null || rejected || failedAll)
+            // (Apple's photo, when it comes, covers them.)
+            val settled = jellyfinGaveUp
             Monogram(monogram, letters = settled)
+            // Last of all, the artist's photo in Apple Music (as their page shows it).
+            if (appleUrl != null && !appleFailed) AsyncImage(
+                model = ImageRequest.Builder(context).data(appleUrl).build(),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                onError = { appleFailed = true },
+            )
         } else if (kalenaMark && (iconBehind || !shown)) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white),
