@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.0 — Estadísticas de escucha
+- **Perfil → Estadísticas de escucha** (en Material y en Galaxy, cada una con su diseño), al estilo
+  de las de Spotify. Arriba eliges **Semana, Mes o Año** y ves tus minutos, tu artista, canción y
+  álbum top (con cuántos puestos han subido ▲ o bajado ▼) y las cifras del periodo.
+- Cada tarjeta abre su lista: **canciones, artistas y álbumes top** con sus reproducciones, y los
+  **minutos** en una gráfica por día (o por mes), con la media y el día que más escuchaste. Tocar
+  una canción la pone; un artista o un álbum, lo abre.
+- Debajo, las **semanas, meses y años anteriores** en los que escuchaste algo.
+- Cuenta lo que escuchas en todos tus dispositivos. Sustituye a «Tu mes en Kalena».
+
 ### 3.0.10 — La portada viaja, letras solo por sílabas (lrc.red) y la página de artista sin raya
 - **Abrir y cerrar álbumes, artistas y playlists (Material):** desde cualquier sitio de la app, la
   página se abre desde la portada que tocas y se cierra hacia ella. Al volver, la ventana se recoge

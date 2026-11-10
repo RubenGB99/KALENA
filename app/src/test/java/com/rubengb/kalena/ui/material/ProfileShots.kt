@@ -11,7 +11,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.time.YearMonth
 
-/** Perfil and «Tu mes en Kalena» in style Material. */
+/** Perfil in style Material. */
 class ProfileShots : MaterialShots() {
     private fun seed() = runBlocking {
         val now = YearMonth.now()
@@ -28,19 +28,9 @@ class ProfileShots : MaterialShots() {
         setMaterial(0xFF3D7F7E.toInt()) {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) { MaterialProfileScreen(androidx.compose.foundation.layout.PaddingValues()) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator) { MaterialProfileScreen(androidx.compose.foundation.layout.PaddingValues()) }
         }
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("profile")
-    }
-
-    @Test fun story() {
-        assumeTrue(System.getProperty("shots") != null)
-        seed()
-        compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt()) { MaterialMonthStory(YearMonth.now()) {} }
-        repeat(20) { compose.mainClock.advanceTimeBy(100) }
-        shot("story_0")
-        for (k in 1..6) { compose.mainClock.advanceTimeBy(STORY_MS.toLong() + 200); repeat(5) { compose.mainClock.advanceTimeBy(100) }; shot("story_$k") }
     }
 }

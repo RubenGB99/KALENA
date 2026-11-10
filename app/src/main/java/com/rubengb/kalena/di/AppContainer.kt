@@ -280,6 +280,14 @@ class AppContainer(private val app: Application) {
     val listeningLogSync by lazy {
         com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
     }
+    /** «Estadísticas de escucha»: the whole history, kept in memory while its pages are used. */
+    val listeningHistory by lazy {
+        com.rubengb.kalena.data.recap.ListeningHistory(
+            own = { listeningLog.year(it) },
+            everywhere = { listeningLogSync.year(it) },
+            owner = { sessionManager.activeSession()?.userId },
+        )
+    }
     /** «Reiniciar reproducciones»: Jellyfin's play counts and Kalena's history, once (Ajustes). */
     val playsReset by lazy {
         com.rubengb.kalena.data.recap.PlaysReset(api, sessionManager, listeningLogSync, appScope) {

@@ -11,6 +11,14 @@ import kotlinx.serialization.Serializable
 @Serializable data object EqualizerRoute
 /** Perfil → «Actualizaciones»: state of the app and history of versions. */
 @Serializable data object UpdatesRoute
+/**
+ * Perfil → «Estadísticas de escucha» (3.1.0). [start] null: the current period, whose week, month
+ * or year can be chosen ([kind] the one shown first); otherwise the earlier period of [kind] that
+ * begins on [start] (ISO date).
+ */
+@Serializable data class StatsRoute(val kind: String = "WEEK", val start: String? = null)
+/** One of its lists: [section] MINUTES, SONGS, ARTISTS or ALBUMS, of the period of [kind] from [start]. */
+@Serializable data class StatsListRoute(val section: String, val kind: String, val start: String)
 @Serializable data class AlbumRoute(val id: String)
 @Serializable data class ArtistRoute(val id: String)
 @Serializable data class PlaylistRoute(val id: String)

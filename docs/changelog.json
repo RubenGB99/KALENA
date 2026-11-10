@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "3.1.0",
+      "date": "2026-11-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Estadísticas de escucha, como las de Spotify y con el diseño de cada estilo (Material y Galaxy): de esta semana, este mes o este año, con tus minutos, tu artista, canción y álbum top (con cuántos puestos han subido o bajado) y las cifras del periodo"
+        },
+        {
+          "type": "novedad",
+          "text": "Estadísticas de escucha: cada tarjeta abre su lista (canciones, artistas y álbumes top, con sus reproducciones) y los minutos por día o por mes en una gráfica, con la media y el día que más escuchaste. Toca una canción para ponerla o un artista o álbum para abrirlo"
+        },
+        {
+          "type": "novedad",
+          "text": "Estadísticas de escucha: debajo, las semanas, meses y años anteriores en los que escuchaste algo, para abrir los de cada uno. Cuentan lo escuchado en todos tus dispositivos"
+        },
+        {
+          "type": "cambio",
+          "text": "Perfil: la tarjeta «Estadísticas de escucha» (con lo de esta semana) sustituye a «Tu mes en Kalena», en Material y en Galaxy"
+        }
+      ]
+    },
+    {
       "version": "3.0.10",
       "date": "2026-11-09",
       "changes": [
