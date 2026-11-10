@@ -97,6 +97,12 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         best?.let { OnlineResult.Found(it.cleaned()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
     }
 
+    /** lrc.red's lyrics of [song] by syllables only (for lyrics edited by hand, which only lrc.red's replace). */
+    suspend fun findRed(song: Song): OnlineResult = when (val r = attempt { lrcRed(song) }) {
+        is OnlineResult.Found -> if (wanted(r.lyrics)) OnlineResult.Found(r.lyrics.cleaned()) else OnlineResult.NotFound
+        else -> r
+    }
+
     /**
      * Every version the internet has of [song], one per place (for «Versión de la letra», where
      * the person picks one). Asked all at once; a place that fails is just left out.

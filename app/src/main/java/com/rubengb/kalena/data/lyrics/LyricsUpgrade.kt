@@ -36,6 +36,8 @@ class LyricsUpgrade(
     private val songsPage: suspend (start: Int, limit: Int) -> List<Song>,
     /** [LyricsRepository.upgrade]. */
     private val upgradeSong: suspend (Song) -> LyricsRepository.Upgrade,
+    /** How many times the internet has been asked so far: the pause is only after a song that asked it. */
+    private val internetAsked: () -> Long = { 0L },
     /** For the tests: the pause between songs. */
     private val pauseMs: Long = PAUSE_MS,
 ) {
@@ -56,6 +58,12 @@ class LyricsUpgrade(
         val tries: Map<String, Int> = emptyMap(),
         /** Songs left as they were after failing [MAX_TRIES] times. */
         val gaveUp: Int = 0,
+        /**
+         * The rules the songs done were done with. When they change, every song is looked at
+         * again (most from what is kept, without asking the internet). 2: lrc.red over lyrics
+         * edited by hand (3.1.4).
+         */
+        val rules: Int = 1,
     ) {
         val finished: Boolean get() = finishedAt != null
     }
@@ -80,6 +88,13 @@ class LyricsUpgrade(
             runCatching { doneFile.forEachLine { if (it.isNotBlank()) doneIds += it.trim() } }
         }
         loaded = true
+        // Done with older rules: all again (the button shows its progress again meanwhile).
+        val st = _status.value
+        if (st.started && st.rules < RULES) {
+            doneIds.clear()
+            withContext(Dispatchers.IO) { runCatching { doneFile.delete() } }
+            update { it.copy(rules = RULES, done = 0, gaveUp = 0, tries = emptyMap(), finishedAt = null) }
+        }
     }
 
     /** Changes the status (from the work and from Ajustes at the same time) and keeps it. */
@@ -92,7 +107,7 @@ class LyricsUpgrade(
         }
     }
 
-    suspend fun start() { load(); update { it.copy(started = true, paused = false) } }
+    suspend fun start() { load(); update { it.copy(started = true, paused = false, rules = RULES) } }
 
     suspend fun pause(paused: Boolean) { load(); update { it.copy(paused = paused) } }
 
@@ -142,6 +157,7 @@ class LyricsUpgrade(
             for (song in pending) {
                 if (now() - since >= budgetMs) return Outcome.MORE
                 if (_status.value.paused) return Outcome.OFF
+                val askedBefore = internetAsked()
                 val result = withTimeoutOrNull(SONG_TIMEOUT_MS) { upgradeSong(song) } ?: LyricsRepository.Upgrade.FAILED
                 if (result == LyricsRepository.Upgrade.FAILED) {
                     if ((_status.value.tries[song.id] ?: 0) > 0) {
@@ -157,7 +173,8 @@ class LyricsUpgrade(
                     countFailures(streak)
                     markDone(song.id, saved = result == LyricsRepository.Upgrade.SAVED, gaveUp = false)
                 }
-                delay(pauseMs)
+                // A pause only after asking the internet (what is kept is not asked again).
+                if (internetAsked() != askedBefore) delay(pauseMs)
             }
             countFailures(streak)
             val all = doneIds.containsAll(ids)
@@ -203,6 +220,8 @@ class LyricsUpgrade(
         private const val MAX_FAILURES = 5
         /** A song that fails this many times (in different turns or not) is left as it was. */
         const val MAX_TRIES = 3
+        /** See [Status.rules]. */
+        const val RULES = 2
         /** No song takes more (each question to the internet gives up at 12 s; Jellyfin's at 10). */
         const val SONG_TIMEOUT_MS = 90_000L
     }

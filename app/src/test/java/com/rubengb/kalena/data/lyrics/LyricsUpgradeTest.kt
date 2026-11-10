@@ -22,11 +22,13 @@ class LyricsUpgradeTest {
     private val asked = mutableListOf<String>()
     private var answer: suspend (Song) -> Upgrade = { if (it.id.removePrefix("s").toInt() % 3 == 0) Upgrade.SAVED else Upgrade.KEPT }
 
-    private fun upgrade(dir: java.io.File = tmp.root) = LyricsUpgrade(
+    private var internet = 0L
+    private fun upgrade(dir: java.io.File = tmp.root, pauseMs: Long = 0) = LyricsUpgrade(
         dir, Json,
         songsPage = { start, limit -> library.drop(start).take(limit) },
         upgradeSong = { asked += it.id; answer(it) },
-        pauseMs = 0,
+        internetAsked = { internet },
+        pauseMs = pauseMs,
     )
 
     @Test fun nothingUntilTheButton() = runBlocking {
@@ -126,5 +128,42 @@ class LyricsUpgradeTest {
         assertEquals(Outcome.FINISHED, u.run(Long.MAX_VALUE))
         assertEquals(listOf("s5000", "s5001"), asked)
         assertEquals(at, u.status.value.finishedAt)
+    }
+
+    /** 3.1.4: lrc.red over edited lyrics. Done with the old rules: every song again, once. */
+    @Test fun newRulesLookAtEverySongAgain() = runBlocking {
+        val dir = tmp.newFolder("old")
+        // As 3.1.3 left it: finished, without «rules».
+        java.io.File(dir, "status.json").writeText("""{"started":true,"total":3,"done":3,"saved":1,"finishedAt":5}""")
+        java.io.File(dir, "done.txt").writeText("s1\ns2\ns3\n")
+        library = (1..3).map(::song)
+        val u = upgrade(dir)
+        u.load()
+        assertEquals(0, u.status.value.done)
+        assertTrue("its progress shows again", !u.status.value.finished)
+        assertEquals(Outcome.FINISHED, u.run(Long.MAX_VALUE))
+        assertEquals(listOf("s1", "s2", "s3"), asked)
+        // And only once.
+        asked.clear()
+        val again = upgrade(dir)
+        assertEquals(Outcome.FINISHED, again.run(Long.MAX_VALUE))
+        assertTrue(asked.isEmpty())
+    }
+
+    /** What is kept is not asked again: no pause after those (153 songs looked at again in seconds, not 9 minutes). */
+    @Test fun pausesOnlyAfterAskingTheInternet() = runBlocking {
+        library = (1..153).map(::song)
+        val u = upgrade(pauseMs = 3_000)
+        u.start()
+        val took = kotlin.system.measureTimeMillis {
+            assertEquals(Outcome.FINISHED, kotlinx.coroutines.withTimeout(10_000) { u.run(Long.MAX_VALUE) })
+        }
+        println("153 songs from what is kept: $took ms")
+        assertTrue(took < 2_000)
+        // One that asked the internet: its pause.
+        library = library + song(999)
+        answer = { internet++; Upgrade.KEPT }
+        val took2 = kotlin.system.measureTimeMillis { u.run(Long.MAX_VALUE) }
+        assertTrue("a pause after asking: $took2", took2 >= 3_000)
     }
 }

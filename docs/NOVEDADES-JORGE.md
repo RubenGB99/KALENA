@@ -13,6 +13,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Una canción cuya letra no se puede revisar ya no frena las demás: se reintenta al final y, tras tres
   intentos, se deja como estaba.
 - **Material:** el aviso «Sin conexión · Usando lo guardado» es ahora un chip de Material.
+- **Letras:** lrc.red por sílabas manda en todas las canciones, también en las letras editadas a mano; las demás
+  fuentes siguen sin tocar las editadas.
 
 ### 3.1.3 — Las últimas pantallas, a Material
 - **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas

@@ -15,6 +15,10 @@
         {
           "type": "cambio",
           "text": "Material: el aviso «Sin conexión · Usando lo guardado» (con su mayúscula) es ahora un chip de Material"
+        },
+        {
+          "type": "cambio",
+          "text": "Letras: lrc.red por sílabas tiene prioridad en todas las canciones, también en las que editaste a mano (las demás fuentes no tocan las editadas). «Mejorar todas las letras» vuelve a mirar una vez toda la biblioteca con esta regla, casi todo sin preguntar a internet"
         }
       ]
     },
