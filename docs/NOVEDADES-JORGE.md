@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.1 — Galaxy se pone al día (10-nov)
+- **Estadísticas de escucha en Galaxy**, desde el icono de arriba a la derecha del Perfil.
+- **Reproductor de Galaxy:** barra con la vista previa de la letra.
+- **Reproductor:** el artista lleva a su página (eliges si hay varios); el título no hace nada.
+- **Página de artista:** marcas de playlist en sus canciones y nombres que se mueven.
+- **Playlists:** la K igual en los dos estilos; en Material, marco de un color y siguiendo «Nombre de
+  las playlists»; Favoritos desactivado igual que en Galaxy.
+- **Barra compactada de Galaxy:** con «La página en la que estás» el botón no hace nada.
+- **Ajustes:** Biblioteca, en Aspecto.
+
 ### 3.1.0 — Estadísticas de escucha
 - **Estadísticas de escucha** (Material; la de Galaxy la hará Leo), al estilo de las de Spotify: se
   abren con el icono de barras arriba a la derecha del Perfil. Arriba eliges **Semana, Mes o Año** y ves tus minutos, tu artista, canción y

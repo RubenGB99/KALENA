@@ -243,11 +243,12 @@ private fun SectionPill(reveal: () -> Float, collapsed: Boolean, destination: Na
         ?: topLevels.firstOrNull { item -> item.openPage == null && tabRoute != null && item.route::class == tabRoute::class }
         ?: topLevels.firstOrNull { it.openPage == null }
         ?: return
-    RoundPill(reveal, collapsed, selected = true, section.label, onClick = {
+    // Jorge, 10-nov (as in Material): «La página en la que estás» only shows where you are — a touch
+    // does nothing, not even the press (it used to unfold the bar); «Interactivo» takes to its section.
+    RoundPill(reveal, collapsed, selected = true, section.label, onClick = if (fixed == null) null else ({
         navigator.openTab(section.route)
         ScrollToTop.request()
-        collapse.expand()
-    }) { tint ->
+    })) { tint ->
         Icon(section.selectedIcon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
     }
 }
@@ -329,7 +330,8 @@ private fun RoundPill(
     collapsed: Boolean,
     selected: Boolean,
     label: String,
-    onClick: () -> Unit,
+    /** Null: it only shows (no touch, no press). */
+    onClick: (() -> Unit)?,
     icon: @Composable (androidx.compose.ui.graphics.Color) -> Unit,
 ) {
     val colors = Sonora.colors
@@ -349,11 +351,12 @@ private fun RoundPill(
             .then(if (Sonora.visual.material) Modifier.materialGlass(CircleShape) else Modifier.liquidGlass(CircleShape, elevation = 18.dp))
             .clip(CircleShape)
             .then(
-                if (collapsed) {
+                if (collapsed && onClick != null) {
                     Modifier
                         .selectable(selected = selected, role = Role.Tab, onClick = onClick)
                         .semantics { contentDescription = label }
-                } else Modifier.clearAndSetSemantics {}
+                } else if (collapsed) Modifier.semantics { contentDescription = label }
+                else Modifier.clearAndSetSemantics {}
             ),
         contentAlignment = Alignment.Center,
     ) {

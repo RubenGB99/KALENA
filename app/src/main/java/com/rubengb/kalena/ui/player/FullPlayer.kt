@@ -632,6 +632,17 @@ fun FullPlayer(
                         label = "playbackControls",
                     ) {
                         Column {
+                            // Galaxy (Jorge, 10-nov): a bar in the controls' style with the lyrics'
+                            // preview, between the cover and the title; a tap opens them. Its room is
+                            // kept (lyrics on, not a station), so nothing moves as they load.
+                            if (galaxy && !Sonora.visual.material && panel == PlayerPanel.NONE && look.showLyrics && panelLyrics && !song.isRadio) {
+                                com.rubengb.kalena.ui.material.MaterialLyricsCard(
+                                    song,
+                                    onOpen = { panel = PlayerPanel.LYRICS },
+                                    modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                                    look = com.rubengb.kalena.ui.material.GalaxyLyricsCardLook,
+                                )
+                            }
                             if (panel == PlayerPanel.NONE) {
                                 NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                             } else {
@@ -1344,11 +1355,11 @@ private fun MiniHeader(song: Song, modifier: Modifier = Modifier, onMore: (() ->
             shape = KalenaShapes.art,
         )
         Spacer(Modifier.width(12.dp))
-        var showGoTo by remember { mutableStateOf(false) }
-        if (showGoTo && !song.isRadio) GoToSheet(song, onDismiss = { showGoTo = false })
-        Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true }) {
+        // Jorge, 10-nov: the title does nothing; the artist goes to their page.
+        Column(Modifier.weight(1f)) {
             Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (song.isRadio) Text(song.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else com.rubengb.kalena.ui.components.PlayerArtistLine(song.artists, song.artistLine, MaterialTheme.typography.bodySmall, Color.White.copy(alpha = 0.7f), marquee = false)
         }
         // Over the lyrics (as in Apple Music): favourite and the player's options, in round buttons.
         if (onMore != null) {
@@ -1377,9 +1388,7 @@ private fun NowPlayingInfo(
     val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
     val toggleFavorite = rememberFavoriteToggler()
     val showFavorite = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton && Sonora.visual.favorites && !song.isRadio
-    // The title opens «Ir al artista» / «Ir al álbum» (as in Apple Music); a station has neither.
-    var showGoTo by remember { mutableStateOf(false) }
-    if (showGoTo && !song.isRadio) GoToSheet(song, onDismiss = { showGoTo = false })
+    // The title does nothing and the artist goes to their page (Jorge, 10-nov); a station has neither.
     // Material (prototype): the scheme's text colours; the title bigger and bold (24, 750).
     val material = Sonora.visual.material
     val onText = if (material) MaterialTheme.colorScheme.onSurface else Color.White
@@ -1425,7 +1434,6 @@ private fun NowPlayingInfo(
                         s.title,
                         MaterialTheme.typography.headlineSmall,
                         Color.White,
-                        textModifier = Modifier.clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true },
                     ) else Text(
                         s.title,
                         style = titleStyle,
@@ -1433,16 +1441,15 @@ private fun NowPlayingInfo(
                         maxLines = 1,
                         modifier = Modifier
                             .fade(0)
-                            .basicMarquee()
-                            .clickable(role = Role.Button, onClickLabel = "Ir al artista o al álbum") { showGoTo = true },
+                            .basicMarquee(),
                     )
-                    // Each artist's name opens their own page (as in Spotify).
-                    com.rubengb.kalena.ui.components.ArtistLinksText(
+                    // Jorge, 10-nov: the title does nothing; the artist goes to their page (a short
+                    // list to choose with several).
+                    com.rubengb.kalena.ui.components.PlayerArtistLine(
                         artists = s.artists,
                         fallback = s.artistLine,
                         style = MaterialTheme.typography.titleMedium,
                         color = onTextSoft,
-                        onArtist = { navigator.openArtist(it) },
                         marquee = LocalGalaxyPlayer.current,
                         modifier = Modifier.fade(ImmersiveMotion.ARTIST_DELAY),
                     )

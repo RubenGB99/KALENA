@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "3.1.1",
+      "date": "2026-11-10",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Galaxy: «Estadísticas de escucha», con su diseño, desde el icono de arriba a la derecha del Perfil (en lugar de «Tu mes en Kalena»)"
+        },
+        {
+          "type": "novedad",
+          "text": "Galaxy: en el reproductor, una barra con la vista previa de la letra, con el estilo de los controles"
+        },
+        {
+          "type": "cambio",
+          "text": "Reproductor: al tocar el artista vas a su página (si hay varios, eliges); el título ya no hace nada"
+        },
+        {
+          "type": "mejora",
+          "text": "Página de artista: sus canciones llevan las marcas de playlist y los nombres largos se mueven en vez de «…»"
+        },
+        {
+          "type": "cambio",
+          "text": "Portadas de playlist: la K del mismo tamaño en Galaxy y Material; en Material el marco sin degradado"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: las playlists siguen «Nombre de las playlists» en todas las vistas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: con Favoritos desactivado no salen ni «Favoritas» ni los corazones, como en Galaxy"
+        },
+        {
+          "type": "arreglo",
+          "text": "Galaxy: con «La página en la que estás», el botón izquierdo de la barra compactada no hace nada al tocarlo"
+        },
+        {
+          "type": "cambio",
+          "text": "Ajustes: Biblioteca pasa a Aspecto"
+        }
+      ]
+    },
+    {
       "version": "3.1.0",
       "date": "2026-11-10",
       "changes": [

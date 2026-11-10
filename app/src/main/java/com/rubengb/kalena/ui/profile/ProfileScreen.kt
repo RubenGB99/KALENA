@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -80,6 +81,7 @@ import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.glass
+import com.rubengb.kalena.ui.components.pressScale
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -158,17 +160,10 @@ fun ProfileScreen(contentPadding: PaddingValues) {
     var counts by remember { mutableStateOf<LibraryCounts?>(null) }
     var editingName by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
-    // «Tu <mes> en Kalena», as in Material (Jorge, 3-nov): this month's listening, on the device.
+    // This month's listening, on the device (the hours of Perfil's figures).
     val month = remember { java.time.YearMonth.now() }
     var plays by remember { mutableStateOf<List<com.rubengb.kalena.data.recap.ListeningLog.Play>?>(null) }
-    var story by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { plays = runCatching { container.listeningLog.month(month) }.getOrDefault(emptyList()) }
-    if (story) {
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = { story = false },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-        ) { com.rubengb.kalena.ui.material.MaterialMonthStory(month, onClose = { story = false }) }
-    }
 
     LaunchedEffect(Unit) {
         container.users.refresh()
@@ -257,8 +252,6 @@ fun ProfileScreen(contentPadding: PaddingValues) {
                 Spacer(Modifier.height(16.dp))
             }
 
-            MonthCard(month, plays, onOpen = { story = true })
-            Spacer(Modifier.height(16.dp))
 
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
                 // The same rows as Material's Perfil (Jorge, 4-nov: Perfil and Ajustes alike in both).
@@ -279,6 +272,26 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             onBack = navigator::back,
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 12.dp, top = 8.dp),
         )
+        // «Estadísticas de escucha» (Rubén, 10-nov: an icon at the top right of Perfil instead of
+        // «Tu <mes> en Kalena»): round and of glass, as the back arrow facing it.
+        StatsButton(
+            onClick = { navigator.openStats() },
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 12.dp, top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun StatsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .pressScale(source, pressedScale = 0.92f)
+            .glass(CircleShape, strength = 0.9f),
+        interactionSource = source,
+    ) {
+        Icon(Icons.Rounded.BarChart, contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE, tint = Sonora.colors.textPrimary)
     }
 }
 
@@ -358,49 +371,6 @@ private fun Stat(value: Int, label: String) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
     }
 }
-
-/**
- * «Tu <mes> en Kalena» in Galaxy (Jorge, 3-nov, from Material's Perfil): a card in Kalena's
- * accent fading darker, «TU RESUMEN», the title, hours · songs · artist and a play button; it
- * opens the month's stories, as in Material.
- */
-@Composable
-private fun MonthCard(month: java.time.YearMonth, plays: List<com.rubengb.kalena.data.recap.ListeningLog.Play>?, onOpen: () -> Unit) {
-    val accent = Sonora.colors.accent
-    val name = month.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale.forLanguageTag("es-ES"))
-    Box(
-        Modifier
-            .padding(horizontal = 20.dp)
-            .fillMaxWidth()
-            .height(128.dp)
-            .clip(KalenaShapes.container)
-            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.18f))))
-            .clickable(role = Role.Button, onClickLabel = "Ver tu mes", onClick = onOpen),
-    ) {
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 80.dp, bottom = 16.dp)) {
-            Text("TU RESUMEN", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
-            Text(
-                "Tu $name en Kalena",
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            Text(
-                com.rubengb.kalena.ui.material.monthLine(plays),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-        }
-        Box(
-            Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).clip(CircleShape).background(Color.White),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = accent) }
-    }
-}
-
 
 /** «Actualizaciones»: the installed version and its state, with a dot when a new one is out. */
 @Composable
