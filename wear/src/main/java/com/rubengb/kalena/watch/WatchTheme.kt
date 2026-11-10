@@ -51,7 +51,15 @@ import com.rubengb.kalena.wearlink.WearKind
 object WatchColors {
     val Background = Color.Black
     val Surface = Color(0xFF1C1F26)
-    val Accent = Color(0xFF5FC4BD)
+    /** Kalena's own teal, unless the phone's «Paleta de colores» says otherwise (Jorge, 10-nov). */
+    val Teal = Color(0xFF5FC4BD)
+    private val accent = androidx.compose.runtime.mutableStateOf(Teal)
+    val Accent: Color get() = accent.value
+
+    /** The phone's palette colour ([argb]; null: the teal), made bright enough for the black screen. */
+    fun setAccent(argb: Int?) {
+        accent.value = argb?.let { coverRing(it) } ?: Teal
+    }
     val Text = Color.White
     val TextSecondary = Color(0xFFA3A8B0)
     /** The official logo colour. */

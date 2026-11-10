@@ -164,6 +164,10 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     private val app = app
     private val link = PhoneLink(app)
     private val prefs = app.getSharedPreferences("kalena", android.content.Context.MODE_PRIVATE)
+
+    init {
+        if (prefs.contains(ACCENT)) WatchColors.setAccent(prefs.getInt(ACCENT, 0))
+    }
     private val _ui = MutableStateFlow(WatchUi(galaxy = prefs.getString(STYLE, null) == WearStyle.GALAXY))
     val ui: StateFlow<WatchUi> = _ui.asStateFlow()
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -668,6 +672,11 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         if (!local && WatchSpeaker.active) return
         val galaxy = state.style?.let { it == WearStyle.GALAXY }
         if (state.style != null && state.style != prefs.getString(STYLE, null)) prefs.edit().putString(STYLE, state.style).apply()
+        // The phone's palette (Jorge, 10-nov), kept for the next start.
+        if (!local) WatchColors.setAccent(state.appAccent)
+        if (!local && state.appAccent != prefs.getInt(ACCENT, 0).takeIf { prefs.contains(ACCENT) }) {
+            prefs.edit().apply { if (state.appAccent != null) putInt(ACCENT, state.appAccent) else remove(ACCENT) }.apply()
+        }
         _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null, galaxy = galaxy ?: it.galaxy) }
         // The watch face's icon follows what plays (also if a message from the phone got lost).
         NowPlayingIcon.sync(app, state.isPlaying && state.songId != null, state.title, state.artist)
@@ -794,6 +803,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         private const val ART_ASK_AGAIN_MS = 10_000L
         /** The phone's style, kept for when it cannot be reached. */
         private const val STYLE = "style"
+        private const val ACCENT = "app_accent"
         /** Covers in lists: small (they are shown at about 48 dp). */
         private const val COVER_SIZE = 120
         private const val TONE_SIZE = 32

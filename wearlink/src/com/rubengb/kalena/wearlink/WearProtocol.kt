@@ -276,6 +276,11 @@ data class WearState(
      */
     val accentColor: Int? = null,
     /**
+     * The phone's «Paleta de colores» (ARGB, its first colour; with «Según la portada», the cover's),
+     * for the watch's accent (Jorge, 10-nov). None: Kalena's own teal.
+     */
+    val appAccent: Int? = null,
+    /**
      * The phone's player style ([WearStyle]): the watch looks the same (Jorge's note of 16-oct,
      * point 12; watch 1.6.0). Older phones send none: the watch keeps the last it knew.
      */

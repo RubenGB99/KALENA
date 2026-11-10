@@ -81,7 +81,27 @@ object WearStates {
             deviceKind = remote?.let { deviceKind(it.name, it.client) },
             last = if (song == null) last(container) else null,
             style = container.settings.settings.value.playerStyle.name,
+            appAccent = appAccent(context, container, song?.artwork?.let(::artKey) ?: lastKey(container)),
         )
+    }
+
+    /** The accent of the palette the phone uses (Galaxy's, or Material's own), as [WearState.appAccent]. */
+    private fun appAccent(context: Context, container: AppContainer, artKey: String?): Int? {
+        val s = container.settings.settings.value
+        val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+        val palette = if (material) s.materialPalette else s.palette
+        return runCatching {
+            when {
+                palette == com.rubengb.kalena.data.settings.AccentPalette.ARTWORK -> colourOf(artKey)
+                palette == com.rubengb.kalena.data.settings.AccentPalette.WALLPAPER && Build.VERSION.SDK_INT >= 31 ->
+                    androidx.compose.material3.dynamicDarkColorScheme(context).primary.toArgb()
+                palette == com.rubengb.kalena.data.settings.AccentPalette.WALLPAPER || (palette == com.rubengb.kalena.data.settings.AccentPalette.KALENA && !material) -> null
+                else -> {
+                    val seed = (if (palette == com.rubengb.kalena.data.settings.AccentPalette.CUSTOM) s.customColors else palette.colors).firstOrNull()?.toInt() ?: return@runCatching null
+                    if (material) com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed).primary.toArgb() else seed
+                }
+            }
+        }.getOrNull()
     }
 
     /**
