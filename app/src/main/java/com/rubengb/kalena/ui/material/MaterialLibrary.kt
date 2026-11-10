@@ -736,7 +736,7 @@ private fun FavoritesCover(modifier: Modifier) {
 
 /**
  * A playlist or album (`.lcard`): the square cover with 20 corners (32 while pressed, 300 ms), ⋮
- * at its corner on a see-through circle; the name in title-m 15 with the pin and the downloaded
+ * at its corner in white over a soft fade (3.1.4); the name in title-m 15 with the pin and the downloaded
  * marks after it in primary; what it holds under it.
  */
 @Composable
@@ -755,113 +755,43 @@ internal fun CoverCard(
         Modifier.fillMaxWidth()
             .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = if (pinned) "Desfijar" else "Fijar arriba", onLongClick = onLong),
     ) {
-        val style = cardMore
-        val dots: @Composable (Modifier, Color?) -> Unit = { m, bg ->
-            Box(m) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(scheme.surfaceContainerHigh)) {
+            cover(Modifier.fillMaxSize())
+            if (more) {
+                // Rubén, 11-nov, 00:25-00:35: no circle with its shadow over the cover; a soft dark
+                // fade from the corner (as over photos in Google's apps), with the symbol in white.
+                // Inside the cover's clip, so it follows its corner (also while pressed).
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(SCRIM).drawBehind {
+                        drawRect(Brush.radialGradient(
+                            // Measured (CardMoreShots): at least 3:1 for the white symbol even on a white cover.
+                            0f to Color.Black.copy(alpha = 0.6f), 0.55f to Color.Black.copy(alpha = 0.48f), 0.8f to Color.Black.copy(alpha = 0.18f), 1f to Color.Transparent,
+                            center = Offset(size.width, 0f), radius = size.width,
+                        ))
+                    },
+                )
+            }
+            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                 if (more) Box(
-                    Modifier.size(36.dp).clip(CircleShape).then(if (bg != null) Modifier.background(bg) else Modifier)
-                        .clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
+                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
                         .semantics { contentDescription = "Más opciones" },
                     contentAlignment = Alignment.Center,
-                ) { MSym("more_vert", tint = if (style == CardMore.BELOW) scheme.onSurfaceVariant else scheme.onSurface) }
+                ) { MSym("more_vert", tint = Color.White) }
                 menu()
             }
         }
-        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            val shape = if (style == CardMore.NOTCH && more) NotchShape(corner, NOTCH_RADIUS, NOTCH_CENTRE) else RoundedCornerShape(corner)
-            Box(Modifier.fillMaxSize().clip(shape).background(scheme.surfaceContainerHigh)) { cover(Modifier.fillMaxSize()) }
-            when (style) {
-                CardMore.OVERLAY -> dots(Modifier.align(Alignment.TopEnd).padding(6.dp), scheme.surface.copy(alpha = 0.55f))
-                // In the bite out of the cover's corner, on the page.
-                CardMore.NOTCH -> dots(Modifier.align(Alignment.TopEnd).offset(x = 18.dp - NOTCH_CENTRE, y = NOTCH_CENTRE - 18.dp), null)
-                CardMore.BELOW -> if (!more) dots(Modifier.align(Alignment.TopEnd), null)
-                // The bare symbol in white with a soft shadow of its own: no circle.
-                CardMore.BARE -> Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                    if (more) Box(
-                        Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
-                            .semantics { contentDescription = "Más opciones" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "more_vert",
-                            style = androidx.compose.ui.text.TextStyle(
-                                fontFamily = MaterialSymbols.family(false, 600, 24), fontSize = 24.sp, color = Color.White,
-                                shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1f), 6f),
-                            ),
-                        )
-                    }
-                    menu()
-                }
-                // A soft dark fade from the corner (as photos in Google's apps), the symbol in white on it.
-                CardMore.SCRIM -> {
-                    if (more) Box(
-                        Modifier.align(Alignment.TopEnd).size(72.dp).drawBehind {
-                            drawRect(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.38f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width))
-                        },
-                    )
-                    Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                        if (more) Box(
-                            Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
-                                .semantics { contentDescription = "Más opciones" },
-                            contentAlignment = Alignment.Center,
-                        ) { MSym("more_vert", tint = Color.White) }
-                        menu()
-                    }
-                }
-                // No symbol: the menu with a long press (pinning goes into it).
-                CardMore.NONE -> Box(Modifier.align(Alignment.TopEnd)) { menu() }
-            }
+        // A playlist whose name is not wanted under it (Ajustes → «Nombre de las playlists»).
+        if (title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
+            if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
         }
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                // A playlist whose name is not wanted under it (Ajustes → «Nombre de las playlists»).
-                if (title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
-                    if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
-                }
-                if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier)
-            }
-            // Beside the name, off the cover.
-            if (style == CardMore.BELOW && more) dots(Modifier.padding(top = 6.dp).offset(x = 8.dp), null)
-        }
+        if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier)
     }
 }
 
-/** Where a card's ⋮ goes (Rubén, 11-nov, 00:25: «la sombra de ese botón no me gusta… sin que ensucie la portada»). */
-internal enum class CardMore {
-    /** Over the cover's corner on a see-through circle (until 3.1.4). */
-    OVERLAY,
-    /** In a round bite out of the cover's corner, on the page's colour. */
-    NOTCH,
-    /** Beside the name, under the cover. */
-    BELOW,
-    /** The symbol alone in white, with a soft shadow of its own. */
-    BARE,
-    /** A soft dark fade from the corner, the symbol in white. */
-    SCRIM,
-    /** Nothing on the cover: a long press opens the menu. */
-    NONE,
-}
-
-/** The one in use (the pictures of the options set it). */
-internal var cardMore: CardMore = CardMore.OVERLAY
-
-private val NOTCH_RADIUS = 23.dp
-/** The bite's centre, from the cover's top-right corner (to the left and down). */
-private val NOTCH_CENTRE = 20.dp
-
-/** The cover's rounded square with a round bite out of its top-right corner. */
-private class NotchShape(private val corner: androidx.compose.ui.unit.Dp, private val radius: androidx.compose.ui.unit.Dp, private val centre: androidx.compose.ui.unit.Dp) : androidx.compose.ui.graphics.Shape {
-    override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
-        val c = with(density) { corner.toPx() }
-        val r = with(density) { radius.toPx() }
-        val k = with(density) { centre.toPx() }
-        val square = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(c))) }
-        val bite = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(size.width - k, k), r)) }
-        return androidx.compose.ui.graphics.Outline.Generic(Path().apply { op(square, bite, androidx.compose.ui.graphics.PathOperation.Difference) })
-    }
-}
+/** The fade behind a card's ⋮, from the cover's corner. */
+private val SCRIM = 96.dp
 
 /** «Nueva playlist» (`.lcard.new`): a dashed 20-corner square with «+» 40 in primary. */
 @Composable

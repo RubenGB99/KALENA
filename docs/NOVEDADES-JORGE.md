@@ -17,6 +17,8 @@ versión y lo que cambia, sin detalles técnicos.
   fuentes siguen sin tocar las editadas.
 - **Material:** «Reproducir» ya no se corta en móviles estrechos o con letra grande; al elegir artista, sin la
   cabecera repetida.
+- **Biblioteca (Material):** los tres puntos de las portadas ya no llevan el círculo con sombra: van en blanco
+  sobre un degradado suave desde la esquina.
 
 ### 3.1.3 — Las últimas pantallas, a Material
 - **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas

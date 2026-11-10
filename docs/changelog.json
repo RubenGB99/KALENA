@@ -27,6 +27,10 @@
         {
           "type": "cambio",
           "text": "Material: al elegir artista, sin la cabecera repetida «Artistas · Elige a cuál ir»"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, Biblioteca: los tres puntos de las portadas, sin el círculo con sombra; ahora en blanco sobre un degradado suave desde la esquina"
         }
       ]
     },
