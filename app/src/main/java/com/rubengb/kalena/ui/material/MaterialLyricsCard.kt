@@ -91,7 +91,8 @@ val GalaxyLyricsCardLook = LyricsCardLook(
     fg = androidx.compose.ui.graphics.Color.White,
     fgVariant = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f),
     corner = 28.dp,
-    family = null,
+    // The same letters as Material's card, so the text is as big (Jorge, 10-nov).
+    family = GoogleSansFlex,
 )
 
 @Composable
