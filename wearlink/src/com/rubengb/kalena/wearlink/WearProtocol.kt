@@ -271,6 +271,11 @@ data class WearState(
     /** The cover's colour (ARGB), once the phone knows it: shown while the cover arrives (1.5.0). */
     val artColor: Int? = null,
     /**
+     * The colour of the phone's progress bar for this cover (ARGB, its palette's first bar), so the
+     * watch's ring has the same (Jorge, 10-nov). Older phones send none: the watch makes its own.
+     */
+    val accentColor: Int? = null,
+    /**
      * The phone's player style ([WearStyle]): the watch looks the same (Jorge's note of 16-oct,
      * point 12; watch 1.6.0). Older phones send none: the watch keeps the last it knew.
      */
