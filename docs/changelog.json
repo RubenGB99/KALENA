@@ -35,6 +35,10 @@
         {
           "type": "mejora",
           "text": "Tablet, Material: «Actualizaciones», la página de una canción y «Sin conexión» en una columna centrada, como Ajustes y el perfil"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, Estadísticas de escucha: lo que sube de puesto, con su flecha y número en verde; lo que baja, en rojo"
         }
       ]
     },
