@@ -131,7 +131,13 @@ interface StatsLook {
 private val PAGE_MAX = 640.dp
 
 // widthIn before fillMaxWidth: the other way round the page took a tablet's whole width (3.1.3).
-private fun Modifier.page(look: StatsLook) = this.widthIn(max = PAGE_MAX).fillMaxWidth().padding(horizontal = look.gutter)
+private fun Modifier.page(look: StatsLook, max: androidx.compose.ui.unit.Dp = PAGE_MAX) = this.widthIn(max = max).fillMaxWidth().padding(horizontal = look.gutter)
+
+/** The summary on a tablet (Jorge, 10-nov: «que aproveche mejor la pantalla»): wider, its four cards in one row. */
+private val SUMMARY_MAX = 1120.dp
+
+/** From this width the summary's four cards go in one row. */
+private val SUMMARY_ONE_ROW = 840.dp
 
 /** The summary of a period: [start] null, the current one, whose week, month or year can be chosen. */
 @Composable
@@ -144,12 +150,12 @@ fun StatsSummaryScreen(look: StatsLook, kind: String, start: String?, contentPad
     look.Page(StatsText.TITLE, contentPadding) {
         if (state.choosable) item(key = "choice") {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                look.Choice(state.period.kind, vm::select, Modifier.page(look).padding(top = 4.dp, bottom = 12.dp))
+                look.Choice(state.period.kind, vm::select, Modifier.page(look, SUMMARY_MAX).padding(top = 4.dp, bottom = 12.dp))
             }
         }
         item(key = "heading") {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.page(look).padding(top = 8.dp, bottom = 16.dp)) {
+                Column(Modifier.page(look, SUMMARY_MAX).padding(top = 8.dp, bottom = 16.dp)) {
                     Text(state.period.title(state.today), style = t.heading, color = c.fg, modifier = Modifier.semantics { heading() })
                     // An earlier week is titled by its dates already: they are not written twice.
                     val range = rangeLine(state.period, state.today)
@@ -165,7 +171,7 @@ fun StatsSummaryScreen(look: StatsLook, kind: String, start: String?, contentPad
         }
         item(key = "cards") {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                SummaryCards(look, s, state.today, actions, Modifier.page(look))
+                SummaryCards(look, s, state.today, actions, Modifier.page(look, SUMMARY_MAX))
             }
         }
         val earlier = state.earlier.filter { it.period.kind == s.period.kind }
@@ -174,13 +180,13 @@ fun StatsSummaryScreen(look: StatsLook, kind: String, start: String?, contentPad
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Text(
                         StatsText.earlierTitle(s.period.kind), style = t.section, color = c.fg,
-                        modifier = Modifier.page(look).padding(top = 28.dp, bottom = 12.dp).semantics { heading() },
+                        modifier = Modifier.page(look, SUMMARY_MAX).padding(top = 28.dp, bottom = 12.dp).semantics { heading() },
                     )
                 }
             }
             item(key = "earlier") {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    look.Card(Modifier.page(look), onClick = null, label = null) {
+                    look.Card(Modifier.page(look, SUMMARY_MAX), onClick = null, label = null) {
                         earlier.forEach { e -> EarlierRow(look, e, state.today) { actions.openPeriod(e.period) } }
                     }
                 }
@@ -204,33 +210,41 @@ private fun SummaryCards(look: StatsLook, s: ListeningStats, today: java.time.Lo
     val c = look.colors()
     val t = look.type()
     val empty = s.isEmpty
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+    val oneRow = maxWidth >= SUMMARY_ONE_ROW
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Minutes, the whole width: the figure, and how they spread over the period.
         look.Card(Modifier.fillMaxWidth(), onClick = { actions.openList(StatsSection.MINUTES, s.period) }, label = StatsText.MINUTES) {
             Text(StatsText.number(s.minutes), style = t.big, color = c.fg, maxLines = 1, modifier = Modifier.semantics { contentDescription = StatsText.minutes(s.minutes) })
             Bars(s.parts.map { it.minutes }, c, Modifier.fillMaxWidth().height(48.dp).padding(top = 8.dp), maxBar = 12.dp)
         }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // A tablet: the four cards in one row; a phone: two rows of two.
+        val cards: List<@Composable androidx.compose.foundation.layout.RowScope.() -> Unit> = listOf(
+            {
             val artist = s.topArtists.firstOrNull()
             TopCard(
                 look, StatsText.TOP_ARTIST, artist, StatsText.EMPTY_ARTIST, StatsIcon.ARTIST, CircleShape,
                 onClick = if (empty) null else ({ actions.openList(StatsSection.ARTISTS, s.period) }),
                 monogram = artist?.entry?.name, modifier = Modifier.weight(1f).fillMaxHeight(),
             )
+            },
+            {
             val song = s.topSongs.firstOrNull()
             TopCard(
                 look, StatsText.TOP_SONG, song, StatsText.EMPTY_SONG, StatsIcon.SONG, look.coverShape,
                 onClick = if (empty) null else ({ actions.openList(StatsSection.SONGS, s.period) }),
                 monogram = null, modifier = Modifier.weight(1f).fillMaxHeight(),
             )
-        }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            },
+            {
             val album = s.topAlbums.firstOrNull()
             TopCard(
                 look, StatsText.TOP_ALBUM, album, StatsText.EMPTY_ALBUM, StatsIcon.ALBUM, look.coverShape,
                 onClick = if (empty) null else ({ actions.openList(StatsSection.ALBUMS, s.period) }),
                 monogram = null, modifier = Modifier.weight(1f).fillMaxHeight(),
             )
+            },
+            {
             look.Card(Modifier.weight(1f).fillMaxHeight(), onClick = null, label = "En cifras") {
                 Spacer(Modifier.height(4.dp))
                 Figure(StatsText.number(s.plays), if (s.plays == 1) "reproducción" else "reproducciones", t, c)
@@ -238,9 +252,17 @@ private fun SummaryCards(look: StatsLook, s: ListeningStats, today: java.time.Lo
                 Figure(StatsText.number(s.artistCount), if (s.artistCount == 1) "artista" else "artistas", t, c)
                 Figure(StatsText.number(s.albumCount), if (s.albumCount == 1) "álbum" else "álbumes", t, c)
             }
+            },
+        )
+        cards.chunked(if (oneRow) 4 else 2).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { it() }
+            }
         }
     }
+    }
 }
+
 
 @Composable
 private fun Figure(value: String, label: String, t: StatsType, c: StatsColors) {
