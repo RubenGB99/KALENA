@@ -581,8 +581,9 @@ fun MaterialArtistPage(
                                 Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
                                 Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(s.album.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    // Jorge, 10-nov: long names move instead of «…».
+                                    com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, scheme.onSurface)
+                                    com.rubengb.kalena.ui.components.MarqueeText(s.album.orEmpty(), MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant)
                                 }
                                 MaterialInPlaylistMark(s.id)
                                 SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }

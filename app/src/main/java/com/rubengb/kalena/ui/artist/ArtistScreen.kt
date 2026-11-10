@@ -292,6 +292,10 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                                 subtitle = listOfNotNull(song.artistLine.ifBlank { null }, song.year?.toString()).joinToString(" · "),
                                                 compact = true,
                                                 bare = true,
+                                                // Jorge, 10-nov: the playlist marks here too, and long
+                                                // names move instead of «…».
+                                                marksWhenBare = true,
+                                                marquee = true,
                                                 background = if (galaxy || apple) page else Sonora.colors.background,
                                             )
                                             // A thin line between songs, from where the text starts.
