@@ -632,6 +632,17 @@ fun FullPlayer(
                         label = "playbackControls",
                     ) {
                         Column {
+                            // Galaxy (Jorge, 10-nov): a bar in the controls' style with the lyrics'
+                            // preview, between the cover and the title; a tap opens them. Its room is
+                            // kept (lyrics on, not a station), so nothing moves as they load.
+                            if (galaxy && !Sonora.visual.material && panel == PlayerPanel.NONE && look.showLyrics && panelLyrics && !song.isRadio) {
+                                com.rubengb.kalena.ui.material.MaterialLyricsCard(
+                                    song,
+                                    onOpen = { panel = PlayerPanel.LYRICS },
+                                    modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                                    look = com.rubengb.kalena.ui.material.GalaxyLyricsCardLook,
+                                )
+                            }
                             if (panel == PlayerPanel.NONE) {
                                 NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
                             } else {
