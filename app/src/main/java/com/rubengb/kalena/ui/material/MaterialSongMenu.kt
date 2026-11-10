@@ -76,7 +76,7 @@ fun rememberSongMenu(
         add(MenuEntry("queue_music", "Añadir a la cola") { container.player.addToQueue(listOf(song)); messenger.show("«${song.title}» añadida a la cola") })
         add(MenuEntry("playlist_add", "Añadir a una playlist") { addTo = true })
         onRemoveFromPlaylist?.let { add(MenuEntry("playlist_remove", "Quitar de esta playlist", onClick = it)) }
-        add(MenuEntry("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", checked = fav) { toggleFav(song.id, fav) })
+        if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) add(MenuEntry("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", checked = fav) { toggleFav(song.id, fav) })
         if (downloaded != null) add(MenuEntry("delete", if (downloaded.completed) "Quitar descarga" else "Cancelar descarga") {
             scope.launch { container.offline.removeSong(song.id); messenger.show("Descarga eliminada") }
         }) else add(MenuEntry("download", "Descargar") {

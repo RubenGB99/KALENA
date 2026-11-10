@@ -356,13 +356,15 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
                 }
             }
         }
-        if (pinsOn && pins.isNotEmpty()) item(key = "pins") {
+        // Favoritos off: a «Favoritas» pinned before is not shown either.
+        val shownPins = if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) pins else pins.filter { it.id != FAVORITES_ID }
+        if (pinsOn && shownPins.isNotEmpty()) item(key = "pins") {
             LazyRow(
                 Modifier.padding(top = 4.dp, bottom = 8.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(pins, key = { it.kind + it.id }) { p ->
+                items(shownPins, key = { it.kind + it.id }) { p ->
                     PinTile(p, pop = popped == p.kind + p.id, onOpen = {
                         when (p.kind) {
                             "artist" -> navigator.openArtist(p.id)
@@ -400,7 +402,8 @@ fun MaterialLibraryScreen(contentPadding: PaddingValues, navigator: AppNavigator
         when (shownTab) {
             LibraryTab.PLAYLISTS -> {
                 val favorites = PlaylistRow(FAVORITES_ID, "Favoritas", favoritesCount, null)
-                val all = listOf(favorites) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
+                // Favoritos off (Ajustes → Reproducción): no «Favoritas», as Galaxy (Jorge, 10-nov).
+                val all = (if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) listOf(favorites) else emptyList()) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
                 val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
                 val cells: List<Any> = (if (onlyDown) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
                 if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { p ->
