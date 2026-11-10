@@ -567,3 +567,11 @@ PR #243, #245–#250 de Leo, fusionados en `leo/publicar-3.1.1`.
   - Pruebas: `LyricsUpgradeTest` (cada canción una vez, sigue tras cerrar la app, fallos, pausa, nuevas tras terminar), `UpgradeSongTest` (Jellyfin e internet de mentira: por líneas → se sube el LRC de lrc.red por palabras; editada → nada; Jellyfin caído → reintento), `LyricsUpgradeShots`.
 - Buscar (Material): la clave de las identificadas era solo su hora y dos iguales (el historial unido de dos dispositivos) cerraban la lista; ahora lleva también su posición. Salió con `SearchShots` en la batería completa.
 
+## 3.1.4 — Retoques de Galaxy (Leo, 10-nov tarde)
+
+PR #253, #255, #257, #258 y #259 de Leo, fusionados en `leo/publicar-3.1.4`. El #254 de Rubén (que se llamaba 3.1.4) no entra: pasaría a 3.1.4.
+
+- Reproductor de Galaxy (#253): `LyricsCardLook.vertical` 8 (72 de alto), sin margen lateral; `PlaybackBlock(tight)` deja 6 + 0,4·gap bajo la barra.
+- Estadísticas de Galaxy (#255): `up`/`down` con los tonos de Material.
+- Tablet (#257): `TABLET_BAR_HEIGHT` 64. (#258): en el panel acoplado de Galaxy `panelLyrics` y la cola.
+- Playlists (#259): K al 8,5 % (mín. 20 dp) en los dos estilos; galleta de Material 12,5 % (mín. 29).

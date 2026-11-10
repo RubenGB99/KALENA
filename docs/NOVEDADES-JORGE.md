@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.4 — Retoques de Galaxy (10-nov, tarde)
+- **Reproductor de Galaxy:** carátula más grande y barra de letra del ancho de la de progreso.
+- **Tablet:** el panel del reproductor como el del móvil (letra y cola) y la barra de pestañas más baja.
+- **Estadísticas en Galaxy:** subidas en verde y bajadas en rojo.
+- **Playlists:** la K un poco más grande.
 ### 3.1.3 — Las últimas pantallas, a Material
 - **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas
   en la barra, con el diseño de Material.
