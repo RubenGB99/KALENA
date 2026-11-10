@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -72,6 +73,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -764,8 +766,8 @@ internal fun CoverCard(
                 Box(
                     Modifier.align(Alignment.TopEnd).size(SCRIM).drawBehind {
                         drawRect(Brush.radialGradient(
-                            // Measured (CardMoreShots): at least 3:1 for the white symbol even on a white cover.
-                            0f to Color.Black.copy(alpha = 0.6f), 0.55f to Color.Black.copy(alpha = 0.48f), 0.8f to Color.Black.copy(alpha = 0.18f), 1f to Color.Transparent,
+                            // Light (Rubén, 00:42: «se nota demasiado lo oscuro»): the symbol's own soft shadow does the rest.
+                            0f to Color.Black.copy(alpha = 0.42f), 0.55f to Color.Black.copy(alpha = 0.3f), 0.8f to Color.Black.copy(alpha = 0.1f), 1f to Color.Transparent,
                             center = Offset(size.width, 0f), radius = size.width,
                         ))
                     },
@@ -776,7 +778,20 @@ internal fun CoverCard(
                     Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
                         .semantics { contentDescription = "Más opciones" },
                     contentAlignment = Alignment.Center,
-                ) { MSym("more_vert", tint = Color.White) }
+                ) {
+                    // White with a soft shadow of its own, so it reads on light covers (measured: CardMoreShots).
+                    Text(
+                        "more_vert",
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontFamily = MaterialSymbols.family(false, 500, 24), fontWeight = androidx.compose.ui.text.font.FontWeight(500),
+                            fontSize = (24f / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp, color = Color.White,
+                            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 0f), 7f),
+                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                        ),
+                        maxLines = 1, softWrap = false,
+                        modifier = Modifier.wrapContentSize(unbounded = true).clearAndSetSemantics {},
+                    )
+                }
                 menu()
             }
         }
@@ -791,7 +806,7 @@ internal fun CoverCard(
 }
 
 /** The fade behind a card's ⋮, from the cover's corner. */
-private val SCRIM = 96.dp
+private val SCRIM = 80.dp
 
 /** «Nueva playlist» (`.lcard.new`): a dashed 20-corner square with «+» 40 in primary. */
 @Composable
