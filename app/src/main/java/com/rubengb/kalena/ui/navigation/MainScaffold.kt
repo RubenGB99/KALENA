@@ -930,7 +930,8 @@ private val TABLET_BAR_INSET = 20.dp
  * is inside them stays Galaxy's.
  */
 private val TABLET_BAR_MAX_WIDTH = 560.dp
-private val TABLET_BAR_HEIGHT = 72.dp
+// Jorge, 10-nov: a little lower, as the phone's (it was 72).
+private val TABLET_BAR_HEIGHT = 64.dp
 private val TABLET_MINI_WIDTH = 420.dp
 private val TABLET_BARS_GAP = 12.dp
 
