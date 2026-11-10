@@ -1673,4 +1673,5 @@ private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
  * haga Leo») plugs in here with its own [com.rubengb.kalena.ui.stats.StatsLook].
  */
 @Composable
-private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook = com.rubengb.kalena.ui.material.MaterialStatsLook
+private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook =
+    if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialStatsLook else com.rubengb.kalena.ui.stats.GalaxyStatsLook

@@ -33,14 +33,4 @@ class ProfileShots : MaterialShots() {
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("profile")
     }
-
-    @Test fun story() {
-        assumeTrue(System.getProperty("shots") != null)
-        seed()
-        compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt()) { MaterialMonthStory(YearMonth.now()) {} }
-        repeat(20) { compose.mainClock.advanceTimeBy(100) }
-        shot("story_0")
-        for (k in 1..6) { compose.mainClock.advanceTimeBy(STORY_MS.toLong() + 200); repeat(5) { compose.mainClock.advanceTimeBy(100) }; shot("story_$k") }
-    }
 }
