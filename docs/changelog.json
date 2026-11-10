@@ -39,6 +39,10 @@
         {
           "type": "cambio",
           "text": "Material, Estadísticas de escucha: lo que sube de puesto, con su flecha y número en verde; lo que baja, en rojo"
+        },
+        {
+          "type": "arreglo",
+          "text": "Letras por sílabas: el relleno ya no da tirones ni vuelve atrás de vez en cuando (pasaba en muchas canciones)"
         }
       ]
     },

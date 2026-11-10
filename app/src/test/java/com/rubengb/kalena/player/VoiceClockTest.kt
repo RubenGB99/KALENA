@@ -1,0 +1,62 @@
+package com.rubengb.kalena.player
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+/**
+ * Rubén, 10-nov, 18:29: the syllable fill «con tics». The player's place as the MediaController
+ * gives it: real time plus an error that changes every 3 s (each new position from the session),
+ * here between −40 and +40 ms, and once −165 ms as in Rubén's video of 18:33; 60 frames a second with some late frames.
+ */
+class VoiceClockTest {
+    private val frames: List<Long> = buildList {
+        var t = 1_000.0
+        val r = java.util.Random(7)
+        repeat(60 * 30) { add(t.toLong()); t += if (r.nextInt(20) == 0) 33.3 else 16.67 }
+    }
+    private fun reported(frame: Long): Long {
+        val block = ((frame - 1_000) / 3_000).toInt()
+        // Rubén's video of 18:33 («heart»): the fill went back 30 px at once, some 165 ms of song.
+        val error = listOf(0, 35, -30, 40, -40, 10, -165, 30, -10, 20, 0)[block % 11]
+        return 50_000 + (frame - 1_000) + error
+    }
+
+    private fun stats(places: List<Long>): Triple<Long, Double, Long> {
+        val steps = places.zipWithNext { a, b -> b - a }
+        val dts = frames.zipWithNext { a, b -> b - a }
+        val backwards = steps.minOrNull()!!.coerceAtMost(0).let { -it }
+        // Worst deviation of a frame's step from the frame's real time (the twitch).
+        val worst = steps.zip(dts).maxOf { (s, d) -> abs(s - d).toDouble() }
+        val truth = frames.map { 50_000 + (it - 1_000) }
+        val far = places.zip(truth).maxOf { (p, t) -> abs(p - t) }
+        return Triple(backwards, worst, far)
+    }
+
+    @Test fun theControllersPlaceJumps() {
+        val (back, worst, _) = stats(frames.map(::reported))
+        println("raw: back $back ms, worst step off by $worst ms")
+        assertTrue(back > 100 && worst > 150)
+    }
+
+    @Test fun noJumpsNorGoingBack() {
+        val clock = VoiceClock()
+        val places = frames.map { clock.at(it, reported(it), playing = true) }
+        val (back, worst, far) = stats(places)
+        println("smoothed: back $back ms, worst step off by $worst ms, at most $far ms from the song's real place")
+        assertEquals(0L, back)
+        assertTrue("a frame never moves more than a quarter off real time (+1 ms of rounding): $worst", worst <= 33.3 * 0.25 + 1)
+        // It follows the player: never further than the player's own error plus a little.
+        assertTrue(far <= 175)
+    }
+
+    @Test fun seeksPausesAndNewSongsAreFollowedAtOnce() {
+        val clock = VoiceClock()
+        clock.at(0, 10_000, true); clock.at(16, 10_016, true)
+        assertEquals(60_000L, clock.at(33, 60_000, true)) // seek forwards
+        assertEquals(5_000L, clock.at(50, 5_000, true)) // seek backwards / new song
+        assertEquals(5_200L, clock.at(66, 5_200, false)) // paused: what the player says
+        assertEquals(5_200L, clock.at(66, 9_999, true)) // same frame: same place for every line
+    }
+}
