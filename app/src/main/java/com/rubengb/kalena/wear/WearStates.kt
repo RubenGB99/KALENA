@@ -89,15 +89,14 @@ object WearStates {
         val s = container.settings.settings.value
         val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
         val palette = if (material) s.materialPalette else s.palette
-        val A = com.rubengb.kalena.data.settings.AccentPalette
         return runCatching {
             when {
-                palette == A.ARTWORK -> colourOf(artKey)
-                palette == A.WALLPAPER && Build.VERSION.SDK_INT >= 31 ->
+                palette == com.rubengb.kalena.data.settings.AccentPalette.ARTWORK -> colourOf(artKey)
+                palette == com.rubengb.kalena.data.settings.AccentPalette.WALLPAPER && Build.VERSION.SDK_INT >= 31 ->
                     androidx.compose.material3.dynamicDarkColorScheme(context).primary.toArgb()
-                palette == A.WALLPAPER || (palette == A.KALENA && !material) -> null
+                palette == com.rubengb.kalena.data.settings.AccentPalette.WALLPAPER || (palette == com.rubengb.kalena.data.settings.AccentPalette.KALENA && !material) -> null
                 else -> {
-                    val seed = (if (palette == A.CUSTOM) s.customColors else palette.colors).firstOrNull()?.toInt() ?: return@runCatching null
+                    val seed = (if (palette == com.rubengb.kalena.data.settings.AccentPalette.CUSTOM) s.customColors else palette.colors).firstOrNull()?.toInt() ?: return@runCatching null
                     if (material) com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed).primary.toArgb() else seed
                 }
             }
