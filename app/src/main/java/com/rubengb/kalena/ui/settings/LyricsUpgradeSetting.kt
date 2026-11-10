@@ -1,0 +1,137 @@
+package com.rubengb.kalena.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.kalena.data.lyrics.LyricsUpgrade
+import com.rubengb.kalena.data.lyrics.LyricsUpgradeWorker
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.theme.Sonora
+import kotlinx.coroutines.launch
+
+/**
+ * «Mejorar todas las letras» in Ajustes → Letras (3.1.3): the button, then its progress with
+ * «Pausar» / «Continuar», and nothing once every song is done (the new ones are done by themselves).
+ * Only where it can do something: lyrics from the internet and «Guardar en Jellyfin» on, and a
+ * user who may save lyrics in Jellyfin.
+ */
+@Composable
+fun LyricsUpgradeSetting(onlineLyrics: Boolean, saveInJellyfin: Boolean) {
+    val container = LocalAppContainer.current
+    val upgrade = container.lyricsUpgrade
+    LaunchedEffect(Unit) { upgrade.load() }
+    val status by upgrade.status.collectAsStateWithLifecycle()
+    val may by produceState<Boolean?>(null) { value = container.lyrics.maySaveInJellyfin() }
+    if (!onlineLyrics || !saveInJellyfin || may != true) return
+    LyricsUpgradeGroup(status, container = { upgrade })
+}
+
+/** The group itself, for a [status] (the pictures of the tests draw it with any). */
+@Composable
+internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> LyricsUpgrade?) {
+    if (status.finished) return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    SettingsGroup("Toda la biblioteca") {
+        if (!status.started) {
+            val begin: () -> Unit = {
+                scope.launch {
+                    container()?.start()
+                    LyricsUpgradeWorker.start(context)
+                }
+            }
+            val material = Sonora.visual.material
+            Line(
+                "Mejorar todas las letras",
+                "Pone a cada canción la letra más exacta (lrc.red primero) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; no toca las que elegiste o editaste.",
+                onClick = if (material) null else begin,
+            )
+            if (material) Action("Empezar", "auto_awesome", filled = true, onClick = begin)
+            return@SettingsGroup
+        }
+        val counted = status.total > 0
+        val line = when {
+            !counted -> "Contando las canciones…"
+            else -> "${number(status.done)} de ${number(status.total)} canciones · ${number(status.saved)} mejoradas"
+        }
+        Line(
+            if (status.paused) "Mejora de letras en pausa" else "Mejorando las letras",
+            line + if (status.paused) "" else "\nSigue aunque cierres Kalena, con Wi-Fi.",
+        )
+        val p = if (counted) status.done.toFloat() / status.total else 0f
+        val color = if (Sonora.visual.material) MaterialTheme.colorScheme.primary else Sonora.colors.accent
+        val track = if (Sonora.visual.material) MaterialTheme.colorScheme.surfaceContainerHighest else Sonora.colors.textPrimary.copy(alpha = 0.12f)
+        LinearProgressIndicator(
+            progress = { p },
+            color = color,
+            trackColor = track,
+            drawStopIndicator = {},
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { contentDescription = line },
+        )
+        Action(
+            if (status.paused) "Continuar" else "Pausar",
+            if (status.paused) "play_arrow" else "pause",
+            filled = false,
+            onClick = {
+                scope.launch {
+                    val c = container() ?: return@launch
+                    if (status.paused) { c.pause(false); LyricsUpgradeWorker.start(context) }
+                    else { c.pause(true); LyricsUpgradeWorker.stop(context) }
+                }
+            },
+        )
+    }
+}
+
+/** Material: a button under the text (tonal or [filled]); Galaxy: a row in the accent colour. */
+@Composable
+private fun Action(text: String, icon: String, filled: Boolean, onClick: () -> Unit) {
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialButton(
+            text, icon, filled = filled, onClick = onClick, height = 48.dp,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+        )
+    } else Line(text, null, accent = true, onClick = onClick)
+}
+
+/** A row of the group: a title and its explanation in full (Ajustes' rows cut it at two lines); tappable with [onClick]. */
+@Composable
+private fun Line(title: String, summary: String?, accent: Boolean = false, onClick: (() -> Unit)? = null) {
+    val material = Sonora.visual.material
+    val scheme = MaterialTheme.colorScheme
+    val titleColor = when {
+        accent -> if (material) scheme.primary else Sonora.colors.accent
+        material -> scheme.onSurface
+        else -> Sonora.colors.textPrimary
+    }
+    Column(
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = if (material) 16.dp else 20.dp, vertical = if (material) 12.dp else 16.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+        if (summary != null) Text(
+            summary,
+            style = if (material) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+            color = if (material) scheme.onSurfaceVariant else Sonora.colors.textSecondary,
+        )
+    }
+}
+
+private fun number(n: Int): String = "%,d".format(n).replace(',', '.')

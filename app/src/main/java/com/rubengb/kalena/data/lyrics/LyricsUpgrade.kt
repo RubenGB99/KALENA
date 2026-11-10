@@ -1,0 +1,154 @@
+package com.rubengb.kalena.data.lyrics
+
+import com.rubengb.kalena.data.repository.LyricsRepository
+import com.rubengb.kalena.domain.model.Song
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.File
+
+/**
+ * «Mejorar todas las letras» (3.1.3, Rubén, 10-nov, 18:51: «un botón para aplicar las letras de
+ * lrc.red o la más exacta a todas las canciones de la biblioteca, y que una vez hecho desaparezca»).
+ *
+ * Goes through every song of the library, the most played first, and does with each what Kalena
+ * already did with a song when it played ([LyricsRepository.upgrade]): lrc.red's by syllables
+ * first, or the most finely timed of the others, saved in Jellyfin when better than what it has;
+ * never over lyrics chosen or edited by hand. One song at a time with a pause ([PAUSE_MS]): lrc.red
+ * is small and free, and Apple's search (asked when lrc.red has no syllables) allows ~20 a minute.
+ *
+ * What is done is kept on the device ([dir]), so it goes on where it was left. Once every song is
+ * done the button is gone; the songs added later are done by themselves ([LyricsUpgradeWorker]).
+ */
+class LyricsUpgrade(
+    private val dir: File,
+    private val json: Json,
+    /** A page of the library's songs, the most played first ([LibraryRepository.songsByPlays]). */
+    private val songsPage: suspend (start: Int, limit: Int) -> List<Song>,
+    /** [LyricsRepository.upgrade]. */
+    private val upgradeSong: suspend (Song) -> LyricsRepository.Upgrade,
+    /** For the tests: the pause between songs. */
+    private val pauseMs: Long = PAUSE_MS,
+) {
+    @Serializable
+    data class Status(
+        /** The button was pressed (until then nothing is done). */
+        val started: Boolean = false,
+        val paused: Boolean = false,
+        /** Songs in the library the last time they were counted. */
+        val total: Int = 0,
+        /** Songs done (each once). */
+        val done: Int = 0,
+        /** Of those, how many got better lyrics in Jellyfin. */
+        val saved: Int = 0,
+        /** When every song was done for the first time (then the button is gone for good). */
+        val finishedAt: Long? = null,
+    ) {
+        val finished: Boolean get() = finishedAt != null
+    }
+
+    private val stateFile = File(dir, "status.json")
+    private val doneFile = File(dir, "done.txt")
+    private val loadLock = Mutex()
+    private val writeLock = Mutex()
+    private val runLock = Mutex()
+    private val doneIds = HashSet<String>()
+    private var loaded = false
+
+    private val _status = MutableStateFlow(Status())
+    val status: StateFlow<Status> = _status.asStateFlow()
+
+    /** Reads what was done (once). */
+    suspend fun load() = loadLock.withLock {
+        if (loaded) return@withLock
+        withContext(Dispatchers.IO) {
+            dir.mkdirs()
+            runCatching { _status.value = json.decodeFromString(Status.serializer(), stateFile.readText()) }
+            runCatching { doneFile.forEachLine { if (it.isNotBlank()) doneIds += it.trim() } }
+        }
+        loaded = true
+    }
+
+    /** Changes the status (from the work and from Ajustes at the same time) and keeps it. */
+    private suspend fun update(change: (Status) -> Status) = writeLock.withLock {
+        val status = change(_status.value)
+        _status.value = status
+        withContext(Dispatchers.IO) {
+            dir.mkdirs()
+            runCatching { stateFile.writeText(json.encodeToString(Status.serializer(), status)) }
+        }
+    }
+
+    suspend fun start() { load(); update { it.copy(started = true, paused = false) } }
+
+    suspend fun pause(paused: Boolean) { load(); update { it.copy(paused = paused) } }
+
+    /**
+     * Goes on with the songs not done yet until all are, [budgetMs] has passed or it is paused.
+     * True when every song is done.
+     */
+    suspend fun run(budgetMs: Long, now: () -> Long = System::currentTimeMillis): Boolean = runLock.withLock {
+        load()
+        if (!_status.value.started || _status.value.paused) return@withLock false
+        val since = now()
+        val songs = try {
+            allSongs()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@withLock false
+        }
+        val ids = songs.mapTo(HashSet()) { it.id }
+        // Songs that left the library no longer count.
+        doneIds.retainAll(ids)
+        update { it.copy(total = songs.size, done = doneIds.size) }
+        var failures = 0
+        for (song in songs) {
+            if (song.id in doneIds) continue
+            if (now() - since >= budgetMs || _status.value.paused) return@withLock false
+            when (val result = upgradeSong(song)) {
+                LyricsRepository.Upgrade.FAILED -> {
+                    // No connection or the server down: stop here, try again later.
+                    if (++failures >= MAX_FAILURES) return@withLock false
+                }
+                else -> {
+                    failures = 0
+                    doneIds += song.id
+                    withContext(Dispatchers.IO) { runCatching { doneFile.appendText(song.id + "\n") } }
+                    val done = doneIds.size
+                    update { it.copy(done = done, saved = it.saved + if (result == LyricsRepository.Upgrade.SAVED) 1 else 0) }
+                }
+            }
+            delay(pauseMs)
+        }
+        val all = doneIds.containsAll(ids)
+        if (all && _status.value.finishedAt == null) { val at = now(); update { it.copy(finishedAt = at) } }
+        all
+    }
+
+    private suspend fun allSongs(): List<Song> {
+        val out = ArrayList<Song>()
+        var start = 0
+        while (true) {
+            val page = songsPage(start, PAGE)
+            out += page
+            if (page.size < PAGE) return out.distinctBy { it.id }
+            start += PAGE
+        }
+    }
+
+    companion object {
+        /** Between songs: ~1 song every 3–4 s, some 1.000 an hour. */
+        const val PAUSE_MS = 3_000L
+        private const val PAGE = 500
+        private const val MAX_FAILURES = 5
+    }
+}

@@ -177,7 +177,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 }
                 if (identified.isNotEmpty()) {
                     item(key = "identified_head") { Heading("Identificadas", action = "Ver todo") { (navigator as? AppNavigator)?.openIdentify() } }
-                    items(identified.take(if (tablet) 6 else 5), key = { "id" + it.time }) { item ->
+                    // Two with the same time (the history merged from two devices, or the tests' seeded one) crashed the list: the place goes in the key too.
+                    itemsIndexed(identified.take(if (tablet) 6 else 5), key = { i, it -> "id$i-" + it.time }) { _, item ->
                         IdentifiedRow(item, onPlay = { song -> container.player.play(listOf(song), 0, PlaybackContext(ContextType.SEARCH, title = song.title)) }, onMissing = {
                             messenger.show("«${item.title}» no está en tu biblioteca")
                         })

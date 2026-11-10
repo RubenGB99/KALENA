@@ -15,6 +15,8 @@ versión y lo que cambia, sin detalles técnicos.
   no se estiran a toda la pantalla; van en una columna centrada.
 - **Estadísticas (Material):** en las listas, lo que sube de puesto va en verde y lo que baja, en rojo.
 - **Letras:** el relleno por sílabas ya no da tirones ni vuelve atrás de vez en cuando.
+- **Mejorar todas las letras** (Ajustes › Letras, si eres administrador): pone a toda la biblioteca la letra más
+  exacta (lrc.red primero) y la guarda en Jellyfin, poco a poco y con Wi-Fi. Se puede pausar y desaparece al acabar.
 
 ### 3.1.2 — Coros en la letra, lrc.red primero, fotos de artistas y gráfica que se toca
 - **Estadísticas:** en la gráfica de minutos, toca una barra (o desliza el dedo) para ver los minutos

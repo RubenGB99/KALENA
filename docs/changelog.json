@@ -43,6 +43,14 @@
         {
           "type": "arreglo",
           "text": "Letras por sílabas: el relleno ya no da tirones ni vuelve atrás de vez en cuando (pasaba en muchas canciones)"
+        },
+        {
+          "type": "novedad",
+          "text": "Ajustes › Letras › «Mejorar todas las letras»: pone a todas las canciones de la biblioteca la letra más exacta (lrc.red primero) y la guarda en Jellyfin, poco a poco y con Wi-Fi, aunque cierres Kalena; se puede pausar y desaparece al terminar. Las canciones que añadas después se mejoran solas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material, Buscar: dos canciones identificadas a la vez ya no pueden cerrar la pantalla"
         }
       ]
     },

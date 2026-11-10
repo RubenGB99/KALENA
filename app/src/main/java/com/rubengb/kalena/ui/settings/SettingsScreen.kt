@@ -531,6 +531,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             )
                         }
                     }
+                    // «Mejorar todas las letras» (3.1.3), while there is something to do.
+                    LyricsUpgradeSetting(s.onlineLyrics, s.saveOnlineLyrics)
                 }
 
                 SettingsCategory.CACHE -> {

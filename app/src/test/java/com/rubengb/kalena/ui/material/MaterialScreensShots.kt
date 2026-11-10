@@ -31,8 +31,8 @@ class MaterialScreensShots : MaterialShots() {
         compose.waitUntil(10_000) { runCatching { compose.onNodeWithText("Historial de versiones").assertExists() }.isSuccess }
         compose.onNodeWithText("Actualizaciones").assertExists()
         settle()
-        // The newest open, with its changes.
-        compose.onNodeWithText("Novedades").assertExists()
+        // The newest open, with its changes (opened once the history has loaded: waited for, in a loaded machine it took longer).
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithText("Novedades").assertExists() }.isSuccess }
         if (System.getProperty("shots") != null) shot("m_updates")
     }
 
