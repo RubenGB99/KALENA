@@ -645,7 +645,8 @@ fun FullPlayer(
                                 com.rubengb.kalena.ui.material.MaterialLyricsCard(
                                     song,
                                     onOpen = { panel = PlayerPanel.LYRICS },
-                                    modifier = Modifier.padding(bottom = 4.dp),
+                                    // A little lower, phone and tablet (Jorge, 10-nov): the cover gives the room.
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                                     look = com.rubengb.kalena.ui.material.GalaxyLyricsCardLook,
                                 )
                             }
