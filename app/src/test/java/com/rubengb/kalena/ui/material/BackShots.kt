@@ -3,6 +3,7 @@ package com.rubengb.kalena.ui.material
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.rubengb.kalena.data.settings.ScreenMode
@@ -24,7 +25,7 @@ class BackShots : MaterialShots() {
             MainScaffold(LayoutClass.COMPACT, MutableStateFlow(0), ScreenMode.MOBILE)
         }
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
-        compose.onNodeWithText("Perfil").performClick()
+        compose.onAllNodesWithContentDescription("Perfil")[0].performClick()  // the bar's profile is a picture with a description, no text
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
         compose.onNodeWithText("Ajustes").performClick()
         repeat(10) { compose.mainClock.advanceTimeBy(100) }

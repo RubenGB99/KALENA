@@ -162,3 +162,11 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
 
 /** Opens the full player (provided by the scaffold). */
 val LocalExpandPlayer = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
+/**
+ * The side margin that keeps a page's column at most [max] wide, centred, on a tablet (16 on a
+ * phone): as padding of a whole-width list, so the list still scrolls from anywhere (3.1.3).
+ */
+fun centredSide(width: androidx.compose.ui.unit.Dp, max: androidx.compose.ui.unit.Dp = 720.dp): androidx.compose.ui.unit.Dp =
+    maxOf(16.dp, (width - max) / 2)
+

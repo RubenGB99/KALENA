@@ -632,7 +632,7 @@ private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: Libr
 
 /** [LibraryTabs] for any list of [labels] (also «Sin conexión», 3.1.3). */
 @Composable
-internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean) {
+internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean, start: androidx.compose.ui.unit.Dp = 0.dp) {
     val tabsShown = labels.mapIndexed { i, l -> i to l }
     val current = index
     val scheme = MaterialTheme.colorScheme
@@ -657,7 +657,8 @@ internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) 
             .drawBehind { drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx())) },
     ) {
         Box(
-            Modifier.then(if (tablet) Modifier.width((180 * tabsShown.size + 16).dp) else Modifier.fillMaxWidth())
+            // start: where a centred page's column begins (Sin conexión on the tablet, 3.1.3).
+            Modifier.padding(start = start).then(if (tablet) Modifier.width((180 * tabsShown.size + 16).dp) else Modifier.fillMaxWidth())
                 .onGloballyPositioned { width = it.size.width.toFloat() }
                 .drawBehind {
                     val h = 3.dp.toPx()

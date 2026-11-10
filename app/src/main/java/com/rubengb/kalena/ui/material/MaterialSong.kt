@@ -98,7 +98,9 @@ fun MaterialSongScreen(
         LaunchedEffect(song.id) { lyrics = songLyricsPreview(container, song) }
         val withPages = song.artists.withPages()
 
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = centredSide(maxWidth, 640.dp)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = side, end = side, bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
             item(key = "hero") {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(COVER).clip(RoundedCornerShape(28.dp)), size = ArtSize.LARGE, shape = RoundedCornerShape(28.dp))
@@ -156,6 +158,7 @@ fun MaterialSongScreen(
                     Text(lyrics ?: "Cargando…", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
                 }
             }
+        }
         }
     }
 }

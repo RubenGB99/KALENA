@@ -27,6 +27,14 @@
         {
           "type": "mejora",
           "text": "Material: Canciones, Álbumes, Artistas o Playlists fijados en la barra se abren como en Biblioteca de Material, con su título, sin pestañas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Tablet: «Estadísticas de escucha» y sus listas ya no ocupan toda la pantalla; van en una columna centrada"
+        },
+        {
+          "type": "mejora",
+          "text": "Tablet, Material: «Actualizaciones», la página de una canción y «Sin conexión» en una columna centrada, como Ajustes y el perfil"
         }
       ]
     },

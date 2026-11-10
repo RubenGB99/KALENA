@@ -74,9 +74,11 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         MaterialPageBar("Actualizaciones", navigator::back)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = centredSide(maxWidth)
         LazyColumn(
             Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+            contentPadding = PaddingValues(start = side, end = side, bottom = contentPadding.calculateBottomPadding() + 24.dp),
         ) {
             item(key = "status") {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainer).padding(16.dp)) {
@@ -116,6 +118,7 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
                     VersionCard(v, latest = v.version == newest, installed = UpdateRules.compare(v.version, current) == 0, initiallyOpen = v.version == newest)
                 }
             }
+        }
         }
     }
 }

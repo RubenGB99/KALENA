@@ -11,6 +11,8 @@ versión y lo que cambia, sin detalles técnicos.
   en la barra, con el diseño de Material.
 - **Sin conexión (Material):** con el diseño de Material, como Biblioteca, y sin la explicación bajo
   el título; solo el botón «Reintentar» cuando no hay conexión.
+- **Tablet:** Estadísticas de escucha, Actualizaciones, la página de una canción y Sin conexión ya
+  no se estiran a toda la pantalla; van en una columna centrada.
 
 ### 3.1.2 — Coros en la letra, lrc.red primero, fotos de artistas y gráfica que se toca
 - **Estadísticas:** en la gráfica de minutos, toca una barra (o desliza el dedo) para ver los minutos

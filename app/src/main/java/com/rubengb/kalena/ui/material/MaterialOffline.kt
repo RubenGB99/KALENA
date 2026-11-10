@@ -81,8 +81,9 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
     val albums = collections.filter { it.type == OfflineCollection.Type.ALBUM }
     val playlists = collections.filter { it.type == OfflineCollection.Type.PLAYLIST }
     val context = PlaybackContext(ContextType.LIBRARY, title = "Sin conexión")
-    val side = 16.dp
-
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    // On a tablet the column stays as wide as a phone's list would want, centred.
+    val side = centredSide(maxWidth)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -120,7 +121,7 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
         Spacer(Modifier.height(8.dp))
         MaterialLineTabs(
             listOf("Canciones ${completed.size}", "Álbumes ${albums.size}", "Playlists ${playlists.size}"),
-            tab, { tab = it }, tablet,
+            tab, { tab = it }, tablet, start = side - 16.dp,
         )
         val bottom = PaddingValues(top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp)
         when (tab) {
@@ -143,13 +144,14 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
                     }
                 }
             }
-            1 -> Collections(albums, bottom, "album", "Sin álbumes descargados", onOpen = { navigator.openAlbum(it.id) }) { c ->
+            1 -> Collections(albums, bottom, side, "album", "Sin álbumes descargados", onOpen = { navigator.openAlbum(it.id) }) { c ->
                 container.player.play(container.offline.completedSongs(c.songIds), 0, PlaybackContext(ContextType.ALBUM, c.id, c.title))
             }
-            else -> Collections(playlists, bottom, "queue_music", "Sin playlists descargadas", onOpen = { navigator.openPlaylist(it.id) }) { c ->
+            else -> Collections(playlists, bottom, side, "queue_music", "Sin playlists descargadas", onOpen = { navigator.openPlaylist(it.id) }) { c ->
                 container.player.play(container.offline.completedSongs(c.songIds), 0, PlaybackContext(ContextType.PLAYLIST, c.id, c.title))
             }
         }
+    }
     }
 }
 
@@ -171,6 +173,7 @@ private fun OfflineEmpty(icon: String, title: String, body: String) {
 private fun Collections(
     list: List<OfflineCollection>,
     padding: PaddingValues,
+    side: androidx.compose.ui.unit.Dp,
     icon: String,
     empty: String,
     onOpen: (OfflineCollection) -> Unit,
@@ -186,7 +189,7 @@ private fun Collections(
         items(list, key = { it.id }) { c ->
             val done = c.songIds.count { it in downloaded }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp))
+                Modifier.fillMaxWidth().padding(horizontal = side - 4.dp).clip(RoundedCornerShape(14.dp))
                     .clickable(role = Role.Button) { onOpen(c) }.padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
