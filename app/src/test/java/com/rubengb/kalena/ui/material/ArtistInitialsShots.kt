@@ -21,17 +21,37 @@ import org.junit.Test
 class ArtistInitialsShots : MaterialShots() {
     private fun initials() = compose.onAllNodesWithText("CC").fetchSemanticsNodes().size
 
-    @Test fun noInitialsWhileThePhotoIsComingOnlyOnceItFailed() {
+    /** A picture loader whose server never answers (the photo «on its way»), or always fails. */
+    private fun server(fails: Boolean) {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        coil3.SingletonImageLoader.setUnsafe(
+            coil3.ImageLoader.Builder(ctx).components {
+                add(coil3.intercept.Interceptor { chain ->
+                    if (!fails) kotlinx.coroutines.awaitCancellation()
+                    coil3.request.ErrorResult(null, chain.request, java.io.IOException("no server"))
+                })
+            }.build(),
+        )
+    }
+
+    private fun show() = setMaterial(null) {
+        Artwork(ArtworkRef("ar-camila", null), contentDescription = null, modifier = Modifier.size(96.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = "Camila Cabello")
+    }
+
+    @Test fun noInitialsWhileThePhotoIsComing() {
+        server(fails = false)
         compose.mainClock.autoAdvance = false
-        setMaterial(null) {
-            Artwork(ArtworkRef("ar-camila", null), contentDescription = null, modifier = Modifier.size(96.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = "Camila Cabello")
-        }
-        // The first frame: the photo was just asked for. Before, the initials were already there.
-        compose.mainClock.advanceTimeBy(16)
-        val first = initials()
-        println("initials on the first frame: $first")
-        assertEquals("no initials while the photo is on its way", 0, first)
-        // No server here: everything fails, and then the initials do show.
+        show()
+        // Before, the initials were there from the first frame while the photo came.
+        val seen = (1..30).map { compose.mainClock.advanceTimeBy(16); Thread.sleep(5); initials() }
+        println("initials while the photo comes, frame by frame: $seen")
+        assertTrue("no initials while the photo is on its way: $seen", seen.all { it == 0 })
+    }
+
+    @Test fun initialsOnceThereIsNoPhoto() {
+        server(fails = true)
+        compose.mainClock.autoAdvance = false
+        show()
         var shown = false
         for (i in 0 until 200) {
             compose.mainClock.advanceTimeBy(50)

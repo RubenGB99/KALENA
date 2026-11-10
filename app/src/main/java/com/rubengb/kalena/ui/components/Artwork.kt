@@ -143,7 +143,8 @@ fun Artwork(
             // A logo of «Emisoras de Kalena»: the copy inside the app first (Jorge, 3-nov).
             com.rubengb.kalena.data.radio.Radio.bundledLogoUri(ref),
             com.rubengb.kalena.offline.OfflineArtwork.pathFor(ref)?.let { File(it) },
-            still?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) },
+            // The same address ArtworkPrefetch reads ahead into memory.
+            ref?.let { com.rubengb.kalena.data.artwork.ArtworkPrefetch.url(it, size.px) },
             ref?.let { JellyfinUrls.image(it.itemId, it.tag, size.px, it.type) },
         ).distinct()
     }
@@ -268,7 +269,7 @@ fun Artwork(
                     // A picture asked without its tag (an artist by id) could change in Jellyfin
                     // without its address changing: not kept on disk, so a new one shows (point 1).
                     .apply { if (data is String && !data.contains("tag=")) diskCachePolicy(coil3.request.CachePolicy.DISABLED) }
-                    .crossfade(true)
+                    // The loader's fade: only for pictures from the server, never from the disk.
                     // Pixels are read to spot a "no photo" picture, so not a hardware bitmap.
                     .apply { if (monogram != null) allowHardware(false) }
                     // Everywhere else a cover stands still, even if Jellyfin sends the animated

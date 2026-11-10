@@ -18,6 +18,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Fotos de artistas y portadas (en toda la app):** ya no salen las iniciales del artista mientras
   llega su foto, solo si de verdad no tiene. Y si una imagen no carga (por ejemplo, al abrir la app
   sin conexión todavía), se vuelve a intentar sola cuando hay conexión, en vez de quedarse así.
+- **Imágenes más rápidas:** al abrir Kalena, las portadas de los accesos rápidos de Inicio salen ya
+  puestas. Y en toda la app, lo que ya estaba en el móvil sale al momento, sin aparecer poco a poco.
 
 ### 3.0.10 — La portada viaja, letras solo por sílabas (lrc.red) y la página de artista sin raya
 - **Abrir y cerrar álbumes, artistas y playlists (Material):** desde cualquier sitio de la app, la

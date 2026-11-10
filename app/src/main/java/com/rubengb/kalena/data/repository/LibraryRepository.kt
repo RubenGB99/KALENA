@@ -76,6 +76,9 @@ class LibraryRepository(
 
     // ---------------------------------------------------------------- Home
 
+    /** Inicio as it was last seen (from the phone, never the server), or null. */
+    suspend fun cachedHomeFeed(): HomeFeed? = cache.get(HOME_KEY, HomeCache.serializer())?.toFeed()
+
     fun homeFeed(): Flow<Outcome<HomeFeed>> = flow {
         val cached = cache.get(HOME_KEY, HomeCache.serializer())
         if (cached != null) emit(Outcome.Success(cached.toFeed()))
