@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.theme.LocalPlayerHaze
+import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.animation.core.Animatable
@@ -84,7 +86,7 @@ import androidx.compose.animation.togetherWith
  * the controls' see-through white, white text and the app's own letters.
  */
 @androidx.compose.runtime.Immutable
-data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?, val vertical: androidx.compose.ui.unit.Dp = 17.dp)
+data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?, val vertical: androidx.compose.ui.unit.Dp = 17.dp, val glass: Boolean = false)
 
 val GalaxyLyricsCardLook = LyricsCardLook(
     background = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f),
@@ -95,6 +97,8 @@ val GalaxyLyricsCardLook = LyricsCardLook(
     family = GoogleSansFlex,
     // Jorge, 10-nov (3.1.1): less tall, 72 (56 of text and 8 above and below).
     vertical = 8.dp,
+    // Frosted glass, as the tab bar and the mini-player (Jorge, 10-nov).
+    glass = true,
 )
 
 @Composable
@@ -126,8 +130,10 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(look?.corner ?: 22.dp))
-            .background(scheme.surfaceContainer)
+            .then(
+                if (look?.glass == true) Modifier.liquidGlassOver(RoundedCornerShape(look.corner))
+                else Modifier.clip(RoundedCornerShape(look?.corner ?: 22.dp)).background(scheme.surfaceContainer),
+            )
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
             // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
             .padding(horizontal = 16.dp, vertical = look?.vertical ?: 17.dp),
@@ -498,3 +504,8 @@ private const val BACK_SIZE = 0.65f
 private const val BACK_DIM = 0.28f
 private const val BACK_LIT = 0.47f
 
+
+/** Frosted glass over the full player's background (its own blur source), as the tab bar's. */
+@Composable
+private fun Modifier.liquidGlassOver(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    liquidGlass(shape, state = LocalPlayerHaze.current)
