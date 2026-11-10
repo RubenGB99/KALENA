@@ -158,10 +158,17 @@ fun ProfileScreen(contentPadding: PaddingValues) {
     var counts by remember { mutableStateOf<LibraryCounts?>(null) }
     var editingName by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
-    // This month's listening, on the device (the hours of the figures).
+    // «Tu <mes> en Kalena», as in Material (Jorge, 3-nov): this month's listening, on the device.
     val month = remember { java.time.YearMonth.now() }
     var plays by remember { mutableStateOf<List<com.rubengb.kalena.data.recap.ListeningLog.Play>?>(null) }
+    var story by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { plays = runCatching { container.listeningLog.month(month) }.getOrDefault(emptyList()) }
+    if (story) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { story = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) { com.rubengb.kalena.ui.material.MaterialMonthStory(month, onClose = { story = false }) }
+    }
 
     LaunchedEffect(Unit) {
         container.users.refresh()
@@ -250,8 +257,7 @@ fun ProfileScreen(contentPadding: PaddingValues) {
                 Spacer(Modifier.height(16.dp))
             }
 
-            // «Estadísticas de escucha» (3.1.0, Rubén 10-nov: instead of «Tu <mes> en Kalena»).
-            StatsCard(com.rubengb.kalena.ui.stats.rememberThisWeek(), onOpen = { navigator.openStats() })
+            MonthCard(month, plays, onOpen = { story = true })
             Spacer(Modifier.height(16.dp))
 
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
@@ -354,12 +360,14 @@ private fun Stat(value: Int, label: String) {
 }
 
 /**
- * «Estadísticas de escucha» in Galaxy (3.1.0): the card «Tu <mes> en Kalena» had (Kalena's accent
- * fading darker), this week's minutes and top artist, and the week's bars; it opens the statistics.
+ * «Tu <mes> en Kalena» in Galaxy (Jorge, 3-nov, from Material's Perfil): a card in Kalena's
+ * accent fading darker, «TU RESUMEN», the title, hours · songs · artist and a play button; it
+ * opens the month's stories, as in Material.
  */
 @Composable
-private fun StatsCard(week: com.rubengb.kalena.data.recap.ListeningStats?, onOpen: () -> Unit) {
+private fun MonthCard(month: java.time.YearMonth, plays: List<com.rubengb.kalena.data.recap.ListeningLog.Play>?, onOpen: () -> Unit) {
     val accent = Sonora.colors.accent
+    val name = month.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale.forLanguageTag("es-ES"))
     Box(
         Modifier
             .padding(horizontal = 20.dp)
@@ -367,31 +375,29 @@ private fun StatsCard(week: com.rubengb.kalena.data.recap.ListeningStats?, onOpe
             .height(128.dp)
             .clip(KalenaShapes.container)
             .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.18f))))
-            .clickable(role = Role.Button, onClickLabel = "Ver tus estadísticas", onClick = onOpen),
+            .clickable(role = Role.Button, onClickLabel = "Ver tu mes", onClick = onOpen),
     ) {
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
-            Text("SEMANA, MES Y AÑO", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 80.dp, bottom = 16.dp)) {
+            Text("TU RESUMEN", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
             Text(
-                com.rubengb.kalena.ui.stats.StatsText.TITLE,
+                "Tu $name en Kalena",
                 style = MaterialTheme.typography.titleLarge,
                 color = Color.White,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Text(
-                com.rubengb.kalena.ui.stats.profileLine(week),
+                com.rubengb.kalena.ui.material.monthLine(plays),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
-        val ink = Color.White
-        com.rubengb.kalena.ui.stats.Bars(
-            week?.parts?.map { it.minutes } ?: List(7) { 0L },
-            com.rubengb.kalena.ui.stats.StatsColors(ink, ink, ink, ink, ink.copy(alpha = 0.22f), ink, ink, ink, ink),
-            Modifier.align(Alignment.TopEnd).padding(end = 18.dp, top = 16.dp).size(width = 72.dp, height = 40.dp), maxBar = 7.dp,
-        )
+        Box(
+            Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).clip(CircleShape).background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = accent) }
     }
 }
 

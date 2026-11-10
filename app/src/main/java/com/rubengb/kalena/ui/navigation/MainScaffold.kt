@@ -1668,7 +1668,9 @@ private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Material's or Galaxy's way of drawing «Estadísticas de escucha». */
+/**
+ * How «Estadísticas de escucha» is drawn: Material's for now. Galaxy's (Rubén, 10-nov: «que lo
+ * haga Leo») plugs in here with its own [com.rubengb.kalena.ui.stats.StatsLook].
+ */
 @Composable
-private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook =
-    if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialStatsLook else com.rubengb.kalena.ui.stats.GalaxyStatsLook
+private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook = com.rubengb.kalena.ui.material.MaterialStatsLook

@@ -208,6 +208,17 @@ private fun Stat(value: String, label: String, modifier: Modifier) {
 }
 
 /**
+ * What «Tu <mes> en Kalena» says under its title: hours, songs and the artist heard most
+ * («0 h · 1 canciones · Emilia»), or that nothing was heard yet. Galaxy's Perfil uses it.
+ */
+fun monthLine(plays: List<ListeningLog.Play>?): String {
+    val songs = plays?.map { it.id }?.distinct()?.size
+    val topArtist = plays?.flatMap { p -> p.artists.take(1).map { it to p.ms } }?.groupBy({ it.first }, { it.second })?.maxByOrNull { it.value.sum() }?.key
+    val hours = plays?.let { it.sumOf { p -> p.ms } / 3_600_000 }
+    return listOfNotNull(hours?.let { "$it h" }, songs?.let { "$it canciones" }, topArtist).joinToString(" · ").ifEmpty { "Aún no has escuchado nada este mes" }
+}
+
+/**
  * «Estadísticas de escucha»: the playing colours behind, this week's minutes and top artist, and
  * the week's bars; it opens the statistics (week, month and year).
  */

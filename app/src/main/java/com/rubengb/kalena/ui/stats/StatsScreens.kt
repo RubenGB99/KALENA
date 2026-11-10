@@ -63,8 +63,8 @@ import com.rubengb.kalena.ui.components.Artwork
  * «Estadísticas de escucha» (3.1.0, Rubén, 10-nov: «algo así como las estadísticas de escucha de
  * Spotify pero con diseños de Material y Galaxy»): the pages are laid out once here, after
  * Spotify's (a summary of cards that open their lists, the earlier periods below), and each style
- * dresses them with its own [StatsLook]: Material's in ui/material/MaterialStats.kt, Galaxy's in
- * GalaxyStats.kt. Without Spotify's friends' cards (Rubén: «Quitarlas»), with week, month and year.
+ * dresses them with its own [StatsLook]: Material's in ui/material/MaterialStats.kt (Galaxy's is
+ * Leo's to do, Rubén 10-nov). Without Spotify's friends' cards (Rubén: «Quitarlas»), with week, month and year.
  */
 @Immutable
 data class StatsColors(

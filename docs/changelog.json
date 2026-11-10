@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "novedad",
-          "text": "Estadísticas de escucha, como las de Spotify y con el diseño de cada estilo (Material y Galaxy): de esta semana, este mes o este año, con tus minutos, tu artista, canción y álbum top (con cuántos puestos han subido o bajado) y las cifras del periodo"
+          "text": "Material: estadísticas de escucha, como las de Spotify: de esta semana, este mes o este año, con tus minutos, tu artista, canción y álbum top (con cuántos puestos han subido o bajado) y las cifras del periodo"
         },
         {
           "type": "novedad",
@@ -18,7 +18,7 @@
         },
         {
           "type": "cambio",
-          "text": "Perfil: la tarjeta «Estadísticas de escucha» (con lo de esta semana) sustituye a «Tu mes en Kalena», en Material y en Galaxy"
+          "text": "Material: en el Perfil, la tarjeta «Estadísticas de escucha» (con lo de esta semana) sustituye a «Tu mes en Kalena»"
         }
       ]
     },
