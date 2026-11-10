@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.components
 
+import com.rubengb.kalena.ui.theme.drawAurora
 import android.app.Activity
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -319,7 +320,7 @@ fun StartIntro() {
         if (warming) {
             // The fading logo (both colours) and the aurora, as they are drawn later, at an alpha nobody sees.
             drawLogo(frameTopLeft, k, nota, upper, lower, notaDy = 0f, notaScale = 1f, upperDeg = 0f, lowerDeg = 0f, alpha = WARM_ALPHA, white = 0.5f)
-            drawAurora(tones, 1000f, 1f, WARM_ALPHA)
+            drawAurora(tones, 1000f, 1f, WARM_ALPHA, AURORA_STRENGTH)
         }
 
         if (calm) {
@@ -331,7 +332,7 @@ fun StartIntro() {
         // so it keeps moving while the logo waits for Inicio), fading as Inicio clears.
         val clock = max(wait, t)
         val bloom = decel(span(clock, 0f, AURORA_BLOOM_MS))
-        drawAurora(tones, clock, bloom, 1f - span(z, AURORA_FADE_FROM, AURORA_FADE_TO))
+        drawAurora(tones, clock, bloom, 1f - span(z, AURORA_FADE_FROM, AURORA_FADE_TO), AURORA_STRENGTH)
 
         // The K turns white as the aurora comes (it starts in the colour of Android's launch logo, so
         // nothing jumps), its note gives the hit a moment later and it fades just before Inicio.
@@ -353,47 +354,6 @@ fun StartIntro() {
         }
     }
 }
-
-/**
- * Five soft glows of [tones] over the whole screen, each on its own slow path ([clock] in ms), as
- * the preview Jorge chose (4-nov); [bloom] 0..1 grows them in, [alpha] fades them. Added on top of
- * each other (as light), so where they cross they glow.
- */
-private fun DrawScope.drawAurora(tones: List<androidx.compose.ui.graphics.Color>, clock: Float, bloom: Float, alpha: Float) {
-    if (alpha <= 0f || bloom <= 0f) return
-    val s = clock / 1000f
-    AURORA.forEachIndexed { i, g ->
-        val x = size.width * (g.x + g.ax * kotlin.math.cos(s * g.speed * 2.2f + g.phase))
-        val y = size.height * (g.y + g.ay * sin(s * g.speed * 1.7f + g.phase * 1.3f))
-        val r = size.width * g.radius * (0.5f + 0.5f * bloom)
-        val c = tones[i % tones.size]
-        drawCircle(
-            androidx.compose.ui.graphics.Brush.radialGradient(
-                0f to c.copy(alpha = g.opacity * AURORA_STRENGTH * bloom),
-                1f to c.copy(alpha = 0f),
-                center = Offset(x, y),
-                radius = r,
-            ),
-            radius = r,
-            center = Offset(x, y),
-            alpha = alpha,
-            blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
-        )
-    }
-}
-
-/** One glow of the aurora: where its path is centred and how wide it goes (fractions of the screen), how fast, its size and strength. */
-private class AuroraGlow(val x: Float, val y: Float, val ax: Float, val ay: Float, val speed: Float, val phase: Float, val radius: Float, val opacity: Float)
-
-// Jorge's list of 8-nov: «que la aurora se mueva por la pantalla» — the glows travel across the whole
-// screen (their paths reach from edge to edge) and faster, instead of swaying round their places.
-private val AURORA = listOf(
-    AuroraGlow(0.50f, 0.40f, 0.42f, 0.38f, 1.6f, 0.0f, 0.80f, 0.60f),
-    AuroraGlow(0.50f, 0.55f, 0.40f, 0.42f, 1.3f, 2.1f, 0.72f, 0.50f),
-    AuroraGlow(0.50f, 0.60f, 0.44f, 0.36f, 1.9f, 4.2f, 0.76f, 0.55f),
-    AuroraGlow(0.50f, 0.35f, 0.40f, 0.30f, 2.2f, 1.0f, 0.55f, 0.40f),
-    AuroraGlow(0.50f, 0.70f, 0.42f, 0.26f, 1.5f, 3.3f, 0.66f, 0.50f),
-)
 
 /** The three official pieces in their places; arms turn on the end joined to the stem. */
 private fun DrawScope.drawLogo(
@@ -502,7 +462,8 @@ private const val AURORA_FADE_FROM = 1100f
 private const val AURORA_FADE_TO = 1550f
 private const val REVEAL_FROM = 950f
 /** How strong the aurora's glows are (they add up where they cross). */
-private const val AURORA_STRENGTH = 0.72f
+// Mixed as the player's now (not added up as light), so a little stronger to keep the colour.
+private const val AURORA_STRENGTH = 0.9f
 /** The K: white over [WHITE_MS], the note's hit at [HIT_AT] (the arms answer at [ARM_ANSWER] of the old fork), gone between these. */
 private const val WHITE_MS = 350f
 private const val HIT_AT = 250f
