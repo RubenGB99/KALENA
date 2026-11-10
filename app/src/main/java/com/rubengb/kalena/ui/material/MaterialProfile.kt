@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -121,7 +123,17 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = contentPadding.calculateBottomPadding() + 16.dp),
     ) {
-        Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
+        // «Estadísticas de escucha» as an icon at the top right (Rubén, 10-nov, 13:21: «mejor que sea
+        // un icono en el perfil arriba a la derecha»), level with the title.
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(scheme.secondaryContainer)
+                    .clickable(role = Role.Button, onClickLabel = com.rubengb.kalena.ui.stats.StatsText.TITLE) { navigator.openStats() }
+                    .semantics { contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE },
+                contentAlignment = Alignment.Center,
+            ) { MSym("bar_chart", tint = scheme.onSecondaryContainer) }
+        }
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                 Box {
@@ -155,8 +167,6 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
                 Stat(n(counts?.albums), "álbumes", Modifier.weight(1f))
                 Stat(n(counts?.artists), "artistas", Modifier.weight(1f))
             }
-            // «Estadísticas de escucha» (3.1.0, Rubén 10-nov: instead of «Tu <mes> en Kalena»).
-            StatsCard(com.rubengb.kalena.ui.stats.rememberThisWeek(), onOpen = { navigator.openStats() }, modifier = Modifier.padding(top = 8.dp))
             Group(Modifier.padding(top = 8.dp)) {
                 Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "Solo en esta app; tu usuario de Jellyfin no cambia") { editingName = true }
                 // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
@@ -216,32 +226,6 @@ fun monthLine(plays: List<ListeningLog.Play>?): String {
     val topArtist = plays?.flatMap { p -> p.artists.take(1).map { it to p.ms } }?.groupBy({ it.first }, { it.second })?.maxByOrNull { it.value.sum() }?.key
     val hours = plays?.let { it.sumOf { p -> p.ms } / 3_600_000 }
     return listOfNotNull(hours?.let { "$it h" }, songs?.let { "$it canciones" }, topArtist).joinToString(" · ").ifEmpty { "Aún no has escuchado nada este mes" }
-}
-
-/**
- * «Estadísticas de escucha»: the playing colours behind, this week's minutes and top artist, and
- * the week's bars; it opens the statistics (week, month and year).
- */
-@Composable
-private fun StatsCard(week: com.rubengb.kalena.data.recap.ListeningStats?, onOpen: () -> Unit, modifier: Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)))
-            .clickable(role = Role.Button, onClickLabel = "Ver tus estadísticas", onClick = onOpen),
-    ) {
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
-            Text("SEMANA, MES Y AÑO", style = MaterialTheme.typography.labelSmall, color = scheme.onPrimaryContainer.copy(alpha = 0.8f))
-            Text(com.rubengb.kalena.ui.stats.StatsText.TITLE, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = scheme.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(com.rubengb.kalena.ui.stats.profileLine(week), style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimaryContainer.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        val ink = scheme.onPrimaryContainer
-        com.rubengb.kalena.ui.stats.Bars(
-            week?.parts?.map { it.minutes } ?: List(7) { 0L },
-            com.rubengb.kalena.ui.stats.StatsColors(ink, ink, ink, ink, ink.copy(alpha = 0.18f), ink, ink, ink, ink),
-            Modifier.align(Alignment.TopEnd).padding(end = 18.dp, top = 16.dp).size(width = 72.dp, height = 40.dp), maxBar = 7.dp,
-        )
-    }
 }
 
 @Composable

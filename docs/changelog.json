@@ -18,7 +18,7 @@
         },
         {
           "type": "cambio",
-          "text": "Material: en el Perfil, la tarjeta «Estadísticas de escucha» (con lo de esta semana) sustituye a «Tu mes en Kalena»"
+          "text": "Material: las estadísticas se abren desde un icono arriba a la derecha del Perfil, junto al título; la tarjeta «Tu mes en Kalena» desaparece"
         },
         {
           "type": "mejora",
