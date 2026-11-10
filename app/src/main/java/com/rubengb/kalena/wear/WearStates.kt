@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import androidx.compose.ui.graphics.toArgb
 import coil3.asDrawable
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -68,6 +69,7 @@ object WearStates {
             sleepEndOfSong = timer?.endOfSong == true,
             artKey = song?.artwork?.let(::artKey),
             artColor = colourOf(song?.artwork?.let(::artKey) ?: lastKey(container)),
+            accentColor = accentOf(song?.artwork?.let(::artKey) ?: lastKey(container)),
             positionMs = if (song != null) container.player.positionOnMain().coerceAtLeast(0) else 0,
             positionAt = System.currentTimeMillis(),
             durationMs = s.durationMs.takeIf { it > 0 } ?: song?.durationMs ?: 0,
@@ -187,11 +189,15 @@ object WearStates {
     fun forget(context: Context) {
         stills.evictAll()
         colours.clear()
+        accents.clear()
         runCatching { File(context.cacheDir, STILLS_DIR).deleteRecursively() }
     }
 
     /** The colour of the cover with [artKey] (ARGB), once its still picture is known. */
     fun colourOf(artKey: String?): Int? = artKey?.let { colours[it] }
+
+    /** The phone's progress-bar colour for that cover (as [com.rubengb.kalena.ui.theme.ArtworkColors.signature]). */
+    fun accentOf(artKey: String?): Int? = artKey?.let { accents[it] }
 
     private fun cached(context: Context, key: String): ByteArray? {
         stills.get(key)?.let { return it }
@@ -227,6 +233,7 @@ object WearStates {
         }.getOrNull() ?: return
         val one = Bitmap.createScaledBitmap(small, 1, 1, true)
         colours[art] = one.getPixel(0, 0) or 0xFF000000.toInt()
+        runCatching { com.rubengb.kalena.ui.theme.extract(small).signature.toArgb() }.getOrNull()?.let { accents[art] = it }
         one.recycle()
         small.recycle()
     }
@@ -381,4 +388,5 @@ object WearStates {
     private const val STILLS_DIR = "wear_art"
     private const val MAX_STILL_FILES = 60
     private val colours = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val accents = java.util.concurrent.ConcurrentHashMap<String, Int>()
 }

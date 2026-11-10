@@ -120,7 +120,7 @@ fun BigSeekRing(ui: WatchUi, targetMs: Long, durationMs: Long, tone: Color = Wat
         contentAlignment = Alignment.Center,
     ) {
         Backdrop(ui)
-        val stroke = 8.dp
+        val stroke = 10.dp
         Canvas(
             Modifier.fillMaxSize().padding(10.dp).graphicsLayer {
                 val s = 0.82f + 0.18f * grow.value
@@ -135,15 +135,7 @@ fun BigSeekRing(ui: WatchUi, targetMs: Long, durationMs: Long, tone: Color = Wat
             if (progress > 0.001f) {
                 drawArc(tone, -90f, 360f * progress, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
             }
-            val a = Math.toRadians((progress * 360f - 90f).toDouble())
-            val r = d / 2
-            val dot = Offset(center.x + r * kotlin.math.cos(a).toFloat(), center.y + r * kotlin.math.sin(a).toFloat())
-            drawCircle(
-                Brush.radialGradient(listOf(tone.copy(alpha = 0.55f), Color.Transparent), center = dot, radius = s * 2.2f),
-                radius = s * 2.2f,
-                center = dot,
-            )
-            drawCircle(Color.White, radius = s * 0.95f, center = dot)
+            // No white dot at the end (Jorge, 10-nov).
         }
         // Only the time it will jump to, big (Rubén, 21-oct: not the song's length under it).
         Text(clock(targetMs), style = kalenaStyle(44.sp), color = Color.White)
