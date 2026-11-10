@@ -83,8 +83,9 @@ fun MaterialPlaylistMark(
         // playlists' cards have no ⋮ there now).
         if (w >= 80.dp) {
             // The K 8.5 % (at least 20), as Galaxy's (Jorge, 10-nov: «un poquito más grande, sobre
-            // todo en tablet»): its cookie 12.5 %, at least 29.
-            val badge = (w * 0.125f).coerceAtLeast(29.dp)
+            // todo en tablet»): its cookie 14.5 %, at least 33 (11-nov: «amplía un poco las galletas»;
+            // the K keeps its size).
+            val badge = (w * 0.145f).coerceAtLeast(33.dp)
             Box(
                 Modifier.align(Alignment.TopEnd).padding(top = w * 0.045f + stroke, end = w * 0.045f + stroke).size(badge)
                     .clip(CookieShape).background(deep.copy(alpha = 0.92f)),
