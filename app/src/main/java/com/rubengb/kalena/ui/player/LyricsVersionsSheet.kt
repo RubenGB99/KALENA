@@ -69,13 +69,8 @@ fun LyricsVersionsSheet(song: Song, onDismiss: () -> Unit) {
     }
     com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, "Versión de la letra", song.title)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp).verticalScroll(rememberScrollState())) {
-            if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) Text("Versión de la letra", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
-            Text(
-                "Elige la que te convenza para esta canción; se queda así. «Automática» deja que Kalena elija (siempre la de Apple Music si existe).",
-                style = MaterialTheme.typography.bodySmall,
-                color = Sonora.colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-            )
+            // No second title nor explanation under the sheet's header (Rubén, 10-nov, 15:38: the
+            // header already says «Versión de la letra» and the song).
             val v = versions
             when {
                 v == null && !failed -> ListSkeleton(rows = 4)

@@ -151,22 +151,18 @@ class LyricsRepository(
         // Whether they were edited could not be read from Jellyfin: nothing is replaced, nor saved.
         if (current != null && song.id in unknownMarks) return null
         val base = current?.level ?: -1
-        if (base >= Lyrics.SYLLABLE_LEVEL && current?.fromApple == true) return null
+        // lrc.red's by syllables: nothing better (Rubén, 10-nov, 15:38: lrc.red first). Apple
+        // Music's are no longer final: lrc.red's take their place.
+        if (base >= Lyrics.SYLLABLE_LEVEL && current?.source == OnlineLyrics.LRC_RED) return null
         val entry = onlineFor(song) ?: return null
         val found = entry.lyrics?.cleaned() ?: return null
         if (found.edited) return found
-        // By syllables first (Rubén, 16-oct): a better level replaces; Apple Music's replaces
-        // another version of the same song only when it is as well timed.
-        val apple = found.appleTimed && found.level >= base && current?.fromApple != true && current?.let { !Lyrics.sameText(it, found) } != false
-        if (found.level <= base && !apple) return null
-        if (current != null && !Lyrics.sameSong(current, found)) return null
+        val choice = choose(current, found, entry.savedLevel, serverLevels[song.id], s.saveOnlineLyrics)
+        if (!choice.use) return null
         memory.put(song.id, Entry(LyricsResult.Found(found), System.currentTimeMillis()))
-        val saved = minOf(found.level, Lyrics.WORD_LEVEL)
         val server = serverLevels[song.id]
-        // In Jellyfin too, so every device and app gets Apple's; once (savedLevel marks it saved).
-        val replaceWithApple = apple && current != null && entry.savedLevel == null
-        if (s.saveOnlineLyrics && server != null && ((saved > server && (entry.savedLevel ?: -1) < saved) || replaceWithApple) && scope != null) {
-            serverLevels[song.id] = saved
+        if (choice.save && server != null && scope != null) {
+            serverLevels[song.id] = minOf(found.level, Lyrics.WORD_LEVEL)
             scope.launch { saveInJellyfin(song, found, server) }
         }
         return found
@@ -193,8 +189,8 @@ class LyricsRepository(
         val known = onlineStored(song.id)
         // Lyrics the user edited are never looked for again.
         if (known?.lyrics?.edited == true) return@withLock known
-        // Already by syllables before lrc.red came: nothing better to look for.
-        val upToDate = known != null && (known.format >= ONLINE_FORMAT || (known.format == 4 && (known.lyrics?.level ?: -1) >= Lyrics.SYLLABLE_LEVEL))
+        // Kept from before lrc.red came first (format 6): looked for again, unless already lrc.red's.
+        val upToDate = known != null && (known.format >= ONLINE_FORMAT || known.lyrics?.source == OnlineLyrics.LRC_RED)
         if (known != null && upToDate &&
             now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
         ) return@withLock known
@@ -598,7 +594,35 @@ class LyricsRepository(
         /** 2: Apple Music's karaoke timed by whole words also counts as karaoke (2.16.1); 3: without credits (2.16.2). */
         // 4 (2.21.1): LyricsPlus is also asked without the duration; what was found before is looked for again.
         // 5 (3.0.8): lrc.red; what was not by syllables is looked for again (each song, next time it plays).
-        const val ONLINE_FORMAT = 5
+        /** Whether [found] (from the internet) is shown instead of [current], and saved in Jellyfin. */
+        internal data class Choice(val use: Boolean, val save: Boolean)
+
+        /**
+         * [current]: Jellyfin's lyrics (or the device's); [savedLevel]: the level [found] was
+         * already saved in Jellyfin at, if it was; [server]: the level of Jellyfin's, when this
+         * user may save there; [saveOn]: «Guardar en Jellyfin».
+         */
+        internal fun choose(current: Lyrics?, found: Lyrics, savedLevel: Int?, server: Int?, saveOn: Boolean): Choice {
+            val base = current?.level ?: -1
+            // By syllables first (Rubén, 16-oct): a better level replaces; Apple Music's replaces
+            // another version of the same song only when it is as well timed.
+            val apple = found.appleTimed && found.level >= base && current?.fromApple != true && current?.source != OnlineLyrics.LRC_RED && current?.let { !Lyrics.sameText(it, found) } != false
+            // lrc.red's by syllables (Rubén, 10-nov, 15:38 and 15:42: first, «incluso en las que
+            // ya están guardadas en Jellyfin, todas»): they replace any other version of the same
+            // song, Jellyfin's included, and are saved there.
+            val red = found.source == OnlineLyrics.LRC_RED && found.level >= Lyrics.SYLLABLE_LEVEL && current?.source != OnlineLyrics.LRC_RED
+            val preferred = apple || red
+            if (found.level <= base && !preferred) return Choice(false, false)
+            if (current != null && !Lyrics.sameSong(current, found)) return Choice(false, false)
+            val saved = minOf(found.level, Lyrics.WORD_LEVEL)
+            // In Jellyfin too, so every device and app gets them; once (savedLevel marks it saved).
+            val replace = preferred && current != null && savedLevel == null
+            val save = saveOn && server != null && ((saved > server && (savedLevel ?: -1) < saved) || replace)
+            return Choice(true, save)
+        }
+
+        /** 6 (3.1.1): lrc.red first; older answers are looked for again. */
+        const val ONLINE_FORMAT = 6
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L

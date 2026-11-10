@@ -6,7 +6,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.1.1 — Coros en la letra y fotos de artistas
+### 3.1.1 — Coros en la letra, lrc.red primero y fotos de artistas
+- **Letras:** lrc.red pasa a ser la primera fuente; si tiene la canción por sílabas, va antes que
+  la de Apple Music y que la guardada en Jellyfin, y se guarda en Jellyfin. «Versión de la letra» ya no repite el título ni lleva la explicación.
 - **Coros (Material):** en la letra completa salen bajo su línea, más pequeños y suaves, como en
   Apple Music: aparecen cuando se canta esa línea, se iluminan palabra a palabra y desaparecen al acabar.
 - **Fotos de artistas:** un artista cuya foto no carga ya no se queda como un cuadrado de color

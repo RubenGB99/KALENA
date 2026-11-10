@@ -9,6 +9,14 @@
           "text": "Material, letra completa: los coros salen bajo su línea, más pequeños y suaves, como en Apple Music. Aparecen cuando se canta esa línea, se iluminan palabra a palabra y desaparecen al acabar"
         },
         {
+          "type": "cambio",
+          "text": "Letras: lrc.red pasa a ser la primera fuente. Si tiene la canción por sílabas, se usa esa antes que la de Apple Music y que la guardada en Jellyfin, y se guarda en Jellyfin (con «Guardar en Jellyfin»). Cada canción la busca la próxima vez que suene; las editadas o elegidas a mano no se tocan"
+        },
+        {
+          "type": "cambio",
+          "text": "«Versión de la letra»: sin el título repetido ni la explicación de debajo; las de lrc.red salen las primeras"
+        },
+        {
           "type": "arreglo",
           "text": "Fotos de artistas: un artista cuya foto de Jellyfin no carga ya no se queda como un cuadrado de color vacío (pasaba desde la 3.1.0, por ejemplo con Céline Dion en Inicio)"
         },
