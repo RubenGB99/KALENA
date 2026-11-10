@@ -219,9 +219,11 @@ fun VolumeScreen(
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)))
         val ring = u * 156f
-        val stroke = u * 9f
+        // Much thicker while the finger is on it (Jorge, 10-nov); the canvas keeps its size.
+        var touching by remember { mutableStateOf(false) }
+        val stroke by androidx.compose.animation.core.animateDpAsState(if (touching) u * 16f else u * 9f, label = "volumeStroke")
         Canvas(
-            Modifier.size(ring + stroke * 3).pointerInput(max) {
+            Modifier.size(ring + u * 27f).pointerInput(max) {
                 // Along the arc: where the finger is says the level (only near the arc, not in the middle).
                 val centre = Offset(size.width / 2f, size.height / 2f)
                 val radius = (ring / 2).toPx()
@@ -235,13 +237,18 @@ fun VolumeScreen(
                     val down = awaitFirstDown()
                     val first = levelAt(down.position) ?: return@awaitEachGesture
                     down.consume()
-                    set(first)
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        change.consume()
-                        set((arcFraction(change.position - centre) * max).let { kotlin.math.round(it).toInt() })
+                    touching = true
+                    try {
+                        set(first)
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            change.consume()
+                            set((arcFraction(change.position - centre) * max).let { kotlin.math.round(it).toInt() })
+                        }
+                    } finally {
+                        touching = false
                     }
                 }
             },
@@ -253,7 +260,9 @@ fun VolumeScreen(
             if (arc > 0.001f) drawArc(Color.White, 135f, 270f * arc, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+            // A bigger note and the percentage lower (Jorge, 10-nov).
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(42.dp))
+            Spacer(Modifier.height(u * 12f))
             Text("$percent %", style = kalenaStyle(22.sp), color = Color.White)
         }
         if (onOutput == null) {
