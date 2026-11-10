@@ -9,6 +9,10 @@
           "text": "Material, letra completa: los coros salen bajo su línea, más pequeños y suaves, como en Apple Music. Aparecen cuando se canta esa línea, se iluminan palabra a palabra y desaparecen al acabar"
         },
         {
+          "type": "mejora",
+          "text": "Estadísticas, minutos: toca una barra de la gráfica (o desliza el dedo por ellas) para ver los minutos de ese día o mes. Desde un mes del año o un día del mes puedes abrir las estadísticas de ese mes o de esa semana"
+        },
+        {
           "type": "cambio",
           "text": "Letras: lrc.red pasa a ser la primera fuente. Si tiene la canción por sílabas, se usa esa antes que la de Apple Music y que la guardada en Jellyfin, y se guarda en Jellyfin (con «Guardar en Jellyfin»). Cada canción la busca la próxima vez que suene; las editadas o elegidas a mano no se tocan"
         },

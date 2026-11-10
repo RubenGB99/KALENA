@@ -514,4 +514,9 @@ PR #232, #234–#239 y #241 de Leo, fusionados en `leo/publicar-3.0.9`. El #225 
   - Si tampoco, por nombre.
   - `AppleLooks.knownArtist(clave)`: lo guardado y aún válido, sin preguntar a Apple.
   - Prueba `ArtistInitialsShots.theirPagesApplePhoto`.
+- Gráfica de minutos que se puede tocar (Rubén, 16:06, tres capturas de año, mes y semana: «con los gráficos no puedo interactuar y ver las cifras que he hecho en otros días y meses»). `MinutesChart`:
+  - Un toque o el dedo deslizando por las barras eligen una (con vibración suave al cambiar). Arriba sale su cifra («El martes 10: 7 min», «Octubre: 11 h 45 min», `StatsText.part`) en lugar del máximo. Al principio está elegida la de más minutos.
+  - La barra elegida va en el color fuerte y su etiqueta se ve aunque sea un día que no lleva número.
+  - Un mes del año abre ese mes, y un día del mes abre su semana (`partPeriod`, «Ver octubre», «Ver la semana del 2–8 nov»).
+  - `StatsShots.barsCanBePicked`: un toque en el mes pasado muestra su cifra y «Ver …»; al deslizar hasta el anterior, la cifra lo sigue.
 

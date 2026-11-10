@@ -7,6 +7,8 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 3.1.1 — Coros en la letra, lrc.red primero y fotos de artistas
+- **Estadísticas:** en la gráfica de minutos, toca una barra (o desliza el dedo) para ver los minutos
+  de ese día o mes; desde ahí puedes abrir ese mes o esa semana.
 - **Letras:** lrc.red pasa a ser la primera fuente; si tiene la canción por sílabas, va antes que
   la de Apple Music y que la guardada en Jellyfin, y se guarda en Jellyfin. «Versión de la letra» ya no repite el título ni lleva la explicación.
 - **Coros (Material):** en la letra completa salen bajo su línea, más pequeños y suaves, como en

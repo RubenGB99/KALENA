@@ -111,6 +111,35 @@ object StatsText {
         }
     }
 
+    /** A bar of the chart picked: «El martes 10: 7 min», «Octubre: 11 h 45 min». */
+    fun part(s: ListeningStats, i: Int): String {
+        val m = shortMinutes(s.parts[i].minutes)
+        return when (s.period.kind) {
+            StatsPeriod.Kind.YEAR -> "${MONTHS[i].replaceFirstChar { it.uppercase() }}: $m"
+            else -> {
+                val d = s.period.start.plusDays(i.toLong())
+                "El ${WEEKDAYS[d.dayOfWeek.value - 1]} ${d.dayOfMonth}: $m"
+            }
+        }
+    }
+
+    /** What a bar opens: a month of the year, the week of a day of a month (a week's day: nothing). */
+    fun partPeriod(s: ListeningStats, i: Int): StatsPeriod? = when (s.period.kind) {
+        StatsPeriod.Kind.YEAR -> StatsPeriod.of(StatsPeriod.Kind.MONTH, s.period.start.withMonth(i + 1))
+        StatsPeriod.Kind.MONTH -> StatsPeriod.of(StatsPeriod.Kind.WEEK, s.period.start.plusDays(i.toLong()))
+        StatsPeriod.Kind.WEEK -> null
+    }
+
+    /** «Ver octubre», «Ver la semana del 2–8 nov», «Ver esta semana». */
+    fun openPart(p: StatsPeriod, today: LocalDate): String = when (p.kind) {
+        StatsPeriod.Kind.MONTH -> if (p.isCurrent(today)) "Ver este mes" else "Ver ${MONTHS[p.start.monthValue - 1]}"
+        else -> when {
+            p.isCurrent(today) -> "Ver esta semana"
+            p == StatsPeriod.current(StatsPeriod.Kind.WEEK, today).previous() -> "Ver la semana pasada"
+            else -> "Ver la semana del ${p.range(today.year)}"
+        }
+    }
+
     /** «sube 2 puestos», for TalkBack. */
     fun moveDescription(m: ListeningStats.Move?): String? = when (m) {
         null -> null
