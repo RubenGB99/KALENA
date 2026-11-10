@@ -65,7 +65,8 @@ fun MaterialPlaylistMark(ref: ArtworkRef?, localPath: String?, shape: Shape, mod
                     .clip(CookieShape).background(deep.copy(alpha = 0.92f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(painterResource(R.drawable.kalena_logo_white), null, Modifier.size(badge * 0.54f), colorFilter = ColorFilter.tint(light))
+                // The K 68 % of its cookie (it was 54 %): 7.5 % of the cover, as Galaxy's (Jorge, 10-nov).
+                Image(painterResource(R.drawable.kalena_logo_white), null, Modifier.size(badge * 0.68f), colorFilter = ColorFilter.tint(light))
             }
         }
     }
