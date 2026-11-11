@@ -14,6 +14,8 @@ versión y lo que cambia, sin detalles técnicos.
   Ajustes › Radio, con el aspecto de Material; «Créditos» y otras hojas ya no repiten su título.
 - **Artistas:** al abrir uno desde una tarjeta o píldora viaja su foto desde el primer momento, como en los álbumes,
   sin el recuadro oscuro mientras cargaba; el logo aparece con un fundido.
+- **Barra de progreso:** la del reproductor va fluida y con la onda de Material 3, lisa y del mismo grosor en el
+  móvil y en la tablet; la línea del mini-reproductor avanza sin saltos.
 
 ### 3.1.6 — Mejorar todas las letras sin pararse, lrc.red siempre y una sola animación al volver
 

@@ -96,6 +96,8 @@ import com.rubengb.kalena.ui.player.QualitySheet
 import com.rubengb.kalena.ui.player.SleepTimerDialog
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import androidx.compose.ui.preferredFrameRate
+import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -702,30 +704,61 @@ private fun TitleTexts(song: Song, modifier: Modifier) {
 }
 
 /**
- * The prototype's wave (`drawWave`): a 4-wide line in primary up to the thumb, waving while it
- * plays (its height easing to 3.2 and back to flat on pause, rising over its first 14), drawn
- * whole and only shown behind the thumb (no dot at the start); the rest a flat line in
- * secondary-container 6 after the thumb; the thumb a 4 × 24 bar. Dragging it seeks.
+ * The seek bar: Material 3's wavy progress (`LinearWavyProgressIndicator`, its measures) with the
+ * prototype's thumb, a 4 × 24 bar. The played part waves in primary while it plays (flat while
+ * paused, near the start and the end, and with «Reducir movimiento»), 4 thick, 3 high and 40 long,
+ * one wave a second; a gap of 6 each side of the thumb; the rest a flat line in secondary-container
+ * ending in Material's stop dot. Dragging it seeks.
+ *
+ * Rubén's video of 11-nov, 16:44 (tablet): «se ve a 2 fps y con dientes de sierra, no se ve como la
+ * oficial de Material 3». Measured on it: the bar changed once every 123 ms (8 a second) while the
+ * screen went at 100; each edge of the wave was a saw. Before, everything was in the prototype's
+ * units scaled to the width (on the tablet a thicker, taller line), the wave was straight pieces 2
+ * long joined in points (a miter at every piece) and cut square by a clip before the thumb. Now in
+ * dp, drawn in curves as Material's own, ending round; it asks the screen for its
+ * full rate while it moves (Android lowers it for a small part of the screen that changes: the 8 a
+ * second measured); and the place is [PlayerConnection.voicePosition], the same smooth clock as
+ * the lyrics (the player's own jumps a little every few seconds).
  */
 @Composable
 private fun Wave(state: PlayerUiState, modifier: Modifier) {
     val container = LocalAppContainer.current
     val scheme = MaterialTheme.colorScheme
+    val reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     var t by remember { mutableLongStateOf(0L) }
     var pos by remember { mutableLongStateOf(container.player.currentPositionNow()) }
     var amp by remember { mutableFloatStateOf(0f) }
     var seeking by remember { mutableStateOf<Float?>(null) }
     val playing = state.isPlaying
-    LaunchedEffect(Unit) {
-        while (true) withFrameNanos { n ->
-            t = n / 1_000_000
-            pos = container.player.currentPositionNow()
-            amp += ((if (container.player.state.value.isPlaying) 3.2f else 0f) - amp) * 0.12f
+    val duration = state.durationMs.coerceAtLeast(1)
+    LaunchedEffect(playing, duration, reduceMotion) {
+        var last = 0L
+        while (true) {
+            // Paused and flat: nothing moves, no frames; the place read a few times a second (a tap seeks).
+            if (!playing && amp == 0f) {
+                pos = container.player.currentPositionNow()
+                kotlinx.coroutines.delay(150)
+                continue
+            }
+            withFrameNanos { n ->
+                val ms = n / 1_000_000
+                val dt = if (last == 0L) 16L else (ms - last).coerceIn(0L, 100L)
+                last = ms
+                pos = container.player.voicePosition(ms)
+                val f = pos.toFloat() / duration
+                // Material's amplitude: none near the ends; eased in and out (about 300 ms).
+                val target = if (playing && !reduceMotion && f > 0.1f && f < 0.95f) 1f else 0f
+                amp += (target - amp) * (1f - kotlin.math.exp(-dt / 100f))
+                if (playing && !reduceMotion) t += dt
+                if (!playing && amp < 0.001f) amp = 0f
+            }
         }
     }
-    val duration = state.durationMs.coerceAtLeast(1)
+    val secondsShown = remember { androidx.compose.runtime.derivedStateOf { pos / 1000L } }
     Canvas(
         modifier
+            // The screen at its full rate while the wave moves (see above).
+            .then(if (playing) Modifier.preferredFrameRate(androidx.compose.ui.FrameRateCategory.High) else Modifier)
             .pointerInput(duration) {
                 detectHorizontalDragGestures(
                     onDragStart = { o -> seeking = (o.x / size.width).coerceIn(0f, 1f) },
@@ -735,30 +768,79 @@ private fun Wave(state: PlayerUiState, modifier: Modifier) {
                 )
             }
             .pointerInput(duration) { detectTapGestures { o -> container.player.seekTo(((o.x / size.width).coerceIn(0f, 1f) * duration).toLong()) } }
-            .semantics { contentDescription = "Posición ${formatDuration(pos)} de ${formatDuration(duration)}" },
+            // In whole seconds: read every frame, it rebuilt the accessibility tree on every frame.
+            .semantics { contentDescription = "Posición ${formatDuration(secondsShown.value * 1000L)} de ${formatDuration(duration)}" },
     ) {
-        // The prototype's units: 382 wide, 32 high.
-        val k = size.width / 382f
-        val frac = seeking ?: (pos.toFloat() / duration).coerceIn(0f, 1f)
-        val x = max(2f, frac * 382f)
-        val path = Path().apply {
-            moveTo(2f * k, 16f * k)
-            var px = 4f
-            while (px <= 382f) {
-                val y = 16f + amp * min(1f, (px - 2f) / 14f) * sin(px / 6.5f - t / 220f)
-                lineTo(px * k, y * k)
-                px += 2f
-            }
-        }
-        val stroke = 4f * k
-        clipRect(0f, 0f, max(0f, (x - 6f) * k), size.height) {
-            drawPath(path, scheme.primary, style = Stroke(width = stroke, cap = StrokeCap.Round))
-        }
-        val restFrom = min(382f, x + 6f) * k
-        if (restFrom < size.width) drawLine(scheme.secondaryContainer, Offset(restFrom, 16f * k), Offset(382f * k, 16f * k), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawRoundRect(scheme.primary, topLeft = Offset((x - 2f) * k, 4f * k), size = androidx.compose.ui.geometry.Size(4f * k, 24f * k), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f * k))
+        drawSeekWave(
+            fraction = seeking ?: (pos.toFloat() / duration).coerceIn(0f, 1f),
+            amplitude = amp,
+            phase = t / 1000f,
+            played = scheme.primary,
+            rest = scheme.secondaryContainer,
+        )
     }
-    @Suppress("UNUSED_VARIABLE") val p = playing
+}
+
+/** Material 3's wavy indicator measures (dp). */
+private const val WAVE_STROKE_DP = 4f
+private const val WAVE_HEIGHT_DP = 3f
+private const val WAVE_LENGTH_DP = 40f
+private const val WAVE_GAP_DP = 6f
+private const val WAVE_THUMB_W_DP = 4f
+private const val WAVE_THUMB_H_DP = 24f
+private const val WAVE_STOP_DP = 4f
+
+/**
+ * Draws the seek bar at [fraction] (see [Wave]); [amplitude] 0 (flat) … 1; [phase] in waves (one a
+ * second). Also for the tests.
+ */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSeekWave(fraction: Float, amplitude: Float, phase: Float, played: Color, rest: Color) {
+    val stroke = WAVE_STROKE_DP.dp.toPx()
+    val half = stroke / 2f
+    val mid = size.height / 2f
+    val thumbW = WAVE_THUMB_W_DP.dp.toPx()
+    val gap = WAVE_GAP_DP.dp.toPx()
+    // The thumb never leaves the bar; the lines' round ends stay inside it.
+    val x = (half + (size.width - 2f * half) * fraction.coerceIn(0f, 1f)).coerceIn(thumbW / 2f, size.width - thumbW / 2f)
+    // The rest, up to Material's stop dot at the end.
+    val restFrom = x + thumbW / 2f + gap + half
+    val restTo = size.width - half
+    if (restFrom < restTo) drawLine(rest, Offset(restFrom, mid), Offset(restTo, mid), strokeWidth = stroke, cap = StrokeCap.Round)
+    val stop = WAVE_STOP_DP.dp.toPx()
+    if (restTo - restFrom > stop) drawCircle(played, radius = stop / 2f, center = Offset(size.width - half, mid))
+    // The played part: from the start to the gap before the thumb.
+    val playedTo = x - thumbW / 2f - gap - half
+    if (playedTo > half) {
+        val a = WAVE_HEIGHT_DP.dp.toPx() * amplitude
+        if (a < 0.1f) {
+            drawLine(played, Offset(half, mid), Offset(playedTo, mid), strokeWidth = stroke, cap = StrokeCap.Round)
+        } else {
+            val length = WAVE_LENGTH_DP.dp.toPx()
+            // The wave grows over its first half wave (no step at the start).
+            fun y(px: Float): Float {
+                val ramp = ((px - half) / (length / 2f)).coerceIn(0f, 1f)
+                return mid + a * ramp * sin((2.0 * PI * (px / length - phase)).toFloat())
+            }
+            // Curves, as Material draws its wave (eight to a wave, each matching the sine's slope
+            // at both ends): smooth at any width and light for the screen to draw (straight pieces
+            // of 2 showed their corners on the tablet, and many tiny ones weigh on every frame).
+            fun slope(px: Float): Float { val e = 0.5f; return (y(px + e) - y(px - e)) / (2f * e) }
+            val path = Path()
+            path.moveTo(half, y(half))
+            val step = length / 8f
+            var x0 = half
+            while (x0 < playedTo) {
+                val x1 = min(x0 + step, playedTo)
+                val h = (x1 - x0) / 3f
+                val y0 = y(x0); val y1 = y(x1)
+                path.cubicTo(x0 + h, y0 + h * slope(x0), x1 - h, y1 - h * slope(x1), x1, y1)
+                x0 = x1
+            }
+            drawPath(path, played, style = Stroke(width = stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    }
+    val thumbH = WAVE_THUMB_H_DP.dp.toPx()
+    drawRoundRect(played, topLeft = Offset(x - thumbW / 2f, mid - thumbH / 2f), size = androidx.compose.ui.geometry.Size(thumbW, thumbH), cornerRadius = androidx.compose.ui.geometry.CornerRadius(thumbW / 2f))
 }
 
 /** Position and length (label-m, tabular, at least 40 wide) with the quality badge between them. */

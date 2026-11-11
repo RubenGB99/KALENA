@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.preferredFrameRate
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
@@ -308,13 +309,20 @@ fun MaterialMiniPlayer(
         val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
         val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
         // The line of progress (Jorge, 3-nov: a dash under the cover that hardly said where the
-        // song was): now with its track, from side to side, gliding between the position's
-        // updates (4 a second) instead of jumping; drawn, so the mini is not rebuilt for it.
-        val shown = androidx.compose.animation.core.animateFloatAsState(
-            fraction,
-            if (state.isPlaying && fraction > 0f) tween(260, easing = androidx.compose.animation.core.LinearEasing) else tween(0),
-            label = "miniProgress",
-        )
+        // song was): with its track, from side to side. Rubén, 11-nov, 16:41: «van a 2 FPS… no se
+        // ve nítida»: it glided between the position's updates (4 a second) and Android drew it
+        // fewer times a second still (a small part of the screen changing). Now the place of every
+        // frame while it plays ([PlayerConnection.voicePosition], the lyrics' smooth clock), asking
+        // the screen for its normal rate; drawn, so the mini is not rebuilt for it.
+        val frameFraction = remember { androidx.compose.runtime.mutableFloatStateOf(fraction) }
+        val playingNow = state.isPlaying && !radio && !ghost && duration > 0
+        LaunchedEffect(playingNow, duration) {
+            if (!playingNow) return@LaunchedEffect
+            while (true) androidx.compose.runtime.withFrameMillis { ms ->
+                frameFraction.floatValue = (container.player.voicePosition(ms).toFloat() / duration).coerceIn(0f, 1f)
+            }
+        }
+        val shown = if (playingNow) frameFraction else androidx.compose.runtime.rememberUpdatedState(fraction)
         val track = scheme.onSurface.copy(alpha = 0.14f)
         val fill = scheme.primary
         if (!radio && !ghost) Box(
@@ -323,6 +331,7 @@ fun MaterialMiniPlayer(
                 .padding(start = 20.dp, end = 20.dp, bottom = 2.dp)
                 .fillMaxWidth()
                 .height(3.dp)
+                .then(if (playingNow) Modifier.preferredFrameRate(androidx.compose.ui.FrameRateCategory.Normal) else Modifier)
                 .drawBehind {
                     val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
                     drawRoundRect(track, cornerRadius = r)

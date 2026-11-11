@@ -35,6 +35,14 @@
         {
           "type": "mejora",
           "text": "Material: el logo del artista entra con un fundido en lugar de cambiar de golpe desde el nombre"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la barra de progreso del reproductor va fluida en cada fotograma y con la onda de Material 3: lisa, 4 dp de grosor también en la tablet, terminada en redondo y con el punto final"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la línea de progreso del mini-reproductor avanza en cada fotograma en lugar de a saltos"
         }
       ]
     },
