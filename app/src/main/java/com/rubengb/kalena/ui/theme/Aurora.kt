@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -29,7 +30,7 @@ internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float
         val r = reach * g.radius * (0.5f + 0.5f * bloom) * grow
         val c = tones[i % tones.size]
         val a = (g.opacity * strength * bloom).coerceAtMost(1f)
-        androidx.compose.ui.graphics.drawscope.scale(scaleX = stretch, scaleY = 1f, pivot = Offset(x, y)) { drawCircle(
+        scale(scaleX = stretch, scaleY = 1f, pivot = Offset(x, y)) { drawCircle(
             Brush.radialGradient(
                 0f to c.copy(alpha = a),
                 0.35f to c.copy(alpha = a * 0.75f),
