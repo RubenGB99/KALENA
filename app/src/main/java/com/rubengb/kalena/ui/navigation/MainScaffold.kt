@@ -444,7 +444,10 @@ fun MainScaffold(
     val panelMode = mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET
     // Jorge, 10-nov: on a tablet the listening stats keep the mini-player; the player never opens there.
     val onStatsPage = destination?.hierarchy?.any { it.hasRoute(StatsRoute::class) || it.hasRoute(StatsListRoute::class) } == true
-    val playerBlocked = panelMode && onStatsPage
+    // Radio too (Jorge, 11-nov): its «Ahora suena» has the controls; the panel, if open, folds away
+    // to the right as the page widens (the panel's own closing).
+    val onRadio = destination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
+    val playerBlocked = panelMode && (onStatsPage || onRadio)
     LaunchedEffect(playerBlocked, playerExpanded) { if (playerBlocked && playerExpanded) playerExpanded = false }
     val expandPlayer: () -> Unit = { if (!playerBlocked) playerExpanded = true }
     val panelOpen = panelMode && playerExpanded && player.hasMedia && !playerBlocked
