@@ -569,12 +569,13 @@ private fun <T : Any> ModeGrid(
 }
 
 /**
- * Style Material: holding an album, artist or playlist pins it to the row at the top of the
- * library (or takes it away); null elsewhere (Galaxy keeps its own long-press).
+ * Material and Galaxy: holding an album, artist or playlist pins it to the row at the top of the
+ * library (or takes it away); null elsewhere.
  */
 @Composable
 private fun rememberPinToggle(): ((com.rubengb.kalena.data.library.LibraryPins.Pin) -> Unit)? {
-    if (!com.rubengb.kalena.ui.theme.Sonora.visual.material) return null
+    // Galaxy too, as Material (Jorge, 11-nov).
+    if (!com.rubengb.kalena.ui.theme.Sonora.visual.material && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) return null
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
