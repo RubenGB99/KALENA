@@ -524,16 +524,24 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     }
     // Neighbours for the swipe's peek.
     val queue = state.queue
-    val nextArt = queue.getOrNull(state.currentIndex + 1)?.song?.artwork
-    val prevArt = queue.getOrNull(state.currentIndex - 1)?.song?.artwork
-    val swipe = Modifier.pointerInput(song.id) {
+    // Only towards a song there is (Jorge, 11-nov: with one song, swiping showed an empty cover
+    // with the K); «Repetir todo» goes round the queue.
+    val wraps = state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL && queue.size > 1
+    val nextIndex = (state.currentIndex + 1).let { if (it >= queue.size && wraps) 0 else it }
+    val prevIndex = (state.currentIndex - 1).let { if (it < 0 && wraps) queue.size - 1 else it }
+    val hasNext = nextIndex in queue.indices && nextIndex != state.currentIndex
+    val hasPrev = prevIndex in queue.indices && prevIndex != state.currentIndex
+    val nextArt = if (hasNext) queue[nextIndex].song.artwork else null
+    val prevArt = if (hasPrev) queue[prevIndex].song.artwork else null
+    val swipe = Modifier.pointerInput(song.id, hasNext, hasPrev) {
         val tracker = VelocityTracker()
         detectHorizontalDragGestures(
             onDragStart = { tracker.resetTracking() },
             onDragEnd = {
                 val vx = tracker.calculateVelocity().x / 1000f   // px per ms
                 val dx = drag
-                if (abs(dx) > (w - 24.dp.toPx()) * 0.25f || (abs(vx) > 0.5f * density.density && kotlin.math.sign(vx) == kotlin.math.sign(dx))) {
+                val allowed = if (dx < 0) hasNext else hasPrev
+                if (allowed && (abs(dx) > (w - 24.dp.toPx()) * 0.25f || (abs(vx) > 0.5f * density.density && kotlin.math.sign(vx) == kotlin.math.sign(dx)))) {
                     fromDx = dx; fromV = vx * 1000f
                     if (dx < 0) container.player.next() else container.player.previous()
                 } else {
@@ -541,7 +549,13 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
                     scope.launch { Animatable(start).animateTo(0f, MaterialSprings.spatialFast(), initialVelocity = vx * 1000f) { drag = value } }
                 }
             },
-            onHorizontalDrag = { ch, amount -> ch.consume(); tracker.addPosition(ch.uptimeMillis, ch.position); drag += amount },
+            onHorizontalDrag = { ch, amount ->
+                ch.consume(); tracker.addPosition(ch.uptimeMillis, ch.position)
+                // Towards no song: it gives a little and comes back, as at the end of a list.
+                val blocked = (drag + amount < 0 && !hasNext) || (drag + amount > 0 && !hasPrev)
+                drag += if (blocked) amount * 0.25f else amount
+                if (blocked) drag = drag.coerceIn(-32.dp.toPx(), 32.dp.toPx())
+            },
         )
     }
     Box(Modifier.size(side).then(swipe)) {
