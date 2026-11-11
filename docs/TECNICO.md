@@ -567,6 +567,16 @@ PR #243, #245–#250 de Leo, fusionados en `leo/publicar-3.1.1`.
   - Pruebas: `LyricsUpgradeTest` (cada canción una vez, sigue tras cerrar la app, fallos, pausa, nuevas tras terminar), `UpgradeSongTest` (Jellyfin e internet de mentira: por líneas → se sube el LRC de lrc.red por palabras; editada → nada; Jellyfin caído → reintento), `LyricsUpgradeShots`.
 - Buscar (Material): la clave de las identificadas era solo su hora y dos iguales (el historial unido de dos dispositivos) cerraban la lista; ahora lleva también su posición. Salió con `SearchShots` en la batería completa.
 
+## 3.1.5 — Reloj, Galaxy y fotos de artistas (Leo, 11-nov)
+
+PR #261–#265, #267–#275 de Leo, fusionados en `leo/publicar-3.1.5`. Reloj 1.16.0.
+
+- Reloj: «Sesión de música» con `MediaStyle` + `OngoingActivity` (touchIntent a Kalena) (#261); anillo 10, sin punto, `WearState.accentColor` = `signature` del móvil (#262); volumen: nota 42, hueco 12, anillo 16 al tocar (#263); `PlaylistMark` en `ItemTile` (#264); `WearState.appAccent` → `WatchColors.setAccent` (#265).
+- Galaxy: letra 10 dp más abajo y `liquidGlass` sobre `LocalPlayerHaze` (el fondo del reproductor es `hazeSource`) en la barra de letra y los botones (#267); `ui/theme/Aurora.kt` compartido por `StartIntro` y `GalaxyBackdrop` (sin `Plus`, reproductor × `PLAYER_AURORA_PACE` 0,3) (#268); `UpdatesScreen` con tarjetas y `OfflineScreen` sin explicación (#269); letra sin karaoke en Galaxy y sin «Modo karaoke» (#272).
+- Tablet: Estadísticas hasta 1120 dp con las tarjetas en una fila (#270); `playerBlocked` en Estadísticas (#271).
+- Artistas (#273): «Cambiar foto» (administradores), `CustomArtistPhotos` (`custom_artist_photos.txt`); Galaxy: `ArtistLook.forArtist` y `ArtistPhotos.sync` sin foto ni ancha de Apple; Material: Apple manda.
+- Material: `collapseRoom` al final de las páginas de artista y álbum (#274); galleta 14,5 % (mín. 33) (#275).
+
 ## 3.1.4 — Retoques de Galaxy (Leo, 10-nov tarde)
 
 PR #253, #255, #257, #258 y #259 de Leo, fusionados en `leo/publicar-3.1.4`. El #254 de Rubén (que se llamaba 3.1.4) no entra: pasaría a 3.1.4.

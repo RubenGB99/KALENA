@@ -27,6 +27,9 @@ import dev.chrisbanes.haze.blur.hazeBlur
  */
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
+/** The full player's own background (Galaxy), for the frosted controls and lyrics bar over it (Jorge, 10-nov). */
+val LocalPlayerHaze = staticCompositionLocalOf<HazeState?> { null }
+
 /**
  * Frosted glass ("cristal esmerilado") for floating chrome (tab bars, mini-player, player panel):
  *  - a real blur of the content behind it (Android 12L+; older versions get a denser tint),

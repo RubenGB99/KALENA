@@ -442,7 +442,12 @@ fun MainScaffold(
     // Tablet: the mini-player always opens the integrated view (panel docked on the right); the
     // full player opens only from that panel and closes back into it.
     val panelMode = mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET
-    val panelOpen = panelMode && playerExpanded && player.hasMedia
+    // Jorge, 10-nov: on a tablet the listening stats keep the mini-player; the player never opens there.
+    val onStatsPage = destination?.hierarchy?.any { it.hasRoute(StatsRoute::class) || it.hasRoute(StatsListRoute::class) } == true
+    val playerBlocked = panelMode && onStatsPage
+    LaunchedEffect(playerBlocked, playerExpanded) { if (playerBlocked && playerExpanded) playerExpanded = false }
+    val expandPlayer: () -> Unit = { if (!playerBlocked) playerExpanded = true }
+    val panelOpen = panelMode && playerExpanded && player.hasMedia && !playerBlocked
     LaunchedEffect(panelOpen) { if (!panelOpen) tabletFull = false }
     // Jorge, 4-nov: on a tablet the radio has no full-screen player (both styles), only the side
     // panel; a station starting while it is full screen goes back to the panel.
@@ -509,7 +514,7 @@ fun MainScaffold(
         LocalHazeState provides hazeState,
         LocalOfflineMode provides offlineMode,
         com.rubengb.kalena.ui.player.LocalPlayerMorph provides morph,
-        com.rubengb.kalena.ui.material.LocalExpandPlayer provides { playerExpanded = true },
+        com.rubengb.kalena.ui.material.LocalExpandPlayer provides expandPlayer,
         com.rubengb.kalena.ui.components.LocalDownloadedIds provides downloadedIds,
         com.rubengb.kalena.ui.components.LocalPlaylistSongIds provides playlistSongIds,
         com.rubengb.kalena.ui.components.LocalPlaylistSongCounts provides playlistSongCounts,
@@ -564,7 +569,7 @@ fun MainScaffold(
                         OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                         MaterialTabletBottom(
                             fold, miniVisible, sideOpen = panelOpen && !tabletFull, destination, navigator,
-                            onExpandPlayer = { playerExpanded = true },
+                            onExpandPlayer = expandPlayer,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -704,7 +709,7 @@ fun MainScaffold(
                                     enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
                                     exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                                 ) {
-                                    MiniPlayer(onExpand = { playerExpanded = true })
+                                    MiniPlayer(onExpand = expandPlayer)
                                 }
                             }
                         }
@@ -784,7 +789,7 @@ fun MainScaffold(
                                 enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
                                 exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                             ) {
-                                MiniPlayer(onExpand = { playerExpanded = true })
+                                MiniPlayer(onExpand = expandPlayer)
                             }
                         }
                         val onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true
@@ -817,7 +822,7 @@ fun MainScaffold(
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
-                        MaterialBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = { playerExpanded = true }, modifier = Modifier.fillMaxWidth())
+                        MaterialBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth())
                     }
                 }
             } else if (layout == LayoutClass.COMPACT) {
@@ -854,7 +859,7 @@ fun MainScaffold(
                         enter = barEnter,
                         exit = barExit,
                     ) {
-                        CollapsingTabBar(barCollapse, miniVisible, destination, navigator, onExpandPlayer = { playerExpanded = true })
+                        CollapsingTabBar(barCollapse, miniVisible, destination, navigator, onExpandPlayer = expandPlayer)
                     }
                 }
             } else {
@@ -884,7 +889,7 @@ fun MainScaffold(
                                 .widthIn(max = 560.dp)
                                 .fillMaxWidth(),
                         ) {
-                            MiniPlayer(onExpand = { playerExpanded = true })
+                            MiniPlayer(onExpand = expandPlayer)
                         }
                     }
                 }

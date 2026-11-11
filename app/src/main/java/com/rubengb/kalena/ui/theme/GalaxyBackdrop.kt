@@ -63,9 +63,14 @@ fun GalaxyBackdrop(
             .then(if (fadeEnd != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
             .drawWithContent {
                 if (fadeEnd == null) drawRect(GalaxyBlack)
-                val colours = if (layout.player) playerTones(glows.firstOrNull() ?: GalaxyNeutral[0]) else glows
-                layout.glows.forEachIndexed { i, glow ->
-                    drawGlow(glow, colours.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
+                if (layout.player) {
+                    // The opening's aurora (Jorge, 10-nov), in the cover's tones and slower.
+                    val tones = playerTones(glows.firstOrNull() ?: GalaxyNeutral[0])
+                    drawAurora(tones, (if (motion) time else 0L) * PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH)
+                } else {
+                    layout.glows.forEachIndexed { i, glow ->
+                        drawGlow(glow, glows.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
+                    }
                 }
                 if (layout.player) {
                     // Black at the top, behind the cover; the colour comes in from the middle down.
@@ -134,6 +139,9 @@ enum class GalaxyLayout(val width: Float, val height: Float, val scaleHeight: Bo
         ),
     ),
 }
+
+/** The player's aurora: as strong as its three glows were (0.7–0.85). */
+private const val PLAYER_AURORA_STRENGTH = 1.35f
 
 /** One glow in the canvas's pixels: its square's top left corner and size, and how strong it is. */
 data class GlowSpec(val left: Float, val top: Float, val size: Float, val opacity: Float, val path: GlowPath)

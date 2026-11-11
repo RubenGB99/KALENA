@@ -391,7 +391,8 @@ fun heroVideo(look: ArtistLook?, wide: Boolean, phoneVideo: Boolean): com.rubeng
 
 /** Jellyfin's picture shown in the header when Apple Music has none ([wide]: Tablet). */
 fun heroJellyfinPicture(artist: Artist, wide: Boolean): com.rubengb.kalena.domain.model.ArtworkRef? =
-    if (wide) artist.backdrop ?: artist.artwork else artist.artwork ?: artist.backdrop
+    // A photo changed by hand (Jorge, 10-nov) is the header's also on a tablet.
+    if (wide && !com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artist.id)) artist.backdrop ?: artist.artwork else artist.artwork ?: artist.backdrop
 
 /**
  * The artist's picture in the header, always the real photo, whole, with nothing invented under it

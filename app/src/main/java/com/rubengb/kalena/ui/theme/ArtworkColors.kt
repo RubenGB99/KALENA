@@ -134,7 +134,7 @@ internal suspend fun loadColors(context: android.content.Context, loader: coil3.
     return withContext(Dispatchers.Default) { extract(bitmap) }
 }
 
-private fun extract(bitmap: Bitmap): ArtworkColors {
+internal fun extract(bitmap: Bitmap): ArtworkColors {
     val palette = Palette.from(bitmap).maximumColorCount(16).generate()
     val fallback = ArtworkColors.Default
     val dominant = palette.dominantSwatch?.rgb?.let { Color(it) } ?: fallback.dominant

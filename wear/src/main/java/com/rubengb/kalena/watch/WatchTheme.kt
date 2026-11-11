@@ -2,6 +2,9 @@ package com.rubengb.kalena.watch
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +51,15 @@ import com.rubengb.kalena.wearlink.WearKind
 object WatchColors {
     val Background = Color.Black
     val Surface = Color(0xFF1C1F26)
-    val Accent = Color(0xFF5FC4BD)
+    /** Kalena's own teal, unless the phone's «Paleta de colores» says otherwise (Jorge, 10-nov). */
+    val Teal = Color(0xFF5FC4BD)
+    private val accent = androidx.compose.runtime.mutableStateOf(Teal)
+    val Accent: Color get() = accent.value
+
+    /** The phone's palette colour ([argb]; null: the teal), made bright enough for the black screen. */
+    fun setAccent(argb: Int?) {
+        accent.value = argb?.let { coverRing(it) } ?: Teal
+    }
     val Text = Color.White
     val TextSecondary = Color(0xFFA3A8B0)
     /** The official logo colour. */
@@ -132,7 +143,11 @@ fun ItemTile(kind: String, id: String, size: Dp = 48.dp) {
     val known = source.covers.containsKey(key)
     val image = source.covers[key]
     when {
-        image != null -> Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(shape))
+        image != null -> Box(Modifier.size(size).clip(shape)) {
+            Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            // A playlist: Kalena's frame and K, as on the phone and the tablet (Jorge, 10-nov), however small.
+            if (kind == WearKind.PLAYLIST) PlaylistMark(image, size, shape)
+        }
         !known -> Box(Modifier.size(size).clip(shape).background(Placeholder))
         else -> {
             val color = TileColors[(id.hashCode() and Int.MAX_VALUE) % TileColors.size]
@@ -146,6 +161,42 @@ fun ItemTile(kind: String, id: String, size: Dp = 48.dp) {
             }
         }
     }
+}
+
+/**
+ * Kalena's mark on a playlist's cover, as the phone's (CoverMarkOverlay) in proportion: a thin
+ * frame inside the edge and the K at the top right, both in a light tone of the cover's colour,
+ * the K over a soft shade from that corner.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.PlaylistMark(image: ImageBitmap, size: Dp, shape: androidx.compose.ui.graphics.Shape) {
+    val tone = androidx.compose.runtime.remember(image) {
+        runCatching {
+            val one = android.graphics.Bitmap.createScaledBitmap(image.asAndroidBitmap(), 1, 1, true)
+            coverRing(one.getPixel(0, 0) or 0xFF000000.toInt())
+        }.getOrDefault(Color.White)
+    }
+    Box(
+        Modifier.matchParentSize().drawBehind {
+            drawCircle(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    0f to Color.Black.copy(alpha = 0.34f),
+                    1f to Color.Transparent,
+                    center = androidx.compose.ui.geometry.Offset(this.size.width, 0f),
+                    radius = this.size.width * 0.42f,
+                ),
+                radius = this.size.width * 0.42f,
+                center = androidx.compose.ui.geometry.Offset(this.size.width, 0f),
+            )
+        }.border((size * 0.011f).coerceIn(1.dp, 3.dp), tone.copy(alpha = 0.9f), shape),
+    )
+    val inset = (size * 0.065f).coerceIn(4.dp, 18.dp)
+    Image(
+        painterResource(R.drawable.kalena_logo_white),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(tone),
+        modifier = Modifier.align(Alignment.TopEnd).padding(top = inset, end = inset).size((size * 0.13f).coerceIn(9.dp, 30.dp)),
+    )
 }
 
 /** A grey row in the shape of a list item, while the list arrives. */

@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.5 — Reloj, Galaxy y fotos de artistas (11-nov)
+- **Reloj (1.16.0):** con «Sesión de música», el logo en la esfera sin aro gris y al tocarlo abre Kalena; la paleta
+  del móvil; anillo de progreso más grueso, sin punto y del color del móvil; volumen retocado; marca de Kalena en las playlists.
+- **Fotos de artistas:** se pueden cambiar a mano (si eres administrador).
+- **Galaxy:** letra línea a línea como Spotify; letra y botones del reproductor de cristal esmerilado; Actualizaciones
+  y Sin conexión como en Material; la aurora de la apertura y la del reproductor, iguales.
+- **Tablet:** Estadísticas más anchas y el reproductor se queda en mini allí.
+- **Material:** las páginas con pocas canciones ya no se quedan a medias; la galleta de la K un poco más grande.
 ### 3.1.4 — Retoques de Galaxy (10-nov, tarde)
 - **Reproductor de Galaxy:** carátula más grande y barra de letra del ancho de la de progreso.
 - **Tablet:** el panel del reproductor como el del móvil (letra y cola) y la barra de pestañas más baja.

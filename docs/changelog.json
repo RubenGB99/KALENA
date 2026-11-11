@@ -1,6 +1,60 @@
 {
   "versions": [
     {
+      "version": "3.1.5",
+      "date": "2026-11-11",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Reloj 1.16.0: con «Sesión de música», el logo de Kalena en la esfera sin el aro gris, y al tocarlo se abre Kalena"
+        },
+        {
+          "type": "mejora",
+          "text": "Reloj: la paleta de colores del móvil también en el reloj"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj: el anillo de progreso más grueso, sin el punto blanco y del mismo color que en el móvil"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj, volumen: la nota más grande, el porcentaje más abajo y el anillo más grueso mientras lo tocas"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj: las carátulas de playlist con el marco y la K de Kalena"
+        },
+        {
+          "type": "mejora",
+          "text": "Artistas: cambiar la foto a mano (administradores); en Galaxy se queda aunque haya foto de Apple Music, en Material manda la de Apple"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: la letra línea a línea, como Spotify, y la barra de letra y los botones del reproductor de cristal esmerilado, con la letra un poco más abajo"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: «Actualizaciones» con cada versión en su tarjeta y «Sin conexión» sin la explicación, como en Material"
+        },
+        {
+          "type": "cambio",
+          "text": "La aurora de la apertura y la del reproductor de Galaxy, el mismo dibujo; en el reproductor se mueve más despacio"
+        },
+        {
+          "type": "mejora",
+          "text": "Tablet: Estadísticas de escucha más anchas, con las tarjetas en una fila, y el reproductor se queda en mini en esa pantalla"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: las páginas de artista, álbum o playlist con pocas canciones ya no se quedan a medias al deslizar"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: la galleta de la K en las carátulas de playlist un poco más grande"
+        }
+      ]
+    },
+    {
       "version": "3.1.4",
       "date": "2026-11-10",
       "changes": [
