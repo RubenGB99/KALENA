@@ -533,6 +533,8 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     val hasPrev = prevIndex in queue.indices && prevIndex != state.currentIndex
     val nextArt = if (hasNext) queue[nextIndex].song.artwork else null
     val prevArt = if (hasPrev) queue[prevIndex].song.artwork else null
+    // While going back to its place, the side it comes from (−1 next, 1 previous; 0: not settling).
+    var settling by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val swipe = Modifier.pointerInput(song.id, hasNext, hasPrev) {
         val tracker = VelocityTracker()
         detectHorizontalDragGestures(
@@ -546,7 +548,13 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
                     if (dx < 0) container.player.next() else container.player.previous()
                 } else {
                     val start = drag
-                    scope.launch { Animatable(start).animateTo(0f, MaterialSprings.spatialFast(), initialVelocity = vx * 1000f) { drag = value } }
+                    // Back to its place: only the side it comes from shows, or the spring's
+                    // overshoot past the middle flashed the other side's cover (Jorge, 11-nov).
+                    settling = kotlin.math.sign(start)
+                    scope.launch {
+                        try { Animatable(start).animateTo(0f, MaterialSprings.spatialFast(), initialVelocity = vx * 1000f) { drag = value } }
+                        finally { settling = 0f }
+                    }
                 }
             },
             onHorizontalDrag = { ch, amount ->
@@ -569,8 +577,9 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         // The neighbours, always laid out (out of sight until the swipe brings one in), so their
         // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
         // K on grey and the picture a second later).
-        androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && drag < 0f) 1f else 0f }) }
-        androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && drag > 0f) 1f else 0f }) }
+        // Only a song that is there (no empty cover with the K); settling back, only its own side.
+        if (hasNext) androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f && drag < 0f) 1f else 0f }) }
+        if (hasPrev) androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f && drag > 0f) 1f else 0f }) }
         androidx.compose.runtime.key(coverKey(shownArt)) { CoverBox(
             shownArt, side, animate = true,
             modifier = Modifier
