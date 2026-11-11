@@ -46,8 +46,10 @@ object NowPlayingIcon {
     private const val PREFS = "kalena"
     private const val KEY_VARIANT = "now_playing_icon_variant"
 
-    fun variant(context: Context): Int =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_VARIANT, 0).coerceIn(0, VARIANTS.lastIndex)
+    // Jorge, 11-nov: «Sesión de música» is the one without the grey ring that opens Kalena; it is
+    // the only one now (the test's choice in «Ajustes» is gone).
+    @Suppress("UNUSED_PARAMETER")
+    fun variant(context: Context): Int = MIRROR
 
     /** Changes the way and, if music is playing, shows the icon again at once that way. */
     fun setVariant(context: Context, value: Int) {
