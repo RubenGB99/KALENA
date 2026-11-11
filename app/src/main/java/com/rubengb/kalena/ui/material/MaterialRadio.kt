@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.draw.drawWithContent
 import dev.chrisbanes.haze.hazeSource
 import com.rubengb.kalena.ui.theme.liquidGlass
 import com.rubengb.kalena.ui.theme.drawAurora
@@ -167,8 +168,18 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
             }
         }
     LazyColumn(
-        Modifier.fillMaxWidth().weight(1f).clipToBounds(),
-        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+        // The cut a little lower and faded (Jorge, 11-nov): what scrolls fades out under the card.
+        Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp).clipToBounds()
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = 28.dp.toPx()),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+            },
+        // Room for the fade, so «Tus emisoras» starts clear of it.
+        contentPadding = PaddingValues(top = 20.dp, bottom = contentPadding.calculateBottomPadding()),
     ) {
         item(key = "mine_head") {
             MaterialShelfHead("Tus emisoras")
