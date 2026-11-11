@@ -1265,6 +1265,10 @@ private fun ArtworkView(
         }
         Box(Modifier.fillMaxSize().then(coming)) {
             Artwork(ref = song.artwork, contentDescription = null, size = ArtSize.XL, shape = shape, modifier = Modifier.fillMaxSize(), animate = animate)
+            // Apple Music's moving cover over it, when the album has one (Jorge, 12-nov).
+            if (animate) androidx.compose.runtime.key(song.albumId ?: song.id) {
+                com.rubengb.kalena.ui.components.AppleMotionCover(song, Modifier.matchParentSize().clip(shape))
+            }
         }
         // The cover being left, on top: it grows a little and fades where it was let go, carried on
         // for a moment by the swipe's speed.

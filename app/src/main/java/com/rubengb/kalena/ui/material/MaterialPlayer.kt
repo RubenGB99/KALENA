@@ -581,7 +581,7 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         if (hasNext) androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f && drag < 0f) 1f else 0f }) }
         if (hasPrev) androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f && drag > 0f) 1f else 0f }) }
         androidx.compose.runtime.key(coverKey(shownArt)) { CoverBox(
-            shownArt, side, animate = true,
+            shownArt, side, animate = true, motion = song.takeIf { it.id == shownId },
             modifier = Modifier
                 // Its place at rest, in the player's own (unscaled) coordinates.
                 .onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
@@ -596,13 +596,17 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
 private fun coverKey(art: com.rubengb.kalena.domain.model.ArtworkRef?): Any = art?.let { "${it.itemId}|${it.tag}" } ?: "none"
 
 @Composable
-private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier, animate: Boolean = false) {
+private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier, animate: Boolean = false, motion: com.rubengb.kalena.domain.model.Song? = null) {
     Box(
         modifier.size(side)
             .graphicsLayer { shadowElevation = 16.dp.toPx(); shape = RoundedCornerShape(36.dp); clip = true; ambientShadowColor = Color.Black; spotShadowColor = Color.Black },
     ) {
         // Animated covers move here, as in Galaxy's player (Jorge, 4-nov: in Material they never did).
         Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(36.dp), animate = animate)
+        // Apple Music's moving cover over it, when the album has one (Jorge, 12-nov).
+        if (animate && motion != null) androidx.compose.runtime.key(motion.albumId ?: motion.id) {
+            com.rubengb.kalena.ui.components.AppleMotionCover(motion, Modifier.fillMaxSize())
+        }
     }
 }
 

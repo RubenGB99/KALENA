@@ -578,6 +578,17 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         Divider()
                         SettingSwitch("Portadas animadas", "Las portadas animadas se mueven en el reproductor, el álbum y la Biblioteca.", s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
                         Divider()
+                        // Jorge, 12-nov: the albums' moving covers from Apple Music, found by Kalena.
+                        SettingClick(
+                            "Portadas animadas de Apple Music",
+                            s.appleMotion.label,
+                            onClick = {
+                                val all = com.rubengb.kalena.data.settings.AppleMotion.entries
+                                update { it.copy(appleMotion = all[(all.indexOf(it.appleMotion) + 1) % all.size]) }
+                            },
+                            subtitle = "Las de los álbumes que la tienen en Apple Music, en el reproductor. Toca para cambiar.",
+                        )
+                        Divider()
                         SettingSwitch("Reducir movimiento", "Menos animaciones en toda la app.", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
                     }
                     // «Páginas como Apple Music» and «Modo inmersivo» are gone (Jorge's note of 16-oct,
