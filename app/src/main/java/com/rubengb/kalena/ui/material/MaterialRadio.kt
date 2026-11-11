@@ -302,8 +302,15 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = if (tablet) 24.sp else 28.sp, lineHeight = if (tablet) 30.sp else 34.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = if (tablet) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Too long: it moves, never «…» (Jorge, 11-nov); title and subtitle together.
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.rubengb.kalena.ui.components.LocalMarqueeSync provides com.rubengb.kalena.ui.components.rememberMarqueeSync(title + (subtitle ?: "")),
+                ) {
+                    Column {
+                        com.rubengb.kalena.ui.components.MarqueeText(title, androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = if (tablet) 24.sp else 28.sp, lineHeight = if (tablet) 30.sp else 34.sp), Color.White)
+                        if (subtitle != null) com.rubengb.kalena.ui.components.MarqueeText(subtitle, if (tablet) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, Color.White.copy(alpha = 0.85f))
+                    }
+                }
             }
             // Phone: previous, play / pause and next (Jorge, 11-nov: there is no mini-player on Radio).
             HeroControls(playing, onPlay, full = tablet)
