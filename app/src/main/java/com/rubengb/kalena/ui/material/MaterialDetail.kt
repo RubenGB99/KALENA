@@ -622,27 +622,44 @@ fun MaterialArtistPage(
                     RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix)
                 }
             }
+            // Jorge, 11-nov: «Canciones» with all the artist's songs, then the albums.
             if (topSongs.isNotEmpty()) {
-                item(key = "top_h") { MaterialShelfHead("Lo que más escuchas") }
+                item(key = "top_h") { MaterialShelfHead("Canciones") }
+                // As Galaxy's (Jorge, 11-nov): columns of four side by side; swipe for the next four,
+                // the next column peeking in at the edge.
                 item(key = "top") {
-                    Column(Modifier.padding(horizontal = 8.dp)) {
-                        topSongs.take(10).forEachIndexed { i, s ->
-                            var songMenuOpen by remember { mutableStateOf(false) }
-                            val songMenu = rememberSongMenu(s, onArtistPage = artistId)
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            ) {
-                                Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
-                                Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
-                                Column(Modifier.weight(1f)) {
-                                    // Jorge, 10-nov: long names move instead of «…».
-                                    com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, scheme.onSurface)
-                                    com.rubengb.kalena.ui.components.MarqueeText(s.album.orEmpty(), MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant)
+                    val pages = remember(topSongs) { topSongs.chunked(4) }
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val columnWidth = minOf(if (pages.size > 1) maxWidth - 40.dp else maxWidth, 480.dp)
+                        val pagerState = androidx.compose.foundation.pager.rememberPagerState { pages.size }
+                        androidx.compose.foundation.pager.HorizontalPager(
+                            state = pagerState,
+                            pageSize = androidx.compose.foundation.pager.PageSize.Fixed(columnWidth),
+                            beyondViewportPageCount = 1,
+                            verticalAlignment = Alignment.Top,
+                            key = { "top_page_$it" },
+                        ) { p ->
+                            Column(Modifier.width(columnWidth).padding(horizontal = 8.dp)) {
+                                pages[p].forEachIndexed { j, s ->
+                                    val i = p * 4 + j
+                                var songMenuOpen by remember { mutableStateOf(false) }
+                                val songMenu = rememberSongMenu(s, onArtistPage = artistId)
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
+                                    Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        // Jorge, 10-nov: long names move instead of «…».
+                                        com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, scheme.onSurface)
+                                        com.rubengb.kalena.ui.components.MarqueeText(s.album.orEmpty(), MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant)
+                                    }
+                                    MaterialInPlaylistMark(s.id)
+                                    SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
                                 }
-                                MaterialInPlaylistMark(s.id)
-                                SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
+                                }
                             }
                         }
                     }

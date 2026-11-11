@@ -1,6 +1,52 @@
 {
   "versions": [
     {
+      "version": "3.1.9",
+      "date": "2026-11-12",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Portadas animadas de Apple Music: Kalena las busca sola y las pone en el reproductor (Ajustes → Diseño: siempre, solo con wifi o nunca)"
+        },
+        {
+          "type": "mejora",
+          "text": "Kalena Connect: el móvil y la tablet ya no muestran canciones distintas con el aleatorio, y el reloj muestra también lo que suena en la tablet"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj 1.16.2: «Sesión de música» es el único icono de la esfera"
+        },
+        {
+          "type": "cambio",
+          "text": "Página de artista: solo sus canciones (en columnas de cuatro) y sus álbumes, en Galaxy y en Material"
+        },
+        {
+          "type": "arreglo",
+          "text": "Galaxy: la letra completa línea a línea, sin karaoke"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: mantener pulsado fija álbumes, artistas y playlists, y la fila de fijados sale en la Biblioteca"
+        },
+        {
+          "type": "mejora",
+          "text": "Radio: con música de Jellyfin sí salen el minirreproductor y el reproductor; la barra de abajo no se compacta; la lista se funde bajo «Ahora suena»; la carátula no pisa los controles"
+        },
+        {
+          "type": "mejora",
+          "text": "La aurora en tablet son bandas suaves y el texto largo vuelve al principio deslizándose, sin parpadeo"
+        },
+        {
+          "type": "arreglo",
+          "text": "Artistas sin foto en Galaxy: sin el octógono oscuro; Identificar en tablet: la lista se queda mientras escucha"
+        },
+        {
+          "type": "cambio",
+          "text": "Ajustes: las miniaturas de los estilos con forma de tablet en la tablet"
+        }
+      ]
+    },
+    {
       "version": "3.1.8",
       "date": "2026-11-11",
       "changes": [

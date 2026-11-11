@@ -266,6 +266,8 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
     /** Animated covers (animated WebP / GIF in Jellyfin) move on the big covers. */
     val animatedCovers: Boolean = true,
+    /** Apple Music's moving covers of the albums (Jorge, 12-nov): always, only on wifi or never. */
+    val appleMotion: AppleMotion = AppleMotion.WIFI,
     /** Favourites shown (hearts, Home's section and mix, Library's filter…); off hides them, keeping them in Jellyfin. */
     val favorites: Boolean = true,
     /**
@@ -409,3 +411,6 @@ data class AppSettings(
 
 /** Where «Identificar canción» lives in this style: chosen in Ajustes, else Buscar in Material and the bar in Galaxy. */
 fun AppSettings.identifyLivesInSearch(material: Boolean): Boolean = identifyInSearch ?: material
+
+/** When Kalena shows the albums' moving covers from Apple Music. */
+enum class AppleMotion(val label: String) { ALWAYS("Siempre"), WIFI("Solo con wifi"), NEVER("Nunca") }

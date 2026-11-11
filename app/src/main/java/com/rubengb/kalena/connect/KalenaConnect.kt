@@ -154,6 +154,15 @@ class KalenaConnect(
     private val commandLock = Mutex()
     private val moveLock = Mutex()
     private val foreground = MutableStateFlow(false)
+    /**
+     * The watch is using Kalena (it asked something lately): the other devices are watched as
+     * if Kalena were on screen, so the watch shows the music of the tablet too (Jorge, 11-nov).
+     */
+    private val watchActive = MutableStateFlow(false)
+    private var watchUntil = 0L
+    private var watchTimer: kotlinx.coroutines.Job? = null
+    /** Kalena on screen, or the watch using it. */
+    private val awake = combine(foreground, watchActive) { a, b -> a || b }.distinctUntilChanged()
     /** Last raw reading of each device, to know when a report is new. */
     private val lastSeen = HashMap<String, ConnectDevice>()
     /** When each device last appeared in a reading (it stays listed for a moment after). */
@@ -186,11 +195,11 @@ class KalenaConnect(
                 override fun onStop(owner: LifecycleOwner) { foreground.value = false }
             })
         }
-        // Back on screen: a socket waiting to reconnect does so now (orders and pushes go through it).
-        scope.launch { foreground.collect { if (it) sync.reconnectNow() } }
+        // Back on screen (or the watch asking): a socket waiting to reconnect does so now (orders and pushes go through it).
+        scope.launch { awake.collect { if (it) sync.reconnectNow() } }
         // Jellyfin pushes the sessions while Kalena is open (only for administrators).
         scope.launch {
-            combine(foreground, users.profile.map { it?.isAdministrator == true }) { visible, admin -> visible && admin }
+            combine(awake, users.profile.map { it?.isAdministrator == true }) { visible, admin -> visible && admin }
                 .distinctUntilChanged()
                 .collect { sync.watchSessions(it) }
         }
@@ -242,6 +251,17 @@ class KalenaConnect(
      * This device's music paused because its headphones left (Android's «becoming noisy»):
      * noted in the user's Jellyfin for a little while, so the device they go to can carry on.
      */
+    /** The watch asked something: keep following the other devices for [WATCH_AWAKE_MS] more. */
+    fun watchAsked() {
+        watchUntil = System.currentTimeMillis() + WATCH_AWAKE_MS
+        watchActive.value = true
+        if (watchTimer?.isActive == true) return
+        watchTimer = scope.launch {
+            while (System.currentTimeMillis() < watchUntil) delay(watchUntil - System.currentTimeMillis() + 50)
+            watchActive.value = false
+        }
+    }
+
     fun markHeadphonesLeft() {
         scope.launch { writeMarker(identity.deviceId, System.currentTimeMillis()) }
     }
@@ -429,7 +449,7 @@ class KalenaConnect(
      * has not pushed them lately. Nothing is read in the background.
      */
     private suspend fun watch() {
-        foreground.collectLatest { visible ->
+        awake.collectLatest { visible ->
             if (!visible) return@collectLatest
             coroutineScope {
                 launch {
@@ -745,10 +765,13 @@ class KalenaConnect(
 
         override fun play(songs: List<Song>, startIndex: Int, shuffle: Boolean, startPositionMs: Long) = command { d ->
             songs.forEach { this@KalenaConnect.songs[it.id] = it }
-            val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
-            val from = if (songs.size <= MAX_TRANSFER) 0 else (start - 10).coerceIn(0, songs.size - MAX_TRANSFER)
-            val ids = songs.subList(from, (from + MAX_TRANSFER).coerceAtMost(songs.size)).map { it.id }
-            val song = songs[start]
+            // Shuffled here, sent in that order (Jorge, 11-nov): with «PlayShuffle» the other device
+            // shuffled again and started another song, while this one showed its own pick for seconds.
+            val list = if (shuffle) songs.shuffled() else songs
+            val start = if (shuffle) 0 else startIndex.coerceIn(0, list.size - 1)
+            val from = if (list.size <= MAX_TRANSFER) 0 else (start - 10).coerceIn(0, list.size - MAX_TRANSFER)
+            val ids = list.subList(from, (from + MAX_TRANSFER).coerceAtMost(list.size)).map { it.id }
+            val song = list[start]
             update(
                 d.copy(
                     nowPlayingId = song.id,
@@ -761,8 +784,11 @@ class KalenaConnect(
                     readAtMs = System.currentTimeMillis(),
                 )
             )
-            expect(START_TIMEOUT_MS, { it.nowPlayingId == song.id && !it.isPaused })
-            api.playOnSession(d.sessionId, if (shuffle) "PlayShuffle" else "PlayNow", ids.joinToString(","), start - from, startPositionMs.coerceAtLeast(0).msToTicks())
+            // Whatever new it starts counts (not only the song expected), so a different start never
+            // leaves this screen showing the wrong song.
+            val before = d.nowPlayingId
+            expect(START_TIMEOUT_MS, { !it.isPaused && (it.nowPlayingId == song.id || (it.nowPlayingId != null && it.nowPlayingId != before)) })
+            api.playOnSession(d.sessionId, "PlayNow", ids.joinToString(","), start - from, startPositionMs.coerceAtLeast(0).msToTicks())
         }
 
         override fun enqueue(songs: List<Song>, next: Boolean) = command { d ->
@@ -1000,6 +1026,9 @@ class KalenaConnect(
     }
 
     private companion object {
+        /** How long a request of the watch keeps the other devices watched in the background. */
+        const val WATCH_AWAKE_MS = 3 * 60_000L
+
         /** Songs sent to another device when the music moves there. */
         const val MAX_TRANSFER = 100
         /** How often the followed device is read when Jellyfin is not pushing the sessions. */

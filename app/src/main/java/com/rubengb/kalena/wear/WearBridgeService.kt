@@ -76,6 +76,8 @@ class WearBridgeService : WearableListenerService() {
     }
 
     private suspend fun handle(path: String, request: ByteArray): ByteArray {
+        // The watch is in use: follow the tablet (or another device) too, as when Kalena is open.
+        runCatching { container.connect.watchAsked() }
         if (container.sessionManager.activeSession() == null) {
             return if (path == WearPaths.ART || path == WearPaths.COVER) ByteArray(0)
             else reply(WearResponse(error = "Abre Kalena en el móvil e inicia sesión."))

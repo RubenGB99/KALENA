@@ -695,7 +695,7 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
         }
     }
     // Karaoke only with real word timings (see the full lyrics): never an estimated fill.
-    val karaoke = settings.lyricsKaraoke && l.sync == LyricsSync.WORD
+    val karaoke = settings.lyricsKaraoke && l.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     // During an instrumental pause the preview shows the "•••" instead of the last line.
     val gaps = remember(l) { l.gaps() }
     val pause by remember(l) { derivedStateOf { Lyrics.gapAt(gaps, position) } }

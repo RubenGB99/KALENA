@@ -460,7 +460,9 @@ fun MainScaffold(
     // controls. On any other page it is there again.
     val onRadioPage = destination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
     // Radio has its own controls in «Ahora suena»: no mini-player there (tablet; phone too, Jorge 11-nov).
-    val miniVisible = showMini && !onRadioPage
+    // Only while a station plays (Jorge, 11-nov): with music from Jellyfin the mini-player stays on Radio.
+    val playingRadio = com.rubengb.kalena.data.radio.Radio.isRadio(player.current?.id)
+    val miniVisible = showMini && !(onRadioPage && playingRadio)
 
     // Tablet mode can show the player as a panel docked on the right instead of full screen.
     // Tablet: the mini-player always opens the integrated view (panel docked on the right); the
@@ -471,7 +473,7 @@ fun MainScaffold(
     // Radio too (Jorge, 11-nov): its «Ahora suena» has the controls; the panel, if open, folds away
     // to the right as the page widens (the panel's own closing).
     val onRadio = destination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
-    val playerBlocked = panelMode && (onStatsPage || onRadio)
+    val playerBlocked = panelMode && (onStatsPage || (onRadio && playingRadio))
     LaunchedEffect(playerBlocked, playerExpanded) { if (playerBlocked && playerExpanded) playerExpanded = false }
     val expandPlayer: () -> Unit = { if (!playerBlocked) playerExpanded = true }
     val panelOpen = panelMode && playerExpanded && player.hasMedia && !playerBlocked
@@ -568,9 +570,9 @@ fun MainScaffold(
                     fold.stepPx = with(dens) { 12.dp.toPx() }
                     fold.topPx = with(dens) { 24.dp.toPx() }
                     fold.reduceMotion = reduceMotion
-                    fold.enabled = !offlineMode && collapseBars
+                    fold.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
-                LaunchedEffect(entry?.id, offlineMode, collapseBars) { fold.expand() }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { fold.expand() }
                 // How open the side is: the player on the side, not on the whole screen.
                 val sideK: () -> Float = { (morph.progress.value.coerceIn(0f, 1f) * (1f - materialFull.value.coerceIn(0f, 1f))) }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -840,9 +842,9 @@ fun MainScaffold(
                     fold.stepPx = with(dens) { 12.dp.toPx() }
                     fold.topPx = with(dens) { 24.dp.toPx() }
                     fold.reduceMotion = reduceMotion
-                    fold.enabled = !offlineMode && collapseBars
+                    fold.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
-                LaunchedEffect(entry?.id, offlineMode, collapseBars) { fold.expand() }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { fold.expand() }
                 Box(Modifier.fillMaxSize().nestedScroll(fold.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
@@ -865,10 +867,11 @@ fun MainScaffold(
                     barCollapse.reduceMotion = reduceMotion
                     // While offline the bar only has "Sin conexión" + Perfil: it stays as it is. Nor
                     // with «Compactar barras al desplazar» off (Jorge's list of 26-oct, point 2).
-                    barCollapse.enabled = !offlineMode && collapseBars
+                    // Nor on Radio (Jorge, 11-nov): its card is fixed and has the controls.
+                    barCollapse.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
                 // A new screen (or going back), or the setting turned off, starts with the whole bar.
-                LaunchedEffect(entry?.id, offlineMode, collapseBars) { barCollapse.expand() }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { barCollapse.expand() }
                 Box(Modifier.fillMaxSize().nestedScroll(barCollapse.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }

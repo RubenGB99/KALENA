@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -19,13 +20,17 @@ internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float
     // A little calmer everywhere (Jorge, 11-nov): the opening, the player and Radio.
     val s = clock / 1000f * AURORA_CALM
     val reach = size.minDimension
+    // Wide places (the tablet's «Ahora suena», a landscape screen): the glows stretch sideways into
+    // long soft bands and grow a little, instead of round dots that looked like fireflies (Jorge, 11-nov).
+    val stretch = (size.width / size.height).coerceIn(1f, 3.2f)
+    val grow = if (stretch > 1.2f) 1.25f else 1f
     AURORA.forEachIndexed { i, g ->
         val x = size.width * (g.x + g.ax * cos(s * g.speed * 2.2f + g.phase))
         val y = size.height * (g.y + g.ay * sin(s * g.speed * 1.7f + g.phase * 1.3f))
-        val r = reach * g.radius * (0.5f + 0.5f * bloom)
+        val r = reach * g.radius * (0.5f + 0.5f * bloom) * grow
         val c = tones[i % tones.size]
         val a = (g.opacity * strength * bloom).coerceAtMost(1f)
-        drawCircle(
+        scale(scaleX = stretch, scaleY = 1f, pivot = Offset(x, y)) { drawCircle(
             Brush.radialGradient(
                 0f to c.copy(alpha = a),
                 0.35f to c.copy(alpha = a * 0.75f),
@@ -37,7 +42,7 @@ internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float
             radius = r,
             center = Offset(x, y),
             alpha = alpha,
-        )
+        ) }
     }
 }
 

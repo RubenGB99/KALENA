@@ -98,27 +98,6 @@ fun WatchSettingsScreen(
                 }
                 item { Choice("Conectar el reloj", onClick = onConnect) }
             }
-            // Test (Jorge's review of 2.57.0): which way of giving the icon to the watch face
-            // comes out without the grey ring; once known, only that one stays and this goes.
-            item { Label("Icono en la esfera (prueba)") }
-            item {
-                var picked by remember { mutableStateOf(NowPlayingIcon.variant(context)) }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    NowPlayingIcon.VARIANTS.forEachIndexed { i, name ->
-                        val on = picked == i
-                        Box(
-                            Modifier.clip(RoundedCornerShape(16.dp))
-                                .background(if (on) WatchColors.Accent else WatchColors.Surface)
-                                .clickable(role = Role.RadioButton, onClickLabel = name) {
-                                    picked = i
-                                    NowPlayingIcon.setVariant(context, i)
-                                }
-                                .padding(horizontal = 9.dp, vertical = 7.dp),
-                        ) { Text("${i + 1}", fontSize = 14.sp, color = if (on) Color.Black else Color.White) }
-                    }
-                }
-            }
-            item { Hint("Con música sonando, toca un número y mira la esfera: ¿sale sin el aro gris?") }
             item { Label("Descargas") }
             item {
                 Text("Calidad", fontSize = 13.sp, color = WatchColors.TextSecondary)

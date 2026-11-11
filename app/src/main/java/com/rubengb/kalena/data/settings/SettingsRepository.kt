@@ -77,6 +77,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             bitPerfect = this[BIT_PERFECT] ?: d.bitPerfect,
             theme = enumOr(this[THEME], d.theme),
             animatedCovers = this[ANIMATED_COVERS] ?: d.animatedCovers,
+            appleMotion = this[APPLE_MOTION]?.let { n -> AppleMotion.entries.firstOrNull { it.name == n } } ?: d.appleMotion,
             favorites = this[FAVORITES_ON] ?: d.favorites,
             identifyInSearch = this[IDENTIFY_IN_SEARCH],
             collapseBars = this[COLLAPSE_BARS] ?: d.collapseBars,
@@ -175,6 +176,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[THEME] = s.theme.name
         remove(DYNAMIC_BG)
         this[ANIMATED_COVERS] = s.animatedCovers
+        this[APPLE_MOTION] = s.appleMotion.name
         this[FAVORITES_ON] = s.favorites
         val identifyInSearch = s.identifyInSearch
         if (identifyInSearch == null) remove(IDENTIFY_IN_SEARCH) else this[IDENTIFY_IN_SEARCH] = identifyInSearch
@@ -333,6 +335,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val ONLINE_LYRICS = booleanPreferencesKey("online_lyrics")
         val APPLE_LOOKS = booleanPreferencesKey("apple_looks")
         val ARTIST_VIDEO_PHONE = booleanPreferencesKey("artist_video_phone")
+        val APPLE_MOTION = stringPreferencesKey("apple_motion")
         val IMMERSIVE_MODE = booleanPreferencesKey("immersive_mode")
         val PLAYER_STYLE = stringPreferencesKey("player_style")
         val PLAYS_RESET_DONE = booleanPreferencesKey("plays_reset_done")

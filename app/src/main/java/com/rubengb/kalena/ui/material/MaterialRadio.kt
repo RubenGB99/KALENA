@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.draw.drawWithContent
 import dev.chrisbanes.haze.hazeSource
 import com.rubengb.kalena.ui.theme.liquidGlass
 import com.rubengb.kalena.ui.theme.drawAurora
@@ -167,8 +168,18 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
             }
         }
     LazyColumn(
-        Modifier.fillMaxWidth().weight(1f).clipToBounds(),
-        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+        // The cut a little lower and faded (Jorge, 11-nov): what scrolls fades out under the card.
+        Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp).clipToBounds()
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = 28.dp.toPx()),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+            },
+        // Room for the fade, so «Tus emisoras» starts clear of it.
+        contentPadding = PaddingValues(top = 20.dp, bottom = contentPadding.calculateBottomPadding()),
     ) {
         item(key = "mine_head") {
             MaterialShelfHead("Tus emisoras")
@@ -252,7 +263,8 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
     var lastCover by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (cover != null) lastCover = cover }
     // Phone: a little bigger (Jorge, 11-nov).
-    val cv = if (tablet) 220.dp else 150.dp
+    // Phone 140: with 150 it touched the controls under it (Jorge, 11-nov).
+    val cv = if (tablet) 220.dp else 140.dp
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))

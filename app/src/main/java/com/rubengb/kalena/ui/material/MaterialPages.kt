@@ -289,6 +289,12 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
             container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
         }.getOrNull()
     }
+    // «Canciones»: every song of the artist, newest album first (Jorge, 11-nov: instead of «Lo que más escuchas»).
+    val allSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
+        // Only the artist's own (Jorge, 11-nov): the first artist of the song is them, not a «feat.».
+        value = runCatching { container.library.artistSongsNewestFirst(ar.id) }.getOrDefault(emptyList())
+            .filter { s -> s.artists.firstOrNull()?.id?.let { it == ar.id } ?: true }
+    }
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
         logo = com.rubengb.kalena.ui.artist.artistLogoUrl(ar, look),
@@ -302,8 +308,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         // background picture (wide) first (as Galaxy's heroJellyfinPicture).
         photo = com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT),
         face = ar.artwork,
-        topSongs = d.topSongs,
-        albums = d.albums + d.singlesAndEps,
+        topSongs = allSongs,
+        // The same for the albums: theirs, not shared ones where they come second (Jorge, 11-nov).
+        albums = (d.albums + d.singlesAndEps).filter { a -> a.artists.firstOrNull()?.id?.let { it == ar.id } ?: true },
         favorite = fav,
         onBack = navigator::back,
         onFavorite = { toggleFav(ar.id, fav) },
@@ -319,7 +326,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
                 }
             }
         },
-        onSong = { i -> container.player.play(d.topSongs.take(10), i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
+        onSong = { i -> container.player.play(allSongs, i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
         onAlbum = { navigator.openAlbum(it.id) },
         menu = menu,
         contentPadding = contentPadding,
