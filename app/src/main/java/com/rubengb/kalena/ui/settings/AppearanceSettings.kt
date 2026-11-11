@@ -439,68 +439,92 @@ private fun PlayerStyleMiniature(style: com.rubengb.kalena.data.settings.PlayerS
         } else {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A2433), Color(0xFF1D1A22)))))
         }
+        // On a tablet, a tablet (Jorge, 11-nov): the page on the left and the player docked on the right.
+        val tablet = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
         androidx.compose.foundation.Canvas(Modifier.align(Alignment.Center).padding(vertical = 8.dp).fillMaxSize()) {
-            val ph = size.height
-            val pw = ph * 0.48f
-            val left = (size.width - pw) / 2
-            val r = pw * 0.14f
-            val screen = androidx.compose.ui.graphics.Path().apply {
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(left, 0f, left + pw, ph, androidx.compose.ui.geometry.CornerRadius(r)))
+            val dh = size.height
+            val dw = if (tablet) dh * 1.6f else dh * 0.48f
+            val dl = (size.width - dw) / 2
+            val device = androidx.compose.ui.graphics.Path().apply {
+                addRoundRect(androidx.compose.ui.geometry.RoundRect(dl, 0f, dl + dw, dh, androidx.compose.ui.geometry.CornerRadius((if (tablet) dh * 0.08f else dw * 0.14f))))
             }
-            fun x(f: Float) = left + pw * f
-            fun y(f: Float) = ph * f
-            fun rrb(l: Float, t: Float, w: Float, h: Float, c: Float, brush: Brush) =
-                drawRoundRect(brush, androidx.compose.ui.geometry.Offset(x(l), y(t)), androidx.compose.ui.geometry.Size(pw * w, ph * h), androidx.compose.ui.geometry.CornerRadius(pw * c))
-            fun rr(l: Float, t: Float, w: Float, h: Float, c: Float, color: Color) = rrb(l, t, w, h, c, androidx.compose.ui.graphics.SolidColor(color))
-            clipPath(screen) {
+            fun rect(l: Float, t: Float, w: Float, h: Float, c: Float, brush: Brush) =
+                drawRoundRect(brush, androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(c))
+            clipPath(device) {
                 if (galaxy) {
                     drawRect(Color(0xFF050507))
-                    drawCircle(Brush.radialGradient(listOf(violet.copy(alpha = 0.75f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(x(0.2f), y(0.75f)), radius = pw * 0.8f), radius = pw * 0.8f, center = androidx.compose.ui.geometry.Offset(x(0.2f), y(0.75f)))
-                    drawCircle(Brush.radialGradient(listOf(blue.copy(alpha = 0.7f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(x(0.85f), y(0.9f)), radius = pw * 0.75f), radius = pw * 0.75f, center = androidx.compose.ui.geometry.Offset(x(0.85f), y(0.9f)))
+                    drawCircle(Brush.radialGradient(listOf(violet.copy(alpha = 0.7f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(dl + dw * 0.25f, dh * 0.8f), radius = dh * 0.5f), radius = dh * 0.5f, center = androidx.compose.ui.geometry.Offset(dl + dw * 0.25f, dh * 0.8f))
+                    drawCircle(Brush.radialGradient(listOf(blue.copy(alpha = 0.65f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(dl + dw * 0.85f, dh * 0.9f), radius = dh * 0.5f), radius = dh * 0.5f, center = androidx.compose.ui.geometry.Offset(dl + dw * 0.85f, dh * 0.9f))
                 } else {
-                    drawRect(Brush.verticalGradient(listOf(Color(0xFF4A2A3C), Color(0xFF221C24)), endY = ph * 0.6f))
+                    drawRect(Brush.verticalGradient(listOf(Color(0xFF4A2A3C), Color(0xFF221C24)), endY = dh * 0.6f))
                 }
             }
-            if (galaxy) {
-                rrb(0.1f, 0.1f, 0.8f, 0.37f, 0.1f, cover)                              // the cover card
-                rr(0.06f, 0.51f, 0.88f, 0.08f, 0.2f, Color.White.copy(alpha = 0.14f)) // frosted lyrics bar
-                rr(0.1f, 0.535f, 0.5f, 0.018f, 0.02f, Color.White.copy(alpha = 0.85f))
-                rr(0.08f, 0.64f, 0.5f, 0.026f, 0.02f, Color.White)                     // title
-                rr(0.08f, 0.68f, 0.34f, 0.018f, 0.02f, Color.White.copy(alpha = 0.6f)) // artist
-                rr(0.08f, 0.745f, 0.84f, 0.008f, 0.01f, Color.White.copy(alpha = 0.3f))
-                rr(0.08f, 0.745f, 0.38f, 0.008f, 0.01f, pink)
-                drawCircle(Color.White, pw * 0.028f, androidx.compose.ui.geometry.Offset(x(0.46f), y(0.749f)))
-                val glass = Color.White.copy(alpha = 0.16f)
-                drawCircle(glass, pw * 0.085f, androidx.compose.ui.geometry.Offset(x(0.24f), y(0.86f)))
-                drawCircle(glass, pw * 0.13f, androidx.compose.ui.geometry.Offset(x(0.5f), y(0.86f)))
-                drawCircle(glass, pw * 0.085f, androidx.compose.ui.geometry.Offset(x(0.76f), y(0.86f)))
-                drawCircle(Color.White, pw * 0.035f, androidx.compose.ui.geometry.Offset(x(0.5f), y(0.86f)))
-            } else {
-                rrb(0.08f, 0.09f, 0.84f, 0.39f, 0.16f, cover)                           // the cover, big corners
-                rr(0.06f, 0.51f, 0.88f, 0.075f, 0.12f, Color(0xFF3A2C34))              // lyrics card
-                rr(0.1f, 0.535f, 0.46f, 0.016f, 0.02f, Color(0xFFF2D5DE))
-                rr(0.08f, 0.62f, 0.52f, 0.026f, 0.02f, Color(0xFFF7E8EE))              // title
-                rr(0.08f, 0.66f, 0.34f, 0.018f, 0.02f, Color(0xFFCDB9C2))              // artist
-                // The wavy bar, then the rest of the track flat.
-                val wave = androidx.compose.ui.graphics.Path().apply {
-                    val y0 = y(0.73f)
-                    moveTo(x(0.08f), y0)
-                    var t = 0f
-                    while (t <= 1f) {
-                        lineTo(x(0.08f + 0.42f * t), y0 + ph * 0.008f * kotlin.math.sin(t * 6f * kotlin.math.PI.toFloat()))
-                        t += 0.02f
+            // The player, in [l, t, w, h]: cover, lyrics, title, bar and buttons as each style's.
+            fun player(l: Float, t: Float, w: Float, h: Float) {
+                fun x(f: Float) = l + w * f
+                fun y(f: Float) = t + h * f
+                fun rr(fl: Float, ft: Float, fw: Float, fh: Float, c: Float, color: Color) = rect(x(fl), y(ft), w * fw, h * fh, w * c, androidx.compose.ui.graphics.SolidColor(color))
+                if (galaxy) {
+                    rect(x(0.1f), y(0.1f), w * 0.8f, h * 0.37f, w * 0.1f, cover)
+                    rr(0.06f, 0.51f, 0.88f, 0.08f, 0.2f, Color.White.copy(alpha = 0.14f))
+                    rr(0.1f, 0.535f, 0.5f, 0.018f, 0.02f, Color.White.copy(alpha = 0.85f))
+                    rr(0.08f, 0.64f, 0.5f, 0.026f, 0.02f, Color.White)
+                    rr(0.08f, 0.68f, 0.34f, 0.018f, 0.02f, Color.White.copy(alpha = 0.6f))
+                    rr(0.08f, 0.745f, 0.84f, 0.008f, 0.01f, Color.White.copy(alpha = 0.3f))
+                    rr(0.08f, 0.745f, 0.38f, 0.008f, 0.01f, pink)
+                    drawCircle(Color.White, w * 0.028f, androidx.compose.ui.geometry.Offset(x(0.46f), y(0.749f)))
+                    val glass = Color.White.copy(alpha = 0.16f)
+                    drawCircle(glass, w * 0.085f, androidx.compose.ui.geometry.Offset(x(0.24f), y(0.86f)))
+                    drawCircle(glass, w * 0.13f, androidx.compose.ui.geometry.Offset(x(0.5f), y(0.86f)))
+                    drawCircle(glass, w * 0.085f, androidx.compose.ui.geometry.Offset(x(0.76f), y(0.86f)))
+                    drawCircle(Color.White, w * 0.035f, androidx.compose.ui.geometry.Offset(x(0.5f), y(0.86f)))
+                } else {
+                    rect(x(0.08f), y(0.09f), w * 0.84f, h * 0.39f, w * 0.16f, cover)
+                    rr(0.06f, 0.51f, 0.88f, 0.075f, 0.12f, Color(0xFF3A2C34))
+                    rr(0.1f, 0.535f, 0.46f, 0.016f, 0.02f, Color(0xFFF2D5DE))
+                    rr(0.08f, 0.62f, 0.52f, 0.026f, 0.02f, Color(0xFFF7E8EE))
+                    rr(0.08f, 0.66f, 0.34f, 0.018f, 0.02f, Color(0xFFCDB9C2))
+                    val wave = androidx.compose.ui.graphics.Path().apply {
+                        val y0 = y(0.73f)
+                        moveTo(x(0.08f), y0)
+                        var f = 0f
+                        while (f <= 1f) {
+                            lineTo(x(0.08f + 0.42f * f), y0 + h * 0.008f * kotlin.math.sin(f * 6f * kotlin.math.PI.toFloat()))
+                            f += 0.02f
+                        }
                     }
+                    drawPath(wave, Color(0xFFFFB0C8), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.022f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    rr(0.54f, 0.725f, 0.38f, 0.01f, 0.01f, Color(0xFF5A4650))
+                    rr(0.08f, 0.8f, 0.2f, 0.11f, 0.06f, Color(0xFF5C3F4C))
+                    rr(0.32f, 0.79f, 0.36f, 0.13f, 0.09f, Color(0xFFFFB0C8))
+                    rr(0.72f, 0.8f, 0.2f, 0.11f, 0.06f, Color(0xFF5C3F4C))
+                    drawCircle(Color(0xFF3A1F2B), w * 0.035f, androidx.compose.ui.geometry.Offset(x(0.5f), y(0.855f)))
                 }
-                drawPath(wave, Color(0xFFFFB0C8), style = androidx.compose.ui.graphics.drawscope.Stroke(pw * 0.022f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                rr(0.54f, 0.725f, 0.38f, 0.01f, 0.01f, Color(0xFF5A4650))
-                // Expressive buttons: tonal squares beside the big rounded play.
-                rr(0.08f, 0.8f, 0.2f, 0.11f, 0.06f, Color(0xFF5C3F4C))
-                rr(0.32f, 0.79f, 0.36f, 0.13f, 0.09f, Color(0xFFFFB0C8))
-                rr(0.72f, 0.8f, 0.2f, 0.11f, 0.06f, Color(0xFF5C3F4C))
-                drawCircle(Color(0xFF3A1F2B), pw * 0.035f, androidx.compose.ui.geometry.Offset(x(0.5f), y(0.855f)))
             }
-            // The phone's edge.
-            drawPath(screen, Color.White.copy(alpha = 0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            if (tablet) {
+                // The page: a title, a grid of covers and the floating bar.
+                val pageW = dw * 0.64f
+                val g = dh * 0.04f
+                val text = if (galaxy) Color.White else Color(0xFFF7E8EE)
+                rect(dl + g * 1.5f, dh * 0.08f, pageW * 0.3f, dh * 0.05f, dh * 0.02f, androidx.compose.ui.graphics.SolidColor(text))
+                val cell = (pageW - g * 5) / 4
+                for (row in 0..1) for (col in 0..3) {
+                    val brush = if ((row + col) % 2 == 0) cover else Brush.linearGradient(listOf(blue, Color(0xFF2D9DA8)))
+                    rect(dl + g * 1.5f + col * (cell + g), dh * 0.2f + row * (cell + g * 1.4f), cell, cell, cell * if (galaxy) 0.12f else 0.18f, brush)
+                }
+                val bar = if (galaxy) Color.White.copy(alpha = 0.14f) else Color(0xFF3A2C34)
+                rect(dl + pageW * 0.2f, dh * 0.85f, pageW * 0.6f, dh * 0.09f, dh * 0.045f, androidx.compose.ui.graphics.SolidColor(bar))
+                // The docked player, in its own panel.
+                val pl = dl + pageW
+                val pw = dw - pageW - g
+                val panel = if (galaxy) Color.White.copy(alpha = 0.06f) else Color(0xFF2A2128)
+                rect(pl, g, pw, dh - g * 2, dh * 0.06f, androidx.compose.ui.graphics.SolidColor(panel))
+                player(pl, g, pw, dh - g * 2)
+            } else {
+                player(dl, 0f, dw, dh)
+            }
+            // The device's edge.
+            drawPath(device, Color.White.copy(alpha = 0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
         }
     }
 }
