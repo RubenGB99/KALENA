@@ -158,6 +158,18 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
 
     data class Known(val look: ArtistLook?)
 
+    /**
+     * The album's moving cover in Apple Music (Jorge, 12-nov), when it has one: the square HLS
+     * video of its page's header. Null: not in Apple Music, or no moving cover.
+     */
+    suspend fun albumVideo(key: String, title: String, artist: String): AppleVideo? = cached("albumvideo:$key", AppleVideo.serializer()) {
+        val id = search("$artist $title", "album") { r ->
+            same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
+        }?.str("collectionId") ?: return@cached null
+        val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
+        header.video("videoArtwork", "motionDetailSquare", "motionSquareVideo1x1", "motionDetailTall", "motionTallVideo3x4")
+    }
+
     suspend fun album(key: String, title: String, artist: String): AlbumLook? = cached("album:$key", AlbumLook.serializer()) {
         val id = search("$artist $title", "album") { r ->
             same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
