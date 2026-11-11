@@ -765,10 +765,13 @@ class KalenaConnect(
 
         override fun play(songs: List<Song>, startIndex: Int, shuffle: Boolean, startPositionMs: Long) = command { d ->
             songs.forEach { this@KalenaConnect.songs[it.id] = it }
-            val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
-            val from = if (songs.size <= MAX_TRANSFER) 0 else (start - 10).coerceIn(0, songs.size - MAX_TRANSFER)
-            val ids = songs.subList(from, (from + MAX_TRANSFER).coerceAtMost(songs.size)).map { it.id }
-            val song = songs[start]
+            // Shuffled here, sent in that order (Jorge, 11-nov): with «PlayShuffle» the other device
+            // shuffled again and started another song, while this one showed its own pick for seconds.
+            val list = if (shuffle) songs.shuffled() else songs
+            val start = if (shuffle) 0 else startIndex.coerceIn(0, list.size - 1)
+            val from = if (list.size <= MAX_TRANSFER) 0 else (start - 10).coerceIn(0, list.size - MAX_TRANSFER)
+            val ids = list.subList(from, (from + MAX_TRANSFER).coerceAtMost(list.size)).map { it.id }
+            val song = list[start]
             update(
                 d.copy(
                     nowPlayingId = song.id,
@@ -781,8 +784,11 @@ class KalenaConnect(
                     readAtMs = System.currentTimeMillis(),
                 )
             )
-            expect(START_TIMEOUT_MS, { it.nowPlayingId == song.id && !it.isPaused })
-            api.playOnSession(d.sessionId, if (shuffle) "PlayShuffle" else "PlayNow", ids.joinToString(","), start - from, startPositionMs.coerceAtLeast(0).msToTicks())
+            // Whatever new it starts counts (not only the song expected), so a different start never
+            // leaves this screen showing the wrong song.
+            val before = d.nowPlayingId
+            expect(START_TIMEOUT_MS, { !it.isPaused && (it.nowPlayingId == song.id || (it.nowPlayingId != null && it.nowPlayingId != before)) })
+            api.playOnSession(d.sessionId, "PlayNow", ids.joinToString(","), start - from, startPositionMs.coerceAtLeast(0).msToTicks())
         }
 
         override fun enqueue(songs: List<Song>, next: Boolean) = command { d ->
