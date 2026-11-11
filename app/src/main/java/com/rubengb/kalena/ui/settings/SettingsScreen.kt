@@ -181,7 +181,7 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
                 SettingsHomeRow(SettingsCategory.PLAYER, "Portada, controles y barra de progreso"),
                 SettingsHomeRow(
                     SettingsCategory.HOME,
-                    "${s.homeSections.size} de ${com.rubengb.kalena.data.settings.HomeSection.entries.size} secciones · " +
+                    "${s.homeSections.count { s.favorites || it != com.rubengb.kalena.data.settings.HomeSection.FAVORITES }} de ${com.rubengb.kalena.data.settings.HomeSection.entries.size - if (s.favorites) 0 else 1} secciones · " +
                         NavSection.shown(s.navSlots).joinToString(" · ") { it.label },
                 ),
                 // Jorge, 10-nov: Biblioteca under Aspecto (it was under Cuenta).
@@ -601,7 +601,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.HOME -> {
                     SettingsGroup("Inicio") {
                         SettingClick("Logo de Kalena", (if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) s.materialHomeHeader else s.homeHeader).label, onClick = { dialog = Dialog.HOME_HEADER }, subtitle = "Cómo se ve arriba de Inicio.")
-                        HomeSection.entries.forEach { section ->
+                        // With «Favoritos» off, its Home section goes too (Jorge, 11-nov): it is hidden
+                        // there anyway, and its switch here only confused.
+                        HomeSection.entries.filter { s.favorites || it != HomeSection.FAVORITES }.forEach { section ->
                             Divider()
                             SettingSwitch(section.title, section.description, section in s.homeSections, { on ->
                                 update { it.copy(homeSections = if (on) it.homeSections + section else it.homeSections - section) }
