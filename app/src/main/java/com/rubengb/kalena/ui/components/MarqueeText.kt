@@ -117,9 +117,11 @@ fun rememberMarqueeSync(key: Any?): MarqueeSync {
                 sync.scrolled = ((now - start) / 1000f * speed).coerceAtMost(longest)
             }
             kotlinx.coroutines.delay(MARQUEE_END_WAIT_MS)
-            androidx.compose.animation.core.animate(1f, 0f, animationSpec = androidx.compose.animation.core.tween(220)) { v, _ -> sync.alpha = v }
-            sync.scrolled = 0f
-            androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(260)) { v, _ -> sync.alpha = v }
+            // Back to the start sliding, not fading out and in (Jorge, 11-nov: it blinked).
+            androidx.compose.animation.core.animate(
+                sync.scrolled, 0f,
+                animationSpec = androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            ) { v, _ -> sync.scrolled = v }
         }
     }
     return sync
@@ -160,7 +162,7 @@ private fun SyncedMarquee(text: AnnotatedString, style: TextStyle, color: Color,
     }
 }
 
-private const val MARQUEE_WAIT_MS = 1_500
-private const val MARQUEE_END_WAIT_MS = 1_500L
+private const val MARQUEE_WAIT_MS = 2_500
+private const val MARQUEE_END_WAIT_MS = 2_000L
 private val MARQUEE_SPEED = 30.dp
 private val MARQUEE_FADE = 14.dp
