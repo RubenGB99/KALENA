@@ -708,7 +708,8 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
             if (p.id == FAVORITES_ID) FavoritesCover(Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
             else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(corner)), size = ArtSize.SMALL, shape = RoundedCornerShape(corner), localPath = p.localPath, monogram = if (round) p.title else null, mark = if (p.kind == "playlist") com.rubengb.kalena.ui.components.CoverMark(p.title) else null)
             Box(
-                Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp).size(22.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.75f)),
+                // Top left (Jorge, 11-nov): the top right is the K's.
+                Modifier.align(Alignment.TopStart).offset(x = 4.dp, y = 4.dp).size(22.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.75f)),
                 contentAlignment = Alignment.Center,
             ) { MSym("push_pin", size = 14.dp, fill = true, tint = scheme.primary) }
         }
