@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.artist
 
+import com.rubengb.kalena.ui.components.pressScale
+import androidx.compose.material.icons.rounded.MoreVert
+import com.rubengb.kalena.ui.theme.glass
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -200,7 +203,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             page = page,
                             meta = meta,
                             onBack = if (showBack) navigator::back else null,
-                            topActions = {},
+                            // «Cambiar foto» in a ⋮ menu, in a glass circle as the back button (Jorge, 11-nov).
+                            topActions = { if (admin) ArtistMoreButton(changePhoto) },
                             phoneVideo = phoneVideo,
                             immersive = immersive,
                             galaxy = galaxy,
@@ -211,9 +215,6 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                             // White with a black triangle, as Apple Music's (Rubén, 13-oct).
                             HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
-                            if (admin) HeroRoundButton("Cambiar foto", onClick = changePhoto) {
-                                Icon(Icons.Rounded.AddAPhoto, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                            }
                             if (Sonora.visual.favorites) {
                                 HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
                                     com.rubengb.kalena.ui.components.FavoriteIcon(
@@ -238,10 +239,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             monogram = artist.name,
                             galaxy = galaxy,
                             topActions = {
-                                if (admin) androidx.compose.material3.IconButton(onClick = changePhoto) {
-                                    Icon(Icons.Rounded.AddAPhoto, contentDescription = "Cambiar foto", tint = Sonora.colors.textPrimary)
-                                }
                                 FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) })
+                                if (admin) ArtistMoreButton(changePhoto)
                             },
                         ) {
                             PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
@@ -389,3 +388,26 @@ private val NEXT_COLUMN_PEEK = 56.dp
 
 /** Widest column of songs (about a phone's width). */
 private val MAX_COLUMN_WIDTH = 420.dp
+
+/** The artist's ⋮ (administrators): «Cambiar foto», in a glass circle as the back button (Jorge, 11-nov). */
+@Composable
+private fun ArtistMoreButton(onChangePhoto: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box {
+        val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        androidx.compose.material3.IconButton(
+            onClick = { open = true },
+            modifier = Modifier.pressScale(source, pressedScale = 0.92f).glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f),
+            interactionSource = source,
+        ) {
+            Icon(androidx.compose.material.icons.Icons.Rounded.MoreVert, contentDescription = "Más opciones", tint = Color.White)
+        }
+        com.rubengb.kalena.ui.components.KalenaMenu(open, onDismissRequest = { open = false }, header = null) {
+            com.rubengb.kalena.ui.components.DropdownMenuItem(
+                text = { Text("Cambiar foto") },
+                onClick = { open = false; onChangePhoto() },
+                leadingIcon = { Icon(Icons.Rounded.AddAPhoto, contentDescription = null) },
+            )
+        }
+    }
+}
