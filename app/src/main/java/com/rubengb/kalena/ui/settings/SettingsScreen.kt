@@ -652,7 +652,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("Pestañas") {
                         val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
                         val tabsOn = s.librarySections.count { !it.materialOnly }
-                        com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || !it.materialOnly }.forEachIndexed { i, section ->
+                        com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY || !it.materialOnly }.forEachIndexed { i, section ->
                             if (i > 0) Divider()
                             val on = section in s.librarySections
                             SettingSwitch(
