@@ -19,6 +19,8 @@ versión y lo que cambia, sin detalles técnicos.
   cabecera repetida.
 - **Biblioteca (Material):** los tres puntos de las portadas ya no llevan el círculo con sombra: van en blanco
   sobre un degradado suave desde la esquina.
+- **Gesto de atrás (Material):** una página abierta desde una portada vuelve siempre a ella (a veces se
+  desvanecía), y Biblioteca, Radio y las demás pestañas se van igual que cualquier página.
 
 ### 3.1.3 — Las últimas pantallas, a Material
 - **Actualizaciones, la página de una canción, Identificar** y las secciones de Biblioteca fijadas

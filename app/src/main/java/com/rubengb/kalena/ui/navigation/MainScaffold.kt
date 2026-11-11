@@ -1311,7 +1311,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
         when {
             reduceMotion -> simpleIn
-            tab(initialState.destination) -> if (mat) mTabIn else tabIn
+            // Material: going back from a tab (Biblioteca, Radio…) as from any page, one way for all
+            // (Rubén, 11-nov, 01:07: «no me gusta varias animaciones para lo mismo»).
+            tab(initialState.destination) -> if (mat) mPopIn else tabIn
             detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
             detail(initialState.destination) -> if (mat) mPopIn else underIn
             else -> if (mat) mPopIn else popIn
@@ -1320,7 +1322,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
         when {
             reduceMotion -> simpleOut
-            tab(initialState.destination) -> if (mat) mTabOut else tabOut
+            tab(initialState.destination) -> if (mat) mPopOut else tabOut
             // Back into its card: the page draws its own closing (CardPage).
             detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
             detail(initialState.destination) -> if (mat) mPopOut else detailOut

@@ -31,6 +31,14 @@
         {
           "type": "cambio",
           "text": "Material, Biblioteca: los tres puntos de las portadas, sin el círculo con sombra; ahora en blanco sobre un degradado suave desde la esquina"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material, gesto de atrás: una página abierta desde una portada vuelve siempre a ella; a veces se desvanecía sobre Inicio en lugar de volver a su portada"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, gesto de atrás: Biblioteca, Radio y las demás pestañas se van igual que cualquier página (una sola animación para volver)"
         }
       ]
     },
