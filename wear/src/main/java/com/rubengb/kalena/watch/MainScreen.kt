@@ -575,8 +575,10 @@ internal fun SeekRing(
  * gradient there, a second dot.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGalaxyProgress(tone: Color, progress: Float, stroke: Float) {
-    val dark = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
-    val light = androidx.compose.ui.graphics.lerp(tone, Color.White, 0.5f)
+    // As Samsung's own player (Jorge's reference, 11-nov): it starts in the colour itself (not
+    // darkened) and lightens towards where the song is; the gradient always spans the drawn arc.
+    val dark = tone
+    val light = androidx.compose.ui.graphics.lerp(tone, Color.White, 0.35f)
     val inset = stroke / 2
     val arcSize = Size(size.width - stroke, size.height - stroke)
     val radius = arcSize.width / 2
@@ -595,8 +597,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGalaxyProgress(
             )
         }
         drawCircle(dark, stroke / 2f, at(0f))
+        // No white dot (Jorge, 11-nov): the end is just rounded, in its light tone.
+        drawCircle(light, stroke / 2f, at(progress))
     }
-    drawCircle(Color.White, stroke * 0.9f, at(progress))
 }
 
 /** Every this much of the song dragged, a soft buzz. */

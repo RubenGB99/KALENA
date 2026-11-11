@@ -74,7 +74,8 @@ internal fun CoverMarkOverlay(
         // Jorge, 10-nov (screenshots: Galaxy's «demasiado grande», Material's «pequeña»): the K
         // itself 7.5 % of the cover in both styles, from 80 dp; smaller covers as before.
         // 10-nov, later: a little bigger, above all on a tablet's smaller cards (8.5 %, at least 20).
-        val logo = if (w >= 80.dp) (w * 0.085f).coerceAtLeast(20.dp) else (w * 0.13f).coerceIn(9.dp, 30.dp)
+        // Small covers (the pinned ones, 84 dp) keep the small rule (Jorge, 11-nov: «demasiado grande»).
+        val logo = if (w >= 120.dp) (w * 0.085f).coerceAtLeast(20.dp) else (w * 0.13f).coerceIn(9.dp, 30.dp)
         // A soft shade from the logo's corner, so the white mark reads on light covers too
         // (no badge: the logo sits on the picture itself).
         val corner = if (round) Offset(wPx / 2f, 0f) else Offset(wPx, 0f)

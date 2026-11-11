@@ -1,6 +1,64 @@
 {
   "versions": [
     {
+      "version": "3.1.8",
+      "date": "2026-11-11",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Reloj 1.16.1: «Sesión de música» con un solo icono (salían dos)"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj: el anillo de progreso de Galaxy sin el punto blanco, más grueso y del color de la barra del móvil, como el del reproductor de Samsung"
+        },
+        {
+          "type": "cambio",
+          "text": "Reloj: el volumen como el de Samsung (gris en degradado, mucho más grueso al deslizar y con su bola) y «Reproducir en» de Galaxy mezclado con la «Salida de audio» de Samsung"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: el cristal esmerilado como el de One UI, y de cristal también los botones de la Radio"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: el título y los artistas largos del reproductor se mueven a la vez y sin dos copias del texto"
+        },
+        {
+          "type": "cambio",
+          "text": "Artistas sin foto: en Galaxy cristal con las iniciales en ZunekiKalena, en Material los colores de su paleta"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: menú ⋮ en la página del artista con «Fijar arriba» y «Cambiar foto»"
+        },
+        {
+          "type": "mejora",
+          "text": "Biblioteca: el orden elegido se queda, no vuelve a «Recientes»"
+        },
+        {
+          "type": "mejora",
+          "text": "Radio: «Ahora suena» fija arriba, con anterior, play y siguiente, la carátula y el texto más grandes, la misma aurora que el reproductor y sin minirreproductor en Radio; en tablet el reproductor se pliega solo"
+        },
+        {
+          "type": "cambio",
+          "text": "Las auroras van un poco más despacio"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la carátula del reproductor ya no se desliza hacia una canción que no hay ni parpadea al soltar"
+        },
+        {
+          "type": "arreglo",
+          "text": "Playlists fijadas: la K a su tamaño y la chincheta a la izquierda"
+        },
+        {
+          "type": "cambio",
+          "text": "Material en tablet: sin el cuadro de «Nueva playlist»; Ajustes: con «Favoritos» apagado no sale «Tus favoritos» de Inicio, y miniaturas nuevas de los estilos"
+        }
+      ]
+    },
+    {
       "version": "3.1.7",
       "date": "2026-11-11",
       "changes": [

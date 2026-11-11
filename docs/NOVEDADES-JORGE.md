@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.8 — Reloj, Radio y retoques de Galaxy (11-nov, tarde)
+- **Reloj (1.16.1):** un solo icono con «Sesión de música»; anillo, volumen y «Reproducir en» como los de Samsung.
+- **Radio:** «Ahora suena» fija arriba con sus botones, más grande y con la aurora del reproductor; sin minirreproductor allí.
+- **Galaxy:** cristal como el de One UI; título y artistas se mueven a la vez; menú ⋮ del artista (fijar y cambiar foto).
+- **Artistas sin foto:** cristal en Galaxy y colores de la paleta en Material.
+- **Biblioteca:** el orden se queda. **Material:** la carátula ya no se desliza a la nada ni parpadea.
+
 ### 3.1.7 — Canciones sin poder revisar
 
 - **Ajustes › Letras › «Sin poder revisar»:** las canciones cuya letra no pudo buscar «Mejorar todas las letras», para

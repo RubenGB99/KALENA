@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.theme.LocalPlayerHaze
+import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -291,8 +293,8 @@ private fun RadioTransport(state: PlayerUiState, modifier: Modifier, big: Boolea
         Box(
             Modifier
                 .size(play)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = com.rubengb.kalena.ui.components.GLASS_FILL))
+                // Frosted glass, as the music player's buttons (Jorge, 11-nov).
+                .liquidGlass(CircleShape, state = LocalPlayerHaze.current)
                 .clickable(role = Role.Button, onClickLabel = if (state.isPlaying) "Detener" else "Escuchar en directo", onClick = player::togglePlayPause)
                 .semantics { contentDescription = if (state.isPlaying) "Detener" else "Escuchar en directo" },
             contentAlignment = Alignment.Center,
@@ -321,7 +323,7 @@ private fun RadioExtra(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = com.rubengb.kalena.ui.components.GLASS_FILL)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).liquidGlass(CircleShape, state = LocalPlayerHaze.current), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(6.dp))

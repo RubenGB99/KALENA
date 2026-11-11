@@ -84,6 +84,10 @@ class LibraryViewModel(
             filter = LibraryFilter(search = initialSearch.orEmpty(), favoritesOnly = lockFavorites),
             tab = initialTab ?: if (initialSearch.isNullOrBlank()) LibraryTab.ALBUMS else LibraryTab.SONGS,
             favoritesLocked = lockFavorites,
+            // The order chosen last time (Jorge, 11-nov).
+            songSort = LibraryOrderStore.read("song", SongSort.TITLE),
+            albumSort = LibraryOrderStore.read("album", AlbumSort.ADDED),
+            artistSort = LibraryOrderStore.read("artist", ArtistSort.NAME),
         )
     )
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
@@ -143,9 +147,9 @@ class LibraryViewModel(
 
     fun selectTab(tab: LibraryTab) = _state.update { it.copy(tab = tab) }
     fun setSearch(q: String) = _state.update { it.copy(filter = it.filter.copy(search = q)) }
-    fun setSongSort(s: SongSort) = _state.update { it.copy(songSort = s) }
-    fun setAlbumSort(s: AlbumSort) = _state.update { it.copy(albumSort = s) }
-    fun setArtistSort(s: ArtistSort) = _state.update { it.copy(artistSort = s) }
+    fun setSongSort(s: SongSort) { LibraryOrderStore.put("song", s.name); _state.update { it.copy(songSort = s) } }
+    fun setAlbumSort(s: AlbumSort) { LibraryOrderStore.put("album", s.name); _state.update { it.copy(albumSort = s) } }
+    fun setArtistSort(s: ArtistSort) { LibraryOrderStore.put("artist", s.name); _state.update { it.copy(artistSort = s) } }
     fun toggleFavoritesOnly() {
         if (lockFavorites) return
         _state.update { it.copy(filter = it.filter.copy(favoritesOnly = !it.filter.favoritesOnly)) }

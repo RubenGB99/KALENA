@@ -16,7 +16,8 @@ import kotlin.math.sin
  */
 internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float, alpha: Float, strength: Float) {
     if (alpha <= 0f || bloom <= 0f || tones.isEmpty()) return
-    val s = clock / 1000f
+    // A little calmer everywhere (Jorge, 11-nov): the opening, the player and Radio.
+    val s = clock / 1000f * AURORA_CALM
     val reach = size.minDimension
     AURORA.forEachIndexed { i, g ->
         val x = size.width * (g.x + g.ax * cos(s * g.speed * 2.2f + g.phase))
@@ -42,6 +43,9 @@ internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float
 
 /** How much slower the player's aurora goes than the opening's (Jorge, 10-nov: «que se note que se mueven pero no tan rápido»). */
 internal const val PLAYER_AURORA_PACE = 0.3f
+
+/** Every aurora's speed (1: as it was until 11-nov). */
+private const val AURORA_CALM = 0.8f
 
 /** One glow of the aurora: where its path is centred and how wide it goes (fractions of the screen), how fast, its size and strength. */
 private class AuroraGlow(val x: Float, val y: Float, val ax: Float, val ay: Float, val speed: Float, val phase: Float, val radius: Float, val opacity: Float)

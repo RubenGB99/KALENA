@@ -1,5 +1,7 @@
 package com.rubengb.kalena.watch
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -221,7 +223,7 @@ fun VolumeScreen(
         val ring = u * 156f
         // Much thicker while the finger is on it (Jorge, 10-nov); the canvas keeps its size.
         var touching by remember { mutableStateOf(false) }
-        val stroke by androidx.compose.animation.core.animateDpAsState(if (touching) u * 16f else u * 9f, label = "volumeStroke")
+        val stroke by androidx.compose.animation.core.animateDpAsState(if (touching) u * 24f else u * 8f, label = "volumeStroke")
         Canvas(
             Modifier.size(ring + u * 27f).pointerInput(max) {
                 // Along the arc: where the finger is says the level (only near the arc, not in the middle).
@@ -256,15 +258,27 @@ fun VolumeScreen(
             val s = stroke.toPx()
             val d = ring.toPx()
             val topLeft = Offset((size.width - d) / 2, (size.height - d) / 2)
-            drawArc(Color.White.copy(alpha = 0.28f), 135f, 270f, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
-            if (arc > 0.001f) drawArc(Color.White, 135f, 270f * arc, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
+            // As Samsung's own (Jorge's reference, 11-nov): a grey that lightens towards the
+            // level, over a dim track; while dragging, much thicker with a white knob at the end.
+            drawArc(Color.White.copy(alpha = 0.18f), 135f, 270f, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
+            if (arc > 0.001f) {
+                val c = Offset(size.width / 2, size.height / 2)
+                rotate(135f, c) {
+                    drawArc(
+                        Brush.sweepGradient(0f to Color(0xFF8A8A8E), (0.75f * arc).coerceAtLeast(0.01f) to Color(0xFFE4E4E6), 1f to Color(0xFFE4E4E6), center = c),
+                        0f, 270f * arc, false, topLeft, Size(d, d), style = Stroke(s, cap = StrokeCap.Round),
+                    )
+                }
+                if (touching) {
+                    val a = Math.toRadians((135f + 270f * arc).toDouble())
+                    val knob = Offset(c.x + d / 2 * kotlin.math.cos(a).toFloat(), c.y + d / 2 * kotlin.math.sin(a).toFloat())
+                    drawCircle(Color.White, radius = s * 0.4f, center = knob)
+                }
+            }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // A bigger note and the percentage lower (Jorge, 10-nov).
-            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(42.dp))
-            Spacer(Modifier.height(u * 12f))
-            Text("$percent %", style = kalenaStyle(22.sp), color = Color.White)
-        }
+        // A bigger note in the middle, and the percentage low, in the arc's gap (Jorge, 11-nov, as Samsung's).
+        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(54.dp))
+        Text("$percent %", style = kalenaStyle(22.sp), color = Color.White, modifier = Modifier.offset(y = u * 62f))
         if (onOutput == null) {
             Text(
                 "Volumen · " + (ui.state?.output ?: "Móvil"),

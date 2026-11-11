@@ -178,7 +178,8 @@ fun MaterialLibraryScreen(
     // back from an album opened from Álbumes, the tab started again as Playlists and, that one being
     // off, the first one shown). The page's ViewModel remembers it; saved too, as the order.
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.state.value.tab) }
-    var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Order.RECENT) }
+    // Kept until changed (Jorge, 11-nov: «que se quede donde lo pongo»).
+    var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.read("material", Order.RECENT)) }
     // Galaxy's «Visualización» here too (Jorge, 3-nov): what you chose for each section; until
     // you choose, Material's own look (the prototype's covers, faces and songs).
     val settings by container.settings.settings.collectAsStateWithLifecycle()
@@ -197,6 +198,7 @@ fun MaterialLibraryScreen(
     var favoritesCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
     LaunchedEffect(order) {
+        com.rubengb.kalena.ui.library.LibraryOrderStore.put("material", order.name)
         vm.setAlbumSort(when (order) { Order.RECENT -> AlbumSort.RECENT; Order.ALPHA -> AlbumSort.TITLE; Order.ADDED -> AlbumSort.ADDED })
         vm.setArtistSort(when (order) { Order.RECENT -> ArtistSort.RECENT; Order.ALPHA -> ArtistSort.NAME; Order.ADDED -> ArtistSort.ADDED })
         vm.setSongSort(when (order) { Order.RECENT -> SongSort.RECENT; Order.ALPHA -> SongSort.TITLE; Order.ADDED -> SongSort.ADDED })
@@ -418,7 +420,8 @@ fun MaterialLibraryScreen(
                 // Favoritos off (Ajustes → Reproducción): no «Favoritas», as Galaxy (Jorge, 10-nov).
                 val all = (if (favoritesShown) listOf(favorites) else emptyList()) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
                 val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
-                val cells: List<Any> = (if (onlyDown) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
+                // Tablet: no «Nueva playlist» square (Jorge, 11-nov); the + at the top does it.
+                val cells: List<Any> = (if (onlyDown || tablet) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
                 if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { p ->
                     LibItemView(
                         LibItem(
@@ -708,7 +711,8 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
             if (p.id == FAVORITES_ID) FavoritesCover(Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
             else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(corner)), size = ArtSize.SMALL, shape = RoundedCornerShape(corner), localPath = p.localPath, monogram = if (round) p.title else null, mark = if (p.kind == "playlist") com.rubengb.kalena.ui.components.CoverMark(p.title) else null)
             Box(
-                Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp).size(22.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.75f)),
+                // Top left (Jorge, 11-nov): the top right is the K's.
+                Modifier.align(Alignment.TopStart).offset(x = 4.dp, y = 4.dp).size(22.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.75f)),
                 contentAlignment = Alignment.Center,
             ) { MSym("push_pin", size = 14.dp, fill = true, tint = scheme.primary) }
         }

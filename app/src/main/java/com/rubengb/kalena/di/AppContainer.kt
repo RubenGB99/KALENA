@@ -382,6 +382,7 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.data.edit.CustomArtistPhotos.ids =
             runCatching { customArtists.takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }?.toSet() }.getOrNull().orEmpty()
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
+        com.rubengb.kalena.ui.library.LibraryOrderStore.init(app)
         sync.start()
         widgetUpdater.start()
         widgetUpdater.watchStyle(settings.settings.map { it.playerStyle })

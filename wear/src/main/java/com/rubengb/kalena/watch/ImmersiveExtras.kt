@@ -1,5 +1,6 @@
 package com.rubengb.kalena.watch
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -297,6 +298,8 @@ fun OutputScreen(
         Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
             ScalingLazyColumn(
                 state = list,
+                // Galaxy, as Samsung's «Salida de audio» (Jorge, 11-nov): the devices in one card.
+                verticalArrangement = Arrangement.spacedBy(if (galaxy) 0.dp else 4.dp),
                 modifier = Modifier.fillMaxSize()
                     .onRotaryScrollEvent {
                         // Galaxy: the bezel scrolls the list (no volume here).
@@ -311,7 +314,9 @@ fun OutputScreen(
                     .focusRequester(focus)
                     .focusable(),
             ) {
-                if (galaxy) item { Text("Reproducir en", style = kalenaStyle(13.sp), color = WatchColors.TextSecondary) }
+                if (galaxy) item {
+                    Text("Reproducir en", style = kalenaStyle(18.sp), color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 10.dp))
+                }
                 if (!galaxy) item {
                     // A dome at the top of the round screen, in Kalena's green (Rubén's video of 21-oct).
                     val dome = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 22, bottomEndPercent = 22)
@@ -345,7 +350,9 @@ fun OutputScreen(
                 val connect: androidx.wear.compose.foundation.lazy.ScalingLazyListScope.() -> Unit = { item {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     Row(
-                        Modifier.fillMaxWidth().fitRound().heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(WatchColors.Surface)
+                        Modifier.then(if (galaxy) Modifier.padding(top = 14.dp).fillMaxWidth(0.82f) else Modifier.fillMaxWidth().fitRound())
+                            .heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp))
+                            .background(if (galaxy) Color(0xFF4A4A4E) else WatchColors.Surface)
                             .clickable(role = Role.Button, onClickLabel = "Conectar unos auriculares al reloj") {
                                 runCatching {
                                     context.startActivity(
@@ -358,16 +365,31 @@ fun OutputScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Icon(Icons.Rounded.Bluetooth, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Conectar un dispositivo", style = kalenaStyle(14.sp), color = Color.White, textAlign = TextAlign.Center)
+                        if (!galaxy) {
+                            Icon(Icons.Rounded.Bluetooth, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(
+                            if (galaxy) "Emparejar nuevo dispositivo" else "Conectar un dispositivo",
+                            style = kalenaStyle(14.sp),
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 } }
                 if (!galaxy) connect()
                 // The phone and the other devices of Kalena Connect, then the watch (21-oct, 2B).
                 val onWatchNow = output == Output.WATCH
                 val devices = ui.devices ?: listOf(com.rubengb.kalena.wearlink.WearDevice(com.rubengb.kalena.wearlink.WearDevice.PHONE, "Este móvil", "phone", active = state?.device == null))
-                items(devices, key = { "d:${it.id}" }) { d ->
+                val rows = devices.size + 1
+                fun place(i: Int) = if (!galaxy) null else when {
+                    rows == 1 -> RowPlace.ONLY
+                    i == 0 -> RowPlace.FIRST
+                    i == rows - 1 -> RowPlace.LAST
+                    else -> RowPlace.MIDDLE
+                }
+                items(devices.size, key = { "d:${devices[it].id}" }) { i ->
+                    val d = devices[i]
                     val phone = d.id == com.rubengb.kalena.wearlink.WearDevice.PHONE
                     val active = d.active && !onWatchNow
                     OutputRow(
@@ -377,14 +399,16 @@ fun OutputScreen(
                         if (phone) state?.output?.takeIf { state.device == null && (output == Output.HEADPHONES || output == Output.SPEAKER) } else null,
                         active = active,
                         activeColor = mark,
+                        place = place(i),
                     ) { if (!active) onPlayOn(d.id) }
                 }
-                if (ui.devices == null) item { Hint("Buscando dispositivos…") }
+                if (ui.devices == null && !galaxy) item { Hint("Buscando dispositivos…") }
                 item {
-                    OutputRow(Icons.Rounded.Watch, "Este reloj", "Su altavoz", active = onWatchNow, activeColor = mark) {
+                    OutputRow(Icons.Rounded.Watch, "Este reloj", "Su altavoz", active = onWatchNow, activeColor = mark, place = place(rows - 1)) {
                         if (!onWatchNow) onWatch()
                     }
                 }
+                if (ui.devices == null && galaxy) item { Hint("Buscando dispositivos…") }
                 if (galaxy) connect()
             }
         }
@@ -419,12 +443,34 @@ private fun StepButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     }
 }
 
+/** Where a row sits in Galaxy's card of devices (null: a row on its own, Inmersivo). */
+private enum class RowPlace { FIRST, MIDDLE, LAST, ONLY }
+
+private fun RowPlace.shape(): RoundedCornerShape {
+    val r = 26.dp
+    return when (this) {
+        RowPlace.FIRST -> RoundedCornerShape(topStart = r, topEnd = r)
+        RowPlace.MIDDLE -> RoundedCornerShape(0.dp)
+        RowPlace.LAST -> RoundedCornerShape(bottomStart = r, bottomEnd = r)
+        RowPlace.ONLY -> RoundedCornerShape(r)
+    }
+}
+
 @Composable
-private fun OutputRow(icon: ImageVector, name: String, below: String?, active: Boolean, activeColor: Color = WatchColors.Accent, onClick: () -> Unit) {
+private fun OutputRow(icon: ImageVector, name: String, below: String?, active: Boolean, activeColor: Color = WatchColors.Accent, place: RowPlace? = null, onClick: () -> Unit) {
+    val shape = place?.shape() ?: RoundedCornerShape(26.dp)
     Row(
-        Modifier.fillMaxWidth().fitRound().heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp))
+        // The card keeps one width (not narrowed to the round screen row by row).
+        Modifier.fillMaxWidth().then(if (place != null) Modifier else Modifier.fitRound()).heightIn(min = if (place != null) 58.dp else 52.dp).clip(shape)
+            .then(if (place != null) Modifier.background(Color(0xFF262628)) else Modifier)
+            .drawBehind {
+                // A fine line between the card's rows, as Samsung's.
+                if (place == RowPlace.MIDDLE || place == RowPlace.LAST) {
+                    drawLine(Color.White.copy(alpha = 0.14f), Offset(18.dp.toPx(), 0f), Offset(size.width - 18.dp.toPx(), 0f), strokeWidth = 1.dp.toPx())
+                }
+            }
             .clickable(role = Role.RadioButton, onClickLabel = if (active) null else "Pasar la música aquí", onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = if (place != null) 18.dp else 12.dp, vertical = 6.dp)
             .semantics { stateDescription = if (active) "Suena aquí" else "" },
         verticalAlignment = Alignment.CenterVertically,
     ) {

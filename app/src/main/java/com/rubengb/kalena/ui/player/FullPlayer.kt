@@ -1441,6 +1441,11 @@ private fun NowPlayingInfo(
                     enter = if (calm) fadeIn(tween(ImmersiveMotion.CALM_FADE_MS)) else fadeIn(tween(ImmersiveMotion.TEXT_IN_MS, ImmersiveMotion.TEXT_IN_DELAY + delay, ImmersiveMotion.EaseInOut)),
                     exit = if (calm) fadeOut(tween(ImmersiveMotion.CALM_FADE_MS)) else fadeOut(tween(ImmersiveMotion.TEXT_OUT_MS, easing = ImmersiveMotion.EaseInOut)),
                 )
+                // Galaxy: title and artists move together, one copy at a time (Jorge, 11-nov).
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.rubengb.kalena.ui.components.LocalMarqueeSync provides
+                        (if (LocalGalaxyPlayer.current) com.rubengb.kalena.ui.components.rememberMarqueeSync(s.title + s.artistLine) else null),
+                ) {
                 Column {
                     // Galaxy (Jorge's note of 22-oct, G8): long texts move to the left in a loop, faded at the edges.
                     if (LocalGalaxyPlayer.current) com.rubengb.kalena.ui.components.MarqueeText(
@@ -1466,6 +1471,7 @@ private fun NowPlayingInfo(
                         marquee = LocalGalaxyPlayer.current,
                         modifier = Modifier.fade(ImmersiveMotion.ARTIST_DELAY),
                     )
+                }
                 }
             }
             val favSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }

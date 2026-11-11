@@ -48,9 +48,14 @@ fun Modifier.liquidGlass(
 ): Modifier {
     val colors = Sonora.colors
     val dark = colors.isDark
-    val base = tint ?: frostedBase(colors)
-    val tintAlpha = if (dark) 0.52f else 0.62f
+    // Galaxy: One UI's frosted glass (Jorge, 11-nov): a much softer blur, a light grey veil that
+    // lets the colours behind show through, no grain and no edge line.
+    val oneUi = Sonora.visual.galaxy
+    val base = tint ?: if (oneUi) (if (dark) ONE_UI_GLASS_DARK else Color.White) else frostedBase(colors)
+    val tintAlpha = if (oneUi) (if (dark) 0.40f else 0.50f) else if (dark) 0.52f else 0.62f
     val solidAlpha = if (dark) 0.90f else 0.94f
+    // Without a blur (no source, or an older Android), the solid frosted colour as always.
+    val solid = tint ?: frostedBase(colors)
     val shadowed = if (elevation > 0.dp) {
         Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.40f), spotColor = Color.Black.copy(alpha = 0.40f))
     } else Modifier
@@ -63,13 +68,13 @@ fun Modifier.liquidGlass(
                 // Fixed per light/dark (not the theme background), so Oscuro and Negro look the same.
                 backgroundColor(background)
                 colorEffects(listOf(HazeColorEffect.tint(base.copy(alpha = tintAlpha))))
-                blurRadius(blurRadius)
-                noiseFactor(0.05f)
-                fallbackColorEffect(HazeColorEffect.tint(base.copy(alpha = solidAlpha)))
+                blurRadius(if (oneUi) maxOf(blurRadius, ONE_UI_BLUR) else blurRadius)
+                noiseFactor(if (oneUi) 0f else 0.05f)
+                fallbackColorEffect(HazeColorEffect.tint(solid.copy(alpha = solidAlpha)))
             },
         )
     } else {
-        Modifier.background(base.copy(alpha = solidAlpha))
+        Modifier.background(solid.copy(alpha = solidAlpha))
     }
     return this
         .then(shadowed)
@@ -89,13 +94,17 @@ fun Modifier.liquidGlass(
             onDrawWithContent {
                 drawOutline(outline, highlight)
                 drawContent()
-                drawOutline(outline, border, style = Stroke(width = borderWidth))
+                if (!oneUi) drawOutline(outline, border, style = Stroke(width = borderWidth))
             }
         }
 }
 
 /** Neutral blurred-behind colour for dark themes (Oscuro and Negro share it). */
 val FrostedDarkBackdrop = Color(0xFF0B0B10)
+
+/** One UI's glass in dark (Galaxy): a mid grey veil, so what is behind shows its colours. */
+private val ONE_UI_GLASS_DARK = Color(0xFF66666C)
+private val ONE_UI_BLUR = 48.dp
 
 /**
  * Tint of frosted surfaces: one dark tone for Oscuro and Negro; in Claro, white with a touch of

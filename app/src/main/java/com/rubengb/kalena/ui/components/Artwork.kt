@@ -455,22 +455,31 @@ internal fun monogramOf(name: String): String =
         .ifEmpty { "♪" }
 
 /**
- * Stand-in for an artist without a photo: the initials on a soft gradient whose hue comes from
- * the name, so each artist keeps the same colour (like contacts in One UI).
+ * Stand-in for an artist without a photo (Jorge, 11-nov): in Galaxy, glass (a light veil,
+ * brighter at the top) with the initials in ZunekiKalena; in Material, its own
+ * style: one of the scheme's containers (primary, secondary or tertiary, the same for each name)
+ * with the initials in its «on» colour and Material's font.
  */
 @Composable
 private fun Monogram(name: String, letters: Boolean = true) {
-    val hue = ((name.lowercase().hashCode() % 360) + 360) % 360f
+    val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
+    val dark = com.rubengb.kalena.ui.theme.Sonora.colors.isDark
+    val veil = if (dark) Color.White else Color.Black
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val pick = ((name.lowercase().hashCode() % 3) + 3) % 3
+    val (fill, ink) = when {
+        galaxy -> Color.Transparent to com.rubengb.kalena.ui.theme.Sonora.colors.textPrimary.copy(alpha = 0.92f)
+        pick == 0 -> scheme.primaryContainer to scheme.onPrimaryContainer
+        pick == 1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        else -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+    }
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        Color.hsl(hue, 0.42f, 0.46f),
-                        Color.hsl((hue + 28f) % 360f, 0.48f, 0.28f),
-                    )
-                )
+            .then(
+                if (galaxy) Modifier
+                    .background(Brush.verticalGradient(listOf(veil.copy(alpha = if (dark) 0.16f else 0.10f), veil.copy(alpha = if (dark) 0.06f else 0.04f))))
+                else Modifier.background(fill),
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -478,9 +487,10 @@ private fun Monogram(name: String, letters: Boolean = true) {
         val side = minOf(maxWidth, maxHeight)
         if (letters) androidx.compose.material3.Text(
             initials,
-            color = Color.White.copy(alpha = 0.94f),
+            color = ink,
             fontSize = (side.value * if (initials.length > 1) 0.34f else 0.42f).sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            fontFamily = if (galaxy) com.rubengb.kalena.ui.theme.HeaderFamily else androidx.compose.material3.MaterialTheme.typography.displaySmall.fontFamily,
+            fontWeight = if (galaxy) null else androidx.compose.ui.text.font.FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
         )
