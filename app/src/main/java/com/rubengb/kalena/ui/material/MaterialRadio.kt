@@ -241,7 +241,8 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
     val coverIn by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, androidx.compose.animation.core.tween(700), label = "heroCover")
     var lastCover by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (cover != null) lastCover = cover }
-    val cv = if (tablet) 180.dp else 132.dp
+    // Phone: a little bigger, with no play button (Jorge, 11-nov).
+    val cv = if (tablet) 180.dp else 150.dp
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))
@@ -294,11 +295,10 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 24.sp, lineHeight = 30.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = if (tablet) 24.sp else 28.sp, lineHeight = if (tablet) 30.sp else 34.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, style = if (tablet) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!tablet) HeroPlay(playing, 48.dp, onPlay)
-            else HeroControls(playing, onPlay)
+            if (tablet) HeroControls(playing, onPlay)
         }
     }
 }
