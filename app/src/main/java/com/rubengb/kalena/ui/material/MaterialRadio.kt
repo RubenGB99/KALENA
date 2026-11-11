@@ -1,5 +1,9 @@
 package com.rubengb.kalena.ui.material
 
+import dev.chrisbanes.haze.hazeSource
+import com.rubengb.kalena.ui.theme.liquidGlass
+import com.rubengb.kalena.ui.theme.drawAurora
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -113,8 +117,9 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
     }
     val discover = kalena.filter { k -> stations.none { it.uuid == k.uuid } }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        item(key = "title") {
+    // Jorge, 11-nov: the title and «Ahora suena» stay; only «Tus emisoras» and «Descubre más» scroll.
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+        run {
             Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (galaxy) {
                     Text(
@@ -131,7 +136,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
             }
         }
         if (heroStation != null) {
-            item(key = "hero") {
+            run {
                 val heading = when {
                     heroPlaying && player.isPlaying -> "Ahora suena"
                     heroPlaying -> "En pausa"
@@ -161,6 +166,10 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                 }
             }
         }
+    LazyColumn(
+        Modifier.fillMaxWidth().weight(1f).clipToBounds(),
+        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+    ) {
         item(key = "mine_head") {
             MaterialShelfHead("Tus emisoras")
         }
@@ -222,6 +231,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
         }
         item(key = "end") { Spacer(Modifier.height(24.dp)) }
     }
+    }
 }
 
 /**
@@ -241,20 +251,35 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
     val coverIn by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, androidx.compose.animation.core.tween(700), label = "heroCover")
     var lastCover by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (cover != null) lastCover = cover }
-    val cv = if (tablet) 180.dp else 132.dp
+    // Phone: a little bigger (Jorge, 11-nov).
+    val cv = if (tablet) 220.dp else 150.dp
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))
             .background(Color(0xFF202020)).clickable(role = Role.Button, onClick = onOpen),
     ) {
         val behind = lastCover?.takeIf { coverIn > 0.5f } ?: art
-        if (galaxy) {
+        // Galaxy: the card's aurora is what its glass buttons and «EN DIRECTO» blur (Jorge, 11-nov).
+        val haze = remember { dev.chrisbanes.haze.HazeState() }
+        androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalPlayerHaze provides haze.takeIf { galaxy }) { Box(Modifier.fillMaxSize()) {
+        if (galaxy) Box(Modifier.fillMaxSize().hazeSource(haze)) {
             // Galaxy (Jorge, 4-nov): an aurora in motion with the colours of the picture (the song's
             // cover, else the logo), as Galaxy's own backgrounds.
             val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(behind)
-            com.rubengb.kalena.ui.components.AuroraBackground(Modifier.fillMaxSize(), colors = c.glows + c.vibrant, intensity = 1.25f, base = Color(0xFF101014))
+            // The same aurora as the player's and the opening's (Jorge, 11-nov): its five glows in
+            // the picture's tones, at the player's pace.
+            val tones = com.rubengb.kalena.ui.theme.playerTones(c.glows.firstOrNull() ?: c.vibrant)
+            val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+            val clock by androidx.compose.runtime.produceState(0L, still) {
+                if (still) return@produceState
+                val start = androidx.compose.runtime.withFrameMillis { it }
+                while (true) androidx.compose.runtime.withFrameMillis { value = it - start }
+            }
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize().background(Color(0xFF101014))) {
+                drawAurora(tones, clock * com.rubengb.kalena.ui.theme.PLAYER_AURORA_PACE, 1f, 1f, 1.35f)
+            }
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.7f to Color.Transparent)))
-        } else {
+        } else Box(Modifier.fillMaxSize()) {
             Artwork(
                 behind, contentDescription = null,
                 modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }.blur(36.dp),
@@ -268,7 +293,9 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
         // already the logo, so «EN DIRECTO» takes its place, sliding over with the cover's fade.
         if (coverIn > 0f) Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { alpha = coverIn; shadowElevation = 6.dp.toPx() * coverIn; shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         Row(
-            Modifier.offset { androidx.compose.ui.unit.IntOffset((54.dp.toPx() * coverIn).roundToInt(), 0) }.padding(start = 20.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
+            Modifier.offset { androidx.compose.ui.unit.IntOffset((54.dp.toPx() * coverIn).roundToInt(), 0) }.padding(start = 20.dp, top = 31.dp).height(22.dp)
+                .then(if (galaxy) Modifier.liquidGlass(RoundedCornerShape(11.dp), state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current) else Modifier.clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)))
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -276,7 +303,8 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
         }
         Box(
-            Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 40.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
+            // Tablet: bigger (Jorge, 11-nov), 20 from the card's top and right as on the phone.
+            Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 24.dp else 20.dp, top = 20.dp).size(cv)
                 .graphicsLayer { shadowElevation = 14.dp.toPx(); shape = RoundedCornerShape(22.dp); clip = true },
         ) {
             Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
@@ -289,17 +317,25 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             }
         }
         Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) cv + 64.dp else 20.dp, bottom = 20.dp),
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) cv + 48.dp else 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 24.sp, lineHeight = 30.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Too long: it moves, never «…» (Jorge, 11-nov); title and subtitle together.
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.rubengb.kalena.ui.components.LocalMarqueeSync provides com.rubengb.kalena.ui.components.rememberMarqueeSync(title + (subtitle ?: "")),
+                ) {
+                    Column {
+                        com.rubengb.kalena.ui.components.MarqueeText(title, androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = if (tablet) 24.sp else 28.sp, lineHeight = if (tablet) 30.sp else 34.sp), Color.White)
+                        if (subtitle != null) com.rubengb.kalena.ui.components.MarqueeText(subtitle, if (tablet) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, Color.White.copy(alpha = 0.85f))
+                    }
+                }
             }
-            if (!tablet) HeroPlay(playing, 48.dp, onPlay)
-            else HeroControls(playing, onPlay)
+            // Phone: previous, play / pause and next (Jorge, 11-nov: there is no mini-player on Radio).
+            HeroControls(playing, onPlay, full = tablet)
         }
+        } }
     }
 }
 
@@ -309,29 +345,35 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
  * Radio the tablet shows no player nor mini-player.
  */
 @Composable
-private fun HeroControls(playing: Boolean, onPlay: () -> Unit) {
+private fun HeroControls(playing: Boolean, onPlay: () -> Unit, full: Boolean = true) {
     val player = LocalAppContainer.current.player
     var timer by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf(false) }
     if (timer) com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = { timer = false })
     if (devices) com.rubengb.kalena.ui.player.DevicePickerSheet(onDismiss = { devices = false })
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        HeroRound("bedtime", "Temporizador") { timer = true }
-        HeroRound("skip_previous", "Emisora anterior", big = true) { player.previousSong() }
-        HeroPlay(playing, 64.dp, onPlay)
-        HeroRound("skip_next", "Emisora siguiente", big = true) { player.next() }
-        HeroRound("speaker_group", "Dispositivos") { devices = true }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (full) 8.dp else 2.dp)) {
+        if (full) HeroRound("bedtime", "Temporizador") { timer = true }
+        // Phone: smaller, so the name keeps its room beside them.
+        HeroRound("skip_previous", "Emisora anterior", big = true, small = !full) { player.previousSong() }
+        HeroPlay(playing, if (full) 64.dp else 48.dp, onPlay)
+        HeroRound("skip_next", "Emisora siguiente", big = true, small = !full) { player.next() }
+        if (full) HeroRound("speaker_group", "Dispositivos") { devices = true }
     }
 }
 
 @Composable
-private fun HeroRound(icon: String, label: String, big: Boolean = false, onClick: () -> Unit) {
+private fun HeroRound(icon: String, label: String, big: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(if (big) Color.Transparent else Color.White.copy(alpha = 0.14f))
+        Modifier.size(if (small) 40.dp else 48.dp)
+            .then(
+                if (big) Modifier.clip(CircleShape)
+                else if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) Modifier.liquidGlass(CircleShape, state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current)
+                else Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+            )
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { MSym(icon, size = if (big) 36.dp else 24.dp, fill = big, tint = Color.White) }
+    ) { MSym(icon, size = if (small) 30.dp else if (big) 36.dp else 24.dp, fill = big, tint = Color.White) }
 }
 
 @Composable
@@ -343,7 +385,8 @@ private fun HeroPlay(playing: Boolean, size: androidx.compose.ui.unit.Dp, onPlay
     Box(
         // Galaxy: its translucent circle with a light icon, as the mini-player's (Jorge, 4-nov).
         Modifier.size(size).clip(RoundedCornerShape(corner))
-            .background(if (galaxy) Color.White.copy(alpha = com.rubengb.kalena.ui.player.GALAXY_PLAY_CIRCLE) else Color.White)
+            // Galaxy: frosted glass, as the player's (Jorge, 11-nov).
+            .then(if (galaxy) Modifier.liquidGlass(RoundedCornerShape(corner), state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current) else Modifier.background(Color.White))
             .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onPlay)
             .semantics { contentDescription = if (playing) "Pausar" else "Escuchar" },
         contentAlignment = Alignment.Center,
