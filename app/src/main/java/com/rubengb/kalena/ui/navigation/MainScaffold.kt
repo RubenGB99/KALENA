@@ -568,9 +568,9 @@ fun MainScaffold(
                     fold.stepPx = with(dens) { 12.dp.toPx() }
                     fold.topPx = with(dens) { 24.dp.toPx() }
                     fold.reduceMotion = reduceMotion
-                    fold.enabled = !offlineMode && collapseBars
+                    fold.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
-                LaunchedEffect(entry?.id, offlineMode, collapseBars) { fold.expand() }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { fold.expand() }
                 // How open the side is: the player on the side, not on the whole screen.
                 val sideK: () -> Float = { (morph.progress.value.coerceIn(0f, 1f) * (1f - materialFull.value.coerceIn(0f, 1f))) }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -840,9 +840,9 @@ fun MainScaffold(
                     fold.stepPx = with(dens) { 12.dp.toPx() }
                     fold.topPx = with(dens) { 24.dp.toPx() }
                     fold.reduceMotion = reduceMotion
-                    fold.enabled = !offlineMode && collapseBars
+                    fold.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
-                LaunchedEffect(entry?.id, offlineMode, collapseBars) { fold.expand() }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { fold.expand() }
                 Box(Modifier.fillMaxSize().nestedScroll(fold.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
@@ -865,10 +865,11 @@ fun MainScaffold(
                     barCollapse.reduceMotion = reduceMotion
                     // While offline the bar only has "Sin conexión" + Perfil: it stays as it is. Nor
                     // with «Compactar barras al desplazar» off (Jorge's list of 26-oct, point 2).
-                    barCollapse.enabled = !offlineMode && collapseBars
+                    // Nor on Radio (Jorge, 11-nov): its card is fixed and has the controls.
+                    barCollapse.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
                 // A new screen (or going back), or the setting turned off, starts with the whole bar.
-                LaunchedEffect(entry?.id, offlineMode, collapseBars) { barCollapse.expand() }
+                LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { barCollapse.expand() }
                 Box(Modifier.fillMaxSize().nestedScroll(barCollapse.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
