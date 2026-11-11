@@ -192,6 +192,13 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             ).joinToString(" · ")
             // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
             PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
+                // Galaxy (Jorge, 11-nov, as Material): every song that is the artist's own (not
+                // their «feat.»), newest album first; elsewhere the most heard.
+                val ownSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>?>(null, artist.id, galaxy) {
+                    value = if (!galaxy) null else runCatching { container.library.artistSongsNewestFirst(artist.id) }.getOrNull()
+                        ?.filter { s -> s.artists.firstOrNull()?.id?.let { it == artist.id } ?: true }
+                }
+                val songs = ownSongs?.takeIf { it.isNotEmpty() } ?: detail.topSongs
                 LazyColumn(
                     Modifier.fillMaxSize().then(
                         if (galaxy || apple) Modifier.background(page) else Modifier,
@@ -266,13 +273,13 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             )
                         }
                     }
-                    if (detail.topSongs.isNotEmpty()) {
+                    if (songs.isNotEmpty()) {
                         // Always «Canciones», with no line under it (Rubén, 13-oct).
                         item(key = "top_header") { SectionHeader("Canciones") }
                         // Columns of four, side by side: swipe right to left for the next four (as in
                         // Apple Music, Rubén 13-oct). The next column peeks in at the edge.
                         item(key = "top_songs") {
-                            val pages = detail.topSongs.chunked(SONGS_PER_COLUMN)
+                            val pages = songs.chunked(SONGS_PER_COLUMN)
                             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                                 // Tablet (and Móvil in landscape): columns no wider than a phone's, so
                                 // two or three show side by side instead of one stretched across.
@@ -296,7 +303,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                             SongRow(
                                                 song = song,
                                                 onClick = {
-                                                    container.player.play(detail.topSongs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
+                                                    container.player.play(songs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
                                                 },
                                                 onMore = { sheetSong = song },
                                                 isCurrent = player.current?.id == song.id,
@@ -327,16 +334,18 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                         }
                     }
-                    if (detail.albums.isNotEmpty()) {
+                    // Galaxy: «Álbumes» with the singles and EPs too, only the artist's own (as Material).
+                    val albumsShown = if (galaxy) (detail.albums + detail.singlesAndEps).filter { a -> a.artists.firstOrNull()?.id?.let { it == artist.id } ?: true } else detail.albums
+                    if (albumsShown.isNotEmpty()) {
                         item(key = "albums") {
                             Column {
                                 SectionHeader("Álbumes")
-                                Carousel(detail.albums, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
+                                Carousel(albumsShown, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
                                 Spacer(Modifier.height(12.dp))
                             }
                         }
                     }
-                    if (detail.singlesAndEps.isNotEmpty()) {
+                    if (!galaxy && detail.singlesAndEps.isNotEmpty()) {
                         item(key = "singles") {
                             Column {
                                 SectionHeader("Singles y EPs")
@@ -345,7 +354,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                         }
                     }
-                    if (detail.appearsOn.isNotEmpty()) {
+                    if (!galaxy && detail.appearsOn.isNotEmpty()) {
                         item(key = "appears") {
                             Column {
                                 SectionHeader("Aparece en")
@@ -354,7 +363,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                         }
                     }
-                    if (!artist.overview.isNullOrBlank()) {
+                    if (!galaxy && !artist.overview.isNullOrBlank()) {
                         item(key = "bio") {
                             Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                                 Text("Biografía", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
