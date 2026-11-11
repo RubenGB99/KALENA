@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.settings
 
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -451,7 +452,7 @@ private fun PlayerStyleMiniature(style: com.rubengb.kalena.data.settings.PlayerS
             fun rrb(l: Float, t: Float, w: Float, h: Float, c: Float, brush: Brush) =
                 drawRoundRect(brush, androidx.compose.ui.geometry.Offset(x(l), y(t)), androidx.compose.ui.geometry.Size(pw * w, ph * h), androidx.compose.ui.geometry.CornerRadius(pw * c))
             fun rr(l: Float, t: Float, w: Float, h: Float, c: Float, color: Color) = rrb(l, t, w, h, c, androidx.compose.ui.graphics.SolidColor(color))
-            androidx.compose.ui.graphics.drawscope.clipPath(screen) {
+            clipPath(screen) {
                 if (galaxy) {
                     drawRect(Color(0xFF050507))
                     drawCircle(Brush.radialGradient(listOf(violet.copy(alpha = 0.75f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(x(0.2f), y(0.75f)), radius = pw * 0.8f), radius = pw * 0.8f, center = androidx.compose.ui.geometry.Offset(x(0.2f), y(0.75f)))
