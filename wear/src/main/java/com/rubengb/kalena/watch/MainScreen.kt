@@ -595,8 +595,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGalaxyProgress(
             )
         }
         drawCircle(dark, stroke / 2f, at(0f))
+        // No white dot (Jorge, 11-nov): the end is just rounded, in its light tone.
+        drawCircle(light, stroke / 2f, at(progress))
     }
-    drawCircle(Color.White, stroke * 0.9f, at(progress))
 }
 
 /** Every this much of the song dragged, a soft buzz. */

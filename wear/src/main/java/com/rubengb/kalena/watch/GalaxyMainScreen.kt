@@ -498,7 +498,8 @@ private fun GalaxyControls(
             modifier = Modifier.align(Alignment.TopCenter).padding(top = u * CONTROLS_Y - ringSize / 2).size(ringSize),
             ring = ringSize,
             touch = ringSize,
-            tone = tone,
+            // The phone's progress-bar colour when it sends it (Jorge, 11-nov: as on the phone).
+            tone = state.accentColor?.let { Color(it) } ?: tone,
             shownMs = scrub,
             stroke = ringStroke,
         ) {
@@ -579,7 +580,8 @@ private fun GalaxyControls(
 // Jorge, 4-nov: previous / next a little smaller (60 → 54), play's symbol bigger (76 → 86 %), its
 // ring thicker (3 → 5), the controls and the bottom row a little lower (+4).
 private const val RING_OF_FACE = 82f
-private const val RING_STROKE = 5f
+// A little thicker (Jorge, 10-nov; on Galaxy's watch screen 11-nov).
+private const val RING_STROKE = 6.5f
 private const val SKIP_OF_FACE = 54f
 private const val ROW_OF_FACE = 50f
 /** How much of each button its symbol takes (design of 2-nov). */
