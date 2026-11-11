@@ -622,15 +622,7 @@ fun MaterialArtistPage(
                     RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix)
                 }
             }
-            // Jorge, 11-nov: the albums first, then «Canciones» with all the artist's songs.
-            if (albums.isNotEmpty()) {
-                item(key = "al_h") { MaterialShelfHead("Álbumes") }
-                item(key = "al") {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(albums, key = { it.id }) { a -> MaterialAlbumCard(a.title, a.year?.toString(), a.artwork) { onAlbum(a) } }
-                    }
-                }
-            }
+            // Jorge, 11-nov: «Canciones» with all the artist's songs, then the albums.
             if (topSongs.isNotEmpty()) {
                 item(key = "top_h") { MaterialShelfHead("Canciones") }
                 // Every song, one row each (a long list: lazily).
@@ -656,6 +648,14 @@ fun MaterialArtistPage(
                                 SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
                             }
                         }
+                    }
+                }
+            }
+            if (albums.isNotEmpty()) {
+                item(key = "al_h") { MaterialShelfHead("Álbumes") }
+                item(key = "al") {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(albums, key = { it.id }) { a -> MaterialAlbumCard(a.title, a.year?.toString(), a.artwork) { onAlbum(a) } }
                     }
                 }
             }
