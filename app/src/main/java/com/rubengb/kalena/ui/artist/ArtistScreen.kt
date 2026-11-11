@@ -1,5 +1,10 @@
 package com.rubengb.kalena.ui.artist
 
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.PushPin
+import com.rubengb.kalena.ui.components.pressScale
+import androidx.compose.material.icons.rounded.MoreVert
+import com.rubengb.kalena.ui.theme.glass
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -200,7 +205,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             page = page,
                             meta = meta,
                             onBack = if (showBack) navigator::back else null,
-                            topActions = {},
+                            // «Cambiar foto» in a ⋮ menu, in a glass circle as the back button (Jorge, 11-nov).
+                            topActions = { ArtistMoreButton(artist, if (admin) changePhoto else null) },
                             phoneVideo = phoneVideo,
                             immersive = immersive,
                             galaxy = galaxy,
@@ -211,9 +217,6 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                             // White with a black triangle, as Apple Music's (Rubén, 13-oct).
                             HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
-                            if (admin) HeroRoundButton("Cambiar foto", onClick = changePhoto) {
-                                Icon(Icons.Rounded.AddAPhoto, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                            }
                             if (Sonora.visual.favorites) {
                                 HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
                                     com.rubengb.kalena.ui.components.FavoriteIcon(
@@ -238,10 +241,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             monogram = artist.name,
                             galaxy = galaxy,
                             topActions = {
-                                if (admin) androidx.compose.material3.IconButton(onClick = changePhoto) {
-                                    Icon(Icons.Rounded.AddAPhoto, contentDescription = "Cambiar foto", tint = Sonora.colors.textPrimary)
-                                }
                                 FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) })
+                                ArtistMoreButton(artist, if (admin) changePhoto else null)
                             },
                         ) {
                             PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
@@ -389,3 +390,51 @@ private val NEXT_COLUMN_PEEK = 56.dp
 
 /** Widest column of songs (about a phone's width). */
 private val MAX_COLUMN_WIDTH = 420.dp
+
+/**
+ * The artist's ⋮, in a glass circle as the back button (Jorge, 11-nov): «Fijar arriba» (as
+ * Material's) and, for administrators, «Cambiar foto».
+ */
+@Composable
+private fun ArtistMoreButton(artist: com.rubengb.kalena.domain.model.Artist, onChangePhoto: (() -> Unit)?) {
+    val container = LocalAppContainer.current
+    val messenger = LocalMessenger.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { container.libraryPins.load() } }
+    val pinned = pins.any { it.kind == "artist" && it.id == artist.id }
+    var open by remember { mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box {
+        val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        androidx.compose.material3.IconButton(
+            onClick = { open = true },
+            modifier = Modifier.pressScale(source, pressedScale = 0.92f).glass(androidx.compose.foundation.shape.CircleShape, strength = 0.8f),
+            interactionSource = source,
+        ) {
+            Icon(androidx.compose.material.icons.Icons.Rounded.MoreVert, contentDescription = "Más opciones", tint = Color.White)
+        }
+        com.rubengb.kalena.ui.components.KalenaMenu(open, onDismissRequest = { open = false }, header = null) {
+            com.rubengb.kalena.ui.components.DropdownMenuItem(
+                text = { Text(if (pinned) "Desfijar" else "Fijar arriba") },
+                onClick = {
+                    open = false
+                    val art = artist.artwork
+                    scope.launch {
+                        val pin = com.rubengb.kalena.data.library.LibraryPins.Pin("artist", artist.id, artist.name, art?.itemId, art?.tag, art?.type ?: "Primary", null)
+                        messenger.show(when (container.libraryPins.toggle(pin)) {
+                            com.rubengb.kalena.data.library.LibraryPins.Toggle.PINNED -> "${artist.name} fijado arriba"
+                            com.rubengb.kalena.data.library.LibraryPins.Toggle.UNPINNED -> "${artist.name} ya no está fijado"
+                            com.rubengb.kalena.data.library.LibraryPins.Toggle.FULL -> "Puedes fijar hasta 8. Quita uno para fijar otro"
+                        })
+                    }
+                },
+                leadingIcon = { Icon(if (pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin, contentDescription = null) },
+            )
+            if (onChangePhoto != null) com.rubengb.kalena.ui.components.DropdownMenuItem(
+                text = { Text("Cambiar foto") },
+                onClick = { open = false; onChangePhoto() },
+                leadingIcon = { Icon(Icons.Rounded.AddAPhoto, contentDescription = null) },
+            )
+        }
+    }
+}
