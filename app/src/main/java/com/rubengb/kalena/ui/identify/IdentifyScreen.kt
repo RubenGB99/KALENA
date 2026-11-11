@@ -225,8 +225,10 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     val main: @Composable (Boolean) -> Unit = { wide ->
         Main(state, wide, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed, preview = preview)
     }
-    val lists: @Composable () -> Unit = {
-        if (history.isNotEmpty() && !state.isBusy()) {
+    // Tablet (Jorge, 11-nov): the history stays beside while listening (on the phone it would push
+    // the button away, so there it still steps aside).
+    val lists: @Composable (Boolean) -> Unit = { wide ->
+        if (history.isNotEmpty() && (wide || !state.isBusy())) {
             HistorySection(history, preview, highlighted = found?.song, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
         }
         if (configured == true && vm.trialPhase && !state.isBusy()) {
@@ -247,7 +249,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
                         }
                     }
                     Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = bottomSpace)) {
-                        lists()
+                        lists(true)
                     }
                 }
             }
@@ -261,7 +263,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
                 Spacer(Modifier.height(8.dp))
                 main(false)
                 Spacer(Modifier.height(28.dp))
-                lists()
+                lists(false)
             }
         }
     }
