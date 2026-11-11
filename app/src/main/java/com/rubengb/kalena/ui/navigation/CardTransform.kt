@@ -185,9 +185,26 @@ class CardTransform {
      * The card a page is going into or coming out of (its cover travels: the card's own one is
      * not drawn meanwhile, so there are never two).
      */
-    internal var travelling by mutableStateOf<Pair<String, String>?>(null)
+    internal var travelling by mutableStateOf<CardOrigin?>(null)
 
-    internal fun hides(spot: ArtSpot): Boolean = travelling.let { it != null && it.first == spot.entryId && it.second == spot.ref.itemId }
+    /**
+     * Whether [spot] is that card. Only that one: the same album twice on Inicio («Redescubre»
+     * and «Sin estrenar»), both hid while one travelled, and it looked like the cover flew out of
+     * two places (Rubén's video of 11-nov, 18:54, tablet: «que la portada del álbum solo vuele de
+     * donde pulso»). Read when drawing.
+     */
+    internal fun hides(spot: ArtSpot): Boolean {
+        val t = travelling ?: return false
+        if (t.fromEntry != spot.entryId || t.itemId != spot.ref.itemId) return false
+        return liveSpot(t) === spot
+    }
+
+    /** The card [origin] came from: of the covers of its album on its page, the nearest to where it was. */
+    private fun liveSpot(origin: CardOrigin): ArtSpot? = spots.values
+        .filter { it.entryId == origin.fromEntry && it.ref.itemId == origin.itemId }
+        .mapNotNull { s -> s.rect()?.let { s to it } }
+        .minByOrNull { (_, r) -> distance(r, origin.rect.center) }
+        ?.first
 
     internal fun put(key: Any, spot: ArtSpot) { spots[key] = spot }
     internal fun remove(key: Any) { spots.remove(key) }
@@ -238,10 +255,7 @@ class CardTransform {
     }
 
     /** The card [origin] came from, where it is now (it may have moved, e.g. on rotating). */
-    internal fun liveOrigin(origin: CardOrigin): Rect? = spots.values
-        .filter { it.entryId == origin.fromEntry && it.ref.itemId == origin.itemId }
-        .mapNotNull { it.rect() }
-        .minByOrNull { distance(it, origin.rect.center) }
+    internal fun liveOrigin(origin: CardOrigin): Rect? = liveSpot(origin)?.rect()
 
     /**
      * Where to go back into: the card where it is now; where it was when the page opened while
@@ -712,9 +726,9 @@ private fun MaterialCardPage(
     LaunchedEffect(active, placed) { if (active && placed) coverWay = cover() != null }
     val travelling = active && standReady && placed && coverWay && transform != null && origin != null && kind != null
     DisposableEffect(travelling) {
-        val key = origin?.let { it.fromEntry to it.itemId }
+        val key = origin
         if (travelling && transform != null && key != null) transform.travelling = key
-        onDispose { if (transform != null && transform.travelling == key) transform.travelling = null }
+        onDispose { if (transform != null && transform.travelling === key) transform.travelling = null }
     }
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { holder.coordinates = it }) {
