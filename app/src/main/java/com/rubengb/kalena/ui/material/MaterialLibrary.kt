@@ -178,7 +178,8 @@ fun MaterialLibraryScreen(
     // back from an album opened from Álbumes, the tab started again as Playlists and, that one being
     // off, the first one shown). The page's ViewModel remembers it; saved too, as the order.
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.state.value.tab) }
-    var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Order.RECENT) }
+    // Kept until changed (Jorge, 11-nov: «que se quede donde lo pongo»).
+    var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.read("material", Order.RECENT)) }
     // Galaxy's «Visualización» here too (Jorge, 3-nov): what you chose for each section; until
     // you choose, Material's own look (the prototype's covers, faces and songs).
     val settings by container.settings.settings.collectAsStateWithLifecycle()
@@ -197,6 +198,7 @@ fun MaterialLibraryScreen(
     var favoritesCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
     LaunchedEffect(order) {
+        com.rubengb.kalena.ui.library.LibraryOrderStore.put("material", order.name)
         vm.setAlbumSort(when (order) { Order.RECENT -> AlbumSort.RECENT; Order.ALPHA -> AlbumSort.TITLE; Order.ADDED -> AlbumSort.ADDED })
         vm.setArtistSort(when (order) { Order.RECENT -> ArtistSort.RECENT; Order.ALPHA -> ArtistSort.NAME; Order.ADDED -> ArtistSort.ADDED })
         vm.setSongSort(when (order) { Order.RECENT -> SongSort.RECENT; Order.ALPHA -> SongSort.TITLE; Order.ADDED -> SongSort.ADDED })
