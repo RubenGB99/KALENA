@@ -251,7 +251,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     }
                     // The artist's song and album added last, in cards like Apple Music's latest
                     // release (Rubén, 13-oct): tapping one opens its album, its small play plays it.
-                    if (detail.latest != null || detail.latestAlbum != null) {
+                    // Jorge, 11-nov: no «latest» cards in Galaxy.
+                    if (!galaxy && (detail.latest != null || detail.latestAlbum != null)) {
                         item(key = "latest") {
                             val latest = detail.latest
                             val album = detail.latestAlbum
@@ -368,7 +369,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                         }
                     }
-                    if (detail.similar.isNotEmpty()) {
+                    // Jorge, 11-nov: no «Artistas similares» in Galaxy.
+                    if (!galaxy && detail.similar.isNotEmpty()) {
                         item(key = "similar") {
                             Column {
                                 SectionHeader("Artistas similares")
