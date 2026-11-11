@@ -263,7 +263,8 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
     var lastCover by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (cover != null) lastCover = cover }
     // Phone: a little bigger (Jorge, 11-nov).
-    val cv = if (tablet) 220.dp else 150.dp
+    // Phone 140: with 150 it touched the controls under it (Jorge, 11-nov).
+    val cv = if (tablet) 220.dp else 140.dp
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))
