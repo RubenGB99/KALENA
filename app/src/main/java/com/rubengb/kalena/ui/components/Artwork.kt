@@ -127,7 +127,9 @@ fun Artwork(
         }
     } else null
     // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
-    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram)
+    // What it shows, for a page opening out of it to carry the same picture (CardTransform).
+    val showing = remember(ref, monogram) { com.rubengb.kalena.ui.navigation.ShownPicture() }
+    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram, showing)
     @Suppress("NAME_SHADOWING")
     val ref = otherCard ?: ref
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
@@ -306,7 +308,9 @@ fun Artwork(
                 alignment = alignment,
                 modifier = Modifier.fillMaxSize(),
                 onError = { onFailed(it.result.throwable) },
-                onSuccess = if (monogram == null && !isAnimated && onPicture == null && iconBehind) null else { state ->
+                onSuccess = { state ->
+                    showing.jellyfin = state.result.image
+                    if (monogram == null && !isAnimated && onPicture == null && iconBehind) return@AsyncImage
                     shown = true
                     onPicture?.invoke(state.result.image.asDrawable(context.resources))
                     if (isAnimated) {
@@ -316,6 +320,7 @@ fun Artwork(
                     if (monogram != null) {
                         val bitmap = (state.result.image.asDrawable(context.resources) as? android.graphics.drawable.BitmapDrawable)?.bitmap
                         if (bitmap != null && isNoPhotoPicture(bitmap)) {
+                            showing.jellyfin = null
                             rejected = true
                             byName = true
                         }
@@ -330,7 +335,8 @@ fun Artwork(
             contentScale = ContentScale.Crop,
             alignment = alignment,
             modifier = Modifier.fillMaxSize(),
-            onError = { appleFailed = true },
+            onSuccess = { showing.apple = it.result.image },
+            onError = { appleFailed = true; showing.apple = null },
         )
         // Style Material: its own mark, the frame and the K in a cookie (Jorge, 9-nov).
         if (mark != null && Sonora.visual.material) {

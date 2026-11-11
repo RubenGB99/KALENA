@@ -50,6 +50,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
+import coil3.compose.asPainter
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
@@ -118,6 +119,19 @@ val LocalEntryId = staticCompositionLocalOf<String?> { null }
  */
 val LocalHeroCorner = staticCompositionLocalOf<((Float) -> Float)?> { null }
 
+/**
+ * The picture a cover is showing right now ([Artwork]: Jellyfin's, or Apple Music's over it for an
+ * artist). The page that opens out of the card carries this same picture (Rubén's video of 11-nov,
+ * 15:47: opening an artist, a dark box grew with no photo in it for 200 ms: the travelling copy
+ * asked for its picture again, and an artist's Apple photo comes a while later).
+ */
+internal class ShownPicture {
+    var jellyfin by mutableStateOf<coil3.Image?>(null)
+    var apple by mutableStateOf<coil3.Image?>(null)
+    /** Apple's over Jellyfin's, as drawn. */
+    val current: coil3.Image? get() = apple ?: jellyfin
+}
+
 /** A cover on screen: where it is, its picture and its shape. */
 internal class ArtSpot(
     val entryId: String,
@@ -129,6 +143,8 @@ internal class ArtSpot(
     val monogram: String? = null,
     /** A page's header cover rounded by its parent: its corner (px) for its width (px). */
     val corner: ((Float) -> Float)? = null,
+    /** What it shows. */
+    val picture: ShownPicture? = null,
 ) {
     var coordinates: LayoutCoordinates? = null
 
@@ -150,6 +166,8 @@ internal data class CardOrigin(
     val localPath: String?,
     val size: ArtSize,
     val monogram: String? = null,
+    /** The picture the card was showing when tapped: the one that travels. */
+    val picture: coil3.Image? = null,
 )
 
 @Stable
@@ -215,7 +233,7 @@ class CardTransform {
             ?: candidates.singleOrNull()?.takeIf { it.third <= reach * 3 }
             ?: return false
         val (spot, rect) = found
-        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram)
+        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current)
         return true
     }
 
@@ -277,6 +295,9 @@ class CardTransform {
         .mapNotNull { s -> s.rect()?.let { it to radiusOf(s.shape, it.size) } }
         .maxByOrNull { it.first.width * it.first.height }
 
+    /** The picture the card [entryId]'s page opened from was showing (its header shows it until its own comes). */
+    internal fun cardPicture(entryId: String?): coil3.Image? = entryId?.let { origins[it]?.picture }
+
     internal fun forget(entryId: String) {
         origins.remove(entryId)
         opened.remove(entryId)
@@ -300,13 +321,13 @@ class CardTransform {
 
 /** A cover says where it is, for a page to open out of it (only while the transformation is on). */
 @Composable
-internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null): Modifier {
+internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null, picture: ShownPicture? = null): Modifier {
     val transform = LocalArtSpots.current ?: return this
     val entry = LocalEntryId.current ?: return this
     if (ref == null) return this
     val key = remember { Any() }
     val corner = LocalHeroCorner.current
-    val spot = remember(entry, ref, localPath, size, shape, monogram, corner) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner) }
+    val spot = remember(entry, ref, localPath, size, shape, monogram, corner, picture) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner, picture) }
     DisposableEffect(transform, spot) {
         transform.put(key, spot)
         onDispose { transform.remove(key) }
@@ -679,7 +700,8 @@ private fun MaterialCardPage(
     // picture is the one travelling: [CoverMorph.stand]); only once that one is drawn: the picture
     // comes a frame after the page (measured: one frame with no cover at all). Without a picture
     // (an artist with none), after 120 ms.
-    var standReady by remember { mutableStateOf(false) }
+    // The card's picture carried along (what it was showing): drawn at once.
+    var standReady by remember { mutableStateOf(origin?.picture != null) }
     LaunchedEffect(active) { if (active) { kotlinx.coroutines.delay(120); standReady = true } }
     // Nor before the page knows where it is: its layer is set when it is placed, before it is told
     // where it was placed, so its first frame had no way to go (measured: a frame with nothing).
@@ -741,7 +763,12 @@ private fun MaterialCardPage(
                             clip = true
                         },
                 ) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
+                    val carried = origin.picture
+                    if (carried != null) {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        val painter = remember(carried) { carried.asPainter(context) }
+                        androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    } else androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
                         Artwork(origin.ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, onPicture = { standReady = true })
                     }
                 }

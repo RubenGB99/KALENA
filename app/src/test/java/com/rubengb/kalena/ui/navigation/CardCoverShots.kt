@@ -334,6 +334,32 @@ class CardCoverShots : MaterialShots() {
     }
 
     /**
+     * Rubén's video of 11-nov, 15:47: opening an artist, a dark box grew out of the tile with no
+     * photo in it and the photo came at the end. The card's picture is there (drawn); asked again
+     * it is not (an artist's photo asked without its tag is not kept on disk, Apple's comes a while
+     * later): here the server stops answering for it once the card has drawn it. The same picture
+     * must travel all the way and stay in the header until the page's own comes.
+     */
+    @Test fun artistOpensWithTheCardsPictureWhileItsOwnIsComing() {
+        scene(artist = true) { _, _ -> }
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        coil3.SingletonImageLoader.setUnsafe(
+            coil3.ImageLoader.Builder(ctx).components {
+                add(coil3.intercept.Interceptor { chain ->
+                    if ((chain.request.data as? String)?.contains("zz_green") == true) kotlinx.coroutines.awaitCancellation()
+                    chain.proceed()
+                })
+            }.build(),
+        )
+        open()
+        val opening = record("cover_artist_slow", 45)
+        checkJourney("artist opening, its photo slow", opening, skipFirst = true, maxMove = 1.0, overlaysFrom = 0.05f)
+        val w = compose.onRoot().captureToImage().width
+        val end = opening.last()
+        assertTrue("the header shows the photo at the end: ${end.cover?.flattenToString()}", end.cover != null && end.cover.width() > 0.8f * w)
+    }
+
+    /**
      * Jorge's video of 9-nov: back from an artist's page scrolled down, the photo (off the top)
      * must not fly down onto the card as a big square: the page shrinks into the card instead.
      */

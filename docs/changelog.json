@@ -27,6 +27,14 @@
         {
           "type": "arreglo",
           "text": "Material: «Créditos», «Licencias» y otras hojas ya no repiten su título"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al abrir un artista desde una tarjeta o una píldora viaja su foto desde el primer momento, como en los álbumes, sin el recuadro oscuro mientras cargaba; la cabecera la conserva hasta que llega la grande"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el logo del artista entra con un fundido en lugar de cambiar de golpe desde el nombre"
         }
       ]
     },

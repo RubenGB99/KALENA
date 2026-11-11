@@ -12,6 +12,8 @@ versión y lo que cambia, sin detalles técnicos.
   revisarlas a mano desde su menú; con ✓ se quitan de la lista e «Intentar otra vez» las vuelve a buscar.
 - **Material:** «Editar letra», «Editar canción» y «Editar álbum», la ventana de versión nueva al abrir Kalena y
   Ajustes › Radio, con el aspecto de Material; «Créditos» y otras hojas ya no repiten su título.
+- **Artistas:** al abrir uno desde una tarjeta o píldora viaja su foto desde el primer momento, como en los álbumes,
+  sin el recuadro oscuro mientras cargaba; el logo aparece con un fundido.
 
 ### 3.1.6 — Mejorar todas las letras sin pararse, lrc.red siempre y una sola animación al volver
 
