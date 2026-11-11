@@ -101,6 +101,33 @@ private fun LazyListState.headerScroll(headerPx: Float): Float =
     if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else headerPx + 100_000f
 
 /**
+ * The room at the end of a page (24 dp at least): with few songs, enough for the header to fold
+ * all the way up (Jorge, 11-nov: «con pocas canciones al deslizar hacia arriba se quedan a la
+ * mitad»). Measured from where the end starts, so it does not change with its own height.
+ */
+@Composable
+internal fun collapseRoom(list: LazyListState, range: () -> Float): androidx.compose.ui.unit.Dp {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Kept while the head is scrolled away (only measured with the head on screen), so the page
+    // does not jump back when it folds.
+    var px by remember(list) { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    androidx.compose.runtime.LaunchedEffect(list) {
+        androidx.compose.runtime.snapshotFlow {
+            val info = list.layoutInfo
+            val end = info.visibleItemsInfo.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 }
+            if (end == null) 0f
+            else if (list.firstVisibleItemIndex != 0) null
+            else {
+                val endAt = end.offset + list.firstVisibleItemScrollOffset
+                val view = info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding
+                (range() + view - endAt).coerceAtLeast(0f)
+            }
+        }.collect { v -> if (v != null) px = v }
+    }
+    return with(density) { px.toDp() }.coerceAtLeast(24.dp)
+}
+
+/**
  * The fling of a page with a collapsing header: a fling (or a lift without one) that would leave
  * the header half-way carries on, with the finger's speed, to fully open or fully collapsed —
  * whichever the fling was heading to — on a critically damped spring; anywhere else it is the
@@ -281,7 +308,7 @@ fun MaterialCollectionPage(
                     SongMenuButton(menu, menuOpen) { menuOpen = it }
                 }
             }
-            item(key = "end") { Spacer(Modifier.height(24.dp)) }
+            item(key = "end") { Spacer(Modifier.height(collapseRoom(list, range))) }
         }
 
         val q: () -> Float = { clamp01(list.headerScroll(heroPx) / range()) }
@@ -600,7 +627,7 @@ fun MaterialArtistPage(
                     }
                 }
             }
-            item(key = "end") { Spacer(Modifier.height(24.dp)) }
+            item(key = "end") { Spacer(Modifier.height(collapseRoom(list, range))) }
         }
         TopScrim { clamp01((q() - 0.85f) / 0.15f) }
         // The bar: white icons on dark circles that fade as the header goes; the heart pink when on.

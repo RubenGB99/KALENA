@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.theme.LocalPlayerHaze
+import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.animation.core.Animatable
@@ -84,7 +86,7 @@ import androidx.compose.animation.togetherWith
  * the controls' see-through white, white text and the app's own letters.
  */
 @androidx.compose.runtime.Immutable
-data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?)
+data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?, val vertical: androidx.compose.ui.unit.Dp = 17.dp, val glass: Boolean = false)
 
 val GalaxyLyricsCardLook = LyricsCardLook(
     background = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f),
@@ -93,6 +95,10 @@ val GalaxyLyricsCardLook = LyricsCardLook(
     corner = 28.dp,
     // The same letters as Material's card, so the text is as big (Jorge, 10-nov).
     family = GoogleSansFlex,
+    // Jorge, 10-nov (3.1.1): less tall, 72 (56 of text and 8 above and below).
+    vertical = 8.dp,
+    // Frosted glass, as the tab bar and the mini-player (Jorge, 10-nov).
+    glass = true,
 )
 
 @Composable
@@ -119,16 +125,18 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     val rise = with(LocalDensity.current) { 10.dp.roundToPx() }
     // The voice's place, frame by frame, for the line filling word by word (read only in drawing).
     val voice = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    if (found?.sync == LyricsSync.WORD) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
+    if (found?.sync == LyricsSync.WORD && look == null) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
     val lineStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(600), fontSize = 20.sp, lineHeight = 28.sp)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(look?.corner ?: 22.dp))
-            .background(scheme.surfaceContainer)
+            .then(
+                if (look?.glass == true) Modifier.liquidGlassOver(RoundedCornerShape(look.corner))
+                else Modifier.clip(RoundedCornerShape(look?.corner ?: 22.dp)).background(scheme.surfaceContainer),
+            )
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
             // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
-            .padding(horizontal = 16.dp, vertical = 17.dp),
+            .padding(horizontal = 16.dp, vertical = look?.vertical ?: 17.dp),
     ) {
         val l = found
         val i = index.coerceAtLeast(0)
@@ -198,7 +206,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         val isNow = role == 0
                         val isTr = role == 1
                         // Timed by words: the line being sung fills word by word, as the lyrics whole.
-                        val words = if (isNow && l.sync == LyricsSync.WORD) remember(l, line) { l.karaokeWords(line) } else emptyList()
+                        // Galaxy's bar (a [look]): the whole line, as Spotify (Jorge, 10-nov).
+                        val words = if (isNow && l.sync == LyricsSync.WORD && look == null) remember(l, line) { l.karaokeWords(line) } else emptyList()
                         if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
                             text = text,
                             sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, text.length, voice.longValue) },
@@ -496,3 +505,8 @@ private const val BACK_SIZE = 0.65f
 private const val BACK_DIM = 0.28f
 private const val BACK_LIT = 0.47f
 
+
+/** Frosted glass over the full player's background (its own blur source), as the tab bar's. */
+@Composable
+private fun Modifier.liquidGlassOver(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    liquidGlass(shape, state = LocalPlayerHaze.current)

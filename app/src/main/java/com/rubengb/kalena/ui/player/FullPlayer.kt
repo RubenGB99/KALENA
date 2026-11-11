@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.animation.animateContentSize
@@ -275,8 +276,10 @@ fun FullPlayer(
     // behind on 28-oct («no me convence») for a new design, Material Galaxy. Its code stays only
     // because Galaxy's carousel (Jorge's G1) was built on top of it.
     val reform = false
+    val playerHaze = remember { dev.chrisbanes.haze.HazeState() }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalGalaxyPlayer provides galaxy,
+        com.rubengb.kalena.ui.theme.LocalPlayerHaze provides playerHaze.takeIf { galaxy },
         LocalReform provides reform,
         LocalPlayerAccent provides colors.signature.takeIf { reform && look.coverColorControls },
         LocalCoverSignature provides colors.signature,
@@ -286,7 +289,8 @@ fun FullPlayer(
         // Docked on a tablet: exactly Móvil's player (Rubén, 15-oct), whatever the screen.
     val wide = docked == null && LocalLayoutClass.current == LayoutClass.EXPANDED
         // Changing the style with the player open fades from one background to the other.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha() }) {
+        // Galaxy: the source of the frosted controls' blur (Jorge, 10-nov).
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha() }.then(if (galaxy) Modifier.hazeSource(playerHaze) else Modifier)) {
         androidx.compose.animation.Crossfade(galaxy, animationSpec = tween(KalenaMotion.LONG), label = "playerStyle") { isGalaxy ->
             if (isGalaxy) {
                 // Coche is landscape on a phone: the glows laid out as on the tablet.
@@ -424,7 +428,9 @@ fun FullPlayer(
                 // Galaxy (Jorge's note of 22-oct, G5): the controls never step aside.
                 val lyricsImmersive = !galaxy && panel == PlayerPanel.LYRICS && previewLyrics?.first == song.id
                 // Galaxy on a tablet (G6): no lyrics in the side panel, only in the full-screen player.
-                val panelLyrics = !(galaxy && docked != null)
+                // Jorge, 10-nov: Galaxy's panel beside the app on a tablet, as the phone's — the lyrics
+                // bar and the lyrics and queue buttons (G6 had left the lyrics out of it).
+                val panelLyrics = true
                 if (!panelLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
                 if (song.isRadio && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
                 var controlsHidden by remember { mutableStateOf(false) }
@@ -635,16 +641,21 @@ fun FullPlayer(
                             // Galaxy (Jorge, 10-nov): a bar in the controls' style with the lyrics'
                             // preview, between the cover and the title; a tap opens them. Its room is
                             // kept (lyrics on, not a station), so nothing moves as they load.
-                            if (galaxy && !Sonora.visual.material && panel == PlayerPanel.NONE && look.showLyrics && panelLyrics && !song.isRadio) {
+                            // Jorge, 10-nov (3.1.1): as wide as the progress bar, less tall, and the
+                            // title and bar a little lower (closer to the controls); the cover takes
+                            // the room that frees.
+                            val lyricsBar = galaxy && !Sonora.visual.material && panel == PlayerPanel.NONE && look.showLyrics && panelLyrics && !song.isRadio
+                            if (lyricsBar) {
                                 com.rubengb.kalena.ui.material.MaterialLyricsCard(
                                     song,
                                     onOpen = { panel = PlayerPanel.LYRICS },
-                                    modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                                    // A little lower, phone and tablet (Jorge, 10-nov): the cover gives the room.
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                                     look = com.rubengb.kalena.ui.material.GalaxyLyricsCardLook,
                                 )
                             }
                             if (panel == PlayerPanel.NONE) {
-                                NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
+                                NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true }, tight = lyricsBar)
                             } else {
                                 PlaybackBlock(state, song, fileInfo, onQuality = { showQuality = true })
                             }
@@ -653,7 +664,7 @@ fun FullPlayer(
                                 onPanel = { panel = if (panel == it) PlayerPanel.NONE else it },
                                 onQuality = { showDevices = true },
                                 // Docked on a tablet: no queue in the panel (Rubén, 15-oct).
-                                showQueue = docked == null,
+                                showQueue = docked == null || galaxy,
                                 showLyricsButton = panelLyrics && !song.isRadio,
                             )
                             // Material (prototype): the lyrics' card at the bottom; it opens them whole.
@@ -1383,6 +1394,8 @@ private fun NowPlayingInfo(
     file: FileAudioInfo?,
     onQuality: () -> Unit,
     modifier: Modifier = Modifier,
+    /** With Galaxy's lyrics bar above: less room under the bar, so it and the title sit lower. */
+    tight: Boolean = false,
 ) {
     val navigator = LocalNavigator.current
     val isFavorite = rememberIsFavorite(song.id, song.isFavorite)
@@ -1470,7 +1483,7 @@ private fun NowPlayingInfo(
                 )
             }
         }
-        PlaybackBlock(state, song, file, onQuality)
+        PlaybackBlock(state, song, file, onQuality, tight = tight)
     }
 }
 
@@ -1481,6 +1494,7 @@ private fun PlaybackBlock(
     file: FileAudioInfo?,
     onQuality: () -> Unit,
     modifier: Modifier = Modifier,
+    tight: Boolean = false,
 ) {
     val container = LocalAppContainer.current
     val position by container.player.position.collectAsStateWithLifecycle()
@@ -1524,7 +1538,8 @@ private fun PlaybackBlock(
         } else if (look.showTechInfo && !LocalGalaxyPlayer.current) {
             Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) { badge() }
         }
-        Spacer(Modifier.height(14.dp + gap))
+        // With Galaxy's lyrics bar: closer to the controls (Jorge, 10-nov).
+        Spacer(Modifier.height(if (tight) 6.dp + gap * 0.4f else 14.dp + gap))
         if (material) {
             com.rubengb.kalena.ui.material.MaterialTransport(
                 state = state,

@@ -157,7 +157,8 @@ internal fun coverRing(argb: Int?): Color {
 
 @Composable
 internal fun ringTone(state: WearState): Color {
-    val tone by animateColorAsState(coverRing(state.artColor), tween(450), label = "ringTone")
+    // The phone's progress-bar colour when it sends it (Jorge, 10-nov: the same as on the phone).
+    val tone by animateColorAsState(state.accentColor?.let { Color(it) } ?: coverRing(state.artColor), tween(450), label = "ringTone")
     return tone
 }
 
@@ -222,11 +223,12 @@ private fun ControlsPage(
             modifier = Modifier.at(240f, 240f).size(u * 172f),
             ring = u * 144f,
             touch = u * 172f,
-            stroke = u * 8f,
+            // A little thicker, and no white dot (Jorge, 10-nov).
+            stroke = u * 10f,
             onDragging = onDragging,
             // Paused, as Spotify's: only the white disc, no ring.
             accent = if (state.isPlaying) ringTone(state) else Color.Transparent,
-            headDot = state.isPlaying,
+            headDot = false,
             trackAlpha = if (state.isPlaying) 0.2f else 0f,
         ) {
             val label = if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir"

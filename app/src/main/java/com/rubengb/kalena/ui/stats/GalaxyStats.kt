@@ -61,7 +61,10 @@ object GalaxyStatsLook : StatsLook {
         val c = Sonora.colors
         return StatsColors(
             fg = c.textPrimary, fgVariant = c.textSecondary, accent = c.accent, chart = c.accent,
-            track = c.textPrimary.copy(alpha = if (c.isDark) 0.10f else 0.08f), up = c.accent, down = c.danger,
+            track = c.textPrimary.copy(alpha = if (c.isDark) 0.10f else 0.08f), // Rubén (#69, 3.1.3): what climbs in green, what falls in red, the same
+            // shades as Material's (contrast checked there).
+            up = if (c.isDark) Color(0xFF5BD27A) else Color(0xFF188038),
+            down = if (c.isDark) Color(0xFFFF6B6B) else Color(0xFFC5221F),
             newBg = c.accent.copy(alpha = 0.18f), newFg = c.accent,
         )
     }
