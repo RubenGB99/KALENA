@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import dev.chrisbanes.haze.hazeSource
+import com.rubengb.kalena.ui.theme.liquidGlass
 import com.rubengb.kalena.ui.theme.drawAurora
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -257,7 +259,10 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             .background(Color(0xFF202020)).clickable(role = Role.Button, onClick = onOpen),
     ) {
         val behind = lastCover?.takeIf { coverIn > 0.5f } ?: art
-        if (galaxy) {
+        // Galaxy: the card's aurora is what its glass buttons and «EN DIRECTO» blur (Jorge, 11-nov).
+        val haze = remember { dev.chrisbanes.haze.HazeState() }
+        androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalPlayerHaze provides haze.takeIf { galaxy }) { Box(Modifier.fillMaxSize()) {
+        if (galaxy) Box(Modifier.fillMaxSize().hazeSource(haze)) {
             // Galaxy (Jorge, 4-nov): an aurora in motion with the colours of the picture (the song's
             // cover, else the logo), as Galaxy's own backgrounds.
             val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(behind)
@@ -274,7 +279,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
                 drawAurora(tones, clock * com.rubengb.kalena.ui.theme.PLAYER_AURORA_PACE, 1f, 1f, 1.35f)
             }
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.7f to Color.Transparent)))
-        } else {
+        } else Box(Modifier.fillMaxSize()) {
             Artwork(
                 behind, contentDescription = null,
                 modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }.blur(36.dp),
@@ -288,7 +293,9 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
         // already the logo, so «EN DIRECTO» takes its place, sliding over with the cover's fade.
         if (coverIn > 0f) Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { alpha = coverIn; shadowElevation = 6.dp.toPx() * coverIn; shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         Row(
-            Modifier.offset { androidx.compose.ui.unit.IntOffset((54.dp.toPx() * coverIn).roundToInt(), 0) }.padding(start = 20.dp, top = 31.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp),
+            Modifier.offset { androidx.compose.ui.unit.IntOffset((54.dp.toPx() * coverIn).roundToInt(), 0) }.padding(start = 20.dp, top = 31.dp).height(22.dp)
+                .then(if (galaxy) Modifier.liquidGlass(RoundedCornerShape(11.dp), state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current) else Modifier.clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)))
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -328,6 +335,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             // Phone: previous, play / pause and next (Jorge, 11-nov: there is no mini-player on Radio).
             HeroControls(playing, onPlay, full = tablet)
         }
+        } }
     }
 }
 
@@ -356,7 +364,12 @@ private fun HeroControls(playing: Boolean, onPlay: () -> Unit, full: Boolean = t
 @Composable
 private fun HeroRound(icon: String, label: String, big: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(if (small) 40.dp else 48.dp).clip(CircleShape).background(if (big) Color.Transparent else Color.White.copy(alpha = 0.14f))
+        Modifier.size(if (small) 40.dp else 48.dp)
+            .then(
+                if (big) Modifier.clip(CircleShape)
+                else if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) Modifier.liquidGlass(CircleShape, state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current)
+                else Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+            )
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -372,7 +385,8 @@ private fun HeroPlay(playing: Boolean, size: androidx.compose.ui.unit.Dp, onPlay
     Box(
         // Galaxy: its translucent circle with a light icon, as the mini-player's (Jorge, 4-nov).
         Modifier.size(size).clip(RoundedCornerShape(corner))
-            .background(if (galaxy) Color.White.copy(alpha = com.rubengb.kalena.ui.player.GALAXY_PLAY_CIRCLE) else Color.White)
+            // Galaxy: frosted glass, as the player's (Jorge, 11-nov).
+            .then(if (galaxy) Modifier.liquidGlass(RoundedCornerShape(corner), state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current) else Modifier.background(Color.White))
             .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onPlay)
             .semantics { contentDescription = if (playing) "Pausar" else "Escuchar" },
         contentAlignment = Alignment.Center,
