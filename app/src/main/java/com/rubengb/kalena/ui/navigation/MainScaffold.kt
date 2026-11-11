@@ -14,6 +14,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.layout
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -310,16 +312,37 @@ private fun rememberConnectionLost(): Boolean {
     return lost
 }
 
+/** Rubén, 21:31: «Usando» with its capital after the point. */
+internal const val OFFLINE_CHIP = "Sin conexión · Usando lo guardado"
+
 /** Discreet "working offline" capsule: Kalena keeps showing what is saved on the phone. */
 @Composable
-private fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
+internal fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         enter = fadeIn(KalenaMotion.enter()) + scaleIn(KalenaMotion.enter(), initialScale = 0.9f),
         exit = fadeOut(KalenaMotion.exit()) + scaleOut(KalenaMotion.exit(), targetScale = 0.9f),
         modifier = modifier,
     ) {
-        Row(
+        if (Sonora.visual.material) {
+            // Material (3.1.4, Rubén, 21:31): a chip on surface-container-high with a level-2 shadow,
+            // its symbol and label-l as Material's chips.
+            val scheme = MaterialTheme.colorScheme
+            Row(
+                Modifier
+                    .shadow(3.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(scheme.surfaceContainerHigh)
+                    .heightIn(min = 36.dp)
+                    .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.rubengb.kalena.ui.material.MSym("cloud_off", size = 18.dp, tint = scheme.onSurfaceVariant)
+                Spacer(Modifier.size(8.dp))
+                Text(OFFLINE_CHIP, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface)
+            }
+        } else Row(
             Modifier
                 .liquidGlass(com.rubengb.kalena.ui.theme.KalenaShapes.pill, elevation = 8.dp)
                 .padding(horizontal = 14.dp, vertical = 7.dp)
@@ -328,7 +351,7 @@ private fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
         ) {
             Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Sin conexión · usando lo guardado", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary)
+            Text(OFFLINE_CHIP, style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary)
         }
     }
 }
@@ -1294,7 +1317,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
         when {
             reduceMotion -> simpleIn
-            tab(initialState.destination) -> if (mat) mTabIn else tabIn
+            // Material: going back from a tab (Biblioteca, Radio…) as from any page, one way for all
+            // (Rubén, 11-nov, 01:07: «no me gusta varias animaciones para lo mismo»).
+            tab(initialState.destination) -> if (mat) mPopIn else tabIn
             detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
             detail(initialState.destination) -> if (mat) mPopIn else underIn
             else -> if (mat) mPopIn else popIn
@@ -1303,7 +1328,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
         when {
             reduceMotion -> simpleOut
-            tab(initialState.destination) -> if (mat) mTabOut else tabOut
+            tab(initialState.destination) -> if (mat) mPopOut else tabOut
             // Back into its card: the page draws its own closing (CardPage).
             detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
             detail(initialState.destination) -> if (mat) mPopOut else detailOut

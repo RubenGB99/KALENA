@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
@@ -56,7 +57,7 @@ val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
  * in secondary-container.
  */
 @Composable
-fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp, iconFill: Boolean = false) {
+fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp, iconFill: Boolean = false, sides: androidx.compose.ui.unit.Dp = 24.dp) {
     val scheme = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -69,13 +70,31 @@ fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> 
             .clip(RoundedCornerShape(corner))
             .background(bg)
             .clickable(interactionSource = press, indication = ripple(color = fg), role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = sides),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         if (icon != null) MSym(icon, tint = fg, fill = iconFill)
-        Text(text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1)
+        // Never cut (Rubén, 11-nov: «Reproduci» on a narrow phone with large text): with no room for
+        // it whole, the words get smaller, down to 12 sp. Where it is tight, the screens narrow its sides first ([sides], [materialButtonWidth]).
+        val style = MaterialTheme.typography.titleMedium
+        Text(
+            text, style = style, color = fg, maxLines = 1, softWrap = false,
+            // No weight: a Row already gives it what is left after the icon (and a weight in a Row
+            // without a limit, inside something that scrolls sideways, would leave it at 0).
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+        )
     }
+}
+
+/** What a [MaterialButton] with [text] (and an icon when [icon]) needs to show it whole, at the user's text size. */
+@Composable
+fun materialButtonWidth(text: String, icon: Boolean = true): androidx.compose.ui.unit.Dp {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = MaterialTheme.typography.titleMedium
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val px = remember(text, style, density) { measurer.measure(text, style, softWrap = false, maxLines = 1).size.width }
+    return with(density) { px.toDp() } + 48.dp + (if (icon) 32.dp else 0.dp)
 }
 
 /** One entry of a [MaterialMenu]: its icon (a Material Symbol) and words; [checked] shows it in primary. */

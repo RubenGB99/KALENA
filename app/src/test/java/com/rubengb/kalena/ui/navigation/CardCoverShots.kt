@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -102,6 +104,9 @@ class CardCoverShots : MaterialShots() {
 
     private val artistList = androidx.compose.foundation.lazy.LazyListState()
 
+    /** Whether Inicio's tile is laid out (the page behind composes as the gesture starts, not all at once). */
+    private var tileShown by androidx.compose.runtime.mutableStateOf(true)
+
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
         fakeServerCovers()
         val green = greenCover()
@@ -130,6 +135,9 @@ class CardCoverShots : MaterialShots() {
                     composable<HomeRoute> { entry ->
                         CompositionLocalProvider(LocalEntryId provides entry.id) {
                             Box(Modifier.fillMaxSize().background(home)) {
+                                // Another cover of Inicio (laid out from the start).
+                                Artwork(ArtworkRef("zz_other", "t"), contentDescription = null, modifier = Modifier.offset(24.dp, 420.dp).size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                                if (tileShown)
                                 // A tile of «accesos rápidos»: a 56 cover with 8 corners.
                                 if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
                                 else Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) }, size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
@@ -247,6 +255,64 @@ class CardCoverShots : MaterialShots() {
         // Let go, it opens again on Kalena's own way, as smoothly as the rest.
         checkJourney("cancelled", back)
         assertTrue("cancelled: whole page again", back.last().window > 0.9f)
+    }
+
+    /**
+     * Rubén's video of 11-nov, 01:05: the back gesture from a page opened out of a card, several
+     * times in a row: every other time the page faded over Inicio instead of going into its card.
+     * Each time: the cover in every frame, into the card.
+     */
+    @Test fun gestureIntoTheCardEveryTime() {
+        var dispatcher: OnBackPressedDispatcher? = null
+        scene { _, d -> dispatcher = d }
+        for (round in 1..4) {
+            open()
+            repeat(50) { compose.mainClock.advanceTimeBy(16) }
+            compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+            val frames = ArrayList<Frame>()
+            for (k in 0..20) {
+                val p = k * 0.03f
+                compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+                compose.mainClock.advanceTimeBy(16)
+                frames += frame(k * 16L)
+            }
+            compose.runOnIdle { dispatcher!!.onBackPressed() }
+            repeat(40) { compose.mainClock.advanceTimeBy(16); frames += frame(0L) }
+            java.io.File(out, "cover_gesture_round$round.txt").writeText(frames.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+            checkJourney("round $round", frames, skipFirst = true)
+            val end = frames.last()
+            assertTrue("round $round ends in the card: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
+            repeat(30) { compose.mainClock.advanceTimeBy(16) }
+        }
+    }
+
+    /**
+     * The same, when the page behind is laid out bit by bit as the gesture starts: its other covers
+     * there, the card not yet (what the video of 01:05 shows every other time: the page faded over
+     * Inicio). It goes into the card all the same.
+     */
+    @Test fun gestureIntoTheCardLaidOutLate() {
+        var dispatcher: OnBackPressedDispatcher? = null
+        scene { _, d -> dispatcher = d }
+        open()
+        repeat(50) { compose.mainClock.advanceTimeBy(16) }
+        tileShown = false
+        compose.mainClock.advanceTimeBy(16)
+        compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+        val frames = ArrayList<Frame>()
+        for (k in 0..20) {
+            val p = k * 0.03f
+            compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+            if (k == 3) tileShown = true
+            compose.mainClock.advanceTimeBy(16)
+            frames += frame(k * 16L)
+        }
+        compose.runOnIdle { dispatcher!!.onBackPressed() }
+        repeat(40) { compose.mainClock.advanceTimeBy(16); frames += frame(0L) }
+        java.io.File(out, "cover_gesture_late.txt").writeText(frames.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        checkJourney("late", frames, skipFirst = true)
+        val end = frames.last()
+        assertTrue("ends in the card: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
     }
 
     /** An artist: from their circle to their photo across the top, and back into the circle. */

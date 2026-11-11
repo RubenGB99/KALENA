@@ -6,6 +6,22 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.6 — Mejorar todas las letras sin pararse, lrc.red siempre y una sola animación al volver
+
+- **Mejorar todas las letras** ya no se queda parado a mitad: sigue hasta el final con una notificación que
+  muestra el progreso, y si estaba esperando, al abrir Kalena continúa al momento.
+- Una canción cuya letra no se puede revisar ya no frena las demás: se reintenta al final y, tras tres
+  intentos, se deja como estaba.
+- **Material:** el aviso «Sin conexión · Usando lo guardado» es ahora un chip de Material.
+- **Letras:** lrc.red por sílabas manda en todas las canciones, también en las letras editadas a mano; las demás
+  fuentes siguen sin tocar las editadas.
+- **Material:** «Reproducir» ya no se corta en móviles estrechos o con letra grande; al elegir artista, sin la
+  cabecera repetida.
+- **Biblioteca (Material):** los tres puntos de las portadas ya no llevan el círculo con sombra: van en blanco
+  sobre un degradado suave desde la esquina.
+- **Gesto de atrás (Material):** una página abierta desde una portada vuelve siempre a ella (a veces se
+  desvanecía), y Biblioteca, Radio y las demás pestañas se van igual que cualquier página.
+
 ### 3.1.5 — Reloj, Galaxy y fotos de artistas (11-nov)
 - **Reloj (1.16.0):** con «Sesión de música», el logo en la esfera sin aro gris y al tocarlo abre Kalena; la paleta
   del móvil; anillo de progreso más grueso, sin punto y del color del móvil; volumen retocado; marca de Kalena en las playlists.

@@ -70,6 +70,8 @@ fun MSym(
     fill: Boolean = false,
     weight: Int = 400,
     tint: Color = LocalContentColor.current,
+    /** A soft shadow of its own, for a white symbol over a picture ([OverPictureShadow]). */
+    shadow: androidx.compose.ui.graphics.Shadow? = null,
 ) {
     val density = LocalDensity.current
     // The glyph is exactly [size] whatever the user's text size (an icon, not text).
@@ -91,6 +93,7 @@ fun MSym(
                 letterSpacing = 0.em,
                 textAlign = TextAlign.Center,
                 color = tint,
+                shadow = shadow,
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
             ),
             maxLines = 1,
@@ -98,6 +101,13 @@ fun MSym(
         )
     }
 }
+
+/**
+ * The shadow of a white symbol over a cover or a photo (3.1.4, Rubén, 11-nov: the cards' ⋮ «en
+ * todos los sitios que haya 3 puntos encima de una portada»): close and soft, so it reads on light
+ * pictures without a circle behind it.
+ */
+val OverPictureShadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset.Zero, 7f)
 
 /**
  * Galaxy's ✓ (Jorge's review of 2.57.0) in style Material (Jorge, 3-nov): at the end of a song's

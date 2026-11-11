@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -72,6 +73,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -736,11 +738,11 @@ private fun FavoritesCover(modifier: Modifier) {
 
 /**
  * A playlist or album (`.lcard`): the square cover with 20 corners (32 while pressed, 300 ms), ⋮
- * at its corner on a see-through circle; the name in title-m 15 with the pin and the downloaded
+ * at its corner in white over a soft fade (3.1.4); the name in title-m 15 with the pin and the downloaded
  * marks after it in primary; what it holds under it.
  */
 @Composable
-private fun CoverCard(
+internal fun CoverCard(
     title: String, subtitle: String, pinned: Boolean, downloaded: Boolean,
     cover: @Composable (Modifier) -> Unit,
     onOpen: () -> Unit, onLong: () -> Unit, onMore: () -> Unit,
@@ -757,12 +759,29 @@ private fun CoverCard(
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(scheme.surfaceContainerHigh)) {
             cover(Modifier.fillMaxSize())
-            Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
+            if (more) {
+                // Rubén, 11-nov, 00:25-00:35: no circle with its shadow over the cover; a soft dark
+                // fade from the corner (as over photos in Google's apps), with the symbol in white.
+                // Inside the cover's clip, so it follows its corner (also while pressed).
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(SCRIM).drawBehind {
+                        drawRect(Brush.radialGradient(
+                            // Light (Rubén, 00:42: «se nota demasiado lo oscuro»): the symbol's own soft shadow does the rest.
+                            0f to Color.Black.copy(alpha = 0.36f), 0.55f to Color.Black.copy(alpha = 0.25f), 0.8f to Color.Black.copy(alpha = 0.08f), 1f to Color.Transparent,
+                            center = Offset(size.width, 0f), radius = size.width,
+                        ))
+                    },
+                )
+            }
+            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                 if (more) Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.55f)).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
+                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
                         .semantics { contentDescription = "Más opciones" },
                     contentAlignment = Alignment.Center,
-                ) { MSym("more_vert", tint = scheme.onSurface) }
+                ) {
+                    // White with a soft shadow of its own, so it reads on light covers (measured: CardMoreShots).
+                    MSym("more_vert", tint = Color.White, weight = 500, shadow = OverPictureShadow)
+                }
                 menu()
             }
         }
@@ -775,6 +794,9 @@ private fun CoverCard(
         if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier)
     }
 }
+
+/** The fade behind a card's ⋮, from the cover's corner. */
+private val SCRIM = 80.dp
 
 /** «Nueva playlist» (`.lcard.new`): a dashed 20-corner square with «+» 40 in primary. */
 @Composable

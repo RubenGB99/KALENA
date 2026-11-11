@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "3.1.6",
+      "date": "2026-11-11",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "«Mejorar todas las letras» ya no se queda parado: sigue hasta el final con una notificación que muestra el progreso, y al abrir Kalena continúa al momento si estaba esperando"
+        },
+        {
+          "type": "arreglo",
+          "text": "Una canción cuya letra no se puede revisar ya no frena las demás: se vuelve a intentar al final y, tras tres intentos, se deja como estaba"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: el aviso «Sin conexión · Usando lo guardado» (con su mayúscula) es ahora un chip de Material"
+        },
+        {
+          "type": "cambio",
+          "text": "Letras: lrc.red por sílabas tiene prioridad en todas las canciones, también en las que editaste a mano (las demás fuentes no tocan las editadas). «Mejorar todas las letras» vuelve a mirar una vez toda la biblioteca con esta regla, casi todo sin preguntar a internet"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material, página de una canción: «Reproducir» ya no se corta en móviles estrechos o con letra grande; los botones de Material nunca cortan su texto"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: al elegir artista, sin la cabecera repetida «Artistas · Elige a cuál ir»"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, Biblioteca: los tres puntos de las portadas, sin el círculo con sombra; ahora en blanco sobre un degradado suave desde la esquina"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material, gesto de atrás: una página abierta desde una portada vuelve siempre a ella; a veces se desvanecía sobre Inicio en lugar de volver a su portada"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, gesto de atrás: Biblioteca, Radio y las demás pestañas se van igual que cualquier página (una sola animación para volver)"
+        }
+      ]
+    },
+    {
       "version": "3.1.5",
       "date": "2026-11-11",
       "changes": [

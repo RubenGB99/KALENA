@@ -231,9 +231,8 @@ class CardTransform {
      * scrolled away): then the page fades towards the middle instead.
      */
     internal fun returnRect(origin: CardOrigin): Rect? {
-        liveOrigin(origin)?.let { return it }
-        val pageBehindShown = spots.values.any { it.entryId == origin.fromEntry && it.rect() != null }
-        return if (pageBehindShown) null else origin.rect
+        // Not found now: where it was when the page opened (always into the card, 3.1.4).
+        return liveOrigin(origin) ?: origin.rect
     }
 
     /**
@@ -250,8 +249,10 @@ class CardTransform {
             .mapNotNull { s -> s.coordinates?.takeIf { it.isAttached && it.size.width > 0 && it.size.height > 0 } }
             .minByOrNull { c -> distance(Rect(c.positionInRoot(), Size(c.size.width.toFloat(), c.size.height.toFloat())), origin.rect.center) }
         if (live != null) return page.localBoundingBoxOf(live, clipBounds = false)
-        val pageBehindShown = spots.values.any { it.entryId == origin.fromEntry && it.rect() != null }
-        return if (pageBehindShown) null else origin.rect.translate(-page.positionInRoot())
+        // Not found now (Rubén's video of 11-nov, 01:05: every other time the page faded over
+        // Inicio instead of going into its card, «solo quiero 1 animación»): where it was when the
+        // page opened. Always into the card, never a fade instead.
+        return origin.rect.translate(-page.positionInRoot())
     }
 
     /** The page's own header cover of [itemId] (its biggest), where it is laid out and its corner. */
@@ -594,16 +595,9 @@ private fun MaterialCardPage(
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val inside = remember { PageBounds() }
 
-    /** Where the page's header cover is (page coordinates) and its corner, laid out or not yet. */
-    fun hero(page: LayoutCoordinates, w: Float): Triple<Rect, Float, Boolean>? {
-        if (transform == null || origin == null || kind == null) return null
-        transform.heroSpot(entryId, origin.itemId)?.let { spot ->
-            val r = page.localBoundingBoxOf(spot.coordinates!!, clipBounds = false)
-            return Triple(r, spot.corner?.invoke(r.width) ?: 0f, true)
-        }
-        // Where a page's cover is going to be is only for a page still opening (loading): one
-        // that had opened and has none laid out has scrolled it away (Jorge's video of 9-nov).
-        if (transform.isOpened(entryId)) return null
+    /** Where the page's header cover is with the page at its top (and its corner), not laid out. */
+    fun topHero(w: Float): Triple<Rect, Float, Boolean>? {
+        if (kind == null) return null
         return with(density) {
             when (kind) {
                 PageKind.COLLECTION -> {
@@ -615,19 +609,39 @@ private fun MaterialCardPage(
         }
     }
 
+    /** Where the page's header cover is (page coordinates) and its corner, laid out or not yet. */
+    fun hero(page: LayoutCoordinates, w: Float): Triple<Rect, Float, Boolean>? {
+        if (transform == null || origin == null || kind == null) return null
+        transform.heroSpot(entryId, origin.itemId)?.let { spot ->
+            val r = page.localBoundingBoxOf(spot.coordinates!!, clipBounds = false)
+            return Triple(r, spot.corner?.invoke(r.width) ?: 0f, true)
+        }
+        // Where a page's cover is going to be is only for a page still opening (loading): one
+        // that had opened and has none laid out has scrolled it away (Jorge's video of 9-nov):
+        // out of sight, see [cover].
+        if (transform.isOpened(entryId)) return Triple(Rect(0f, -1f, 0f, 0f), 0f, false)
+        return topHero(w)
+    }
+
     fun cover(): CoverMorph? {
         if (!active || transform == null || origin == null) return null
         val outer = holder.coordinates?.takeIf { it.isAttached } ?: return null
         val page = inside.coordinates?.takeIf { it.isAttached } ?: return null
         val full = Rect(Offset.Zero, Size(outer.size.width.toFloat(), outer.size.height.toFloat()))
-        val card = transform.returnRectIn(origin, outer)?.takeIf { it.overlaps(full) && it.width > 0f && it.height > 0f } ?: return null
-        val (hero, heroRadius, laidOut) = hero(page, full.width) ?: return null
-        if (!hero.overlaps(full) || hero.width < 1f || hero.height < 1f) return null
-        // A cover mostly out of sight (an artist's page scrolled down: its photo gone off the top)
-        // does not fly down onto the card as a big square (Jorge's video of 9-nov): the page
-        // shrinks into the card the earlier way.
-        val seen = hero.intersect(full)
-        if (seen.height < hero.height * 0.3f || seen.width < hero.width * 0.3f) return null
+        // (A card scrolled off the screen too: the page goes towards it, the one way.)
+        val card = transform.returnRectIn(origin, outer)?.takeIf { it.width > 0f && it.height > 0f } ?: return null
+        var (hero, heroRadius, laidOut) = hero(page, full.width) ?: return null
+        // A cover mostly out of sight (a page scrolled down: an artist's photo gone off the top):
+        // its place at the page's top, so the page goes back the one way (Rubén, 11-nov: «solo
+        // quiero 1 animación»; before, it shrank into the card another way, or faded).
+        val seen = if (hero.overlaps(full)) hero.intersect(full) else Rect.Zero
+        if (hero.width < 1f || hero.height < 1f || seen.height < hero.height * 0.3f || seen.width < hero.width * 0.3f) {
+            // Not a big picture flying down onto the card (Jorge's video of 9-nov): one the card's
+            // size at the top of the page, where its header was.
+            hero = Rect(Offset((full.width - card.width) / 2f, statusTop + with(density) { 8.dp.toPx() }), Size(card.width, card.height))
+            heroRadius = origin.radiusPx
+            laidOut = false
+        }
         // The part of the cover with the card's shape (an artist's wide photo: the square with
         // their face, a little above the middle, as the header shows it).
         val ca = card.width / card.height

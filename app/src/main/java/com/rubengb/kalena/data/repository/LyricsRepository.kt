@@ -150,8 +150,11 @@ class LyricsRepository(
     private suspend fun betterOrNot(song: Song, current: Lyrics?, wait: Boolean): Pair<Lyrics?, Boolean>? {
         val s = settings.current
         if (!s.onlineLyrics) return null to false
-        // Edited by the user: kept as they are; on the device that edited them, with their syllables.
+        // Edited (or picked) by the user: lrc.red's by syllables go over them (Rubén, 11-nov, 23:59:
+        // «prioriza lrc.red para todas las canciones, incluso las editadas por mí, y luego van el
+        // resto de proveedores»); the other places never do.
         if (current?.edited == true) {
+            redOverEdited(song, wait)?.let { return it }
             return onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } } to false
         }
         // Whether they were edited could not be read from Jellyfin: nothing is replaced, nor saved.
@@ -190,6 +193,61 @@ class LyricsRepository(
         }
         better(song, current)
     }
+
+    /**
+     * lrc.red's lyrics by syllables in place of lyrics edited or picked by hand (3.1.4): the edit's
+     * mark in Jellyfin goes first (with it there, the edited copy would be put back), then lrc.red's
+     * are saved there; if Jellyfin does not take them, the mark comes back. Without permission (or
+     * with «Guardar en Jellyfin» off) only on this device. Null: lrc.red has none (asked once per
+     * session and song), or the internet could not be asked.
+     */
+    private suspend fun redOverEdited(song: Song, wait: Boolean): Pair<Lyrics?, Boolean>? {
+        val now = System.currentTimeMillis()
+        redAsked[song.id]?.let { at -> if (now - at < NOT_FOUND_KEEP_MS) return null }
+        // Already taken on this device (Jellyfin kept the edit: no permission, or not saved yet).
+        onlineStored(song.id)?.takeIf { it.lyrics?.source == OnlineLyrics.LRC_RED && it.lyrics.edited != true && now - it.at < FOUND_KEEP_MS }
+            ?.let { kept -> if (kept.savedLevel != null || !wait) return kept.lyrics!!.cleaned() to false }
+        internetAsked.incrementAndGet()
+        val red = when (val r = online.findRed(song)) {
+            is OnlineResult.Found -> r.lyrics.cleaned()
+            OnlineResult.NotFound -> { redAsked[song.id] = now; return null }
+            OnlineResult.Failed -> return null
+        }
+        val take: suspend () -> Boolean = take@{
+            try {
+                val userId = session?.activeSession()?.userId ?: return@take false
+                if (!settings.current.saveOnlineLyrics || !mayManageLyrics(userId)) return@take false
+                val before = readEditedMark(song.id) ?: return@take false
+                if (!writeEditedMark(song.id, userId, null, force = true)) return@take false
+                if (upload(song, userId, red)) {
+                    serverLevels[song.id] = minOf(red.level, Lyrics.WORD_LEVEL)
+                    unknownMarks -= song.id
+                    true
+                } else {
+                    // Jellyfin did not take them: the edit's mark (and its copy) back.
+                    before.lrc?.let(LrcParser::fromFile)?.let { writeEditedMark(song.id, userId, it, force = true) }
+                    false
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+        }
+        // On this device from now on, edited or not in Jellyfin.
+        remember(song.id, OnlineEntry(red, now, null, ONLINE_FORMAT))
+        replace(song.id, red)
+        _revision.value++
+        val saved = if (wait) take() else { scope?.launch { if (take()) remember(song.id, OnlineEntry(red, now, minOf(red.level, Lyrics.WORD_LEVEL), ONLINE_FORMAT)) }; false }
+        if (saved) remember(song.id, OnlineEntry(red, now, minOf(red.level, Lyrics.WORD_LEVEL), ONLINE_FORMAT))
+        return red to saved
+    }
+
+    /** Times the internet was asked for lyrics (the library's upgrade waits between songs only after those). */
+    val internetAsked = java.util.concurrent.atomic.AtomicLong()
+
+    /** Songs with edited lyrics that lrc.red was asked for and did not have, and when. */
+    private val redAsked = ConcurrentHashMap<String, Long>()
 
     /** What [upgrade] did with a song. */
     enum class Upgrade {
@@ -244,6 +302,7 @@ class LyricsRepository(
         if (known != null && upToDate &&
             now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
         ) return@withLock known
+        internetAsked.incrementAndGet()
         val entry = when (val r = online.find(song)) {
             is OnlineResult.Found -> OnlineEntry(r.lyrics, now, known?.savedLevel?.takeIf { known.lyrics?.lines == r.lyrics.lines }, ONLINE_FORMAT)
             OnlineResult.NotFound -> OnlineEntry(null, now, format = ONLINE_FORMAT)

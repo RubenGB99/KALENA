@@ -125,10 +125,13 @@ class CardBackShots : MaterialShots() {
         // (Measured while the page is still bigger than a third of the screen: past that it is the
         // card's dark picture on the dark background, which the measure cannot tell apart.)
         for (i in 1 until shares.size) if (shares[i - 1] > 0.33f) assertTrue("jump between frames: $shares", shares[i - 1] - shares[i] < 0.06f)
-        // Let go halfway, it grows back straight away and steadily (the spring kept it in the card
-        // for 150 ms; since 3.0.10 the way back is never faster than opening, CardCoverShots; this
-        // page has no cover, so it takes the earlier way, which fades whole as it goes).
-        assertTrue("grows back when cancelled: $back", back[0] > 0.1f && back[2] > 0.3f && back.zipWithNext().all { (a, b) -> b >= a })
+        // Let go halfway, it grows back steadily (the spring kept it in the card for 150 ms; since
+        // 3.0.10 the way back is never faster than opening, CardCoverShots). Since 3.1.4 this page
+        // (no cover of its own) goes the one way too, the card's picture first and then the
+        // window: it grows back from the card, never smaller on the way (1 % of measuring noise),
+        // and whole in the end.
+        assertTrue("grows back when cancelled: $back", back[0] > 0.1f && back.last() > 0.5f && back.zipWithNext().all { (a, b) -> b >= a - 0.01f })
+        assertTrue("whole again: ${albumShare()}", albumShare() > 0.9f)
         assertTrue("at 20 % of the gesture the page is still most of the screen: $shares", shares[10] > 0.7f)
     }
 }

@@ -174,7 +174,7 @@ class AppContainer(private val app: Application) {
         scope = appScope,
     )
     /** «Mejorar todas las letras» (3.1.3). */
-    val lyricsUpgrade by lazy { com.rubengb.kalena.data.lyrics.LyricsUpgrade(File(app.filesDir, "lyrics-upgrade"), json, library::songsByPlays, lyrics::upgrade) }
+    val lyricsUpgrade by lazy { com.rubengb.kalena.data.lyrics.LyricsUpgrade(File(app.filesDir, "lyrics-upgrade"), json, library::songsByPlays, lyrics::upgrade, internetAsked = { lyrics.internetAsked.get() }) }
     /** «Traducir letras»: the person's free Gemini key, encrypted on this device only. */
     val geminiKey by lazy { com.rubengb.kalena.data.lyrics.GeminiKeyStore(app, KeystoreCipher(alias = "kalena_gemini_key")) }
     val translator by lazy {
