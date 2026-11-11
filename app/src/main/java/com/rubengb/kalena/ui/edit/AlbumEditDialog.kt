@@ -65,7 +65,7 @@ import kotlinx.coroutines.withContext
  * of the changes, and the original can always be restored.
  */
 @Composable
-fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit) {
+fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit, /** As if loaded (pictures in the tests). */ shown: AlbumInfo? = null) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val editor = container.songEditor
@@ -83,6 +83,7 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit) {
     var leaving by remember { mutableStateOf(false) }
 
     LaunchedEffect(album.id) {
+        if (shown != null) { original = shown; info = shown; return@LaunchedEffect }
         if (!editor.permissions().info) {
             loadError = "Tu usuario de Jellyfin no puede editar álbumes. Hace falta ser administrador."
             return@LaunchedEffect
@@ -114,28 +115,12 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .background(Sonora.colors.background)
+                    .background(editorBackground())
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding(),
             ) {
-                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SettingsBackButton(onBack = close)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Editar álbum", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
-                        Text(album.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Button(
-                        onClick = { confirming = true },
-                        enabled = changed && !saving,
-                        colors = ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent),
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
-                        else Text("Guardar")
-                    }
-                }
+                EditorHeader("Editar álbum", album.title, onBack = close, saveEnabled = changed && !saving, saving = saving, onSave = { confirming = true })
                 val current = info
                 when {
                     loadError != null -> Message(loadError!!)

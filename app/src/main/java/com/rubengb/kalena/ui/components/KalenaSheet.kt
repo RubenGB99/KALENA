@@ -115,7 +115,9 @@ private fun SheetWindow(onDismissRequest: () -> Unit, header: SheetHeader?, cont
             if (header != null) MaterialSheetHeader(header)
             val t = MaterialTheme.typography
             MaterialTheme(typography = t.copy(labelLarge = t.bodyLarge)) {
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
+                // With a header, the sheets' own old title steps aside, as in the tinted sheet
+                // (3.1.7: «Créditos», «Licencias», «Calidad de audio» showed their name twice).
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, LocalSheetTinted provides (header != null)) { content() }
             }
         }
         return

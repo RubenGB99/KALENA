@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
  * «Guardar» and a summary of the changes.
  */
 @Composable
-fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
+fun SongEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictures in the tests). */ shown: SongInfo? = null) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val editor = container.songEditor
@@ -85,6 +85,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
     LaunchedEffect(song.id) {
+        if (shown != null) { originalInfo = shown; info = shown; return@LaunchedEffect }
         if (!editor.permissions().info) {
             loadError = "Tu usuario de Jellyfin no puede editar canciones. Hace falta ser administrador."
             return@LaunchedEffect
@@ -112,31 +113,14 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .background(Sonora.colors.background)
+                    .background(editorBackground())
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding()
                     .testTag("song_editor"),
             ) {
                 // Header: back, title and «Guardar».
-                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SettingsBackButton(onBack = close)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Editar canción", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
-                        Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Button(
-                        onClick = { confirming = true },
-                        enabled = changed && !saving,
-                        colors = ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.testTag("song_editor_save"),
-                    ) {
-                        if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
-                        else Text("Guardar")
-                    }
-                }
+                EditorHeader("Editar canción", song.title, onBack = close, saveEnabled = changed && !saving, saving = saving, onSave = { confirming = true }, saveTag = "song_editor_save")
                 when {
                     loadError != null -> Message(loadError!!)
                     info == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
@@ -312,12 +296,15 @@ internal fun NumberField(label: String, value: Int?, modifier: Modifier, onChang
 
 /** The text fields of Kalena (as in the login screen). */
 @Composable
-internal fun fieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Sonora.colors.accent,
-    unfocusedBorderColor = Sonora.colors.divider,
-    focusedLabelColor = Sonora.colors.accent,
-    cursorColor = Sonora.colors.accent,
-)
+internal fun fieldColors() =
+    // Material: its own outlined fields (the scheme's outline and primary).
+    if (Sonora.visual.material) androidx.compose.material3.OutlinedTextFieldDefaults.colors()
+    else androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = Sonora.colors.accent,
+        unfocusedBorderColor = Sonora.colors.divider,
+        focusedLabelColor = Sonora.colors.accent,
+        cursorColor = Sonora.colors.accent,
+    )
 
 @Composable
 internal fun Note(text: String) {

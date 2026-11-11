@@ -57,19 +57,20 @@ val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
  * in secondary-container.
  */
 @Composable
-fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp, iconFill: Boolean = false, sides: androidx.compose.ui.unit.Dp = 24.dp) {
+fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp, iconFill: Boolean = false, sides: androidx.compose.ui.unit.Dp = 24.dp, enabled: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val corner by animateDpAsState(if (pressed) 12.dp else height / 2, tween(250, easing = StandardEasing), label = "btnCorner")
-    val bg = if (filled) scheme.primary else scheme.secondaryContainer
-    val fg = if (filled) scheme.onPrimary else scheme.onSecondaryContainer
+    // Not available: Material's disabled button (on-surface at 12 % with its words at 38 %).
+    val bg = if (!enabled) scheme.onSurface.copy(alpha = 0.12f) else if (filled) scheme.primary else scheme.secondaryContainer
+    val fg = if (!enabled) scheme.onSurface.copy(alpha = 0.38f) else if (filled) scheme.onPrimary else scheme.onSecondaryContainer
     Row(
         modifier
             .height(height)
             .clip(RoundedCornerShape(corner))
             .background(bg)
-            .clickable(interactionSource = press, indication = ripple(color = fg), role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, interactionSource = press, indication = ripple(color = fg), role = Role.Button, onClick = onClick)
             .padding(horizontal = sides),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),

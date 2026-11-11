@@ -37,6 +37,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -108,7 +111,7 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
                 Modifier
                     .draggedRow(reorder, station.uuid)
                     .fillMaxWidth()
-                    .then(if (reorder.dragging == station.uuid) Modifier.background(Sonora.colors.background) else Modifier)
+                    .then(if (reorder.dragging == station.uuid) Modifier.background(if (Sonora.visual.material) MaterialTheme.colorScheme.surfaceContainerHigh else Sonora.colors.background) else Modifier)
                     .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -116,19 +119,26 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
                     Modifier.size(44.dp).reorderHandle(reorder, station.uuid, immediate = true),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.DragHandle, contentDescription = "Mover ${station.shownName}", tint = Sonora.colors.textTertiary)
+                    if (Sonora.visual.material) com.rubengb.kalena.ui.material.MSym("drag_handle", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = "Mover ${station.shownName}" })
+                    else Icon(Icons.Rounded.DragHandle, contentDescription = "Mover ${station.shownName}", tint = Sonora.colors.textTertiary)
                 }
                 StationLogo(station, Modifier.size(48.dp))
                 Spacer(Modifier.width(12.dp))
                 StationText(station, Modifier.weight(1f))
-                IconButton(onClick = { editing = station }) {
-                    Icon(Icons.Rounded.Edit, contentDescription = "Editar ${station.shownName}", tint = Sonora.colors.textSecondary)
-                }
-                IconButton(onClick = {
+                val remove = {
                     container.radio.remove(station.uuid)
                     messenger.show("«${station.shownName}» quitada")
-                }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Quitar ${station.shownName}", tint = Sonora.colors.textSecondary)
+                }
+                if (Sonora.visual.material) {
+                    com.rubengb.kalena.ui.material.IconButton48("edit", "Editar ${station.shownName}") { editing = station }
+                    com.rubengb.kalena.ui.material.IconButton48("close", "Quitar ${station.shownName}") { remove() }
+                } else {
+                    IconButton(onClick = { editing = station }) {
+                        Icon(Icons.Rounded.Edit, contentDescription = "Editar ${station.shownName}", tint = Sonora.colors.textSecondary)
+                    }
+                    IconButton(onClick = { remove() }) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Quitar ${station.shownName}", tint = Sonora.colors.textSecondary)
+                    }
                 }
             }
         }
@@ -146,7 +156,8 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
 
         item(key = "search-title") { Caption("Otra emisora") }
         item(key = "by-address") {
-            TextButton(onClick = { addingByAddress = true }, modifier = Modifier.padding(horizontal = 20.dp)) {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialButton("Añadir con dirección", "link", filled = false, onClick = { addingByAddress = true }, height = 48.dp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            else TextButton(onClick = { addingByAddress = true }, modifier = Modifier.padding(horizontal = 20.dp)) {
                 Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Añadir con dirección")
@@ -167,7 +178,10 @@ private fun AddableStation(station: RadioStation, added: Boolean, onAdd: () -> U
         StationLogo(station, Modifier.size(48.dp))
         Spacer(Modifier.width(12.dp))
         StationText(station, Modifier.weight(1f))
-        IconButton(enabled = !added, onClick = onAdd) {
+        if (Sonora.visual.material) {
+            if (added) com.rubengb.kalena.ui.material.MSym("check", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(12.dp).semantics { contentDescription = "Ya está en Radio" })
+            else com.rubengb.kalena.ui.material.IconButton48("add", "Añadir ${station.name}", tint = MaterialTheme.colorScheme.onSurface, onClick = onAdd)
+        } else IconButton(enabled = !added, onClick = onAdd) {
             Icon(
                 if (added) Icons.Rounded.Check else Icons.Rounded.Add,
                 contentDescription = if (added) "Ya está en Radio" else "Añadir ${station.name}",
@@ -179,6 +193,11 @@ private fun AddableStation(station: RadioStation, added: Boolean, onAdd: () -> U
 
 @Composable
 private fun Caption(text: String) {
+    // Material: its headings (title-m in primary), in line with the rows.
+    if (Sonora.visual.material) {
+        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 8.dp).semantics { heading() })
+        return
+    }
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
@@ -190,14 +209,15 @@ private fun Caption(text: String) {
 @Composable
 private fun StationText(station: RadioStation, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.Center) {
-        Text(station.shownName, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val m = Sonora.visual.material
+        Text(station.shownName, style = MaterialTheme.typography.bodyLarge, color = if (m) MaterialTheme.colorScheme.onSurface else Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val detail = listOfNotNull(
             if (station.customName != null) "«${station.name}»" else null,
             if (station.byAddress) "Añadida con dirección" else station.country,
             station.tags?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.take(3)?.joinToString(", ")?.takeIf { it.isNotEmpty() },
         ).joinToString(" · ")
         if (detail.isNotEmpty()) {
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = if (m) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall, color = if (m) MaterialTheme.colorScheme.onSurfaceVariant else Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -72,7 +72,7 @@ import kotlinx.coroutines.launch
  * replace them.
  */
 @Composable
-fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
+fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictures in the tests). */ shown: Lyrics? = null) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
@@ -85,6 +85,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
     var leaving by remember { mutableStateOf(false) }
 
     LaunchedEffect(song.id) {
+        if (shown != null) { original = shown; lines.addAll(EditLine.flatten(shown.lines)); return@LaunchedEffect }
         val jellyfin = container.lyrics.lyricsFor(song)
         val shown = container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics) ?: (jellyfin as? LyricsResult.Found)?.lyrics
         if (shown == null) {
@@ -135,19 +136,28 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .background(Sonora.colors.background)
+                    .background(editorBackground())
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding()
                     .testTag("lyrics_editor"),
             ) {
-                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SettingsBackButton(onBack = close)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Editar letra", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
-                        Text(song.title, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val save: () -> Unit = {
+                    original?.let { base ->
+                        saving = true
+                        scope.launch {
+                            val problem = container.lyrics.saveEdited(song, base.copy(lines = EditLine.fold(lines)))
+                            saving = false
+                            if (problem == null) {
+                                messenger.show("Letra guardada en Jellyfin")
+                                onDismiss()
+                            } else {
+                                messenger.show(problem)
+                            }
+                        }
                     }
+                }
+                EditorHeader("Editar letra", song.title, onBack = close, saveEnabled = changed && !saving, saving = saving, onSave = save, saveTag = "lyrics_editor_save") {
                     androidx.compose.material3.IconButton(
                         // Any type: Android rarely knows .lrc files by their type.
                         onClick = { pickFile.launch(arrayOf("*/*")) },
@@ -157,33 +167,8 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit) {
                         androidx.compose.material3.Icon(
                             androidx.compose.material.icons.Icons.Rounded.UploadFile,
                             contentDescription = "Subir archivo de letra (.lrc)",
-                            tint = Sonora.colors.textPrimary,
+                            tint = if (Sonora.visual.material) MaterialTheme.colorScheme.onSurfaceVariant else Sonora.colors.textPrimary,
                         )
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    Button(
-                        onClick = {
-                            original?.let { base ->
-                                saving = true
-                                scope.launch {
-                                    val problem = container.lyrics.saveEdited(song, base.copy(lines = EditLine.fold(lines)))
-                                    saving = false
-                                    if (problem == null) {
-                                        messenger.show("Letra guardada en Jellyfin")
-                                        onDismiss()
-                                    } else {
-                                        messenger.show(problem)
-                                    }
-                                }
-                            }
-                        },
-                        enabled = changed && !saving,
-                        colors = ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.testTag("lyrics_editor_save"),
-                    ) {
-                        if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
-                        else Text("Guardar")
                     }
                 }
                 when {

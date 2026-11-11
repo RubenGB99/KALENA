@@ -59,9 +59,15 @@ class LyricsUpgrade(
         /** Songs left as they were after failing [MAX_TRIES] times. */
         val gaveUp: Int = 0,
         /**
+         * Which they are, to review them by hand (Rubén, 11-nov, 10:50: «las canciones que no se
+         * han podido revisar, mostrarlas para poder revisarlas yo a mano»). Until marked reviewed.
+         */
+        val gaveUpIds: List<String> = emptyList(),
+        /**
          * The rules the songs done were done with. When they change, every song is looked at
          * again (most from what is kept, without asking the internet). 2: lrc.red over lyrics
-         * edited by hand (3.1.4).
+         * edited by hand (3.1.4). 3: which songs could not be reviewed is kept (3.1.7; before, only
+         * how many).
          */
         val rules: Int = 1,
     ) {
@@ -93,7 +99,7 @@ class LyricsUpgrade(
         if (st.started && st.rules < RULES) {
             doneIds.clear()
             withContext(Dispatchers.IO) { runCatching { doneFile.delete() } }
-            update { it.copy(rules = RULES, done = 0, gaveUp = 0, tries = emptyMap(), finishedAt = null) }
+            update { it.copy(rules = RULES, done = 0, gaveUp = 0, gaveUpIds = emptyList(), tries = emptyMap(), finishedAt = null) }
         }
     }
 
@@ -110,6 +116,24 @@ class LyricsUpgrade(
     suspend fun start() { load(); update { it.copy(started = true, paused = false, rules = RULES) } }
 
     suspend fun pause(paused: Boolean) { load(); update { it.copy(paused = paused) } }
+
+    /** [id] reviewed by hand: out of the list. */
+    suspend fun reviewed(id: String) {
+        load()
+        update { if (id in it.gaveUpIds) it.copy(gaveUpIds = it.gaveUpIds - id, gaveUp = (it.gaveUp - 1).coerceAtLeast(0)) else it }
+    }
+
+    /** The songs that could not be reviewed, asked again (in the next turn of [run]). */
+    suspend fun retry() {
+        load()
+        runLock.withLock {
+            val ids = _status.value.gaveUpIds.toSet()
+            if (ids.isEmpty()) return
+            doneIds.removeAll(ids)
+            withContext(Dispatchers.IO) { runCatching { doneFile.writeText(doneIds.joinToString("") { "$it\n" }) } }
+            update { it.copy(gaveUpIds = emptyList(), gaveUp = 0, done = doneIds.size, tries = it.tries - ids, paused = false) }
+        }
+    }
 
     /** How a turn of [run] ended. */
     enum class Outcome {
@@ -199,7 +223,12 @@ class LyricsUpgrade(
         doneIds += id
         withContext(Dispatchers.IO) { runCatching { doneFile.appendText(id + "\n") } }
         val done = doneIds.size
-        update { it.copy(done = done, saved = it.saved + (if (saved) 1 else 0), gaveUp = it.gaveUp + (if (gaveUp) 1 else 0), tries = it.tries - id) }
+        update {
+            it.copy(
+                done = done, saved = it.saved + (if (saved) 1 else 0), gaveUp = it.gaveUp + (if (gaveUp) 1 else 0), tries = it.tries - id,
+                gaveUpIds = if (gaveUp) (it.gaveUpIds - id) + id else it.gaveUpIds,
+            )
+        }
     }
 
     private suspend fun allSongs(): List<Song> {
@@ -221,7 +250,7 @@ class LyricsUpgrade(
         /** A song that fails this many times (in different turns or not) is left as it was. */
         const val MAX_TRIES = 3
         /** See [Status.rules]. */
-        const val RULES = 2
+        const val RULES = 3
         /** No song takes more (each question to the internet gives up at 12 s; Jellyfin's at 10). */
         const val SONG_TIMEOUT_MS = 90_000L
     }

@@ -103,6 +103,8 @@ import java.util.Locale
  */
 @Composable
 fun UpdateScreen(manager: UpdateManager) {
+    // Material: its own (3.1.7).
+    if (Sonora.visual.material) { com.rubengb.kalena.ui.material.MaterialUpdatePrompt(manager); return }
     val visible by manager.visible.collectAsStateWithLifecycle()
     val state by manager.state.collectAsStateWithLifecycle()
     if (!visible) return

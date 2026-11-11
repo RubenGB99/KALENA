@@ -1,6 +1,52 @@
 {
   "versions": [
     {
+      "version": "3.1.7",
+      "date": "2026-11-11",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Ajustes › Letras › «Sin poder revisar»: las canciones cuya letra no pudo buscar «Mejorar todas las letras», para revisarlas a mano (su menú tiene «Versión de la letra» y «Editar letra»); con ✓ se quitan de la lista y «Intentar otra vez» las vuelve a buscar"
+        },
+        {
+          "type": "cambio",
+          "text": "«Mejorar todas las letras» vuelve a mirar una vez la biblioteca para saber qué canciones no pudo revisar (casi todo sin preguntar a internet)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: «Editar letra», «Editar canción» y «Editar álbum» con la barra, los campos y el botón «Guardar» de Material"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la ventana de versión nueva al abrir Kalena, con las tarjetas de «Actualizaciones» y los botones de Material (también al descargar)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: Ajustes › Radio con los títulos, iconos y botones de Material"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: «Créditos», «Licencias» y otras hojas ya no repiten su título"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al abrir un artista desde una tarjeta o una píldora viaja su foto desde el primer momento, como en los álbumes, sin el recuadro oscuro mientras cargaba; la cabecera la conserva hasta que llega la grande"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el logo del artista entra con un fundido en lugar de cambiar de golpe desde el nombre"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la barra de progreso del reproductor va fluida en cada fotograma y con la onda de Material 3: lisa, 4 dp de grosor también en la tablet, terminada en redondo y con el punto final"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la línea de progreso del mini-reproductor avanza en cada fotograma en lugar de a saltos"
+        }
+      ]
+    },
+    {
       "version": "3.1.6",
       "date": "2026-11-11",
       "changes": [

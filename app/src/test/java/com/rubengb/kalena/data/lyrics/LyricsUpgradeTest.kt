@@ -166,4 +166,42 @@ class LyricsUpgradeTest {
         val took2 = kotlin.system.measureTimeMillis { u.run(Long.MAX_VALUE) }
         assertTrue("a pause after asking: $took2", took2 >= 3_000)
     }
+
+    /** Rubén, 11-nov, 10:50: which songs could not be reviewed, to review them by hand; ✓ and «Intentar otra vez». */
+    @Test fun theSongsThatCouldNotBeReviewedAreKnown() = runBlocking {
+        library = (1..20).map(::song)
+        val broken = setOf("s3", "s7")
+        answer = { if (it.id in broken) Upgrade.FAILED else Upgrade.KEPT }
+        val u = upgrade()
+        u.start()
+        repeat(LyricsUpgrade.MAX_TRIES) { u.run(Long.MAX_VALUE) }
+        assertEquals(listOf("s3", "s7"), u.status.value.gaveUpIds)
+        assertTrue(u.status.value.finished)
+        // Reviewed by hand: off the list.
+        u.reviewed("s3")
+        assertEquals(listOf("s7"), u.status.value.gaveUpIds)
+        // «Intentar otra vez»: asked again, and now it works.
+        answer = { Upgrade.KEPT }
+        asked.clear()
+        u.retry()
+        assertEquals(Outcome.FINISHED, u.run(Long.MAX_VALUE))
+        assertEquals(listOf("s7"), asked)
+        assertTrue(u.status.value.gaveUpIds.isEmpty())
+        // Kept after Kalena closes.
+        val again = upgrade()
+        again.load()
+        assertTrue(again.status.value.gaveUpIds.isEmpty())
+    }
+
+    /** 3.1.6 kept only how many (rules 2): all again once, to know which. */
+    @Test fun fromRulesTwoTheListIsMadeAgain() = runBlocking {
+        val dir = tmp.newFolder("r2")
+        java.io.File(dir, "status.json").writeText("""{"started":true,"total":2,"done":2,"gaveUp":1,"finishedAt":5,"rules":2}""")
+        java.io.File(dir, "done.txt").writeText("s1\ns2\n")
+        library = (1..2).map(::song)
+        answer = { if (it.id == "s2") Upgrade.FAILED else Upgrade.KEPT }
+        val u = upgrade(dir)
+        repeat(LyricsUpgrade.MAX_TRIES) { u.run(Long.MAX_VALUE) }
+        assertEquals(listOf("s2"), u.status.value.gaveUpIds)
+    }
 }

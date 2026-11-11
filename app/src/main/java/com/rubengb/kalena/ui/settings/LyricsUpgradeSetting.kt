@@ -3,13 +3,18 @@ package com.rubengb.kalena.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -45,6 +50,18 @@ fun LyricsUpgradeSetting(onlineLyrics: Boolean, saveInJellyfin: Boolean) {
 /** The group itself, for a [status] (the pictures of the tests draw it with any). */
 @Composable
 internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> LyricsUpgrade?) {
+    // The songs that could not be reviewed, to review them by hand (also once all is done).
+    if (status.gaveUpIds.isNotEmpty()) {
+        val navigator = com.rubengb.kalena.ui.navigation.LocalNavigator.current
+        SettingsGroup("Sin poder revisar") {
+            SettingClick(
+                if (status.gaveUpIds.size == 1) "1 canción" else "${number(status.gaveUpIds.size)} canciones",
+                null,
+                subtitle = "No se pudo buscar su letra. Ver cuáles para revisarlas a mano.",
+                onClick = { navigator.openSettings(LYRICS_REVIEW_PAGE) },
+            )
+        }
+    }
     if (status.finished) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -59,7 +76,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
             val material = Sonora.visual.material
             Line(
                 "Mejorar todas las letras",
-                "Pone a cada canción la letra más exacta (lrc.red primero) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; no toca las que elegiste o editaste.",
+                "Pone a cada canción la letra más exacta (lrc.red primero) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; las que editaste a mano solo las cambia la de lrc.red.",
                 onClick = if (material) null else begin,
             )
             if (material) Action("Empezar", "auto_awesome", filled = true, onClick = begin)
@@ -70,7 +87,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
             !counted -> "Contando las canciones…"
             else -> "${number(status.done)} de ${number(status.total)} canciones · ${number(status.saved)} mejoradas" +
                 // Songs that could not be asked even after trying again (left as they were).
-                if (status.gaveUp > 0) " · ${number(status.gaveUp)} sin poder revisar" else ""
+                if (status.gaveUpIds.isNotEmpty()) " · ${number(status.gaveUpIds.size)} sin poder revisar" else ""
         }
         Line(
             if (status.paused) "Mejora de letras en pausa" else "Mejorando las letras",
@@ -133,6 +150,88 @@ private fun Line(title: String, summary: String?, accent: Boolean = false, onCli
             style = if (material) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
             color = if (material) scheme.onSurfaceVariant else Sonora.colors.textSecondary,
         )
+    }
+}
+
+/** Ajustes' key of the page of songs that could not be reviewed. */
+const val LYRICS_REVIEW_PAGE = "LYRICS_REVIEW"
+
+/**
+ * The songs whose lyrics «Mejorar todas las letras» could not look for (3.1.7, Rubén, 11-nov,
+ * 10:50-10:51: «mostrar qué canciones son» to review them by hand): each with its menu (Versión de la
+ * letra, Editar letra…), a ✓ to take it off the list once reviewed, and «Intentar otra vez».
+ */
+@Composable
+fun LyricsReviewPage(
+    contentPadding: androidx.compose.foundation.layout.PaddingValues,
+    /** The songs as if loaded (pictures of the page in the tests). */
+    shown: List<com.rubengb.kalena.domain.model.Song>? = null,
+) {
+    val container = LocalAppContainer.current
+    val navigator = com.rubengb.kalena.ui.navigation.LocalNavigator.current
+    val upgrade = container.lyricsUpgrade
+    LaunchedEffect(Unit) { upgrade.load() }
+    val status by upgrade.status.collectAsStateWithLifecycle()
+    val ids = status.gaveUpIds
+    // The songs, from Jellyfin (in the order they were left; those no longer in the library, out).
+    val songs by produceState<List<com.rubengb.kalena.domain.model.Song>?>(null, ids) {
+        value = shown ?: runCatching { container.library.songsByIds(ids) }.getOrNull() ?: emptyList()
+    }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var sheetSong by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.rubengb.kalena.domain.model.Song?>(null) }
+    val body: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        val list = songs
+        Text(
+            "Kalena no pudo buscar la letra de estas canciones. Tócala para escucharla; en su menú tienes «Versión de la letra» y «Editar letra». Con ✓ la quitas de la lista.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (Sonora.visual.material) MaterialTheme.colorScheme.onSurfaceVariant else Sonora.colors.textSecondary,
+            modifier = Modifier.padding(horizontal = if (Sonora.visual.material) 4.dp else 20.dp, vertical = 8.dp),
+        )
+        when {
+            list == null -> Unit
+            list.isEmpty() -> Text(
+                "No queda ninguna.", style = MaterialTheme.typography.bodyLarge,
+                color = if (Sonora.visual.material) MaterialTheme.colorScheme.onSurface else Sonora.colors.textPrimary,
+                modifier = Modifier.padding(horizontal = if (Sonora.visual.material) 4.dp else 20.dp, vertical = 16.dp),
+            )
+            else -> list.forEachIndexed { i, song ->
+                val play = { container.player.play(list, i, com.rubengb.kalena.domain.model.PlaybackContext(com.rubengb.kalena.domain.model.ContextType.SEARCH, title = "Sin poder revisar")) }
+                val done: () -> Unit = { scope.launch { upgrade.reviewed(song.id) } }
+                if (Sonora.visual.material) {
+                    com.rubengb.kalena.ui.material.MaterialSongRow(
+                        song, song.artistLine, current = false, onPlay = play,
+                        trailing = { com.rubengb.kalena.ui.material.IconButton48("check", "Revisada", onClick = done) },
+                    )
+                } else {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        com.rubengb.kalena.ui.components.SongRow(song, onClick = play, onMore = { sheetSong = song }, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.IconButton(onClick = done) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Check, contentDescription = "Revisada", tint = Sonora.colors.accent)
+                        }
+                    }
+                }
+            }
+        }
+        if (!list.isNullOrEmpty()) {
+            val again: () -> Unit = { scope.launch { upgrade.retry(); LyricsUpgradeWorker.start(context) } }
+            // In line with the rows (the page has its own margin).
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialButton("Intentar otra vez", "refresh", filled = false, onClick = again, height = 48.dp, modifier = Modifier.padding(top = 12.dp))
+            else Action("Intentar otra vez", "refresh", filled = false, onClick = again)
+        }
+    }
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialSettingsPage("Sin poder revisar", contentPadding, onBack = navigator::back, body = body)
+    } else {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            SettingsTopBar("Sin poder revisar", onBack = navigator::back)
+            androidx.compose.foundation.layout.Column(
+                Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp),
+                content = body,
+            )
+        }
+        sheetSong?.let { com.rubengb.kalena.ui.components.SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     }
 }
 

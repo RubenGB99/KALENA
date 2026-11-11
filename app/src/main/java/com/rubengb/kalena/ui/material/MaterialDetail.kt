@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import coil3.compose.asPainter
 import androidx.compose.ui.draw.blur
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.calculateTargetValue
@@ -471,6 +472,18 @@ fun MaterialArtistPage(
     val initials = name.takeIf { photo?.tag == null }
     val scheme = MaterialTheme.colorScheme
     var logoShown by remember(logo) { mutableStateOf(false) }
+    // The logo comes in over the name softly (Rubén's video of 11-nov: the name, then the logo at once).
+    // One already in memory is there from the first frame, as before.
+    val logoFade = remember(logo) { androidx.compose.animation.core.Animatable(0f) }
+    val logoSince = remember(logo) { System.nanoTime() }
+    LaunchedEffect(logoShown) {
+        when {
+            !logoShown -> logoFade.snapTo(0f)
+            System.nanoTime() - logoSince < 80_000_000L -> logoFade.snapTo(1f)
+            else -> logoFade.animateTo(1f, androidx.compose.animation.core.tween(220))
+        }
+    }
+    val logoIn: () -> Float = { logoFade.value }
     val density = LocalDensity.current
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val list = listState ?: rememberLazyListState()
@@ -483,7 +496,13 @@ fun MaterialArtistPage(
     // filling the band to whole in the middle). Now it is read from the small copy (in the caches,
     // at once) and remembered for the next time the page opens.
     val shapeKey = photo?.toString()
-    var aspect by remember(photo) { mutableFloatStateOf(shapeKey?.let { KNOWN_PHOTO_SHAPES[it] } ?: 0f) }
+    // Opened out of a card: the picture that card was showing, the one that travelled here. Under
+    // the header's own until it comes (Rubén's video of 11-nov, 15:47: the page opened dark, its
+    // photo came a moment later), and its shape the header's the first time.
+    val carried = com.rubengb.kalena.ui.navigation.LocalArtSpots.current?.cardPicture(com.rubengb.kalena.ui.navigation.LocalEntryId.current)
+    var aspect by remember(photo) {
+        mutableFloatStateOf(shapeKey?.let { KNOWN_PHOTO_SHAPES[it] } ?: carried?.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height } ?: 0f)
+    }
     val readShape: (android.graphics.drawable.Drawable) -> Unit = { d ->
         if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
             val a = d.intrinsicWidth.toFloat() / d.intrinsicHeight
@@ -540,6 +559,16 @@ fun MaterialArtistPage(
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 onPicture = readShape,
             )
+            if (carried != null) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val painter = remember(carried) { carried.asPainter(context) }
+                androidx.compose.foundation.Image(
+                    painter, contentDescription = null,
+                    modifier = if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
+                )
+            }
             Artwork(
                 photo, contentDescription = null,
                 modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
@@ -654,7 +683,7 @@ fun MaterialArtistPage(
                 Text(
                     name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     // With the logo shown, the name comes in as the header folds (and the logo goes).
-                    modifier = Modifier.semantics { heading() }.graphicsLayer { if (logoShown) alpha = clamp01((q() - 0.25f) / 0.35f) },
+                    modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - logoIn() * (1f - clamp01((q() - 0.25f) / 0.35f)) },
                     style = TextStyle(
                         fontFamily = materialFamily, fontSize = lerpF(big, 16f, pc).sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
                         fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = Color.White.copy(alpha = 1f).let { lerp(it, scheme.onSurface, pc) },
@@ -694,7 +723,7 @@ fun MaterialArtistPage(
             val logoP = ms.getOrNull(2)?.measure(Constraints.fixed(logoW, logoH))
             layout(c.maxWidth, c.maxHeight) {
                 logoP?.placeWithLayer(((cw - logoW) / 2).roundToInt(), (startY + nameP.height - logoH).roundToInt()) {
-                    alpha = if (logoShown) 1f - clamp01(p / 0.35f) else 0f
+                    alpha = logoIn() * (1f - clamp01(p / 0.35f))
                 }
                 nameP.place(nx.roundToInt(), ny.roundToInt())
                 faceP.placeWithLayer(gx.roundToInt(), (barMid - 16.dp.toPx()).roundToInt()) { alpha = f; val s = lerpF(0.6f, 1f, f); scaleX = s; scaleY = s }

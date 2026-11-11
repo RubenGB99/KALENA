@@ -6,6 +6,17 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.7 — Canciones sin poder revisar
+
+- **Ajustes › Letras › «Sin poder revisar»:** las canciones cuya letra no pudo buscar «Mejorar todas las letras», para
+  revisarlas a mano desde su menú; con ✓ se quitan de la lista e «Intentar otra vez» las vuelve a buscar.
+- **Material:** «Editar letra», «Editar canción» y «Editar álbum», la ventana de versión nueva al abrir Kalena y
+  Ajustes › Radio, con el aspecto de Material; «Créditos» y otras hojas ya no repiten su título.
+- **Artistas:** al abrir uno desde una tarjeta o píldora viaja su foto desde el primer momento, como en los álbumes,
+  sin el recuadro oscuro mientras cargaba; el logo aparece con un fundido.
+- **Barra de progreso:** la del reproductor va fluida y con la onda de Material 3, lisa y del mismo grosor en el
+  móvil y en la tablet; la línea del mini-reproductor avanza sin saltos.
+
 ### 3.1.6 — Mejorar todas las letras sin pararse, lrc.red siempre y una sola animación al volver
 
 - **Mejorar todas las letras** ya no se queda parado a mitad: sigue hasta el final con una notificación que
