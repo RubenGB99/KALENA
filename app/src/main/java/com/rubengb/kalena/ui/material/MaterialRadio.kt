@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.theme.drawAurora
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -260,7 +261,18 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             // Galaxy (Jorge, 4-nov): an aurora in motion with the colours of the picture (the song's
             // cover, else the logo), as Galaxy's own backgrounds.
             val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(behind)
-            com.rubengb.kalena.ui.components.AuroraBackground(Modifier.fillMaxSize(), colors = c.glows + c.vibrant, intensity = 1.25f, base = Color(0xFF101014))
+            // The same aurora as the player's and the opening's (Jorge, 11-nov): its five glows in
+            // the picture's tones, at the player's pace.
+            val tones = com.rubengb.kalena.ui.theme.playerTones(c.glows.firstOrNull() ?: c.vibrant)
+            val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+            val clock by androidx.compose.runtime.produceState(0L, still) {
+                if (still) return@produceState
+                val start = androidx.compose.runtime.withFrameMillis { it }
+                while (true) androidx.compose.runtime.withFrameMillis { value = it - start }
+            }
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize().background(Color(0xFF101014))) {
+                drawAurora(tones, clock * com.rubengb.kalena.ui.theme.PLAYER_AURORA_PACE, 1f, 1f, 1.35f)
+            }
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.7f to Color.Transparent)))
         } else {
             Artwork(
