@@ -622,11 +622,22 @@ fun MaterialArtistPage(
                     RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix)
                 }
             }
+            // Jorge, 11-nov: the albums first, then «Canciones» with all the artist's songs.
+            if (albums.isNotEmpty()) {
+                item(key = "al_h") { MaterialShelfHead("Álbumes") }
+                item(key = "al") {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(albums, key = { it.id }) { a -> MaterialAlbumCard(a.title, a.year?.toString(), a.artwork) { onAlbum(a) } }
+                    }
+                }
+            }
             if (topSongs.isNotEmpty()) {
-                item(key = "top_h") { MaterialShelfHead("Lo que más escuchas") }
-                item(key = "top") {
+                item(key = "top_h") { MaterialShelfHead("Canciones") }
+                // Every song, one row each (a long list: lazily).
+                items(topSongs.size, key = { "song_" + topSongs[it].id + "_" + it }) { i ->
+                    val s = topSongs[i]
                     Column(Modifier.padding(horizontal = 8.dp)) {
-                        topSongs.take(10).forEachIndexed { i, s ->
+                        run {
                             var songMenuOpen by remember { mutableStateOf(false) }
                             val songMenu = rememberSongMenu(s, onArtistPage = artistId)
                             Row(
@@ -645,14 +656,6 @@ fun MaterialArtistPage(
                                 SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
                             }
                         }
-                    }
-                }
-            }
-            if (albums.isNotEmpty()) {
-                item(key = "al_h") { MaterialShelfHead("Álbumes") }
-                item(key = "al") {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(albums, key = { it.id }) { a -> MaterialAlbumCard(a.title, a.year?.toString(), a.artwork) { onAlbum(a) } }
                     }
                 }
             }

@@ -289,6 +289,10 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
             container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
         }.getOrNull()
     }
+    // «Canciones»: every song of the artist, newest album first (Jorge, 11-nov: instead of «Lo que más escuchas»).
+    val allSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
+        value = runCatching { container.library.artistSongsNewestFirst(ar.id) }.getOrDefault(emptyList())
+    }
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
         logo = com.rubengb.kalena.ui.artist.artistLogoUrl(ar, look),
@@ -302,7 +306,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         // background picture (wide) first (as Galaxy's heroJellyfinPicture).
         photo = com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT),
         face = ar.artwork,
-        topSongs = d.topSongs,
+        topSongs = allSongs,
         albums = d.albums + d.singlesAndEps,
         favorite = fav,
         onBack = navigator::back,
@@ -319,7 +323,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
                 }
             }
         },
-        onSong = { i -> container.player.play(d.topSongs.take(10), i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
+        onSong = { i -> container.player.play(allSongs, i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
         onAlbum = { navigator.openAlbum(it.id) },
         menu = menu,
         contentPadding = contentPadding,
