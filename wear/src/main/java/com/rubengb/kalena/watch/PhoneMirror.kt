@@ -21,8 +21,6 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
-import androidx.wear.ongoing.OngoingActivity
-import androidx.wear.ongoing.Status
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.rubengb.kalena.wearlink.WearAction
@@ -131,23 +129,16 @@ object PhoneMirror {
             .setContentTitle(state.title ?: "Kalena")
             .setContentText(state.artist)
             .setLargeIcon(art?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() })
-            // Media style again (Jorge, 10-nov): without it the watch took it for a plain notice,
-            // as a WhatsApp, with no icon on the face. The touch is Kalena's by the ongoing
-            // activity below, as Symfonium does (on 4-nov, media style alone opened the
-            // system's player).
+            // Media style (Jorge, 10-nov): without it the watch took it for a plain notice, as a
+            // WhatsApp, with no icon on the face. With it the watch makes its own entry for the
+            // music, which already opens Kalena; an ongoing activity of ours on top showed a
+            // second one (11-nov: «salen dos iconos»), so there is none.
             .setStyle(MediaStyleNotificationHelper.MediaStyle(s))
             .setColor(ContextCompat.getColor(context, R.color.kalena_icon_background))
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(openKalena(context))
-        val name = state.title ?: "Kalena"
-        OngoingActivity.Builder(context, ID, builder)
-            .setTouchIntent(openKalena(context))
-            .setStaticIcon(R.drawable.ic_launcher_monochrome)
-            .setStatus(Status.Builder().addTemplate("#title#").addPart("title", Status.TextPart(name)).build())
-            .build()
-            .apply(context)
         try {
             NotificationManagerCompat.from(context).notify(ID, builder.build())
         } catch (_: SecurityException) {
