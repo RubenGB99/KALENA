@@ -11,6 +11,22 @@
         {
           "type": "cambio",
           "text": "«Mejorar todas las letras» vuelve a mirar una vez la biblioteca para saber qué canciones no pudo revisar (casi todo sin preguntar a internet)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: «Editar letra», «Editar canción» y «Editar álbum» con la barra, los campos y el botón «Guardar» de Material"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la ventana de versión nueva al abrir Kalena, con las tarjetas de «Actualizaciones» y los botones de Material (también al descargar)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: Ajustes › Radio con los títulos, iconos y botones de Material"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: «Créditos», «Licencias» y otras hojas ya no repiten su título"
         }
       ]
     },

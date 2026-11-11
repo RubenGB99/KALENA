@@ -10,6 +10,8 @@ versión y lo que cambia, sin detalles técnicos.
 
 - **Ajustes › Letras › «Sin poder revisar»:** las canciones cuya letra no pudo buscar «Mejorar todas las letras», para
   revisarlas a mano desde su menú; con ✓ se quitan de la lista e «Intentar otra vez» las vuelve a buscar.
+- **Material:** «Editar letra», «Editar canción» y «Editar álbum», la ventana de versión nueva al abrir Kalena y
+  Ajustes › Radio, con el aspecto de Material; «Créditos» y otras hojas ya no repiten su título.
 
 ### 3.1.6 — Mejorar todas las letras sin pararse, lrc.red siempre y una sola animación al volver
 
