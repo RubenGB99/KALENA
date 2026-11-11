@@ -477,7 +477,10 @@ private fun Monogram(name: String, letters: Boolean = true) {
         Modifier
             .fillMaxSize()
             .then(
+                // A solid tone under the veil (Jorge, 11-nov): over a see-through glass the hero's
+                // shadow showed through as a dark octagon.
                 if (galaxy) Modifier
+                    .background(if (dark) Color(0xFF15151B) else Color(0xFFECECF0))
                     .background(Brush.verticalGradient(listOf(veil.copy(alpha = if (dark) 0.16f else 0.10f), veil.copy(alpha = if (dark) 0.06f else 0.04f))))
                 else Modifier.background(fill),
             ),
