@@ -443,7 +443,6 @@ private fun StepButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     }
 }
 
-@Composable
 /** Where a row sits in Galaxy's card of devices (null: a row on its own, Inmersivo). */
 private enum class RowPlace { FIRST, MIDDLE, LAST, ONLY }
 
