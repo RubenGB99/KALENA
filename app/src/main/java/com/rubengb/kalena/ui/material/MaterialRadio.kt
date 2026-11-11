@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -113,8 +114,9 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
     }
     val discover = kalena.filter { k -> stations.none { it.uuid == k.uuid } }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        item(key = "title") {
+    // Jorge, 11-nov: the title and «Ahora suena» stay; only «Tus emisoras» and «Descubre más» scroll.
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+        run {
             Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (galaxy) {
                     Text(
@@ -131,7 +133,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
             }
         }
         if (heroStation != null) {
-            item(key = "hero") {
+            run {
                 val heading = when {
                     heroPlaying && player.isPlaying -> "Ahora suena"
                     heroPlaying -> "En pausa"
@@ -161,6 +163,10 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                 }
             }
         }
+    LazyColumn(
+        Modifier.fillMaxWidth().weight(1f).clipToBounds(),
+        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+    ) {
         item(key = "mine_head") {
             MaterialShelfHead("Tus emisoras")
         }
@@ -221,6 +227,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
             }
         }
         item(key = "end") { Spacer(Modifier.height(24.dp)) }
+    }
     }
 }
 
