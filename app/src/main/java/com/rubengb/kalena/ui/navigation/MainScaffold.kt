@@ -460,7 +460,9 @@ fun MainScaffold(
     // controls. On any other page it is there again.
     val onRadioPage = destination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
     // Radio has its own controls in «Ahora suena»: no mini-player there (tablet; phone too, Jorge 11-nov).
-    val miniVisible = showMini && !onRadioPage
+    // Only while a station plays (Jorge, 11-nov): with music from Jellyfin the mini-player stays on Radio.
+    val playingRadio = com.rubengb.kalena.data.radio.Radio.isRadio(player.current?.id)
+    val miniVisible = showMini && !(onRadioPage && playingRadio)
 
     // Tablet mode can show the player as a panel docked on the right instead of full screen.
     // Tablet: the mini-player always opens the integrated view (panel docked on the right); the
@@ -471,7 +473,7 @@ fun MainScaffold(
     // Radio too (Jorge, 11-nov): its «Ahora suena» has the controls; the panel, if open, folds away
     // to the right as the page widens (the panel's own closing).
     val onRadio = destination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
-    val playerBlocked = panelMode && (onStatsPage || onRadio)
+    val playerBlocked = panelMode && (onStatsPage || (onRadio && playingRadio))
     LaunchedEffect(playerBlocked, playerExpanded) { if (playerBlocked && playerExpanded) playerExpanded = false }
     val expandPlayer: () -> Unit = { if (!playerBlocked) playerExpanded = true }
     val panelOpen = panelMode && playerExpanded && player.hasMedia && !playerBlocked
