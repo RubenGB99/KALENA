@@ -459,7 +459,8 @@ fun MainScaffold(
     // Tablet, on Radio (Jorge's list of 8-nov): no mini-player; the «Ahora suena» card has all the
     // controls. On any other page it is there again.
     val onRadioPage = destination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
-    val miniVisible = showMini && !(mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET && onRadioPage)
+    // Radio has its own controls in «Ahora suena»: no mini-player there (tablet; phone too, Jorge 11-nov).
+    val miniVisible = showMini && !onRadioPage
 
     // Tablet mode can show the player as a panel docked on the right instead of full screen.
     // Tablet: the mini-player always opens the integrated view (panel docked on the right); the

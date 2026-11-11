@@ -248,7 +248,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
     val coverIn by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, androidx.compose.animation.core.tween(700), label = "heroCover")
     var lastCover by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (cover != null) lastCover = cover }
-    // Phone: a little bigger, with no play button (Jorge, 11-nov).
+    // Phone: a little bigger (Jorge, 11-nov).
     val cv = if (tablet) 180.dp else 150.dp
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     Box(
@@ -305,7 +305,8 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
                 Text(title, style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = if (tablet) 24.sp else 28.sp, lineHeight = if (tablet) 30.sp else 34.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) Text(subtitle, style = if (tablet) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (tablet) HeroControls(playing, onPlay)
+            // Phone: previous, play / pause and next (Jorge, 11-nov: there is no mini-player on Radio).
+            HeroControls(playing, onPlay, full = tablet)
         }
     }
 }
@@ -316,29 +317,30 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
  * Radio the tablet shows no player nor mini-player.
  */
 @Composable
-private fun HeroControls(playing: Boolean, onPlay: () -> Unit) {
+private fun HeroControls(playing: Boolean, onPlay: () -> Unit, full: Boolean = true) {
     val player = LocalAppContainer.current.player
     var timer by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf(false) }
     if (timer) com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = { timer = false })
     if (devices) com.rubengb.kalena.ui.player.DevicePickerSheet(onDismiss = { devices = false })
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        HeroRound("bedtime", "Temporizador") { timer = true }
-        HeroRound("skip_previous", "Emisora anterior", big = true) { player.previousSong() }
-        HeroPlay(playing, 64.dp, onPlay)
-        HeroRound("skip_next", "Emisora siguiente", big = true) { player.next() }
-        HeroRound("speaker_group", "Dispositivos") { devices = true }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (full) 8.dp else 2.dp)) {
+        if (full) HeroRound("bedtime", "Temporizador") { timer = true }
+        // Phone: smaller, so the name keeps its room beside them.
+        HeroRound("skip_previous", "Emisora anterior", big = true, small = !full) { player.previousSong() }
+        HeroPlay(playing, if (full) 64.dp else 48.dp, onPlay)
+        HeroRound("skip_next", "Emisora siguiente", big = true, small = !full) { player.next() }
+        if (full) HeroRound("speaker_group", "Dispositivos") { devices = true }
     }
 }
 
 @Composable
-private fun HeroRound(icon: String, label: String, big: Boolean = false, onClick: () -> Unit) {
+private fun HeroRound(icon: String, label: String, big: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(if (big) Color.Transparent else Color.White.copy(alpha = 0.14f))
+        Modifier.size(if (small) 40.dp else 48.dp).clip(CircleShape).background(if (big) Color.Transparent else Color.White.copy(alpha = 0.14f))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { MSym(icon, size = if (big) 36.dp else 24.dp, fill = big, tint = Color.White) }
+    ) { MSym(icon, size = if (small) 30.dp else if (big) 36.dp else 24.dp, fill = big, tint = Color.White) }
 }
 
 @Composable
