@@ -18,6 +18,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   cambios van al PR con sus pruebas y capturas, y Rubén los recibe al publicar con su OK.
 
 ## Estado actual
+- **3.1.7 (11-nov, pendiente del OK de Rubén):** Ajustes › Letras › «Sin poder revisar»: las canciones que «Mejorar todas las letras» no pudo revisar, para revisarlas a mano (✓ las quita, «Intentar otra vez»).
 - **3.1.6 (11-nov, publicada con el OK de Rubén, PR #266 y #277, run 42935374962):** «Mejorar todas las letras» se quedaba parado (138 de 153): ahora trabajo en primer plano con notificación de progreso, se relanza al abrir Kalena y una canción que falla no frena las demás (3 intentos). Aviso «Sin conexión · Usando lo guardado» como chip de Material. lrc.red por sílabas también sobre las letras editadas a mano (las demás fuentes no); la mejora de la biblioteca se repite una vez con esa regla. «Reproducir» de la canción nunca cortado; hoja de artistas sin cabecera repetida; ⋮ de las tarjetas en blanco sobre un degradado desde la esquina. Gesto de atrás: las páginas abiertas desde una portada vuelven siempre a ella (antes a veces se desvanecían) y las pestañas se van como cualquier página.
 - **3.1.5 (11-nov, OK de Jorge):** PR #261–#265, #267–#275 de Leo (reloj 1.16.0, Galaxy, fotos de artistas a mano, tablet). Ver TECNICO.md.
 - **3.1.4 (10-nov, OK de Jorge):** PR #253, #255, #257–#259 de Leo. Después de la 3.1.3 de Rubén (#254).

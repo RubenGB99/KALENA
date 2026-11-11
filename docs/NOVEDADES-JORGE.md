@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.7 — Canciones sin poder revisar
+
+- **Ajustes › Letras › «Sin poder revisar»:** las canciones cuya letra no pudo buscar «Mejorar todas las letras», para
+  revisarlas a mano desde su menú; con ✓ se quitan de la lista e «Intentar otra vez» las vuelve a buscar.
+
 ### 3.1.6 — Mejorar todas las letras sin pararse, lrc.red siempre y una sola animación al volver
 
 - **Mejorar todas las letras** ya no se queda parado a mitad: sigue hasta el final con una notificación que

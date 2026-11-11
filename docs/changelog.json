@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.1.7",
+      "date": "2026-11-11",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Ajustes › Letras › «Sin poder revisar»: las canciones cuya letra no pudo buscar «Mejorar todas las letras», para revisarlas a mano (su menú tiene «Versión de la letra» y «Editar letra»); con ✓ se quitan de la lista y «Intentar otra vez» las vuelve a buscar"
+        },
+        {
+          "type": "cambio",
+          "text": "«Mejorar todas las letras» vuelve a mirar una vez la biblioteca para saber qué canciones no pudo revisar (casi todo sin preguntar a internet)"
+        }
+      ]
+    },
+    {
       "version": "3.1.6",
       "date": "2026-11-11",
       "changes": [
