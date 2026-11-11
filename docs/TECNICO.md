@@ -643,3 +643,15 @@ PR #253, #255, #257, #258 y #259 de Leo, fusionados en `leo/publicar-3.1.4`. El 
 - Fotogramas: `Modifier.preferredFrameRate(FrameRateCategory.High)` mientras suena (Android 15+ baja la frecuencia cuando lo que cambia es una parte pequeña de la pantalla); la posición es `voicePosition` (el reloj suave de las letras, sin los saltos del reproductor); la descripción de accesibilidad solo cambia cada segundo (antes se leía la posición en cada fotograma y rehacía el árbol de accesibilidad en cada uno). En pausa y plana, sin fotogramas: la posición se lee cada 150 ms.
 - Mini-reproductor (MaterialMini.kt): la línea se deslizaba entre las 4 posiciones por segundo con un `tween` de 260 ms; ahora la posición de cada fotograma mientras suena (`voicePosition`) y `FrameRateCategory.Normal`.
 - `SeekWaveShots`: a 352 dp (móvil) y 760 dp (tablet), antes y ahora: grosor 4,2 dp (antes 3,9 y 5,7), centrada (antes 46 % y 89 %), y la última columna de la línea al 26 % / 14 % de su grosor (redonda; antes 103 %, cortada).
+
+## 3.1.8 — Reloj, Radio y retoques de Galaxy (Leo, 11-nov tarde)
+
+PR #278, #279, #281–#294 de Leo y el último commit de #271, fusionados en `leo/publicar-3.1.8`. Reloj 1.16.1.
+
+- Reloj: sin la `OngoingActivity` de #261 (#282); `drawGalaxyProgress` sin punto, del color a un tono claro, `RING_STROKE` 6,5, `accentColor` (#283); volumen como Samsung (#284); «Reproducir en» de Galaxy en una tarjeta con `RowPlace` (#285).
+- Galaxy: `liquidGlass` como One UI (#281); `MarqueeSync` / `LocalMarqueeSync` para título y artistas (#279); `ArtistMoreButton` con fijar y cambiar foto (#287); botones de `RadioPlayer` de cristal (#291).
+- `Monogram`: cristal + `HeaderFamily` en Galaxy, contenedores del esquema en Material (#286). `LibraryOrderStore` (#288). Marca pequeña (< 120 dp) y chincheta a la izquierda (#278).
+- Material: `hasNext` / `hasPrev` y `settling` en la carátula del reproductor (#289); sin «Nueva playlist» en tablet (#292).
+- Radio (#290): título y «Ahora suena» fijos; `HeroControls(full = false)` en móvil; sin mini en Radio; carátula 150 / 220; `MarqueeText`; `drawAurora` en Galaxy con su propio `haze` y cristal en botones y «EN DIRECTO»; `AURORA_CALM` 0,8 en todas. Tablet: `playerBlocked` también en Radio (#271).
+- Ajustes: «Tus favoritos» de Inicio solo con «Favoritos» encendido (#293); `PlayerStyleMiniature` nueva (#294).
+
