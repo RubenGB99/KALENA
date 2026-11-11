@@ -249,7 +249,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
     var lastCover by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (cover != null) lastCover = cover }
     // Phone: a little bigger (Jorge, 11-nov).
-    val cv = if (tablet) 180.dp else 150.dp
+    val cv = if (tablet) 220.dp else 150.dp
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     Box(
         Modifier.fillMaxWidth().padding(horizontal = if (tablet) 24.dp else 16.dp).height(if (tablet) 260.dp else 236.dp).clip(RoundedCornerShape(32.dp))
@@ -284,7 +284,8 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             Text("EN DIRECTO", style = androidx.compose.ui.text.TextStyle(fontFamily = materialFamily, fontWeight = androidx.compose.ui.text.font.FontWeight(700), fontSize = 11.sp, lineHeight = 11.sp, letterSpacing = 1.sp), color = Color.White)
         }
         Box(
-            Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 40.dp else 20.dp, top = if (tablet) 40.dp else 20.dp).size(cv)
+            // Tablet: bigger (Jorge, 11-nov), 20 from the card's top and right as on the phone.
+            Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 24.dp else 20.dp, top = 20.dp).size(cv)
                 .graphicsLayer { shadowElevation = 14.dp.toPx(); shape = RoundedCornerShape(22.dp); clip = true },
         ) {
             Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
@@ -297,7 +298,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
             }
         }
         Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) cv + 64.dp else 20.dp, bottom = 20.dp),
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = if (tablet) cv + 48.dp else 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
