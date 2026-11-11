@@ -429,7 +429,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             ) {
                 val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp)
                 // Timed by words or syllables: the line being sung fills word by word (no glow).
-                val words = if (synced && i == now && lyrics?.sync == LyricsSync.WORD) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
+                // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
+                val words = if (synced && i == now && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
                 // The voice's place, frame by frame, read only where the line is drawn (Jorge's video of
                 // 4-nov: the fill stuck on the first word and the line lit all at once at its end).
                 // The player's position is no state of its own: nothing redrew the line since #167
@@ -463,7 +464,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 ) {
                     val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f)
                     val (backText, backCues) = remember(back.text, backWords) { com.rubengb.kalena.domain.model.Lyrics.unwrapBackground(back.text, backWords) }
-                    if (backCues.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
+                    if (backCues.isNotEmpty() && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) com.rubengb.kalena.ui.player.KaraokeText(
                         text = backText,
                         sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(backCues, backText.length, voice.longValue) },
                         style = backStyle,
