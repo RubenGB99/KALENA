@@ -655,3 +655,14 @@ PR #278, #279, #281–#294 de Leo y el último commit de #271, fusionados en `le
 - Radio (#290): título y «Ahora suena» fijos; `HeroControls(full = false)` en móvil; sin mini en Radio; carátula 150 / 220; `MarqueeText`; `drawAurora` en Galaxy con su propio `haze` y cristal en botones y «EN DIRECTO»; `AURORA_CALM` 0,8 en todas. Tablet: `playerBlocked` también en Radio (#271).
 - Ajustes: «Tus favoritos» de Inicio solo con «Favoritos» encendido (#293); `PlayerStyleMiniature` nueva (#294).
 
+## 3.1.9 — Portadas animadas de Apple Music y Kalena Connect (Leo, 12-nov)
+
+PR #297–#313 de Leo, fusionados en `leo/publicar-3.1.9`. Reloj 1.16.2.
+
+- `AppleLooks.albumVideo` + `AppleMotionCover` sobre la carátula del reproductor (Galaxy y Material); ajuste `appleMotion` (Siempre / Solo con wifi / Nunca) (#313). Paso 2 pendiente: convertir a WebP animado y subir a Jellyfin.
+- Kalena Connect: aleatorio barajado en el móvil y enviado con `PlayNow`; al empezar vale cualquier canción nueva (#312). `watchAsked()` mantiene `awake` 3 min por petición del reloj (#311).
+- Artista: `artistSongsNewestFirst` filtrado al primer artista, en páginas de cuatro, y álbumes propios; Galaxy sin lo último, singles aparte, «Aparece en», biografía ni similares (#309, #310).
+- Galaxy: sin karaoke en la letra completa y la vista previa (#308); `PinnedRow` y `rememberPinToggle` (#302); `Monogram` con tono sólido bajo el velo (#303).
+- Radio: `playingRadio` en `miniVisible` / `playerBlocked` (#305); sin compactar la barra (#300); fundido `DstIn` y carátula 140 (#298, #301).
+- `drawAurora` estirada en sitios anchos (#304); `MarqueeSync` vuelve deslizando (#307); `lists(wide)` en Identificar (#306); miniaturas de tablet (#299); `NowPlayingIcon.variant` = «Sesión de música» (#297).
+

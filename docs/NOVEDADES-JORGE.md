@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.9 — Portadas animadas de Apple Music y Kalena Connect (12-nov)
+- **Portadas animadas:** Kalena busca la de cada álbum en Apple Music y la pone en el reproductor (Ajustes → Diseño).
+- **Kalena Connect:** el aleatorio ya no desincroniza móvil y tablet; el reloj muestra lo que suena en la tablet.
+- **Artista:** solo sus canciones y sus álbumes, en los dos estilos. **Galaxy:** letra línea a línea y fijados.
+- **Radio:** mini y reproductor con música de Jellyfin; barra que no se compacta; fundido bajo «Ahora suena».
+- **Reloj (1.16.2):** «Sesión de música» de serie.
+
 ### 3.1.8 — Reloj, Radio y retoques de Galaxy (11-nov, tarde)
 - **Reloj (1.16.1):** un solo icono con «Sesión de música»; anillo, volumen y «Reproducir en» como los de Samsung.
 - **Radio:** «Ahora suena» fija arriba con sus botones, más grande y con la aurora del reproductor; sin minirreproductor allí.
