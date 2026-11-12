@@ -141,8 +141,25 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         val l = found
         val i = index.coerceAtLeast(0)
         val tr = lyrics.translation?.getOrNull(i)?.takeIf { translate && it != null }
+        // Another song: its lines fade out (90 ms) and the new song's come in as they arrive
+        // (Rubén, 12-nov, 23:04, the audit: they were cut to an empty card in one frame).
+        val none = found == null && (lyrics.result is LyricsResult.NotFound || (lyrics.settled && song.hasLyrics == false))
+        val card = CardLines(song.id, l?.takeIf { index >= -1 }, i, tr, none)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(if (translate) 76.dp else 56.dp)) {
-            if (l != null && index >= -1) {
+          androidx.compose.animation.AnimatedContent(
+            targetState = card,
+            contentKey = { Triple(it.songId, it.lyrics != null, it.none) },
+            transitionSpec = {
+                if (reduce) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                else androidx.compose.animation.fadeIn(tween(210, delayMillis = 90, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) togetherWith
+                    androidx.compose.animation.fadeOut(tween(90, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+            },
+            label = "lyricCardSong",
+          ) { shownCard ->
+            val l = shownCard.lyrics
+            val i = shownCard.index
+            val tr = shownCard.tr
+            if (l != null) {
                 // Never «…» (Rubén, 3-nov): each text is shown whole. The line being sung takes up to
                 // two lines (a little smaller if even two are not enough), then its translation, then
                 // the next line, each only if it fits whole in what is left of the card's fixed room
@@ -227,12 +244,16 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     }
                 }
                 }
-            } else if (lyrics.result is LyricsResult.NotFound || (lyrics.settled && found == null && song.hasLyrics == false)) {
+            } else if (shownCard.none) {
                 Text("Sin letra para esta canción", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
+          }
         }
     }
 }
+
+/** What the lyrics card shows, for its change of song (see [MaterialLyricsCard]). */
+private data class CardLines(val songId: String, val lyrics: com.rubengb.kalena.domain.model.Lyrics?, val index: Int, val tr: String?, val none: Boolean)
 
 /**
  * The lyrics whole, exactly the prototype's `.lyfull`: over black, the cover blurred (50) and

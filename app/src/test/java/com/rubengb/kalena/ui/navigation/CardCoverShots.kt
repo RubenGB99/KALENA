@@ -219,13 +219,19 @@ open class CardCoverShots : MaterialShots() {
 
     private fun record(name: String, frames: Int): List<Frame> {
         val list = ArrayList<Frame>()
+        val audit = com.rubengb.kalena.ui.FrameAudit(24)
         for (i in 0 until frames) {
             compose.mainClock.advanceTimeBy(16)
             list += frame(i * 16L)
+            compose.onRoot().captureToImage().asAndroidBitmap().let { audit.add(it); it.recycle() }
             if (System.getProperty("shots") != null) shot("%s_%03d".format(name, i))
             if (i % 20 == 0) System.gc()
         }
         java.io.File(out, "$name.txt").writeText(list.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        val blinks = audit.blinks()
+        java.io.File(out, "${name}_${layoutClass}_blinks.txt").writeText(blinks.joinToString("\n"))
+        // Nothing blinks on the way (Rubén, 12-nov, 23:04: the audit of every animation).
+        assertTrue("$name: blinks: $blinks", blinks.isEmpty())
         return list
     }
 

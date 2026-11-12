@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -505,19 +506,29 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     var fromDx by remember { mutableFloatStateOf(0f) }
     var fromV by remember { mutableFloatStateOf(0f) }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    LaunchedEffect(song.id) {
-        if (song.id == shownId) return@LaunchedEffect
+    // The covers change roles in the same frame as the song, not in an effect a frame later
+    // (measured, 12-nov: that frame drew no cover in the middle, the old one at the screen's edge
+    // where the next one had been; a flash at every song change). The change then starts from 0.
+    var starting by remember { mutableStateOf(false) }
+    if (song.id != shownId) {
         val d = (state.currentIndex - lastIndex).let { if (it >= 0) 1 else -1 }
         lastIndex = state.currentIndex
-        if (reduce) { shownId = song.id; shownArt = song.artwork; drag = 0f; return@LaunchedEffect }
-        leavingArt = shownArt
-        shownId = song.id
-        shownArt = song.artwork
-        dir = d
-        val span = -d * w - fromDx
+        if (reduce) { shownId = song.id; shownArt = song.artwork; leavingArt = null; drag = 0f }
+        else {
+            leavingArt = shownArt
+            shownId = song.id
+            shownArt = song.artwork
+            dir = d
+            drag = 0f
+            starting = true
+        }
+    }
+    LaunchedEffect(shownId) {
+        if (!starting) return@LaunchedEffect
+        val span = -dir * w - fromDx
         val v0 = if (span != 0f && fromV != 0f) fromV / span else 0f
-        drag = 0f
         u.snapTo(0f)
+        starting = false
         u.animateTo(1f, MaterialSprings.spatial(), initialVelocity = max(v0, 3.5f))
         leavingArt = null
         fromDx = 0f; fromV = 0f
@@ -566,14 +577,53 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
             },
         )
     }
+    // Nothing of the carousel beyond the gap to the next cover (24 each side; above and below, room
+    // for the shadow), and that gap fading out to its edge: on the tablet the title, the bar and
+    // the buttons are beside the cover, and the next song's cover was drawn over them while swiping
+    // (the audit, 12-nov); cut straight there, a cover came in as a hard line. On the phone that
+    // edge is the screen's.
+    val gapDp = 24.dp
+    Box(
+        Modifier
+            .layout { m, c ->
+                val g = gapDp.roundToPx(); val v = 4 * g; val s = side.roundToPx()
+                val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(s + 2 * g, s + 2 * v))
+                layout(s, s) { p.place(-g, -v) }
+            }
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val f = gapDp.toPx() / size.width
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, f to Color.Black, 1f - f to Color.Black, 1f to Color.Transparent),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+            }
+            .padding(horizontal = gapDp, vertical = gapDp * 4),
+    ) {
     Box(Modifier.size(side).then(swipe)) {
         // While changing: the old one leaves by −dir × w (from where the finger left it) and the new comes after it.
         val span = -dir * w - fromDx
-        val xo: () -> Float = { if (leavingArt != null) fromDx + span * u.value else drag }
+        val xo: () -> Float = { if (leavingArt != null) fromDx + span * (if (starting) 0f else u.value) else drag }
         // Each cover keeps its own picture as it changes role (Jorge's video of 9-nov: the next
         // song's, loaded beside, was dropped when it became the shown one, which started again
         // from Kalena's K and faded its picture in): keyed by the cover, Compose moves it.
-        if (leavingArt != null) androidx.compose.runtime.key(coverKey(leavingArt)) { CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() }) }
+        // Keys never twice (songs of one album share their cover: the one shown, the next and the
+        // one before had the same key, and Compose gave one's loaded picture to another, by place):
+        // the cover and how many times it is already here, counted first for the one shown, then
+        // the one leaving, then the neighbours, so the one shown keeps its own.
+        val counts = HashMap<Any, Int>()
+        fun keyOf(art: com.rubengb.kalena.domain.model.ArtworkRef?): String {
+            val base = coverKey(art)
+            val n = counts[base] ?: 0
+            counts[base] = n + 1
+            return "$base#$n"
+        }
+        val shownKey = keyOf(shownArt)
+        val leavingKey = leavingArt?.let { keyOf(it) }
+        val nextKey = if (hasNext) keyOf(nextArt) else null
+        val prevKey = if (hasPrev) keyOf(prevArt) else null
+        if (leavingArt != null) androidx.compose.runtime.key(leavingKey) { CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() }) }
         // The neighbours, always laid out (out of sight until the swipe brings one in), so their
         // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
         // K on grey and the picture a second later).
@@ -583,9 +633,9 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         // 24 dp beside it, went off as the spring passed the middle by 2 px and on again as it
         // came back, measured: off 130 ms, on 450 ms, off; it blinked).
         val fade = with(density) { 24.dp.toPx() }
-        if (hasNext) androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f) (-drag / fade).coerceIn(0f, 1f) else 0f }) }
-        if (hasPrev) androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f) (drag / fade).coerceIn(0f, 1f) else 0f }) }
-        androidx.compose.runtime.key(coverKey(shownArt)) { CoverBox(
+        if (hasNext) androidx.compose.runtime.key(nextKey) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f) (-drag / fade).coerceIn(0f, 1f) else 0f }) }
+        if (hasPrev) androidx.compose.runtime.key(prevKey) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f) (drag / fade).coerceIn(0f, 1f) else 0f }) }
+        androidx.compose.runtime.key(shownKey) { CoverBox(
             shownArt, side, animate = true, motion = song.takeIf { it.id == shownId },
             modifier = Modifier
                 // Its place at rest, in the player's own (unscaled) coordinates.
@@ -595,6 +645,7 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
                     alpha = if (hideArt()) 0f else 1f
                 },
         ) }
+    }
     }
 }
 
@@ -680,29 +731,40 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
     var old by remember { mutableStateOf<Song?>(null) }
     var lastIndex by remember { mutableIntStateOf(state.currentIndex) }
     var dir by remember { mutableIntStateOf(1) }
-    val out = remember { Animatable(1f) }
-    val inn = remember { Animatable(1f) }
+    // Material 3's shared axis (X): one 300 ms move of 30 dp for both; the old one gone in its
+    // first 30 %, the new one appearing in the rest, so they are never read on top of each other
+    // (measured, 12-nov: for 150 ms «Leak It» and «Caught Up» were both there, «LeaCaught Up»).
+    // And the change from the same frame as the song's (that frame had no title at all).
+    val p = remember { Animatable(1f) }
+    var starting by remember { mutableStateOf(false) }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    LaunchedEffect(song.id, song.title, song.artistLine) {
-        if (song.id == shown.id && song.title == shown.title) { shown = song; return@LaunchedEffect }
+    if (song.id == shown.id && song.title == shown.title) { if (song != shown) shown = song }
+    else {
         val sameSong = song.id == shown.id
         dir = (state.currentIndex - lastIndex).let { if (it >= 0) 1 else -1 }
         lastIndex = state.currentIndex
-        if (reduce || sameSong) { shown = song; old = null; return@LaunchedEffect }
-        old = shown
-        shown = song
-        out.snapTo(0f); inn.snapTo(0f)
-        launch { out.animateTo(1f, tween(220, easing = EmphasizedAccelerate)); old = null }
-        inn.animateTo(1f, tween(420, delayMillis = 70, easing = EmphasizedDecelerate))
+        if (reduce || sameSong) { shown = song; old = null }
+        else { old = shown; shown = song; starting = true }
     }
+    LaunchedEffect(shown.id, shown.title) {
+        if (!starting) return@LaunchedEffect
+        p.snapTo(0f)
+        starting = false
+        p.animateTo(1f, tween(300, easing = androidx.compose.animation.core.LinearEasing))
+        old = null
+    }
+    val at = { if (starting) 0f else p.value }
+    val slide = { androidx.compose.animation.core.FastOutSlowInEasing.transform(at()) }
+    val outAlpha = { 1f - androidx.compose.animation.core.FastOutLinearInEasing.transform((at() / 0.3f).coerceIn(0f, 1f)) }
+    val inAlpha = { androidx.compose.animation.core.LinearOutSlowInEasing.transform(((at() - 0.3f) / 0.7f).coerceIn(0f, 1f)) }
     val fav = rememberIsFavorite(shown.id, shown.isFavorite)
     val toggleFav = rememberFavoriteToggler()
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.weight(1f)) {
             old?.let { o ->
-                TitleTexts(o, Modifier.graphicsLayer { translationX = -dir * 40.dp.toPx() * out.value; alpha = 1f - out.value })
+                TitleTexts(o, Modifier.graphicsLayer { translationX = -dir * 30.dp.toPx() * slide(); alpha = outAlpha() })
             }
-            TitleTexts(shown, Modifier.graphicsLayer { translationX = dir * 40.dp.toPx() * (1f - inn.value); alpha = inn.value })
+            TitleTexts(shown, Modifier.graphicsLayer { translationX = dir * 30.dp.toPx() * (1f - slide()); alpha = if (old != null) inAlpha() else 1f })
         }
         if (radio) {
             val stations by container.radio.stations.collectAsStateWithLifecycle()

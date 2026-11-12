@@ -69,22 +69,28 @@ class PlayerSwipeShots : MaterialShots() {
         // A short, slow swipe to the left (less than a quarter of the cover), and let go.
         compose.onRoot().performTouchInput { down(at) }
         for (k in 1..12) {
-            compose.onRoot().performTouchInput { moveTo(at + Offset(-8f * k, 0f)) }
+            compose.onRoot().performTouchInput { moveTo(at + Offset(-14f * k, 0f)) }
             compose.mainClock.advanceTimeBy(16)
         }
         // Held still a moment (no fling).
-        repeat(6) { compose.onRoot().performTouchInput { moveTo(at + Offset(-96f, 0f)) }; compose.mainClock.advanceTimeBy(16) }
+        repeat(6) { compose.onRoot().performTouchInput { moveTo(at + Offset(-168f, 0f)) }; compose.mainClock.advanceTimeBy(16) }
         val held = greens()
         if (System.getProperty("shots") != null) shot("player_swipe_held")
         assertTrue("the next cover peeks in while swiping ($held)", held > 0)
         compose.onRoot().performTouchInput { up() }
         val seen = ArrayList<Int>()
+        val audit = com.rubengb.kalena.ui.FrameAudit(24)
         repeat(60) { k ->
             compose.mainClock.advanceTimeBy(16)
             seen += greens()
+            compose.onRoot().captureToImage().asAndroidBitmap().let { audit.add(it); it.recycle() }
             if (System.getProperty("shots") != null && k % 2 == 0) shot("player_swipe_back_%02d".format(k))
         }
         java.io.File(out, "player_swipe_back.txt").writeText(seen.joinToString("\n"))
+        // Nothing on the screen blinks (the auditor every animation goes through).
+        val blinks = audit.blinks()
+        java.io.File(out, "player_swipe_back_blinks.txt").writeText(blinks.joinToString("\n"))
+        assertTrue("blinks: $blinks", blinks.isEmpty())
         // Going back: it only ever fades out, never comes on again.
         for (k in 1 until seen.size) assertTrue("the next cover comes on again at frame $k: $seen", seen[k] <= seen[k - 1] + maxOf(2, held / 50))
         assertTrue("at rest again it is gone: $seen", seen.last() == 0)
