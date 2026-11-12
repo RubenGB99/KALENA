@@ -133,7 +133,10 @@ fun MaterialPlayerOverlay(
     val state by container.player.state.collectAsStateWithLifecycle()
     val song = state.current ?: return
     var origin by remember { mutableStateOf(Offset.Zero) }
-    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+    // The window's size until it is laid out (the whole screen): its first frame had none, so it
+    // drew neither the mini's texts nor its cover over the mini (the audit, 13-nov: an empty box).
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size(window.width.toFloat(), window.height.toFloat())) }
     var artLocal by remember { mutableStateOf<Rect?>(null) }
     val miniRadius = with(density) { 20.dp.toPx() }
     val sideRadius = with(density) { 28.dp.toPx() }
@@ -233,8 +236,13 @@ fun MaterialPlayerOverlay(
         val a = artLocal
         val m = morph.miniArt
         if (a != null && m != null) {
-            androidx.compose.runtime.DisposableEffect(Unit) {
-                morph.travellerShown = true
+            // It takes over from the mini's cover once its picture is drawn (before, a frame or
+            // two with no cover at all while it loaded at its size).
+            var ready by remember { mutableStateOf(false) }
+            // (No picture, or one that does not come: its K at once, or after 150 ms.)
+            LaunchedEffect(Unit) { if (song.artwork != null) kotlinx.coroutines.delay(150); ready = true }
+            androidx.compose.runtime.DisposableEffect(ready) {
+                morph.travellerShown = ready
                 onDispose { morph.travellerShown = false }
             }
             Box(
@@ -242,7 +250,7 @@ fun MaterialPlayerOverlay(
                     .size(with(density) { a.width.toDp() }, with(density) { a.height.toDp() })
                     .graphicsLayer {
                         val p = morph.progress.value
-                        val showing = p > 0f && (p < 1f || morph.progress.isRunning)
+                        val showing = ready && p > 0f && (p < 1f || morph.progress.isRunning)
                         alpha = if (showing) 1f else 0f
                         val big = a.translate(target().topLeft + origin)
                         val r = lerpRect(m, big, p)
@@ -259,7 +267,7 @@ fun MaterialPlayerOverlay(
                     },
             ) {
                 androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
-                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), iconBehind = !Radio.isRadio(song.id))
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), iconBehind = !Radio.isRadio(song.id), onPicture = { ready = true })
                 }
             }
         }

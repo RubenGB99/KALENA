@@ -245,8 +245,10 @@ fun MaterialMiniPlayer(
                     .size(artSize)
                     .then(if (ghost) Modifier else Modifier.onGloballyPositioned { morph.miniArt = it.rectInRoot() })
                     .graphicsLayer {
-                        // While the player opens or closes, the travelling cover is drawn by the morph.
-                        alpha = if (ghost || (morph.progress.value > 0f && morph.travellerShown)) 0f else fadeOf(dragX)
+                        // While the player opens or closes, the travelling cover is drawn by the morph,
+                        // once it has its picture; until then the mini's own (in the growing box, the
+                        // ghost's) stays: the audit, 13-nov, measured a first frame with no cover at all.
+                        alpha = if (morph.travellerShown && (ghost || morph.progress.value > 0f)) 0f else fadeOf(dragX)
                         translationX = dragX * 0.8f
                     }
                     .clip(RoundedCornerShape(12.dp))

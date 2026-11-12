@@ -104,7 +104,11 @@ class FrameAudit(private val cellPx: Int, private val edgesX: List<Int> = emptyL
                     // that moved there: what the cell turned to, or back to, was nowhere next to it
                     // a frame before (a cover going across a cell turns it to the cover's colour,
                     // which was in the cell beside it, and back to the background, also beside it).
-                    if (e > 0 && dist(frames[e - 1], i, base, i) > jump * 0.6f) {
+                    // And steady while away: what a blink shows meanwhile (what was behind, or a
+                    // picture switched in) stays put; something moving over a cell (a cover with its
+                    // rings growing) changes it every frame.
+                    val steady = e > 0 && (t + 1 until e).all { m2 -> dist(frames[m2], i, frames[m2 - 1], i) < jump / 3f }
+                    if (e > 0 && steady && dist(frames[e - 1], i, base, i) > jump * 0.6f) {
                         if (!cameFromBeside(t, cx, cy, jump / 3f) || !cameFromBeside(e, cx, cy, jump / 3f)) evs += Ev(t, e, cx, cy)
                         t = e; continue
                     }

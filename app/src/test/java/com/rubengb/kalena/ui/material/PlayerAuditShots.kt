@@ -158,7 +158,8 @@ open class PlayerAuditShots : MaterialShots() {
     @Test fun swipedAllTheWayToTheNext() {
         show(1)
         val at = centre()
-        val audit = FrameAudit(24, edges())
+        val ed = edges()
+        val audit = FrameAudit(24, ed)
         val frames = ArrayList<Frame>()
         compose.onRoot().performTouchInput { down(at) }
         // Past half the cover, slowly, then let go: the player goes to the next song.
@@ -172,6 +173,11 @@ open class PlayerAuditShots : MaterialShots() {
         compose.runOnIdle { queue(songs, 2) }
         frames += record("player_swipe_next", 60, audit)
         check("swiped to the next", frames, audit, Hue.GREEN)
+        // Never over what is beside the cover (on the tablet, the title, the bar and the buttons):
+        // the next cover only within its column, which ends 24 dp past the cover.
+        val edge = ed.last()
+        val over = frames.withIndex().filter { (_, f) -> (f.boxes[Hue.GREEN]?.right ?: 0) > edge + 4 }.map { it.index }
+        assertTrue("swiped to the next: the next cover goes past its column (x > $edge) at frames $over", over.isEmpty())
     }
 }
 

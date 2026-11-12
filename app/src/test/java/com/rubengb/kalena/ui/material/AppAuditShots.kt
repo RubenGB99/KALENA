@@ -1,0 +1,89 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import com.rubengb.kalena.ui.FrameAudit
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.MainScaffold
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Rubén, 12-nov, 23:04: the audit of every animation. The whole app (MainScaffold) with a song
+ * (its cover blue): the player opening from the mini-player and closing with «atrás», frame by
+ * frame. Nothing blinks ([FrameAudit]), the cover is in every frame and it travels smoothly.
+ */
+open class AppAuditShots : MaterialShots() {
+    protected open val layoutClass = LayoutClass.COMPACT
+
+    private fun blueBox(bmp: android.graphics.Bitmap): android.graphics.Rect? {
+        var r: android.graphics.Rect? = null
+        for (y in 0 until bmp.height step 4) for (x in 0 until bmp.width step 4) {
+            val c = bmp.getPixel(x, y)
+            val rr = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+            if (b > rr + 50 && b > g + 20) { if (r == null) r = android.graphics.Rect(x, y, x, y) else r.union(x, y) }
+        }
+        return r
+    }
+
+    private fun record(name: String, n: Int, audit: FrameAudit): List<android.graphics.Rect?> {
+        val out = ArrayList<android.graphics.Rect?>()
+        repeat(n) { k ->
+            compose.mainClock.advanceTimeBy(16)
+            compose.onRoot().captureToImage().asAndroidBitmap().recycle()
+            val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+            audit.add(bmp)
+            out += blueBox(bmp)
+            bmp.recycle()
+            if (k % 8 == 0) System.gc()
+            if (System.getProperty("shots") != null && (k < 12 || k % 3 == 0)) shot("%s_%s_%02d".format(name, layoutClass, k))
+        }
+        return out
+    }
+
+    private fun check(name: String, boxes: List<android.graphics.Rect?>, audit: FrameAudit) {
+        val blinks = audit.blinks()
+        java.io.File(out, "${name}_${layoutClass}_blinks.txt").writeText(blinks.joinToString("\n"))
+        java.io.File(out, "${name}_${layoutClass}.txt").writeText(boxes.withIndex().joinToString("\n") { (i, b) -> "$i ${b?.flattenToString()}" })
+        assertTrue("$name: blinks: $blinks", blinks.isEmpty())
+        val none = boxes.withIndex().filter { it.value == null }.map { it.index }
+        assertTrue("$name: frames with no cover: $none", none.isEmpty())
+        val w = compose.onRoot().captureToImage().width
+        val biggest = boxes.maxOf { it!!.width() }
+        for (k in 1 until boxes.size) {
+            val a = boxes[k - 1]!!; val b = boxes[k]!!
+            val move = kotlin.math.hypot((b.exactCenterX() - a.exactCenterX()).toDouble(), (b.exactCenterY() - a.exactCenterY()).toDouble())
+            assertTrue("$name: the cover jumps at frame $k: ${a.flattenToString()} → ${b.flattenToString()}", move < w / 6.0)
+            assertTrue("$name: its size jumps at frame $k: ${a.width()} → ${b.width()}", kotlin.math.abs(b.width() - a.width()) < 0.15f * biggest + 8)
+        }
+    }
+
+    @Test fun playerOpensAndCloses() {
+        fakeServerCovers()
+        playing(song("Leak It", "FLO").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        var back: androidx.activity.OnBackPressedDispatcher? = null
+        setMaterial(0xFFE91E63.toInt()) {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            MainScaffold(layoutClass, open)
+        }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        val opening = FrameAudit(24)
+        compose.runOnIdle { open.value = 1 }
+        val o = record("app_player_open", 50, opening)
+        check("player opening", o, opening)
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        val closing = FrameAudit(24)
+        compose.runOnUiThread { back!!.onBackPressed() }
+        val c = record("app_player_close", 50, closing)
+        check("player closing", c, closing)
+    }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class AppAuditTabletShots : AppAuditShots() {
+    override val layoutClass = LayoutClass.EXPANDED
+}
