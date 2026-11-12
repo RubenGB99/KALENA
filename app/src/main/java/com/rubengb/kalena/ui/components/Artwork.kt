@@ -95,6 +95,12 @@ fun Artwork(
     /** Receives the picture once loaded (the artist's header reads its shape). */
     onPicture: ((android.graphics.drawable.Drawable) -> Unit)? = null,
     /**
+     * Whether a page opening out of a card may take this cover as its header (CardTransform). A
+     * blurred copy behind the real one says no (Jorge's video of 13-nov, tablet: back from an
+     * artist, the blurred band behind the photo, the biggest picture of theirs, flew into the card).
+     */
+    travels: Boolean = true,
+    /**
      * The placeholder icon goes once the picture is there (radio logos are often transparent:
      * the icon showed through them, Rubén 3-nov).
      */
@@ -129,7 +135,7 @@ fun Artwork(
     // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
     // What it shows, for a page opening out of it to carry the same picture (CardTransform).
     val showing = remember(ref, monogram) { com.rubengb.kalena.ui.navigation.ShownPicture() }
-    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram, showing)
+    val spot = if (travels) Modifier.artSpot(ref, localPath, size, shape, monogram, showing) else Modifier
     @Suppress("NAME_SHADOWING")
     val ref = otherCard ?: ref
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
