@@ -346,4 +346,43 @@ class OnlineLyricsTest {
         assertTrue("$found, asked: $asked", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
         assertEquals(listOf("Mira Sol Neon Rain"), asked)
     }
+
+    /**
+     * Measured on lrc.red (12-nov): «Dua Lipa Don't Start Now» gives nothing and «Dua Lipa Dont
+     * Start Now» the song; «KAROL G TQG» nothing, as lrc.red has it by «カロルG, شاكيرا», and «TQG»
+     * the song among others of the same name (KIDZ BOP's, Sunseekers'…).
+     */
+    @Test fun apostrophesAndArtistsInOtherScripts() {
+        assertEquals(listOf("Dua Lipa Dont Start Now", "Dont Start Now", "Dua Lipa Don't Start Now"), OnlineLyrics.searchQueries("Dua Lipa", "Don't Start Now"))
+        assertEquals(listOf("Ariana Grande we cant be friends", "we cant be friends", "Ariana Grande we can't be friends (wait for your love)"), OnlineLyrics.searchQueries("Ariana Grande", "we can't be friends (wait for your love)"))
+        assertTrue(OnlineLyrics.otherScript("カロルG, شاكيرا"))
+        assertTrue(OnlineLyrics.otherScript("주카"))
+        assertFalse(OnlineLyrics.otherScript("ROSALÍA"))
+        assertFalse(OnlineLyrics.otherScript("KIDZ BOP Kids"))
+        val tqg = listOf(
+            """{"isrc":"USAB02303682","title":"TQG","artist":"KIDZ BOP Kids","album":"KIDZ BOP 2023, Vol. 2","duration":167.385}""",
+            """{"isrc":"USUM72222541","title":"TQG","artist":"カロルG, شاكيرا","album":"MAÑANA SERÁ BONITO","duration":198.36}""",
+            """{"isrc":"XXFAKE000001","title":"TQG","artist":"カロルG","album":"Otro disco","duration":198.0}""",
+        ).map { Json.parseToJsonElement(it).jsonObject }
+        // KAROL G's, by the album: not KIDZ BOP's (another artist), nor one in another script of another album.
+        assertEquals("USUM72222541", OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G", "Shakira"), 197_000, "MAÑANA SERÁ BONITO"))
+        assertNull(OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G", "Shakira"), 197_000, "Otro álbum"))
+        assertNull(OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G", "Shakira"), 197_000, null))
+        // The whole album, not a name inside another («A» is in «MAÑANA SERÁ BONITO»); and a known duration.
+        assertNull(OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G"), 197_000, "A"))
+        assertNull(OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G"), 0, "MAÑANA SERÁ BONITO"))
+        assertTrue(OnlineLyrics.sameAlbum("Un Verano Sin Ti", "Un Verano Sin Ti (Deluxe)"))
+        // The studio one, not the live one closer in duration (measured: 352 s live, 356 s studio, 354 s ours).
+        val queen = listOf(
+            """{"isrc":"GBCEG0100046","title":"Bohemian Rhapsody (Live)","artist":"Queen","album":"Live Killers","duration":352.04}""",
+            """{"isrc":"GBUM71029604","title":"Bohemian Rhapsody (Remastered 2011)","artist":"Queen","album":"A Night at the Opera","duration":356.52}""",
+        ).map { Json.parseToJsonElement(it).jsonObject }
+        assertEquals("GBUM71029604", OnlineLyrics.pickLrcRed(queen, "Bohemian Rhapsody - Remastered 2011", listOf("Queen"), 354_000, null))
+        assertEquals("GBUM71029604", OnlineLyrics.pickLrcRed(queen, "Bohemian Rhapsody", listOf("Queen"), 353_000, null))
+        assertEquals("GBCEG0100046", OnlineLyrics.pickLrcRed(queen, "Bohemian Rhapsody (Live)", listOf("Queen"), 352_000, null))
+        assertFalse(OnlineLyrics.sameAlbum("Un Verano Sin Ti", "Un Verano"))
+        // Any of the song's artists: «Chencho Corleone» in «バッド・バニー, Chencho Corleone».
+        val mpb = listOf(Json.parseToJsonElement("""{"isrc":"QM6MZ2214877","title":"Me Porto Bonito","artist":"バッド・バニー, Chencho Corleone","album":"Un Verano Sin Ti","duration":178.567}""").jsonObject)
+        assertEquals("QM6MZ2214877", OnlineLyrics.pickLrcRed(mpb, "Me Porto Bonito", listOf("Bad Bunny", "Chencho Corleone"), 178_000, null))
+    }
 }

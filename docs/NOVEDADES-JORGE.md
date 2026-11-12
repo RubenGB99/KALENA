@@ -11,9 +11,10 @@ versión y lo que cambia, sin detalles técnicos.
   tener todas, también las de otros en las que participa, y debajo de cada título salen todos sus artistas, como en
   Spotify («KAROL G, Judeline, rusowsky»), no el álbum. «Álbumes» tiene también los compartidos. Los artistas que solo
   colaboran (Swae Lee, rusowsky) salían vacíos (capturas de Rubén, 16:46). Galaxy no cambia.
-- **Letras:** lrc.red no encontraba las canciones con algo entre paréntesis en el título («(feat. …)», «(Remastered)»),
-  y se quedaban con la letra de otro proveedor (Hasta Los Dientes). Ahora se busca sin eso; el repaso de la biblioteca
-  vuelve a arrancar solo al actualizar.
+- **Letras:** lrc.red no encontraba muchas canciones y se quedaban con la letra de otro proveedor: con algo entre
+  paréntesis en el título («(feat. …)», «(Remastered)»: Hasta Los Dientes), con apóstrofo («Don't Start Now») o que
+  lrc.red tiene con el artista en otro alfabeto («TQG» es de «カロルG, شاكيرا»). Y de dos versiones cogía la de duración
+  más cercana (la «Live» de Bohemian Rhapsody). Arreglado; el repaso de la biblioteca vuelve a arrancar solo.
 
 ### 3.1.11 — La letra de lrc.red, siempre (12-nov)
 - **Letras:** la de lrc.red se pone siempre que la tenga y se guarda en Jellyfin, también en lugar de una de Jellyfin

@@ -77,13 +77,17 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         // Los Dientes kept another place's lyrics: «Camila Cabello Hasta los Dientes (feat. María
         // Becerra)» gave no hits, «Camila Cabello Hasta los Dientes» gave the song). The title
         // without it first; the whole one if that finds nothing.
-        val isrc = searchTitles(song.title).firstNotNullOfOrNull { title ->
+        // Nor with an apostrophe («Don't Start Now»: none; «Dont Start Now»: the song), nor with
+        // the artist when lrc.red has them in another script («TQG» is «カロルG, شاكيرا», «Me Porto
+        // Bonito» «バッド・バニー, Chencho Corleone»): then by the title alone (measured, 12-nov).
+        val names = song.artists.map { it.name }.filter { it.isNotBlank() }.ifEmpty { listOfNotNull(song.albumArtist) }
+        val isrc = searchQueries(artistOf(song), song.title).firstNotNullOfOrNull { q ->
             val search = "https://lrc.red/search.json".toHttpUrl().newBuilder()
-                .addQueryParameter("q", "${artistOf(song)} $title")
+                .addQueryParameter("q", q)
                 .build()
             val hits = (json.parseToJsonElement(get(search, LRC_RED_AGENT) ?: return@firstNotNullOfOrNull null).jsonObject["hits"] as? JsonArray)
                 .orEmpty().mapNotNull { it as? JsonObject }
-            pickLrcRed(hits, song.title, artistOf(song), song.durationMs)
+            pickLrcRed(hits, song.title, names, song.durationMs, song.album)
         } ?: return OnlineResult.NotFound
         val body = get("https://lrc.red/s/$isrc.ttml".toHttpUrl(), LRC_RED_AGENT) ?: return OnlineResult.NotFound
         return parseTtml(body, LRC_RED)?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
@@ -126,14 +130,30 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
          * exactly before one that only contains it (a remix), then the closest duration.
          */
         internal fun pickLrcRed(hits: List<JsonObject>, title: String, artist: String, durationMs: Long): String? =
+            pickLrcRed(hits, title, listOf(artist), durationMs, null)
+
+        /**
+         * The hit that is [title] by [artists] (any of them: «Chencho Corleone» in «バッド・バニー,
+         * Chencho Corleone») of [durationMs]; or, with lrc.red's artist in another script (it cannot
+         * be compared), of the same album, [album] («MAÑANA SERÁ BONITO»), so not another «TQG».
+         */
+        internal fun pickLrcRed(hits: List<JsonObject>, title: String, artists: List<String>, durationMs: Long, album: String?): String? =
             hits
                 .filter { h ->
                     val name = h.str("title") ?: return@filter false
                     val ms = (h["duration"] as? JsonPrimitive)?.doubleOrNull?.let { kotlin.math.round(it * 1000).toLong() }
-                    !h.str("isrc").isNullOrBlank() && sameTitle(name, title) && sameArtist(h.str("artist"), artist) && sameDuration(ms, durationMs)
+                    val artistOk = artists.any { sameArtist(h.str("artist"), it) } ||
+                        (otherScript(h.str("artist")) && durationMs > 0 && ms != null && sameAlbum(h.str("album"), album))
+                    !h.str("isrc").isNullOrBlank() && sameTitle(name, title) && artistOk && sameDuration(ms, durationMs)
                 }
                 .sortedWith(
                     compareBy<JsonObject>(
+                        // The whole title the same («Bohemian Rhapsody - Remastered 2011» is «… (Remastered
+                        // 2011)»), then not another version (Live, Remix…) of a song that is not: by the
+                        // duration alone, «Queen Bohemian Rhapsody» of 354 s took the live one of 352 s
+                        // over the remastered one of 356 s (measured on lrc.red, 12-nov).
+                        { if (normalized(it.str("title").orEmpty()) == normalized(title)) 0 else 1 },
+                        { if ((versionWords(it.str("title").orEmpty()) - versionWords(title)).isEmpty()) 0 else 1 },
                         { if (normalized(it.str("title").orEmpty().withoutExtras()) == normalized(title.withoutExtras())) 0 else 1 },
                         { kotlin.math.abs(((it["duration"] as? JsonPrimitive)?.doubleOrNull ?: 0.0) * 1000 - durationMs) },
                     ),
@@ -263,6 +283,45 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         /** What lrc.red is searched with: the title without brackets, «feat.» or « - …», then the whole one. */
         internal fun searchTitles(title: String): List<String> =
             listOf(title.withoutExtras().replace(Regex("""\s+"""), " ").trim(), title.trim()).filter { it.isNotEmpty() }.distinct()
+
+        /**
+         * The searches, in order: artist and title (without brackets nor apostrophes), the title
+         * alone, then artist and the whole title.
+         */
+        internal fun searchQueries(artist: String, title: String): List<String> {
+            fun plain(s: String) = s.replace(Regex("""['’‘`´]"""), "").replace(Regex("""\s+"""), " ").trim()
+            val short = plain(searchTitles(title).first())
+            return listOf("$artist $short", short, "$artist ${title.trim()}").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        }
+
+        /**
+         * The same album, whole (without what comes in brackets: «Un Verano Sin Ti» and «Un Verano
+         * Sin Ti (Deluxe)»): not one name inside another, as titles are compared («A» is in many).
+         */
+        internal fun sameAlbum(found: String?, wanted: String?): Boolean {
+            if (found.isNullOrBlank() || wanted.isNullOrBlank()) return false
+            val a = normalized(found.withoutExtras()).ifEmpty { normalized(found) }
+            val b = normalized(wanted.withoutExtras()).ifEmpty { normalized(wanted) }
+            return a.length >= 2 && a == b
+        }
+
+        /** The words of [title] that say it is another version of a song: «Live», «Remix», «Acoustic»… */
+        internal fun versionWords(title: String): Set<String> =
+            java.text.Normalizer.normalize(title.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("""\p{M}+"""), "")
+                .split(Regex("""[^\p{L}\p{N}]+""")).filter { it in VERSION_WORDS }.toSet()
+
+        private val VERSION_WORDS = setOf(
+            "live", "directo", "vivo", "remix", "mix", "acoustic", "acustica", "acustico", "instrumental", "cappella",
+            "karaoke", "sped", "slowed", "demo", "unplugged", "orchestral", "version", "cover", "rehearsal",
+        )
+
+        /** Whether [name] is written (mostly) in another script than Latin: Japanese, Arabic, Korean… */
+        internal fun otherScript(name: String?): Boolean {
+            val letters = name.orEmpty().filter { it.isLetter() }
+            if (letters.isEmpty()) return false
+            val latin = letters.count { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.LATIN }
+            return latin * 2 < letters.length
+        }
 
         private fun String.withoutExtras(): String =
             replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ").substringBefore(" - ").replace(Regex("""\b(feat|ft)\..*$""", RegexOption.IGNORE_CASE), " ")
