@@ -9,9 +9,9 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.1.13 — Windows 1.7.0 y arreglos de la tablet (13-nov)
 - **Galaxy, artista:** también las canciones en las que colabora y los álbumes compartidos (como Material).
 - **Galaxy, fijados:** la chincheta y, en las playlists, el marco y la K.
-- **Material tablet:** la carátula ya no sale repetida a su lado (siguiente canción del mismo álbum); al volver
-  de un artista viaja a la tarjeta la foto nítida y no el fondo difuminado; la página ya no se mete por debajo
-  del reproductor lateral.
+- **Material tablet:** la carátula ya no sale repetida a su lado (siguiente canción del mismo álbum) y la página ya no se
+  mete por debajo del reproductor lateral. Lo de volver de un artista con el fondo difuminado va en la siguiente
+  (#328, a falta de una prueba).
 - **Windows 1.7.0:** Kalena Connect (el PC se controla desde el móvil o la tablet, «Reproducir en» lleva la música
   o la trae, y el PC hace de mando de otro dispositivo); Inmersivo pasa a ser **Material** (colores de la carátula,
   Google Sans Flex, grupo de botones y barra ondulada); **Ajustes como los de Windows** (Inicio = perfil; Sonido con
