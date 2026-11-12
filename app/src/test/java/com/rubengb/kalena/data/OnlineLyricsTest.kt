@@ -385,4 +385,15 @@ class OnlineLyricsTest {
         val mpb = listOf(Json.parseToJsonElement("""{"isrc":"QM6MZ2214877","title":"Me Porto Bonito","artist":"バッド・バニー, Chencho Corleone","album":"Un Verano Sin Ti","duration":178.567}""").jsonObject)
         assertEquals("QM6MZ2214877", OnlineLyrics.pickLrcRed(mpb, "Me Porto Bonito", listOf("Bad Bunny", "Chencho Corleone"), 178_000, null))
     }
+
+    /** lrc.red's saved in Jellyfin read again (also with background vocals): the same words, so «Información» knows them. */
+    @Test fun lrcRedsSavedInJellyfinHaveTheSameWords() {
+        for (ttml in listOf(syllablesTtml, lrcRedTtml, lrcRedByLine)) {
+            val red = OnlineLyrics.parseTtml(ttml, OnlineLyrics.LRC_RED)!!
+            val back = LrcParser.fromFile(com.rubengb.kalena.data.repository.LrcWriter.write(red))!!.copy(source = "Jellyfin")
+            assertTrue("${red.lines.map { it.text }} → ${back.lines.map { it.text }}", com.rubengb.kalena.data.repository.LyricsRepository.savedFrom(back, red))
+            // Other words: not.
+            assertFalse(com.rubengb.kalena.data.repository.LyricsRepository.savedFrom(back.copy(lines = back.lines.mapIndexed { i, l -> if (i == 0) l.copy(text = l.text + " otra") else l }), red))
+        }
+    }
 }

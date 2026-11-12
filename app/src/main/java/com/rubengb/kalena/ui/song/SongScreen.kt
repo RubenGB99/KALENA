@@ -212,7 +212,7 @@ internal suspend fun songLyricsPreview(container: com.rubengb.kalena.di.AppConta
                     LyricsSync.NONE -> "Sin sincronizar"
                 }
             )
-            append(" · fuente: ").append(r.lyrics.source)
+            append(" · fuente: ").append(container.lyrics.sourceOf(song, r.lyrics))
             if (r.lyrics.edited) append(" (editada)")
             append("\n\n")
             append(r.lyrics.lines.take(8).joinToString("\n") { it.text })

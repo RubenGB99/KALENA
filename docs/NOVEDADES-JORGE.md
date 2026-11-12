@@ -15,6 +15,8 @@ versión y lo que cambia, sin detalles técnicos.
   paréntesis en el título («(feat. …)», «(Remastered)»: Hasta Los Dientes), con apóstrofo («Don't Start Now») o que
   lrc.red tiene con el artista en otro alfabeto («TQG» es de «カロルG, شاكيرا»). Y de dos versiones cogía la de duración
   más cercana (la «Live» de Bohemian Rhapsody). Arreglado; el repaso de la biblioteca vuelve a arrancar solo.
+- **Información de la canción:** la letra de lrc.red dice «fuente: lrc.red», también la ya guardada en Jellyfin
+  («lrc.red (guardada en Jellyfin)»). En la pantalla de la letra no se pone nada.
 
 ### 3.1.11 — La letra de lrc.red, siempre (12-nov)
 - **Letras:** la de lrc.red se pone siempre que la tenga y se guarda en Jellyfin, también en lugar de una de Jellyfin

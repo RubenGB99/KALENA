@@ -244,6 +244,18 @@ class LyricsRepository(
         return red to saved
     }
 
+    /**
+     * Where [lyrics] of [song] come from, for «Información» (Rubén, 12-nov, 18:36: «¿y cómo sé que
+     * está usando la de lrc.red?»). Once saved in Jellyfin they are read from there, and Jellyfin 12
+     * gives back nothing of the file's tags ([re:], [by:]: measured, its «Metadata» comes empty):
+     * so Jellyfin's are compared with lrc.red's for the song, word by word.
+     */
+    suspend fun sourceOf(song: Song, lyrics: Lyrics): String {
+        if (lyrics.source != JELLYFIN || !settings.current.onlineLyrics) return lyrics.source
+        val red = onlineFor(song)?.lyrics?.takeIf { it.source == OnlineLyrics.LRC_RED } ?: return lyrics.source
+        return if (savedFrom(lyrics, red)) "lrc.red (guardada en Jellyfin)" else lyrics.source
+    }
+
     /** Times the internet was asked for lyrics (the library's upgrade waits between songs only after those). */
     val internetAsked = java.util.concurrent.atomic.AtomicLong()
 
@@ -668,6 +680,14 @@ class LyricsRepository(
          * already saved in Jellyfin at, if it was; [server]: the level of Jellyfin's, when this
          * user may save there; [saveOn]: «Guardar en Jellyfin».
          */
+        /**
+         * Whether [jellyfins] are [found] as Kalena saves them there: the same words line by line,
+         * the background vocals («(every day)») a line of their own as the saved file has them.
+         */
+        internal fun savedFrom(jellyfins: Lyrics, found: Lyrics): Boolean =
+            Lyrics.sameText(jellyfins, found) ||
+                LrcParser.fromFile(LrcWriter.write(found))?.let { Lyrics.sameText(jellyfins, it) } == true
+
         internal fun choose(current: Lyrics?, found: Lyrics, savedLevel: Int?, server: Int?, saveOn: Boolean): Choice {
             val base = current?.level ?: -1
             // By syllables first (Rubén, 16-oct): a better level replaces; Apple Music's replaces
