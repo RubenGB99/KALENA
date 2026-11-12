@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -91,14 +92,14 @@ class WindowControls(
 fun KalenaWindow(app: AppState, controls: WindowControls) {
     val look = app.look
     val state by (app.player?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(PlayerState()) }).collectAsState()
-    KalenaTheme(look) {
+    KalenaTheme(look, app.images, state.current?.art, onChrome = { app.materialChrome = it }) {
         CompositionLocalProvider(LocalPlayerState provides state) {
             // Galaxy speaks Windows 11 (Jorge's Windows list 2): its own window, below.
             if (look.galaxy) {
                 GalaxyWindow(app, controls)
                 return@CompositionLocalProvider
             }
-            Column(Modifier.fillMaxSize().background(look.background)) {
+            Column(Modifier.fillMaxSize().background(LocalLook.current.background)) {
                 // Windows draws the window's bar (in Kalena's colour), so it moves, snaps and resizes
                 // as any window; Kalena's own bar only where there is no system one (the tests).
                 if (controls.ownTitleBar) TitleBar(controls, translucent = app.fullPlayer)
@@ -155,7 +156,7 @@ private fun MainArea(app: AppState) {
             SideBar(app)
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (val r = app.route) {
-                    // Galaxy's «Biblioteca»: Inmersivo has no such page, its own library instead.
+                    // Galaxy's «Biblioteca»: Material has no such page, its own library instead.
                     Route.Home -> LibraryScreen(app, LibraryTab.SONGS)
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
@@ -208,10 +209,13 @@ private fun SideBar(app: AppState) {
             // The profile, as on the phone (Windows list 2, point 5): a click on the name opens it.
             Row(Modifier.height(52.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Tu perfil") { app.go(Route.Profile) }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFD9A441), Color(0xFF7A4A18)))), contentAlignment = Alignment.Center) {
-                    Text(name.take(1).uppercase(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                val scheme = LocalLook.current.scheme
+                Box(Modifier.size(32.dp).clip(CircleShape)
+                    .background(if (scheme != null) SolidColor(scheme.primaryContainer) else Brush.linearGradient(listOf(Color(0xFFD9A441), Color(0xFF7A4A18)))),
+                    contentAlignment = Alignment.Center) {
+                    Text(name.take(1).uppercase(), color = scheme?.onPrimaryContainer ?: Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(name, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, color = scheme?.onSurface ?: Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -222,10 +226,14 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
     val look = LocalLook.current
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
+    val scheme = look.scheme
+    // Material: the navigation drawer's item, a full pill in secondary-container when chosen.
     Row(
-        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().height(if (scheme != null) 52.dp else 44.dp).clip(if (scheme != null) RoundedCornerShape(50) else RoundedCornerShape(12.dp))
             .background(
                 when {
+                    selected && scheme != null -> scheme.secondaryContainer
+                    hovered && scheme != null -> scheme.onSurface.copy(alpha = 0.08f)
                     selected -> if (look.galaxy) Look.DefaultAccent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.10f)
                     hovered -> Color.White.copy(alpha = 0.05f)
                     else -> Color.Transparent
@@ -235,8 +243,13 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(icon, null, tint = if (selected) Color.White else Color.White.copy(alpha = 0.75f), modifier = Modifier.size(20.dp))
-        Text(label, color = if (selected) Color.White else Color.White.copy(alpha = 0.75f), fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        val tint = when {
+            scheme != null -> if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+            selected -> Color.White
+            else -> Color.White.copy(alpha = 0.75f)
+        }
+        Icon(icon, null, tint = tint, modifier = Modifier.size(if (scheme != null) 24.dp else 20.dp))
+        Text(label, color = tint, fontSize = if (scheme != null) 14.sp else 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
     }
 }
 
@@ -244,7 +257,7 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
 private fun ShowPanelPill(app: AppState, state: PlayerState, modifier: Modifier) {
     val song = state.current ?: return
     Row(
-        modifier.height(56.dp).width(300.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF1C1D22))
+        modifier.height(56.dp).width(300.dp).clip(RoundedCornerShape(28.dp)).background(LocalLook.current.scheme?.surfaceContainerHighest ?: Color(0xFF1C1D22))
             .clickable(onClickLabel = "Mostrar el reproductor") { app.panelShown = true }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -268,10 +281,12 @@ private fun BoxScope.Toast(app: AppState, bottom: androidx.compose.ui.unit.Dp = 
         if (app.message == text) app.message = null
     }
     Box(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2B31))
+        // Material: its snackbar (inverse-surface).
+        Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).clip(RoundedCornerShape(if (LocalLook.current.scheme != null) 12.dp else 20.dp))
+            .background(LocalLook.current.scheme?.inverseSurface ?: Color(0xFF2A2B31))
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
-        Text(text, color = Color.White, fontSize = 14.sp)
+        Text(text, color = LocalLook.current.scheme?.inverseOnSurface ?: Color.White, fontSize = 14.sp)
     }
 }
 

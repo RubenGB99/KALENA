@@ -74,10 +74,12 @@ class AppState(
     var session by mutableStateOf<Session?>(null)
         private set
     val look: Look get() = Look.of(prefs.galaxy, prefs.reduceMotion)
+    /** Material: the colour of the window's bar now (from the cover that plays), for Windows' title bar. */
+    var materialChrome by mutableStateOf<androidx.compose.ui.graphics.Color?>(null)
 
     private val stack = mutableStateListOf<Route>(startRoute())
 
-    /** Where Kalena opens: Galaxy's «Biblioteca», or the library's songs in Inmersivo. */
+    /** Where Kalena opens: Galaxy's «Biblioteca», or the library's songs in Material. */
     private fun startRoute(): Route = if (prefs.galaxy) Route.Home else Route.Library()
 
     /** The section the page shown belongs to (where its history starts). */
@@ -202,7 +204,7 @@ class AppState(
         // Galaxy (review of Windows 1.4.0): only Biblioteca, Radio and the profile start one; the
         // rest (an artist, «Ver todos», Buscar…) open over the page they came from, back goes there.
         // Galaxy (Jorge, 4-nov: «en perfil el botón de atrás está deshabilitado»): the profile opens
-        // over the page it came from too, so back takes there; Inmersivo keeps it as a section.
+        // over the page it came from too, so back takes there; Material keeps it as a section.
         val root = r == Route.Home || r == Route.Radio ||
             (r == Route.Profile && !prefs.galaxy) ||
             (!prefs.galaxy && (r is Route.Library || r == Route.Playlists || r == Route.Search))
@@ -232,7 +234,7 @@ class AppState(
 
     fun setStyle(galaxy: Boolean) {
         prefs = store.update { it.copy(galaxy = galaxy) }
-        // Each style has its own first page (Galaxy's «Biblioteca» does not exist in Inmersivo).
+        // Each style has its own first page (Galaxy's «Biblioteca» does not exist in Material).
         if (galaxy && stack.firstOrNull() is Route.Library) { stack.clear(); stack.add(Route.Home) }
         if (!galaxy && stack.any { it == Route.Home }) { stack.clear(); stack.add(Route.Library()) }
     }

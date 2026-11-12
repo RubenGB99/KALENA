@@ -111,7 +111,7 @@ private fun Problem(text: String, onRetry: (() -> Unit)? = null) = Column(Modifi
 @Composable
 private fun Card(app: AppState, art: Art?, title: String, subtitle: String?, round: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(6.dp)) {
-        Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f), shape = if (round) CircleShape else RoundedCornerShape(12.dp))
+        Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f), shape = if (round) CircleShape else RoundedCornerShape(if (LocalLook.current.galaxy) 12.dp else 16.dp))
         Spacer(Modifier.height(8.dp))
         Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (subtitle != null) Text(subtitle, color = LocalLook.current.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -273,7 +273,7 @@ private fun ListItem(app: AppState, art: Art?, title: String, subtitle: String?,
 
 /**
  * The top of an album or playlist (design «Página de álbum»): glows of the cover's colour
- * (Galaxy) or the colour fading into the page (Inmersivo), the cover, its kind, name, artist,
+ * (Galaxy) or the colour fading into the page (Material), the cover, its kind, name, artist,
  * numbers and «Reproducir» / «Aleatorio».
  */
 @Composable
@@ -650,7 +650,7 @@ fun SettingsScreen(app: AppState) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StyleOption("Galaxy", "Oscuro, con el color de la carátula", look.galaxy) { app.setStyle(true) }
-                StyleOption("Inmersivo", "La carátula difuminada detrás", !look.galaxy) { app.setStyle(false) }
+                StyleOption("Material", "Los colores de la carátula, como Material 3", !look.galaxy) { app.setStyle(false) }
             }
         }
         item {
@@ -659,7 +659,8 @@ fun SettingsScreen(app: AppState) {
                     Text("Reducir movimiento", color = Color.White, fontSize = 15.sp)
                     Text("Las ondas de la barra no se mueven", color = look.textSecondary, fontSize = 13.sp)
                 }
-                Switch(app.prefs.reduceMotion, app::setReduceMotion, colors = SwitchDefaults.colors(checkedTrackColor = Color.White, checkedThumbColor = Color(0xFF111111)))
+                val scheme = look.scheme
+                Switch(app.prefs.reduceMotion, app::setReduceMotion, colors = if (scheme != null) SwitchDefaults.colors() else SwitchDefaults.colors(checkedTrackColor = Color.White, checkedThumbColor = Color(0xFF111111)))
             }
         }
         item { SectionTitle("Cuenta") }
@@ -698,7 +699,7 @@ private fun StyleOption(title: String, text: String, selected: Boolean, onClick:
             .border(if (selected) 2.dp else 1.dp, Color.White.copy(alpha = if (selected) 0.8f else 0.15f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(16.dp),
     ) {
-        Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = if (title == "Galaxy") KalenaFont else null)
+        Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = if (title == "Galaxy") KalenaFont else GoogleSansFlex)
         Text(text, color = LocalLook.current.textSecondary, fontSize = 13.sp)
     }
 }

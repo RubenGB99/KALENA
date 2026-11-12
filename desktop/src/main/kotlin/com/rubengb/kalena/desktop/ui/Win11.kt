@@ -112,7 +112,7 @@ import kotlin.math.roundToInt
  * canvas «Kalena para Windows», boards «Windows 11 · …»): no waves and no aurora; Windows' accent
  * colour for what stands out; a frosted glass over the whole window like the taskbar's; the bar of
  * sections under the title bar as Amazon Music's, and the player at the bottom as Windows' own
- * Media Player. Inmersivo keeps its own look.
+ * Media Player. Material keeps its own look.
  */
 
 // ------------------------------------------------------------------------------------ Glass
@@ -205,7 +205,7 @@ private fun Route.clean(): Boolean = this == Route.Profile || this == Route.Sett
  * 21, icons 26, a 36 × 4 bar under the one open: the accent, the cover's colour over the full
  * player). In the middle «Kalena», its K the logo. At the right «Buscar» as a pill, the profile's
  * picture and the window's buttons. On the profile, Ajustes and Actualizaciones, only back, Kalena
- * and the window's buttons. Where Windows still draws its own title bar (Inmersivo's fallback) the
+ * and the window's buttons. Where Windows still draws its own title bar (Material's fallback) the
  * logo and the window's buttons are Windows'.
  */
 @Composable
