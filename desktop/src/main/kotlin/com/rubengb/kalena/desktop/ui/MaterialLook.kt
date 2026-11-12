@@ -21,6 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Shapes
@@ -251,10 +256,10 @@ fun MaterialButtonGroup(
 ) {
     var active by remember { mutableIntStateOf(-1) }
     Row(modifier.height(96.dp * scale), horizontalArrangement = Arrangement.spacedBy(8.dp * scale, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        GroupButton(0, active, { active = it }, androidx.compose.material.icons.Icons.Rounded.SkipPrevious, "Anterior", 76f, 32.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, true, onPrevious)
-        GroupButton(1, active, { active = it }, if (playing) androidx.compose.material.icons.Icons.Rounded.Pause else androidx.compose.material.icons.Icons.Rounded.PlayArrow,
+        GroupButton(0, active, { active = it }, Icons.Rounded.SkipPrevious, "Anterior", 76f, 32.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, true, onPrevious)
+        GroupButton(1, active, { active = it }, if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             if (playing) "Pausa" else "Reproducir", 132f, 40.dp, scale, scheme.primary, scheme.onPrimary, hasMedia, onPlayPause)
-        GroupButton(2, active, { active = it }, androidx.compose.material.icons.Icons.Rounded.SkipNext, "Siguiente", 76f, 32.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, true, onNext)
+        GroupButton(2, active, { active = it }, Icons.Rounded.SkipNext, "Siguiente", 76f, 32.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, true, onNext)
     }
 }
 
