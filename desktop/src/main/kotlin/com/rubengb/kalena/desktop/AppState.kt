@@ -148,6 +148,8 @@ class AppState(
     val player: Player?
     val playerProblem: String?
     private val engine: Engine?
+    /** Kalena Connect: this computer controlled from the other devices, and sending the music to them. */
+    val connect = Connect(this, jellyfin, scope)
 
     init {
         var problem: String? = null
@@ -158,8 +160,8 @@ class AppState(
         player = e?.let { en ->
             // A radio station sounds from its own address and is not reported to Jellyfin (Windows list 3, point 9).
             Player(en, scope, urlOf = { s -> if (Radio.isRadio(s.id)) stationUrl(s.id) else jellyfin.streamUrl(s.id) }, report = object : Player.Reporter {
-                override fun playing(song: Song) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id) } }
-                override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused) } }
+                override fun playing(song: Song) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
+                override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused, connect.extra()) } }
                 override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
             }, volume = prefs.volume)
         }
@@ -177,6 +179,7 @@ class AppState(
         engineHeaders()
         store.keep(s)
         session = s
+        connect.start()
     }
 
     /** mpv sends the session's header with each song (the token never goes in an address). */
@@ -187,6 +190,7 @@ class AppState(
     fun signOut() {
         scope.launch {
             player?.stop()
+            connect.stop()
             runCatching { jellyfin.signOut() }
             store.forget()
             session = null

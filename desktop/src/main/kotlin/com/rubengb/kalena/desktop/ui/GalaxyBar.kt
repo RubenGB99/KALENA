@@ -574,12 +574,7 @@ private fun MoreMenu(app: AppState, radio: Boolean, onLyrics: () -> Unit, onQueu
             }
             DropdownMenuItem(text = { Text("Minirreproductor", style = Fluent.style(14)) }, leadingIcon = { Icon(Icons.Rounded.PictureInPictureAlt, null, tint = Fluent.text) },
                 onClick = { open = false; app.miniShown = true })
-            DropdownMenuItem(
-                text = { Column { Text("Reproducir en", style = Fluent.style(12, color = Fluent.textSecondary)); Text("Este equipo", style = Fluent.style(14)) } },
-                leadingIcon = { Icon(Icons.Rounded.DesktopWindows, null, tint = Fluent.text) },
-                trailingIcon = { Icon(Icons.Rounded.Check, null, tint = GalaxyAccent) },
-                onClick = { open = false },
-            )
+            ConnectItems(app, GalaxyAccent) { open = false }
         }
     }
 }

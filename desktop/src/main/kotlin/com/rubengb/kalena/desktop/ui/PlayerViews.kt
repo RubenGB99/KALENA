@@ -133,8 +133,24 @@ fun Transport(app: AppState, state: PlayerState, side: Dp, main: Dp, modifier: M
 fun OutputRow(app: AppState, state: PlayerState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        androidx.compose.material3.Icon(Icons.Rounded.DesktopWindows, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
-        Text("Este equipo", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+        // «Reproducir en» (Kalena Connect): the other devices, to send the music there or bring it here.
+        var devicesOpen by remember { mutableStateOf(false) }
+        Box {
+            Row(
+                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = "Reproducir en") { devicesOpen = true }
+                    .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                androidx.compose.material3.Icon(Icons.Rounded.DesktopWindows, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                Text("Este equipo", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+            }
+            DropdownMenu(devicesOpen, onDismissRequest = { devicesOpen = false }, containerColor = Color(0xFF2C2C2C)) {
+                ConnectItems(app, Fluent.accent) { devicesOpen = false }
+            }
+        }
         Box {
             val icon = when {
                 state.volume == 0 -> Icons.AutoMirrored.Rounded.VolumeOff

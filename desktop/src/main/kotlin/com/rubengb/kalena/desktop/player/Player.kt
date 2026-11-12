@@ -76,7 +76,7 @@ class Player(
         }
     }
 
-    fun play(songs: List<Song>, start: Int = 0, context: PlayContext? = null, shuffle: Boolean = false) {
+    fun play(songs: List<Song>, start: Int = 0, context: PlayContext? = null, shuffle: Boolean = false, startMs: Long = 0) {
         if (songs.isEmpty()) return
         stopReport()
         original = songs
@@ -84,8 +84,8 @@ class Player(
             val first = if (start in songs.indices) songs[start] else songs.random()
             (listOf(first) + (songs - first).shuffled()) to 0
         } else songs to start.coerceIn(0, songs.lastIndex)
-        _state.update { it.copy(queue = queue, index = index, context = context, shuffle = shuffle, positionMs = 0, durationMs = queue[index].durationMs, error = null) }
-        startCurrent()
+        _state.update { it.copy(queue = queue, index = index, context = context, shuffle = shuffle, positionMs = startMs.coerceAtLeast(0), durationMs = queue[index].durationMs, error = null) }
+        startCurrent(startMs)
     }
 
     fun togglePause() {
@@ -211,12 +211,16 @@ class Player(
 
     // ------------------------------------------------------------------ Engine
 
-    private fun startCurrent() {
+    private fun startCurrent(startMs: Long = 0) {
         val s = _state.value
         val song = s.current ?: return
         radioJob?.cancel()
         if (song.isRadio) radioRetries = 0
-        if (song.isRadio) engine.loadOutside(urlOf(song)) else engine.load(urlOf(song), replace = true)
+        when {
+            song.isRadio -> engine.loadOutside(urlOf(song))
+            startMs > 0 -> engine.loadAt(urlOf(song), startMs / 1000.0)
+            else -> engine.load(urlOf(song), replace = true)
+        }
         engine.setPause(false)
         preparedNext = null
         _state.update { it.copy(playing = true) }
