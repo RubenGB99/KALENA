@@ -31,10 +31,10 @@ sealed interface OnlineResult {
 }
 
 /**
- * Lyrics found on the internet (2.16.0, Rubén): only by syllables (karaoke). Rubén, 9-nov (3.0.8):
- * «las fuentes que sean palabra por palabra y línea por línea fuera, no los quiero»; without lyrics
- * by syllables, the ones kept in Jellyfin show (LyricsRepository), nothing from here. KuGou (word by
- * word) and LRCLIB (by line) were taken out, and whatever comes not by syllables is left out.
+ * Lyrics found on the internet (2.16.0, Rubén): the most finely timed there are, by syllables
+ * (karaoke) first, then word by word, then by line. From 9-nov (3.0.8) to 12-nov only by syllables;
+ * Rubén, 12-nov, 02:06 (3.1.10): «la que no tenga por sílabas o palabras, pónmelas línea por línea,
+ * pero sin letra no se puede quedar una canción». LRCLIB came back for that, last.
  *
  * - **LyricsPlus**: Apple Music (syllables and background vocals), QQ Music, Musixmatch…
  * - **Apple Music through PaxSenix** (2.22.0): Apple's own lyrics again, as a backup when
@@ -47,6 +47,8 @@ sealed interface OnlineResult {
  *   de la letra»).
  * - **AMLL TTML DB** (2.22.0): lyrics made by hand by syllables by a community, for the same
  *   Apple Music song, when no source has Apple's own.
+ * - **LRCLIB** (3.1.10, again): by line, or without times, only when none of the others has the
+ *   song timed at all.
  *
  * Only the title, artist, album and duration are sent, never the Jellyfin address or token. A
  * result is only taken when it is clearly that song: same title and the same duration (± 3 s).
@@ -62,7 +64,7 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         val red = async { attempt { lrcRed(song) } }
         val plus = async { attempt { lyricsPlus(song) } }
         val fromRed = red.await()
-        if (fromRed is OnlineResult.Found && wanted(fromRed.lyrics)) {
+        if (fromRed is OnlineResult.Found && bySyllables(fromRed.lyrics)) {
             plus.cancel()
             return@coroutineScope OnlineResult.Found(fromRed.lyrics.cleaned())
         }
@@ -70,7 +72,9 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         var best: Lyrics? = null
         fun consider(r: OnlineResult) {
             when (r) {
-                // By syllables only (Rubén, 9-nov).
+                // The most finely timed: by syllables, word by word, by line (Rubén, 12-nov, 02:06:
+                // «la que no tenga por sílabas o palabras, pónmelas línea por línea, pero sin
+                // letra no se puede quedar una canción»; from 9-nov to then, by syllables only).
                 is OnlineResult.Found -> if (wanted(r.lyrics) && Lyrics.preference(r.lyrics) > Lyrics.preference(best)) best = r.lyrics
                 OnlineResult.Failed -> failed = true
                 OnlineResult.NotFound -> Unit
@@ -94,12 +98,14 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 if ((best?.level ?: -1) < Lyrics.SYLLABLE_LEVEL) consider(attempt { amllTtmlDb(id) })
             }
         }
+        // Nothing timed anywhere: LRCLIB's by line (or its words without times), rather than none.
+        if ((best?.level ?: -1) < Lyrics.LINE_LEVEL) consider(attempt { lrcLib(song) })
         best?.let { OnlineResult.Found(it.cleaned()) } ?: if (failed) OnlineResult.Failed else OnlineResult.NotFound
     }
 
     /** lrc.red's lyrics of [song] by syllables only (for lyrics edited by hand, which only lrc.red's replace). */
     suspend fun findRed(song: Song): OnlineResult = when (val r = attempt { lrcRed(song) }) {
-        is OnlineResult.Found -> if (wanted(r.lyrics)) OnlineResult.Found(r.lyrics.cleaned()) else OnlineResult.NotFound
+        is OnlineResult.Found -> if (bySyllables(r.lyrics)) OnlineResult.Found(r.lyrics.cleaned()) else OnlineResult.NotFound
         else -> r
     }
 
@@ -115,8 +121,9 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         val id = apple.await()
         val pax = id?.let { async { found(attempt { appleViaPaxSenix(it, song) }) } }
         val amll = id?.let { async { found(attempt { amllTtmlDb(it) }) } }
-        // lrc.red's first (Rubén, 10-nov).
-        listOfNotNull(red.await(), plus.await(), pax?.await(), amll?.await())
+        val lrclib = async { found(attempt { lrcLib(song) }) }
+        // lrc.red's first (Rubén, 10-nov); LRCLIB's, by line, last.
+        listOfNotNull(red.await(), plus.await(), pax?.await(), amll?.await(), lrclib.await())
             .filter { wanted(it) }
             .map { it.cleaned() }
             .distinctBy { it.source to it.lines.map { l -> l.text } }
@@ -242,6 +249,23 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         return parseTtml(body, LRC_RED)?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
     }
 
+    // ------------------------------------------------------------------------------ LRCLIB
+
+    /** LRCLIB (https://lrclib.net): the same song by title, artist, album and duration (it allows ± 2 s). */
+    private suspend fun lrcLib(song: Song): OnlineResult {
+        val url = "https://lrclib.net/api/get".toHttpUrl().newBuilder()
+            .addQueryParameter("track_name", song.title)
+            .addQueryParameter("artist_name", artistOf(song))
+            .apply { song.album?.let { addQueryParameter("album_name", it) } }
+            .apply { if (song.durationMs > 0) addQueryParameter("duration", (song.durationMs / 1000).toString()) }
+            .build()
+        val obj = json.parseToJsonElement(get(url) ?: return OnlineResult.NotFound).jsonObject
+        if ((obj["instrumental"] as? JsonPrimitive)?.booleanOrNull == true) return OnlineResult.NotFound
+        val lyrics = obj.str("syncedLyrics")?.let { LrcParser.parse(it, LRCLIB) }
+            ?: obj.str("plainLyrics")?.let { LrcParser.plain(it, LRCLIB) }
+        return lyrics?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
+    }
+
     /** The body of a successful answer; null when the service says it has nothing (404). */
     private suspend fun get(url: HttpUrl, agent: String = USER_AGENT): String? = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).header("User-Agent", agent).build()
@@ -266,7 +290,13 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
          * que sean palabra por palabra y línea por línea fuera»). Apple Music's karaoke timed by
          * whole words counts as by syllables, as it always has (it is the same karaoke).
          */
-        internal fun wanted(l: Lyrics): Boolean = l.level >= Lyrics.SYLLABLE_LEVEL
+        /** Lyrics worth showing: any with their words (by line, or even untimed, rather than none: Rubén, 12-nov). */
+        const val LRCLIB = "LRCLIB"
+
+        internal fun wanted(l: Lyrics): Boolean = l.lines.any { it.text.isNotBlank() }
+
+        /** lrc.red's that go first, over the rest and over lyrics edited by hand: by syllables only. */
+        internal fun bySyllables(l: Lyrics): Boolean = l.level >= Lyrics.SYLLABLE_LEVEL
 
         /** The name lrc.red's lyrics are credited with (the lyrics' source). */
         internal const val LRC_RED = "lrc.red"

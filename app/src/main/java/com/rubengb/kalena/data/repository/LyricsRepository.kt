@@ -298,9 +298,12 @@ class LyricsRepository(
         // Lyrics the user edited are never looked for again.
         if (known?.lyrics?.edited == true) return@withLock known
         // Kept from before lrc.red came first (format 6): looked for again, unless already lrc.red's.
-        val upToDate = known != null && (known.format >= ONLINE_FORMAT || known.lyrics?.source == OnlineLyrics.LRC_RED)
+        val finest = (known?.lyrics?.level ?: -1) >= Lyrics.SYLLABLE_LEVEL
+        val upToDate = known != null && (known.format >= ONLINE_FORMAT || (known.lyrics?.source == OnlineLyrics.LRC_RED && finest))
+        // By syllables: kept 30 days. Less (by word, by line) or nothing: asked again after 3, so
+        // a song with lyrics by line gets them by syllables as soon as they appear somewhere.
         if (known != null && upToDate &&
-            now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
+            now - known.at < (if (finest) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
         ) return@withLock known
         internetAsked.incrementAndGet()
         val entry = when (val r = online.find(song)) {
@@ -733,8 +736,11 @@ class LyricsRepository(
             return Choice(true, save)
         }
 
-        /** 6 (3.1.2): lrc.red first; older answers are looked for again. */
-        const val ONLINE_FORMAT = 6
+        /**
+         * 6 (3.1.2): lrc.red first; older answers are looked for again. 7 (3.1.10): by line too
+         * when nothing is by syllables or by word; what was not by syllables is looked for again.
+         */
+        const val ONLINE_FORMAT = 7
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L

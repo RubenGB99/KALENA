@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.10 — Ninguna canción sin letra (12-nov)
+- **Letras:** si no hay letra por sílabas ni palabra a palabra, Kalena pone la de por líneas (lrc.red, Apple Music,
+  LRCLIB…) y la guarda en Jellyfin. Cuando aparezca una por sílabas, la cambia sola. Pasaba con River Lea de Adele.
+- **Material:** con el mismo álbum en dos filas de Inicio, la portada vuela solo desde la tarjeta que pulsas.
+
 ### 3.1.9 — Portadas animadas de Apple Music y Kalena Connect (12-nov)
 - **Portadas animadas:** Kalena busca la de cada álbum en Apple Music y la pone en el reproductor (Ajustes → Diseño).
 - **Kalena Connect:** el aleatorio ya no desincroniza móvil y tablet; el reloj muestra lo que suena en la tablet.

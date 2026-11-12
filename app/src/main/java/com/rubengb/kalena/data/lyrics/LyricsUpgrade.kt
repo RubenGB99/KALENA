@@ -67,7 +67,8 @@ class LyricsUpgrade(
          * The rules the songs done were done with. When they change, every song is looked at
          * again (most from what is kept, without asking the internet). 2: lrc.red over lyrics
          * edited by hand (3.1.4). 3: which songs could not be reviewed is kept (3.1.7; before, only
-         * how many).
+         * how many). 4: by line when there is nothing by syllables or by word (3.1.10: «sin letra no
+         * se puede quedar una canción»).
          */
         val rules: Int = 1,
     ) {
@@ -250,7 +251,7 @@ class LyricsUpgrade(
         /** A song that fails this many times (in different turns or not) is left as it was. */
         const val MAX_TRIES = 3
         /** See [Status.rules]. */
-        const val RULES = 3
+        const val RULES = 4
         /** No song takes more (each question to the internet gives up at 12 s; Jellyfin's at 10). */
         const val SONG_TIMEOUT_MS = 90_000L
     }

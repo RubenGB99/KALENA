@@ -292,13 +292,23 @@ class OnlineLyricsTest {
         assertTrue(agent, Regex("""[\w.+-]+@[\w-]+\.[\w.]+""").containsMatchIn(agent))
     }
 
-    @Test fun onlyBySyllablesFromTheInternet() {
-        // Rubén, 9-nov: word by word and by line, out.
+    @Test fun anyLyricsWithWordsFromTheInternet() {
+        // Rubén, 12-nov, 02:06: «la que no tenga por sílabas o palabras, pónmelas línea por línea,
+        // pero sin letra no se puede quedar una canción» (from 9-nov to then, by syllables only).
         val words = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>midnight", "KuGou")!!
         val lines = LrcParser.parse("[00:01.00]It's that midnight\n[00:03.00]Again", "LRCLIB")!!
-        assertFalse(OnlineLyrics.wanted(words))
-        assertFalse(OnlineLyrics.wanted(lines))
-        assertTrue(OnlineLyrics.wanted(OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)!!))
+        val red = OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)!!
+        assertTrue(OnlineLyrics.wanted(words))
+        assertTrue(OnlineLyrics.wanted(lines))
+        assertTrue(OnlineLyrics.wanted(red))
+        assertFalse(OnlineLyrics.wanted(LrcParser.parse("[00:01.00] \n[00:03.00]", "x") ?: lines.copy(lines = emptyList())))
+        // In this order: by syllables, word by word, by line.
+        assertTrue(Lyrics.preference(red) > Lyrics.preference(words))
+        assertTrue(Lyrics.preference(words) > Lyrics.preference(lines))
+        // Over lyrics edited by hand, lrc.red's by syllables only.
+        assertTrue(OnlineLyrics.bySyllables(red))
+        assertFalse(OnlineLyrics.bySyllables(words))
+        assertFalse(OnlineLyrics.bySyllables(lines))
     }
 
     // ------------------------------------------------------------- lrc.red first (3.1.2)
@@ -364,5 +374,79 @@ class OnlineLyricsTest {
         assertEquals(com.rubengb.kalena.data.repository.LyricsRepository.Companion.Choice(use = true, save = false), choose(jellyfins, red, null, Lyrics.WORD_LEVEL, false))
         // lrc.red's already: Apple Music's do not take their place.
         assertFalse(choose(red, apple, null, Lyrics.WORD_LEVEL, true).use)
+    }
+
+    /** lrc.red's for River Lea (Adele): timed by line only (lrc:timing="Line"), as on 12-nov. */
+    private val lrcRedByLine = """
+        <tt xmlns="http://www.w3.org/ns/ttml" xmlns:lrc="http://lrc.red/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" lrc:timing="Line" xml:lang="es"><head><metadata><ttm:agent type="person" xml:id="v1"/></metadata></head><body dur="200.8"><div begin="4.340" end="9.000"><p begin="4.340" end="6.062" ttm:agent="v1">Lluvia neón</p><p begin="6.500" end="9.000" ttm:agent="v1">Bajo la luz</p></div></body></tt>
+    """.trimIndent()
+
+    /** River Lea: lrc.red's by line and nothing else (LyricsPlus 530, PaxSenix busy, AMLL 404). */
+    private fun onlyLinesInternet(asked: MutableList<String> = mutableListOf()) = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+        val url = chain.request().url
+        asked += url.host + url.encodedPath
+        val body = when {
+            url.host == "lrc.red" && url.encodedPath == "/search.json" -> lrcRedHits
+            url.host == "lrc.red" -> lrcRedByLine
+            else -> null
+        }
+        okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(if (body == null) 530 else 200).message("")
+            .body(okhttp3.ResponseBody.Companion.run { (body ?: "").toResponseBody() })
+            .build()
+    }.build()
+
+    @Test fun byLineRatherThanNoLyrics() = kotlinx.coroutines.runBlocking {
+        val asked = mutableListOf<String>()
+        val online = OnlineLyrics(onlyLinesInternet(asked), Json { ignoreUnknownKeys = true })
+        val found = online.find(neonRain)
+        assertTrue("$found", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        val l = (found as com.rubengb.kalena.data.repository.OnlineResult.Found).lyrics
+        assertEquals(Lyrics.LINE_LEVEL, l.level)
+        assertEquals(listOf("Lluvia neón", "Bajo la luz"), l.lines.map { it.text })
+        // By line is not the best there is: the others were asked too, in case they had syllables.
+        assertTrue("$asked", asked.any { it.startsWith("lyricsplus") })
+        // In «Versión de la letra» too.
+        assertEquals(listOf("lrc.red"), online.all(neonRain).map { it.source })
+        // But never over lyrics edited by hand.
+        assertTrue(online.findRed(neonRain) !is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        // With nothing in Jellyfin, they are shown and saved there; Jellyfin's by line stay.
+        val choose = com.rubengb.kalena.data.repository.LyricsRepository.Companion::choose
+        assertEquals(com.rubengb.kalena.data.repository.LyricsRepository.Companion.Choice(use = true, save = true), choose(null, l, null, -1, true))
+        val jellyfins = LrcParser.parse("[00:04.34]Lluvia neón\n[00:06.50]Bajo la luz", "Jellyfin")!!
+        assertFalse(choose(jellyfins, l, null, Lyrics.LINE_LEVEL, true).use)
+        // lrc.red's by line do not push Jellyfin's word by word aside.
+        val words = LrcParser.parse("[00:04.34]<00:04.34>Lluvia <00:05.56>neón\n[00:06.50]<00:06.50>Bajo <00:07.00>la <00:07.60>luz", "Jellyfin")!!
+        assertFalse(choose(words, l, null, Lyrics.WORD_LEVEL, true).use)
+    }
+
+    /** Only LRCLIB has it: [synced] by line, else its words without times; 404 everywhere else. */
+    private fun onlyLrcLib(synced: String?, plain: String?, asked: MutableList<String> = mutableListOf()) = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+        val url = chain.request().url
+        asked += url.host + url.encodedPath
+        fun q(v: String?) = v?.let { kotlinx.serialization.json.JsonPrimitive(it).toString() } ?: "null"
+        val body = if (url.host == "lrclib.net") """{"id":1,"trackName":"Neon Rain","artistName":"Mira Sol","duration":200.0,"instrumental":false,"plainLyrics":${q(plain)},"syncedLyrics":${q(synced)}}""" else null
+        okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(if (body == null) 404 else 200).message("")
+            .body(okhttp3.ResponseBody.Companion.run { (body ?: "").toResponseBody() })
+            .build()
+    }.build()
+
+    /** «Sin letra no se puede quedar una canción»: LRCLIB, last, when no one has it timed. */
+    @Test fun lrcLibWhenNoOneElseHasIt() = kotlinx.coroutines.runBlocking {
+        val asked = mutableListOf<String>()
+        val byLine = OnlineLyrics(onlyLrcLib("[00:04.34]Lluvia neón\n[00:06.50]Bajo la luz", "Lluvia neón\nBajo la luz", asked), Json { ignoreUnknownKeys = true }).find(neonRain)
+        assertTrue("$byLine", byLine is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        byLine as com.rubengb.kalena.data.repository.OnlineResult.Found
+        assertEquals(OnlineLyrics.LRCLIB, byLine.lyrics.source)
+        assertEquals(Lyrics.LINE_LEVEL, byLine.lyrics.level)
+        assertTrue("$asked", "lrclib.net/api/get" in asked)
+        // Without times, its words.
+        val plain = OnlineLyrics(onlyLrcLib(null, "Lluvia neón\nBajo la luz"), Json { ignoreUnknownKeys = true }).find(neonRain)
+        assertEquals(listOf("Lluvia neón", "Bajo la luz"), (plain as com.rubengb.kalena.data.repository.OnlineResult.Found).lyrics.lines.map { it.text })
+        // Somewhere else by line already: LRCLIB is not asked.
+        val asked2 = mutableListOf<String>()
+        OnlineLyrics(onlyLinesInternet(asked2), Json { ignoreUnknownKeys = true }).find(neonRain)
+        assertFalse("$asked2", asked2.any { it.startsWith("lrclib") })
     }
 }
