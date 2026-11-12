@@ -18,6 +18,12 @@ versión y lo que cambia, sin detalles técnicos.
   hace volar la foto desde esa fila; antes se abría con un fundido en negro.
 - **Material, ir atrás:** con el gesto o la flecha, la imagen vuela siempre hasta su portada si está en la pantalla de
   atrás, aunque la página no se abriera desde ella (por ejemplo, desde el reproductor o un menú).
+- **Material, portadas animadas:** solo se mueven en la página del álbum y en el reproductor (Rubén: «quiero que se
+  mueva solo al entrar en el álbum, o cuando se reproduce una canción de ese álbum»). En la cuadrícula de álbumes
+  de Biblioteca ya no se mueven (lo habías pedido el 4-nov); así la portada que vuela es la quieta y la grande
+  empieza a moverse desde su primer fotograma, sin salto.
+- **Portada animada al entrar en el álbum:** ya no parpadea borrosa un instante cuando pasa de quieta a animada (la
+  quieta se queda hasta que llega la animada).
 
 ### 3.1.10 — Letras solo de lrc.red (12-nov)
 - **Letras:** solo de lrc.red: por sílabas, si no palabra a palabra y si no por líneas, y se guarda en Jellyfin. Ya no

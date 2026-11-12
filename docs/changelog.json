@@ -23,6 +23,14 @@
         {
           "type": "mejora",
           "text": "Material: al ir atrás (con el gesto o la flecha), la imagen vuela siempre hasta su portada si está en la pantalla de atrás, aunque la página no se abriera desde ella"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: las portadas animadas solo se mueven en la página del álbum y en el reproductor; en Biblioteca se quedan quietas, así la portada vuela sin salto"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al entrar en un álbum con portada animada, la portada ya no parpadea borrosa un instante mientras empieza a moverse"
         }
       ]
     },
