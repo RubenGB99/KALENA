@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -77,10 +78,11 @@ fun Cover(images: Images, art: Art?, size: Int, modifier: Modifier = Modifier, s
         value = art?.let { images.cached(it, size) }
         if (art != null && value == null) value = images.load(art, size)
     }
-    Box(modifier.clip(shape).background(Color(0xFF24262C)), contentAlignment = Alignment.Center) {
+    val scheme = LocalLook.current.scheme
+    Box(modifier.clip(shape).background(scheme?.surfaceContainerHighest ?: Color(0xFF24262C)), contentAlignment = Alignment.Center) {
         val b = bitmap
         if (b != null) Image(b, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(20.dp))
+        else Icon(Icons.Rounded.MusicNote, null, tint = scheme?.onSurfaceVariant ?: Color.White.copy(alpha = 0.45f), modifier = Modifier.size(20.dp))
     }
 }
 
@@ -127,22 +129,52 @@ fun lift(c: Color): Color = if (c.alpha < 0.02f) Color.White.copy(alpha = 0.08f)
 fun PillButton(text: String, icon: ImageVector?, onClick: () -> Unit, primary: Boolean, modifier: Modifier = Modifier, height: Dp = 40.dp) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    val bg = if (primary) Color.White else Color.White.copy(alpha = 0.12f)
+    // Material: primary and secondary-container, as the phone's buttons.
+    val scheme = LocalLook.current.scheme
+    val bg = when {
+        scheme != null -> if (primary) scheme.primary else scheme.secondaryContainer
+        primary -> Color.White
+        else -> Color.White.copy(alpha = 0.12f)
+    }
+    val hoverBg = when {
+        scheme != null -> androidx.compose.ui.graphics.lerp(bg, if (primary) scheme.onPrimary else scheme.onSecondaryContainer, 0.08f)
+        primary -> Color(0xFFE8E8E8)
+        else -> lift(bg)
+    }
     Row(
-        modifier.height(height).clip(RoundedCornerShape(50)).background(if (hovered) (if (primary) Color(0xFFE8E8E8) else lift(bg)) else bg)
+        modifier.height(height).clip(RoundedCornerShape(50)).background(if (hovered) hoverBg else bg)
             .hoverable(hover).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val fg = if (primary) Color(0xFF111111) else Color.White
+        val fg = when {
+            scheme != null -> if (primary) scheme.onPrimary else scheme.onSecondaryContainer
+            primary -> Color(0xFF111111)
+            else -> Color.White
+        }
         if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp))
         Text(text, color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
-/** The chips «Título», «Favoritos», «Año». */
+/** The chips «Título», «Favoritos», «Año» (Material: its filter chips, 8 round, with a tick when on). */
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val scheme = LocalLook.current.scheme
+    if (scheme != null) {
+        val shape = RoundedCornerShape(8.dp)
+        Row(
+            Modifier.height(32.dp).clip(shape)
+                .then(if (selected) Modifier.background(scheme.secondaryContainer) else Modifier.border(1.dp, scheme.outlineVariant, shape))
+                .clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(start = if (selected) 8.dp else 16.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (selected) Icon(Icons.Rounded.Check, null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
+            Text(text, color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+        return
+    }
     Box(
         Modifier.height(36.dp).clip(RoundedCornerShape(18.dp))
             .then(if (selected) Modifier.background(Color.White) else Modifier.border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(18.dp)))
@@ -171,7 +203,7 @@ data class Glow(val x: Float, val y: Float, val radius: Float, val alpha: Float)
 /**
  * The progress bar. Galaxy: the cover's colour with soft waves of lighter tones of it behind the
  * played part, moving slowly forward while it plays, and a dot with a white ring (the phone's
- * bar). Inmersivo: a plain white bar. Click or drag to move in the song.
+ * bar). Material: the phone's wavy bar ([drawSeekWave]). Click or drag to move in the song.
  */
 @Composable
 fun SeekBar(
@@ -188,6 +220,39 @@ fun SeekBar(
     var dragging by remember { mutableStateOf<Float?>(null) }
     val fraction = dragging ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val phase = remember { mutableFloatStateOf(0f) }
+    val scheme = LocalLook.current.scheme
+    if (!galaxy && scheme != null) {
+        // Material: the phone's wavy bar (flat while paused, near the ends and with «Reducir movimiento»).
+        val waving = playing && !still && fraction > 0.1f && fraction < 0.95f
+        val amplitude by animateFloatAsState(if (waving) 1f else 0f, tween(300))
+        if (playing && !still) {
+            LaunchedEffect(Unit) {
+                var last = 0L
+                while (true) withFrameNanos { now ->
+                    if (last != 0L) phase.floatValue = (phase.floatValue + (now - last) / 1e9f) % 1f
+                    last = now
+                }
+            }
+        }
+        Canvas(
+            modifier.fillMaxWidth().height(28.dp)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .pointerInput(durationMs) {
+                    detectTapGestures { o -> if (durationMs > 0) onSeek((o.x / size.width * durationMs).toLong().coerceIn(0, durationMs)) }
+                }
+                .pointerInput(durationMs) {
+                    detectDragGestures(
+                        onDragStart = { o -> dragging = (o.x / size.width).coerceIn(0f, 1f) },
+                        onDragEnd = { dragging?.let { onSeek((it * durationMs).toLong()) }; dragging = null },
+                        onDragCancel = { dragging = null },
+                    ) { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f) }
+                }
+                .semantics { contentDescription = "Progreso" },
+        ) {
+            drawSeekWave(fraction, amplitude, phase.floatValue, scheme.primary, scheme.secondaryContainer)
+        }
+        return
+    }
     if (galaxy && playing && !still) {
         LaunchedEffect(Unit) {
             var last = 0L

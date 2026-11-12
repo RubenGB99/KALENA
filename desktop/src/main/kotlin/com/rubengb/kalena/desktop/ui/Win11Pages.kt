@@ -475,7 +475,7 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
 
 /**
  * Ajustes → «Biblioteca» (the playlists' names) and «Minirreproductor» (Windows list 2, points 2 and 4), as
- * Windows' Settings: general, the same for Galaxy and Inmersivo.
+ * Windows' Settings: general, the same for Galaxy and Material.
  */
 @Composable
 fun GeneralSettings(app: AppState) {

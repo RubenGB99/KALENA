@@ -12,7 +12,7 @@ data class Prefs(
     val server: String? = null,
     val userId: String? = null,
     val userName: String? = null,
-    /** «Galaxy» or «Inmersivo», as on the phone. */
+    /** «Galaxy» or «Material», as on the phone. */
     val galaxy: Boolean = true,
     val volume: Int = 100,
     val reduceMotion: Boolean = false,

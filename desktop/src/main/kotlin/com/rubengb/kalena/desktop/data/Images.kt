@@ -51,7 +51,7 @@ class Images(private val jellyfin: Jellyfin, private val dir: File = defaultDir(
     }
 
     /**
-     * The cover's colour for the glows (Galaxy) and the page (Inmersivo): the most vivid of its
+     * The cover's colour for the glows (Galaxy) and the page (Material): the most vivid of its
      * common colours, toned so white text always reads over it.
      */
     suspend fun colour(art: Art?): Color? {
