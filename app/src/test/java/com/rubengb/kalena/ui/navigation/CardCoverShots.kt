@@ -48,7 +48,7 @@ import org.junit.Test
  */
 open class CardCoverShots : MaterialShots() {
 
-    private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float)
+    private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float, val clean: Float = 1f)
 
     private val home = Color(0xFF2A2020)
 
@@ -110,7 +110,15 @@ open class CardCoverShots : MaterialShots() {
             val mx = maxOf(3, (big[3] - big[1]) / 5); val my = maxOf(3, (big[4] - big[2]) / 5)
             !(p[1] >= big[1] - mx && p[3] <= big[3] + mx && p[2] >= big[2] - my && p[4] <= big[4] + my)
         }
-        val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h))
+        // How much of the middle of the green box (a quarter in from each side) is the green picture:
+        // the card's own picture flying is all green; the page's header flying instead has the
+        // artist's name and its shade there.
+        var inGreen = 0; var inAll = 0
+        if (maxX >= 0) {
+            val qx = (maxX - minX) / 4; val qy = (maxY - minY) / 4
+            for (y in minY + qy..maxY - qy) for (x in minX + qx..maxX - qx) { inAll++; if (green[y][x]) inGreen++ }
+        }
+        val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h), if (inAll == 0) 1f else inGreen.toFloat() / inAll)
         bmp.recycle()
         return f
     }
@@ -351,6 +359,26 @@ open class CardCoverShots : MaterialShots() {
     }
 
     /** An artist: from their circle to their photo across the top, and back into the circle. */
+    /**
+     * Rubén, 12-nov, 22:03 («hay que optimizar bien lo de las imágenes y las animaciones en tablet»).
+     * While the picture flies on its own (a square, the card's shape), it is the card's picture,
+     * clean: measured on the tablet, the page's header flew instead, the artist's name and its shade
+     * on it. And it grows by about the same factor every frame: going by pixels it grew 22 % in its
+     * first frame off the card and 3 % in its last (the tablet's photo is 7.5 times the card).
+     * [frames] in the opening's order (a closing reversed).
+     */
+    private fun checkFlight(name: String, frames: List<Frame>) {
+        if (System.getProperty("photo") != null) return
+        val flying = frames.filter { f -> f.cover != null && kotlin.math.abs(f.cover.width() - f.cover.height()) < 0.06f * f.cover.width() + 8 && f.window < 0.3f }
+        assertTrue("$name: it flies (${flying.size} frames)", flying.size >= 6)
+        for (f in flying) assertTrue("$name: only the card's picture flies, at ${f.ms} ms: ${"%.2f".format(f.clean)} of its middle is it (${f.cover?.flattenToString()})", f.clean > 0.97f)
+        val widths = flying.map { it.cover!!.width().toFloat() }.zipWithNext().filter { (a, b) -> b != a }
+        assertTrue("$name: it grows", widths.isNotEmpty())
+        val first = widths.first().let { (a, b) -> b / a }
+        assertTrue("$name: it leaves the card gently: ${"%.3f".format(first)} in its first frame", first < 1.10f)
+        for ((a, b) in widths) assertTrue("$name: it grows by at most 16 % a frame: $a → $b", b / a < 1.16f)
+    }
+
     @Test fun artistIntoTheCircle() {
         var nav: NavHostController? = null
         scene(artist = true) { n, _ -> nav = n }
@@ -364,6 +392,8 @@ open class CardCoverShots : MaterialShots() {
         compose.runOnIdle { nav!!.popBackStack() }
         val closing = record("cover_artist_close", 45)
         checkJourney("artist closing", closing, maxMove = 1.0, overlaysFrom = 0.05f)
+        checkFlight("artist opening", opening)
+        checkFlight("artist closing", closing.reversed())
         val end = closing.last()
         if (System.getProperty("photo") == null) assertTrue("artist closing ends in the circle: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
     }
