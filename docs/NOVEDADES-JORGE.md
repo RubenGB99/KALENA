@@ -16,6 +16,8 @@ versión y lo que cambia, sin detalles técnicos.
   y la batería.
 - **Material, Buscar:** si un artista o álbum sale dos veces (resultado principal y en su lista), tocar su nombre ya
   hace volar la foto desde esa fila; antes se abría con un fundido en negro.
+- **Material, ir atrás:** con el gesto o la flecha, la imagen vuela siempre hasta su portada si está en la pantalla de
+  atrás, aunque la página no se abriera desde ella (por ejemplo, desde el reproductor o un menú).
 
 ### 3.1.10 — Letras solo de lrc.red (12-nov)
 - **Letras:** solo de lrc.red: por sílabas, si no palabra a palabra y si no por líneas, y se guarda en Jellyfin. Ya no

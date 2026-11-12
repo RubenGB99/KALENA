@@ -19,6 +19,10 @@
         {
           "type": "arreglo",
           "text": "Material: la foto o la portada vuela también al tocar el nombre de un resultado de Buscar cuando ese artista o álbum sale dos veces; antes se abría con un fundido en negro"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: al ir atrás (con el gesto o la flecha), la imagen vuela siempre hasta su portada si está en la pantalla de atrás, aunque la página no se abriera desde ella"
         }
       ]
     },

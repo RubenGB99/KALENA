@@ -1319,7 +1319,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     fun fromCard(initial: androidx.navigation.NavBackStackEntry, target: androidx.navigation.NavBackStackEntry) =
         cardTransform?.opensFromCard(initial, target) == true
     fun intoCard(leaving: androidx.navigation.NavBackStackEntry, back: androidx.navigation.NavBackStackEntry) =
-        cardTransform?.origins?.get(leaving.id)?.fromEntry == back.id
+        cardTransform?.backIntoCard(leaving, back) == true
 
     val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
         when {
