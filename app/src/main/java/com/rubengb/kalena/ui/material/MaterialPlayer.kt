@@ -578,8 +578,13 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
         // K on grey and the picture a second later).
         // Only a song that is there (no empty cover with the K); settling back, only its own side.
-        if (hasNext) androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f && drag < 0f) 1f else 0f }) }
-        if (hasPrev) androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f && drag > 0f) 1f else 0f }) }
+        // How much it shows goes with how far the cover has moved, never all or nothing (Rubén's
+        // video of 12-nov, 22:23: let go without changing song, the next cover's edge, in sight
+        // 24 dp beside it, went off as the spring passed the middle by 2 px and on again as it
+        // came back, measured: off 130 ms, on 450 ms, off; it blinked).
+        val fade = with(density) { 24.dp.toPx() }
+        if (hasNext) androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f) (-drag / fade).coerceIn(0f, 1f) else 0f }) }
+        if (hasPrev) androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f) (drag / fade).coerceIn(0f, 1f) else 0f }) }
         androidx.compose.runtime.key(coverKey(shownArt)) { CoverBox(
             shownArt, side, animate = true, motion = song.takeIf { it.id == shownId },
             modifier = Modifier
