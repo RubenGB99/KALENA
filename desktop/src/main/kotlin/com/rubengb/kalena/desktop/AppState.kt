@@ -74,6 +74,8 @@ class AppState(
     var session by mutableStateOf<Session?>(null)
         private set
     val look: Look get() = Look.of(prefs.galaxy, prefs.reduceMotion)
+    /** The tab of Galaxy's Biblioteca open (it stays when coming back from an album or an artist). */
+    var libraryTab by mutableStateOf(com.rubengb.kalena.desktop.data.LibraryRow.CANCIONES)
 
     private val stack = mutableStateListOf<Route>(startRoute())
 

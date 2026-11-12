@@ -59,7 +59,10 @@ enum class GalaxyTab(val label: String) {
 }
 
 /** The rows of Galaxy's «Biblioteca» (Jorge's list of 8-nov: chosen as on the phone). */
-enum class LibraryRow(val label: String) { PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes") }
+enum class LibraryRow(val label: String) {
+    // The phone's tabs, in its order (Jorge, 13-nov: each tab its own page, as on Android).
+    CANCIONES("Canciones"), ALBUMES("Álbumes"), ARTISTAS("Artistas"), PLAYLISTS("Playlists"),
+}
 
 /** How a section shows its things (Windows list 2, G6, as the phone's «Visualización»). */
 @Serializable
