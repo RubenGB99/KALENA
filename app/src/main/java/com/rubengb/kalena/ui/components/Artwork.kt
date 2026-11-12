@@ -196,6 +196,11 @@ fun Artwork(
     var rejected by remember(data) { mutableStateOf(false) }
     var shown by remember(data) { mutableStateOf(false) }
     var moving by remember(data) { mutableStateOf<android.graphics.drawable.Animatable?>(null) }
+    // The still picture it last showed (its key in memory): while the animated file comes, it
+    // stays, not a frame of nothing (Rubén, 12-nov, 14:49: «que no haya pantallazos al entrar al
+    // álbum como de estar cargando»; measured in AnimatedHeaderShots: a frame with the small copy
+    // under it showing, blurred).
+    var lastStill by remember(ref, size) { mutableStateOf<coil3.memory.MemoryCache.Key?>(null) }
     androidx.compose.runtime.LaunchedEffect(moving, paused) {
         moving?.let { if (paused) it.stop() else it.start() }
     }
@@ -302,6 +307,7 @@ fun Artwork(
                     // Everywhere else a cover stands still, even if Jellyfin sends the animated
                     // file itself (it does when the picture is smaller than the size asked for).
                     .apply { if (!isAnimated) decoderFactory(BitmapFactoryDecoder.Factory()) }
+                    .apply { if (isAnimated) placeholderMemoryCacheKey(lastStill) }
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
@@ -310,6 +316,7 @@ fun Artwork(
                 onError = { onFailed(it.result.throwable) },
                 onSuccess = { state ->
                     showing.jellyfin = state.result.image
+                    if (!isAnimated) lastStill = state.result.memoryCacheKey
                     if (monogram == null && !isAnimated && onPicture == null && iconBehind) return@AsyncImage
                     shown = true
                     onPicture?.invoke(state.result.image.asDrawable(context.resources))

@@ -35,6 +35,7 @@ import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.material.MaterialCollectionPage
 import com.rubengb.kalena.ui.material.MaterialShots
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -109,6 +110,15 @@ open class CardCoverShots : MaterialShots() {
     /** The same album a second time on Inicio, far from the tile (another row). */
     private var twin = false
 
+    /** Where the twin is down the page (below the screen: laid out, not drawn, out of the frames' sums). */
+    private var twinY = 640.dp
+
+    /** The tile has its name to the right of the cover, tappable too (a row of «Buscar»). */
+    private var named = false
+
+    /** The pages' [CardTransform], to see where a page opened from. */
+    private var shownTransform: CardTransform? = null
+
     /** How Kalena lays the screens out: the phone's here, a tablet's in [CardCoverTabletShots]. */
     protected open val layoutClass = LayoutClass.COMPACT
 
@@ -119,10 +129,10 @@ open class CardCoverShots : MaterialShots() {
         setMaterial(0xFFE91E63.toInt()) {
             val dispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             val nav = rememberNavController()
-            val transform = remember { CardTransform() }
+            val transform = remember { CardTransform() }.also { shownTransform = it }
             val navigator = remember(nav) { AppNavigator(nav) {} }
             remember { onReady(nav, dispatcher); 0 }
-            fun intoCard(l: androidx.navigation.NavBackStackEntry, b: androidx.navigation.NavBackStackEntry) = transform.origins[l.id]?.fromEntry == b.id
+            fun intoCard(l: androidx.navigation.NavBackStackEntry, b: androidx.navigation.NavBackStackEntry) = transform.backIntoCard(l, b)
             val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = { EnterTransition.None }
             val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
                 if (intoCard(initialState, targetState)) ExitTransition.None else fadeOut()
@@ -140,13 +150,15 @@ open class CardCoverShots : MaterialShots() {
                     composable<HomeRoute> { entry ->
                         CompositionLocalProvider(LocalEntryId provides entry.id) {
                             Box(Modifier.fillMaxSize().background(home)) {
-                                if (twin) Artwork(green, contentDescription = null, modifier = Modifier.offset(24.dp, 640.dp).size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                                if (twin) Artwork(green, contentDescription = null, modifier = Modifier.offset(24.dp, twinY).size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                                 // Another cover of Inicio (laid out from the start).
                                 Artwork(ArtworkRef("zz_other", "t"), contentDescription = null, modifier = Modifier.offset(24.dp, 420.dp).size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                                 if (tileShown)
                                 // A tile of «accesos rápidos»: a 56 cover with 8 corners.
                                 if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
                                 else Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) }, size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                                // Its name, to the right of the cover (110 wide), opens it too.
+                                if (named) Box(Modifier.offset(288.dp, 420.dp).size(110.dp, 56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) })
                             }
                         }
                     }
@@ -397,6 +409,85 @@ open class CardCoverShots : MaterialShots() {
         val from = back.indexOfFirst { it }
         assertTrue("going back, it shows: $back", from >= 0 && back.drop(from).all { it })
         assertTrue("going back, it shows before the cover lands (the page off it): $back", from < 30)
+    }
+
+    /**
+     * Rubén, 12-nov, 14:07: «quiero que siempre que use el gesto ir hacia atrás haga el vuelo si
+     * hay una imagen». A page opened without a card (from the player, a menu: here, with no tap)
+     * goes back into the cover of it on the page below, as one opened out of it.
+     */
+    @Test fun backWithTheGestureFliesEvenIfItDidNotOpenFromTheCard() {
+        var nav: NavHostController? = null
+        var dispatcher: OnBackPressedDispatcher? = null
+        scene { n, d -> nav = n; dispatcher = d }
+        val d = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
+        compose.runOnIdle { nav!!.navigate(AlbumRoute("zz_green")) }
+        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        val entry = compose.runOnIdle { nav!!.currentBackStackEntry!!.id }
+        assertTrue("it opened without a card", shownTransform!!.origins[entry] == null)
+        compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+        val frames = ArrayList<Frame>()
+        for (k in 0..45) {
+            val p = k * 0.02f
+            compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+            compose.mainClock.advanceTimeBy(16)
+            frames += frame(k * 16L)
+            if (System.getProperty("shots") != null && k % 3 == 0) shot("cover_nocard_gesture_%02d".format(k))
+            if (k % 20 == 0) System.gc()
+        }
+        compose.runOnIdle { dispatcher!!.onBackPressed() }
+        frames += (0 until 30).map { compose.mainClock.advanceTimeBy(16); frame(800L + it * 16L) }
+        java.io.File(out, "cover_nocard_gesture.txt").writeText(frames.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        checkJourney("no card, gesture", frames, skipFirst = true)
+        val end = frames.last().cover!!
+        assertEquals("it lands on the album's cover: ${end.flattenToString()}", 232f * d, end.left.toFloat(), 4f * d)
+        assertEquals(420f * d, end.top.toFloat(), 4f * d)
+        assertEquals(56f * d, end.width().toFloat(), 6f * d)
+    }
+
+    /**
+     * Rubén's video of 12-nov, 13:30 (Buscar: Imagine Dragons as the top result and again in
+     * «Artistas»): a touch on the top result's name, more than 96 dp from its picture, opened the
+     * page with a plain fade, the picture not flying, as the artist had two pictures there. The
+     * picture in the same row as the finger is the one.
+     */
+    @Test fun theSameAlbumTwiceTouchedOnItsName() {
+        twin = true
+        twinY = 1200.dp
+        named = true
+        var nav: NavHostController? = null
+        var dispatcher: OnBackPressedDispatcher? = null
+        scene { n, d -> nav = n; dispatcher = d }
+        val d = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
+        // On the name, 100 dp right of the cover's edge.
+        compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset((288 + 100).dp.toPx(), (420 + 28).dp.toPx())); up() }
+        repeat(4) { compose.mainClock.advanceTimeBy(16) }
+        val entry = compose.runOnIdle { nav!!.currentBackStackEntry!!.id }
+        val origin = shownTransform!!.origins[entry]
+        assertTrue("it opened out of a card, not with a fade: ${nav!!.currentDestination?.route} ${shownTransform!!.origins.keys} $entry", origin != null)
+        // Out of the tapped row's cover (232, 420), not the other one (24, 640).
+        assertEquals(232f * d, origin!!.rect.left, 2f)
+        assertEquals(420f * d, origin.rect.top, 2f)
+        // And back with the gesture (from the 7th second of the video: it faded over Buscar), the
+        // picture flies into that cover, as from any card.
+        repeat(50) { compose.mainClock.advanceTimeBy(16) }
+        compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+        val frames = ArrayList<Frame>()
+        for (k in 0..45) {
+            val p = k * 0.02f
+            compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+            compose.mainClock.advanceTimeBy(16)
+            frames += frame(k * 16L)
+            if (k % 20 == 0) System.gc()
+        }
+        compose.runOnIdle { dispatcher!!.onBackPressed() }
+        frames += (0 until 30).map { compose.mainClock.advanceTimeBy(16); frame(800L + it * 16L) }
+        java.io.File(out, "cover_named_gesture.txt").writeText(frames.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        checkJourney("named, gesture", frames, skipFirst = true)
+        val end = frames.last().cover!!
+        assertEquals("it lands on the tapped row's cover: ${end.flattenToString()}", 232f * d, end.left.toFloat(), 4f * d)
+        assertEquals(420f * d, end.top.toFloat(), 4f * d)
+        assertEquals(56f * d, end.width().toFloat(), 6f * d)
     }
 
     /**

@@ -148,6 +148,9 @@ internal class ArtSpot(
 ) {
     var coordinates: LayoutCoordinates? = null
 
+    /** Where it was last laid out (root coordinates): kept when its page leaves the screen. */
+    var lastRect: Rect? = null
+
     /** Its whole box (not clipped by a list it is half out of: a clipped one squashed the picture). */
     fun rect(): Rect? = coordinates?.takeIf { it.isAttached }
         ?.let { Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
@@ -206,8 +209,51 @@ class CardTransform {
         .minByOrNull { (_, r) -> distance(r, origin.rect.center) }
         ?.first
 
-    internal fun put(key: Any, spot: ArtSpot) { spots[key] = spot }
-    internal fun remove(key: Any) { spots.remove(key) }
+    internal fun put(key: Any, spot: ArtSpot) {
+        spots[key] = spot
+        // Its page is on screen again: its covers are live, the ones kept from before are not needed.
+        left.remove(spot.entryId)
+    }
+
+    internal fun remove(key: Any) {
+        val spot = spots.remove(key) ?: return
+        // A page that goes under another leaves the screen (and its covers): kept with where they
+        // were, for going back into one of them ([backIntoCard]).
+        if (spot.lastRect != null) left.getOrPut(spot.entryId) { ArrayList() }.add(spot)
+    }
+
+    /** Covers of pages no longer on screen, by page, as they were when it left. */
+    private val left = HashMap<String, MutableList<ArtSpot>>()
+
+    /** The pages' area (root coordinates). */
+    internal var area: Rect? = null
+
+    /**
+     * Whether [leaving] goes back into a card of [back]. The one it opened out of; else (it opened
+     * from the player, a menu, a link) the biggest cover of the same album, artist or playlist on
+     * [back] that is on screen (Rubén, 12-nov, 14:07: «quiero que siempre que use el gesto ir hacia
+     * atrás haga el vuelo si hay una imagen»), as if it had opened out of it.
+     */
+    internal fun backIntoCard(leaving: NavBackStackEntry, back: NavBackStackEntry): Boolean {
+        origins[leaving.id]?.let { return it.fromEntry == back.id }
+        val item = itemOf(leaving) ?: return false
+        val screen = area ?: return false
+        fun visible(r: Rect): Float {
+            val i = r.intersect(screen)
+            return if (i.width > 0f && i.height > 0f) i.width * i.height else 0f
+        }
+        val (spot, rect) = (spots.values + left[back.id].orEmpty())
+            .filter { it.entryId == back.id && it.ref.itemId == item }
+            .mapNotNull { s -> (s.rect() ?: s.lastRect)?.let { s to it } }
+            // Wholly (or mostly) on screen; of those, the biggest.
+            .filter { (_, r) -> visible(r) >= 0.6f * r.width * r.height }
+            .maxByOrNull { (_, r) -> r.width * r.height }
+            ?: return false
+        origins[leaving.id] = CardOrigin(back.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current)
+        // Open already: going back it closes into the card.
+        opened += leaving.id
+        return true
+    }
 
     internal fun tapped(at: Offset) {
         tap = at
@@ -246,7 +292,12 @@ class CardTransform {
         // the page, that one (Jorge's video of 9-nov: a touch on the name of a tile of «accesos
         // rápidos», far from its small cover, opened the page with a plain fade, and back it faded
         // over Inicio instead of going into its tile).
+        // Rubén's video of 12-nov, 13:30 (Buscar: the artist as the top result and again in
+        // «Artistas»): a touch on the top result's name, far from its small picture, faded too, as
+        // the artist had two pictures there. The picture in the finger's row is the one: the
+        // nearest whose height takes in the finger, along the row (a name, its buttons).
         val found = candidates.filter { it.third <= reach }.minByOrNull { it.third }
+            ?: candidates.filter { tap.y in it.second.top..it.second.bottom && it.third <= reach * 4 }.minByOrNull { it.third }
             ?: candidates.singleOrNull()?.takeIf { it.third <= reach * 3 }
             ?: return false
         val (spot, rect) = found
@@ -315,6 +366,7 @@ class CardTransform {
     internal fun forget(entryId: String) {
         origins.remove(entryId)
         opened.remove(entryId)
+        left.remove(entryId)
     }
 
     private fun radiusOf(shape: Shape, size: Size): Float =
@@ -346,7 +398,10 @@ internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSiz
         transform.put(key, spot)
         onDispose { transform.remove(key) }
     }
-    return onGloballyPositioned { if (spot.coordinates !== it) spot.coordinates = it }
+    return onGloballyPositioned {
+        if (spot.coordinates !== it) spot.coordinates = it
+        spot.rect()?.let { r -> spot.lastRect = r }
+    }
         // Not drawn while its page's cover travels into it or out of it (only read when drawing).
         .drawWithContent { if (!transform.hides(spot)) drawContent() }
 }
@@ -357,7 +412,10 @@ internal fun Modifier.cardTaps(transform: CardTransform?): Modifier {
     if (transform == null) return this
     transform.density = LocalDensity.current.density
     val holder = remember { PageBounds() }
-    return onGloballyPositioned { holder.coordinates = it }.pointerInput(transform) {
+    return onGloballyPositioned {
+        holder.coordinates = it
+        transform.area = Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
+    }.pointerInput(transform) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -715,7 +773,9 @@ private fun MaterialCardPage(
     // comes a frame after the page (measured: one frame with no cover at all). Without a picture
     // (an artist with none), after 120 ms.
     // The card's picture carried along (what it was showing): drawn at once.
-    var standReady by remember { mutableStateOf(origin?.picture != null) }
+    // (Per card: a page opened without one gets it as it goes back, [CardTransform.backIntoCard],
+    // and its picture is ready then, not 120 ms later: measured, 8 frames with no cover.)
+    var standReady by remember(origin) { mutableStateOf(origin?.picture != null) }
     LaunchedEffect(active) { if (active) { kotlinx.coroutines.delay(120); standReady = true } }
     // Nor before the page knows where it is: its layer is set when it is placed, before it is told
     // where it was placed, so its first frame had no way to go (measured: a frame with nothing).

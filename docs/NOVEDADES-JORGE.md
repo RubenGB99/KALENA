@@ -6,6 +6,25 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.11 — La letra de lrc.red, siempre (12-nov)
+- **Letras:** la de lrc.red se pone siempre que la tenga y se guarda en Jellyfin, también en lugar de una de Jellyfin
+  mejor sincronizada y de las editadas o elegidas antes de esta versión. Pasaba con Hasta Los Dientes, que lrc.red
+  tiene por líneas y se quedaba con la de otro proveedor.
+- Al abrir tras actualizar, repasa otra vez toda la biblioteca. Lo que edites a mano desde ahora se respeta: solo lo
+  cambia la de lrc.red por sílabas.
+- **Material, Biblioteca:** al bajar, las pestañas se quedan justo debajo de la barra de estado, no debajo de la hora
+  y la batería.
+- **Material, Buscar:** si un artista o álbum sale dos veces (resultado principal y en su lista), tocar su nombre ya
+  hace volar la foto desde esa fila; antes se abría con un fundido en negro.
+- **Material, ir atrás:** con el gesto o la flecha, la imagen vuela siempre hasta su portada si está en la pantalla de
+  atrás, aunque la página no se abriera desde ella (por ejemplo, desde el reproductor o un menú).
+- **Material, portadas animadas:** solo se mueven en la página del álbum y en el reproductor (Rubén: «quiero que se
+  mueva solo al entrar en el álbum, o cuando se reproduce una canción de ese álbum»). En la cuadrícula de álbumes
+  de Biblioteca ya no se mueven (lo habías pedido el 4-nov); así la portada que vuela es la quieta y la grande
+  empieza a moverse desde su primer fotograma, sin salto.
+- **Portada animada al entrar en el álbum:** ya no parpadea borrosa un instante cuando pasa de quieta a animada (la
+  quieta se queda hasta que llega la animada).
+
 ### 3.1.10 — Letras solo de lrc.red (12-nov)
 - **Letras:** solo de lrc.red: por sílabas, si no palabra a palabra y si no por líneas, y se guarda en Jellyfin. Ya no
   se queda sin letra una canción que lrc.red tiene por líneas (pasaba con River Lea de Adele). Si después sale por

@@ -346,14 +346,17 @@ fun MaterialLibraryScreen(
         }
     }
 
-    // Animated covers move in the albums, as Galaxy's (Jorge, 4-nov), still while scrolling and
-    // with battery saver on.
-    val coversMove = !com.rubengb.kalena.ui.components.rememberPowerSaveMode()
-    val coversPaused = listState.isScrollInProgress
-    LazyColumn(Modifier.fillMaxSize().then(swipe), state = listState, contentPadding = contentPadding) {
+    // Animated covers stand still here (their «Miniatura»): they move only in the album's page
+    // (Rubén, 12-nov, 14:47: «quiero que se mueva solo al entrar en el álbum»; from 4-nov to then
+    // they moved in this grid too). So the cover that flies to the page is the still one, and the
+    // page's starts moving from its first frame, with no jump.
+    // The list starts below the status bar (Rubén's video of 12-nov, 13:00: the tabs, stuck at the
+    // top, went under the clock, the battery and the Wi-Fi): what scrolls up goes out of sight
+    // there, and the tabs stop right below it.
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().then(swipe), state = listState, contentPadding = contentPadding) {
         item(key = "title") {
             Row(
-                Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (searching) {
@@ -476,14 +479,14 @@ fun MaterialLibraryScreen(
                         if (order == Order.ALPHA) l.sortedBy { it.title.lowercase() } else l
                     }
                     if (!native) gridRows("aldv", list, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { c ->
-                        LibItemView(albumItem(c.id, c.title, c.subtitle, c.artwork, c.localCover, true, navigator, longPin).copy(animate = coversMove, paused = coversPaused), chosen!!.mode)
+                        LibItemView(albumItem(c.id, c.title, c.subtitle, c.artwork, c.localCover, true, navigator, longPin), chosen!!.mode)
                     } else gridRows("ald", list, cols, side, bodyLayer, rowGap = 16.dp) { c ->
-                        AlbumCell(c.id, c.title, c.subtitle, c.artwork, c.localCover, isPinned("album", c.id), true, navigator, longPin, togglePin, playAlbum, toggleDownload, animate = coversMove, paused = coversPaused)
+                        AlbumCell(c.id, c.title, c.subtitle, c.artwork, c.localCover, isPinned("album", c.id), true, navigator, longPin, togglePin, playAlbum, toggleDownload)
                     }
                 } else if (!native) pagedGridRows("alv", albums, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { a ->
-                    LibItemView(albumItem(a.id, a.title, a.artistLine, a.artwork, null, a.id in downloadedCollections, navigator, longPin).copy(animate = coversMove, paused = coversPaused), chosen!!.mode)
+                    LibItemView(albumItem(a.id, a.title, a.artistLine, a.artwork, null, a.id in downloadedCollections, navigator, longPin), chosen!!.mode)
                 } else pagedGridRows("al", albums, cols, side, bodyLayer, rowGap = 16.dp) { a ->
-                    AlbumCell(a.id, a.title, a.artistLine, a.artwork, null, isPinned("album", a.id), a.id in downloadedCollections, navigator, longPin, togglePin, playAlbum, toggleDownload, animate = coversMove, paused = coversPaused)
+                    AlbumCell(a.id, a.title, a.artistLine, a.artwork, null, isPinned("album", a.id), a.id in downloadedCollections, navigator, longPin, togglePin, playAlbum, toggleDownload)
                 }
             }
             LibraryTab.ARTISTS -> {

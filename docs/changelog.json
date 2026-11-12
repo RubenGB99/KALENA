@@ -1,6 +1,40 @@
 {
   "versions": [
     {
+      "version": "3.1.11",
+      "date": "2026-11-12",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Letras: la de lrc.red se pone siempre que la tenga, también en lugar de una de Jellyfin mejor sincronizada y de las editadas o elegidas antes de esta versión (como Hasta Los Dientes)"
+        },
+        {
+          "type": "mejora",
+          "text": "Al abrir Kalena tras actualizar, repasa otra vez todas las letras con lrc.red. Las que edites a mano desde ahora solo las cambia la de lrc.red por sílabas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: en Biblioteca, las pestañas (Playlists, Artistas, Álbumes, Canciones) ya no se meten debajo de la hora y la batería al bajar"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: la foto o la portada vuela también al tocar el nombre de un resultado de Buscar cuando ese artista o álbum sale dos veces; antes se abría con un fundido en negro"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: al ir atrás (con el gesto o la flecha), la imagen vuela siempre hasta su portada si está en la pantalla de atrás, aunque la página no se abriera desde ella"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: las portadas animadas solo se mueven en la página del álbum y en el reproductor; en Biblioteca se quedan quietas, así la portada vuela sin salto"
+        },
+        {
+          "type": "arreglo",
+          "text": "Al entrar en un álbum con portada animada, la portada ya no parpadea borrosa un instante mientras empieza a moverse"
+        }
+      ]
+    },
+    {
       "version": "3.1.10",
       "date": "2026-11-12",
       "changes": [
