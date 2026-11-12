@@ -573,14 +573,27 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         // Each cover keeps its own picture as it changes role (Jorge's video of 9-nov: the next
         // song's, loaded beside, was dropped when it became the shown one, which started again
         // from Kalena's K and faded its picture in): keyed by the cover, Compose moves it.
-        if (leavingArt != null) androidx.compose.runtime.key(coverKey(leavingArt)) { CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() }) }
+        // Jorge's video of 13-nov (tablet): with the next song on the same album, two covers had
+        // the same key, and Compose swapped them on a recomposition (each new lyric line): the
+        // cover flashed beside itself, over the title. One key per cover on screen: the shown
+        // one keeps the plain key (it is the one to move), a twin gets its role added.
+        val shownKey = coverKey(shownArt)
+        val taken = mutableSetOf(shownKey)
+        fun uniqueKey(art: com.rubengb.kalena.domain.model.ArtworkRef?, role: String): Any {
+            val k = coverKey(art)
+            return (if (taken.add(k)) k else "$k|$role").also { taken.add(it) }
+        }
+        val leavingKey = uniqueKey(leavingArt, "leaving")
+        val nextKey = uniqueKey(nextArt, "next")
+        val prevKey = uniqueKey(prevArt, "prev")
+        if (leavingArt != null) androidx.compose.runtime.key(leavingKey) { CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() }) }
         // The neighbours, always laid out (out of sight until the swipe brings one in), so their
         // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
         // K on grey and the picture a second later).
         // Only a song that is there (no empty cover with the K); settling back, only its own side.
-        if (hasNext) androidx.compose.runtime.key(coverKey(nextArt)) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f && drag < 0f) 1f else 0f }) }
-        if (hasPrev) androidx.compose.runtime.key(coverKey(prevArt)) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f && drag > 0f) 1f else 0f }) }
-        androidx.compose.runtime.key(coverKey(shownArt)) { CoverBox(
+        if (hasNext) androidx.compose.runtime.key(nextKey) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f && drag < 0f) 1f else 0f }) }
+        if (hasPrev) androidx.compose.runtime.key(prevKey) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f && drag > 0f) 1f else 0f }) }
+        androidx.compose.runtime.key(shownKey) { CoverBox(
             shownArt, side, animate = true, motion = song.takeIf { it.id == shownId },
             modifier = Modifier
                 // Its place at rest, in the player's own (unscaled) coordinates.
