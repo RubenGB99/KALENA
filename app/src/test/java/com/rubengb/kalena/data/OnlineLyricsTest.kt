@@ -313,4 +313,37 @@ class OnlineLyricsTest {
         val words = LrcParser.parse("[00:04.34]<00:04.34>Lluvia <00:05.56>neón\n[00:06.50]<00:06.50>Bajo <00:07.00>la <00:07.60>luz", "Jellyfin")!!
         assertEquals(yes, choose(words, l, null, Lyrics.WORD_LEVEL, true))
     }
+
+    /**
+     * Rubén, 12-nov, 17:55: Hasta Los Dientes kept another place's lyrics. lrc.red's search gives
+     * nothing for «Camila Cabello Hasta los Dientes (feat. María Becerra)» and the song for
+     * «Camila Cabello Hasta los Dientes» (measured on lrc.red). Here a search that does the same.
+     */
+    @Test fun lrcRedIsSearchedWithoutWhatIsInBrackets() = kotlinx.coroutines.runBlocking {
+        assertEquals(listOf("Hasta los Dientes", "Hasta los Dientes (feat. María Becerra)"), OnlineLyrics.searchTitles("Hasta los Dientes (feat. María Becerra)"))
+        assertEquals(listOf("Neon Rain"), OnlineLyrics.searchTitles("Neon Rain"))
+        assertEquals(listOf("Yesterday", "Yesterday - Remastered 2009"), OnlineLyrics.searchTitles("Yesterday - Remastered 2009"))
+        val asked = mutableListOf<String>()
+        val client = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            val url = chain.request().url
+            val body = when {
+                url.host == "lrc.red" && url.encodedPath == "/search.json" -> {
+                    val q = url.queryParameter("q").orEmpty()
+                    asked += q
+                    if ("(" in q || "feat" in q.lowercase()) """{"hits":[]}"""
+                    else """{"hits":[{"isrc":"XXORG0000001","title":"Neon Rain (feat. DJ Uno)","artist":"Mira Sol, DJ Uno","duration":200.8}]}"""
+                }
+                url.host == "lrc.red" -> lrcRedTtml
+                else -> null
+            }
+            okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(if (body == null) 404 else 200).message("")
+                .body(okhttp3.ResponseBody.Companion.run { (body ?: "").toResponseBody() })
+                .build()
+        }.build()
+        val song = neonRain.copy(title = "Neon Rain (feat. DJ Uno)", artists = listOf(com.rubengb.kalena.domain.model.ArtistRef("a1", "Mira Sol"), com.rubengb.kalena.domain.model.ArtistRef("a2", "DJ Uno")))
+        val found = OnlineLyrics(client, Json { ignoreUnknownKeys = true }).find(song)
+        assertTrue("$found, asked: $asked", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        assertEquals(listOf("Mira Sol Neon Rain"), asked)
+    }
 }

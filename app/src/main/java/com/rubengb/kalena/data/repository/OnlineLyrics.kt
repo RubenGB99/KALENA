@@ -73,12 +73,18 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
      * closest), then its lyrics in TTML by its ISRC. Only the title and artist are sent.
      */
     private suspend fun lrcRed(song: Song): OnlineResult {
-        val search = "https://lrc.red/search.json".toHttpUrl().newBuilder()
-            .addQueryParameter("q", "${artistOf(song)} ${song.title}")
-            .build()
-        val hits = (json.parseToJsonElement(get(search, LRC_RED_AGENT) ?: return OnlineResult.NotFound).jsonObject["hits"] as? JsonArray)
-            .orEmpty().mapNotNull { it as? JsonObject }
-        val isrc = pickLrcRed(hits, song.title, artistOf(song), song.durationMs) ?: return OnlineResult.NotFound
+        // lrc.red's search finds nothing with what comes in brackets (Rubén, 12-nov, 17:55: Hasta
+        // Los Dientes kept another place's lyrics: «Camila Cabello Hasta los Dientes (feat. María
+        // Becerra)» gave no hits, «Camila Cabello Hasta los Dientes» gave the song). The title
+        // without it first; the whole one if that finds nothing.
+        val isrc = searchTitles(song.title).firstNotNullOfOrNull { title ->
+            val search = "https://lrc.red/search.json".toHttpUrl().newBuilder()
+                .addQueryParameter("q", "${artistOf(song)} $title")
+                .build()
+            val hits = (json.parseToJsonElement(get(search, LRC_RED_AGENT) ?: return@firstNotNullOfOrNull null).jsonObject["hits"] as? JsonArray)
+                .orEmpty().mapNotNull { it as? JsonObject }
+            pickLrcRed(hits, song.title, artistOf(song), song.durationMs)
+        } ?: return OnlineResult.NotFound
         val body = get("https://lrc.red/s/$isrc.ttml".toHttpUrl(), LRC_RED_AGENT) ?: return OnlineResult.NotFound
         return parseTtml(body, LRC_RED)?.let { OnlineResult.Found(it) } ?: OnlineResult.NotFound
     }
@@ -253,6 +259,10 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             if (foundMs == null || foundMs <= 0 || wantedMs <= 0) return true
             return kotlin.math.abs(foundMs - wantedMs) <= maxOf(3_000L, wantedMs * 3 / 100)
         }
+
+        /** What lrc.red is searched with: the title without brackets, «feat.» or « - …», then the whole one. */
+        internal fun searchTitles(title: String): List<String> =
+            listOf(title.withoutExtras().replace(Regex("""\s+"""), " ").trim(), title.trim()).filter { it.isNotEmpty() }.distinct()
 
         private fun String.withoutExtras(): String =
             replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ").substringBefore(" - ").replace(Regex("""\b(feat|ft)\..*$""", RegexOption.IGNORE_CASE), " ")

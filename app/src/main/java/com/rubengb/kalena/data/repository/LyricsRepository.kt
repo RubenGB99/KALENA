@@ -692,8 +692,10 @@ class LyricsRepository(
         /**
          * 6 (3.1.2): lrc.red first; older answers are looked for again. 7 (3.1.10): by line too
          * when nothing is by syllables or by word; what was not by syllables is looked for again.
+         * 8 (3.1.12): lrc.red searched without what comes in brackets; what it had not found is
+         * looked for again.
          */
-        const val ONLINE_FORMAT = 7
+        const val ONLINE_FORMAT = 8
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L
