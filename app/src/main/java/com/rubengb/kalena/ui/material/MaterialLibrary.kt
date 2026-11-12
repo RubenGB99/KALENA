@@ -350,10 +350,13 @@ fun MaterialLibraryScreen(
     // with battery saver on.
     val coversMove = !com.rubengb.kalena.ui.components.rememberPowerSaveMode()
     val coversPaused = listState.isScrollInProgress
-    LazyColumn(Modifier.fillMaxSize().then(swipe), state = listState, contentPadding = contentPadding) {
+    // The list starts below the status bar (Rubén's video of 12-nov, 13:00: the tabs, stuck at the
+    // top, went under the clock, the battery and the Wi-Fi): what scrolls up goes out of sight
+    // there, and the tabs stop right below it.
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().then(swipe), state = listState, contentPadding = contentPadding) {
         item(key = "title") {
             Row(
-                Modifier.statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (searching) {

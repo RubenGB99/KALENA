@@ -12,6 +12,8 @@ versión y lo que cambia, sin detalles técnicos.
   tiene por líneas y se quedaba con la de otro proveedor.
 - Al abrir tras actualizar, repasa otra vez toda la biblioteca. Lo que edites a mano desde ahora se respeta: solo lo
   cambia la de lrc.red por sílabas.
+- **Material, Biblioteca:** al bajar, las pestañas se quedan justo debajo de la barra de estado, no debajo de la hora
+  y la batería.
 
 ### 3.1.10 — Letras solo de lrc.red (12-nov)
 - **Letras:** solo de lrc.red: por sílabas, si no palabra a palabra y si no por líneas, y se guarda en Jellyfin. Ya no

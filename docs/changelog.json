@@ -11,6 +11,10 @@
         {
           "type": "mejora",
           "text": "Al abrir Kalena tras actualizar, repasa otra vez todas las letras con lrc.red. Las que edites a mano desde ahora solo las cambia la de lrc.red por sílabas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: en Biblioteca, las pestañas (Playlists, Artistas, Álbumes, Canciones) ya no se meten debajo de la hora y la batería al bajar"
         }
       ]
     },
