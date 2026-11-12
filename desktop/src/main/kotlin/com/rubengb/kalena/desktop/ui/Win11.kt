@@ -285,17 +285,17 @@ val GalaxyAccent = Color(0xFFE8B27A)
 /** «Kalena» in the middle of the bar, its K the official logo (32, the logo 34, 6 over the line); only the logo when it does not fit. */
 @Composable
 private fun KalenaWordmark(withName: Boolean) {
-    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics { contentDescription = "Kalena" }) {
+    Row(modifier = Modifier.semantics { contentDescription = "Kalena" }) {
+        // Jorge's list of 8-nov: a little bigger (it reads as the capital of «alena»). Jorge, 13-nov:
+        // «alena» sat higher than the K — now the K's foot and the letters' baseline are one line.
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource("kalena/kalena_logo_white.png"), null,
-            // Jorge's list of 8-nov: a little bigger (it reads as the capital of «alena») and higher,
-            // its foot on the letters' line instead of under it.
-            modifier = Modifier.height(40.dp).padding(bottom = 6.dp),
+            modifier = Modifier.height(40.dp).alignBy { it.measuredHeight },
         )
         if (withName) Text(
             "alena",
             style = androidx.compose.ui.text.TextStyle(fontFamily = Fluent.font, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, color = GalaxyText, lineHeight = 32.sp, letterSpacing = 0.2.sp),
-            modifier = Modifier.padding(start = 1.dp),
+            modifier = Modifier.padding(start = 1.dp).alignBy(androidx.compose.foundation.layout.FirstBaseline),
         )
     }
 }
