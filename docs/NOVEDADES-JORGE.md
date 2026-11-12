@@ -6,6 +6,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.13 — Windows 1.7.0 y arreglos de la tablet (13-nov)
+- **Galaxy, artista:** también las canciones en las que colabora y los álbumes compartidos (como Material).
+- **Galaxy, fijados:** la chincheta y, en las playlists, el marco y la K.
+- **Material tablet:** la carátula ya no sale repetida a su lado (siguiente canción del mismo álbum); al volver
+  de un artista viaja a la tarjeta la foto nítida y no el fondo difuminado; la página ya no se mete por debajo
+  del reproductor lateral.
+- **Windows 1.7.0:** Kalena Connect (el PC se controla desde el móvil o la tablet, «Reproducir en» lleva la música
+  o la trae, y el PC hace de mando de otro dispositivo); Inmersivo pasa a ser **Material** (colores de la carátula,
+  Google Sans Flex, grupo de botones y barra ondulada); **Ajustes como los de Windows** (Inicio = perfil; Sonido con
+  calidad, normalizar y modo exclusivo; Reproducción automática; Almacenamiento; Acerca de); Biblioteca con
+  pestañas independientes; Radio como en la tablet (tarjeta fija y cristal) y sin la barra de abajo mientras suena
+  una emisora; «alena» alineada con la K; carátula del reproductor completo más abajo.
+
 ### 3.1.12 — Colaboraciones en la página del artista (12-nov)
 - **Material, página de artista:** Rubén no quiere lo del 11-nov («yo no lo quiero como Jorge»). «Canciones» vuelve a
   tener todas, también las de otros en las que participa, y debajo de cada título salen todos sus artistas, como en

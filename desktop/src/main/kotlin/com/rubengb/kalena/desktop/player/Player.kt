@@ -343,7 +343,8 @@ class Player(
                 if (last != null && more != null) scope.launch {
                     val known = _state.value.queue.map { it.id }.toSet()
                     val songs = runCatching { more(last) }.getOrDefault(emptyList()).filter { it.id !in known }
-                    if (songs.isEmpty() || _state.value.playing || _state.value.current?.id != last.id) return@launch
+                    // Controlling another device (Kalena Connect), the controls are not this computer's.
+                    if (songs.isEmpty() || remote != null || _state.value.playing || _state.value.current?.id != last.id) return@launch
                     _state.update { it.copy(queue = it.queue + songs) }
                     original = original + songs
                     skipTo(_state.value.index + 1)
